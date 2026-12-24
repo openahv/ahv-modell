@@ -6,7 +6,7 @@ import { clock, db, hash, mail, random, setup } from "../plattform/index.js";
 import { reply } from "../rahmen/antwort.js";
 import { ApiError } from "../rahmen/fehler.js";
 import { mailWorks, openSession } from "./bibliothek.js";
-import { askForMail, checkCode, cleanMail, reuseLastCode, sendCode, useCode } from "./codes.js";
+import { askForMail, checkCode, MOST_WRONG, cleanMail, reuseLastCode, sendCode, useCode } from "./codes.js";
 import { proofFromInvitation } from "./belege.js";
 import { checkWording, consentStep } from "./einwilligung.js";
 import { deviceFrom, withSession } from "./stand.js";
@@ -35,7 +35,7 @@ export const routes = {
     if (!mailWorks(email)) throw new ApiError("invalid", { field: "email" });
     const invitation = await invitationFor(body.invitation, email);
     // Eine Einladung lässt sich nicht erraten. Wer eine hat, soll nicht warten, weil andere gerade viele Konten eröffnen.
-    if (!invitation) await count("signup", { connection, all: true }, { puzzle: body.task ?? null });
+    const giveBack = invitation ? null : await count("signup", { connection, all: true }, { puzzle: body.task ?? null });
     const registration = random.token();
     const data = {
       text_version: body.consent.text_version,
@@ -54,13 +54,16 @@ export const routes = {
         },
         renew: () => reuseLastCode({ id: registration, email, data }),
       },
-    );
+    ).catch(async (error) => {
+      await giveBack?.(); // Ging gar keine Mail hinaus, zählt es auch nicht als neues Konto. Sonst verbrauchte ein einziger Anschluss die vierzig des Tages
+      throw error;
+    });
     return reply(202, { registration });
   },
 
   /** Erst hier entsteht das Konto, mit allem oder gar nicht. Danach fehlt noch der erste Faktor. */
   async confirmEmail({ body, connection, origin, header }) {
-    const mailed = await checkCode({ purpose: "signup", id: body.registration, code: body.code, connection });
+    const mailed = await checkCode({ purpose: "signup", id: body.registration, code: body.code, connection, most: MOST_WRONG.own });
     const { text_version, given_at, invitation, domain } = mailed.data;
     const [id, now] = [random.id(), clock.now()];
     try {

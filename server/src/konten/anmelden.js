@@ -11,7 +11,7 @@ import { clock, db, mail, queueMail } from "../plattform/index.js";
 import { reply } from "../rahmen/antwort.js";
 import { ApiError } from "../rahmen/fehler.js";
 import * as library from "./bibliothek.js";
-import { askForMail, checkCode, checkRecoveryCode, cleanMail, renewCodes, sendCode, useCode } from "./codes.js";
+import { askForMail, checkCode, checkRecoveryCode, cleanMail, MOST_WRONG, renewCodes, sendCode, useCode } from "./codes.js";
 import { event } from "./ereignisse.js";
 import { checkPassword } from "./regeln.js";
 import { deviceFrom, looksLikePasskey, stateOf, withSession } from "./stand.js";
@@ -76,7 +76,7 @@ export const routes = {
     const email = cleanMail(body.email);
     const device = deviceFrom(header);
     // Mit dem Code aus der Mail zählen nur seine eigenen fünf Versuche. So hält niemand die echte Person mit falschen Passwörtern draussen.
-    const opened = body.mail_code ? await checkCode({ purpose: "unlock", code: body.mail_code, connection, email }) : null;
+    const opened = body.mail_code ? await checkCode({ purpose: "unlock", code: body.mail_code, connection, email, most: MOST_WRONG.helps }) : null;
     const giveBack = opened ? null : await count("sign_in", { address: email, connection });
     const session = await library.passwordSignIn(origin, { email, password: body.password, device, ownDevice: body.own_device });
     if (!session) {
@@ -160,15 +160,16 @@ export const routes = {
    */
   async recoverAccount({ body, member, firstStep, connection, origin, header }) {
     const email = cleanMail(body.email);
-    const mailed = await checkCode({ purpose: "recovery", code: body.mail_code, connection, email });
     const person = await db.one(
       `SELECT m.id, m.status, m.reset_from, EXISTS (SELECT 1 FROM recovery_code r WHERE r.member_id = m.id) AS codes,
               EXISTS (SELECT 1 FROM auth_passkey p WHERE p.userId = m.id) OR EXISTS (SELECT 1 FROM auth_totp t WHERE t.userId = m.id AND t.verified = 1) AS factor
-       FROM member m WHERE m.id = ?`,
-      mailed.member_id,
+       FROM member m JOIN auth_user u ON u.id = m.id WHERE u.email = ?`,
+      email,
     );
+    const unprotected = person !== null && !person.factor && (person.reset_from !== null || !person.codes);
+    const most = unprotected ? MOST_WRONG.opens : MOST_WRONG.helps;
+    const mailed = await checkCode({ purpose: "recovery", code: body.mail_code, connection, email, memberId: person?.id ?? "", most });
     if (person.reset_from > clock.now()) throw new ApiError("too_many", { retryAfter: clock.secondsUntil(person.reset_from) });
-    const unprotected = !person.factor && (person.reset_from !== null || !person.codes);
     const number = unprotected ? null : await checkRecoveryCode(person.id, body.recovery_code);
     if (!unprotected && number === null) throw new ApiError("code_wrong", { field: "recovery_code" });
     if (person.status === "blocked") throw new ApiError("blocked"); // Ein gesperrtes Konto kann keinen neuen Zugang einrichten und verlöre so den letzten
@@ -216,16 +217,28 @@ export const routes = {
 
   async resetPassword({ body, origin, header }) {
     const memberId = await library.readResetToken(origin, body.token);
-    const email = memberId && (await db.value("SELECT email FROM auth_user WHERE id = ?", memberId));
+    // Der Link ersetzt ein Passwort, er schafft keines. Gibt es Passwort und App nicht mehr, ist er wertlos
+    const email =
+      memberId &&
+      (await db.value(
+        `SELECT email FROM auth_user u WHERE id = ? AND EXISTS (SELECT 1 FROM auth_account a WHERE a.userId = u.id)
+           AND EXISTS (SELECT 1 FROM auth_totp t WHERE t.userId = u.id AND t.verified = 1)`,
+        memberId,
+      ));
     if (!email) throw new ApiError("gone");
     await checkPassword(body.password, email); // vor dem Einlösen, damit der Link nach einem zu einfachen Passwort noch gilt
-    if (!(await library.resetWithToken(origin, memberId, body.token, body.password))) throw new ApiError("gone");
+    const giveBack = await count("new_password", { member: memberId });
+    if (!(await library.resetWithToken(origin, memberId, body.token, body.password))) {
+      await giveBack();
+      throw new ApiError("gone");
+    }
     await db.batch([event(memberId, "password_changed", deviceFrom(header)), queueMail("password_changed", { member: memberId })]);
   },
 };
 
-/** Nimmt einem Konto jeden Zugang ausser den Ersatzcodes. */
+/** Nimmt einem Konto jeden Zugang ausser den Ersatzcodes, auch Links zum Zurücksetzen, die noch unterwegs sind. */
 export const removeAccess = (memberId) => [
+  ["DELETE FROM auth_token WHERE value = ?", memberId],
   ["DELETE FROM auth_passkey WHERE userId = ?", memberId],
   ["DELETE FROM auth_totp WHERE userId = ?", memberId],
   ["DELETE FROM auth_account WHERE userId = ?", memberId],

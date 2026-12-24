@@ -66,7 +66,7 @@ function sort(row, wanted) {
  * @param {string} memberId @param {object} [profile] die Zeile aus der Datenbank, wenn sie schon gelesen ist
  */
 export async function stampOf(memberId, profile) {
-  const { display_name, headline, speaks_for, pending, about, website, interests } = profile ?? (await load(memberId));
+  const { display_name, headline, speaks_for, pending, about, website, interests } = profile ?? (await load(memberId)) ?? {};
   const proofs = await db.all("SELECT id, submitted_at, findings FROM verification WHERE member_id = ? AND status = 'pending' ORDER BY id", memberId);
   return (await hash(JSON.stringify([display_name, headline, speaks_for, pending, about, website, interests, proofs]))).slice(0, 24);
 }

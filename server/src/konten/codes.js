@@ -13,7 +13,13 @@ import { ApiError } from "../rahmen/fehler.js";
 export const CODE_MINUTES = 10;
 /** So lange lässt sich der letzte Code wieder gültig machen, danach verschwindet er. */
 export const KEEP_CODES = { hours: -1 };
-const MOST_WRONG = 50; // falsche Eingaben je Code, alle Anschlüsse zusammen
+/**
+ * So viele falsche Eingaben verträgt ein Code, alle Anschlüsse zusammen. Danach gilt auch der richtige nicht mehr.
+ *   own    Nur der eigene Browser oder das eigene Konto kann es versuchen. Eine enge Grenze schadet dort niemandem
+ *   opens  Alle können es versuchen, und der Code allein öffnet ein Konto. Mit mehr liesse er sich erraten, mit weniger sperrte jemand die Person aus
+ *   helps  Alle können es versuchen, aber der Code allein öffnet nichts. Eine Grenze nützte nur jemandem, der die Person aussperren will
+ */
+export const MOST_WRONG = { own: 10, opens: 50, helps: Infinity };
 
 export const cleanMail = (text) => text.trim().toLowerCase();
 
@@ -92,10 +98,10 @@ export const reuseLastCode = ({ id, email, data }) =>
 /**
  * Prüft einen Code und gibt die Zeile dazu zurück. Verbraucht ist er erst mit useCode() im Bündel mit dem, was er auslöst.
  * Wirft «code_wrong», «code_expired» (nur, wenn er sonst stimmt) oder «too_many».
- * @param {{ purpose: string, code: string, connection: string, id?: string | null, email?: string | null, memberId?: string | null }} what
- *   id: nur beim Eröffnen, die Kennung aus dem Browser. memberId: nur bei der neuen Adresse, sonst genügt die Adresse
+ * @param {{ purpose: string, code: string, connection: string, most: number, id?: string | null, email?: string | null, memberId?: string | null }} what
+ *   most: aus MOST_WRONG. id: nur beim Eröffnen, die Kennung aus dem Browser. memberId: nur bei der neuen Adresse, sonst genügt die Adresse
  */
-export async function checkCode({ purpose, code, connection, id = null, email = null, memberId = null }) {
+export async function checkCode({ purpose, code, connection, most, id = null, email = null, memberId = null }) {
   await count("code", { code: `${purpose} ${id ?? email} ${connection}` });
   const rows = await db.all(
     `SELECT * FROM mail_code WHERE purpose = ?1 AND ((?2 IS NOT NULL AND id = ?2) OR (?2 IS NULL AND email = ?3 AND (?4 IS NULL OR member_id = ?4)))
@@ -107,9 +113,13 @@ export async function checkCode({ purpose, code, connection, id = null, email = 
   );
   // Auch ohne Zeile wird gerechnet und geschrieben. So verrät die Dauer nicht, ob es etwas zu prüfen gab.
   const given = await hashOf(purpose, rows[0]?.email ?? "", code);
-  const row = rows.find((entry) => sameText(given, entry.code_hash) && entry.wrong < MOST_WRONG);
+  const row = rows.find((entry) => sameText(given, entry.code_hash) && entry.wrong < most);
   if (!row) {
-    await db.run("UPDATE mail_code SET wrong = wrong + 1 WHERE id = ? AND wrong < ?", rows[0]?.id ?? "", MOST_WRONG);
+    // Eine falsche Eingabe zählt bei jedem Code, zu dem sie hätte passen können. Sonst blieben die älteren zum Raten offen
+    await db.run(
+      "UPDATE mail_code SET wrong = min(wrong + 1, 50) WHERE id IN (SELECT value FROM json_each(?))",
+      JSON.stringify(rows.map((entry) => entry.id)),
+    );
     throw new ApiError("code_wrong", { field: "code" });
   }
   if (row.expires_at <= clock.now()) throw new ApiError("code_expired", { field: "code" });

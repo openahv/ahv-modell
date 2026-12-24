@@ -128,8 +128,8 @@ export const MISTAKES = [
   },
   {
     name: "Zurücksetzen lässt das Passwort stehen",
-    file: "src/konten/entscheide.js",
-    from: '      ["DELETE FROM auth_account WHERE userId = ?", person.id],\n',
+    file: "src/konten/anmelden.js",
+    from: '  ["DELETE FROM auth_account WHERE userId = ?", memberId],\n',
     to: "",
     tests: DECISIONS,
   },

@@ -122,17 +122,19 @@ async function checksFor(proof) {
   return [...linkChecks(proof, findings), ...(proof.place === "org_page" ? await domainChecks(proof) : [])];
 }
 
+/** Der Stempel kommt zuerst. Ändert die Person etwas, während die Karte entsteht, passt er nicht mehr, und niemand entscheidet über Ungesehenes. */
 async function person(id) {
+  const seen = await stampOf(id);
   const row = await db.one(`SELECT p.*, m.created_at, m.status, m.role FROM profile p JOIN member m ON m.id = p.member_id WHERE p.member_id = ?`, id);
   if (!row) return null;
   const confirmed = await db.one(
     "SELECT status, confirmed_name, public_label, expires_at FROM verification WHERE member_id = ? AND status IN ('confirmed', 'expired', 'revoked') ORDER BY status = 'confirmed' DESC, decided_at DESC LIMIT 1",
     id,
   );
-  return { row, confirmed };
+  return { seen, row, confirmed };
 }
 
-const base = ({ row, confirmed }, seen) => ({
+const base = ({ seen, row, confirmed }) => ({
   seen,
   name: row.display_name,
   handle: row.handle,
@@ -189,7 +191,7 @@ const CASES = {
       { id, name: row.display_name, since: proofs[0].submitted_at, call: proofs.some((proof) => proof.method === "call") },
       {
         checks,
-        details: { ...base(found, await stampOf(id)), proofs: cards },
+        details: { ...base(found), proofs: cards },
       },
     );
   },
@@ -217,7 +219,7 @@ const CASES = {
       { id, name: row.display_name, since: row.pending_since ?? row.updated_at },
       {
         checks,
-        details: { ...base(found, await stampOf(id)), pending, pending_since: row.pending_since },
+        details: { ...base(found), pending, pending_since: row.pending_since },
       },
     );
   },
@@ -230,7 +232,7 @@ const CASES = {
       "text_check",
       { id, name: row.display_name, since: row.text_changed_at },
       {
-        details: { ...base(found, await stampOf(id)), about: row.about, website: row.website, interests: parse(row.interests) },
+        details: { ...base(found), about: row.about, website: row.website, interests: parse(row.interests) },
       },
     );
   },

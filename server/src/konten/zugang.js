@@ -11,7 +11,7 @@ import { reply } from "../rahmen/antwort.js";
 import { ApiError } from "../rahmen/fehler.js";
 import { completeSignIn, useAppCode } from "./anmelden.js";
 import * as library from "./bibliothek.js";
-import { askForMail, checkCode, cleanMail, newRecoveryCodes, renewCodes, sendCode, useCode } from "./codes.js";
+import { askForMail, checkCode, cleanMail, MOST_WRONG, newRecoveryCodes, renewCodes, sendCode, useCode } from "./codes.js";
 import { event } from "./ereignisse.js";
 import { checkPassword } from "./regeln.js";
 import { deviceFrom, looksLikePasskey, stateOf, withSession } from "./stand.js";
@@ -35,15 +35,43 @@ const loginOf = (memberId) =>
 
 const endOtherSessions = (member) => ["DELETE FROM auth_session WHERE userId = ? AND id <> ?", member.id, member.session];
 
-// In der Vorstufe ist der neue Faktor zugleich der zweite Schritt: Die Person hat ihn eben gezeigt.
-async function factorAdded(member, { origin, header, cookies = [], steps = [] }) {
+// Gilt die Sitzung noch, und läuft keine Wartefrist nach dem Zurücksetzen? Beides kann sich ändern, während jemand einen Faktor einrichtet.
+const STILL_IN = "EXISTS (SELECT 1 FROM auth_session s JOIN member m ON m.id = s.userId WHERE s.id = ? AND coalesce(m.reset_from, '') <= ?)";
+
+/**
+ * Schliesst das Einrichten ab, ganz oder gar nicht. In der Vorstufe ist der neue Faktor zugleich der zweite Schritt: Die Person hat ihn eben gezeigt.
+ * @param {string | null} app die neue App, falls es eine ist. Begann ein anderes Fenster inzwischen von vorn, gibt es sie nicht mehr
+ * @param {string | null} passkey der neue Passkey. Ihn hat die Bibliothek schon gespeichert, darum verschwindet er wieder, wenn etwas nicht stimmt
+ */
+async function factorAdded(member, { origin, header, cookies = [], app = null, passkey = null }) {
   const device = deviceFrom(header);
-  await db.batch([
-    ...steps,
-    ["UPDATE member SET reset_from = NULL WHERE id = ? AND reset_from IS NOT NULL", member.id],
-    event(member.id, "factor_added", device),
-    member.full && queueMail("factor_added", { member: member.id }),
-  ]);
+  const still = [member.session, clock.now()];
+  try {
+    await db.batch([
+      // Stimmt etwas nicht mehr, fehlt hier die Person. Das nimmt die Datenbank nicht an, und das ganze Bündel fällt dahin
+      [
+        [
+          "INSERT INTO security_event (member_id, kind, at, device) SELECT CASE WHEN",
+          STILL_IN,
+          "AND (? IS NULL OR EXISTS (SELECT 1 FROM auth_totp WHERE id = ?)) THEN ? END, 'factor_added', ?, ?",
+        ].join(" "),
+        ...still,
+        app,
+        app,
+        member.id,
+        clock.now(),
+        device,
+      ],
+      app && ["DELETE FROM auth_totp WHERE userId = ? AND id <> ?", member.id, app],
+      app && ["UPDATE auth_totp SET verified = 1 WHERE id = ?", app],
+      ["UPDATE member SET reset_from = NULL WHERE id = ? AND reset_from IS NOT NULL", member.id],
+      member.full && queueMail("factor_added", { member: member.id }),
+    ]);
+  } catch (error) {
+    if (passkey) await db.run("DELETE FROM auth_passkey WHERE id = ?", passkey);
+    if (error.detail !== "security_event.member_id") throw error;
+    throw new ApiError((await db.value(["SELECT 1 WHERE", STILL_IN].join(" "), ...still)) ? "conflict" : "not_signed_in");
+  }
   if (member.full) return reply(201, await factorsOf(member.id), { cookies });
   const { session, ownDevice } = await completeSignIn(member, { origin, device });
   return withSession(session, { ownDevice, cookies, status: 201, body: await factorsOf(member.id) });
@@ -73,7 +101,7 @@ export const routes = {
     const name = body.name.trim() || deviceFrom(header);
     const added = await library.finishPasskeySetup(origin, header("Cookie"), body.response, { memberId: member.id, name });
     if (!added) throw new ApiError("invalid", { field: "response" });
-    return factorAdded(member, { origin, header, cookies: added.cookies });
+    return factorAdded(member, { origin, header, cookies: added.cookies, passkey: added.id });
   },
 
   /** Gibt den Schlüssel für die App. Er gilt erst nach dem ersten richtigen Code, bis dahin bleibt eine frühere App in Kraft. */
@@ -96,11 +124,12 @@ export const routes = {
     await giveBack();
     const before = await db.value("SELECT id FROM auth_totp WHERE userId = ? AND verified = 1", member.id);
     if (before) await rememberGone(before, "factor_removed");
-    const steps = [
-      ["DELETE FROM auth_totp WHERE userId = ? AND id <> ?", member.id, app.id],
-      ["UPDATE auth_totp SET verified = 1 WHERE id = ?", app.id],
-    ];
-    return factorAdded(member, { origin, header, steps });
+    try {
+      return await factorAdded(member, { origin, header, app: app.id });
+    } catch (error) {
+      if (before) await forgetGone(before, "factor_removed"); // die alte App gilt weiter
+      throw error;
+    }
   },
 
   /** Zehn neue Ersatzcodes. Danach gelten die alten nicht mehr, und gezeigt werden die neuen nur dieses eine Mal. */
@@ -154,8 +183,9 @@ async function newPassword({ password, member, origin, header }) {
 }
 
 // Antwortet immer gleich. Sonst fände eine angemeldete Person heraus, wer sonst noch ein Konto hat.
-const askNewMail = ({ email, member, connection, later }) =>
-  askForMail(
+async function askNewMail({ email, member, connection, later }) {
+  await count("new_address", { member: member.id });
+  await askForMail(
     { purpose: "change_email", email, connection, later },
     {
       async send() {
@@ -168,9 +198,10 @@ const askNewMail = ({ email, member, connection, later }) =>
       renew: () => renewCodes("change_email", email),
     },
   );
+}
 
 async function takeNewMail({ email, code, member, connection, header }) {
-  const mailed = await checkCode({ purpose: "change_email", code, connection, email, memberId: member.id });
+  const mailed = await checkCode({ purpose: "change_email", code, connection, email, memberId: member.id, most: MOST_WRONG.own });
   const { email: before } = await loginOf(member.id);
   // Zuerst die Nachricht an die alte Adresse. Geht sie nicht hinaus, ändert sich nichts, sonst merkte die echte Person eine Übernahme nie.
   await mail.send({ to: before, template: "email_changed" });
@@ -178,6 +209,9 @@ async function takeNewMail({ email, code, member, connection, header }) {
     await db.batch([
       ["UPDATE auth_user SET email = ?, updatedAt = ? WHERE id = ?", email, clock.now(), member.id],
       useCode(mailed),
+      // Was noch ins alte Postfach ging, gilt nicht mehr
+      ["DELETE FROM mail_code WHERE member_id = ?", member.id],
+      ["DELETE FROM auth_token WHERE value = ?", member.id],
       event(member.id, "email_changed", deviceFrom(header)),
     ]);
   } catch (error) {

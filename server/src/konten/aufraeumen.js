@@ -22,6 +22,12 @@ export const BY_ITSELF = { unfinished: "nie fertig eingerichtet", unused: "24 Mo
 
 const ago = (days) => clock.plus({ days: -days });
 const dayOf = (time) => time.slice(0, 10);
+/** Derselbe Schritt, aber nur unter einer Bedingung. Laufen zwei Läufe zugleich, findet der zweite sie nicht mehr erfüllt. */
+const onlyIf = ([sql, ...values], condition, ...more) => [
+  sql.replace(/VALUES \(([?, ]+)\)$/, (_all, marks) => ["SELECT", marks, "WHERE", condition].join(" ")),
+  ...values,
+  ...more,
+];
 
 // ---- Bestätigung ----------------------------------------------------------------------------------------------------------------------------
 
@@ -41,20 +47,27 @@ export async function expireConfirmations() {
     );
     for (const { id, until } of due)
       await db.batch([
+        onlyIf(
+          queueMail("person_expires", { member: id }, { until }),
+          "EXISTS (SELECT 1 FROM verification WHERE member_id = ? AND status = 'confirmed' AND reminded <= ?)",
+          id,
+          index,
+        ),
         ["UPDATE verification SET reminded = ? WHERE member_id = ? AND status = 'confirmed'", index + 1, id],
-        queueMail("person_expires", { member: id }, { until }),
       ]);
   }
   const over = await db.all(
     "SELECT DISTINCT m.id, m.unused_mails FROM verification v JOIN member m ON m.id = v.member_id WHERE v.status = 'confirmed' AND v.expires_at <= ?",
     clock.now(),
   );
-  for (const { id, unused_mails } of over)
+  for (const { id, unused_mails } of over) {
+    const still = ["EXISTS (SELECT 1 FROM verification WHERE member_id = ? AND status = 'confirmed' AND expires_at <= ?)", id, clock.now()];
     await db.batch([
+      onlyIf(audit("system", "account.expire", `konto:${id}`), ...still),
+      !unused_mails && onlyIf(queueMail("person_expired", { member: id }), ...still),
       ["UPDATE verification SET status = 'expired' WHERE member_id = ? AND status = 'confirmed' AND expires_at <= ?", id, clock.now()],
-      audit("system", "account.expire", `konto:${id}`),
-      ...(unused_mails ? [] : [queueMail("person_expired", { member: id })]),
     ]);
+  }
 }
 
 // ---- Fristen --------------------------------------------------------------------------------------------------------------------------------
@@ -77,6 +90,8 @@ export const forgetOldProofs = () =>
 
 const NOTHING_PUBLIC =
   "NOT EXISTS (SELECT 1 FROM document d JOIN edition e ON e.document_id = d.id WHERE d.owner_id = m.id AND e.published_at IS NOT NULL)";
+const NEVER_FINISHED = `last_seen_on IS NULL AND reset_from IS NULL AND NOT EXISTS (SELECT 1 FROM auth_passkey p WHERE p.userId = member.id)
+  AND NOT EXISTS (SELECT 1 FROM auth_totp t WHERE t.userId = member.id AND t.verified = 1)`;
 // Der letzte Besuch, sonst der Tag des Eröffnens
 const SEEN = "coalesce(m.last_seen_on, substr(m.created_at, 1, 10))";
 
@@ -86,12 +101,11 @@ const SEEN = "coalesce(m.last_seen_on, substr(m.created_at, 1, 10))";
  */
 export async function eraseUnused() {
   const unfinished = await db.all(
-    `SELECT m.id FROM member m WHERE m.created_at < ? AND m.last_seen_on IS NULL AND m.reset_from IS NULL
-       AND NOT EXISTS (SELECT 1 FROM auth_passkey p WHERE p.userId = m.id) AND NOT EXISTS (SELECT 1 FROM auth_totp t WHERE t.userId = m.id AND t.verified = 1) LIMIT ?`,
+    ["SELECT id FROM member WHERE created_at < ? AND", NEVER_FINISHED, "LIMIT ?"].join(" "),
     ago(KEEP.unfinished),
     PER_NIGHT,
   );
-  for (const { id } of unfinished) await eraseAccount(id, BY_ITSELF.unfinished);
+  for (const { id } of unfinished) await eraseAccount(id, BY_ITSELF.unfinished, NEVER_FINISHED);
 
   // Beide Mails nennen eine Frist, und die gilt. Darum zählt auch, wann die letzte Mail ging, falls ein Lauf ausfiel
   const unused = (days, mails, sinceMail) =>
@@ -110,13 +124,18 @@ export async function eraseUnused() {
     );
   const [first, second] = REMIND;
   for (const { id } of await unused(KEEP.unused, 2, second)) {
-    const email = await eraseAccount(id, BY_ITSELF.unused);
-    await mail.send({ to: email, template: "account_deleted", data: {} }).catch(() => {});
+    const email = await eraseAccount(id, BY_ITSELF.unused, "unused_mails = 2"); // jeder Besuch stellt es auf 0
+    if (email) await mail.send({ to: email, template: "account_deleted", data: {} }).catch(() => {});
   }
   const remind = (id, number, days) =>
     db.batch([
-      ["UPDATE member SET unused_mails = ?, unused_mailed_on = ? WHERE id = ?", number, clock.day(), id],
-      queueMail("account_unused", { member: id }, { days }),
+      onlyIf(
+        queueMail("account_unused", { member: id }, { days }),
+        "EXISTS (SELECT 1 FROM member WHERE id = ? AND unused_mails = ?)",
+        id,
+        number - 1,
+      ),
+      ["UPDATE member SET unused_mails = ?, unused_mailed_on = ? WHERE id = ? AND unused_mails = ?", number, clock.day(), id, number - 1],
     ]);
   for (const { id } of await unused(KEEP.unused - second, 1, first - second)) await remind(id, 2, second);
   for (const { id } of await unused(KEEP.unused - first, 0, 0)) await remind(id, 1, first);

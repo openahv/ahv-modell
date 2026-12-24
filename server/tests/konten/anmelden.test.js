@@ -184,6 +184,21 @@ test("der Code aus der Mail allein öffnet nichts und erlaubt höchstens fünf P
   assert.equal(await stage(thief), "none");
 });
 
+test("wer viele Anschlüsse hat, verbraucht den Code der echten Person nicht", async () => {
+  const server = await newServer({ stage: 2 });
+  const { secret } = await newAccount(server, MAIL, { passkey: false, app: true });
+  for (let i = 0; i < 20; i += 1) await passwordSignIn(elsewhere(server, i), MAIL, "falsch geraten");
+  const browser = newBrowser(server);
+  assert.equal(code(await passwordSignIn(browser, MAIL)), "too_many");
+  await browser.call("POST", "/session/code", { email: MAIL, purpose: "unlock" });
+  const { code: mail_code } = lastMail(server, MAIL, "code").data;
+  const wrong = mail_code === "000000" ? "111111" : "000000";
+  for (let i = 0; i < 100; i += 1)
+    assert.equal(code(await passwordSignIn(elsewhere(server, 30 + Math.floor(i / 5)), MAIL, PASSWORD, { mail_code: wrong })), "code_wrong");
+  assert.equal((await passwordSignIn(browser, MAIL, PASSWORD, { mail_code })).body.stage, "first_step");
+  assert.equal((await browser.call("POST", "/session/second-factor", { code: appCode(secret) })).status, 200);
+});
+
 // ---- Kein Verrat ----------------------------------------------------------------------------------------------------------------------------
 
 test("ob es ein Konto gibt, verrät keine Antwort", async () => {

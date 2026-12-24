@@ -11,6 +11,7 @@ const list = mistakesIn("src/kern/loeschliste.js", "konten/wiederherstellen");
 const copy = mistakesIn("src/kern/sicherung.js", "kern/sicherung");
 const place = mistakesIn("src/plattform/ablage.js", "kern/sicherung");
 const command = (file, ...more) => mistakesIn(`betrieb/${file}.js`, "betrieb/befehle")(...more);
+const measuring = mistakesIn("betrieb/messen.js", "betrieb/messen");
 const EACH = "jede Art fällt";
 
 export const DATA = [
@@ -51,7 +52,7 @@ export const DATA = [
   deadline("Frist: zwei Mails in derselben Nacht", "[...REMIND.entries()].reverse()", "[...REMIND.entries()]", "nur eine Mail in einer Nacht"),
   deadline("Frist: je Beleg eine Mail", "GROUP BY v.member_id", "GROUP BY v.id", "zwei Belege"),
   deadline("Frist: Mails zur Bestätigung trotz Löschen", " AND m.unused_mails = 0", "", "wer nie mehr kam"),
-  deadline("Frist: Ablauf-Mail trotz Löschen", "...(unused_mails ? [] :", "...(false ? [] :", "geschieht es still"),
+  deadline("Frist: Ablauf-Mail trotz Löschen", "!unused_mails && onlyIf(", "onlyIf(", "geschieht es still"),
   deadline("Frist: läuft nie ab", "SET status = 'expired' WHERE", "SET status = 'confirmed' WHERE", "zwei Mails, dann"),
   deadline(
     "Frist: die Adresse der Organisation bleibt",
@@ -70,7 +71,19 @@ export const DATA = [
   deadline("Unbenutzt: die Frist in der Mail gilt nicht", "      dayOf(ago(sinceMail)),\n", "      clock.day(),\n", "nach einem langen Ausfall"),
   deadline("Unbenutzt: Öffentliches geht mit", "        NOTHING_PUBLIC,\n", '        "1 = 1",\n', "wer etwas Öffentliches"),
   deadline("Unbenutzt: auch das Team", "FROM member m WHERE m.role = 'member' AND", "FROM member m WHERE", "wer etwas Öffentliches"),
-  deadline("Unbenutzt: wer auf neue Faktoren wartet", " AND m.reset_from IS NULL", "", "das nie fertig wurde"),
+  deadline("Unbenutzt: wer auf neue Faktoren wartet", "last_seen_on IS NULL AND reset_from IS NULL", "last_seen_on IS NULL", "das nie fertig wurde"),
+  {
+    ...deadline("Nacht: zwei Läufe verdoppeln alles", '"WHERE", condition]', '"WHERE 1 = 1 OR", condition]', "zweimal zugleich"),
+    tests: ["tests/konten/gleichzeitig.test.js"],
+  },
+  {
+    ...deadline("Nacht: löscht trotz Besuch", 'BY_ITSELF.unused, "unused_mails = 2")', "BY_ITSELF.unused)", "im letzten Augenblick"),
+    tests: ["tests/konten/gleichzeitig.test.js"],
+  },
+  {
+    ...own("Löschen: wer bleibt, steht trotzdem auf der Liste", ' await forgetGone(memberId, "erased");', " await null;", "im letzten Augenblick"),
+    tests: ["tests/konten/gleichzeitig.test.js"],
+  },
   deadline(
     "Unbenutzt: die letzte Mail fehlt",
     'await mail.send({ to: email, template: "account_deleted", data: {} }).catch(() => {});',
@@ -176,8 +189,13 @@ export const DATA = [
   },
 
   // ---- Wann die Kopie entsteht
-  night("Kopie: jede Stunde eine", " || (await lastCopy()) > clock.plus(EVERY)", "", "einmal am Tag"),
-  night("Kopie: eine gescheiterte zählt als gemacht", "  await writeCopy();\n", "  await writeCopy().catch(() => {});\n", "einmal am Tag"),
+  night("Kopie: jede Stunde eine", " && !((await lastCopy()) > clock.plus(EVERY))", "", "einmal am Tag"),
+  night(
+    "Kopie: eine gescheiterte zählt als gemacht",
+    "const copy = await writeCopy();",
+    "const copy = await writeCopy().catch(() => {});",
+    "einmal am Tag",
+  ),
   night(
     "Alarm: jede Stunde eine Mail",
     "WHERE action = 'backup.missing' AND at > ?",
@@ -199,7 +217,7 @@ export const DATA = [
     "for (const { kid, key } of people.slice(0, 1)) jwe",
     "hin und zurück",
   ),
-  copy("Kopie: die Unterschrift zählt nicht", "if (!sameText(given, await signature(contents)))", "if (false)", "untergeschobene"),
+  copy("Kopie: die Unterschrift zählt nicht", "!sameText(given, await signature(contents)) || ", "", "untergeschobene"),
   copy("Kopie: Beschädigtes zählt", "if (!sealed || (await hash(sealed)) !== piece.sha256)", "if (!sealed)", "untergeschobene"),
   copy("Kopie: eine Zeile je Stück fehlt", "last = rows.at(-1)", "last = 1 + rows.at(-1)", "grosse Tabellen"),
   copy("Kopie: kommt in eine volle Datenbank", "if ((await schemaOf(target)).length) throw", "if (false) throw", "nur in eine leere"),
@@ -259,7 +277,13 @@ export const DATA = [
     "      await Promise.resolve().catch((error) => {",
     "der Riegel",
   ),
-  command("sicherung", "Befehl: räumt bei offenem Riegel auf", "      await closedGate();\n", "", "der Riegel"),
+  command(
+    "sicherung",
+    "Befehl: räumt bei offenem Riegel auf",
+    "      await closedGate();\n      await cleanUp(tools);",
+    "      await cleanUp(tools);",
+    "der Riegel",
+  ),
   command(
     "sicherung",
     "Befehl: spielt ohne Ja zurück",
@@ -267,7 +291,43 @@ export const DATA = [
     ").trim() === undefined) throw 0;",
     "üben auf dem Laptop",
   ),
-  command("sicherung", "Befehl: überschreibt die neuere Löschliste", "  if (await isEmpty(secondDb)) {", "  if (true) {", "mit der alten Löschliste"),
+  command(
+    "sicherung",
+    "Befehl: überschreibt die neuere Löschliste",
+    "  const alone = await isEmpty(secondDb);",
+    '  const alone = true;\n  await secondDb.batch([["DROP TABLE stop_list"], ["DROP TABLE gate"], ["DROP TABLE IF EXISTS d1_migrations"]]);',
+    "mit der alten Löschliste",
+  ),
+  command(
+    "sicherung",
+    "Befehl: nimmt die Löschliste aus der alten Kopie",
+    "list !== null && list.finished_at >= copy.finished_at",
+    "false",
+    "beide Datenbanken sind weg",
+  ),
+  command("sicherung", "Befehl: eine halbe Löschliste gilt", "if (!alone && !(await hasGate()))", "if (false)", "bricht mittendrin ab"),
+  command(
+    "sicherung",
+    "Befehl: der Riegel steht zu früh da",
+    '(entry.name === "gate" ? { ...entry, rows: [] } : entry)',
+    "entry",
+    "Weg B: Das Konto",
+  ),
+  command("sicherung", "Befehl: niemand weiss, wann die letzte Kopie war", "  await noteCopy(copy.finished_at);\n", "", "bricht mittendrin ab"),
+  command(
+    "sicherung",
+    "Befehl: auch Gewünschtes kommt zurück",
+    "Object.values(BY_ITSELF).includes(accounts.get(id))",
+    "accounts.has(id)",
+    "durch einen Fehler Konten",
+  ),
+  command(
+    "sicherung",
+    "Befehl: fragt nicht nach den Vorschlägen",
+    'if (ids.length && (await ask(`${what} (ja/nein) `)).trim() === "ja") back.push(...ids);',
+    "back.push(...ids);",
+    "durch einen Fehler Konten",
+  ),
   command(
     "sicherung",
     "Befehl: übt ohne die Löschliste",
@@ -276,6 +336,37 @@ export const DATA = [
     "üben auf dem Laptop",
   ),
   command("sicherung", "Befehl: spielt in eine volle Datenbank", 'if (where !== "lokal" && !(await isEmpty(db)))', "if (false)", "Weg B: Das Konto"),
+  copy(
+    "Kopie: eine alte Liste unter neuem Datum gilt",
+    " || contents.pieces.some((piece) => !piece.name.startsWith(`${folder}/`))",
+    "",
+    "auch allein",
+  ),
+  copy(
+    "Kopie: die Liste enthält auch die Hauptdatenbank",
+    "listOnly ? { second: secondDb } : { main: db, second: secondDb }",
+    "{ main: db, second: secondDb }",
+    "auch allein",
+  ),
+  copy("Kopie: die Liste zählt als ganze Kopie", '(listOnly ? LISTS : "") + started_at', "started_at", "auch allein"),
+  night("Kopie: die Löschliste geht nie allein hinaus", "  await writeCopy({ listOnly: true });\n", "", "auf die Löschliste kommt"),
+  night(
+    "Kopie: die Löschliste geht alle fünf Minuten hinaus",
+    "if (last && !(await changedSince(clock.plus({ minutes: -5 }, last)))) return;",
+    "",
+    "auf die Löschliste kommt",
+  ),
+  night("Kopie: ein Eintrag während des Laufs geht verloren", "clock.plus({ minutes: -5 }, last)", "clock.now()", "auf die Löschliste kommt"),
+  measuring("Messen: läuft auf der echten Seite", 'if (where === "echt")', "if (false)", "nie auf der echten Seite"),
+  measuring(
+    "Messen: das Konto bleibt zurück",
+    "  } finally {\n    await forgetAccount();\n  }",
+    "  } finally {\n  }",
+    "räumt auch nach einem Abbruch",
+  ),
+  measuring("Messen: ein fremdes Cookie fällt nicht auf", "check(!early.length,", "check(true,", "merkt ein fremdes Cookie"),
+  measuring("Messen: eine andere Antwort fällt nicht auf", "check(answers.size === 1,", "check(true,", "merkt ein fremdes Cookie"),
+  measuring("Messen: zu viel Rechenzeit fällt nicht auf", "Math.max(...all) < most / 2", "true", "merkt ein fremdes Cookie"),
   command("ablage", "Befehl: ein Speicher ohne Sperre gilt als gut", "if ((await attempt()).ok) throw", "if (false) throw", "der Speicher"),
   {
     ...command("konten", "Befehl: bestätigt eine Person", "? OPERATOR_MAY.has(decision.decision)", "? true", "eine Person bestätigen"),

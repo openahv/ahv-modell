@@ -155,6 +155,80 @@ test("alles verloren und vom Team neu erkannt: nach 72 Stunden genügt der Code 
   assert.equal(code(await recover(thief, await mailedCode(server, thief, "recovery"), "")), "code_wrong");
 });
 
+test("ein Link zum Zurücksetzen, der noch unterwegs ist, überlebt «Faktoren zurücksetzen» nicht", async () => {
+  const server = await newServer({ stage: 2 });
+  const { id } = await newAccount(server, MAIL, { passkey: false, app: true });
+  await addMember("team", { role: "team" });
+  const thief = elsewhere(server); // liest das Postfach mit
+  await thief.call("POST", "/password/forgot", { email: MAIL });
+  const { token } = lastMail(server, MAIL, "password_reset").data;
+  await decidePerson(id, { decision: "reset_factors", reason: "Konto übernommen" }, { id: "team" });
+  advanceClock({ minutes: 9 });
+  for (let i = 0; i < 3; i += 1) await thief.call("POST", "/password/forgot", { email: MAIL }); // die vierte Bitte belebt sonst alte Links
+  assert.equal(code(await thief.call("POST", "/password/reset", { token, password: OTHER })), "gone");
+  assert.equal(await db.value("SELECT count(*) FROM auth_account WHERE userId = ?", id), 0);
+  assert.equal(await db.value("SELECT reset_from IS NOT NULL FROM member WHERE id = ?", id), 1);
+  assert.equal(await db.value("SELECT count(*) FROM auth_token WHERE value = ?", id), 0);
+});
+
+test("ein Link zum Zurücksetzen schafft nie ein Passwort, wo keines mehr ist, und nach einer neuen Mail-Adresse gilt er nicht mehr", async () => {
+  const server = await newServer({ stage: 2 });
+  const { browser, id } = await newAccount(server, MAIL, { app: true });
+  await browser.call("POST", "/password/forgot", { email: MAIL });
+  const { token: first } = lastMail(server, MAIL, "password_reset").data;
+  await db.run("DELETE FROM auth_totp WHERE userId = ?", id);
+  assert.equal(code(await browser.call("POST", "/password/reset", { token: first, password: OTHER })), "gone");
+
+  const other = await newAccount(server, "andere@beispiel.test", { app: true });
+  await other.browser.call("POST", "/password/forgot", { email: other.email });
+  const { token } = lastMail(server, other.email, "password_reset").data;
+  await other.browser.call("PATCH", "/account", { email: "neu@beispiel.test" });
+  const { code: email_code } = lastMail(server, "neu@beispiel.test", "code").data;
+  assert.equal((await other.browser.call("PATCH", "/account", { email: "neu@beispiel.test", email_code })).status, 200);
+  assert.equal(code(await other.browser.call("POST", "/password/reset", { token, password: OTHER })), "gone");
+});
+
+test("wer nur das Postfach liest, kann den Code aus der App nicht mit immer neuen Passwörtern erraten", async () => {
+  const server = await newServer({ stage: 2 });
+  await newAccount(server, MAIL, { passkey: false, app: true });
+  const thief = elsewhere(server);
+  let done = 0;
+  for (let hour = 0; hour < 8; hour += 1) {
+    await thief.call("POST", "/password/forgot", { email: MAIL });
+    const { token } = lastMail(server, MAIL, "password_reset").data;
+    const answer = await thief.call("POST", "/password/reset", { token, password: `${OTHER} ${hour}` });
+    if (answer.status === 204) done += 1;
+    else assert.equal(code(answer), "too_many");
+    advanceClock({ hours: 1 });
+  }
+  assert.equal(done, 5);
+});
+
+test("öffnet der Code allein ein Konto, zählt jede falsche Eingabe bei allen Codes, die noch gelten", async () => {
+  const server = await newServer({ stage: 2 });
+  const { id } = await newAccount(server, MAIL, { codes: true });
+  await addMember("team", { role: "team" });
+  await decidePerson(id, { decision: "reset_factors", reason: "im Gespräch neu erkannt" }, { id: "team" });
+  advanceClock({ hours: 73 });
+  const codes = [];
+  for (let i = 0; i < 3; i += 1) codes.push(await mailedCode(server, elsewhere(server), "recovery"));
+  let wrong = 0;
+  while (codes.includes(String(wrong).padStart(6, "0"))) wrong += 1;
+  for (let i = 0; i < 50; i += 1) await recover(elsewhere(server, 20 + Math.floor(i / 5)), String(wrong).padStart(6, "0"), "");
+  for (const [index, right] of codes.entries())
+    assert.equal(code(await recover(elsewhere(server, 100 + index), right, "")), "code_wrong", `Code ${index}`);
+});
+
+test("schützt noch ein Ersatzcode das Konto, sperrt niemand mit falschen Codes die echte Person aus", async () => {
+  const server = await newServer({ stage: 2 });
+  const { recovery } = await newAccount(server, MAIL, { codes: true });
+  const browser = elsewhere(server);
+  const right = await mailedCode(server, browser, "recovery");
+  const wrong = right === "000000" ? "111111" : "000000";
+  for (let i = 0; i < 100; i += 1) await recover(elsewhere(server, 20 + Math.floor(i / 5)), wrong, "1-AAAAA-AAAAA");
+  assert.equal((await recover(browser, right, recovery[0])).status, 200);
+});
+
 test("ein gesperrtes Konto verliert beim Wiederherstellen nicht den letzten Zugang", async () => {
   const server = await newServer({ stage: 2 });
   const { id, device, recovery } = await newAccount(server, MAIL, { codes: true });

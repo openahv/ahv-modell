@@ -185,14 +185,22 @@ test("fünf falsche Codes sperren nur den eigenen Anschluss, die echte Person ko
   assert.equal((await browser.call("POST", "/account/confirm", { registration, code: right })).status, 200);
 });
 
-test("nach fünfzig falschen Eingaben von überall gilt ein Code gar nicht mehr", async () => {
+test("nach zehn falschen Eingaben gilt ein Code gar nicht mehr, auch nicht der richtige", async () => {
   const server = await newServer({ stage: 3 });
   const browser = newBrowser(server);
   const { registration } = (await begin(browser, MAIL)).body;
   const right = lastMail(server, MAIL).data.code;
   const wrong = right === "000000" ? "111111" : "000000";
-  for (let i = 0; i < 50; i += 1) await elsewhere(server, 10 + Math.floor(i / 5)).call("POST", "/account/confirm", { registration, code: wrong });
+  for (let i = 0; i < 10; i += 1) await elsewhere(server, 10 + Math.floor(i / 5)).call("POST", "/account/confirm", { registration, code: wrong });
   assert.equal(code(await browser.call("POST", "/account/confirm", { registration, code: right })), "code_wrong");
+});
+
+test("ging keine Mail hinaus, zählt es nicht als neues Konto. Sonst verbrauchte ein Anschluss die vierzig des Tages", async () => {
+  const server = await newServer({ stage: 3 });
+  const greedy = elsewhere(server);
+  for (let i = 0; i < 10; i += 1) await greedy.call("POST", "/password/forgot", { email: `viele${i}@beispiel.test` });
+  for (let i = 0; i < 3; i += 1) assert.equal(code(await begin(greedy, `neu${i}@beispiel.test`)), "too_many");
+  assert.equal(await db.value("SELECT coalesce(sum(value), 0) FROM counter WHERE name LIKE 'signup:%'"), 0);
 });
 
 test("löst jemand anderes die drei Mails der Stunde aus, gilt der letzte Code auch für die echte Person", async () => {

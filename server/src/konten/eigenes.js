@@ -2,7 +2,7 @@
 // Bestätigung (Art. 25, 28 und 32 DSG).
 
 import { audit } from "../kern/index.js";
-import { rememberGone } from "../kern/loeschliste.js";
+import { forgetGone, rememberGone } from "../kern/loeschliste.js";
 import { noCookie } from "../kern/sitzung.js";
 import { clock, db, mail, queueMail } from "../plattform/index.js";
 import { reply } from "../rahmen/antwort.js";
@@ -95,13 +95,26 @@ async function forgetDomainsOf(memberId) {
  * Löscht ein Konto mit allem, was dazugehört. Zuerst kommt es in die Löschliste, sonst kehrte es mit einer alten Sicherung zurück. Vorschläge, Notizen,
  * Belege und Sitzungen nimmt die Datenbank selbst mit, Meldungen leert sie (W-41). Hier steht, was nicht an der Kennung hängt.
  * @param {string} memberId @param {string} reason ein Satz fürs Protokoll
- * @returns {Promise<string>} die Adresse, für eine letzte Mail
+ * @param {string} [onlyIf] Bedingung an die Zeile in member. Gilt sie im Augenblick des Löschens nicht mehr, bleibt das Konto
+ * @returns {Promise<string | null>} die Adresse, für eine letzte Mail. Null: Hier wurde nichts gelöscht
  */
-export async function eraseAccount(memberId, reason) {
+export async function eraseAccount(memberId, reason, onlyIf = "1 = 1") {
   const email = await contactOf(memberId);
+  if (email === null) return null;
   const domains = await forgetDomainsOf(memberId);
   await rememberGone(memberId, "erased");
-  await db.batch([
+  // Ist das Konto schon weg, oder gilt die Bedingung nicht mehr, scheitert der erste Schritt und mit ihm das ganze Bündel
+  const guard = [
+    [
+      "INSERT INTO security_event (member_id, kind, at) SELECT CASE WHEN EXISTS (SELECT 1 FROM member WHERE id = ?1 AND",
+      onlyIf,
+      ") THEN ?1 END, 'sessions_ended', ?2",
+    ].join(" "),
+    memberId,
+    clock.now(),
+  ];
+  const steps = [
+    guard,
     ["DELETE FROM mail_code WHERE email = ?", email],
     ["DELETE FROM auth_token WHERE instr(value, ?) > 0", memberId],
     ["DELETE FROM invitation WHERE email = ? COLLATE NOCASE", email],
@@ -110,8 +123,15 @@ export async function eraseAccount(memberId, reason) {
     ["UPDATE ticket SET reply_email = NULL, email_confirmed_at = NULL, wants_reply = 0 WHERE reply_email = ? COLLATE NOCASE", email],
     ["DELETE FROM auth_user WHERE id = ?", memberId],
     audit("system", "account.erase", `konto:${memberId}`, reason),
-  ]);
-  return email;
+  ];
+  try {
+    await db.batch(steps);
+    return email;
+  } catch (error) {
+    if (error.detail !== "security_event.member_id") throw error;
+    if (await db.value("SELECT 1 FROM member WHERE id = ?", memberId)) await forgetGone(memberId, "erased");
+    return null;
+  }
 }
 
 async function eraseOwn({ member, later }) {

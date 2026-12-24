@@ -158,6 +158,38 @@ test("eine Adresse mit Konto verrät sich auch einer angemeldeten Person nicht",
   assert.equal(lastMail(server, "andere@beispiel.test").template, "account_exists");
 });
 
+test("ein Konto schickt höchstens fünf Codes am Tag an neue Adressen, und raten lässt sich keiner", async () => {
+  const server = await newServer({ stage: 2 });
+  const { browser } = await newAccount(server, MAIL);
+  const ask = (email, email_code) => browser.call("PATCH", "/account", { email, ...(email_code && { email_code }) });
+  const target = "fremde@beispiel.test";
+  for (let i = 0; i < 3; i += 1) assert.equal((await ask(target)).status, 200);
+  const codes = server.mail.box.filter((mail) => mail.to === target).map((mail) => mail.data.code);
+  let wrong = 0;
+  while (codes.includes(String(wrong).padStart(6, "0"))) wrong += 1;
+  for (let i = 0; i < 10; i += 1) {
+    await browser.call("PATCH", "/account", { email: target, email_code: String(wrong).padStart(6, "0") }, { address: `198.51.100.${20 + i}` });
+  }
+  for (const [index, right] of codes.entries())
+    assert.notEqual(
+      (await browser.call("PATCH", "/account", { email: target, email_code: right }, { address: `198.51.100.${60 + index}` })).status,
+      200,
+      "nach zehn falschen gilt auch der älteste nicht mehr",
+    );
+  for (let i = 0; i < 2; i += 1) assert.equal((await ask(`noch${i}@beispiel.test`)).status, 200);
+  assert.equal(code(await ask("zuviel@beispiel.test")), "too_many");
+});
+
+test("dreissig Änderungen am Zugang je Tag, denn fast jede schickt eine Mail", async () => {
+  const server = await newServer({ stage: 2 });
+  const { browser, id } = await newAccount(server, MAIL);
+  await db.run("DELETE FROM counter");
+  const answers = [];
+  for (let i = 0; i < 40; i += 1) answers.push(code(await browser.call("POST", "/account/factors/recovery")));
+  assert.deepEqual([answers.filter((answer) => answer === 201).length, new Set(answers.slice(30))], [30, new Set(["too_many"])]);
+  assert.ok((await db.value("SELECT count(*) FROM mail_queue WHERE member_id = ?", id)) <= 30);
+});
+
 test("neue Ersatzcodes machen die alten ungültig, und in der Datenbank steht keiner im Klartext", async () => {
   const server = await newServer({ stage: 2 });
   const { id, browser, recovery } = await newAccount(server, MAIL, { codes: true });

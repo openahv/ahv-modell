@@ -6,6 +6,7 @@ import { forgetGone, rememberGone } from "../kern/loeschliste.js";
 import { clock, db, queueMail } from "../plattform/index.js";
 import { ApiError } from "../rahmen/fehler.js";
 import { publicUrl } from "./abruf.js";
+import { removeAccess } from "./anmelden.js";
 import { canBeStrong, sourceOf } from "./belege.js";
 import { knownOrganisation, rootOf } from "./domains.js";
 import { event } from "./ereignisse.js";
@@ -343,11 +344,8 @@ const DECISIONS = {
     if (person.reset_from !== null) throw new ApiError("conflict");
     const from = clock.plus(RESET_WAIT);
     await db.batch([
-      ["DELETE FROM auth_passkey WHERE userId = ?", person.id],
-      ["DELETE FROM auth_totp WHERE userId = ?", person.id],
-      ["DELETE FROM auth_account WHERE userId = ?", person.id],
+      ...removeAccess(person.id),
       ["DELETE FROM recovery_code WHERE member_id = ?", person.id],
-      endSessions(person.id),
       ["UPDATE member SET reset_from = ? WHERE id = ?", from, person.id],
       event(person.id, "factor_removed", TEAM),
       event(person.id, "sessions_ended", TEAM),
