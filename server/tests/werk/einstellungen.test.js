@@ -63,11 +63,7 @@ test("was der Server liest, steht in beiden Umgebungen, sonst fiele es erst nach
   const used = [...new Set(source.match(/OPENAHV_[A-Z_]+/g))].sort();
   const given = (place, ...more) => [...Object.keys(place.vars), ...place.secrets.required, "OPENAHV_PLATTFORM", "OPENAHV_STUFE", ...more].sort();
   assert.deepEqual(used, given(config));
-  assert.deepEqual(
-    used,
-    given(config.env.test, "OPENAHV_KOPIE_FUER", "OPENAHV_ABLAGE_KENNUNG", "OPENAHV_ABLAGE_SCHLUESSEL"),
-    "dort gibt es keine Kopie",
-  );
+  assert.deepEqual(used, given(config.env.test, "OPENAHV_ABLAGE_KENNUNG", "OPENAHV_ABLAGE_SCHLUESSEL"), "dort gibt es keine Kopie");
 });
 
 test("nur diese Wege starten den Server, und Cloudflare hält zu keiner Anfrage die Adresse fest", () => {

@@ -100,7 +100,8 @@
         "OPENAHV_ADRESSEN": "test.openahv.ch",
         "OPENAHV_MAILSERVER": "mail.infomaniak.com:465",
         "OPENAHV_POSTFACH": "konto@openahv.ch",
-        "OPENAHV_ABLAGE": "keine"
+        "OPENAHV_ABLAGE": "keine",
+        "OPENAHV_KOPIE_FUER": "keine"
       },
       "secrets": { "required": ["OPENAHV_GEHEIMNIS", "OPENAHV_POSTFACH_KENNWORT"] }
     }
