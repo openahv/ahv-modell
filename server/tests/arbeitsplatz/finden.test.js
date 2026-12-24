@@ -39,6 +39,21 @@ test("Strg K findet Notizen, Teile der Begründung, Quellen und Entscheide, das 
   assert.ok(dialog().textContent.includes(T["finden.nichts"]));
 });
 
+test("wer ein Jahr eintippt, liest, was dann ist, und Enter führt in der Grafik dorthin", async () => {
+  await openG();
+  await find("2050");
+  assert.equal(kinds()[0], T["finden.jahr"]);
+  await until(() => {
+    search("2050");
+    return /Monate/.test(dialog().querySelector(".f-hint")?.textContent);
+  }, "Der Wert fehlt");
+  hit("Enter", { target: input() });
+  await until(() => document.querySelector(".w-read").textContent.startsWith("2050"), "Das Jahr ist nicht gewählt");
+  assert.ok(document.querySelector(".w-plot").contains(document.activeElement), "Enter notiert dort etwas, die Pfeile gehen weiter");
+  await find("1999");
+  assert.ok(!kinds().includes(T["finden.jahr"]), "dieses Jahr gibt es in der Grafik nicht");
+});
+
 test("was jemand sucht, geht nicht an den Server und in keine Adresse", async (t) => {
   await openG();
   const calls = [];

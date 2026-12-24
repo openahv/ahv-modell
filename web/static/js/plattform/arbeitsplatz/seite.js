@@ -199,6 +199,7 @@ export async function start({ t, member, place }) {
       notes,
       ...(shown
         ? [
+            shown.years(),
             shown.parts(),
             groupOf("regler", shown.levers(), ({ name, words, run }) => ({ title: name, hint: words, run }), { synonyms, isQuiet: true }),
           ]

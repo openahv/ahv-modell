@@ -5,6 +5,7 @@ import { announce, clear, el, openDialog } from "../bausteine.js";
 import { quoteFrom } from "./anker.js";
 import * as edit from "./bearbeiten.js";
 import { showReasoning } from "./bild.js";
+import { FUND } from "./einstellen.js";
 import { groupOf } from "./finden.js";
 import { openDesk, WIDE } from "./flaeche.js";
 import { showHead } from "./kopf.js";
@@ -527,6 +528,15 @@ export async function showWork({ t, member, place, draft, notebook, view, toList
       };
       return (desk?.levers() ?? []).map(({ anchor, name, words }) => ({ name, words, run: () => openThere(anchor) }));
     },
+    /** Wer ein Jahr eintippt, bekommt, was dann ist, und kommt mit Enter in der Grafik dorthin. */
+    years: () => ({
+      name: "jahr",
+      find(typed) {
+        if (!/^\d{4}$/.test(typed) || !desk?.hasYear(Number(typed))) return [];
+        const anchor = `jahr:${FUND}@${typed}`;
+        return [{ title: desk.nameOf(anchor), hint: desk.valueAt(anchor)?.words ?? "", run: () => goTo(anchor) }];
+      },
+    }),
     addLever,
     focusTitle: head.focusTitle,
     leave() {

@@ -207,6 +207,7 @@ export async function openDesk(host, { t, draft, notes, isWritable, onSelect, on
       return id;
     },
     /** Zeigt einen Regler, ein Jahr, eine Grafik oder eine Annahme. @returns {boolean} ob es den Ort hier gibt */
+    hasYear: (year) => year >= levers.runs.model.base_year && year <= levers.runs.model.last_year,
     goTo(anchor) {
       const { kind, name, year } = readAnchor(anchor) ?? {};
       if (kind === "regler") return stellen.open(name);
