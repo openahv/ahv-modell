@@ -26,8 +26,8 @@ fragen.laedt_nicht: "Das lädt gerade nicht. Prüfen Sie die Verbindung und vers
 # --- Die KI ---
 # Vor der ersten Frage
 ki.hinweis: "Hier antwortet eine KI."
-ki.wohin.cloudflare: "Ihre Frage geht dafür an Cloudflare (USA) und wird auch ausserhalb der Schweiz bearbeitet. Gespeichert wird sie nicht. Bitte nichts Persönliches eingeben."
-ki.wohin.infomaniak: "Ihre Frage geht dafür an Infomaniak in der Schweiz. Gespeichert wird sie nicht. Bitte nichts Persönliches eingeben."
+ki_wohin.cloudflare: "Ihre Frage geht dafür an Cloudflare (USA) und wird auch ausserhalb der Schweiz bearbeitet. Gespeichert wird sie nicht. Bitte nichts Persönliches eingeben."
+ki_wohin.infomaniak: "Ihre Frage geht dafür an Infomaniak in der Schweiz. Gespeichert wird sie nicht. Bitte nichts Persönliches eingeben."
 ki.datenschutz: "Mehr zum Datenschutz"
 ki.einverstanden: "Einverstanden und fragen"
 # Danach
@@ -60,10 +60,10 @@ ki.neu_laden: "Seite neu laden"
 ki.grenzen: "Der Regler «{name}» geht von {von} bis {bis}, in Schritten von {schritt}."
 ki.welcher_wert: "Welchen Wert meinen Sie? Schreiben Sie ihn in Ihre Frage, oder lesen Sie eines dieser Beispiele."
 ki.kein_wert: "Welchen Wert meinen Sie? Schreiben Sie ihn in Ihre Frage."
-ki.privat.ahv: "In Ihrer Frage steht eine AHV-Nummer. Darum ging sie nicht hinaus. Nehmen Sie die Nummer heraus und fragen Sie nochmals."
-ki.privat.phone: "In Ihrer Frage steht eine Telefonnummer. Darum ging sie nicht hinaus. Nehmen Sie die Nummer heraus und fragen Sie nochmals."
-ki.privat.mail: "In Ihrer Frage steht eine Mailadresse. Darum ging sie nicht hinaus. Nehmen Sie die Adresse heraus und fragen Sie nochmals."
-ki.privat.iban: "In Ihrer Frage steht eine Kontonummer. Darum ging sie nicht hinaus. Nehmen Sie die Nummer heraus und fragen Sie nochmals."
+ki_privat.ahv: "In Ihrer Frage steht eine AHV-Nummer. Darum ging sie nicht hinaus. Nehmen Sie die Nummer heraus und fragen Sie nochmals."
+ki_privat.phone: "In Ihrer Frage steht eine Telefonnummer. Darum ging sie nicht hinaus. Nehmen Sie die Nummer heraus und fragen Sie nochmals."
+ki_privat.mail: "In Ihrer Frage steht eine Mailadresse. Darum ging sie nicht hinaus. Nehmen Sie die Adresse heraus und fragen Sie nochmals."
+ki_privat.iban: "In Ihrer Frage steht eine Kontonummer. Darum ging sie nicht hinaus. Nehmen Sie die Nummer heraus und fragen Sie nochmals."
 ki.weitergeben: "Die Frage dem Team weitergeben"
 ki.frueher: "Frühere Fragen"
 # Rechnen, was in der Frage steht

@@ -863,9 +863,11 @@ def test_the_questions_get_the_numbers_of_the_website(work: Any) -> None:
     assert [entry["id"] for entry in filled["questions"]] == [entry["id"] for entry in questions]
     assert {entry["group"] for entry in filled["questions"]} == set(groups)
     facts = [fact for entry in filled["questions"] for fact in entry["facts"]]
-    assert "[[" not in json.dumps(facts, ensure_ascii=False)
+    assert [fact["text"] for fact in facts if "[[" in fact["text"]] == []
     marked = [(fact["text"], *mark) for fact in facts for mark in fact["marks"]]
-    assert len(marked) > 40
+    # A value of a run, an assumption or a mark keeps its origin, a computed one is compared by its number.
+    wanted = re.findall(r"\[\[[cmq] ", " ".join(str(entry.get("facts", "")) for entry in questions))
+    assert len(marked) == len(wanted) > 0
     assert all(text[at:].startswith(label) for text, label, _, at in marked)
 
 

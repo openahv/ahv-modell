@@ -119,7 +119,7 @@ export function askAndShow(t, { question, earlier, page, settings = null, status
   const show = {
     personal({ kind }) {
       badge.remove();
-      note(t(`ki.privat.${kind}`));
+      note(t(`ki_privat.${kind}`));
     },
     fixed({ text: sentence, place }) {
       badge.textContent = t("ki.marke_fest");

@@ -296,7 +296,7 @@ export async function showQuestions(host, { page = "", question = "", place = ""
         "p",
         { id },
         el("strong", {}, t("ki.hinweis")),
-        ` ${t(`ki.wohin.${status.provider}`)} `,
+        ` ${t(`ki_wohin.${status.provider}`)} `,
         el("a", { href: `${root()}datenschutz` }, t("ki.datenschutz")),
       ),
       el("button", { type: "button", class: "knopf-leise p-small", "aria-describedby": id, onclick: agree }, icon("ai"), t("ki.einverstanden")),
