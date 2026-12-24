@@ -148,4 +148,7 @@ export function wholeInProposal(path) {
     (last === "settings" && path.at(-3) === "alternatives")
   );
 }
-export const quietInProposal = (path) => (path.at(0) === "draft" ? path.at(1) : path.at(0)) === "model" || path.at(-1) === "written_for";
+export const quietInProposal = (path) =>
+  (path.at(0) === "draft" ? path.at(1) : path.at(0)) === "model" ||
+  path.at(-1) === "written_for" ||
+  (path.at(-3) === "evidence" && path.at(-1) === "kind");

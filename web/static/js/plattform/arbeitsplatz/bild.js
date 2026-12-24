@@ -84,34 +84,53 @@ async function writing({ draft, root, redraw, follow, show, shown, t }) {
  *   report: Knopf «Stimmt etwas nicht?» an jeder Stelle, bekommt die Stelle, zum Beispiel «m1», «g48213» oder «goal»
  *   describe: die Einstellungen einer Massnahme in Worten, zum Beispiel «66 ab 2030, jedes Jahr drei Monate mehr»
  *   choice: der Umschalter zwischen den Ansichten. Auf einer Folie fehlt er
+ *   isCurrent: Gehört das Ergebnis zu genau diesem Inhalt? Sonst stehen die Zahlen grau da. isBusy: Es wird gerade neu gerechnet
  *   edit: ein offenes Dokument aus speichern.js. Dann ist jeder Satz im Bild ein Feld, und die Ansicht folgt dem Dokument von selbst
  *   level: die Stufe der Überschriften, damit sie unter die der Seite passen
- * @returns {Promise<{ view: string, show: (view: string) => void, update: (content: object, result: object | null) => void, undo: () => void,
- *   redo: () => void, goTo: (place: string) => void, stop: () => void }>} undo, redo und goTo nur mit `edit`
+ * @returns {Promise<{ view: string, show: (view: string) => void, update: (content: object, result: object | null, more?: { isCurrent?: boolean,
+ *   isBusy?: boolean }) => void, undo: () => string | null, redo: () => string | null, goTo: (place: string) => void, stop: () => void }>}
+ *   undo, redo und goTo nur mit `edit`. undo und redo sagen, wo die Änderung war
  */
 export async function showReasoning(
   host,
   content,
   result,
-  { view = "picture", title = "", author = "", report = null, describe = null, choice = true, level = 3, edit = null } = {},
+  {
+    view = "picture",
+    title = "",
+    author = "",
+    report = null,
+    describe = null,
+    choice = true,
+    level = 3,
+    edit = null,
+    isCurrent = true,
+    isBusy = false,
+  } = {},
 ) {
   const [t, uncertain] = await Promise.all([textsOf("begruendung"), loadData("unsicher").catch(() => null), ready()]);
   const place = el("div", {});
   const views = { ...VIEWS };
-  const shown = { content, result, view, isAllCases: false, question: "goal", later: new Set() };
+  const shown = { content, result, view, isCurrent, isBusy, isAllCases: false, question: "goal", later: new Set() };
   let write = null;
   const draw = () => {
     if (edit) shown.content = edit.content;
     const values = readResult(shown.content, shown.result);
-    const ctx = { ...shown, t, uncertain, report, describe, level, author: author || t("text.person"), values };
+    const say = shown.isBusy ? (key, more) => t(key === "lesen.nicht_gerechnet" ? "lesen.wird_gerechnet" : key, more) : t;
+    const ctx = { ...shown, t: say, uncertain, report, describe, level, author: author || t("text.person"), values };
     if (shown.view !== "text") ctx.write = write;
     const nodes = [views[shown.view](ctx)].flat();
-    const className = `r-view-${shown.view}`;
-    if (write && place.className === className) write.adapt(place, el("div", { class: className }, nodes));
+    const className = `r-view-${shown.view}${shown.isCurrent ? "" : " r-old"}`;
+    if (shown.isBusy) place.setAttribute("aria-busy", "true");
+    else place.removeAttribute("aria-busy");
+    if (write && drawnView === shown.view)
+      write.adapt(place, el("div", { class: className, tabindex: -1, "aria-busy": shown.isBusy ? "true" : null }, nodes));
     else clear(place).append(...nodes);
     place.className = className;
     drawn = shown.content;
+    drawnView = shown.view;
   };
+  let drawnView = null;
   let drawn = null; // der Inhalt, den das Bild gerade zeigt. Null: Seither hat jemand getippt
   const show = (next) => {
     shown.view = next in views ? next : "picture";
@@ -156,12 +175,12 @@ export async function showReasoning(
       return shown.view;
     },
     show,
-    update(next, nextResult) {
-      Object.assign(shown, { content: next, result: nextResult });
+    update(next, nextResult, { isCurrent: current = true, isBusy: busy = false } = {}) {
+      Object.assign(shown, { content: next, result: nextResult, isCurrent: current, isBusy: busy });
       draw();
     },
-    undo: () => write?.core.undo(),
-    redo: () => write?.core.redo(),
+    undo: () => write?.core.undo() ?? null,
+    redo: () => write?.core.redo() ?? null,
     goTo: (spot) => write?.core.goTo(spot),
     stop() {
       stop?.();

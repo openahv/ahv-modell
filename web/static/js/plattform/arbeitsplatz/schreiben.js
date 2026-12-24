@@ -189,6 +189,7 @@ export async function startWriting({ draft, root, follow, special }) {
     follow();
     if (place) goTo(place);
     keepFocus();
+    return place;
   }
   const undo = () => turn("undo");
 
@@ -257,7 +258,7 @@ export async function startWriting({ draft, root, follow, special }) {
       ),
     change,
     goTo,
-    undo,
+    undo: () => turn("undo"),
     redo: () => turn("redo"),
     /** Fügt eine Zahl des Modells dort ein, wo die Person zuletzt schrieb. */
     insert(mark, unit) {

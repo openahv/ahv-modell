@@ -55,8 +55,9 @@ class Draft {
   #gone = false;
   #lost = false; // ein anderes Fenster hat übernommen
   #closed = false;
+  #card = null;
 
-  constructor({ id, kind, device, ask, rules, base = null, mine, sent = null, aside = null, conflicts = [], changedAt = null }) {
+  constructor({ id, kind, device, ask, rules, base = null, mine, sent = null, aside = null, conflicts = [], changedAt = null, document = null }) {
     this.#id = id;
     this.#kind = kind;
     this.#device = device;
@@ -68,6 +69,7 @@ class Draft {
     this.#aside = aside;
     this.#conflicts = conflicts;
     this.#changedAt = changedAt;
+    if (document) this.#learn(document);
   }
 
   // ---- Lesen --------------------------------------------------------------------------------------------------------------------------------
@@ -91,6 +93,16 @@ class Draft {
   }
   get revision() {
     return this.#base?.revision ?? 0;
+  }
+  /**
+   * Was der Server sonst noch zum Dokument weiss: status, code, share_token, editions, next_edition. Null, solange es im Konto nicht steht. Ändert jemand
+   * etwas daran, zum Beispiel mit showShare(), holt refresh() den neuen Stand.
+   */
+  get card() {
+    return this.#card;
+  }
+  #learn({ draft: _draft, ...card }) {
+    this.#card = card;
   }
   get canUndo() {
     return this.#undo.length > 0;
@@ -303,6 +315,7 @@ class Draft {
 
   // Im Konto steht ein Stand, den wir nicht kennen: von einem anderen Gerät, oder von uns selbst, und nur die Antwort ging verloren.
   #meet(document, sent) {
+    this.#learn(document);
     const theirs = stateOf(document);
     const common = this.#base?.state ?? stateOf(sent ?? document);
     this.#base = { revision: document.revision, updated_at: document.updated_at, state: theirs };
@@ -355,9 +368,12 @@ class Draft {
     if (busy()) return;
     try {
       const document = await this.#ask("GET", `/documents/${this.#id}`);
-      if (busy() || document.revision <= this.#base.revision) return;
-      this.#meet(document, null);
-      this.#touch();
+      this.#learn(document);
+      if (busy() || document.revision <= this.#base.revision) this.#tell();
+      else {
+        this.#meet(document, null);
+        this.#touch();
+      }
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
       if (error.code === "not_found") this.#gone = true;
@@ -367,6 +383,7 @@ class Draft {
 
   /** Beim Öffnen: Der Stand im Konto kommt zu dem, was auf dem Gerät lag. Blieb hier eine Antwort aus, klärt es der nächste Versuch. */
   arrive(document) {
+    this.#learn(document);
     if (this.#sent === null && this.#base !== null && document.revision > this.#base.revision) this.#meet(document, null);
   }
 
@@ -465,7 +482,7 @@ export async function openDraft(id, { device, ask = call, rules }) {
     return draft;
   }
   const base = { revision: document.revision, updated_at: document.updated_at, state: stateOf(document) };
-  if (known === null) return new Draft({ id, kind: document.kind, device, ask, rules, base, mine: base.state });
+  if (known === null) return new Draft({ id, kind: document.kind, device, ask, rules, base, mine: base.state, document });
   const draft = new Draft({ id, device, ask, rules, ...known });
   draft.arrive(document);
   await draft.resume();

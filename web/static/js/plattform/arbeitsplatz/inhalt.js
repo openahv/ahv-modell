@@ -18,6 +18,8 @@ export const MOST = {
   settings: 20_000,
 };
 
+export const TITLE_LENGTH = 160;
+
 /** Wie viele Zeichen in jedes Feld passen, das die Person schreibt. */
 export const LENGTH = {
   summary: 400,

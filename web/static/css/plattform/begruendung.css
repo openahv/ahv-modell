@@ -269,3 +269,6 @@
   .r-question { padding: 1.2rem 1.4rem 1.3rem; }
 }
 @container (min-width: 62rem) { .r-questions { grid-template-columns: 13rem minmax(0, 1fr) 19.5rem; } .r-questions nav { grid-row: auto; } }
+
+/* Neu gerechnet wird gerade: Die alten Zahlen bleiben lesbar, stehen aber blass da, damit sie niemand für fertig hält */
+.r-old :is(.r-fall, .r-pay, .r-number, .r-course, .r-chip, .r-result .p-hint, .r-short .p-hint, .r-facts) { opacity: 0.42; }

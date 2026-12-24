@@ -298,7 +298,7 @@ test("umordnen, belegen, beurteilen, zuordnen: Jeder Knopf tut, was er sagt", as
 
 test("eine Massnahme mit Reglern lässt sich hier nicht weglegen, eine in Worten schon", async () => {
   await write(example());
-  assert.equal(button("remove m1"), null);
+  assert.ok(button("remove m1") === null);
   press("add steps");
   const { id } = draft.content.steps.at(-1);
   type(document.activeElement, "Mehr Kontrolle");

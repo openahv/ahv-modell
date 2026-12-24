@@ -193,8 +193,8 @@ test("umschalten: der Knopf, der Aufruf von aussen und ein neues Ergebnis", asyn
   reasoning.show("picture");
   assert.deepEqual(pressed(), ["true", "false"]);
   await showReasoning(host, example(), result(), { choice: false });
-  assert.equal(host.querySelector(".p-switcher"), null, "auf einer Folie gibt es keinen Umschalter");
-  assert.equal(host.querySelector(".r-top"), null);
+  assert.ok(host.querySelector(".p-switcher") === null, "auf einer Folie gibt es keinen Umschalter");
+  assert.ok(host.querySelector(".r-top") === null);
 });
 
 test("«Stimmt etwas nicht?» steht bei jeder Stelle und nennt sie", async () => {
@@ -205,7 +205,7 @@ test("«Stimmt etwas nicht?» steht bei jeder Stelle und nennt sie", async () =>
   const wanted = ["goal", ...[steps, objections, side_effects, open].flat().map(({ id }) => id), "b1", "b2", "b3", "b4", "b5"];
   for (const spot of wanted) assert.ok(spots.includes(spot), spot);
   await showReasoning(host, example(), result());
-  assert.equal(host.querySelector(".r-report"), null);
+  assert.ok(host.querySelector(".r-report") === null);
 });
 
 test("ein langer Text steht im Bild gekürzt und auf Wunsch ganz, im Text immer ganz", async () => {
