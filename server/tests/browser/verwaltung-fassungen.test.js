@@ -154,3 +154,34 @@ test("eine Stellungnahme steht unter dem Vorschlag, und ein leeres Feld nimmt si
   await again.says("Stellungnahme entfernt:");
   assert.equal(await given(), null);
 });
+
+test("auch ohne Meldung findet das Team einen Vorschlag, und Verborgenes über das Protokoll", async () => {
+  const page = await admin("#finden");
+  await page.fill("Name einer Person oder Kennung einer Meldung", "k7m2qx");
+  await page.press("Suchen");
+  await page.see("K7M2QX, Fassung 2");
+  await call("POST", "/admin/editions/K7M2QX/2", { decision: "hide", rule: "respekt", reason: "Ein Satz." });
+  const again = await openPage("verwaltung", { who: "beispiel-team", stage: 2, files: FILES, hash: "#finden", keep: true });
+  await again.fill("Name einer Person oder Kennung einer Meldung", "K7M2QX");
+  await again.press("Suchen");
+  await again.see("Dieser Vorschlag ist verborgen.");
+  const log = await openPage("verwaltung", { who: "beispiel-team", stage: 2, files: FILES, hash: "#protokoll", keep: true });
+  await log.see("K7M2QX");
+  assert.ok(document.querySelector('main a[href="#eingang/edition/K7M2QX/2"]') !== null);
+});
+
+test("ein Profil verbergen und wieder zeigen, ohne dass jemand gemeldet hat", async () => {
+  const page = await admin("#finden/beispiel-g");
+  await page.press("Profil verbergen");
+  await page.see("Gegen welche Regel verstösst es?");
+  page.fieldOf("Werbung").click();
+  await page.fill("Satz an die Person", "Bitte ohne Werbung für das Buch.");
+  await page.press("Profil verbergen");
+  await page.see("Profil verborgen");
+  assert.equal((await call("GET", "/admin/people/beispiel-g")).details.hidden, true);
+  await page.press("Profil wieder zeigen");
+  await page.fill("Grund, ohne Namen", "Die Werbung ist weg.");
+  await page.press("Profil wieder zeigen");
+  await page.says("Gemacht.");
+  assert.equal((await call("GET", "/admin/people/beispiel-g")).details.hidden, false);
+});

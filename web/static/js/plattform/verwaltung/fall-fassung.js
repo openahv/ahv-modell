@@ -110,21 +110,21 @@ export async function showEdition(page, host, ref, { now, quiet, waits, finished
       by.value = given?.by ?? "";
       const form = formOf(t, {
         content: [
-          el("p", {}, t("stellungnahme.satz")),
-          field(t("stellungnahme.text"), text, { hint: given ? t("stellungnahme.weg") : null, name: "statement.text" }),
-          field(t("stellungnahme.von"), by, { hint: t("stellungnahme.von_hinweis"), name: "statement.by" }),
+          el("p", {}, t("stellung.satz")),
+          field(t("stellung.text"), text, { hint: given ? t("stellung.weg") : null, name: "statement.text" }),
+          field(t("stellung.von"), by, { hint: t("stellung.von_hinweis"), name: "statement.by" }),
         ],
-        submit: el("button", { type: "submit", class: "knopf" }, t("stellungnahme.knopf")),
+        submit: el("button", { type: "submit", class: "knopf" }, t("stellung.knopf")),
         cancel: () => buttons(true),
         async run() {
           const statement = { text: text.value.trim(), by: by.value.trim() };
           const refuse = (name, sentence) => Object.assign(new ApiError("invalid", { field: name }), { sentence: t(sentence) });
-          if (!statement.text && !given) throw refuse("statement.text", "stellungnahme.fehlt");
-          if (statement.text && !statement.by) throw refuse("statement.by", "stellungnahme.von_fehlt");
-          await decide({ decision: "statement", statement }, statement.text ? "stellungnahme.fertig" : "stellungnahme.entfernt");
+          if (!statement.text && !given) throw refuse("statement.text", "stellung.fehlt");
+          if (statement.text && !statement.by) throw refuse("statement.by", "stellung.von_fehlt");
+          await decide({ decision: "statement", statement }, statement.text ? "stellung.fertig" : "stellung.entfernt");
         },
       });
-      clear(actions).append(el("h3", {}, t("stellungnahme.titel")), form);
+      clear(actions).append(el("h3", {}, t("stellung.titel")), form);
       actions.classList.add("v-step");
       text.focus();
     }
@@ -148,7 +148,7 @@ export async function showEdition(page, host, ref, { now, quiet, waits, finished
             isMine ? el("p", { class: "hinweis" }, t("fall.eigener")) : null,
             !isMine && isWaiting ? button(t("fassung.ablehnen"), () => step("reject", "ablehnen")) : null,
             !isMine && details.state === "public" ? button(t("fassung.verbergen"), () => step("hide", "verbergen")) : null,
-            !isMine && details.state === "public" ? button(t("stellungnahme.titel"), statementStep) : null,
+            !isMine && details.state === "public" ? button(t("stellung.titel"), statementStep) : null,
             !isMine && details.state === "hidden" ? button(t("fassung.zeigen"), showAgain, "knopf") : null,
           ].filter(Boolean),
         ),

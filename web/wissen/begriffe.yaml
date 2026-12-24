@@ -42,7 +42,7 @@ terms:
     words: [Heiratsstrafe, Ehepaarrente, Höchstbetrag, Kürzung]
     text: >-
       Der Höchstbetrag für die zwei Altersrenten eines Ehepaars, 150 Prozent der Maximalrente. Liegt die Summe darüber,
-      werden beide Renten gekürzt.
+      werden beide Renten gekürzt. Das gilt nicht, wenn ein Gericht den gemeinsamen Haushalt aufgehoben hat.
     read: annahmen.plafonierung
   finanzierungsluecke:
     title: Finanzierungslücke

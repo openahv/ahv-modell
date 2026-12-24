@@ -224,12 +224,7 @@ export const QUESTIONS = [
     "unit = same;",
     "ganze Artikel",
   ),
-  vetted(
-    "die Ausnahme in einem anderen Artikel zählt nicht",
-    'kind === "law" && !exceptions.length',
-    'kind === "law"',
-    "ein Auszug, dem etwas fehlt",
-  ),
+  vetted("ein Artikel steht da, den niemand freigegeben hat", 'kind === "law" && alone', 'kind === "law"', "ein Auszug, dem etwas fehlt"),
   vetted("ein Auszug ohne Ende steht da", "!ENDS.test(lines.at(-1).text.trimEnd()) || ", "", "ein Auszug, dem etwas fehlt"),
   vetted(
     "eine Liste mit Lücken steht da",

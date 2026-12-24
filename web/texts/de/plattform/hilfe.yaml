@@ -195,14 +195,14 @@ gesendet.ohne_konto: "Ihre Anmeldung war abgelaufen. Die Meldung ist angekommen,
 gesendet.fertig: "Fertig"
 
 # --- Der Code aus der Mail ---
-code.titel: "Ein Code ist unterwegs an Ihre Mail-Adresse."
-code.wozu: "Mit ihm darf die Seite den Inhalt vorläufig verbergen, falls wir länger als 24 Stunden brauchen. Ihre Meldung ist auch ohne den Code angekommen."
-code.feld: "Code aus der Mail"
-code.hinweis: "Sechs Ziffern. Sie können ihn auch später eingeben, der Link steht in der Mail."
-code.knopf: "Bestätigen"
-code.sechs: "Der Code hat sechs Ziffern."
-code.falsch: "Dieser Code stimmt nicht. Schauen Sie bitte nochmals in die Mail."
-code.fertig: "Danke, Ihre Mail-Adresse ist bestätigt."
+mailcode.titel: "Ein Code ist unterwegs an Ihre Mail-Adresse."
+mailcode.wozu: "Mit ihm darf die Seite den Inhalt vorläufig verbergen, falls wir länger als 24 Stunden brauchen. Ihre Meldung ist auch ohne den Code angekommen."
+mailcode.feld: "Code aus der Mail"
+mailcode.hinweis: "Sechs Ziffern. Sie können ihn auch später eingeben, der Link steht in der Mail."
+mailcode.knopf: "Bestätigen"
+mailcode.sechs: "Der Code hat sechs Ziffern."
+mailcode.falsch: "Dieser Code stimmt nicht. Schauen Sie bitte nochmals in die Mail."
+mailcode.fertig: "Danke, Ihre Mail-Adresse ist bestätigt."
 
 # --- Meine Meldungen und eine Meldung ---
 meine.leer: "Auf diesem Gerät ist keine Meldung gemerkt."

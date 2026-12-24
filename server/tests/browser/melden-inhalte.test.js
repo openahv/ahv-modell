@@ -258,13 +258,14 @@ test("Einspruch: Das Konto geht immer mit, eine andere Person heisst ihn gut, un
 
   const first = await openObjection("beispiel-team-2");
   await first.page.see("Über den Einspruch entscheidet eine andere Person im Team.");
-  first.page.hides("Gutheissen");
+  first.page.hides("Einspruch gutheissen");
   const { page: desk, code } = await openObjection("beispiel-team");
   await desk.see("Entschieden nach der Regel: Täuschung");
   await desk.see("Die Quelle fehlt.");
-  await desk.press("Gutheissen");
+  desk.hides("Zu anderem Fall");
+  await desk.press("Einspruch gutheissen");
   await desk.see("sofort wieder zu sehen");
-  await desk.press("Gutheissen");
+  await desk.press("Einspruch gutheissen");
   await desk.says("Erledigt:");
   assert.equal(await stateOf("K7M2QX"), "public");
   assert.equal((await ticket(code)).result, "fixed");

@@ -21,7 +21,7 @@ const isHttps = (text) => URL.canParse(text) && new URL(text).protocol === "http
  * @param {{ now: () => Date, quiet: boolean, finished: (said: string) => void, signal: AbortSignal }} more
  */
 export async function showPersonCase(page, host, kind, id, { now, quiet, finished, signal }) {
-  const [tp, konten] = await Promise.all([textsOf("verwaltung-personen"), textsOf("konten")]);
+  const [say, konten] = await Promise.all([textsOf("verwaltung-personen"), textsOf("konten")]);
   if (signal.aborted) return;
   const { t, member } = page;
   const path = `/admin/${kind === "verification" ? "verifications" : "people"}/${encodeURIComponent(id)}`;
@@ -70,11 +70,11 @@ export async function showPersonCase(page, host, kind, id, { now, quiet, finishe
       "form",
       { class: "v-form", novalidate: "", dataset: { step: "reject" } },
       el("p", {}, intro),
-      field(t("regel.satz"), reason, { hint: tp("person.satz_hinweis"), name: "reason" }),
+      field(t("regel.satz"), reason, { hint: say("pruefen.satz_hinweis"), name: "reason" }),
       el(
         "div",
         { class: "p-buttons" },
-        el("button", { type: "submit", class: "p-danger" }, tp("person.ablehnen")),
+        el("button", { type: "submit", class: "p-danger" }, say("pruefen.ablehnen")),
         button(t("fall.abbrechen"), restore),
       ),
     );
@@ -97,35 +97,35 @@ export async function showPersonCase(page, host, kind, id, { now, quiet, finishe
           "label",
           { class: "p-check" },
           el("input", { type: "radio", name: `proof-${proof.id}`, value, checked: value === chosen ? "" : null }),
-          el("span", {}, tp(value ? `beleg.${value}` : "beleg.nicht")),
+          el("span", {}, say(value ? `nachweis.${value}` : "nachweis.nicht")),
         );
       return el(
         "fieldset",
         { class: "p-card" },
-        el("legend", { class: "h-label" }, tp("beleg.titel", { nummer: index + 1, weg: tp(`beleg.${way}`) })),
+        el("legend", { class: "h-label" }, say("nachweis.titel", { nummer: index + 1, weg: say(`nachweis.${way}`) })),
         el(
           "dl",
           { class: "v-facts" },
-          proof.address ? fact(tp("beleg.adresse"), proof.address) : null,
+          proof.address ? fact(say("nachweis.adresse"), proof.address) : null,
           proof.url
             ? fact(
-                tp("beleg.link"),
+                say("nachweis.link"),
                 isHttps(proof.url) ? el("a", { href: proof.url, rel: "noopener noreferrer", target: "_blank" }, proof.url) : proof.url,
               )
             : null,
-          proof.domain ? fact(tp("beleg.domain"), proof.domain) : null,
-          proof.organisation ? fact(tp("beleg.organisation"), proof.organisation.name) : null,
+          proof.domain ? fact(say("nachweis.domain"), proof.domain) : null,
+          proof.organisation ? fact(say("nachweis.organisation"), proof.organisation.name) : null,
         ),
         checkList(t, proof.checks),
         isMine
           ? null
           : el(
               "div",
-              { class: "h-choices", role: "radiogroup", "aria-label": tp("beleg.zaehlt") },
-              el("p", { class: "h-label" }, tp("beleg.zaehlt")),
+              { class: "h-choices", role: "radiogroup", "aria-label": say("nachweis.zaehlt") },
+              el("p", { class: "h-label" }, say("nachweis.zaehlt")),
               choice(""),
               choice("weak"),
-              proof.can_be_strong ? choice("strong") : el("p", { class: "p-hint" }, tp("beleg.nie_stark")),
+              proof.can_be_strong ? choice("strong") : el("p", { class: "p-hint" }, say("nachweis.nie_stark")),
             ),
       );
     });
@@ -139,8 +139,8 @@ export async function showPersonCase(page, host, kind, id, { now, quiet, finishe
     const audience = el(
       "select",
       {},
-      el("option", { value: "" }, tp("org.kreis_waehlen")),
-      AUDIENCES.map((one) => el("option", { value: one }, tp(`org.${one}`))),
+      el("option", { value: "" }, say("org.kreis_waehlen")),
+      AUDIENCES.map((one) => el("option", { value: one }, say(`org.${one}`))),
     );
     audience.value = draft?.organisation?.audience ?? "";
     const staffPage = el("input", { type: "url", maxlength: 300, value: draft?.organisation?.staff_page ?? "" });
@@ -150,10 +150,10 @@ export async function showPersonCase(page, host, kind, id, { now, quiet, finishe
       { class: "p-card", hidden: true, dataset: { field: "organisation" } },
       legend,
       el("p", { class: "p-error", hidden: true }),
-      el("p", { class: "p-hint" }, tp("org.satz")),
-      field(tp("org.name"), orgName, { name: "organisation.name" }),
-      field(tp("org.kreis"), audience, { name: "organisation.audience" }),
-      field(tp("org.seite"), staffPage, { hint: tp("org.seite_hinweis"), name: "organisation.staff_page" }),
+      el("p", { class: "p-hint" }, say("org.satz")),
+      field(say("org.name"), orgName, { name: "organisation.name" }),
+      field(say("org.kreis"), audience, { name: "organisation.audience" }),
+      field(say("org.seite"), staffPage, { hint: say("org.seite_hinweis"), name: "organisation.staff_page" }),
     );
     const actions = el("div", { class: "p-buttons" });
     const step = el("div", {});
@@ -161,7 +161,7 @@ export async function showPersonCase(page, host, kind, id, { now, quiet, finishe
       "form",
       { class: "v-form", novalidate: "" },
       el("div", { dataset: { field: "proofs" } }, el("p", { class: "p-error", hidden: true }), cards),
-      el("p", {}, tp("beleg.regel")),
+      el("p", {}, say("nachweis.regel")),
       organisation,
       actions,
     );
@@ -183,7 +183,7 @@ export async function showPersonCase(page, host, kind, id, { now, quiet, finishe
       const open = asked();
       organisation.hidden = !open.length;
       if (!open.length) return;
-      legend.textContent = tp("org.titel", { domains: [...new Set(open.map(({ proof }) => proof.domain))].join(", ") });
+      legend.textContent = say("org.titel", { domains: [...new Set(open.map(({ proof }) => proof.domain))].join(", ") });
       const known = open.find(({ proof }) => proof.organisation)?.proof.organisation;
       if (known) {
         orgName.value ||= known.name;
@@ -200,41 +200,41 @@ export async function showPersonCase(page, host, kind, id, { now, quiet, finishe
     function buttons(hasFocus = false) {
       clear(step);
       clear(actions).append(
-        el("button", { type: "submit", class: "knopf" }, tp("person.bestaetigen")),
-        button(tp("person.ablehnen"), () => reject().focus()),
+        el("button", { type: "submit", class: "knopf" }, say("pruefen.bestaetigen")),
+        button(say("pruefen.ablehnen"), () => reject().focus()),
       );
       if (hasFocus) actions.querySelector("button[type=button]").focus();
     }
     function reject(text) {
       clear(actions);
       return rejectStep(step, () => buttons(true), {
-        intro: tp("person.ablehnen_satz"),
+        intro: say("pruefen.ablehnen_satz"),
         text,
-        run: (reason) => send({ decision: "reject", reason, seen }, tp("person.abgelehnt", { name }), () => keep({ reason, step: "reject" })),
+        run: (reason) => send({ decision: "reject", reason, seen }, say("pruefen.abgelehnt", { name }), () => keep({ reason, step: "reject" })),
       });
     }
     onSubmit(form, async () => {
       const picked = chosen();
       // Ob zwei schwache aus verschiedenen Quellen stammen, weiss der Server
-      if (!picked.some(({ strength }) => strength === "strong") && picked.length < 2) return refuse(form, "proofs", tp("beleg.zu_wenig"));
+      if (!picked.some(({ strength }) => strength === "strong") && picked.length < 2) return refuse(form, "proofs", say("nachweis.zu_wenig"));
       const body = { decision: "confirm", proofs: picked.map(({ proof, strength }) => ({ id: proof.id, strength })), seen };
       const open = asked();
       if (open.length) {
         arrange();
-        if (!orgName.value.trim()) return refuse(form, "organisation.name", tp("org.name_fehlt"));
-        if (!audience.value) return refuse(form, "organisation.audience", tp("org.kreis_fehlt"));
+        if (!orgName.value.trim()) return refuse(form, "organisation.name", say("org.name_fehlt"));
+        if (!audience.value) return refuse(form, "organisation.audience", say("org.kreis_fehlt"));
         const page = staffPage.value.trim();
-        if (!page && open.some(lacksPage)) return refuse(form, "organisation.staff_page", tp("org.seite_fehlt"));
-        if (page && !isHttps(page)) return refuse(form, "organisation.staff_page", tp("org.seite_falsch"));
+        if (!page && open.some(lacksPage)) return refuse(form, "organisation.staff_page", say("org.seite_fehlt"));
+        if (page && !isHttps(page)) return refuse(form, "organisation.staff_page", say("org.seite_falsch"));
         body.organisation = { name: orgName.value.trim(), audience: audience.value, ...(page ? { staff_page: page } : {}) };
       }
       try {
-        await send(body, tp("person.bestaetigt", { name }), keep);
+        await send(body, say("pruefen.bestaetigt", { name }), keep);
       } catch (error) {
-        if (error.field === "proofs") return showError(form, error, tp("beleg.zu_wenig"));
+        if (error.field === "proofs") return showError(form, error, say("nachweis.zu_wenig"));
         if (error.field === "organisation.staff_page") {
           organisation.hidden = false;
-          return showError(form, error, tp(staffPage.value.trim() ? "org.seite_falsch" : "org.seite_fehlt"));
+          return showError(form, error, say(staffPage.value.trim() ? "org.seite_falsch" : "org.seite_fehlt"));
         }
         if (error.field === "organisation") organisation.hidden = false;
         throw error;
@@ -251,11 +251,11 @@ export async function showPersonCase(page, host, kind, id, { now, quiet, finishe
   function changes({ details }, draft) {
     const { pending, seen, name } = details;
     const waiting = FIELDS.filter((one) => pending && one in pending);
-    if (!waiting.length) return el("p", {}, tp("angaben.keine"));
+    if (!waiting.length) return el("p", {}, say("angaben.keine"));
     const before = { display_name: name, headline: details.headline, speaks_for: details.speaks_for };
     const values = (one) =>
-      el("dl", { class: "v-facts" }, fact(tp("angaben.bisher"), before[one] || tp("fall.nichts")), fact(tp("angaben.neu"), pending[one]));
-    if (isMine) return waiting.map((one) => el("section", { class: "p-card" }, el("h3", {}, tp(`angaben.${one}`)), values(one)));
+      el("dl", { class: "v-facts" }, fact(say("angaben.bisher"), before[one] || say("wechsel.nichts")), fact(say("angaben.neu"), pending[one]));
+    if (isMine) return waiting.map((one) => el("section", { class: "p-card" }, el("h3", {}, say(`angaben.${one}`)), values(one)));
 
     const boxes = waiting.map((one) => el("input", { type: "checkbox", value: one, checked: draft?.unchecked?.includes(one) ? null : "" }));
     const why = el("textarea", { maxlength: 1000, rows: 3 });
@@ -265,16 +265,16 @@ export async function showPersonCase(page, host, kind, id, { now, quiet, finishe
     const form = el(
       "form",
       { class: "v-form", novalidate: "" },
-      el("p", {}, tp("angaben.haken")),
+      el("p", {}, say("angaben.haken")),
       el(
         "div",
         { dataset: { field: "fields" } },
         el("p", { class: "p-error", hidden: true }),
         waiting.map((one, index) =>
-          el("div", { class: "p-card" }, el("label", { class: "p-check" }, boxes[index], el("span", {}, tp(`angaben.${one}`))), values(one)),
+          el("div", { class: "p-card" }, el("label", { class: "p-check" }, boxes[index], el("span", {}, say(`angaben.${one}`))), values(one)),
         ),
       ),
-      waiting.includes("speaks_for") ? field(tp("angaben.grund"), why, { hint: tp("angaben.grund_hinweis"), name: "reason" }) : null,
+      waiting.includes("speaks_for") ? field(say("angaben.grund"), why, { hint: say("angaben.grund_hinweis"), name: "reason" }) : null,
       actions,
     );
 
@@ -287,10 +287,10 @@ export async function showPersonCase(page, host, kind, id, { now, quiet, finishe
     function buttons(hasFocus = false) {
       clear(step);
       clear(actions).append(
-        el("button", { type: "submit", class: "knopf" }, tp("angaben.uebernehmen")),
-        button(tp("angaben.ablehnen"), () => {
+        el("button", { type: "submit", class: "knopf" }, say("angaben.uebernehmen")),
+        button(say("angaben.ablehnen"), () => {
           // Ohne Haken nähme der Server alle
-          if (!picked().length) return refuse(form, "fields", tp("angaben.waehlen"));
+          if (!picked().length) return refuse(form, "fields", say("angaben.waehlen"));
           reject().focus();
         }),
       );
@@ -299,25 +299,25 @@ export async function showPersonCase(page, host, kind, id, { now, quiet, finishe
     function reject(text) {
       clear(actions);
       return rejectStep(step, () => buttons(true), {
-        intro: tp("angaben.ablehnen_satz"),
+        intro: say("angaben.ablehnen_satz"),
         text,
         run: async (reason, own) => {
           const fields = picked();
-          if (!fields.length) return showError(own, new ApiError("invalid"), tp("angaben.waehlen"));
-          await send({ decision: "reject", fields, reason, seen }, tp("angaben.abgelehnt", { name }), () => keep({ reason, step: "reject" }));
+          if (!fields.length) return showError(own, new ApiError("invalid"), say("angaben.waehlen"));
+          await send({ decision: "reject", fields, reason, seen }, say("angaben.abgelehnt", { name }), () => keep({ reason, step: "reject" }));
         },
       });
     }
     onSubmit(form, async () => {
       const fields = picked();
-      if (!fields.length) return refuse(form, "fields", tp("angaben.waehlen"));
+      if (!fields.length) return refuse(form, "fields", say("angaben.waehlen"));
       const reason = fields.includes("speaks_for") ? why.value.trim() : "";
-      if (fields.includes("speaks_for") && !reason) return refuse(form, "reason", tp("angaben.grund_fehlt"));
+      if (fields.includes("speaks_for") && !reason) return refuse(form, "reason", say("angaben.grund_fehlt"));
       try {
-        await send({ decision: "approve", fields, ...(reason ? { reason } : {}), seen }, tp("angaben.uebernommen", { name }), keep);
+        await send({ decision: "approve", fields, ...(reason ? { reason } : {}), seen }, say("angaben.uebernommen", { name }), keep);
       } catch (error) {
         if (error.code !== "not_verified") throw error;
-        showError(form, error, tp("angaben.nicht_bestaetigt"));
+        showError(form, error, say("angaben.nicht_bestaetigt"));
       }
     });
 
@@ -332,58 +332,58 @@ export async function showPersonCase(page, host, kind, id, { now, quiet, finishe
     const area = el("div", {});
     const interests = (list) =>
       list === null
-        ? tp("text.offen")
+        ? say("text.offen")
         : list.length
           ? el(
               "ul",
               {},
               list.map((one) => el("li", {}, interestInWords(konten, one))),
             )
-          : tp("text.keine_interessen");
+          : say("text.keine_interessen");
     const content = text
       ? el(
           "div",
           {},
-          el("h3", {}, tp("text.ueber")),
-          el("p", { class: "v-words" }, text.about || tp("fall.nichts")),
+          el("h3", {}, say("text.ueber")),
+          el("p", { class: "v-words" }, text.about || say("wechsel.nichts")),
           el(
             "dl",
             { class: "v-facts" },
             fact(
-              tp("text.webseite"),
+              say("text.webseite"),
               text.website
                 ? isHttps(text.website)
                   ? el("a", { href: text.website, rel: "noopener noreferrer", target: "_blank" }, text.website)
                   : text.website
-                : tp("fall.nichts"),
+                : say("wechsel.nichts"),
             ),
-            fact(tp("text.interessen"), interests(text.interests)),
+            fact(say("text.interessen"), interests(text.interests)),
           ),
         )
-      : el("p", {}, tp("text.schon_gelesen"));
+      : el("p", {}, say("text.schon_gelesen"));
 
     async function hide(chosen = {}) {
       const form = await ruleForm(t, {
-        intro: tp("text.verbergen_satz"),
-        button: tp("text.verbergen"),
+        intro: say("text.verbergen_satz"),
+        button: say("text.verbergen"),
         preset: chosen.rule ?? null,
         cancel: () => buttons(true),
         run: ({ rule, reason }) =>
-          send({ decision: "hide", rule, reason }, tp("text.verborgen_fertig", { name }), () => ({ step: "hide", rule, reason })),
+          send({ decision: "hide", rule, reason }, say("text.verborgen_fertig", { name }), () => ({ step: "hide", rule, reason })),
       });
       form.querySelector("textarea").value = chosen.reason ?? "";
-      clear(area).append(el("h3", {}, tp("text.verbergen")), form);
+      clear(area).append(el("h3", {}, say("text.verbergen")), form);
       return form;
     }
     function buttons(hasFocus = false) {
       const actions = el("div", { class: "p-buttons" });
       const form = el("form", { class: "v-form", novalidate: "" }, actions);
       if (text) {
-        actions.append(el("button", { type: "submit", class: "knopf" }, tp("text.in_ordnung")));
-        onSubmit(form, () => send({ decision: "text_ok", seen }, tp("text.gelesen", { name }), () => ({})));
+        actions.append(el("button", { type: "submit", class: "knopf" }, say("text.in_ordnung")));
+        onSubmit(form, () => send({ decision: "text_ok", seen }, say("text.gelesen", { name }), () => ({})));
       }
-      if (hidden) actions.before(el("p", { class: "hinweis" }, tp("text.verborgen")));
-      else actions.append(button(tp("text.verbergen"), async () => (await hide()).querySelector("input").focus()));
+      if (hidden) actions.before(el("p", { class: "hinweis" }, say("text.verborgen")));
+      else actions.append(button(say("text.verbergen"), async () => (await hide()).querySelector("input").focus()));
       clear(area).append(form);
       if (hasFocus) actions.querySelector("button")?.focus();
     }
@@ -398,8 +398,8 @@ export async function showPersonCase(page, host, kind, id, { now, quiet, finishe
   /** @param {object | null} draft was vor dem Neuladen geschrieben war */
   function render(found, draft = null, isChanged = false) {
     const written = draft?.reason || draft?.why;
-    const kept = () => (written ? [el("p", {}, tp("fall.ihr_text")), el("p", { class: "v-words" }, written)] : null);
-    if (!found) return el("div", { class: "v-case-file" }, back(), el("p", { role: "alert", tabindex: -1 }, tp("fall.weg")), kept());
+    const kept = () => (written ? [el("p", {}, say("wechsel.ihr_text")), el("p", { class: "v-words" }, written)] : null);
+    if (!found) return el("div", { class: "v-case-file" }, back(), el("p", { role: "alert", tabindex: -1 }, say("wechsel.weg")), kept());
     const { details, due_at: due, urgency, checks } = found;
     const parts = kind === "verification" ? verification(found, draft) : null;
     let body;
@@ -420,7 +420,7 @@ export async function showPersonCase(page, host, kind, id, { now, quiet, finishe
         el("h2", { tabindex: -1 }, details.name),
         el("p", { class: "p-hint" }, t(`art.${kind}`)),
       ),
-      isChanged ? el("p", { class: "hinweis", role: "alert", tabindex: -1 }, tp("fall.geaendert")) : null,
+      isChanged ? el("p", { class: "hinweis", role: "alert", tabindex: -1 }, say("wechsel.geaendert")) : null,
       el(
         "dl",
         { class: "v-facts" },

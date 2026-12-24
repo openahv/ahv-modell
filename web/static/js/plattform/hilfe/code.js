@@ -13,20 +13,20 @@ export function codeForm(t, { code, secret }) {
   const form = el(
     "form",
     { class: "hinweis", novalidate: "" },
-    el("p", {}, el("strong", {}, t("code.titel")), ` ${t("code.wozu")}`),
-    field(t("code.feld"), input, { hint: t("code.hinweis"), name: "code" }),
-    el("div", { class: "p-buttons" }, el("button", { type: "submit", class: "knopf" }, t("code.knopf"))),
+    el("p", {}, el("strong", {}, t("mailcode.titel")), ` ${t("mailcode.wozu")}`),
+    field(t("mailcode.feld"), input, { hint: t("mailcode.hinweis"), name: "code" }),
+    el("div", { class: "p-buttons" }, el("button", { type: "submit", class: "knopf" }, t("mailcode.knopf"))),
   );
   onSubmit(form, async () => {
     const digits = input.value.replace(/\s/g, "");
-    if (!/^\d{6}$/.test(digits)) return showError(form, new ApiError("invalid", { field: "code" }), t("code.sechs"));
+    if (!/^\d{6}$/.test(digits)) return showError(form, new ApiError("invalid", { field: "code" }), t("mailcode.sechs"));
     try {
       await call("POST", `/tickets/${code}/email`, { secret, code: digits });
     } catch (error) {
       if (error.code !== "code_wrong") throw error;
-      return showError(form, error, t("code.falsch"));
+      return showError(form, error, t("mailcode.falsch"));
     }
-    const done = el("p", { role: "status", tabindex: -1 }, t("code.fertig"));
+    const done = el("p", { role: "status", tabindex: -1 }, t("mailcode.fertig"));
     form.replaceChildren(done);
     done.focus();
   });

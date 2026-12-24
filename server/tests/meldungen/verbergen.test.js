@@ -123,23 +123,32 @@ test("Bedingung 2 und 3: nur einmal je Fassung, und nach «bleibt sichtbar» nie
   assert.equal(await stateOf(server, one.code), "public");
 });
 
-test("bleibt eine neuere Fassung sichtbar, geht es auch über eine ältere nicht nochmals", async () => {
-  const { server, team, one, spot } = await published();
-  advanceClock({ minutes: 1 });
-  await one.edit((now) => {
-    now.title = "Ein neuer Titel";
+for (const order of [
+  [1, 2],
+  [2, 1],
+])
+  test(`ist ein Vorschlag beurteilt, geht es über keine seiner Fassungen nochmals: zuerst ${order[0]}, dann ${order[1]}`, async () => {
+    const { server, team, one } = await published();
+    advanceClock({ minutes: 1 });
+    await one.edit((now) => {
+      now.title = "Ein neuer Titel";
+    });
+    const { body } = await one.submit();
+    if (body.state === "waiting") await approve(server, team, one.code, body.number);
+    assert.equal(body.number, 2);
+    const [first, second] = order.map((number) => `vorschlag:${one.code}/${number}`);
+    const newer = await confirmed(server, first);
+    await wait(24);
+    assert.equal(await stateOf(server, one.code), "hidden");
+    advanceClock({ minutes: 1 });
+    await team.signIn();
+    const { details } = (await team("GET", `/admin/tickets/${newer.code}`)).body;
+    const kept = { do: "close", result: "kept", message: "Das ist harte Kritik, aber keine Drohung.", seen: details.seen };
+    assert.equal((await team("POST", `/admin/tickets/${newer.code}`, kept)).status, 200);
+    await confirmed(server, second, { reply_email: "andere@beispiel.test" });
+    await wait(48);
+    assert.equal(await stateOf(server, one.code), "public");
   });
-  const { body } = await one.submit();
-  if (body.state === "waiting") await approve(server, team, one.code, body.number);
-  assert.equal(body.number, 2);
-  const newer = await confirmed(server, `vorschlag:${one.code}/2`);
-  const { details } = (await team("GET", `/admin/tickets/${newer.code}`)).body;
-  const kept = { do: "close", result: "kept", message: "Das ist harte Kritik, aber keine Drohung.", seen: details.seen };
-  assert.equal((await team("POST", `/admin/tickets/${newer.code}`, kept)).status, 200);
-  await confirmed(server, spot, { reply_email: "andere@beispiel.test" });
-  await wait(48);
-  assert.equal(await stateOf(server, one.code), "public");
-});
 
 test("entscheidet das Team vor der Frist, verbirgt die Seite danach auch nichts mehr", async () => {
   const { server, team, one, spot } = await published();
@@ -252,4 +261,92 @@ test("aus einem Entwurf kopiert der Server nur mit dem gültigen Link, und den L
   );
   assert.ok(!JSON.stringify(rows).includes(token));
   assert.equal((await team("GET", `/admin/editions/${one.code}/1`)).status, 404, "den Entwurf selbst sieht das Team nicht");
+});
+
+test("hundert Drohungen ohne Namen sind ein Fall, und der Vorschlag bleibt sichtbar, bis ein Mensch entscheidet", async () => {
+  const { server, team, one, spot } = await published();
+  for (let i = 0; i < 100; i += 1) assert.equal((await send(server, { subject: spot, body: `Meldung Nummer ${i}` })).status, 201);
+  const { items } = (await team("GET", "/admin/inbox")).body;
+  assert.deepEqual(
+    items.map(({ kind, count }) => [kind, count]),
+    [["ticket", 100]],
+  );
+  await wait(72);
+  assert.equal(await stateOf(server, one.code), "public");
+  assert.equal(await db.value("SELECT count(*) FROM precaution"), 0);
+});
+
+test("aus einer alten Rückmeldung wird keine Drohung, deren 24 Stunden schon vorbei sind", async () => {
+  const { server, one, spot } = await published();
+  await addMember("m");
+  const options = { cookie: await signIn("m") };
+  const same = { client_key: "derselbe-schluessel-fuer-beide", with_account: true };
+  await send(server, { ...same, kind: "feedback", subject: "seite:rechner" }, options);
+  await wait(30);
+  const again = { cookie: await signIn("m") };
+  assert.equal((await send(server, { ...same, subject: spot }, again)).status, 201);
+  await wait(1);
+  assert.equal(await stateOf(server, one.code), "public");
+  assert.equal(await db.value("SELECT count(*) FROM ticket"), 2, "es ist eine eigene Meldung mit eigener Frist");
+  await wait(23);
+  assert.equal(await stateOf(server, one.code), "hidden");
+});
+
+test("worauf ein Verbergen beruht, lässt sich nicht mehr in etwas anderes verwandeln", async () => {
+  const { server, team, spot } = await published();
+  const more = { client_key: "derselbe-schluessel-nochmals", subject: spot, ...NAMED };
+  const { body } = await send(server, more);
+  await confirm(server, body, await codeIn(server));
+  await wait(24);
+  await send(server, { client_key: more.client_key, kind: "feedback", subject: "", wants_reply: false });
+  await team.signIn();
+  const { details } = (await team("GET", `/admin/tickets/${body.code}`)).body;
+  assert.deepEqual([details.kind, details.target.paused], ["threat", true]);
+});
+
+test("wechselt die Adresse, gilt die alte Bestätigung nicht mehr", async () => {
+  const { server, one, spot } = await published();
+  const more = { client_key: "derselbe-schluessel-adresse-1", subject: spot, ...NAMED };
+  const { body } = await send(server, more);
+  await confirm(server, body, await codeIn(server));
+  await send(server, { ...more, reply_email: "ganz-andere@beispiel.test" });
+  await wait(48);
+  assert.equal(await stateOf(server, one.code), "public");
+});
+
+test("fragt das Team zurück und niemand antwortet, kommt vorläufig Verborgenes zurück in den Eingang, statt für immer zu zu bleiben", async () => {
+  const { server, team, one, spot } = await published();
+  const { code } = await confirmed(server, spot);
+  await wait(24);
+  await team.signIn();
+  const { details } = (await team("GET", `/admin/tickets/${code}`)).body;
+  assert.equal((await team("POST", `/admin/tickets/${code}`, { do: "ask", message: "Welcher Satz?", seen: details.seen })).status, 200);
+  advanceClock({ days: 15 });
+  await runTasks("night");
+  assert.equal(await db.value("SELECT state FROM ticket WHERE code = ?", code), "in_progress");
+  await team.signIn();
+  assert.equal((await team("GET", "/admin/inbox")).body.items[0].urgency, "now");
+  assert.equal(await stateOf(server, one.code), "hidden");
+});
+
+// Bis 131 und 129 das in ihren Entscheiden erlauben, steht es hier als offener Punkt und nicht als Fehler
+test("was vorläufig zu ist, kann ein Mensch endgültig verbergen, mit Regel und Einspruch", { todo: "wartet auf 131 und 129" }, async () => {
+  const { server, person, team, one, spot } = await published();
+  const { handle } = (await server.call("GET", `/public/documents/${one.code}`)).body.author;
+  const cases = [
+    [spot, `/admin/editions/${one.code}/1`, spot],
+    [`person:${handle}`, "/admin/people/p1", "person"],
+  ];
+  for (const [subject, path, against] of cases) {
+    const { code } = await confirmed(server, subject);
+    await wait(24);
+    await Promise.all([team.signIn(), person.signIn()]);
+    const { details } = (await team("GET", `/admin/tickets/${code}`)).body;
+    assert.equal(details.target.paused, true);
+    assert.equal((await team("POST", path, { decision: "hide", rule: "taeuschung", reason: "Ein Satz." })).status, 204);
+    const closed = { do: "close", result: "hidden", message: "Wir haben es verborgen.", seen: details.seen };
+    assert.equal((await team("POST", `/admin/tickets/${code}`, closed)).status, 200);
+    const objection = report({ kind: "appeal", subject: against, body: "Der Name stimmt." });
+    assert.equal((await person("POST", "/tickets", objection)).status, 201);
+  }
 });

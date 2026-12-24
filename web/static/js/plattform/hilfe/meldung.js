@@ -24,7 +24,9 @@ function stateBadge(t, { kind = "", state, result = null, github_issue: issue = 
   const look = state === "closed" ? "good" : isAsking ? "urgent" : "federal";
   const word =
     result && state === "closed"
-      ? t(`${kind === "appeal" ? "einspruch" : "ergebnis"}.${result}`)
+      ? kind === "appeal"
+        ? t(`einspruch.${result}`)
+        : t(`ergebnis.${result}`)
       : t(`stand.${state === "waiting" && !isAsking ? "development" : state}`);
   return el("span", { class: `p-badge p-badge-${look}` }, word);
 }

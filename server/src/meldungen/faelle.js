@@ -51,10 +51,11 @@ function reasonOf({ last_author: last, issue_closed: isIssueClosed }) {
   return last === null ? "new" : "open";
 }
 
-/** Alle Meldungen, die zum selben Fall gehören und noch offen sind. owner_id: Wem das Dokument gehört, um das es geht. */
+/** Alle Meldungen, die zum selben Fall gehören und noch offen sind. owner_id: Wem das Dokument gehört, um das es geht, auch
+ * wenn der Server es nicht bestätigt hat, zum Beispiel weil der Link zum Entwurf fehlte. Sonst sähe die Person, wer sie gemeldet hat. */
 export const openInCase = (row, most = MOST) =>
   db.all(
-    `SELECT *, (SELECT owner_id FROM document WHERE id = ticket.document_id) AS owner_id FROM ticket
+    `SELECT *, (SELECT owner_id FROM document d WHERE d.id = ticket.document_id OR d.code = substr(ticket.subject, instr(ticket.subject, ':') + 1, 6)) AS owner_id FROM ticket
      WHERE state IN ('new', 'in_progress') AND coalesce(case_key, id) = ? ORDER BY kind IN (SELECT value FROM json_each(?)) DESC, created_at, id LIMIT ?`,
     row.case_key ?? row.id,
     URGENT_KINDS,

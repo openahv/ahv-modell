@@ -34,15 +34,15 @@ const isFragment = (text) => !/^[\p{Lu}\d«]/u.test(text) || !ENDS.test(text.tri
 
 /**
  * Der ganze Text, zu dem dieser Satz gehört, als Sätze der Stelle. Leer, wenn er nicht für alle geschrieben oder allein nicht zu verstehen ist.
- * Ein Artikel steht ganz da, denn die Ausnahme steht oft im nächsten Absatz. Steht sie in einem anderen Artikel (exceptions), erklärt es nur eine fertige
- * Antwort.
+ * Ein Artikel steht nur da, wenn ihn jemand dafür freigegeben hat (alone), und dann ganz. Was ihn einschränkt, steht oft in einem ausgelassenen Absatz oder
+ * in einer Verordnung. Die anderen erklärt nur eine fertige Antwort.
  */
-export function unitOf(passage, { id, passages, exceptions = [] }) {
+export function unitOf(passage, { id, passages, alone = false }) {
   const { kind, span, block } = passage;
   const same = passages.filter((one) => one.block === block && one.text !== span);
   let unit = [];
   if (WHOLE_PLACE.has(kind)) unit = passages;
-  else if (kind === "law" && !exceptions.length) unit = span ? same : passages.filter((one) => !one.span);
+  else if (kind === "law" && alone) unit = span ? same : passages.filter((one) => !one.span);
   else if (EVERY_BLOCK.test(id) || (FIRST_BLOCK.test(id) && block === passages[0].block)) unit = same;
   const text = unit.map((one) => one.text).join(" ");
   if (!text || text.length > LONGEST || CODE_NAME.test(text)) return [];

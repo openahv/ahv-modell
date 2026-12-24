@@ -14,15 +14,16 @@ Dieses Blatt gilt, sobald Fachpersonen Konten haben und Vorschläge einreichen. 
 | Beleidigung, andere Regel, Gesetz | «Bleibt sichtbar» oder «Verbergen» | 2 Arbeitstage | 3 bis 4 |
 | Drohung, private Angaben, falscher Name | Dasselbe, zuerst. Nach 24 Stunden verbirgt die Seite sonst von selbst | 24 Stunden | 4 |
 | Falsche Zahl in einem Vorschlag | «Zahlen dieser Fassung nachrechnen», dann antworten | 7 Tage | 3 |
-| Einspruch | Alles neu anschauen. Dann «Gutheissen» oder «Entscheid bleibt», mit Grund | 14 Tage | 5 |
+| Einspruch | Alles neu anschauen. Dann «Einspruch gutheissen» oder «Entscheid bleibt», mit Grund | 14 Tage | 5 |
 
 Die Minuten sind geschätzt, bis ein Mensch sie gemessen hat.
 
 ## Was immer gilt
 
-- **Sie prüfen Regeln, nie Meinungen.** Es gibt sieben, sie stehen auf `/regeln`. Passt keine, bleibt es sichtbar. Harte Kritik an einer Sache oder an einem Amt ist erlaubt.
+- **Sie prüfen Regeln, nie Meinungen.** Es gibt sieben, sie stehen auf `/regeln`. Passt keine, bleibt es sichtbar. Harte Kritik an einer Sache, an einer Rechnung oder an einem Amt ist erlaubt, auch wenn ein Name dabeisteht. Ein Vorwurf ohne Beleg gegen einen Menschen ist es nicht.
 - **Verbergen trifft immer den ganzen Vorschlag** mit allen Fassungen und dem geheimen Link. Es wirkt sofort und lässt sich mit «Wieder zeigen» rückgängig machen.
 - **Schreiben Sie der Person, welche Stelle gemeint ist und was anders sein müsste.** Der Satz steht an ihrem Arbeitsplatz. In der Mail steht nur die Regel. Schreiben Sie nie, wer gemeldet hat.
+- **Fehlt eine Angabe zu den Interessen, spielt die Absicht keine Rolle.** Verbergen Sie mit dem Satz, was zu ergänzen ist. Steht es da, wählen Sie «Wieder zeigen».
 - **Über einen Einspruch entscheidet nie, wer zuerst entschied.** Dafür braucht es im Team immer zwei Personen.
 - **Vorläufig verborgen heisst: Es wartet auf Sie.** Entscheiden Sie als Erstes. Nach «Bleibt sichtbar» verbirgt die Seite dasselbe nie mehr von selbst.
 - **Private Entwürfe sehen Sie nicht.** Meldet jemand einen, sehen Sie nur die Kopie der gemeldeten Stelle.

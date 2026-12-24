@@ -115,7 +115,7 @@ export const REPORTS = [
     "dreissig Tagen",
   ),
   alone("der Text bleibt", "meldungen/aufgaben", "UPDATE ticket SET body = NULL, context", "UPDATE ticket SET context", "dreissig Tagen"),
-  alone("eine Frage wartet ewig", "meldungen/aufgaben", "forgetOld(), closeUnanswered(), ", "forgetOld(), ", "vierzehn Tagen"),
+  alone("eine Frage wartet ewig", "meldungen/aufgaben", "bringBackUndecided().then(closeUnanswered)", "bringBackUndecided()", "vierzehn Tagen"),
   alone(
     "GitHub jede Stunde",
     "meldungen/aufgaben",
@@ -358,7 +358,7 @@ export const REPORTS = [
     ") continue",
     "Bedingung 2 und 3",
   ),
-  hide("über eine ältere Fassung geht es nochmals", "meldungen/vorsorge", "number >= ?2", "number = ?2", "auch über eine ältere"),
+  hide("über eine ältere Fassung geht es nochmals", "meldungen/vorsorge", "number >= ?2", "number = ?2", "zuerst 2, dann 1"),
   hide("mehr als dreimal am Tag", "meldungen/vorsorge", "const PER_DAY = 3", "const PER_DAY = 30", "Bedingung 4"),
   hide(
     "auch eine Beleidigung verbirgt von selbst",
@@ -420,4 +420,25 @@ export const REPORTS = [
     "ein Entwurf",
   ),
   content("ein Grund ist vorgewählt", "hilfe/formular", "content ? null : kinds[0].kind", "kinds[0].kind", "einen Vorschlag melden"),
+  hide(
+    "eine alte Rückmeldung wird zur Drohung",
+    "meldungen/eingang",
+    "const isNewReason = MAY_PAUSE.has(row.kind) &&",
+    "const isNewReason = false &&",
+    "alten Rückmeldung",
+  ),
+  hide(
+    "die Bestätigung gilt auch für eine andere Adresse",
+    "meldungen/eingang",
+    "iif(reply_email IS ?, email_confirmed_at, NULL)",
+    "iif(? IS NULL, NULL, email_confirmed_at)",
+    "wechselt die Adresse",
+  ),
+  hide(
+    "vorläufig Verborgenes schliesst sich von selbst",
+    "meldungen/aufgaben",
+    "e.decided_by = 'system')",
+    "e.decided_by = 'niemand')",
+    "niemand antwortet",
+  ),
 ];

@@ -107,8 +107,8 @@ class Place:
     checked: str = ""
     """The last day for which somebody compared the law it rests on. Later the page says that nobody
     has read it again, and the AI gets it no more."""
-    exceptions: list[str] = field(default_factory=list)
-    """Articles that limit this one. Alone it would mislead, so no answer shows its text alone."""
+    alone: bool = False
+    """An article of a law that misses nothing that limits it. No answer shows another's text."""
 
 
 def fold(text: str) -> str:

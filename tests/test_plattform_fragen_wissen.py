@@ -17,6 +17,7 @@ import subprocess
 from collections.abc import Mapping
 from datetime import date, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -546,13 +547,64 @@ def test_the_amounts_that_change_stand_in_the_law(
     assert {"since": "2027-01-01", "old": 2520, "new": 2560} in changes
     today = " ".join(written[source] for source in ("ahvg_2026", "ahvv_2026"))
     later = " ".join(written[source] for source in ("rentenanpassung_2027", "ahvv_2027"))
+    parts = {part for one in amounts if isinstance(one.get("old"), list) for part in one["old"]}
+    assert parts == {435, 70, 25}, "the smallest contribution with IV and EO"
+    sources = read_yaml(SOURCES)["sources"]
+    before, after = (law_words(sources[f"rentenanpassung_{year}"]) for year in (2025, 2027))
+    assert all(f" {part} " in before for part in parts)
+    assert all(f" {part} " in after for part in (444, 71, 26))
     for one in amounts:
+        if isinstance(one.get("old"), list):
+            continue
         first = next(c for c in changes if c["old"] == one.get("old", 1260))
         old, new = (
             f" {n:,} ".replace(",", " " if n > 9999 else "") for n in (first["old"], first["new"])
         )
         assert old in today, one
         assert new in later, one
+
+
+def test_an_amount_that_changes_needs_its_year() -> None:
+    """«Eine volle Rente: 1’260 Franken» would be wrong from one day to the next."""
+    amounts = [{"since": date(2027, 1, 1), "old": [435, 70, 25], "new": [444, 71, 26]}]
+    work = SimpleNamespace(content={"aussen": {"amounts": amounts}})
+
+    def found(text: str, kind: str = "answer", **more: str) -> int:
+        piece = bauen.Piece(text, **more)
+        return len(bauen.undated_amounts(work, [bauen.Place("a", kind, "", "", [piece])]))
+
+    assert found("Der Mindestbeitrag beträgt 530 Franken. Das gilt 2026.") == 1
+    assert found("Der Mindestbeitrag beträgt 541 Franken.", kind="office") == 1
+    assert found("2026 beträgt der Mindestbeitrag 530 Franken, ab 2027 sind es 541.") == 0
+    assert found("Der Mindestbeitrag beträgt 530 Franken.", until="2026-12-31") == 0
+    assert found("Es waren 530 Personen.") == 0
+    assert found("Der Mindestbeitrag beträgt 530 Franken.", kind="decision") == 0
+
+
+def test_only_checked_articles_stand_alone(known: dict[str, Any]) -> None:
+    """What limits these stands elsewhere (compared with the whole laws on 24 December 2026)."""
+    limited = [
+        "ahvg-8",
+        "ahvg-16",
+        "ahvg-23",
+        "ahvg-24",
+        "ahvg-24a",
+        "ahvg-25",
+        "ahvg-29quinquies",
+        "ahvg-29sexies",
+        "ahvg-39",
+        "ahvg-40",
+        "ahvg-40a",
+        "ahvg-40c",
+        "ahvv-55ter",
+        "ahvv-56bis",
+        "elg-12",
+        "elg-21",
+    ]
+    alone = {id_ for id_, place in known.items() if place.alone}
+    assert len(alone) >= 35
+    assert alone.isdisjoint(f"gesetz.{one}" for one in limited)
+    assert all(known[id_].kind == "law" for id_ in alone)
 
 
 def test_somebody_has_read_every_law_for_today(laws: Any, known: dict[str, Any]) -> None:

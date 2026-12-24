@@ -145,8 +145,16 @@ export const PAGES = [
   {
     name: "Kopf: Eine breite Formel ist nur mit der Maus zu sehen",
     file: "../web/static/js/plattform/rahmen.js",
-    from: 'formula.setAttribute("tabindex", "0")',
-    to: 'formula.removeAttribute("tabindex")',
+    from: 'node.setAttribute("tabindex", "0")',
+    to: 'node.removeAttribute("tabindex")',
+    tests: ["tests/browser/rahmen.test.js"],
+    only: "eine Formel",
+  },
+  {
+    name: "Kopf: Eine breite Tabelle ist nur mit der Maus zu sehen",
+    file: "../web/static/js/plattform/rahmen.js",
+    from: ".gleichung math, .tabellenrahmen",
+    to: ".gleichung math",
     tests: ["tests/browser/rahmen.test.js"],
     only: "eine Formel",
   },

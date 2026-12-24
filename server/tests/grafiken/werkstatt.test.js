@@ -319,6 +319,89 @@ test("Öffentlicher Vortrag und verborgene Fassung", async (t) => {
   await wrong.see("Unter diesem Code steht etwas anderes.");
 });
 
+test("Öffentliche Seite: Zustand, Interessen, Stellungnahme und Melden stehen dabei", async (t) => {
+  const more = {
+    edition: 1,
+    newest: 2,
+    state_since: "2027-03-05T09:00:00.000Z",
+    corrected_at: "2027-03-04T09:00:00.000Z",
+    interests: [{ group: "job", organisation: "Beispielverband", role: "Mitarbeit", paid: true, until: null }],
+    statement: { text: "Die Zahl gilt nur bis 2040.", by: "Beispielperson B" },
+  };
+  t.after(await publish("chart", FUND, more));
+  const real = HANDLERS.getPublished;
+  HANDLERS.getPublished = (request) => {
+    const view = real(request);
+    return { ...view, state: "withdrawn", result_now: structuredClone(view.result) };
+  };
+  const page = await openPage("grafik", { files: FILES, hash: "/K7M2QX/1" });
+  await page.see("Die Person hat das am 05.03.2027 zurückgezogen.");
+  await page.see("Eine falsche Zahl wurde am 04.03.2027 berichtigt.");
+  await page.see("Seit der Freigabe gibt es neuere Zahlen.");
+  assert.equal(
+    [...document.querySelectorAll("main a")].find((node) => node.textContent === "Zur neusten Fassung").getAttribute("href"),
+    "/grafik/K7M2QX",
+  );
+  await page.see("Beispielverband");
+  await page.see("Stellungnahme von Beispielperson B");
+  await page.see("Die Zahl gilt nur bis 2040.");
+  await page.press("Stimmt etwas nicht?");
+  await page.see("Was stimmt nicht?");
+});
+
+test("Hinter dem geheimen Link: ein Entwurf mit den Zahlen von heute, ohne Notizen", async () => {
+  await openPage("folien", { files: FILES });
+  const { showView } = await import("../../../web/static/js/plattform/grafiken/veroeffentlicht.js");
+  const { wordsFor } = await import("../../../web/static/js/plattform/grafiken/werkbank.js");
+  const author = { name: "Beispielperson A", handle: "", speaks_for: "", headline: "", verification: "", verified_until: null };
+  const draft = {
+    code: "K7M2QX",
+    state: "shared_draft",
+    edition: null,
+    newest: null,
+    published_at: null,
+    result: null,
+    summary: "",
+    interests: null,
+  };
+  const show = async (kind, content) => {
+    const host = document.querySelector("main").appendChild(document.createElement("div"));
+    await showView(host, { ...draft, kind, title: "Titel", author, content }, { t: await wordsFor(kind), address: "openahv.test/teilen" });
+    return host;
+  };
+  const chart = await show("chart", FUND);
+  assert.match(chart.textContent, /Entwurf\. Nur wer den Link hat, sieht ihn/);
+  assert.ok(chart.querySelector(".gf-plot svg") !== null);
+  assert.match(chart.textContent, /Dazu liegt keine Angabe vor/);
+  assert.ok(!chart.textContent.includes("Link kopieren"), "Die Adresse einer Veröffentlichung gibt es noch nicht");
+  const deck = await show("deck", { format: 1, slides: [{ id: "f2", layout: "chart", chart: FUND, notes: "GEHEIM" }] });
+  assert.ok(!deck.innerHTML.includes("GEHEIM") && deck.querySelector(".gd-pages svg") !== null);
+  assert.ok(!deck.innerHTML.includes("Diese Zahlen gibt es auf der Seite nicht mehr"));
+});
+
+test("Eine veröffentlichte Fassung ohne Zahlen nimmt nie jene von heute", async (t) => {
+  t.after(await publish("chart", FUND));
+  const real = HANDLERS.getPublished;
+  HANDLERS.getPublished = (request) => ({ ...real(request), result: null });
+  const page = await openPage("grafik", { files: FILES, hash: "/K7M2QX" });
+  await page.see("Das lässt sich gerade nicht zeigen.");
+  assert.ok(document.querySelector(".gf-plot svg") === null);
+});
+
+test("Teilen: erst wenn alles im Konto ist, dann wer es lesen kann", async () => {
+  const page = await open("grafik", { hash: "#neu" });
+  await page.press("Teilen");
+  await page.says("Hier ist noch nichts zum Teilen.");
+  const title = document.querySelector(".gw-title");
+  title.value = "Meine Grafik";
+  title.dispatchEvent(new Event("input", { bubbles: true }));
+  await page.press("Teilen");
+  await page.see("Teilen und veröffentlichen");
+  await page.see("Wer kann das lesen?");
+  await page.press("Geheimen Link erstellen");
+  await until(() => [...document.querySelectorAll("dialog input")].some((node) => node.value.includes("/teilen#")), "Der geheime Link kommt nicht");
+});
+
 test("Ein gesperrtes Konto kann ansehen, aber nichts ändern", async () => {
   await openPage("grafik", { who: WHO, files: FILES, hash: "#neu" });
   const page = await openPage("grafik", { who: "beispiel-j", files: FILES });
