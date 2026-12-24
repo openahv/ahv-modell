@@ -130,7 +130,7 @@ export function recoveryCodes(t, { label = t("schritt.weiter"), cancel = null } 
           quietButton(t("codes.kopieren"), () => copyText(text)),
         ),
         formOf(el("label", { class: "p-check" }, safe, el("span", {}, t("codes.abgelegt"))), label, keep(t, made_at, done)),
-      ];
+      ].filter(Boolean); // ohne alte Codes stünde sonst «null» auf der Seite
     },
   );
   return [host, leave].filter(Boolean);

@@ -110,6 +110,13 @@ export const PAGES = [
   ),
   page("ein neues Konto gilt als altes", "konto-erstellen", 'person.name !== t("profil.noch_ohne_namen")', "true", "auch ohne Ersatzcode zurück"),
   page("alte Ersatzcodes: Niemand sagt, dass sie nicht mehr gelten", "zugang", "old > 0 ?", "false ?", "Gerät verloren"),
+  page(
+    "über den ersten Ersatzcodes steht «null»",
+    "zugang",
+    "].filter(Boolean); // ohne alte Codes",
+    "]; // ohne alte Codes",
+    "Passkey braucht",
+  ),
   page("vom Wortlaut der Einwilligung fehlt die Hälfte", "konto", " ${t(`einwilligung.${purpose}_mehr`)}", "", "eine Einwilligung zurückziehen"),
   page("die Seite ist schon gewählt", "person", '    el("option", { value: "" }, t("weg.ort_waehlen")),\n', "", "nicht selbst ändern kann"),
   page(
