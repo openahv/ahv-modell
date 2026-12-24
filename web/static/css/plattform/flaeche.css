@@ -19,6 +19,7 @@
 }
 
 /* ---- Links ---- */
+.w-left { overflow-anchor: none; } /* sonst hält der Browser die alte Stelle fest und schiebt weg, was eben aufging. Wohin es rollt, sagt stellen.js */
 .w-set { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.8rem; min-width: 0; margin: 0; padding: 0; border: 0; }
 .w-set:disabled { opacity: 0.75; }
 .w-box { background: var(--karte); border: 1px solid var(--linie); border-radius: 8px; }
@@ -44,6 +45,8 @@
 .w-lever .karte[open] .karte-name { font-weight: 600; }
 .w-lever .karte-inhalt { padding: 0 0.9rem 0.6rem; }
 .w-lever .karte-inhalt p { margin-block: 0.3rem; }
+.w-lever .prognose-tabelle { font-size: 0.8125rem; } /* vier Jahre nebeneinander haben so in der schmalen Spalte Platz */
+.w-lever .prognose-tabelle :is(th, td) { padding-inline: 0.2rem; }
 .w-lever.w-selected { background: var(--akzent-hell); box-shadow: inset 3px 0 0 var(--akzent); }
 .w-lever > .r-note { position: absolute; top: 0.3rem; right: 0.5rem; }
 .w-lever:not(:has(> .karte[open])) > .w-lever-foot { display: none; }

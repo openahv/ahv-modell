@@ -3,6 +3,7 @@
 /* ---- Offen ---- Der grosse Seitenkopf macht Platz. Suchen, Hilfe und Konto stehen solange im Kopf des Vorschlags. */
 .a-open :is(.band, .kopf, .leiste, .fuss) { display: none; }
 .a-open main { max-width: 94rem; padding-top: 0.8rem; }
+@media (min-width: 48rem) { .a-open main:has(.w-host:not([hidden])) { padding-bottom: 0; } } /* jede Spalte rollt für sich, die Seite nicht auch noch */
 .a-head { position: sticky; top: 0; z-index: 15; display: flex; align-items: center; gap: 0.25rem 0.5rem; padding: 0.35rem max(1rem, calc(50% - 46rem)); background: var(--karte); border-bottom: 1px solid var(--linie-stark); }
 .a-head > * { flex: none; }
 .a-home img { display: block; }
@@ -153,4 +154,7 @@ button.a-share:hover:enabled { color: var(--tinte); border-color: var(--akzent-d
 .a-trash { margin-top: 2rem; }
 .a-trash > summary { width: fit-content; color: var(--tinte-2); cursor: pointer; }
 
-@media print { .a-head, .a-situation, .a-progress, .a-past .a-actions { display: none; } }
+@media print {
+  .a-head, .a-situation, .a-progress, .a-past .a-actions { display: none; }
+  .a-open main > h1.nur-vorlesen { position: static; width: auto; height: auto; clip-path: none; white-space: normal; } /* der Titel steht sonst nur im Kopf */
+}

@@ -83,9 +83,10 @@ async function writing({ draft, root, redraw, follow, show, shown, t, notes, onV
  * @param {object} content Inhalt eines Vorschlags, Form ProposalContent
  * @param {object | null} result Form Result. Null, solange nichts gerechnet ist
  * @param {{ view?: "picture" | "questions" | "text" | "why", title?: string, author?: string, report?: ((spot: string) => void) | null,
- *   describe?: ((step: object) => string | null) | null, choice?: boolean, level?: number }} [options]
+ *   describe?: ((step: object) => string | null) | null, describeOwn?: (() => string | null) | null, choice?: boolean, level?: number }} [options]
  *   report: Knopf «Stimmt etwas nicht?» an jeder Stelle, bekommt die Stelle, zum Beispiel «m1», «g48213» oder «goal»
  *   describe: die Einstellungen einer Massnahme in Worten, zum Beispiel «66 ab 2030, jedes Jahr drei Monate mehr»
+ *   describeOwn: womit die Person anders rechnet als der Bund, in ganzen Sätzen
  *   choice: der Umschalter zwischen den Ansichten. Auf einer Folie fehlt er
  *   isCurrent: Gehört das Ergebnis zu genau diesem Inhalt? Sonst stehen die Zahlen grau da. isBusy: Es wird gerade neu gerechnet
  *   edit: ein offenes Dokument aus speichern.js. Dann ist jeder Satz im Bild ein Feld, und die Ansicht folgt dem Dokument von selbst
@@ -108,6 +109,7 @@ export async function showReasoning(
     author = "",
     report = null,
     describe = null,
+    describeOwn = null,
     choice = true,
     level = 3,
     edit = null,
@@ -155,7 +157,18 @@ export async function showReasoning(
     if (edit) shown.content = edit.content;
     const values = readResult(shown.content, shown.result);
     const say = shown.isBusy ? (key, more) => t(key === "lesen.nicht_gerechnet" ? "lesen.wird_gerechnet" : key, more) : t;
-    const ctx = { ...shown, t: say, uncertain, report, describe, level, author: author || t("text.person"), values, desk: desk?.() ?? null };
+    const ctx = {
+      ...shown,
+      t: say,
+      uncertain,
+      report,
+      describe,
+      describeOwn,
+      level,
+      author: author || t("text.person"),
+      values,
+      desk: desk?.() ?? null,
+    };
     if (shown.view !== "text") ctx.write = write;
     const nodes = [views[shown.view](ctx)].flat();
     const className = `r-view-${shown.view}${shown.isCurrent ? "" : " r-old"}`;

@@ -172,8 +172,22 @@ export function showLevers(host, { t, draft, setting, levers, notesAt, onNote, o
     frame.card.draw();
     select({ step: stepOf(id), lever: id });
     if (reveal) frame.node.scrollIntoView?.({ block: "nearest" });
+    bringUp(frame);
     if (focus || reveal) frame.card.node.querySelector("summary").focus({ preventScroll: true });
     return true;
+  }
+  /**
+   * Die linke Spalte rollt für sich. Nach dem Öffnen ist der Schieber der Karte zu sehen, neben der Grafik und der Notiz, und wenn es Platz hat, auch ihr Kopf.
+   * Was schon ganz zu sehen ist, bleibt, wo es ist.
+   */
+  function bringUp({ node, card }) {
+    const view = host.getBoundingClientRect();
+    const slider = card.node.querySelector('input[type="range"]') ?? node;
+    const above = node.getBoundingClientRect().top - view.top;
+    const below = slider.getBoundingClientRect().bottom - view.bottom;
+    if (above >= 0 && below <= 0) return;
+    const isCalm = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    host.scrollTo?.({ top: host.scrollTop + Math.max(above, below + 8), behavior: isCalm ? "auto" : "smooth" });
   }
   const isUsed = (id) => Object.keys(draft.content.settings.values).some((one) => cardFor(one) === id);
   const stepOf = (id) => draft.content.steps.find((step) => step.levers.some((lever) => cardFor(lever) === id))?.id ?? null;

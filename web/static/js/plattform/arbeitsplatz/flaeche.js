@@ -41,6 +41,15 @@ export async function openDesk(host, { t, draft, notes, isWritable, onSelect, on
     if (value === undefined) return officialText(annahmen, id, draft.content.settings.scenario);
     return valueText(annahmen, id, value);
   };
+  /** Eigene Annahmen in ganzen Sätzen, wie der Rechner sie beschreibt. Dazu gehört auch, bei welchem Wert die eigene Linie beginnt. */
+  const inSentences = (isWanted) => {
+    const { scenario, values } = draft.content.settings;
+    const chosen = Object.fromEntries(Object.entries(values).filter(([id]) => isWanted(id)));
+    return levers
+      .describe({ scenario, values: chosen })
+      .map(({ text }) => (/[.?!]$/.test(text) ? text : `${text}.`))
+      .join(" ");
+  };
   const write = (anchor) => onNote({ anchor, label: nameOf(anchor), document: draft.id, seen: valueAt(anchor) });
   const fund = showFund(middle, { t, setting, levers, contentNow: () => draft.content, notesAt: notes.countOf, onNote: write });
   const pots = createPots();
@@ -64,9 +73,10 @@ export async function openDesk(host, { t, draft, notes, isWritable, onSelect, on
   // Die Begründung und die Seite des Vorschlags rechnen immer mit den Annahmen des Bundes (W-42), die Grafik hier mit der Einstellung, wie sie ist.
   function drawOwn() {
     const { scenario, values } = draft.content.settings;
-    const isOwn = scenario !== "base" || Object.keys(values).some((id) => !levers.isMeasure(id));
-    own.hidden = !isOwn;
-    own.textContent = isOwn ? t("sehen.eigene_annahmen") : "";
+    const hasOwn = Object.keys(values).some((id) => !levers.isMeasure(id));
+    own.hidden = !hasOwn && scenario === "base";
+    if (own.hidden) own.textContent = "";
+    else own.textContent = hasOwn ? t("sehen.eigene_annahmen") : t("sehen.eigenes_szenario", { szenario: levers.nameOfScenario(scenario) });
   }
   function drawTrouble() {
     const { problem } = setting;
@@ -145,12 +155,10 @@ export async function openDesk(host, { t, draft, notes, isWritable, onSelect, on
      */
     about(ref) {
       const id = idOf(ref);
-      const isSet = Object.keys(draft.content.settings.values).some((one) => levers.cardOf(one) === levers.cardOf(id));
-      return {
-        name: nameOf(ref),
-        now: valueAt(ref)?.words ?? null,
-        kind: levers.isMeasure(id) ? (isSet ? "frei" : "unberuehrt") : isSet ? "eigene" : "modell",
-      };
+      const isHere = (one) => levers.cardOf(one) === levers.cardOf(id);
+      const isSet = Object.keys(draft.content.settings.values).some(isHere);
+      const kind = levers.isMeasure(id) ? (isSet ? "frei" : "unberuehrt") : isSet ? "eigene" : "modell";
+      return { name: nameOf(ref), now: kind === "eigene" ? inSentences(isHere) : (valueAt(ref)?.words ?? null), kind };
     },
     /** Was über der rechten Spalte steht, zum Beispiel «Warum so?». */
     get title() {
@@ -158,6 +166,12 @@ export async function openDesk(host, { t, draft, notes, isWritable, onSelect, on
       if (step === null && lever === null) return t("spalte.ziel");
       const kind = step === null ? this.about(lever.includes(":") ? lever : `regler:${lever}`).kind : null;
       return kind === "eigene" || kind === "modell" ? t(`spalte.${kind}`) : t("spalte.warum");
+    },
+    /** Womit die Person anders rechnet als der Bund, in Sätzen. Null, wenn sie nichts daran geändert hat. */
+    describeOwn() {
+      const scenario = levers.nameOfScenario(draft.content.settings.scenario);
+      const lines = [scenario && t("sehen.mit_szenario", { szenario: scenario }), inSentences((id) => !levers.isMeasure(id))];
+      return lines.filter(Boolean).join(" ") || null;
     },
     /** Die Einstellungen einer Massnahme in Worten. */
     describe(step) {

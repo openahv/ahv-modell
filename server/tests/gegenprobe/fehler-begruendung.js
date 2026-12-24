@@ -84,6 +84,14 @@ export const WORKPLACE = [
   // ---- Die Seite
   open("läuft die Sitzung ab, geht das Feld zu", 'may("save");', 'may("save") && draft.state.problem === null;', "Sitzung läuft"),
   page("zwei Fenster schreiben zugleich", "if (!hold.held) {", "if (false) {", "zwei Fenstern"),
+  page("Vorleseprogramme und das Papier behalten den alten Titel", "        heading.textContent = now;", "", "Titel und ein Satz"),
+  open(
+    "wer nicht bestätigt ist, erfährt nirgends, was zum Veröffentlichen fehlt",
+    'may("save") ? inDialog(t("kopf.veroeffentlichen")',
+    'may("publish") ? inDialog(t("kopf.veroeffentlichen")',
+    "noch nicht bestätigt",
+  ),
+  parts("mit welchen eigenen Annahmen jemand rechnet, steht nirgends", ", ctx.describeOwn?.()]", "]", "eigenen Annahmen"),
   page("zurück in der Liste ist weg, was nicht ins Konto kam", "    await whenSaved(entry.draft);\n", "", "ohne Platz"),
   {
     ...page("ein Vorschlag geht zu, während ihn jemand öffnet", " || entry.draft.id === here || ", " || ", "während er noch"),

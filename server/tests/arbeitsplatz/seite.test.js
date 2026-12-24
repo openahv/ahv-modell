@@ -87,6 +87,7 @@ test("neu: Titel und ein Satz genügen, und der Vorschlag liegt privat im Konto"
   await isSaved();
   const document_ = await call("GET", `/documents/${id}`);
   assert.deepEqual([document_.title, document_.draft.goal.text, document_.status], ["Mein erster", "Der Fonds bleibt gefüllt.", "private"]);
+  assert.equal(main().querySelector("h1").textContent, "Mein erster", "so lesen ihn Vorleseprogramme, und so steht er auf dem Papier");
   goTo("#");
   await page.see("Mein erster");
   assert.equal(rows().length, 3);
@@ -423,6 +424,27 @@ test("Strg S speichert nichts Neues, es öffnet den Verlauf und sagt, dass alles
   await page.says(T["verlauf.immer_gespeichert"]);
 });
 
+test("wer noch nicht bestätigt ist, findet «Wer kann das lesen?» und «Veröffentlichen» trotzdem, und dort steht, was fehlt", async (t) => {
+  const { HANDLERS } = await import(`${modules}attrappe.js`);
+  const real = HANDLERS.getSession;
+  t.mock.method(HANDLERS, "getSession", (request) => {
+    const answer = real(request);
+    return { ...answer, member: { ...answer.member, verified: false, can: ["save"] } };
+  });
+  await open(`#${FIRST}`);
+  await opened();
+  for (const [name, title] of [
+    ["a-share", T["kopf.wer_liest"]],
+    ["a-publish", T["kopf.veroeffentlichen"]],
+  ]) {
+    head().querySelector(`.${name}`).click();
+    const dialog = await until(() => document.querySelector("dialog[open]"), `${title} öffnet sich nicht`);
+    assert.equal(dialog.querySelector("h2").textContent, title);
+    dialog.querySelector(".p-dialog-head button").click();
+    await until(() => document.querySelector("dialog[open]") === null, `${title} geht nicht zu`);
+  }
+});
+
 test("ein gesperrtes Konto liest alles und ändert nichts", async (t) => {
   const { HANDLERS } = await import(`${modules}attrappe.js`);
   const real = HANDLERS.getSession;
@@ -438,6 +460,7 @@ test("ein gesperrtes Konto liest alles und ändert nichts", async (t) => {
   await page.press("Rentenalter 66");
   await opened();
   assert.ok(document.querySelector("[contenteditable]") === null);
+  assert.deepEqual([head().querySelector(".a-share").disabled, head().querySelector(".a-publish") === null], [true, true]);
 });
 
 test("ein neuer Vorschlag beginnt leer und mit dem Modell von heute", async () => {

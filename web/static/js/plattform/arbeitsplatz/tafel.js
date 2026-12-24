@@ -9,6 +9,7 @@ import {
   gap,
   goalVerdict,
   inMonths,
+  ownInWords,
   paragraph,
   reportButton,
   swatch,
@@ -217,9 +218,7 @@ export function sheet(ctx) {
           "div",
           { class: "r-model r-course" },
           whole.course ? el("p", {}, courseInWords(t, whole.course)) : null,
-          values.own === null
-            ? null
-            : el("p", {}, t("zeile.eigene", { name: ctx.author, monate: t("monate.einheit", { zahl: inMonths(values.own) }) })),
+          values.own === null ? null : el("p", {}, ownInWords(ctx, t("monate.einheit", { zahl: inMonths(values.own) }))),
         ),
       ),
     ),

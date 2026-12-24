@@ -29,14 +29,14 @@ const FAR = { account: 0, device: 1, window: 2 }; // wie weit etwas noch vom Kon
 /**
  * Zeigt ein offenes Dokument.
  * @param {{ t: Function, member: object, place: HTMLElement, draft: object, notebook: object, view: string, toList: () => void,
- *   onAddress: (view: string) => void, takeOver: () => void, openPlace: (note: object) => void, compute?: Function }} setup
- *   onAddress: Die Ansicht oder die Kennung ist neu. takeOver: hier weiterarbeiten, statt im anderen Fenster. openPlace: zum Ort einer Notiz, der nicht in
+ *   onAddress: (view: string) => void, onTitle: (title: string) => void, takeOver: () => void, openPlace: (note: object) => void, compute?: Function }} setup
+ *   onAddress: Die Ansicht oder die Kennung ist neu. onTitle: So heisst der Vorschlag jetzt. takeOver: hier weiterarbeiten, statt im anderen Fenster. openPlace: zum Ort einer Notiz, der nicht in
  *   diesem Vorschlag liegt
  * @returns {Promise<{ show: (view: string) => void, goTo: (spot: string) => void, read: (place: object) => void, notes: object, openNotes: () => void,
  *   parts: () => object, commands: () => [string, string, () => void][], focusTitle: () => void, leave: () => void }>}
  *   read: etwas in der Spalte nachlesen. parts und commands: was die Suche in diesem Vorschlag findet
  */
-export async function showWork({ t, member, place, draft, notebook, view, toList, onAddress, takeOver, openPlace, compute }) {
+export async function showWork({ t, member, place, draft, notebook, view, toList, onAddress, onTitle, takeOver, openPlace, compute }) {
   const situation = el("div", { class: "a-situation", role: "status", hidden: true });
   const reasonHost = el("div", {});
   const papersHost = el("div", { class: "w-papers" });
@@ -93,6 +93,7 @@ export async function showWork({ t, member, place, draft, notebook, view, toList
     const fresh = await showReasoning(reasonHost, draft.content, result, {
       view: VIEWS[current],
       describe: (step) => desk?.describe(step) ?? null,
+      describeOwn: () => desk?.describeOwn() ?? null,
       desk: () => desk,
       onView(name, spot) {
         show(Object.keys(VIEWS).find((one) => VIEWS[one] === name));
@@ -434,8 +435,9 @@ export async function showWork({ t, member, place, draft, notebook, view, toList
     await parts[name](host, item(), { onDone: () => dialog.close() });
   };
 
-  const onShare = may("share") ? inDialog(t("kopf.wer_liest"), "showShare") : null;
-  const onPublish = may("publish") ? inDialog(t("kopf.veroeffentlichen"), "showSubmit") : null;
+  // Wer das noch nicht darf, erfährt in denselben Fenstern, warum und was es dafür braucht. Nur ein gesperrtes Konto bekommt keine Knöpfe.
+  const onShare = may("save") ? inDialog(t("kopf.wer_liest"), "showShare") : null;
+  const onPublish = may("save") ? inDialog(t("kopf.veroeffentlichen"), "showSubmit") : null;
   const head = showHead({
     t,
     draft,
@@ -476,7 +478,7 @@ export async function showWork({ t, member, place, draft, notebook, view, toList
     }
     seen = draft.content;
     head.draw();
-    document.title = `${draft.title || t("liste.ohne_titel")} · OpenAHV`;
+    onTitle(draft.title || t("liste.ohne_titel"));
     const { conflicts, title, content } = draft;
     showSituation(situation, situationOf(t, { state: stateNow(), conflicts, title, content, resume }, actions));
     if (reasoning && isWritable() !== canWrite) drawStage();

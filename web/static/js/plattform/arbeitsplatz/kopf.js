@@ -127,6 +127,7 @@ export function showHead({ t, draft, stateNow, views, view, onView, onResume, on
     const { canUndo, canRedo, card } = draft;
     const state = stateNow();
     if (title.value !== draft.title) title.value = draft.title;
+    title.title = draft.title; // ein langer Titel hat im Feld nicht ganz Platz
     title.readOnly = state.readOnly || state.gone;
     undo.disabled = !(canUndo || notes.canUndo) || state.readOnly;
     redo.disabled = !canRedo || state.readOnly;

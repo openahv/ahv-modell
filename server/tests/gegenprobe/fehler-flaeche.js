@@ -20,6 +20,13 @@ const taking = mistakesIn("uebernehmen", "uebernehmen");
 const news = mistakesIn("neues", "uebernehmen");
 
 export const DESK = [
+  levers("der Schieber eines geöffneten Reglers liegt unter dem Bildrand", "    bringUp(frame);\n", "", "Schieber zu sehen"),
+  levers(
+    "ein Regler geht über dem Bildrand auf, und niemand sieht ihn",
+    "if (above >= 0 && below <= 0) return;",
+    "if (below <= 0) return;",
+    "Schieber zu sehen",
+  ),
   // ---- Stellen und rechnen
   setting("eine alte Zahl gilt als fertig", "(state.result !== null && shown === idNow())", "state.result !== null", "zwei schnelle"),
   setting(

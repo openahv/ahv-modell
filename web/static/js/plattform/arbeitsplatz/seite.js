@@ -148,6 +148,10 @@ export async function start({ t, member, place }) {
         const wanted = addressOf(draft.id, now);
         if (location.hash !== wanted) history.replaceState(null, "", wanted);
       },
+      onTitle(now) {
+        heading.textContent = now; // für Vorleseprogramme und auf dem Papier
+        document.title = `${now} · OpenAHV`;
+      },
       takeOver() {
         leave();
         forget(entry);
@@ -291,7 +295,6 @@ export async function start({ t, member, place }) {
       const fresh = newId();
       if (isNew) history.replaceState(null, "", addressOf(fresh, view));
       await openOne(id ?? fresh, view, { isNew });
-      if (shown) heading.textContent = shown.entry.draft.title || t("liste.ohne_titel");
     }
     // Nach einem Wechsel steht der Fokus am Anfang des Neuen. Beim ersten Laden bleibt er, wo der Browser ihn hinsetzt.
     if (shown && isNew) shown.focusTitle();

@@ -2,7 +2,18 @@
 
 import { el, notOurs } from "../bausteine.js";
 import { PERIODS } from "../zahlen.js";
-import { assumptionWords, change, courseInWords, goalVerdict, inMonths, nameOfEvidence, sourceLink, testInWords, wordsOf } from "./teile.js";
+import {
+  assumptionWords,
+  change,
+  courseInWords,
+  goalVerdict,
+  inMonths,
+  nameOfEvidence,
+  ownInWords,
+  sourceLink,
+  testInWords,
+  wordsOf,
+} from "./teile.js";
 import { payersOf } from "./werte.js";
 import { formatNumber } from "../../format.js";
 
@@ -178,7 +189,7 @@ export function showText(ctx) {
 
     heading(0, t("teil.wirkung")),
     table([t("text.tabelle"), ...[year, ...others].map((when) => t("text.ende", { jahr: when }))], effectRows(), { strong: [t("zeile.mit")] }),
-    values.own === null ? null : el("p", {}, t("zeile.eigene", { name: ctx.author, monate: inUnits(values.own) })),
+    values.own === null ? null : el("p", {}, ownInWords(ctx, inUnits(values.own))),
     content.steps.length === 1 ? null : payers(values.whoPays),
 
     heading(0, t("teil.anders")),

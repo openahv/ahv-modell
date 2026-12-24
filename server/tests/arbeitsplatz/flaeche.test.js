@@ -57,6 +57,35 @@ test("Regler, Grafik und Begründung stehen nebeneinander, und die Zahlen gehör
   assert.ok(column().contains(field("goal.text")));
 });
 
+test("ein geöffneter Regler kommt in der Spalte so zu liegen, dass sein Schieber zu sehen ist, und was schon ganz zu sehen ist, springt nicht", async (t) => {
+  await openDesk();
+  await isDone();
+  const left = document.querySelector(".w-left");
+  const place = { top: 0, slider: 0 };
+  t.mock.method(window.Element.prototype, "getBoundingClientRect", function () {
+    if (this === left) return { top: 60, bottom: 790 };
+    if (this.matches('input[type="range"]')) return { top: place.slider - 40, bottom: place.slider };
+    return { top: place.top, bottom: place.slider + 500 };
+  });
+  let asked = [];
+  left.scrollTo = (wanted) => asked.push(wanted.top);
+  const levers = [...document.querySelectorAll(".w-used .w-lever")];
+  for (const [index, [what, top, slider, expected]] of [
+    ["unter dem Rand: Der Kopf kommt zuoberst", 228, 930, [168]],
+    ["über dem Rand, weil darüber eine Karte zuging: Der Kopf kommt zuoberst", -49, 653, [-109]],
+    ["eine Karte, die nicht ganz Platz hat: Der Schieber zählt", 335, 1118, [336]],
+    ["schon ganz zu sehen: nichts", 137, 700, []],
+  ].entries()) {
+    Object.assign(place, { top, slider });
+    asked = [];
+    const lever = levers[index % 2];
+    lever.querySelector("summary").click();
+    await until(() => lever.querySelector("details").open && !levers[(index + 1) % 2].querySelector("details").open, "Er geht nicht auf");
+    await pause();
+    assert.deepEqual(asked, expected, what);
+  }
+});
+
 test("eine Auswahl steuert alle drei Spalten", async () => {
   await openDesk();
   openLever(MEN);
@@ -342,7 +371,8 @@ test("eine eigene Annahme ist keine Massnahme: Sie steht für sich, die Seite sa
   await isDone();
   assert.equal(column().querySelector("h2").textContent, T["spalte.eigene"]);
   assert.equal(steps().length, 2, "daraus wird keine Massnahme");
-  assert.equal(own.hidden, false);
+  assert.equal(own.textContent, T["sehen.eigene_annahmen"]);
+  assert.match(column().textContent, /150’000 statt \d/, "rechts steht, womit die Person statt des Bundes rechnet");
   const card = document.querySelector("#u-pflege");
   card.closest(".annahmen").open = true;
   card.open = true;
