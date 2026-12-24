@@ -553,7 +553,7 @@ def build(dist, export, asked=None):
     (dist / "daten" / name / "etwas.json").write_text("{}", encoding="utf-8")
     return f"Fragen aus {name}"
 """
-    for name in ("fakten", "wissen"):  # the third part, «recht», does not exist yet
+    for name in ("fakten", "wissen"):  # without the third part, «recht»
         (parts / name).mkdir(parents=True)
         (parts / name / "bauen.py").write_text(step, encoding="utf-8")
         monkeypatch.delitem(sys.modules, f"web_{name}_bauen", raising=False)
@@ -578,7 +578,7 @@ def build(dist, export, asked=None):
     assert build.add_platform(site, dist, build.plattform.State("aus", 1)) == []
     assert contents(dist) == before
     for name in ("fakten", "wissen"):
-        monkeypatch.delitem(sys.modules, f"web_{name}_bauen")
+        del sys.modules[f"web_{name}_bauen"]  # monkeypatch would put the invented parts back
 
 
 @pytest.mark.parametrize(
@@ -604,7 +604,7 @@ def test_a_mistake_in_a_part_stops_the_build(
     with pytest.raises(build.BuildError) as caught:
         build.add_platform(site, dist, build.plattform.State("an", 1))
     assert str(caught.value) == said
-    monkeypatch.delitem(sys.modules, "web_fakten_bauen")
+    del sys.modules["web_fakten_bauen"]
 
 
 # --- Who is responsible ---------------------------------------------------------------------
