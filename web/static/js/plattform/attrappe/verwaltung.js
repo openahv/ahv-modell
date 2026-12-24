@@ -4,6 +4,7 @@
 import { inDays, list, now, Refusal } from "../attrappe.js";
 import { TICKETS } from "./beispiele-meldungen.js";
 import { contactOf, decideTicket, RESULTS, ticketCase, ticketCases, ticketView } from "./meldungen.js";
+import { decideEdition, editionCases } from "./oeffentlich.js";
 
 const invalid = (field) => new Refusal("invalid", { field });
 // In Stufe 1 bestätigt niemand eine Person, und niemand reicht eine Fassung ein
@@ -62,22 +63,6 @@ function verificationCases(state) {
   return state.verifications
     .filter(isPending)
     .map((entry) => baseCase("verification", entry.member, nameOf(state, entry.member), inDays(2), { minutes: entry.method === "call" ? 10 : 3 }));
-}
-function editionCases(state) {
-  return state.documents.flatMap((document) =>
-    document.editions
-      .filter((edition) => edition.state === "waiting")
-      .map((edition) =>
-        baseCase("edition", `${document.code}/${edition.number}`, edition.title, inDays(4, edition.submitted_at), {
-          minutes: 4,
-          checks: [
-            { label: "Person bestätigt", ok: true, detail: "" },
-            { label: "Nachgerechnet", ok: edition.result !== null, detail: "" },
-          ],
-          details: { author: edition.author.name, content: edition.content, summary: edition.summary },
-        }),
-      ),
-  );
 }
 const found = (one) => {
   if (!one) throw new Refusal("not_found");
@@ -200,20 +185,8 @@ export const handlers = {
   },
   getEditionCase: ({ state, path }) => found(editionCases(state).find(({ ref }) => ref === `${path.code}/${path.number}`)),
   decideEdition({ state, path, body }) {
-    const editions = state.documents.find((document) => document.code === path.code)?.editions ?? [];
-    const edition = found(editions.find((entry) => entry.number === Number(path.number)));
-    if (body.decision === "approve") {
-      if (edition.result === null) throw new Refusal("result_missing");
-      Object.assign(edition, { state: "public", published_at: now() });
-    } else {
-      if (!body.rule) throw invalid("rule");
-      const ended = { ended_at: now(), reason_code: body.rule, reason: body.reason ?? "" };
-      // Verbergen trifft alle öffentlichen Fassungen zusammen
-      if (body.decision === "hide")
-        for (const entry of editions.filter((one) => one.state === "public")) Object.assign(entry, ended, { state: "hidden" });
-      else Object.assign(edition, ended, { state: "rejected" });
-    }
-    record(state, { action: `edition.${body.decision}`, object: `vorschlag:${path.code}/${path.number}` });
+    decideEdition(state, path, body);
+    record(state, { action: `edition.${body.decision}`, object: `vorschlag:${path.code}/${path.number}`, reason: body.rule ?? "" });
   },
   findPeople({ state, query }) {
     const wanted = query.query.trim().toLowerCase();

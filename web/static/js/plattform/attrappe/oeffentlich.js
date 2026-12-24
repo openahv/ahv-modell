@@ -1,6 +1,6 @@
 // Nachgestellt: veröffentlichen, teilen, lesen, vergleichen. Gehört dem Baustein «oeffentlich» (131).
 
-import { list, newId, now, Refusal } from "../attrappe.js";
+import { inDays, list, newId, now, Refusal } from "../attrappe.js";
 import { REFERENCE } from "../beispiele.js";
 import { documentView, editionView, ownDocument, publicEdition } from "./dokumente.js";
 
@@ -62,13 +62,106 @@ function publicView(document, edition) {
     result: edition.result,
     result_now: null,
     corrected_at: null,
-    statement: null,
+    statement: document.statement ?? null,
     license: LICENSE,
     published_at: edition.published_at,
     editions: document.editions
       .filter((entry) => entry.published_at)
       .map(({ number, state, published_at, change_note }) => ({ number, state, published_at, change_note })),
   };
+}
+
+// ---- Was das Team damit tut. Die Verwaltung (134) ruft es auf -----------------------------------------------------------------------------------------
+
+/** Der Prüfwert einer Fassung. Der Server nimmt SHA-256, hier genügt etwas, das je Fassung anders ist. */
+export const basisOf = (document, edition) =>
+  Array.from(`${document.code}/${edition.number}`, (sign) => sign.charCodeAt(0).toString(16))
+    .join("")
+    .padEnd(64, "0");
+
+const partOf = ({ number, title, summary, change_note, content }) => ({ number, title, summary, change_note, content });
+
+/** Fassungen, die auf das Team warten, Form Case. */
+export function editionCases(state) {
+  return state.documents.flatMap((document) =>
+    document.editions
+      .filter((edition) => edition.state === "waiting" || edition.unread)
+      .map((edition) => {
+        const isNew = edition.state === "waiting";
+        const last = document.editions.findLast((entry) => entry.published_at && entry.number < edition.number) ?? null;
+        const { name, headline, speaks_for, verification } = edition.author;
+        return {
+          kind: isNew ? "edition" : "text_check",
+          ref: `${document.code}/${edition.number}`,
+          title: edition.title,
+          urgency: isNew ? "normal" : "low",
+          due_at: inDays(isNew ? 4 : 7, edition.submitted_at),
+          minutes: isNew ? 4 : 1,
+          count: 1,
+          open_with: null,
+          checks: [
+            { label: "Person bestätigt", ok: true, detail: verification },
+            { label: "Nachgerechnet", ok: edition.result !== null, detail: "" },
+          ],
+          details: {
+            kind: document.kind,
+            state: edition.state,
+            place: null,
+            author_id: document.owner,
+            author: { name, headline, speaks_for, verification },
+            interests: edition.author.interests ?? [],
+            ...partOf(edition),
+            basis: basisOf(document, edition),
+            input: edition.content,
+            previous: last && partOf(last),
+            card: edition.card,
+            card_before: last?.card ?? null,
+            same_numbers: false,
+          },
+        };
+      }),
+  );
+}
+
+const DECISIONS = {
+  approve: (edition) => {
+    if (edition.state !== "waiting") throw new Refusal("conflict");
+    if (edition.result === null) throw new Refusal("result_missing");
+    Object.assign(edition, { state: "public", published_at: now() });
+  },
+  reject: (edition, ended) => {
+    if (edition.state !== "waiting") throw new Refusal("conflict");
+    Object.assign(edition, ended, { state: "rejected" });
+  },
+  // Verbergen und Zeigen trifft alle Fassungen zusammen
+  hide: (edition, ended, editions) => {
+    if (edition.state !== "public") throw new Refusal("conflict");
+    for (const entry of editions.filter((one) => one.state === "public")) Object.assign(entry, ended, { state: "hidden" });
+  },
+  show: (edition, _ended, editions) => {
+    if (edition.state !== "hidden") throw new Refusal("conflict");
+    for (const entry of editions.filter((one) => one.state === "hidden"))
+      Object.assign(entry, { state: "public", ended_at: null, reason_code: null, reason: null });
+  },
+  text_ok: (edition) => {
+    if (!edition.unread) throw new Refusal("conflict");
+    edition.unread = false;
+  },
+};
+
+/** Ein Entscheid über eine Fassung, Form Decision. */
+export function decideEdition(state, { code, number }, { decision, rule = null, reason = "", statement = null }) {
+  const document = state.documents.find((entry) => entry.code === code);
+  const edition = document?.editions.find((entry) => entry.number === Number(number));
+  if (!edition) throw new Refusal("not_found");
+  if (["reject", "hide"].includes(decision) && !rule) throw new Refusal("invalid", { field: "rule" });
+  if (decision === "statement") {
+    if (statement?.text?.trim() && !statement.by?.trim()) throw new Refusal("invalid", { field: "statement.by" });
+    document.statement = statement?.text?.trim() ? { text: statement.text.trim(), by: statement.by.trim() } : null;
+    return;
+  }
+  if (!DECISIONS[decision]) throw new Refusal("invalid", { field: "decision" });
+  DECISIONS[decision](edition, { ended_at: now(), reason_code: rule, reason: reason.trim() || null }, document.editions);
 }
 
 export const handlers = {
@@ -84,8 +177,10 @@ export const handlers = {
     if (!body.consent) throw new Refusal("consent_missing", { field: "consent" });
     const profile = state.profiles[member.id];
     if (profile.interests === null) throw new Refusal("interests_missing", { field: "interests" });
+    if (!body.summary.trim()) throw new Refusal("invalid", { field: "summary" });
+    if (body.on_behalf && !profile.speaks_for) throw new Refusal("invalid", { field: "on_behalf" });
     // Eine wartende Fassung ersetzt die Person selbst.
-    document.editions = document.editions.filter((edition) => edition.state !== "waiting");
+    for (const entry of document.editions.filter(({ state }) => state === "waiting")) Object.assign(entry, { state: "withdrawn", ended_at: now() });
     const { waits } = documentView(document).next_edition;
     const last = publicEdition(document);
     const edition = {
@@ -99,8 +194,10 @@ export const handlers = {
       content: document.draft,
       card: waits ? null : last.card,
       result: waits ? null : last.result,
+      unread: !waits,
       author: {
         ...profile,
+        speaks_for: body.on_behalf ? profile.speaks_for : "",
         name: profile.display_name,
         verification: state.verifications.find((entry) => entry.member === member.id && entry.status === "confirmed")?.public_label ?? "",
       },

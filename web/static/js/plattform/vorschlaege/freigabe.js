@@ -1,39 +1,338 @@
-// VORLÄUFIG (131): zeigt die Zahlen und legt sie auf Knopfdruck ab. Die endgültige Fassung rechnet im Hintergrund, eicht den Browser und vergleicht
-// mit der vorigen Fassung.
+// Was das Team beim Freigeben sieht: den Text, den Unterschied zur Fassung davor und die Zahlen, die dieser Browser währenddessen selbst rechnet (W-1).
+// Zuerst rechnet er drei bekannte Beispiele (W-47). Stimmen sie nicht, legt er nichts ab, und freigeben geht nicht.
 
-import { announce, clear, el, monthsInWords, ready, showError, whoPays } from "../bausteine.js";
+import { nameOfPath } from "../arbeitsplatz/namen.js";
+import { showReasoning } from "../arbeitsplatz/bild.js";
 import { call } from "../api.js";
-import { computeResult } from "./ergebnis.js";
+import { announce, clear, el, errorText, field, monthsInWords, onSubmit, showError, whoPays } from "../bausteine.js";
+import { loadData } from "../daten.js";
+import { currentModel } from "../modell.js";
+import { textsOf } from "../texte.js";
+import { calibrate, computeResult, ResultError } from "./ergebnis.js";
+import { markTyped } from "./getippt.js";
+import { differences, wordChanges } from "./unterschied.js";
+import { leverName, leversKnown, settingWords } from "./worte.js";
 
-/**
- * Rechnet eine wartende Fassung nach und zeigt sie dem Team. Die Verwaltung stellt es in den geöffneten Fall.
- * @param {HTMLElement} host
- * @param {object} item Fall in der Form Case, kind «edition», ref «K7M2QX/2»
- * @param {{ onDone?: () => void }} [options]
- */
-export async function showApproval(host, item, { onDone = null } = {}) {
-  const t = await ready();
-  clear(host).append(el("p", { class: "p-wait", role: "status" }, t("laden.laeuft")));
-  const { card, result } = await computeResult(item.details.content);
-  const store = async () => {
-    try {
-      await call("PUT", `/admin/results/${item.ref}`, { commit: result.model.commit, basis: "0".repeat(64), calibration: [], card, result });
-      await call("POST", `/admin/editions/${item.ref}`, { decision: "approve" });
-      announce(t("freigabe.fertig"));
-      onDone?.();
-    } catch (error) {
-      showError(host, error);
-    }
-  };
-  clear(host).append(
-    el("p", {}, `2050: ${monthsInWords(card.fund_months["2050"])}`),
-    whoPays(card.who_pays),
-    el("div", { class: "p-buttons" }, el("button", { type: "button", class: "knopf", onclick: store }, t("freigabe.knopf"))),
+const YEARS = ["2050", "2070"];
+
+/** Warum es kein Ergebnis gibt, in einem Satz. */
+export function whyNot(t, error, known) {
+  if (!(error instanceof ResultError)) return errorText(error);
+  const [first] = error.problems;
+  if (error.reason !== "refused") return t(`rechnen.${error.reason}`);
+  const place = first?.parameter ? leverName(known, first.parameter) : null;
+  return place ? t("rechnen.abgelehnt_regler", { regler: place }) : t("rechnen.abgelehnt");
+}
+
+// ---- Unterschied --------------------------------------------------------------------------------------------------------------------------------
+
+const wording = (before, after) =>
+  el(
+    "p",
+    { class: "v-changes" },
+    wordChanges(before, after).map(({ kind, text }) => (kind === "same" ? text : el(kind === "gone" ? "del" : "ins", {}, text))),
+  );
+
+/** Was gegenüber einer früheren Fassung neu ist, Stelle für Stelle. Steht auch auf der Seite des Vorschlags. */
+export function showChanges({ t, name, known, uncertain }, before, after) {
+  const list = differences(before, after);
+  if (!list.length) return el("p", { class: "p-hint" }, t("unterschied.keiner"));
+  const lever = (id, text) => (text ? settingWords(t, known, uncertain, { [id]: JSON.parse(text) })[0].next : t("regler.wie_heute"));
+  return el(
+    "dl",
+    { class: "v-diff" },
+    list.flatMap(({ path, kind, before: old, after: now }) => {
+      if (kind === "lever")
+        return [el("dt", {}, leverName(known, path[2])), el("dd", {}, el("del", {}, lever(path[2], old)), " ", el("ins", {}, lever(path[2], now)))];
+      const label = nameOfPath(name, after.content, path);
+      return [el("dt", {}, label), el("dd", {}, kind === "text" ? wording(old, now) : t("unterschied.anders"))];
+    }),
   );
 }
 
-/** Rechnet nach einer neuen Fassung des Modells alle öffentlichen Vorschläge nochmals. Steht in der Verwaltung unter «Zustand». */
+// ---- Zahlen ------------------------------------------------------------------------------------------------------------------------------------------
+
+function numbers(t, card, before) {
+  const { fund_months: months, fund_low_high: range } = card;
+  const row = (name, values) =>
+    el(
+      "tr",
+      {},
+      el("th", { scope: "row" }, name),
+      values.map((value) => el("td", {}, value === null ? t("zahlen.keine") : monthsInWords(value))),
+    );
+  return el(
+    "div",
+    { class: "v-numbers" },
+    el(
+      "table",
+      {},
+      el("caption", {}, t("zahlen.fonds")),
+      el(
+        "thead",
+        {},
+        el(
+          "tr",
+          {},
+          el("th", { scope: "col" }, t("zahlen.szenario")),
+          YEARS.map((year) => el("th", { scope: "col" }, t("zahlen.ende", { jahr: year }))),
+        ),
+      ),
+      el(
+        "tbody",
+        {},
+        row(
+          t("zahlen.base"),
+          YEARS.map((year) => months[year]),
+        ),
+        row(
+          t("zahlen.low"),
+          YEARS.map((year) => range[year][0]),
+        ),
+        row(
+          t("zahlen.high"),
+          YEARS.map((year) => range[year][1]),
+        ),
+        before
+          ? row(
+              t("zahlen.vorher"),
+              YEARS.map((year) => before.fund_months[year]),
+            )
+          : null,
+      ),
+    ),
+    whoPays(card.who_pays, { sum: true }),
+  );
+}
+
+const running = new WeakMap(); // Platz -> was dort gerade rechnet. Öffnet das Team den nächsten Fall, hört der vorige auf
+
+function begin(host) {
+  running.get(host)?.abort();
+  const stop = new AbortController();
+  running.set(host, stop);
+  return stop;
+}
+
+/** Eicht den Browser und rechnet. */
+async function compute(input, { signal, onProgress }) {
+  const calibration = await calibrate({ signal });
+  return { calibration, ...(await computeResult(input, { signal, onProgress })) };
+}
+
+function progressBar(t) {
+  const bar = el("progress", { max: 1, value: 0, "aria-label": t("rechnen.laeuft") });
+  const node = el("div", { class: "v-progress" }, el("p", { class: "p-hint", role: "status" }, t("rechnen.laeuft")), bar);
+  return { node, set: (share) => (bar.value = share) };
+}
+
+// ---- Freigeben ---------------------------------------------------------------------------------------------------------------------------------------
+
+/**
+ * Zeigt dem Team eine Fassung zum Lesen und rechnet sie im Hintergrund nach. Die Verwaltung stellt es in den geöffneten Fall. Bei «text_check» war nur der Text
+ * neu, dann steht der Unterschied zuoberst, und zu rechnen gibt es nichts. Ablehnen und verbergen gehören der Verwaltung.
+ * @param {HTMLElement} host
+ * @param {object} item Fall in der Form Case, kind «edition» oder «text_check», ref «K7M2QX/2»
+ * @param {{ onDone?: () => void }} [options] nach dem Freigeben oder nach der Nachkontrolle
+ * @returns {Promise<{ stop: () => void }>} stop: hört auf zu rechnen, zum Beispiel weil der Fall zugeht
+ */
+export async function showApproval(host, item, { onDone = null } = {}) {
+  const stop = begin(host);
+  const [t, name, known, uncertain] = await Promise.all([textsOf("vorschlaege"), textsOf("arbeitsplatz"), leversKnown(), loadData("unsicher")]);
+  if (stop.signal.aborted) return { stop: () => {} };
+  const { details } = item;
+  const reading = el("div", { class: "v-reading" });
+  const typed = el("p", { class: "p-hint" });
+  const place = el("section", { class: "v-computed" });
+  const summary = el("p", { class: "r-words" }, details.summary);
+  clear(host).append(
+    ...[
+      details.previous
+        ? el(
+            "section",
+            {},
+            el("h3", {}, t("unterschied.titel", { nummer: details.previous.number })),
+            showChanges({ t, name, known, uncertain }, details.previous, details),
+          )
+        : null,
+      details.change_note ? el("p", {}, el("b", {}, t("unterschied.sagt")), " ", details.change_note) : null,
+      el("section", {}, el("h3", {}, t("freigabe.lesen")), typed, el("p", {}, el("b", { class: "r-words" }, details.title)), summary, reading),
+      place,
+    ].filter(Boolean),
+  );
+  const isProposal = details.kind === "proposal";
+  const mark = () => {
+    let count = 0;
+    for (const part of host.querySelectorAll(".r-words")) count += markTyped(part, t("getippt.titel"));
+    typed.textContent = count ? t(count === 1 ? "getippt.eine" : "getippt.viele", { zahl: count }) : t("getippt.keine");
+  };
+  const view = isProposal
+    ? await showReasoning(reading, details.content, null, { view: "text", choice: false, author: details.author.name, level: 4 })
+    : null;
+  mark();
+
+  const send = async (path, method, body) => {
+    await call(method, path, body);
+    if (stop.signal.aborted) return;
+    onDone?.();
+  };
+  if (item.kind === "text_check") {
+    const form = el("form", { class: "p-buttons" }, el("button", { type: "submit", class: "knopf" }, t("nachkontrolle.knopf")));
+    onSubmit(form, async () => {
+      await send(`/admin/editions/${item.ref}`, "POST", { decision: "text_ok" });
+      announce(t("nachkontrolle.fertig"));
+    });
+    place.append(form);
+    return { stop: () => stop.abort() };
+  }
+
+  const run = async () => {
+    const progress = progressBar(t);
+    clear(place).append(el("h3", {}, t("freigabe.gerechnet")), progress.node);
+    try {
+      const { calibration, card, result } = await compute(details.input, { signal: stop.signal, onProgress: progress.set });
+      view.update(details.content, result);
+      mark();
+      place.lastChild.replaceWith(numbers(t, card, details.card_before), approveForm({ calibration, card, result }));
+    } catch (error) {
+      if (stop.signal.aborted) return;
+      progress.node.replaceWith(
+        el("p", { class: "p-form-error", role: "alert" }, whyNot(t, error, known)),
+        el("div", { class: "p-buttons" }, el("button", { type: "button", class: "knopf-leise", onclick: run }, t("rechnen.nochmals"))),
+      );
+    }
+  };
+
+  const approveForm = ({ calibration, card, result }) => {
+    const reason = el("textarea", { maxlength: 400, rows: 2 });
+    const correction = el("div", { hidden: true }, field(t("berichtigung.grund"), reason, { hint: t("berichtigung.hinweis"), name: "correction" }));
+    const form = el(
+      "form",
+      {},
+      el("p", { class: "p-hint" }, t("freigabe.gilt", { version: result.model.version, stand: result.model.commit.slice(0, 7) })),
+      correction,
+      el("div", { class: "p-buttons" }, el("button", { type: "submit", class: "knopf" }, t("freigabe.knopf"))),
+    );
+    onSubmit(form, async () => {
+      const body = { commit: result.model.commit, basis: details.basis, calibration, card, result };
+      try {
+        await call("PUT", `/admin/results/${item.ref}`, reason.value.trim() ? { ...body, correction: reason.value.trim() } : body);
+      } catch (error) {
+        // Es liegt schon ein anderes Ergebnis da. Eines von beiden ist falsch, und das entscheidet nie der Knopf allein.
+        if (error.code !== "conflict" || !details.card) throw error;
+        correction.hidden = false;
+        showError(form, error, t("berichtigung.anders"));
+        reason.focus();
+        return;
+      }
+      try {
+        await send(`/admin/editions/${item.ref}`, "POST", { decision: "approve" });
+      } catch (error) {
+        const own = { not_verified: "freigabe.person", too_many: "freigabe.reihe", conflict: "freigabe.veraltet" }[error.code];
+        if (!own) throw error;
+        showError(form, error, t(own));
+        return;
+      }
+      announce(t("freigabe.fertig"));
+    });
+    return form;
+  };
+
+  if (isProposal) run();
+  else place.append(el("p", { class: "p-empty" }, t("freigabe.grafik")));
+  return { stop: () => stop.abort() };
+}
+
+// ---- Nach einem neuen Modell --------------------------------------------------------------------------------------------------------------------------
+
+/**
+ * Rechnet nach einem neuen Stand des Modells alles Öffentliche und Wartende nochmals. Steht in der Verwaltung unter «Zustand». Jeder Vorschlag wird einzeln
+ * abgelegt. Bricht jemand ab, bleibt, was schon fertig ist.
+ */
 export async function showRecompute(host) {
-  const t = await ready();
-  clear(host).append(el("p", { class: "p-empty" }, t("laden.leer")));
+  const stop = begin(host);
+  const [t, known, model] = await Promise.all([textsOf("vorschlaege"), leversKnown(), currentModel()]);
+  const next = (skip) => call("GET", `/admin/compute?commit=${model.commit}${skip ? `&cursor=${skip}` : ""}`);
+  const body = el("tbody", {});
+  const status = el("p", { class: "p-hint", role: "status" });
+  const button = el("button", { type: "button", class: "knopf" }, t("alle.knopf"));
+  const progress = el("progress", { max: 1, value: 0, hidden: true, "aria-label": t("rechnen.laeuft") });
+  const table = el(
+    "table",
+    { class: "v-recompute", hidden: true },
+    el(
+      "thead",
+      {},
+      el(
+        "tr",
+        {},
+        ["alle.vorschlag", "alle.2050", "alle.2070", "alle.unterschied"].map((key) => el("th", { scope: "col" }, t(key))),
+      ),
+    ),
+    body,
+  );
+  clear(host).append(status, el("div", { class: "p-buttons" }, button), progress, table);
+
+  const line = (item, card, text) => {
+    const change = (year) => {
+      const [old, now] = [item.card_before, card].map((one) => (one ? monthsInWords(one.fund_months[year]) : null));
+      return old === null || old === now ? now : t("alle.statt", { neu: now, alt: old });
+    };
+    const isSame =
+      card && item.card_before && YEARS.every((year) => monthsInWords(card.fund_months[year]) === monthsInWords(item.card_before.fund_months[year]));
+    body.append(
+      el(
+        "tr",
+        {},
+        el("th", { scope: "row" }, `${item.code}/${item.number}`),
+        card ? YEARS.map((year) => el("td", {}, change(year))) : el("td", { colspan: 2 }, text),
+        el("td", {}, card ? t(item.card_before ? (isSame ? "alle.gleich" : "alle.neu") : "alle.erstes") : t("alle.nicht")),
+      ),
+    );
+  };
+
+  const run = async () => {
+    button.disabled = true;
+    clear(body);
+    table.hidden = progress.hidden = false;
+    let [done, left] = [0, 0]; // left: nicht gerechnet, bleibt in der Liste zuvorderst stehen
+    try {
+      const calibration = await calibrate({ signal: stop.signal });
+      for (let page = await next(0); page.items.length; page = await next(left)) {
+        for (const item of page.items) {
+          status.textContent = t("alle.laeuft", { zahl: done + left + 1 });
+          try {
+            if (item.kind !== "proposal") throw new ResultError("failed");
+            const { card, result } = await computeResult(item.input, { signal: stop.signal, onProgress: (share) => (progress.value = share) });
+            await call("PUT", `/admin/results/${item.code}/${item.number}`, { commit: model.commit, basis: item.basis, calibration, card, result });
+            done += 1;
+            line(item, card);
+          } catch (error) {
+            // Nur dieser Vorschlag geht nicht. Alles andere, zum Beispiel keine Leitung oder eine neue Seite, hält an.
+            if (!(error instanceof ResultError) && error.code !== "conflict") throw error;
+            left += 1;
+            line(item, null, error instanceof ResultError ? whyNot(t, error, known) : t("alle.geaendert"));
+          }
+        }
+      }
+      status.textContent = t(left ? "alle.teilweise" : "alle.fertig", { zahl: done, rest: left });
+    } catch (error) {
+      if (stop.signal.aborted) return;
+      status.textContent = whyNot(t, error, known);
+    } finally {
+      progress.hidden = true;
+      button.disabled = false;
+    }
+  };
+  button.addEventListener("click", run);
+  try {
+    const { items, next: more } = await next(0);
+    status.textContent = items.length
+      ? t(more ? "alle.mehr" : items.length === 1 ? "alle.wartet_einer" : "alle.warten", { zahl: items.length })
+      : t("alle.nichts");
+    button.hidden = !items.length;
+  } catch (error) {
+    status.textContent = errorText(error);
+  }
+  return { stop: () => stop.abort() };
 }

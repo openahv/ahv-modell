@@ -72,7 +72,7 @@ test("anlegen, lesen, speichern: Es beginnt privat, und jedes Speichern gibt den
     revision: 1,
     share_token: null,
     editions: [],
-    next_edition: { waits: true, because: ["new"], answer_by: null },
+    next_edition: { waits: true, because: ["new"], answer_by: "2027-03-05T10:00:00.000Z" },
   });
   advanceClock({ minutes: 1 });
   const saved = await p1("PUT", URL_ONE, text("Neu", 1, "Neuer Titel"));

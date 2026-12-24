@@ -17,7 +17,7 @@ from typing import Any
 
 import pytest
 
-from ahv_model import paths, web_result
+from ahv_model import paths, web_export, web_result
 from ahv_model.yaml_io import read_yaml
 
 RECHT_DIR = paths.REPO_ROOT / "web" / "recht"
@@ -111,7 +111,7 @@ def test_a_mistake_in_the_ways_stops_the_build(
 def test_the_build_writes_ways_calibration_and_code(tmp_path: Path) -> None:
     bauen.build(tmp_path, {})
     folder = tmp_path / "daten" / "recht"
-    names = ["eichung.json", "huerden.json", "web_result.py"]
+    names = ["eichung.json", "huerden.json", "regler.json", "web_result.py"]
     assert sorted(path.name for path in folder.iterdir()) == names
     assert (folder / "web_result.py").read_bytes() == Path(web_result.__file__).read_bytes()
     known = json.loads((folder / "eichung.json").read_text(encoding="utf-8"))
@@ -122,6 +122,32 @@ def test_the_build_writes_ways_calibration_and_code(tmp_path: Path) -> None:
     assert {lever: entry["wege"] for lever, entry in ways["regler"].items()} == {
         lever: entry["wege"] for lever, entry in RULES["regler"].items()
     }
+
+
+def test_the_levers_have_the_ranges_the_model_checks() -> None:
+    """The server refuses what the model would refuse, and nothing the calculator can set."""
+    known = bauen.levers()
+    given = web_export.inputs().parameter_set
+    laws = {name: web_export.resolved_settings(name, {}) for name in web_export.OFFICIAL}
+    export = {
+        one.id: web_export.parameter_entry(one, given, laws) for one in given.parameters.values()
+    }
+    offered = {
+        name: entry for name, entry in export.items() if (entry["slider"] or {}).get("offered")
+    }
+    assert set(known["levers"]) == set(offered)
+    for name, lever in known["levers"].items():
+        slider = offered[name]["slider"]
+        assert lever["range"] == [slider["min"], slider["max"]], name
+        assert (lever["label"], lever["unit"]) == (offered[name]["label"], offered[name]["unit"])
+        assert lever["measure"] == web_result.is_measure(name)
+        base = offered[name]["values"]["base"]
+        assert lever["today"] == (None if isinstance(base, list) else base), name
+    assert known["levers"]["reference_age_men"]["today"] == 65
+    assert known["levers"]["birth_capital_financed_by_ahv"]["choices"][1] == "AHV"
+    assert {name for name, one in known["assumptions"].items() if one["names"]} == set(
+        web_export.inputs().assumptions.assumptions
+    )
 
 
 def test_a_setting_the_model_refuses_stops_the_build(tmp_path: Path) -> None:

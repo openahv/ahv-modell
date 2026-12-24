@@ -99,7 +99,8 @@ x-limits:
     counted_by: part
     rules: [{ per: member, max: 5, seconds: 86400 }]
   submit:
-    text: 10 Fassungen je Konto und Tag.
+    text: 10 Fassungen je Konto und Tag. Was schon an der Form scheitert, zählt nicht.
+    counted_by: part
     rules: [{ per: member, max: 10, seconds: 86400 }]
   link:
     text: 30 Abrufe geheimer Links je Anschluss in 10 Minuten.
@@ -1923,6 +1924,9 @@ paths:
                         number: { type: integer }
                         kind: { $ref: "#/components/schemas/Kind" }
                         basis: { type: string }
+                        card_before:
+                          description: "die Karte mit dem letzten Modell, mit dem jemand gerechnet hat. So sieht das Team, was sich ändert"
+                          anyOf: [{ $ref: "#/components/schemas/Card" }, { type: "null" }]
                         input:
                           type: object
                           description: "Einstellung, Ziel, Aufteilung in Massnahmen und alle Platzhalter des Textes, bei Grafiken und Folien die Reihen"
@@ -2839,12 +2843,15 @@ components:
             next_edition:
               type: object
               description: "was beim Einreichen geschähe, damit die Person es vorher weiss"
+              required: [waits, because, answer_by]
               properties:
                 waits: { type: boolean }
                 because: { type: array, items: { type: string, enum: [new, title, person, numbers, after_decision, open_report] } }
                 answer_by: { type: [string, "null"] }
+                place: { type: integer, minimum: 1, description: "wie bei Edition" }
     Edition:
       type: object
+      required: [number, state, title, summary, change_note, submitted_at, published_at, ended_at, answer_by, reason_code, reason, can_object_until, card, card_now]
       properties:
         number: { type: integer }
         state:
@@ -2858,6 +2865,10 @@ components:
         published_at: { type: [string, "null"] }
         ended_at: { type: [string, "null"], description: "abgelehnt, verborgen oder zurückgezogen am" }
         answer_by: { type: [string, "null"], description: "bis wann das Team antwortet, höchstens vier Tage oder nach den Ferien" }
+        place:
+          type: integer
+          minimum: 1
+          description: "Platz in der Reihe der neuen Personen, 1 heisst die nächste. Steht nur da, wenn in den letzten sieben Tagen schon genug neu dazukamen (new_publishers_per_week). Dann gibt es noch kein answer_by"
         reason_code: { type: [string, "null"] }
         reason: { type: [string, "null"] }
         can_object_until: { type: [string, "null"], description: "Einspruch geht sechs Monate lang" }
@@ -2897,6 +2908,7 @@ components:
         verified_until: { type: [string, "null"], description: "nur nach Ablauf gesetzt: «bestätigt bis …»" }
     PublicCard:
       type: object
+      required: [code, kind, title, summary, edition, published_at, author, card, more]
       properties:
         code: { type: string }
         kind: { $ref: "#/components/schemas/Kind" }
@@ -2906,6 +2918,10 @@ components:
         published_at: { type: string }
         author: { $ref: "#/components/schemas/PublicAuthor" }
         card: { anyOf: [{ $ref: "#/components/schemas/Card" }, { type: "null" }] }
+        placeholders:
+          type: object
+          description: "Werte der Marken, nur wenn in der Zusammenfassung eine steht"
+          additionalProperties: { type: [number, integer, "null"] }
         more:
           type: array
           description: "weitere Vorschläge derselben Person oder Organisation"

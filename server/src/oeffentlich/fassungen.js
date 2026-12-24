@@ -1,61 +1,121 @@
-// VORLÄUFIG, gehört dem Baustein «oeffentlich». Namen und Bedeutung bleiben.
+// Fassungen aus der Sicht der Person, der sie gehören, und jeder Entscheid des Teams darüber. Was öffentlich werden darf, erzwingt die Datenbank
+// (migrations/0301_fassungen.sql). Hier steht, was davon die Person vorher und nachher erfährt.
 
-import { db } from "../plattform/index.js";
-import { ApiError } from "../rahmen/fehler.js";
+import { authorDetails } from "../konten/personen.js";
+import { FIRST, sameNumbers, siteModel } from "../ergebnisse/staende.js";
 import { urgentOpen } from "../meldungen/offen.js";
+import { clock, db } from "../plattform/index.js";
+import { shiftedByHolidays } from "../verwaltung/einstellungen.js";
+import { basisOf, inputOf } from "./grundlage.js";
+import { placesOfNew } from "./reihe.js";
+
+export { decideEdition } from "./entscheide.js";
+
+/** So lange braucht das Team höchstens für eine Antwort, ausser es hat Ferien. Es schaut zweimal in der Woche in den Eingang. */
+export const ANSWER = { days: 4 };
+const OBJECT = { days: 183 }; // sechs Monate
 
 const stateOf = (row) => (row.withdrawn_at !== null ? "withdrawn" : row.state);
 
-/** Alle Fassungen eines eigenen Dokuments, die neuste zuerst, Form Edition. card_now steht nur da, wenn das Modell seither etwas anderes ergibt. */
-export async function editionsOf(documentId) {
-  const rows = await db.all(
-    `SELECT e.*, (SELECT card FROM edition_result r WHERE r.document_id = e.document_id AND r.number = e.number ORDER BY computed_at LIMIT 1) AS card
-     FROM edition e WHERE e.document_id = ? ORDER BY e.number DESC`,
-    documentId,
-  );
-  return rows.map((row) => ({
+/** Eine Zeile aus `ROWS` in der Form Edition. */
+function editionView(row, { shift, place }) {
+  const state = stateOf(row);
+  const isWaiting = state === "waiting";
+  const [card, now] = [row.card, row.card_now].map((text) => JSON.parse(text ?? "null"));
+  // Vorläufig verborgen hat die Seite selbst, dagegen braucht es keinen Einspruch. Danach entscheidet immer ein Mensch.
+  const isRefused = ["rejected", "hidden"].includes(row.state);
+  return {
     number: row.number,
-    state: stateOf(row),
+    state,
     title: row.title,
     summary: row.summary,
     change_note: row.change_note,
     submitted_at: row.submitted_at,
     published_at: row.published_at,
-    ended_at: row.withdrawn_at ?? (["rejected", "hidden"].includes(row.state) ? row.decided_at : null),
-    answer_by: null,
+    ended_at: row.withdrawn_at ?? (isRefused ? row.decided_at : null),
+    answer_by: isWaiting && place === null ? shift(clock.plus(ANSWER, row.submitted_at)) : null,
+    ...(isWaiting && place !== null ? { place } : {}),
     reason_code: row.reason_code,
     reason: row.reason,
-    can_object_until: null,
-    card: row.card === null ? null : JSON.parse(row.card),
-    card_now: null,
-  }));
+    can_object_until: isRefused && row.decided_by !== "system" ? clock.plus(OBJECT, row.decided_at) : null,
+    card,
+    card_now: card && now && !sameNumbers(card, now) ? now : null,
+  };
+}
+
+const ROWS = `SELECT e.*, d.owner_id,
+    (SELECT card FROM edition_result r WHERE r.document_id = e.document_id AND r.number = e.number AND ${FIRST}) AS card,
+    (SELECT card FROM edition_result r WHERE r.document_id = e.document_id AND r.number = e.number AND r.model_commit = ? AND e.published_at IS NOT NULL) AS card_now
+  FROM edition e JOIN document d ON d.id = e.document_id`;
+
+/** Alle Fassungen eines eigenen Dokuments, die neuste zuerst, Form Edition. card_now steht nur da, wenn das Modell seither etwas anderes ergibt. */
+export async function editionsOf(documentId) {
+  const { commit } = await siteModel();
+  const rows = await db.all([ROWS, "WHERE e.document_id = ? ORDER BY e.number DESC"].join(" "), commit, documentId);
+  if (!rows.some((row) => stateOf(row) === "waiting")) return rows.map((row) => editionView(row, { shift: null, place: null }));
+  const [shift, placeOf] = await Promise.all([shiftedByHolidays(), placesOfNew()]);
+  const place = await placeOf(rows[0].owner_id);
+  return rows.map((row) => editionView(row, { shift, place }));
 }
 
 /**
- * Was beim Einreichen geschähe, damit die Person es vorher weiss.
- * @returns {Promise<{ waits: boolean, because: string[], answer_by: string | null }>}
+ * Warum eine Fassung auf das Team wartet. Leer heisst, sie erscheint sofort. Die Datenbank prüft dasselbe nochmals (edition_needs_approval).
+ * @param {{ id: string, owner_id: string, public_edition: number | null }} document
+ * @param {{ title: string, basis: string, name: string, headline: string, speaksFor: string }} wanted wie die Fassung würde
+ */
+export async function reasonsToWait(document, wanted) {
+  const reasons = [];
+  const last =
+    document.public_edition && (await db.one("SELECT * FROM edition WHERE document_id = ? AND number = ?", document.id, document.public_edition));
+  if (last) {
+    if (last.title !== wanted.title) reasons.push("title");
+    if (last.author_name !== wanted.name || last.author_headline !== wanted.headline || last.author_speaks_for !== wanted.speaksFor)
+      reasons.push("person");
+    if (last.basis !== wanted.basis) reasons.push("numbers");
+  }
+  const refused = await db.value(
+    `SELECT 1 FROM edition x WHERE x.document_id = ? AND (x.state = 'hidden' OR (x.withdrawn_at IS NOT NULL AND x.published_at IS NOT NULL)
+       OR (x.state = 'rejected' AND (? IS NULL OR x.number > ? OR x.decided_at >= ?))) LIMIT 1`,
+    document.id,
+    last?.number ?? null,
+    last?.number ?? null,
+    last?.published_at ?? null,
+  );
+  if (refused) reasons.push("after_decision");
+  else if (!last) reasons.push("new");
+  if (await urgentOpen({ document: document.id, member: document.owner_id })) reasons.push("open_report");
+  return reasons;
+}
+
+/**
+ * Was beim Einreichen geschähe, damit die Person es vorher weiss. Für wen sie sprechen will, sagt sie erst dort, hier gilt dasselbe wie beim letzten Mal.
+ * @returns {Promise<{ waits: boolean, because: string[], answer_by: string | null, place?: number }>}
  */
 export async function nextEdition(documentId) {
-  const document = await db.one("SELECT owner_id, public_edition FROM document WHERE id = ?", documentId);
-  const because = [];
-  if (document?.public_edition == null) because.push("new");
-  if (document && (await urgentOpen({ document: documentId, member: document.owner_id }))) because.push("open_report");
-  return { waits: because.length > 0, because, answer_by: null };
+  const document = await db.one("SELECT * FROM document WHERE id = ?", documentId);
+  if (!document) return { waits: true, because: ["new"], answer_by: null };
+  const spoke = await db.value("SELECT author_speaks_for FROM edition WHERE document_id = ? ORDER BY number DESC LIMIT 1", documentId);
+  const [author, content] = [await authorDetails(document.owner_id), JSON.parse(document.draft)];
+  const because = await reasonsToWait(document, {
+    title: document.title,
+    basis: await basisOf(inputOf(document.kind, content, content.summary ?? "")),
+    name: author?.name ?? "",
+    headline: author?.headline ?? "",
+    speaksFor: spoke ? (author?.speaksFor ?? "") : "",
+  });
+  const waits = because.length > 0;
+  const [shift, placeOf] = waits ? await Promise.all([shiftedByHolidays(), placesOfNew()]) : [];
+  const place = waits ? await placeOf(document.owner_id) : null;
+  if (place !== null) return { waits, because, answer_by: null, place };
+  return { waits, because, answer_by: waits ? shift(clock.plus(ANSWER)) : null };
 }
 
 /** Wie viele öffentliche Fassungen mit dem heutigen Modell noch nicht gerechnet sind. Die Verwaltung zeigt es. */
-export const waitingResults = async () => 0;
-
-/**
- * Jeder Entscheid des Teams über eine Fassung: freigeben, ablehnen, verbergen, zeigen, Nachkontrolle, Stellungnahme. Schreibt ins Protokoll und
- * in die Löschliste.
- * @param {string} code Kennung des Dokuments
- * @param {number} number Nummer der Fassung
- * @param {object} decision Form Decision
- * @param {{ id: string } | "system"} by «system» darf nur vorläufig verbergen
- */
-export async function decideEdition(code, number, decision, by) {
-  throw new ApiError("unavailable", {
-    headers: { "X-Kommt-Noch": `decideEdition ${decision.decision} ${code}/${number} ${by === "system" ? "system" : "team"}` },
-  });
+export async function waitingResults() {
+  const { commit } = await siteModel();
+  return db.value(
+    `SELECT count(*) FROM edition e WHERE e.state = 'public' AND e.withdrawn_at IS NULL
+       AND NOT EXISTS (SELECT 1 FROM edition_result r WHERE r.document_id = e.document_id AND r.number = e.number AND r.model_commit = ?)`,
+    commit,
+  );
 }
