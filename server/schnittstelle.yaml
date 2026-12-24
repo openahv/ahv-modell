@@ -1305,14 +1305,19 @@ paths:
       operationId: deleteNote
       tags: [Notizen]
       summary: "Notiz löschen."
+      description: "Wer den Stand nennt, den er kennt (revision), löscht nie etwas, das ein anderes Gerät inzwischen geschrieben hat."
       x-part: notizen
       x-right: member
       x-own: true
       x-stage: 2
       parameters:
         - { $ref: "#/components/parameters/note" }
+        - { name: revision, in: query, schema: { type: integer, minimum: 1 } }
       responses:
         "204": { description: "Gelöscht" }
+        "409":
+          description: "Ein anderes Gerät hat sie inzwischen geändert. Die Antwort enthält den aktuellen Stand"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Note" } } }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }

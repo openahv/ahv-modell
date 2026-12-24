@@ -210,16 +210,14 @@ class Notebook {
   async #sendOne(id) {
     let entry = this.#waiting.get(id);
     if (entry.note?.document && !(await this.#isThere(entry.note.document))) return false;
-    // War das Löschen schon einmal vergeblich unterwegs, hat vielleicht inzwischen ein anderes Gerät daran geschrieben. Dann bleibt sie.
-    if (entry.note === null && entry.tried.length) await this.#pull();
-    if (this.#waiting.get(id) !== entry) return true; // inzwischen anders, der nächste Durchgang nimmt es
     // Bevor etwas hinausgeht, steht auf dem Gerät, dass es unterwegs war. Sonst hielte sich dieses Gerät später für ein anderes.
     entry = { ...entry, tried: [...entry.tried, entry.note?.body ?? null].slice(-9) };
     this.#waiting.set(id, entry);
     await this.#toDevice();
     try {
       if (entry.note === null) {
-        await this.#ask("DELETE", `/notes/${id}`);
+        // Kam nie eine Antwort, ist es höchstens der erste Stand. Steht ein anderer da, kommt er zurück, und keepBoth() sieht, von wem er ist.
+        await this.#ask("DELETE", `/notes/${id}?revision=${Math.max(1, entry.revision)}`);
         this.#done(id, entry);
       } else this.#arrived(await this.#ask("PUT", `/notes/${id}`, { ...contentOf(entry.note), revision: entry.revision }), entry);
     } catch (error) {
@@ -254,13 +252,20 @@ class Notebook {
   }
 
   // Im Konto steht etwas anderes. War es dieses Gerät selbst, und nur die Antwort ging verloren, geht es einfach weiter. Sonst bleibt die eigene Notiz,
-  // wo die Person gerade schreibt, und die andere bekommt daneben einen eigenen Platz.
+  // wo die Person gerade schreibt, und die andere bekommt daneben einen eigenen Platz. Wollte sie sie löschen, bleibt, was das andere Gerät schrieb.
   #keepBoth(current) {
     const { id, revision } = current;
     const { note, tried } = this.#waiting.get(id);
+    const isOwn = tried.includes(current.body);
+    if (note === null && !isOwn) {
+      this.#waiting.delete(id);
+      this.#gone.delete(id);
+      this.#notes.set(id, current);
+      return;
+    }
     this.#waiting.set(id, { note, revision, tried: [] });
     if (this.#notes.has(id)) this.#notes.set(id, { ...this.#notes.get(id), revision });
-    if (!tried.includes(current.body)) this.write(contentOf(current));
+    if (!isOwn) this.write(contentOf(current));
   }
 
   // Ein anderes Gerät hat sie gelöscht, während hier jemand daran schrieb. Der Text lebt unter einer neuen Kennung weiter.

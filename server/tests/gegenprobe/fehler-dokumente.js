@@ -15,7 +15,30 @@ const history = mistakesIn("src/dokumente/verlauf.js", "verlauf");
 const saving = mistakesIn("src/dokumente/index.js", "verlauf");
 const content = mistakesIn("src/dokumente/vorschlag.js", "vorschlag");
 
+const notes = (name, from, to, only) => ({
+  name: `Notizen: ${name}`,
+  file: "src/notizen/index.js",
+  from,
+  to,
+  tests: ["tests/notizen/notizen.test.js"],
+  only,
+});
+
 export const DOCUMENTS = [
+  // ---- Notizen
+  notes(
+    "löschen trifft auch, was ein anderes Gerät eben schrieb",
+    "if ((query.revision ?? known.revision) !== known.revision) return reply(409, view(known));",
+    "",
+    "altem Stand",
+  ),
+  notes(
+    "genau dazwischen geschrieben und trotzdem gelöscht",
+    "WHERE id = ? AND owner_id = ? AND revision = ? AND deleted_at IS NULL RETURNING id`",
+    "WHERE id = ? AND owner_id = ? AND ? > 0 AND deleted_at IS NULL RETURNING id`",
+    "altem Stand",
+  ),
+  notes("was weiterlebt, bleibt auf der Löschliste", 'await forgetGone(path.id, "erased");', "", "altem Stand"),
   // ---- Nur eigene
   part(
     "Fremdes lässt sich lesen",

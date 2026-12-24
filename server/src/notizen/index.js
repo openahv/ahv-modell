@@ -1,12 +1,12 @@
 // Baustein «notizen»: private Notizen. Kein anderer Mensch liest sie, auch das Team nicht. Darum steht in jeder Frage an die Datenbank die Person dabei.
 // Was er abgeben kann, steht in ../rahmen/bausteine.js. Der erste fertige Baustein, für alle anderen ein Muster. Er gehört 130.
 //
-// Zwei Geräte: Wer speichert, nennt den Stand, den er kennt (revision). Gilt inzwischen ein anderer, kommt dieser zurück (409), und nichts wird
+// Zwei Geräte: Wer speichert oder löscht, nennt den Stand, den er kennt (revision). Gilt inzwischen ein anderer, kommt dieser zurück (409), und nichts wird
 // überschrieben. Löschen: zuerst in die Löschliste, danach bleibt nur eine leere Zeile mit der Kennung. So erfahren andere Geräte über «since» davon.
 // Kam eine Antwort nicht an, sendet das Gerät dasselbe nochmals. Steht es schon da, ist das kein Streit, sondern erledigt.
 
 import { ownerOf } from "../dokumente/arbeitsfassung.js";
-import { rememberGone } from "../kern/loeschliste.js";
+import { forgetGone, rememberGone } from "../kern/loeschliste.js";
 import { clock, db, task } from "../plattform/index.js";
 import { reply } from "../rahmen/antwort.js";
 import { ApiError } from "../rahmen/fehler.js";
@@ -137,15 +137,25 @@ export const routes = {
     return reply(409, view(current));
   },
 
-  async deleteNote({ path, member }) {
-    if (!(await ownNote(path.id, member))) throw new ApiError("not_found");
+  async deleteNote({ path, query, member }) {
+    const known = await ownNote(path.id, member);
+    if (!known) throw new ApiError("not_found");
+    if ((query.revision ?? known.revision) !== known.revision) return reply(409, view(known));
     await rememberGone(path.id, "erased");
-    await db.run(
-      "UPDATE note SET deleted_at = ?, body = ' ', anchor = '', anchor_detail = NULL, anchor_label = '', seen = NULL WHERE id = ? AND owner_id = ?",
+    const gone = await db.one(
+      `UPDATE note SET deleted_at = ?, body = ' ', anchor = '', anchor_detail = NULL, anchor_label = '', seen = NULL
+       WHERE id = ? AND owner_id = ? AND revision = ? AND deleted_at IS NULL RETURNING id`,
       clock.now(),
       path.id,
       member.id,
+      known.revision,
     );
+    if (gone) return null;
+    // Genau dazwischen schrieb ein anderes Gerät daran. Dann lebt sie weiter und gehört nicht auf die Löschliste.
+    const current = await ownNote(path.id, member);
+    if (!current) return null; // oder es hat sie selbst gelöscht
+    await forgetGone(path.id, "erased");
+    return reply(409, view(current));
   },
 };
 

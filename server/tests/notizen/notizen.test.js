@@ -135,6 +135,29 @@ test("löschen: steht zuerst in der Löschliste, danach bleibt nur die Kennung",
   assert.deepEqual(await exportFor("p1"), { notes: [] });
 });
 
+test("löschen mit altem Stand: Was ein anderes Gerät inzwischen schrieb, bleibt, auch wenn es genau dazwischen kommt", async () => {
+  const { server, p1 } = await start();
+  await p1("PUT", `/notes/${ID}`, note());
+  const phone = await p1("PUT", `/notes/${ID}`, note({ body: "Vom Handy", revision: 1 }));
+  const late = await p1("DELETE", `/notes/${ID}?revision=1`);
+  assert.deepEqual([late.status, late.body], [409, phone.body]);
+  // Das andere Gerät schreibt, während die Löschliste schon einen Eintrag bekommt
+  const second = server.environment.secondDriver;
+  server.environment.secondDriver = {
+    ...second,
+    async query(step) {
+      server.environment.secondDriver = second;
+      await p1("PUT", `/notes/${ID}`, note({ body: "Genau dazwischen", revision: 2 }));
+      return second.query(step);
+    },
+  };
+  const between = await p1("DELETE", `/notes/${ID}?revision=2`);
+  assert.deepEqual([between.status, between.body.body], [409, "Genau dazwischen"]);
+  assert.deepEqual(await secondDb.all("SELECT subject FROM stop_list"), [], "was noch lebt, gehört nicht auf die Löschliste");
+  assert.equal((await p1("GET", "/notes")).body.items[0].body, "Genau dazwischen");
+  assert.equal((await p1("DELETE", `/notes/${ID}?revision=3`)).status, 204);
+});
+
 test("gelöscht bleibt gelöscht, auch wenn ein anderes Gerät noch speichert", async () => {
   const { p1 } = await start();
   await p1("PUT", `/notes/${ID}`, note());

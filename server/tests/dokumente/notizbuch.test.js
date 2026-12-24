@@ -107,7 +107,7 @@ test("einer löscht, der andere schreibt daran: Der Text bleibt, egal wer zuerst
   const { browser } = await start();
   const [laptop, phone] = [await browser(), await browser()];
   const one = await opened(laptop.window());
-  const ids = ["Eins", "Zwei"].map((body) => one.write(noteAt(body)));
+  const ids = ["Eins", "Zwei", "Drei"].map((body) => one.write(noteAt(body)));
   await one.send();
   const two = await opened(phone.window());
   // Zuerst gelöscht, dann geschrieben
@@ -126,10 +126,17 @@ test("einer löscht, der andere schreibt daran: Der Text bleibt, egal wer zuerst
   await two.send();
   laptop.line = () => "";
   await one.resume();
-  assert.deepEqual(await inAccount(), ["Eins, fertig", "Zwei, weitergeschrieben"]);
+  // Zuerst geschrieben, dann auf dem anderen Gerät gelöscht, das davon noch nichts weiss
+  two.write({ id: ids[2], body: "Drei, weitergeschrieben" });
+  await two.send();
+  one.remove(ids[2]);
+  await one.send();
+  const all = ["Drei, weitergeschrieben", "Eins, fertig", "Zwei, weitergeschrieben"];
+  assert.deepEqual(await inAccount(), all);
+  assert.equal(one.get(ids[2]).body, "Drei, weitergeschrieben", "sie steht wieder da, mit dem neuen Text");
   for (const notebook of [one, two]) {
     await notebook.refresh();
-    assert.deepEqual(textsOf(notebook), ["Eins, fertig", "Zwei, weitergeschrieben"]);
+    assert.deepEqual(textsOf(notebook), all);
   }
 });
 
