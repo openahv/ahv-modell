@@ -33,7 +33,10 @@ const heldSince = () => clock.plus({ minutes: -HELD.minutes });
 const idsOf = (rows) => JSON.stringify(rows.map(({ id }) => id));
 
 async function rowOf(code) {
-  const row = await db.one("SELECT *, (SELECT owner_id FROM document WHERE id = ticket.document_id) AS owner_id FROM ticket WHERE code = ?", code);
+  const row = await db.one(
+    "SELECT *, (SELECT owner_id FROM document d WHERE d.id = ticket.document_id OR d.code = substr(ticket.subject, instr(ticket.subject, ':') + 1, 6)) AS owner_id FROM ticket WHERE code = ?",
+    code,
+  );
   if (!row) throw new ApiError("not_found");
   return row;
 }

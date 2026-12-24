@@ -123,23 +123,32 @@ test("Bedingung 2 und 3: nur einmal je Fassung, und nach «bleibt sichtbar» nie
   assert.equal(await stateOf(server, one.code), "public");
 });
 
-test("bleibt eine neuere Fassung sichtbar, geht es auch über eine ältere nicht nochmals", async () => {
-  const { server, team, one, spot } = await published();
-  advanceClock({ minutes: 1 });
-  await one.edit((now) => {
-    now.title = "Ein neuer Titel";
+for (const order of [
+  [1, 2],
+  [2, 1],
+])
+  test(`ist ein Vorschlag beurteilt, geht es über keine seiner Fassungen nochmals: zuerst ${order[0]}, dann ${order[1]}`, async () => {
+    const { server, team, one } = await published();
+    advanceClock({ minutes: 1 });
+    await one.edit((now) => {
+      now.title = "Ein neuer Titel";
+    });
+    const { body } = await one.submit();
+    if (body.state === "waiting") await approve(server, team, one.code, body.number);
+    assert.equal(body.number, 2);
+    const [first, second] = order.map((number) => `vorschlag:${one.code}/${number}`);
+    const newer = await confirmed(server, first);
+    await wait(24);
+    assert.equal(await stateOf(server, one.code), "hidden");
+    advanceClock({ minutes: 1 });
+    await team.signIn();
+    const { details } = (await team("GET", `/admin/tickets/${newer.code}`)).body;
+    const kept = { do: "close", result: "kept", message: "Das ist harte Kritik, aber keine Drohung.", seen: details.seen };
+    assert.equal((await team("POST", `/admin/tickets/${newer.code}`, kept)).status, 200);
+    await confirmed(server, second, { reply_email: "andere@beispiel.test" });
+    await wait(48);
+    assert.equal(await stateOf(server, one.code), "public");
   });
-  const { body } = await one.submit();
-  if (body.state === "waiting") await approve(server, team, one.code, body.number);
-  assert.equal(body.number, 2);
-  const newer = await confirmed(server, `vorschlag:${one.code}/2`);
-  const { details } = (await team("GET", `/admin/tickets/${newer.code}`)).body;
-  const kept = { do: "close", result: "kept", message: "Das ist harte Kritik, aber keine Drohung.", seen: details.seen };
-  assert.equal((await team("POST", `/admin/tickets/${newer.code}`, kept)).status, 200);
-  await confirmed(server, spot, { reply_email: "andere@beispiel.test" });
-  await wait(48);
-  assert.equal(await stateOf(server, one.code), "public");
-});
 
 test("entscheidet das Team vor der Frist, verbirgt die Seite danach auch nichts mehr", async () => {
   const { server, team, one, spot } = await published();

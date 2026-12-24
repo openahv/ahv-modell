@@ -410,7 +410,13 @@ test("wer im Team selbst gemeldet ist oder wem der Vorschlag gehört, entscheide
     "INSERT INTO document (id, code, kind, owner_id, draft, created_at, updated_at) VALUES ('dokument-nummer-eins-01', 'K7M2QX', 'proposal', 'a', '{}', '', '')",
   );
   await db.run("UPDATE document SET share_token = 'geheimer-link-1234567890'"); // wer im Team ist, veröffentlicht nichts
-  for (const more of [{ subject: "person:beispiel-a" }, { subject: "entwurf:K7M2QX", share_token: "geheimer-link-1234567890" }]) {
+  // Auch ohne gültigen Link und bei einer Fassung, die nie erschien: Sonst sähe die Person, wer sie gemeldet hat
+  for (const more of [
+    { subject: "person:beispiel-a" },
+    { subject: "entwurf:K7M2QX", share_token: "geheimer-link-1234567890" },
+    { subject: "entwurf:K7M2QX" },
+    { subject: "vorschlag:K7M2QX/9" },
+  ]) {
     const { subject } = more;
     const { code } = await send(server, { kind: "insult", ...more, reporter_name: "Beispielperson M" });
     const answer = await a.decide(code, { do: "close", result: "kept", message: "Das bleibt." });

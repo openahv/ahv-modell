@@ -115,7 +115,7 @@ export const REPORTS = [
     "dreissig Tagen",
   ),
   alone("der Text bleibt", "meldungen/aufgaben", "UPDATE ticket SET body = NULL, context", "UPDATE ticket SET context", "dreissig Tagen"),
-  alone("eine Frage wartet ewig", "meldungen/aufgaben", "forgetOld(), closeUnanswered(), ", "forgetOld(), ", "vierzehn Tagen"),
+  alone("eine Frage wartet ewig", "meldungen/aufgaben", "bringBackUndecided().then(closeUnanswered)", "bringBackUndecided()", "vierzehn Tagen"),
   alone(
     "GitHub jede Stunde",
     "meldungen/aufgaben",
@@ -358,7 +358,7 @@ export const REPORTS = [
     ") continue",
     "Bedingung 2 und 3",
   ),
-  hide("über eine ältere Fassung geht es nochmals", "meldungen/vorsorge", "number >= ?2", "number = ?2", "auch über eine ältere"),
+  hide("über eine ältere Fassung geht es nochmals", "meldungen/vorsorge", "number >= ?2", "number = ?2", "zuerst 2, dann 1"),
   hide("mehr als dreimal am Tag", "meldungen/vorsorge", "const PER_DAY = 3", "const PER_DAY = 30", "Bedingung 4"),
   hide(
     "auch eine Beleidigung verbirgt von selbst",

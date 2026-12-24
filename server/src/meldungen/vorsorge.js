@@ -43,12 +43,12 @@ export async function pauseUndecided() {
     if ((ticket.document_id !== null && numberIn(ticket.subject) === null) || (await known(ticket)) !== null) continue;
     const target = await targetOf(ticket);
     if (target?.state !== "public") continue;
+    const newest = numberIn(target.ref); // zu geht der ganze Vorschlag, darum zählt es für jede Fassung bis zur neusten
     const decision = { decision: "hide", rule: RULE_FOR[ticket.kind] };
     try {
       if (target.kind === "person") await decidePerson(target.ref, decision, { id: "system" });
       else {
-        const [code, number] = target.ref.split("/");
-        await decideEdition(code, Number(number), decision, "system");
+        await decideEdition(target.ref.split("/")[0], newest, decision, "system");
       }
     } catch (error) {
       if (error.code === "conflict" || error.code === "not_found") continue; // genau jetzt war jemand schneller
@@ -57,7 +57,7 @@ export async function pauseUndecided() {
     await db.run(
       "INSERT INTO precaution (document_id, number, member_id, ticket_id, hidden_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
       ticket.document_id,
-      ticket.document_id && numberIn(ticket.subject),
+      newest,
       ticket.document_id === null ? ticket.about_id : null,
       ticket.id,
       clock.now(),
@@ -77,18 +77,26 @@ const RELEASE = {
  * alles zurückgenommen hat, denn an der Meldung war nichts dran.
  */
 export async function release(ticket, by) {
-  const [document, number] = [ticket.document_id, numberIn(ticket.subject)];
+  const document = ticket.document_id;
   const person = document === null ? ticket.about_id : null;
-  if (person === null && (document === null || number === null)) return;
   const target = await targetOf(ticket);
-  if (target?.paused) {
+  if (target === null || target.kind === "draft") return;
+  const newest = numberIn(target.ref);
+  if (target.paused) {
     if (target.kind === "person") await decidePerson(target.ref, { decision: "show" }, by);
     else {
-      const [code, now] = target.ref.split("/");
-      await decideEdition(code, Number(now), { decision: "show" }, by);
+      await decideEdition(target.ref.split("/")[0], newest, { decision: "show" }, by);
     }
   }
-  await db.run(document === null ? RELEASE.person : RELEASE.edition, document ?? person, document === null ? null : number, ticket.id, clock.now());
+  await db.batch([
+    [
+      "UPDATE precaution SET released_at = ? WHERE released_at IS NULL AND (document_id = ? OR (document_id IS NULL AND member_id = ?))",
+      clock.now(),
+      document,
+      person,
+    ],
+    [document === null ? RELEASE.person : RELEASE.edition, document ?? person, document === null ? null : newest, ticket.id, clock.now()],
+  ]);
   if (document && !(await db.value("SELECT 1 FROM edition WHERE document_id = ? AND state = 'hidden'", document)))
     await forgetGone(document, "hidden");
 }

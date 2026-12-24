@@ -477,7 +477,7 @@ function take(state, ticket, { over = false }, by) {
     : { action: "ticket.take", object, reason: "zum Bearbeiten geöffnet" };
 }
 
-const isAbout = (state, ticket, by) => [ticket.about, documentOf(state, ticket.document)?.owner].includes(by.id);
+const isAbout = (state, ticket, by) => [ticket.about, documentOf(state, /:([^/]{6})/.exec(ticket.subject)?.[1])?.owner].includes(by.id);
 const isOwn = (state, ticket, by) => [ticket.owner, ticket.not_by].includes(by.id) || isAbout(state, ticket, by);
 /** Entscheidet darüber eine andere Person im Team? */
 export function isForOthers(state, code, by) {

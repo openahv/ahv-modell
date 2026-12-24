@@ -386,7 +386,7 @@ inhalt.antwort: "Antwort an die Person, die gemeldet hat"
 inhalt.antwort_vorgabe: "Danke für Ihre Meldung. Wir haben den Inhalt geprüft und verborgen."
 
 # --- Einspruch ---
-einspruch.gutheissen: "Gutheissen"
+einspruch.gutheissen: "Einspruch gutheissen"
 einspruch.bleibt: "Entscheid bleibt"
 einspruch.andere: "Den ersten Entscheid haben Sie selbst getroffen, oder es geht um Sie. Über den Einspruch entscheidet eine andere Person im Team."
 einspruch.zeigen_satz: "Alle verborgenen Fassungen oder das Profil sind danach sofort wieder zu sehen."
