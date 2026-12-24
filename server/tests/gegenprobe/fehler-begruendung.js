@@ -55,7 +55,7 @@ export const WORKPLACE = [
   ),
   picture("nach «Zurück» steht noch der alte Text da", "if (write.core.isTyping) drawn = null;", "if (write.core.isTyping) return;", "tippen"),
   choosing("ein Beleg führt Code aus", "/^https:\\/\\/\\S+$/.test(url)", "/./.test(url)", "ein Beleg"),
-  writing("ein leerer Einwand bleibt", "if (!isStillThere && edit.isBlank(draft.content, id))", "if (false)", "hinterlässt nichts"),
+  writing("ein leerer Einwand bleibt", "if (isSame && !isStillThere && edit.isBlank(draft.content, id))", "if (false)", "hinterlässt nichts"),
   writing(
     "ein volles Feld nimmt noch mehr an",
     '    event.preventDefault();\n    announce(t("schreiben.voll"',
