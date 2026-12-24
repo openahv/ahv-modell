@@ -41,6 +41,8 @@
 #p-account li > *:hover { background: var(--amtlich); }
 #p-account li > .p-error { color: var(--p-urgent); background: none; }
 #p-account li:last-child { margin-top: 0.35rem; padding-top: 0.35rem; border-top: 1px solid var(--linie); }
+.p-dot { flex: none; display: inline-block; width: 0.6rem; height: 0.6rem; background: var(--p-urgent); border-radius: 50%; }
+#p-account li .p-dot { margin-left: 0.5rem; }
 .fuss ul { margin: 0; padding: 0; list-style: none; }
 .fuss li { margin: 0; }
 .fuss li a { display: inline-block; padding-block: 0.15rem; }
