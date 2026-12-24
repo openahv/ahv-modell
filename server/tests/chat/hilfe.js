@@ -1,15 +1,31 @@
 // Ein Server mit einer kleinen Wissensbasis, der die KI eingeschaltet hat.
 
 import { db } from "../../src/plattform/index.js";
-import { FACTS, PLACES, STAND } from "../fragen/beispielwissen.js";
+import { FACTS, INDEX, PLACES, STAND } from "../fragen/beispielwissen.js";
 import { newServer } from "../hilfe/server.js";
 
 export { FACTS, PLACES, STAND };
 
 export const FILES = {
+  "daten/stand.json": JSON.stringify({ commit_short: STAND }),
+  [`daten/wissen/index-${STAND}.json`]: JSON.stringify(INDEX),
   [`daten/wissen/chat-${STAND}.json`]: JSON.stringify(FACTS),
   ...Object.fromEntries(Object.entries(PLACES).map(([id, content]) => [`daten/wissen/${STAND}/${id}.json`, JSON.stringify(content)])),
 };
+
+/** Die Dateien der kleinen Wissensbasis für etwas, das im Browser läuft: Es holt sie mit fetch() von dieser Seite. Gibt zurück, was alles wiederherstellt. */
+export function serveFiles() {
+  const { fetch, document } = globalThis;
+  globalThis.fetch = async (address) => {
+    const file = FILES[String(address).replace(/^\//, "")];
+    return new Response(file ?? "", { status: file ? 200 : 404 });
+  };
+  globalThis.document ??= { body: { dataset: { root: "/" } } };
+  return () => {
+    globalThis.fetch = fetch;
+    if (document === undefined) delete globalThis.document;
+  };
+}
 
 /** Ein Server mit eingeschalteter KI. provider: «cloudflare» oder «infomaniak». perDay: Antworten je Tag */
 export async function newChat({ provider = "cloudflare", perDay = 120, isOn = true, ...more } = {}) {

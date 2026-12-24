@@ -1,5 +1,7 @@
 // Eine kleine Wissensbasis in der Form, die web/wissen/bauen.py schreibt. Alle Zahlen sind erfunden. Für die Tests des Prüfers und des Servers.
 
+import { stem, wordsOf } from "../../../web/static/js/plattform/fragen/suchlogik.js";
+
 export const STAND = "abcdef1234";
 
 const marked = (text, marks) => ({ text, marks: marks.map(([label, origin]) => [label, origin, text.indexOf(label)]) });
@@ -56,6 +58,12 @@ export const PLACES = {
     "answer",
     "Wie alt werden wir, und wie lange zahlen wir ein?",
     "2030 sind es für Männer 83,51 Jahre und für Frauen 86,84 Jahre. Danach gelten eigene Annahmen. Den Beruf kennt es nicht. Für die volle Rente braucht es mindestens 44 Jahre. Mit 65 braucht es heute 44 Beitragsjahre, mit 66 sind es 45. Diese Regel gilt seit dem 1. Januar 2024.",
+  ),
+  "antwort.vierzehnte": place(
+    "antwort.vierzehnte",
+    "answer",
+    "Was würde eine 14. AHV-Rente kosten?",
+    "Käme sie ab 2030 dazu, würde die AHV im Jahr 2040 rund 5,3 Milliarden Franken mehr ausgeben, zu Preisen von 2025. Die Kantone zahlten 2025 zusammen 2’528 Millionen Franken.",
   ),
   "gesetz.ahvg-107": place(
     "gesetz.ahvg-107",
@@ -122,21 +130,61 @@ export const FACTS = {
   },
 };
 
-/** Was der Prüfer vom Index der Suche braucht: wie sie Wörter auf ihren Stamm bringt. Die echten Listen stehen in web/texts/de/suchwoerter.yaml. */
+// Die Wörter der Stellen für die Suche, wie web/wissen/suchindex.py sie aufschreibt: Grundform -> Abstand zur letzten Stelle, Gewicht, …
+function termsOf(places, rules) {
+  const terms = {};
+  const last = {};
+  for (const [number, { title, pieces }] of places.entries()) {
+    const weights = new Map();
+    for (const [text, weight] of [...pieces.map((piece) => [piece.text, 10]), [title, 100]])
+      for (const word of wordsOf(text, rules)) weights.set(stem(word, rules), weight);
+    for (const [word, weight] of weights) {
+      terms[word] ??= [];
+      terms[word].push(number - (last[word] ?? 0), weight);
+      last[word] = number;
+    }
+  }
+  return terms;
+}
+
+const RULES = {
+  years: [2015, 2130],
+  // Die echten Listen stehen in web/texts/de/suchwoerter.yaml.
+  stop: "ab alles auch auf aus bei damit dann gibt was das dem den denn der des die dieser diesem ein eine einem eines er es für im in ist ja mit nach nein nicht oder sie sind so um und unter von wann was wenn wer wie zu zum es".split(
+    " ",
+  ),
+  endings: [
+    ["innen", "in"],
+    ["ungen", "ung", "ern", "end", "en", "er", "es", "em", "et", "e", "n", "s"],
+  ],
+  kept: [],
+  stem: 4,
+  compound: 9,
+  part: 0.5,
+  unknown: 120,
+};
+
+/** Der Index der Suche zu dieser Wissensbasis. */
 export const INDEX = {
-  rules: {
-    years: [2015, 2130],
-    stop: "ab alles auch auf aus bei damit dann gibt was das dem den denn der des die dieser diesem ein eine einem eines er es für im in ist ja mit nach nein nicht oder sie sind so um und unter von wann was wenn wer wie zu zum es".split(
-      " ",
-    ),
-    endings: [
-      ["innen", "in"],
-      ["ungen", "ung", "ern", "end", "en", "er", "es", "em", "et", "e", "n", "s"],
-    ],
-    kept: [],
-    stem: 4,
-    compound: 9,
-    part: 0.5,
-    unknown: 120,
+  commit: STAND,
+  rules: RULES,
+  words: {},
+  samples: { default: ["antwort.fonds_leer"] },
+  cases: {
+    politics: { text: "Dazu gibt OpenAHV keine Empfehlung.", place: "antwort.wie_weit" },
+    personal: { text: "Auskunft gibt Ihre Ausgleichskasse.", place: "antwort.wie_weit" },
+    legal: { text: "Rechtsrat gibt OpenAHV nicht. Fragen Sie Ihre Ausgleichskasse.", place: "gesetz.ahvg-107" },
+    unknown: { text: "Das steht nicht auf dieser Seite.", place: "antwort.wie_weit" },
   },
+  places: Object.values(PLACES).map(({ id, kind, title, link, page, pieces, earlier }) => ({
+    id,
+    kind,
+    title,
+    link,
+    page,
+    text: pieces[0].text,
+    earlier,
+  })),
+  terms: termsOf(Object.values(PLACES), RULES),
+  asking: {},
 };
