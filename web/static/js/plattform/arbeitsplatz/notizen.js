@@ -5,7 +5,7 @@
 
 import { announce, el } from "../bausteine.js";
 import { adaptKeepingFocus } from "./abgleich.js";
-import { caretToEnd, editable, fitsIn, readField } from "./feld.js";
+import { caretToEnd, editable, fitsIn, readField, watchPress } from "./feld.js";
 import { newId } from "../api.js";
 import { MOST_LETTERS } from "./notizbuch.js";
 import { formatMoment } from "../zahlen.js";
@@ -40,6 +40,7 @@ export function showNotes(
   let isTyping = false;
   let isDrawing = false; // nimmt das Zeichnen ein Feld mit dem Fokus weg, meldet Chrome mittendrin «focusout»
   let before = null; // die Notiz, wie sie war, bevor jemand hineinschrieb
+  const press = watchPress();
   // Kennung -> Rang. Solange die Liste offen ist, springt keine Notiz an den Anfang, nur weil jemand daran schreibt. Was dazukommt, steht oben.
   const ranks = new Map();
   const frame = el("div", { class: "n-notes", tabindex: -1 });
@@ -256,21 +257,25 @@ export function showNotes(
     if (node) before = notebook.get(node.dataset.key);
   }
 
-  function onLeave({ target }) {
+  function onLeave({ target, relatedTarget }) {
     const node = fieldOf(target);
     if (!node || isDrawing || node.dataset.key === NEW || document.activeElement === node) return;
     const id = node.dataset.key;
-    if (notebook.get(id)?.body.trim() === "") {
-      if (before?.body.trim()) notebook.write({ id, body: before.body }); // Wer das zurückholt, will den Text von vorhin
-      remove(id, before !== null);
-    }
-    draw();
+    const was = before;
+    press.after(() => {
+      if (notebook.get(id)?.body.trim() === "") {
+        if (was?.body.trim()) notebook.write({ id, body: was.body }); // Wer das zurückholt, will den Text von vorhin
+        remove(id, was !== null, relatedTarget);
+      }
+      draw();
+    });
   }
 
-  function remove(id, isWorthTelling = true) {
+  /** @param {Element | null} [next] wohin der Fokus ohnehin geht. Bleibt das stehen, nimmt ihn niemand weg */
+  function remove(id, isWorthTelling = true, next = null) {
     const back = notebook.remove(id);
     draw();
-    if (!frame.contains(document.activeElement)) frame.focus({ preventScroll: true });
+    if (!next?.isConnected && !frame.contains(document.activeElement)) frame.focus({ preventScroll: true });
     if (!isWorthTelling) return;
     const undo = () => {
       const again = back();
@@ -284,7 +289,6 @@ export function showNotes(
   const tasks = {
     go: (id) => onGo(notebook.get(id)),
     use: (id) => onUse(notebook.get(id)),
-    remove,
     fits: (id) => notebook.write({ id, ...news(notebook.get(id)).fits }),
     group(name) {
       group = name;
@@ -298,7 +302,8 @@ export function showNotes(
   };
   function onClick({ target }) {
     const [verb, word] = target.closest?.("[data-do]")?.dataset.do.split(" ") ?? [];
-    if (verb) tasks[verb](word);
+    if (verb === "remove") remove(word);
+    else if (verb) tasks[verb](word);
   }
 
   function onChoice({ target }) {
@@ -309,7 +314,7 @@ export function showNotes(
 
   const listeners = { change: onChoice, input: onInput, beforeinput: onBeforeInput, focusin: onFocus, focusout: onLeave, click: onClick };
   for (const [name, run] of Object.entries(listeners)) frame.addEventListener(name, run);
-  const stop = notebook.subscribe(() => isTyping || draw());
+  const unsubscribe = notebook.subscribe(() => isTyping || draw());
 
   host.append(frame);
   draw();
@@ -332,6 +337,9 @@ export function showNotes(
       node?.scrollIntoView?.({ block: "nearest" });
     },
     draw,
-    stop,
+    stop() {
+      press.stop();
+      unsubscribe();
+    },
   };
 }

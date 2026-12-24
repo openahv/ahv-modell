@@ -3,6 +3,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { textsOf } from "../hilfe/seite.js";
 import {
   call,
   column,
@@ -22,7 +23,7 @@ import {
 } from "./werkbank.js";
 
 const modules = "../../../web/static/js/plattform/";
-const { claim } = await import(`${modules}arbeitsplatz/geraet.js`);
+const { claim, openDevice } = await import(`${modules}arbeitsplatz/geraet.js`);
 const { emptyProposal } = await import(`${modules}arbeitsplatz/inhalt.js`);
 
 let page = null;
@@ -44,6 +45,15 @@ function type(place, text) {
 }
 const isSaved = () => until(() => saved() === T["stand.gespeichert"], "Es wird nicht gespeichert");
 const inAccount = async (id) => (await call("GET", `/documents/${id}`)).draft;
+/** Was ein Fenster hinterlässt, das ohne Leitung zuging. `isKnown`: Der Vorschlag stand schon im Konto. @returns der Speicher des Geräts */
+async function leave(id, title, summary, { isKnown }) {
+  const device = await openDevice("beispiel-g", { own: true, preview: true });
+  const known = isKnown ? await call("GET", `/documents/${id}`) : null;
+  const base = known && { revision: known.revision, updated_at: known.updated_at, state: { title: known.title, draft: known.draft } };
+  const mine = { title, draft: { ...(known?.draft ?? emptyProposal(MODEL)), summary } };
+  await device.write("document", id, { kind: "proposal", base, mine, sent: null, aside: null, conflicts: [], changedAt: Date.now() });
+  return device;
+}
 
 test("die Liste zeigt die eigenen Vorschläge, und einer davon öffnet sich", async () => {
   await open();
@@ -238,6 +248,72 @@ test("in zwei Fenstern: Das zweite fragt zuerst, übernimmt auf Wunsch, und das 
   await until(() => field("goal.text") === null, "Hier kann immer noch jemand schreiben");
   assert.ok(document.querySelector(".p-reason").textContent.includes("Hier weiter."));
   other.release();
+});
+
+test("was vom letzten Besuch auf dem Gerät liegt, geht von selbst ins Konto, ohne dass es jemand öffnet, und seine Notiz mit ihm", async () => {
+  await open();
+  const fresh = "neuvomletztenmalbeispiel";
+  await leave(FIRST, "Erste Idee", "Ohne Netz geschrieben.", { isKnown: true });
+  const device = await leave(fresh, "Neu im Zug", "Noch nie im Konto.", { isKnown: false });
+  const note = { id: "notizvomletztenmalbeispiel", document: fresh, anchor: "baustein:ganzes", anchor_detail: null, anchor_label: "", body: "Dazu" };
+  await device.write("note", note.id, { note: { ...note, seen: null, model: MODEL, revision: 0, updated_at: "" }, revision: 0, tried: [] });
+  const book = await claim("notizen.beispiel-g", () => {}); // das Notizbuch der Seite von vorhin, die es im Browser nicht mehr gäbe
+  await book.take();
+  book.release();
+  await open("", { keep: true });
+  await until(async () => (await device.list("document")).length + (await device.list("note")).length === 0, "Es bleibt auf dem Gerät liegen");
+  assert.deepEqual([(await inAccount(FIRST)).summary, (await inAccount(fresh)).summary], ["Ohne Netz geschrieben.", "Noch nie im Konto."]);
+  const { items } = await call("GET", "/notes");
+  assert.equal(items.find(({ body }) => body === "Dazu").document, fresh);
+  await until(() => rows().length && rows().every((row) => !row.includes(T["liste.nur_hier"])), "Die Liste sagt es nicht");
+});
+
+test("ohne Verbindung weglegen: Nichts Ungesendetes verschwindet, ausser jemand verwirft es ausdrücklich", async () => {
+  await open(`#${G}`);
+  await opened();
+  preview.break("offline");
+  const fresh = "neuohneverbindungbeispiel";
+  const device = await leave(fresh, "Neu im Zug", "Noch nie im Konto.", { isKnown: false });
+  preview.break("");
+  await leave(FIRST, "Erste Idee", "Ohne Netz geschrieben.", { isKnown: true });
+  preview.break("offline");
+  goTo("#");
+  await until(() => rows().length === 2, "In der Liste fehlt etwas");
+  const row = () => rows().find((text) => text.startsWith("Erste Idee"));
+  assert.ok(!row().includes(T["status.private"]), "ohne Konto weiss die Seite nicht, wer ihn lesen kann");
+  await page.press("Weglegen: Erste Idee");
+  await page.see(T["liste.weg_text"]);
+  await page.press(T["liste.weg_ja"]);
+  await page.says(textsOf("gemeinsam")["fehler.offline"]);
+  assert.ok((await device.list("document")).includes(FIRST) && row());
+
+  await page.press("Weglegen: Neu im Zug");
+  await page.see(T["liste.verwerfen_text"]);
+  await page.press("Abbrechen");
+  assert.ok((await device.list("document")).includes(fresh));
+  await page.press("Weglegen: Neu im Zug");
+  await page.press(T["liste.verwerfen_ja"]);
+  await page.says(T["liste.verworfen"]);
+  assert.ok(!(await device.list("document")).includes(fresh));
+
+  preview.break("");
+  window.dispatchEvent(new Event("online"));
+  await until(async () => (await inAccount(FIRST)).summary === "Ohne Netz geschrieben.", "Es kam nie im Konto an");
+});
+
+test("weglegen, was noch nicht im Konto ist: Es geht zuerst hinein, und beim Zurückholen ist alles wieder da", async () => {
+  await open();
+  preview.break("offline");
+  await until(() => rows().length > 1, "Die Liste fehlt");
+  preview.break("");
+  const device = await leave(FIRST, "Erste Idee", "Gerade noch geschrieben.", { isKnown: true });
+  await open("", { keep: true });
+  await page.see("Erste Idee");
+  await page.press("Weglegen: Erste Idee");
+  await page.says(T["liste.weggelegt"]);
+  assert.deepEqual(await device.list("document"), []);
+  [...document.querySelectorAll(".p-toast button")].at(-1).click();
+  await until(async () => (await inAccount(FIRST).catch(() => null))?.summary === "Gerade noch geschrieben.", "Das Letzte fehlt");
 });
 
 test("weglegen lässt sich gleich zurücknehmen, und der Papierkorb gibt alles wieder her", async () => {

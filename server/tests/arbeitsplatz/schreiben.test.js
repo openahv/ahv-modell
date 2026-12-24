@@ -70,6 +70,18 @@ const press = (task) => {
   node.focus();
   node.click();
 };
+/** Klickt wie eine Maus: Taste unten, der Fokus wechselt, Taste oben, Klick. Dazwischen darf im Bild nichts verrutschen. */
+async function clickAway(node) {
+  const before = host.innerHTML;
+  const fire = (name) => node.dispatchEvent(new window.MouseEvent(name, { bubbles: true, cancelable: true }));
+  fire("mousedown");
+  leave();
+  node.focus();
+  await pause();
+  assert.equal(host.innerHTML, before, "der Knopf ist nicht mehr dort, wo die Maus ihn drückte");
+  fire("mouseup");
+  node.click();
+}
 const here = () => document.activeElement?.dataset?.key ?? null;
 const leave = () => document.activeElement?.blur?.();
 /** Tippt ans Ende des Feldes, wie ein Browser: zuerst die Ankündigung, dann der Text, dann die Meldung. Gibt false zurück, wenn die Seite es nicht zuliess. */
@@ -245,6 +257,26 @@ test("ein volles Feld nimmt nichts mehr an und sagt es", async () => {
   const place = "+objections.text";
   assert.equal(type(field(place), "y".repeat(LENGTH.objections.text + 1)), false);
   assert.ok(field(place));
+});
+
+test("aus einem Feld heraus auf einen Knopf darunter klicken: Bis der Klick da ist, verrutscht nichts, danach ist aufgeräumt", async () => {
+  await write(example());
+  const helper = () => host.querySelector(".r-number-button");
+  const { id } = draft.content.evidence.find(({ certainty }) => certainty !== 1);
+  type(field(`${id}.says`), " ");
+  assert.ok(helper());
+  await clickAway(button(`rate ${id} 1`));
+  assert.equal(draft.content.evidence.find((entry) => entry.id === id).certainty, 1);
+  await until(() => !helper());
+  assert.ok(!draft.content.evidence.find((entry) => entry.id === id).says.endsWith(" "), "das Leerzeichen am Schluss ist kein Text");
+
+  const count = draft.content.open.length;
+  press("add open");
+  assert.equal(draft.content.open.length, count + 1);
+  const isMain = draft.content.objections.find((entry) => entry.id === "g2").main;
+  await clickAway(button("main g2"));
+  assert.notEqual(draft.content.objections.find((entry) => entry.id === "g2").main, isMain);
+  await until(() => draft.content.open.length === count);
 });
 
 test("weglegen nimmt den Fokus nicht mit, und «Rückgängig» holt alles wieder", async () => {

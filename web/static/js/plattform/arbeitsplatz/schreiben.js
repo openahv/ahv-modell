@@ -6,7 +6,7 @@
 import { announce, el, icon } from "../bausteine.js";
 import { textsOf } from "../texte.js";
 import * as edit from "./bearbeiten.js";
-import { arriving, caretToEnd, editable, fitsIn, insertAt, readField } from "./feld.js";
+import { arriving, caretToEnd, editable, fitsIn, insertAt, readField, watchPress } from "./feld.js";
 import { newPartId } from "./inhalt.js";
 
 const NEW = /^\+([a-z_]+)(?::([a-z]\d+))?\.([a-z_]+)$/; // «+objections:m1.text»: Der Teil entsteht mit dem ersten Buchstaben
@@ -41,6 +41,7 @@ export async function startWriting({ draft, root, follow, special, onLever = () 
   root.tabIndex = -1; // hierhin geht der Fokus, wenn der Teil verschwindet, in dem er war
   let isTyping = false;
   let last = null; // { place, range }: wo zuletzt geschrieben wurde, für «Zahl einfügen»
+  const press = watchPress();
 
   const fields = () => [...root.querySelectorAll("[data-key]")];
   const fieldAt = (place) => fields().find((node) => node.dataset.key === place) ?? null;
@@ -114,14 +115,16 @@ export async function startWriting({ draft, root, follow, special, onLever = () 
     const node = fieldOf(target);
     if (!node) return;
     remember(node);
-    const place = placeOf(node);
-    const text = readField(node);
     if (document.activeElement === node) return; // nur das Fenster gewechselt, der Fokus kommt zurück
-    if (!NEW.test(place) && text !== text.trimEnd()) change((content) => edit.setText(content, place, text.trimEnd()), { key: place });
+    const place = placeOf(node);
     const id = place.slice(0, place.lastIndexOf("."));
     const isStillThere = node.closest(`[data-spot="${CSS.escape(id)}"]`)?.contains(relatedTarget) || relatedTarget?.closest?.("dialog");
-    if (!isStillThere && edit.isBlank(draft.content, id)) change((content) => edit.remove(content, id), { key: place, ...WHOLE_STAY });
-    follow(); // beim Tippen blieb stehen, was denselben Text noch anderswo zeigt, zum Beispiel die Auswahl «Gehört zu»
+    press.after(() => {
+      const text = edit.textAt(draft.content, place);
+      if (!NEW.test(place) && text !== text.trimEnd()) change((content) => edit.setText(content, place, text.trimEnd()), { key: place });
+      if (!isStillThere && edit.isBlank(draft.content, id)) change((content) => edit.remove(content, id), { key: place, ...WHOLE_STAY });
+      follow(); // beim Tippen blieb stehen, was denselben Text noch anderswo zeigt, zum Beispiel die Auswahl «Gehört zu»
+    });
   }
 
   // Neben dem Feld, in dem jemand gerade schreibt, steht ein Knopf für Zahlen des Modells. Er gehört nicht zum Bild, darum lässt ihn abgleich.js stehen.
@@ -133,8 +136,10 @@ export async function startWriting({ draft, root, follow, special, onLever = () 
   helper.addEventListener("mousedown", (event) => event.preventDefault()); // der Fokus bleibt im Feld
   function onFocus({ target }) {
     const node = fieldOf(target);
-    if (node?.getAttribute("aria-multiline") === "true" && !NEW.test(placeOf(node))) node.after(helper);
-    else if (target !== helper) helper.remove();
+    press.after(() => {
+      if (node?.getAttribute("aria-multiline") === "true" && !NEW.test(placeOf(node))) node.after(helper);
+      else if (target !== helper) helper.remove();
+    });
   }
 
   function remember(node) {
@@ -273,6 +278,7 @@ export async function startWriting({ draft, root, follow, special, onLever = () 
       return true;
     },
     stop() {
+      press.stop();
       for (const [name, run] of Object.entries(listeners)) root.removeEventListener(name, run);
     },
   };

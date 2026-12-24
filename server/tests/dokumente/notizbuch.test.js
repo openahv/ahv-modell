@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, mock, test } from "node:test";
 import { openNotebook } from "../../../web/static/js/plattform/arbeitsplatz/notizbuch.js";
-import { newDraft, PACE } from "../../../web/static/js/plattform/arbeitsplatz/speichern.js";
+import { isInAccount, newDraft, openDraft, PACE } from "../../../web/static/js/plattform/arbeitsplatz/speichern.js";
 import { db } from "../../src/plattform/index.js";
 import { pass, quiet, start, stopClock } from "./fenster.js";
 import { proposal } from "./vorschlag-beispiel.js";
@@ -173,6 +173,50 @@ test("ein Fenster stürzt ab: Das nächste macht dort weiter, wo das Gerät es w
   laptop.line = () => "";
   const next = await opened(laptop.window());
   assert.deepEqual([textsOf(next), await inAccount()], [["Erster Satz. Zweiter Satz."], ["Erster Satz. Zweiter Satz."]]);
+});
+
+test("gelöscht bleibt gelöscht, auch wenn die Antwort auf das Speichern verloren ging und die Seite neu lädt", async () => {
+  for (const isKnown of [false, true]) {
+    const { browser } = await start();
+    const laptop = await browser();
+    const window = laptop.window();
+    const notebook = await opened(window);
+    const id = notebook.write(noteAt("Privat"));
+    if (isKnown) {
+      await notebook.send();
+      notebook.write({ id, body: "Privat, weg damit" });
+    }
+    laptop.line = (method) => (method === "PUT" ? "after" : "");
+    await notebook.send();
+    laptop.line = () => "before";
+    notebook.remove(id);
+    await pass(PACE.device + 100);
+    window.shoot();
+    laptop.line = () => "";
+    const next = await opened(laptop.window());
+    await pass(PACE.account);
+    assert.deepEqual([textsOf(next), await inAccount()], [[], []], isKnown ? "eine geänderte" : "eine neue");
+  }
+});
+
+test("ein neuer Vorschlag liegt nach dem Neuladen nur auf dem Gerät: Seine Notiz wartet auf ihn und bleibt bei ihm", async () => {
+  const { browser } = await start();
+  const laptop = await browser();
+  laptop.line = () => "before";
+  const window = laptop.window();
+  const draft = newDraft("proposal", { title: "Neu", draft: proposal() }, { ...window, keep: true });
+  const notebook = await opened(window, { isThere: (id) => isInAccount(window.device, id) });
+  notebook.write(noteAt("Zum Vorschlag", { document: draft.id }));
+  await pass(PACE.account);
+  window.shoot();
+  laptop.line = () => "";
+  const later = laptop.window();
+  const next = await opened(later, { isThere: (id) => isInAccount(later.device, id) });
+  await pass(PACE.account);
+  assert.deepEqual(await inAccount(), [], "sie geht nicht voraus");
+  await openDraft(draft.id, later);
+  await pass(PACE.account);
+  assert.deepEqual([next.all.map(({ document }) => document), await inAccount()], [[draft.id], ["Zum Vorschlag"]]);
 });
 
 test("zu einem neuen Vorschlag wartet die Notiz, bis er im Konto steht, und weiss von einem gelöschten nachher nichts mehr", async () => {

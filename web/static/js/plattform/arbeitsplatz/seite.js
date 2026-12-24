@@ -15,7 +15,7 @@ import { showReading } from "./lesen.js";
 import { showList } from "./liste.js";
 import { startNotebook } from "./notizbuch.js";
 import { showWork, VIEWS } from "./offen.js";
-import { attach, newDraft, openDraft } from "./speichern.js";
+import { holdDraft, isInAccount, leftOn, newDraft, openDraft, own, whenSaved } from "./speichern.js";
 import { listenToKeys, showKeys } from "./tasten.js";
 
 const WAY = /^#([\w-]{20,40})(?:\/([a-z]+))?$/;
@@ -28,36 +28,51 @@ export async function start({ t, member, place }) {
   const name = heading.textContent;
   const pageTitle = document.title;
   heading.tabIndex = -1;
-  // Was in diesem Fenster offen ist: { draft, hold, detach }. Hier bleibt auch, was noch nicht ins Konto kam, wenn die Person schon wieder in der Liste ist.
+  // Was in diesem Fenster offen ist: { draft, release }. Hier bleibt auch, was noch nicht ins Konto kam, wenn die Person schon wieder in der Liste ist.
   const open = new Set();
+  const bringing = new Map(); // Kennung -> Versprechen. Das kommt gerade vom Gerät in dieses Fenster
+  let list = null; // die Liste, falls sie dasteht
+  let here = null; // die Kennung des Vorschlags, der gerade dasteht oder gleich dastehen wird
   const entryOf = (id) => [...open].find(({ draft }) => draft.id === id) ?? null;
   let shown = null; // was gerade auf der Seite steht: { entry, show, leave }
   let round = 0;
 
   // Die Notizen gehören zu keinem einzelnen Vorschlag, darum gibt es hier ein einziges Notizbuch. Eine Notiz zu einem ganz neuen Vorschlag wartet auf ihn.
-  const notebook = await startNotebook(member, { device, isThere: async (id) => (entryOf(id)?.draft.revision ?? 1) > 0 });
+  const isThere = async (id) => (entryOf(id) ? entryOf(id).draft.revision > 0 : isInAccount(device, id));
+  const notebook = await startNotebook(member, { device, isThere });
 
   function forget(entry) {
-    if (!open.delete(entry)) return;
-    entry.detach();
-    entry.draft.close();
-    entry.hold.release();
+    if (open.delete(entry)) entry.release();
   }
   /** Vergisst ein Dokument, sobald alles davon im Konto ist. Bis dahin bleibt es offen und versucht es weiter. */
-  function finish(entry) {
-    const { draft } = entry;
-    const end = () => {
-      if (shown?.entry === entry || !(draft.state.place === "account" || draft.state.readOnly || draft.state.gone)) return;
-      stop();
-      forget(entry);
-    };
-    const stop = draft.subscribe(() => queueMicrotask(end));
-    draft.send().then(end);
+  async function finish(entry) {
+    await whenSaved(entry.draft);
+    if (shown?.entry === entry || entry.draft.id === here || !open.has(entry)) return;
+    forget(entry);
+    list?.arrived(entry.draft);
+  }
+
+  /** Holt in dieses Fenster, was von einem Vorschlag erst auf dem Gerät liegt, und schickt es ins Konto. @returns null, wenn ihn ein anderes Fenster offen hat */
+  async function bring(id) {
+    const known = entryOf(id);
+    if (known) return known;
+    if (!bringing.has(id)) {
+      const work = holdDraft(id, member, device).then((entry) => {
+        if (entry) {
+          open.add(entry);
+          finish(entry);
+        }
+        return entry;
+      });
+      bringing.set(id, work);
+      work.catch(() => {}).then(() => bringing.delete(id));
+    }
+    return bringing.get(id);
   }
 
   /** Behält einen Vorschlag, den gerade niemand anschaut, bis er im Konto ist. */
   async function keep(draft) {
-    const entry = { draft, hold: await claim(`dokument.${draft.id}`, () => draft.lose()), detach: attach(draft, member) };
+    const entry = own(draft, await claim(`dokument.${draft.id}`, () => draft.lose()), member);
     open.add(entry);
     finish(entry);
     return {
@@ -70,8 +85,11 @@ export async function start({ t, member, place }) {
 
   async function openOne(id, view, { isNew = false, take = false } = {}) {
     const mine = round;
+    here = id;
     const box = el("div", {});
     clear(place).append(box);
+    await bringing.get(id)?.catch(() => {});
+    if (mine !== round) return;
     const known = entryOf(id);
     if (known) return show(known, view, mine);
     let entry = null;
@@ -87,7 +105,7 @@ export async function start({ t, member, place }) {
     let showing = null;
     // Geht das Laden nicht, steht der Grund da und ein Knopf, der es nochmals versucht. Darum beginnt das Zeigen hier drin.
     await patiently(box, load, (draft) => {
-      entry = { draft, hold, detach: attach(draft, member) };
+      entry = own(draft, hold, member);
       open.add(entry);
       showing = show(entry, view, mine);
       return el("div", {});
@@ -255,12 +273,14 @@ export async function start({ t, member, place }) {
     const [, id = null, view = FIRST_VIEW] = WAY.exec(location.hash) ?? [];
     if (shown && shown.entry.draft.id === id) return shown.show(view);
     round += 1;
+    list = null;
+    here = null;
     leave();
     const isNew = location.hash === "#neu";
     heading.classList.toggle("nur-vorlesen", id !== null || isNew);
     heading.textContent = name;
     document.title = pageTitle;
-    if (id === null && !isNew) showList({ t, member, place, device, notebook, open, forget, keep });
+    if (id === null && !isNew) list = showList({ t, member, place, device, notebook, open, bring, forget, keep });
     else {
       const fresh = newId();
       if (isNew) history.replaceState(null, "", addressOf(fresh, view));
@@ -274,6 +294,8 @@ export async function start({ t, member, place }) {
 
   addEventListener("hashchange", () => go());
   await go(true);
+  // Was von einem früheren Besuch noch auf dem Gerät liegt, geht jetzt ins Konto, auch wenn es niemand öffnet.
+  for (const { id } of await leftOn(device)) await bring(id).catch(() => {});
 }
 
 const page = await startPage("arbeitsplatz", { needs: "member" });

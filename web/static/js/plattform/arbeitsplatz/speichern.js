@@ -14,6 +14,7 @@
 
 import { ApiError, call, newId } from "../api.js";
 import { onSessionChange } from "../sitzung.js";
+import { claim } from "./geraet.js";
 import { merge, quietInProposal, same, textOf, wholeInProposal, withValueAt } from "./zusammenfuehren.js";
 
 /** Millisekunden, bis eine Änderung auf dem Gerät und im Konto liegt, und die Pausen zwischen zwei Versuchen. */
@@ -488,6 +489,73 @@ export async function openDraft(id, { device, ask = call, rules }) {
   draft.arrive(document);
   await draft.resume();
   return draft;
+}
+
+/** Fehlt von dem, was auf dem Gerät liegt, noch etwas im Konto? Sonst wartet dort nur noch eine Wahl zwischen zwei Fassungen. */
+export const isUnsent = ({ base, mine, sent, aside }) => base === null || sent !== null || aside !== null || !same(mine, base.state);
+
+/** Steht dieses Dokument schon im Konto? Nein nur, wenn es allein auf diesem Gerät liegt. */
+export async function isInAccount(device, id) {
+  const known = await device.read("document", id).catch(() => null);
+  return known === null || known.base !== null;
+}
+
+/** Wartet, bis alles von diesem Dokument im Konto ist, oder bis es von hier aus nicht mehr weitergeht. */
+export const whenSaved = (draft) =>
+  new Promise((resolve) => {
+    const check = () => {
+      const { place, readOnly, gone } = draft.state;
+      if (place !== "account" && !readOnly && !gone) return;
+      stop();
+      resolve();
+    };
+    const stop = draft.subscribe(() => queueMicrotask(check));
+    draft.send().then(check);
+  });
+
+/** Verbindet ein Dokument mit der Seite, solange es diesem Fenster gehört. `hold` kommt von claim(). */
+export function own(draft, hold, member) {
+  const detach = attach(draft, member);
+  return {
+    draft,
+    release() {
+      detach();
+      draft.close();
+      hold.release();
+    },
+  };
+}
+
+/**
+ * Nimmt in dieses Fenster, was von einem früheren Besuch noch auf dem Gerät liegt, und schickt es.
+ * @returns {Promise<{ draft: Draft, release: () => void } | null>} null: Ein anderes Fenster hat es offen. Dann schickt es jenes
+ */
+export async function holdDraft(id, member, device) {
+  let draft = null;
+  const hold = await claim(`dokument.${id}`, () => draft?.lose());
+  if (!hold.held) return null;
+  try {
+    draft = await openDraft(id, { device });
+  } catch (error) {
+    hold.release();
+    throw error;
+  }
+  return own(draft, hold, member);
+}
+
+/** Die Vorschläge, von denen auf diesem Gerät noch etwas auf das Konto wartet. Grafiken und Folien schickt die Seite, die ihre Regeln kennt. */
+export async function leftOn(device) {
+  const ids = await device.list("document").catch(() => []);
+  const known = await Promise.all(ids.map((id) => device.read("document", id).catch(() => null)));
+  return ids.map((id, index) => ({ id, ...known[index] })).filter((entry) => entry.mine && entry.kind in RULES && isUnsent(entry));
+}
+
+/** Schickt das alles ins Konto, ohne dass es jemand öffnen muss. Für jede Seite ausser dem Arbeitsplatz selbst. */
+export async function sendLeft(member, device) {
+  for (const { id } of await leftOn(device)) {
+    const entry = await holdDraft(id, member, device).catch(() => null);
+    if (entry) whenSaved(entry.draft).then(entry.release);
+  }
 }
 
 const attached = new Set();

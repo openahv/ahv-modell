@@ -5,7 +5,7 @@ import { announce, askYesNo, clear, el, errorText, patiently } from "../baustein
 import { can } from "../sitzung.js";
 import { TITLE_LENGTH } from "./inhalt.js";
 import { showNews } from "./neues.js";
-import { newDraft, openDraft } from "./speichern.js";
+import { isUnsent, newDraft, PASSING } from "./speichern.js";
 import { offerVariants } from "./uebernehmen.js";
 import { momentInWords } from "./verlauf.js";
 
@@ -15,8 +15,9 @@ const KEPT_DAYS = 30; // so lange bleibt etwas im Papierkorb
 /**
  * Legt übereinander, was im Konto steht und was hier noch wartet.
  * @param {object[]} cards Form DocumentCard
- * @param {{ id: string, title: string, changedAt: number | null }[]} waiting noch nicht im Konto
- * @returns {{ id: string, title: string, status: string, updated_at: string, isWaiting: boolean, isNew: boolean, changed_since_edition: boolean }[]}
+ * @param {{ id: string, title: string, changedAt: number | null, isNew: boolean }[]} waiting noch nicht im Konto. isNew: Es war noch nie dort
+ * @returns {{ id: string, title: string, status: string | null, updated_at: string, isWaiting: boolean, isNew: boolean, changed_since_edition: boolean }[]}
+ *   status null: Es steht im Konto, aber das Konto antwortet gerade nicht. Dann weiss niemand, wer es lesen kann
  */
 export function joined(cards, waiting) {
   const here = new Map(waiting.map((entry) => [entry.id, entry]));
@@ -25,31 +26,37 @@ export function joined(cards, waiting) {
   return [
     ...waiting
       .filter(({ id }) => !known.has(id))
-      .map((entry) => ({ id: entry.id, title: entry.title, status: "private", updated_at: timeOf(entry), isNew: true })), // prettier-ignore
+      .map((entry) => ({ id: entry.id, title: entry.title, status: entry.isNew ? "private" : null, updated_at: timeOf(entry), isNew: entry.isNew })), // prettier-ignore
     ...cards.map((card) => (here.has(card.id) ? { ...card, title: here.get(card.id).title } : { ...card })),
   ].map((entry) => ({ changed_since_edition: false, isNew: false, ...entry, isWaiting: here.has(entry.id) }));
 }
 
 /**
- * @param {{ t: Function, member: object, place: HTMLElement, device: object, notebook: object, open: Set<{ draft: object }>, forget: (entry: object) => void,
- *   keep: (draft: object) => Promise<{ drop: () => void }> }} setup open: was in diesem Fenster noch nicht ins Konto kam. Auf einem fremden Gerät liegt es
- *   nur dort. forget: beendet eines davon. keep: legt eines dazu, das niemand anschaut, und behält es, bis es im Konto ist
+ * @param {{ t: Function, member: object, place: HTMLElement, device: object, notebook: object, open: Set<{ draft: object }>,
+ *   bring: (id: string) => Promise<{ draft: object } | null>, forget: (entry: object) => void, keep: (draft: object) => Promise<{ drop: () => void }> }} setup
+ *   open: was in diesem Fenster noch nicht ins Konto kam. Auf einem fremden Gerät liegt es nur dort. bring: holt eines vom Gerät dazu. forget: beendet eines
+ *   davon. keep: legt eines dazu, das niemand anschaut, und behält es, bis es im Konto ist
+ * @returns {{ arrived: (draft: object) => void }} arrived: Das ist jetzt im Konto
  */
-export function showList({ t, member, place, device, notebook, open, forget, keep }) {
+export function showList({ t, member, place, device, notebook, open, bring, forget, keep }) {
   const list = el("div", {});
   const trash = el("div", {});
   const mayWrite = can("save");
+  const rows = new Map(); // Kennung -> { one, tell }: die Zeilen, die dastehen
   const offer = offerVariants({ t, member, device, notebook, keep, onTaken: (said) => refresh(said) });
 
   async function waitingHere() {
     const ids = await device.list("document").catch(() => []);
     const kept = await Promise.all(ids.map(async (id) => ({ id, ...(await device.read("document", id).catch(() => null)) })));
     const here = kept
-      .filter(({ kind, mine }) => mine && kind === "proposal")
-      .map(({ id, mine, changedAt }) => ({ id, title: mine.title, changedAt }));
+      .filter((entry) => entry.mine && entry.kind === "proposal" && isUnsent(entry))
+      .map(({ id, mine, changedAt, base }) => ({ id, title: mine.title, changedAt, isNew: base === null }));
     const inWindow = [...open].map(({ draft }) => draft).filter(({ kind, state }) => kind === "proposal" && state.place !== "account");
     const isOpen = new Set(inWindow.map(({ id }) => id));
-    return [...here.filter(({ id }) => !isOpen.has(id)), ...inWindow.map(({ id, title }) => ({ id, title, changedAt: Date.now() }))];
+    return [
+      ...here.filter(({ id }) => !isOpen.has(id)),
+      ...inWindow.map(({ id, title, revision }) => ({ id, title, changedAt: Date.now(), isNew: revision === 0 })),
+    ];
   }
   const entryOf = (id) => [...open].find(({ draft }) => draft.id === id) ?? null;
   const load = async () => {
@@ -73,6 +80,7 @@ export function showList({ t, member, place, device, notebook, open, forget, kee
       showTrash(gone);
       if (mayWrite && known) offer.update(known, !items.length); // ohne Leitung weiss die Seite nicht, was schon übernommen ist
       if (say) announce(say.text, say.action);
+      rows.clear();
       if (!items.length && !problem) return welcome();
       return [problem ? el("p", { class: "hinweis", role: "alert" }, problem) : null, el("ul", { class: "a-list" }, items.map(row))];
     });
@@ -105,42 +113,59 @@ export function showList({ t, member, place, device, notebook, open, forget, kee
   function row(one) {
     const title = one.title || t("liste.ohne_titel");
     const copy = async () => {
-      const here = entryOf(one.id)?.draft ?? null;
-      const source = here ?? (await openDraft(one.id, { device }));
-      const start = { title: t("liste.kopie_von", { titel: title }).slice(0, TITLE_LENGTH), draft: source.content };
-      if (!here) source.close();
+      const start = { title: t("liste.kopie_von", { titel: title }).slice(0, TITLE_LENGTH), draft: await contentOf(one) };
       const draft = newDraft("proposal", start, { device, keep: true });
+      const kept = await keep(draft);
       await draft.send();
-      if (draft.state.problem) throw draft.state.problem;
-      draft.close();
+      const { problem } = draft.state;
+      if (problem && !PASSING.has(problem.code)) {
+        kept.drop();
+        throw problem;
+      }
       return { text: t("liste.kopiert", { titel: title }) };
     };
+    // Zuerst ins Konto, dann in den Papierkorb. So kommt beim Zurückholen alles wieder, auch was erst auf diesem Gerät lag.
     const remove = async () => {
       const isSeen = !["private", "waiting", "rejected"].includes(one.status);
       if (isSeen && !(await askYesNo(t("liste.weg_titel", { titel: title }), t("liste.weg_text"), { yes: t("liste.weg_ja"), danger: true })))
         return null;
-      const here = entryOf(one.id);
-      if (here) forget(here);
-      if (!one.isNew) await call("DELETE", `/documents/${one.id}`).catch((error) => error.code !== "not_found" && Promise.reject(error)); // prettier-ignore
+      const entry = one.isWaiting ? await bring(one.id) : entryOf(one.id);
+      if (one.isWaiting && !entry) return { text: t("lage.anderswo") };
+      await entry?.draft.send();
+      const { place, problem } = entry?.draft.state ?? { place: "account" };
+      const isLeft = place !== "account";
+      if (isLeft && entry.draft.revision > 0) throw problem ?? new ApiError("unavailable");
+      if (
+        isLeft &&
+        !(await askYesNo(t("liste.verwerfen", { titel: title }), t("liste.verwerfen_text"), { yes: t("liste.verwerfen_ja"), danger: true }))
+      )
+        return null; // prettier-ignore
+      if (!isLeft) await call("DELETE", `/documents/${one.id}`).catch((error) => error.code !== "not_found" && Promise.reject(error)); // prettier-ignore
+      if (entry) forget(entry);
       await device.erase("document", one.id).catch(() => {});
-      if (one.isNew) return { text: t("liste.verworfen") };
-      const back = () => bring(one).then(refresh, (error) => announce(errorText(error)));
+      if (isLeft) return { text: t("liste.verworfen") };
+      const back = () => restore(one).then(refresh, (error) => announce(errorText(error)));
       return { text: t("liste.weggelegt"), action: { label: t("meldung.rueckgaengig"), run: back } };
     };
     const button = (label, run) =>
       el("button", { type: "button", class: "p-link", "aria-label": `${t(label)}: ${title}`, onclick: doing(run) }, t(label));
     const link = el("a", { href: `#${one.id}` }, title);
+    const status = el("span", { class: "a-share" });
+    const hint = el("span", { class: "p-hint" });
+    const tell = () => {
+      status.hidden = one.status === null;
+      status.textContent = one.status === null ? "" : t(`status.${one.status}`);
+      hint.textContent = one.isWaiting ? t("liste.nur_hier") : t("liste.geaendert", { wann: momentInWords(t, one.updated_at) });
+      if (one.status === "public" && one.changed_since_edition) hint.append(` ${t("liste.nicht_oeffentlich")}`);
+    };
+    tell();
+    rows.set(one.id, { one, tell });
     return el(
       "li",
       {},
       link,
-      el("span", { class: "a-share" }, t(`status.${one.status}`)),
-      el(
-        "span",
-        { class: "p-hint" },
-        one.isWaiting ? t("liste.nur_hier") : t("liste.geaendert", { wann: momentInWords(t, one.updated_at) }),
-        one.status === "public" && one.changed_since_edition ? ` ${t("liste.nicht_oeffentlich")}` : null,
-      ),
+      status,
+      hint,
       mayWrite ? el("span", { class: "a-actions" }, button("liste.kopie", copy), button("liste.weg", remove)) : null,
       one.isNew
         ? null
@@ -148,7 +173,13 @@ export function showList({ t, member, place, device, notebook, open, forget, kee
     );
   }
 
-  const bring = async ({ id, title }) => {
+  /** Der jetzige Inhalt: aus diesem Fenster, vom Gerät oder aus dem Konto. */
+  async function contentOf({ id, isWaiting }) {
+    const here = entryOf(id)?.draft.content ?? (isWaiting ? (await device.read("document", id).catch(() => null))?.mine.draft : null);
+    return here ?? (await call("GET", `/documents/${id}`)).draft;
+  }
+
+  const restore = async ({ id, title }) => {
     await call("POST", `/documents/${id}/restore`);
     return { text: t("liste.wieder_da", { titel: title || t("liste.ohne_titel") }) };
   };
@@ -180,7 +211,7 @@ export function showList({ t, member, place, device, notebook, open, forget, kee
                             type: "button",
                             class: "p-link",
                             "aria-label": t("liste.holen_welchen", { titel: one.title }),
-                            onclick: doing(() => bring(one)),
+                            onclick: doing(() => restore(one)),
                           },
                           t("lage.zurueckholen"),
                         ),
@@ -203,4 +234,12 @@ export function showList({ t, member, place, device, notebook, open, forget, kee
     trash,
   );
   refresh();
+  return {
+    arrived({ id, state, card }) {
+      const row = rows.get(id);
+      if (!row || state.place !== "account") return;
+      Object.assign(row.one, { isWaiting: false, isNew: false, updated_at: state.savedAt, status: card?.status ?? row.one.status });
+      row.tell();
+    },
+  };
 }
