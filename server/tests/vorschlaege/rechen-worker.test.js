@@ -1,19 +1,14 @@
 // Der Rechner im Hintergrund holt ein Modul der Plattform erst, wenn es jemand braucht. Hier läuft der echte Worker der Seite mit einer gespielten Laufzeit.
 
 import assert from "node:assert/strict";
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { after, beforeEach, test } from "node:test";
-import { pathToFileURL } from "node:url";
+import { registerHooks } from "node:module";
+import { beforeEach, test } from "node:test";
 
 const SOURCE = '"""Beispiel"""\n';
-const folder = mkdtempSync(join(tmpdir(), "openahv-worker-"));
-after(() => rmSync(folder, { recursive: true, force: true }));
-for (const name of ["js", "pyodide"]) mkdirSync(join(folder, name));
-writeFileSync(join(folder, "package.json"), '{"type": "module"}');
-writeFileSync(join(folder, "pyodide", "pyodide.mjs"), "export const loadPyodide = async () => globalThis.fakeRuntime;\n");
-copyFileSync(new URL("../../../web/static/js/rechen-worker.js", import.meta.url), join(folder, "js", "rechen-worker.js"));
+const LOADER = "data:text/javascript,export const loadPyodide = async () => globalThis.fakeRuntime;";
+registerHooks({
+  resolve: (name, context, next) => (name.endsWith("/pyodide.mjs") ? { url: LOADER, shortCircuit: true } : next(name, context)),
+});
 
 let written = [];
 let fetched = [];
@@ -46,7 +41,7 @@ Object.assign(globalThis, {
   postMessage: (message) => waiting.get(message.id ?? message.type)?.(message),
 });
 const reply = (key) => new Promise((resolve) => waiting.set(key, resolve));
-await import(pathToFileURL(join(folder, "js", "rechen-worker.js")));
+await import("../../../web/static/js/rechen-worker.js");
 const ready = reply("bereit");
 globalThis.onmessage({ data: { type: "start", bytecode: false } });
 await ready;

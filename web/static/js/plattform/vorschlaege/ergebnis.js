@@ -98,6 +98,7 @@ const isClose = (number, expected) => Math.abs(number - expected) <= TOLERANCE *
 export const calibrate = ({ signal = null, kernel = null } = {}) => unlessAborted(signal, compareWithBuild({ signal, kernel }));
 
 async function compareWithBuild({ signal, kernel }) {
+  signal?.throwIfAborted();
   const [expected, { ask }] = await Promise.all([loadData("recht/eichung"), ready(kernel)]);
   const numbers = [];
   for (const settings of expected.cases) {

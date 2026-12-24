@@ -2547,6 +2547,7 @@ components:
               legal:
                 type: object
                 description: "Weg ins Recht aus web/recht/huerden.yaml. unclear sagt, ob neben dem Weg etwas nicht geklärt ist"
+                required: [path, articles]
                 properties:
                   path: { type: string, enum: [ordinance, law, constitution, unclear] }
                   unclear: { type: boolean }

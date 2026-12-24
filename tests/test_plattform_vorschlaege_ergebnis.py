@@ -409,10 +409,10 @@ def test_a_result_has_the_form_the_server_accepts(tmp_path: Path, rules: dict[st
     (tmp_path / "check.mjs").write_text(
         'import { readFileSync } from "node:fs";\n'
         f'import {{ FORMS }} from "{frame}/aufrufe.js";\n'
-        f'import {{ problemsOf }} from "{frame}/formen.js";\n'
+        f'import {{ answerProblems }} from "{frame}/formen.js";\n'
         'const answers = JSON.parse(readFileSync(process.argv[2], "utf8"));\n'
         "const wrong = ({ card, result }) =>\n"
-        "  [...problemsOf(FORMS.Card, card), ...problemsOf(FORMS.Result, result)];\n"
+        "  [...answerProblems(FORMS.Card, card), ...answerProblems(FORMS.Result, result)];\n"
         "const broken = structuredClone(answers[0]);\n"
         "broken.result.who_pays['2030_2050'].kantone = 1;\n"
         "console.log(JSON.stringify([...answers, broken].map(wrong)));\n",
