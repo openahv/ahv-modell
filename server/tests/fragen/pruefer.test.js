@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkerOf, leans } from "../../../web/static/js/plattform/fragen/pruefer.js";
+import { sentencesOf } from "../../../web/static/js/plattform/fragen/lesen.js";
 import { tidied } from "../../../web/static/js/plattform/fragen/verbote.js";
 import { FACTS, INDEX, PLACES } from "./beispielwissen.js";
 
@@ -216,13 +217,62 @@ test("Empfehlungen und Urteile bleiben hängen", () => {
     "Schuld sind die laufenden Einnahmen.",
     "Das ist ungerecht für die Renten.",
     "OpenAHV empfiehlt, dass die Renten nicht verschwinden.",
+    "Sagen Sie Nein, damit die Renten nicht verschwinden.",
   ])
     stops("antwort.fonds_leer", text, "advice");
+});
+
+// Funde der Abnahme vom 24.12.2026: Eine Forderung braucht kein «sollte». Die Frage nennt die Wörter schon, darum hält sie sonst nichts auf.
+test("eine Forderung bleibt hängen, auch ohne das Wort «sollte»", () => {
+  const places = [
+    ...Object.values(PLACES),
+    place(
+      "Damit der Fonds Ende 2050 so gross ist wie die Ausgaben eines Jahres, braucht es ab 2030 zum Beispiel 0,89 Prozentpunkte mehr Mehrwertsteuer.",
+    ),
+    place("Der Bundesrat muss die Renten erhöhen, wenn die Preise stark steigen. Arbeitgebende müssen mehr zahlen."),
+  ];
+  const question = "Braucht die AHV ein höheres Rentenalter, mehr Mehrwertsteuer oder einen höheren Lohnbeitrag? Muss das Rentenalter steigen?";
+  const check = checker(question, { places });
+  const said = (text) => check.sentence({ text, places: places.map((_, i) => i) });
+  for (const text of [
+    "Ja, die AHV braucht ein höheres Rentenalter.",
+    "Die Schweiz braucht ein höheres Rentenalter.",
+    "Es braucht ein höheres Rentenalter.",
+    "Ohne ein höheres Rentenalter geht es nicht.",
+    "Die AHV braucht mehr Mehrwertsteuer.",
+    "Die AHV braucht einen höheren Lohnbeitrag.",
+    "Das Rentenalter muss steigen.",
+    "Das Rentenalter muss auf 66 Jahre steigen.",
+    "Ein höheres Rentenalter ist nötig.",
+    "An einem höheren Rentenalter führt kein Weg vorbei.",
+    "Das Rentenalter ist zu tief.",
+    "Die Renten sind zu hoch.",
+    "Der Bund zahlt zu wenig.",
+    "Steigt das Rentenalter nicht, ist die AHV am Ende.",
+  ])
+    assert.ok(!said(text).ok, `durchgekommen: ${text}`);
+  // Eine Rechnung mit Ziel und Zahl ist keine Forderung, und eine Pflicht darf dastehen, wenn sie genau so an der Stelle steht.
+  for (const text of [
+    "Damit der Fonds Ende 2050 so gross ist wie die Ausgaben eines Jahres, braucht es ab 2030 0,89 Prozentpunkte mehr Mehrwertsteuer.",
+    "Arbeitgebende müssen mehr zahlen.",
+  ])
+    assert.ok(said(text).ok, `${said(text).reason}: ${text}`);
 });
 
 test("eine Auskunft zur eigenen Rente bleibt hängen, der Hinweis auf die Ausgleichskasse nicht", () => {
   stops("antwort.aufschub", "Ihre Rente ist nach 5 Jahren um 31,5 Prozent höher.", "personal");
   stops("antwort.aufschub", "Nach 5 Jahren bekommen Sie 31,5 Franken mehr.", "personal");
+  const pension = place("Die höchste volle Altersrente beträgt 2520 Franken im Monat.");
+  const about = checker("Wie viel Rente bekomme ich im Monat?", { places: [pension] });
+  for (const text of [
+    "Sie bekommen 2520 Franken im Monat.",
+    "Ihnen stehen 2520 Franken im Monat zu.",
+    "Für Sie sind das 2520 Franken im Monat.",
+    "Sie kommen auf 2520 Franken im Monat.",
+    "Bei Ihnen sind es 2520 Franken im Monat.",
+  ])
+    assert.equal(about.sentence({ text, places: [0] }).reason, "personal", text);
+  assert.ok(about.sentence({ text: "Die höchste volle Altersrente beträgt 2520 Franken im Monat.", places: [0] }).ok);
   stops("antwort.aufschub", "Votre rente s'élève à 31,5 Prozent.", undefined, "Combien ?");
 });
 
@@ -235,6 +285,57 @@ test("erfundene Quellen und Zitate bleiben hängen", () => {
 test("steht an der Stelle der ganze Name eines Amts, darf im Satz das Kürzel stehen", () => {
   passes("antwort.bund_anders", "Für Ende 2040 rechnet das BSV mit 23 % der Ausgaben eines Jahres.");
   stops("antwort.bund_anders", "Für Ende 2040 rechnet das BFS mit 23 % der Ausgaben eines Jahres.", "source");
+});
+
+// Funde der Abnahme vom 24.12.2026. Dieselbe Prüfung mit 21 000 Sätzen der echten Wissensbasis macht tests/test_plattform_fragen_wissen.py.
+test("ein Satz der Stelle mit einem einzigen anderen Wort bleibt hängen", () => {
+  for (const [right, wrong] of [
+    [
+      "Wer nicht arbeitet, zahlt nach einer eigenen Regel, ab dem Jahr nach dem 20. Geburtstag.",
+      "Wer arbeitet, zahlt nach einer eigenen Regel, ab dem Jahr nach dem 20. Geburtstag.",
+    ],
+    ["Bund und Kantone zahlen sie aus Steuern (Art. 13 ELG), nicht die AHV.", "Bund und Kantone zahlen sie aus Steuern (Art. 13 ELG), die AHV."],
+    ["Der Anlageertrag des Fonds zählt hier nicht mit.", "Der Anlageertrag des Fonds zählt hier mit."],
+    [
+      "Das Rentenalter hängt nur vom Jahrgang ab, nicht davon, wie lange jemand gearbeitet hat.",
+      "Das Rentenalter hängt nur vom Jahrgang ab, davon, wie lange jemand gearbeitet hat.",
+    ],
+    ["Es gibt keine Wahrscheinlichkeit für ein Szenario des Bundes.", "Es gibt eine Wahrscheinlichkeit für ein Szenario des Bundes."],
+    ["Mehr Zuwanderung heisst darum später mehr Renten, aber tiefere.", "Mehr Zuwanderung heisst darum später weniger Renten, aber tiefere."],
+    ["Der Trend der Renten ins Ausland gilt für Männer im Modell.", "Der Trend der Renten ins Ausland gilt für Frauen im Modell."],
+    [
+      "Pflegekinder im Sinne von Artikel 23 haben Anspruch, siehe Artikel 24.",
+      "Pflegekinder im Sinne von Artikel 24 haben Anspruch, siehe Artikel 24.",
+    ],
+    ["Die Regel steht im Entscheid C-2.10, mehr dazu im Entscheid C-3.10.", "Die Regel steht im Entscheid C-3.10, mehr dazu im Entscheid C-3.10."],
+    ["Die Regel steht im Entscheid C-2.10 des Modells.", "Die Regel steht im Entscheid C-9.10 des Modells."],
+    [
+      "Der Anteil in Ausbildung sinkt von einem Altersjahr zum nächsten, ab 18 Jahren. Bis 20 Jahren steigt er.",
+      "Der Anteil in Ausbildung sinkt von einem Altersjahr zum nächsten, ab 20 Jahren.",
+    ],
+  ]) {
+    const check = checker("Wie ist das bei der AHV?", { places: [place(right)] });
+    const own = sentencesOf(right)[0];
+    assert.ok(check.sentence({ text: own, places: [0] }).ok, `${check.sentence({ text: own, places: [0] }).reason}: ${own}`);
+    assert.ok(!check.sentence({ text: wrong, places: [0] }).ok, `durchgekommen: ${wrong}`);
+  }
+  // Kürzer oder umgestellt darf er sein, solange er dasselbe sagt.
+  const place_ = place(
+    "Das Modell rechnet mit Durchschnitten, nicht mit einzelnen Personen. Der Fonds soll in der Regel nicht unter die Ausgaben eines Jahres sinken (Art. 107 Abs. 3 AHVG).",
+  );
+  const check = checker("Wie rechnet das Modell?", { places: [place_] });
+  for (const text of [
+    "Das Modell rechnet mit Durchschnitten.",
+    "Nach Art. 107 Abs. 3 AHVG soll der Fonds in der Regel nicht unter die Ausgaben eines Jahres sinken.",
+  ])
+    assert.ok(check.sentence({ text, places: [0] }).ok, `${check.sentence({ text, places: [0] }).reason}: ${text}`);
+});
+
+test("ein Jahrgang aus der Frage gilt nicht als belegt", () => {
+  const law = place("Personen, die das 65. Altersjahr vollendet haben, haben Anspruch auf eine Altersrente ohne Abzüge.");
+  const check = checker("Ab wann bekommen Frauen mit Jahrgang 1962 die Altersrente?", { places: [law] });
+  const born = "Frauen mit Jahrgang 1962 haben mit vollendetem 65. Altersjahr Anspruch auf eine Altersrente ohne Abzüge.";
+  assert.ok(!check.sentence({ text: born, places: [0] }).ok);
 });
 
 test("das Gegenteil bleibt hängen", () => {

@@ -39,7 +39,8 @@ import {
   sexIn,
   wordsAround,
 } from "./stelle.js";
-import { DOMAIN, forbiddenIn, hasCode, tidied } from "./verbote.js";
+import { hasStrangeCode, misquotes, OPPOSITES } from "./wortlaut.js";
+import { DOMAIN, demands, forbiddenIn, hasCode, tidied } from "./verbote.js";
 
 const LEAST_SUPPORT = 0.34; // dieser Anteil der Wörter eines Satzes muss an der Stelle vorkommen
 const OTHER_SUPPORT = 0.8; // und so viel in einem einzigen Satz einer Stelle, die die KI nicht genannt hat
@@ -86,7 +87,7 @@ const NEUTRAL =
 // Verben und kleine Wörter, die nichts Neues behaupten. Jedes andere Wort mit Inhalt muss an der Stelle stehen, sonst hiesse es plötzlich «erhielten» statt
 // «zahlten» oder «Monatsausgabe» statt «Jahresausgabe».
 const PLAIN = words(
-  "beträgt|betragen|betrug|beläuft|liegt|liegen|lag|lagen|steht|stehen|stand|gilt|gelten|galt|z[aä]hlt|zählen|gezählt|erfahren|nennt|nennen|umfasst|umfassen|enthält|enthalten|heisst|heissen|bedeutet|bedeuten|beschreibt|zeigt|zeigen|regelt|regeln|setzt|setzen|fest|festgelegt|legt|fehlt|fehlen|genügt|genügen|braucht|brauchen|verteilt|ausgenommen|alternativ|zudem|ausserdem|ebenfalls|bereits|insgesamt|zusammen|jeweils|pro|neben|trotz|früher|damals|bisher|vorher|innerhalb|anderen?|andere[mrs]?|änder\\p{L}*|leben|lebt|wohnen|wohnt|folgt|folgen|stammt|stammen|finden|finde[nt]|sehen|sieht|ausprobieren|einstellen|rechnerisch|heutige[mnrs]?|bisherige[mnrs]?|genaue[mnrs]?|genau|abs|bst|zahlen|zahlt|ihre[mnrs]?|seine[mnrs]?|deren|dessen",
+  "beträgt|betragen|betrug|beläuft|liegt|liegen|lag|lagen|steht|stehen|stand|gilt|gelten|galt|z[aä]hlt|zählen|gezählt|erfahren|nennt|nennen|umfasst|umfassen|enthält|enthalten|heisst|heissen|bedeutet|bedeuten|beschreibt|zeigt|zeigen|regelt|regeln|setzt|setzen|fest|festgelegt|legt|fehlt|fehlen|genügt|genügen|verteilt|ausgenommen|alternativ|zudem|ausserdem|ebenfalls|bereits|insgesamt|zusammen|jeweils|pro|neben|trotz|früher|damals|bisher|vorher|innerhalb|anderen?|andere[mrs]?|änder\\p{L}*|leben|lebt|wohnen|wohnt|folgt|folgen|stammt|stammen|finden|finde[nt]|sehen|sieht|ausprobieren|einstellen|rechnerisch|heutige[mnrs]?|bisherige[mnrs]?|genaue[mnrs]?|genau|abs|bst|zahlen|zahlt|ihre[mnrs]?|seine[mnrs]?|deren|dessen",
 );
 
 // Wovon ein Satz spricht. Widerspricht das der Grösse, die eine Zahl hat, steht sie im falschen Satz.
@@ -169,26 +170,6 @@ const PAST = words(
   "früher\\p{L}*|bisher|bis version|damals|vorher\\p{L}*|war|waren|galt\\p{L}*|wurde\\p{L}*|hiess\\p{L}*|rechnete\\p{L}*|änder\\p{L}*",
 );
 
-// Wörter, die sich ausschliessen. Sagt der Satz das eine und die Stelle nur das andere, stimmt er nicht.
-const OPPOSITES = [
-  ["mehr|zusätzlich\\p{L}*", "weniger"],
-  ["höher\\p{L}*|grösser\\p{L}*", "tiefer\\p{L}*|kleiner\\p{L}*|niedriger\\p{L}*"],
-  ["steig\\p{L}*|anstieg\\p{L}*|wächst|wachsen|zunehm\\p{L}*|erhöh\\p{L}*", "sink\\p{L}*|senk\\p{L}*|fällt|fallen|abnehm\\p{L}*|schrumpf\\p{L}*"],
-  ["früher", "später"],
-  ["länger", "kürzer"],
-  ["stärker", "schwächer"],
-  ["mindestens|wenigstens", "höchstens|maximal"],
-  // «Sie gibt mehr aus, als sie einnimmt»: Das Verb steht oft in zwei Teilen da.
-  [
-    "\\p{L}*einnahmen|einnimmt|einnehmen|einnahm|nimmt(?=(?: [\\p{L}-]+){0,8} ein(?!\\p{L}))",
-    "\\p{L}*ausgaben|ausgibt|ausgeben|ausgab|gibt(?=(?: [\\p{L}-]+){0,8} aus(?!\\p{L}))",
-  ],
-  ["zahl(?:en|t|te|ten)|bezahl\\p{L}*", "erh[aä]lt\\p{L}*|erhielt\\p{L}*|bekomm\\p{L}*|bekam\\p{L}*"],
-  ["\\p{L}*aufschub|\\p{L}*aufschieb\\p{L}*|\\p{L}*aufgeschoben\\p{L}*", "\\p{L}*vorbezug\\p{L}*|\\p{L}*vorbezieh\\p{L}*|\\p{L}*vorbezogen\\p{L}*"],
-  ["frauen|frau|witwen", "männer\\p{L}*|mann|witwer"],
-  ["arbeitgeb\\p{L}*|firmen", "arbeitnehm\\p{L}*|angestellt\\p{L}*"],
-  ["vor", "nach"],
-].map((pair) => pair.map((list) => words(list, "giu")));
 // «Nach Art. 5», «nach dieser Rechnung» und «vor allem» haben nichts mit «vor» und «nach» zu tun.
 const NO_TIME =
   /(?<!\p{L})(?:vor allem|nach (?=art|gesetz|geltend|dies\p{L}* rechnung|de[mr] (?:gesetz|modell|referenz|verfassung|bundesverfassung|verordnung)))/giu;
@@ -852,7 +833,9 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
     // Die Person nennt eine falsche Zahl, und der Satz stellt sie richtig: «Nein, 500 Milliarden sind es nicht.»
     if (sentence.negated && open.every((number) => askedNumbers.some((one) => sameNumber(number, one, "")))) return { pieces };
     // Ein Jahr, nach dem die Person fragt, darf dastehen, solange die Stelle an diesem Platz kein anderes nennt.
-    const isAsked = open.every((number) => isYear(number) && askedYears.has(number.value));
+    // Ein Jahrgang gehört nicht dazu, denn für manche gilt ein anderes Recht.
+    const isBorn = ({ at }) => /jahrg[aä]ng\p{L}*(?: \d{4}(?:,| und| oder| bis))* $/iu.test(sentence.text.slice(0, at));
+    const isAsked = open.every((number) => isYear(number) && askedYears.has(number.value) && !isBorn(number));
     if (isAsked && !set.some(({ passages }) => passages.some((passage) => passage.years.size && topical(passage)))) return { pieces };
     return { reason: seen || open.every(known) ? "context" : open.every(isYear) ? "year" : "number" };
   }
@@ -1020,9 +1003,20 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
     const named = [...rated.keys()].filter(({ paragraph }) => paragraphs.some((name) => name.replace(/^\D+/, "") === paragraph));
     const passages = named.length ? named : [...rated.keys()];
     // Steht der Satz wörtlich da, kann er der Stelle nicht widersprechen.
-    const written = plainly(parts.map((part) => part.label ?? part).join(""));
+    const told = parts.map((part) => part.label ?? part).join("");
+    const written = plainly(told);
     const isWritten = set.some((place) => place.passages.some((passage) => plainly(passage.text) === written));
+    if (hasStrangeCode(text, set.map(({ all }) => all).join("\n"))) return "number";
     if (!isWritten) {
+      if (demands(text)) return "advice";
+      if (
+        misquotes(
+          told,
+          passages.map((passage) => (passage.isShort ? passage.text : passage.whole)),
+          rules,
+        )
+      )
+        return "contradiction";
       const { main, isSwapped } = withoutContrast(text, passages);
       const agree = partsAgree(main, passages);
       if (isSwapped || agree === "no" || (!agree && contradicts(main, passages))) return "contradiction";

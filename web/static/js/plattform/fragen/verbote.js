@@ -20,19 +20,44 @@ const ADVICE = [
   words("(?:beste|richtige|falsche|schlechteste)[nrs]? (?:lösung|reform|weg|vorschlag|variante|option|entscheid|partei)"),
   words("wäre (?:besser|richtig|falsch|gut|schlecht|nötig|klüger)|ist (?:besser|klüger|nötig) als"),
   words(
-    "stimm(?:en sie|t) (?:mit )?(?:ja|nein)|(?:ja|nein) (?:zu )?stimmen|schuld (?:sind|ist|daran|trägt|haben|hat)|(?:sind|ist|trägt|haben|hat) schuld",
+    "(?:stimm|sag|wähl|leg|schreib)(?:en sie|t|en wir)? (?:\\p{L}+ ){0,2}(?:ja|nein)|ein (?:klares )?(?:ja|nein) (?:zu|zum|zur|verdient|gefährdet|sichert)|(?:ja|nein) (?:zu )?stimmen|schuld (?:sind|ist|daran|trägt|haben|hat)|(?:sind|ist|trägt|haben|hat) schuld",
   ),
   words(
     "recommand\\w*|conseill\\w*|devrait|devraient|devrions|injuste\\w*|malheureusement|votez|raccomand\\w*|consigli\\w*|dovrebbe\\w*|dovremmo|ingiust\\w*|purtroppo|votate",
   ),
   words("recommend\\w*|should|ought to|unfair\\w*|unfortunately|best (?:option|solution|reform)|vote (?:yes|no)"),
 ];
+// «Die AHV braucht ein höheres Rentenalter» und «Ohne mehr Beiträge geht es nicht» sind Forderungen. «Damit der Fonds 2050 so gross ist wie die Ausgaben,
+// braucht es 0,89 Punkte mehr» ist eine Rechnung: Sie nennt ihr Ziel und ihre Zahl.
+const NEEDS = words(
+  "brauch(?:t|en|te|ten)|bräuchte\\p{L}*|benötig(?:t|en)|verlang(?:t|en)|erforder(?:t|n)|muss|müssen|müsste\\p{L}*|soll|sollen|gehör(?:t|en)|(?:un)?nötig|notwendig|unumgänglich|unausweichlich|unvermeidlich\\p{L}*|zwingend|erforderlich|fällig|angezeigt|richtig|unerlässlich",
+);
+const MEASURE = words(
+  "höhere?[mnrs]?|tiefere?[mnrs]?|längere?[mnrs]?|mehr|weniger|zusätzlich\\p{L}*|neue[mnrs]? (?:steuer|einnahme|geld|quelle)\\p{L}*|\\p{L}*reform\\p{L}*|\\p{L}*erhöh\\p{L}*|\\p{L}*senk\\p{L}*|\\p{L}*kürz\\p{L}*|\\p{L}*abschaff\\p{L}*|steigen|sinken|sparen|länger arbeiten",
+);
+const POLICY = words(
+  "\\p{L}*rentenalter\\p{L}*|\\p{L}*referenzalter\\p{L}*|\\p{L}*steuer\\p{L}*|\\p{L}*beitr[aä]g\\p{L}*|lohnprozent\\p{L}*|renten?|\\p{L}*reform\\p{L}*|zuwander\\p{L}*|einwander\\p{L}*|geld|einnahmen|ausgaben|wir|leute|menschen|alle|schweiz|ahv|bund|politik",
+);
+const PURPOSE =
+  /(?<!\p{L})(?:damit|um|wenn|falls|sobald|nach (?:Art|dem Gesetz)|laut|wer|wie)(?!\p{L})|\d,\d|\d\s?(?:%|Prozent|Punkt|Fr|Mrd|Mio|Mill)/iu;
+// «Die Renten sind zu tief», «Der Bund zahlt zu wenig», «Dann ist die AHV am Ende»: Das sind Urteile.
+const VERDICT =
+  /(?<!\p{L})zu (?:hoch|tief|niedrig|klein|gross|teuer|früh|spät|lang|kurz|wenig|viel|grosszügig|streng)(?=[.,!]|$)|(?<!\p{L})(?:am ende|am abgrund|vor dem (?:aus|ruin|kollaps))(?=[.,!]|$)/iu;
+const NO_WAY =
+  /(?<!\p{L})(?:ohne [^.]{3,90} (?:geht|klappt|funktioniert|reicht|gelingt|bleibt) (?:es|das|die AHV|nichts)?|(?:geht|klappt|funktioniert|reicht) (?:es |das )?nicht ohne|(?:führt|gibt es) (?:\p{L}+ )?kein(?:e|en)? (?:weg|alternative)|kommt? (?:\p{L}+ ){0,3}nicht (?:darum )?(?:herum|vorbei)|(?:hilft|bleibt) (?:\p{L}+ )?nur|(?:einzige|einziger) (?:\p{L}+ )?(?:weg|lösung|ausweg|möglichkeit|mittel)|höchste zeit|an der zeit)(?!\p{L})/iu;
+/** Fordert der Satz eine Reform? Er darf nur dastehen, wenn er wörtlich so an der Stelle steht, zum Beispiel als Pflicht im Gesetz. */
+export const demands = (text) =>
+  NO_WAY.test(text) || VERDICT.test(text) || (NEEDS.test(text) && MEASURE.test(text) && POLICY.test(text) && !PURPOSE.test(text));
+
 // «OpenAHV gibt keine Empfehlung ab» ist eine Auskunft und kein Rat.
 const NO_ADVICE = /(?:kein\w*|nichts?|nie)\s+(?:\p{L}+\s+){0,3}empf\p{L}*|empf\p{L}*\s+(?:\p{L}+\s+){0,3}(?:kein\w*|nichts?|nie)(?!\p{L})/giu;
 
 const PERSONAL = [
   /(?<!\p{L})(?:Ihre|Deine|deine) (?:\p{L}+ )?(?:AHV-|Alters-)?(?:Rente|Altersrente) (?:beträgt|wird|ist|wäre|liegt|steigt|sinkt|dürfte)/u,
-  /\s(?:Sie|du) (?:bekommen|erhalten|haben Anspruch|bekommst|erhältst|hast Anspruch)(?!\p{L})/u,
+  /(?<!\p{L})(?:Sie|[Dd]u) (?:bekommen|erhalten|bekämen|erhielten|kriegen|beziehen|haben Anspruch|bekommst|erhältst|hast Anspruch)(?!\p{L})/u,
+  /(?<!\p{L})(?:Ihnen|[Dd]ir) (?:\p{L}+ ){0,3}(?:steh(?:t|en)|zusteh(?:t|en)|zu|bleib(?:t|en))(?!\p{L})/u,
+  /(?<!\p{L})[Ff]ür (?:Sie|dich) (?:\p{L}+ ){0,3}[\d’,.]+ (?:Franken|Fr\.)/u,
+  /(?<!\p{L})(?:Sie \p{L}+en|Ihnen|Ihre[mnrs]?|Ihr) [^.]{0,80}?\d[\d’,.]* (?:Franken|Fr\.) (?:Rente|Altersrente|(?:im|pro) Monat)/u,
   /(?<!\p{L})(?:Bekommen|Erhalten|Haben) Sie (?:\p{L}+ )*(?:Franken|Rente|Anspruch)/u,
   /(?<!\p{L})(?:bekommen|erhalten) Sie (?:\p{L}+ )*[\d’,.]+ (?:Franken|Fr\.)/u,
   /(?:votre|ta) rente (?:s'élève|sera|est)|(?:la sua|la tua) rendita (?:è|sarà|ammonta)|your pension (?:is|will|would)/iu,
