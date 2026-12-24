@@ -1149,7 +1149,7 @@ paths:
     post:
       operationId: withdrawEdition
       tags: [Dokumente]
-      summary: "Eine wartende Fassung zurücknehmen oder den veröffentlichten Vorschlag zurückziehen. Das zweite gilt immer für alle erschienenen Fassungen und lässt sich nicht rückgängig machen."
+      summary: "Eine wartende Fassung zurücknehmen oder den veröffentlichten Vorschlag zurückziehen. Das zweite gilt immer für alle Fassungen, auch für eine, die noch wartet, und lässt sich nicht rückgängig machen."
       x-part: oeffentlich
       x-right: member
       x-own: true
@@ -2532,7 +2532,7 @@ components:
           maxLength: 400
           description: "Grund, nur beim Ersetzen einer falschen Zahl. Steht im Protokoll, das Datum steht auf der Seite"
         basis: { type: string, description: "Prüfwert der Fassung, zu der gerechnet wurde. Passt er nicht, gibt es 409", pattern: "^[0-9a-f]{64}$" }
-        card: { $ref: "#/components/schemas/Card" }
+        card: { description: "null bei Grafik und Folien, sie haben keine Karte", anyOf: [{ $ref: "#/components/schemas/Card" }, { type: "null" }] }
         result: { anyOf: [{ $ref: "#/components/schemas/Result" }, { $ref: "#/components/schemas/ChartValues" }] }
     DocumentCard:
       type: object

@@ -153,7 +153,10 @@ Eine neue Fassung erscheint sofort, wenn Titel, Person und Einstellungen gleich 
 das Team, ebenso jede Fassung nach einem Ablehnen, Verbergen oder Zurückziehen. **Zahlen des Modells schickt der Browser der Fachperson nie mit.** Eine Person
 im Team rechnet den Vorschlag beim Freigeben nach, und nur dieses Ergebnis steht auf der Seite.
 
-Was andere sehen, liest der Server nur aus fünf Sichten der Datenbank (`migrations/0302_sichten.sql`) und aus der Liste des Gelöschten.
+Zurückziehen trifft auch eine Fassung, die noch wartet. Solange ein Vorschlag verborgen ist, zeigt auch sein geheimer Link nichts. Im Papierkorb lässt
+sich weder ein Link erstellen noch etwas einreichen.
+
+Was andere sehen, liest der Server nur aus sechs Sichten der Datenbank (`migrations/0302_sichten.sql`) und aus der Liste des Gelöschten.
 
 ## Tabellen und Regeln ändern
 

@@ -10,6 +10,8 @@
 
 export const NOW = "2027-03-01T10:00:00.000Z";
 const LATER = "2027-03-09T10:00:00.000Z";
+const UNTIL = "2029-03-01T10:00:00.000Z"; // so lange gilt eine Bestätigung
+const AFTERWARDS = "2029-03-01T10:00:00.001Z";
 const DOC = "d".repeat(26);
 const DOC2 = "e".repeat(26);
 const COMMIT = "a".repeat(40);
@@ -24,7 +26,7 @@ const account = (person, role = "member") => [
   ["INSERT INTO member (id, role, created_at) VALUES (?, ?, ?)", person, role, NOW],
   ["INSERT INTO profile (member_id, display_name, headline, updated_at) VALUES (?, ?, 'Tätigkeit', ?)", person, `Beispielperson ${person}`, NOW],
 ];
-const verified = (person, { name = null, by = "t2", prefix = "v" } = {}) => [
+const verified = (person, { name = null, by = "t2", prefix = "v", until = UNTIL } = {}) => [
   "INSERT INTO verification (id, member_id, method, strength, status, confirmed_name, public_label, requested_at, decided_at, decided_by, expires_at) VALUES (?, ?, 'org_email', 'strong', 'confirmed', ?, 'Person bestätigt über …', ?, ?, ?, ?)",
   `${prefix}-${person}`,
   person,
@@ -32,12 +34,13 @@ const verified = (person, { name = null, by = "t2", prefix = "v" } = {}) => [
   NOW,
   NOW,
   by,
-  NOW,
+  until,
 ];
-const document = (id = DOC, code = "K7M2QX", person = "p1") => [
-  "INSERT INTO document (id, code, kind, owner_id, title, draft, created_at, updated_at) VALUES (?, ?, 'proposal', ?, 'Titel', '{}', ?, ?)",
+const document = (id = DOC, code = "K7M2QX", person = "p1", kind = "proposal") => [
+  "INSERT INTO document (id, code, kind, owner_id, title, draft, created_at, updated_at) VALUES (?, ?, ?, ?, 'Titel', '{}', ?, ?)",
   id,
   code,
+  kind,
   person,
   NOW,
   NOW,
@@ -88,11 +91,12 @@ const submit = (
     submitted_at: NOW,
     ...more,
   });
-const compute = (number, { by = "t1", copyOf = null, result = "{}", doc = DOC } = {}) => [
-  "INSERT INTO edition_result (document_id, number, model_commit, model_version, data_as_of, card, result, computed_by, computed_at, copied_from) VALUES (?, ?, ?, '1.1', '2026-11-30', '{}', ?, ?, ?, ?)",
+const compute = (number, { by = "t1", copyOf = null, card = "{}", result = "{}", doc = DOC } = {}) => [
+  "INSERT INTO edition_result (document_id, number, model_commit, model_version, data_as_of, card, result, computed_by, computed_at, copied_from) VALUES (?, ?, ?, '1.1', '2026-11-30', ?, ?, ?, ?, ?)",
   doc,
   number,
   COMMIT,
+  card,
   result,
   by,
   NOW,
@@ -107,9 +111,9 @@ const approve = (number, { by = "t1", at = NOW, doc = DOC } = {}) => [
   number,
 ];
 // So veröffentlicht der Server, wenn nur Text neu ist: ohne Entscheid
-const publishAlone = (number) => [
+const publishAlone = (number, at = NOW) => [
   "UPDATE edition SET state = 'public', published_at = coalesce(published_at, ?) WHERE document_id = ? AND number = ?",
-  NOW,
+  at,
   DOC,
   number,
 ];
@@ -147,6 +151,8 @@ const report = (id, kind, { about = "p1", from = null, doc = DOC, ...more } = {}
   });
 
 const EXPIRED = ["UPDATE verification SET status = 'expired'"];
+const SHARE = ["UPDATE document SET share_token = 'geheim' WHERE id = ?", DOC];
+const TRASH = ["UPDATE document SET deleted_at = ? WHERE id = ?", NOW, DOC];
 const FIRST = [submit(1), compute(1), approve(1)];
 const TEXT_ONLY = [submit(2), compute(2, { copyOf: 1 }), publishAlone(2)];
 const OWNED = [
@@ -238,6 +244,18 @@ blocks(
   compute(3, { copyOf: 1 }),
   publishAlone(3),
 );
+blocks(
+  "eine ältere Fassung abgelehnt, während eine neuere schon öffentlich ist, danach nur Text neu",
+  ...FIRST,
+  submit(2, { title: "Neuer Titel" }),
+  submit(3),
+  compute(3, { copyOf: 1 }),
+  publishAlone(3),
+  reject(2),
+  submit(4),
+  compute(4, { copyOf: 3 }),
+  publishAlone(4),
+);
 blocks("neuer Titel ohne Freigabe", ...FIRST, submit(2, { title: "Ganz anderer Titel" }), compute(2, { copyOf: 1 }), publishAlone(2));
 blocks("neue Tätigkeit ohne Freigabe", ...FIRST, submit(2, { headline: "Mitglied des Nationalrats" }), compute(2, { copyOf: 1 }), publishAlone(2));
 blocks("anderer Name als der bestätigte, auch mit Freigabe", submit(1, { name: "Bekannte Person" }), compute(1), approve(1));
@@ -246,6 +264,18 @@ blocks("dringende Meldung offen, nur Text neu", ...FIRST, report("m1", "threat")
 blocks("verborgen, dieselbe Fassung ohne neuen Entscheid wieder öffentlich", ...FIRST, hide(1), publishAlone(1));
 blocks("vor dem Erscheinen zurückgenommen, danach freigegeben", submit(1), compute(1), withdraw(1), approve(1));
 blocks("Zurückziehen rückgängig machen", ...FIRST, withdraw(1), ["UPDATE edition SET withdrawn_at = NULL"]);
+blocks("zurückgezogen, danach gibt das Team die wartende Fassung frei", ...FIRST, submit(2), compute(2), withdraw(1), approve(2));
+blocks(
+  "zurückgezogen, danach gibt das Team eine früher abgelehnte Fassung frei",
+  ...FIRST,
+  submit(2),
+  compute(2),
+  reject(2),
+  withdraw(1),
+  approve(2, { at: LATER }),
+);
+blocks("geheimer Link im Papierkorb", TRASH, SHARE);
+blocks("aus dem Papierkorb einreichen", TRASH, submit(1));
 blocks(
   "Person nicht bestätigt, Team gibt trotzdem frei",
   document(DOC2, "R4TW8H", "p2"),
@@ -256,6 +286,14 @@ blocks(
 );
 blocks("Person gesperrt, Team gibt trotzdem frei", submit(1), compute(1), ["UPDATE member SET status = 'blocked' WHERE id = 'p1'"], approve(1));
 blocks("Bestätigung abgelaufen, neue Fassung", ...FIRST, ["UPDATE verification SET status = 'expired'"], ...TEXT_ONLY);
+blocks("Datum der Bestätigung vorbei, die Aufgabe dazu lief noch nicht, neue Freigabe", submit(1), compute(1), approve(1, { at: AFTERWARDS }));
+blocks(
+  "Datum der Bestätigung vorbei, die Aufgabe dazu lief noch nicht, nur Text neu",
+  ...FIRST,
+  submit(2),
+  compute(2, { copyOf: 1 }),
+  publishAlone(2, AFTERWARDS),
+);
 blocks(
   "Freigabe durch jemanden, der nicht mehr im Team ist",
   submit(1),
@@ -268,16 +306,12 @@ const INTO_TEAM = ["UPDATE member SET role = 'team' WHERE id = 'p1'"];
 blocks("wer im Team ist, reicht etwas Eigenes ein", INTO_TEAM, submit(1));
 blocks("ins Team mit einem öffentlichen Vorschlag", ...FIRST, INTO_TEAM);
 blocks("ins Team mit einem wartenden Vorschlag", submit(1), INTO_TEAM);
+blocks("abgelehnt, dann ins Team, dann doch freigegeben", submit(1), compute(1), reject(1), INTO_TEAM, approve(1, { by: "t2", at: LATER }));
 blocks("veröffentlichten Text ändern", ...FIRST, ["UPDATE edition SET content = '{\"x\": 1}'"]);
 blocks("alte Fassung auf einen unbestätigten Namen ändern", ...FIRST, ["UPDATE edition SET author_name = 'Bekannte Person'"]);
-blocks(
-  "nie erschienen, verborgen, dann nach Ablauf gezeigt",
-  submit(1),
-  compute(1),
-  hide(1),
-  EXPIRED,
-  approve(1, { at: "2027-03-10T10:00:00.000Z" }),
-);
+blocks("nie Erschienenes verbergen", submit(1), compute(1), hide(1));
+blocks("Erschienenes ablehnen", ...FIRST, reject(1));
+blocks("Verborgenes ablehnen", ...FIRST, hide(1), reject(1));
 blocks(
   "Bestätigung entzogen, das Team zeigt trotzdem wieder",
   ...FIRST,
@@ -311,6 +345,7 @@ blocks("Bestätigung abgelaufen, neue Interessen", ["UPDATE profile SET handle =
 blocks("öffentliche Fassung von Hand setzen", ...FIRST, hide(1), ["UPDATE document SET public_edition = 1"]);
 
 // Zahlen
+blocks("Vorschlag ohne die Zahlen seiner Karte", submit(1), compute(1, { card: "null" }));
 blocks("Ergebnis von einer Person ohne Rolle im Team", submit(1), compute(1, { by: "p2" }));
 blocks("Ergebnis zum eigenen Vorschlag", submit(1), compute(1, { by: "p1" }));
 blocks("Ergebnis einer Fassung mit anderer Einstellung kopieren", ...FIRST, submit(2, { basis: "2" }), compute(2, { copyOf: 1 }));
@@ -359,6 +394,10 @@ const HIDDEN = "SELECT group_concat(number, ' ') FROM (SELECT * FROM hidden_edit
 const GONE = "SELECT count(*) FROM tombstone WHERE code = 'K7M2QX'";
 const REVOKED = ["UPDATE verification SET status = 'revoked'"];
 const PROFILE = "SELECT group_concat(handle, ' ') FROM visible_profile";
+const HIDDEN_PROFILE = "SELECT group_concat(handle, ' ') FROM hidden_profile";
+const WITH_PROFILE = ["UPDATE profile SET handle = 'beispielperson-p1', visible = 1, interests = '[]' WHERE member_id = 'p1'"];
+const LINK = "SELECT group_concat(share_token, ' ') FROM shared_draft";
+const BLOCKED = ["UPDATE member SET status = 'blocked' WHERE id = 'p1'"];
 works("Team gibt die erste Fassung frei", [...FIRST], [[VISIBLE, "1:1:0"]]);
 works("nur Text neu, erscheint sofort", [...FIRST, ...TEXT_ONLY], [[VISIBLE, "1:0:0 2:1:0"]]);
 works(
@@ -381,6 +420,21 @@ works(
     [VISIBLE, null],
     [HIDDEN, null],
   ],
+);
+works(
+  "abgelehnt, dann neu freigegeben, danach erscheint nur Text wieder sofort",
+  [
+    ...FIRST,
+    submit(2, { title: "Neuer Titel" }),
+    reject(2),
+    submit(3),
+    compute(3),
+    approve(3, { at: LATER }),
+    submit(4),
+    compute(4, { copyOf: 3 }),
+    publishAlone(4),
+  ],
+  [[VISIBLE, "1:0:0 3:0:0 4:1:0"]],
 );
 works(
   "verbergen trifft alle Fassungen",
@@ -424,6 +478,12 @@ works(
     [VISIBLE, "1:0:1 2:0:1"],
     ["SELECT public_edition FROM document", null],
   ],
+);
+works("nur die wartende Fassung zurückgenommen, die öffentliche bleibt", [...FIRST, submit(2), withdraw(2)], [[VISIBLE, "1:1:0"]]);
+works(
+  "zurückgezogen, dann neu eingereicht und freigegeben",
+  [...FIRST, withdraw(1), submit(2), compute(2), approve(2, { at: LATER })],
+  [[VISIBLE, "1:0:1 2:1:0"]],
 );
 works(
   "dringende Meldung erledigt, nur Text neu",
@@ -479,6 +539,7 @@ works(
   [...FIRST, hide(1, { by: "system" }), EXPIRED, AGAIN],
   [[VISIBLE, "1:1:0"]],
 );
+works("verborgen und nach dem Datum der Bestätigung wieder gezeigt", [...FIRST, hide(1), approve(1, { at: AFTERWARDS })], [[VISIBLE, "1:1:0"]]);
 const FOR_GROUP = ["UPDATE profile SET speaks_for = 'Beispiel-Verband', speaks_for_confirmed_at = ? WHERE member_id = 'p1'", NOW];
 works(
   "verborgen, seither spricht die Person nicht mehr für den Verband, wieder gezeigt",
@@ -497,6 +558,35 @@ works(
   "falsche Zahl berichtigen, mit Datum",
   [...FIRST, ["UPDATE edition_result SET result = '{\"fonds\": 109}', corrected_at = ?, computed_by = 't2'", LATER]],
   [["SELECT corrected_at FROM edition_result", LATER]],
+);
+works(
+  "eine Berichtigung gilt für alle Fassungen mit derselben Grundlage",
+  [
+    ...FIRST,
+    ...TEXT_ONLY,
+    submit(3),
+    compute(3, { copyOf: 2 }),
+    submit(4, { basis: "2" }),
+    compute(4, { result: '{"andere": 1}' }),
+    ["UPDATE edition_result SET card = '[1]', result = '{\"richtig\": 1}', corrected_at = ?, computed_by = 't2' WHERE number = 2", LATER],
+  ],
+  [
+    [
+      "SELECT group_concat(number || card || result || computed_by || (corrected_at IS NOT NULL), ' ') FROM (SELECT * FROM edition_result ORDER BY number)",
+      '1[1]{"richtig": 1}t21 2[1]{"richtig": 1}t21 3[1]{"richtig": 1}t21 4{}{"andere": 1}t10',
+    ],
+  ],
+);
+works(
+  "Grafik ohne Karte: Sie zeigt eigene Reihen und nicht die Zahlen eines Vorschlags",
+  [
+    document(DOC2, "R4TW8H", "p1", "chart"),
+    consent("e2", { object: DOC2 }),
+    submit(1, { consent: "e2", doc: DOC2 }),
+    compute(1, { card: "null", doc: DOC2 }),
+    approve(1, { doc: DOC2 }),
+  ],
+  [["SELECT card FROM visible_result WHERE code = 'R4TW8H'", "null"]],
 );
 works(
   "Einwilligung widerrufen: nichts bleibt öffentlich, der Entwurf bleibt privat",
@@ -542,6 +632,76 @@ works(
     [HIDDEN, "1"],
   ],
 );
+const REVOKED_AGAIN = [EXPIRED, verified("p1", { prefix: "w" }), ["UPDATE verification SET status = 'revoked' WHERE id = 'w-p1'"]];
+works(
+  "Bestätigung entzogen, eine ältere war abgelaufen: Auch sie hält nichts offen",
+  [WITH_PROFILE, ...FIRST, ...REVOKED_AGAIN],
+  [
+    [VISIBLE, null],
+    [HIDDEN, "1"],
+    [PROFILE, null],
+  ],
+);
+works("nach dem Entzug neu bestätigt: alles ist wieder da", [...FIRST, REVOKED, verified("p1", { prefix: "w" })], [[VISIBLE, "1:1:0"]]);
+
+// Geheimer Link
+works("der geheime Link zeigt den Entwurf", [SHARE], [[LINK, "geheim"]]);
+for (const [name, step] of [
+  ["abgelaufen", EXPIRED],
+  ["entzogen", REVOKED],
+  ["gesperrt", BLOCKED],
+  ["Papierkorb", TRASH],
+])
+  works(`${name}: Der geheime Link zeigt nichts`, [SHARE, step], [[LINK, null]]);
+works(
+  "verborgen: Der geheime Link zeigt nichts, auch kein neuer",
+  [SHARE, ...FIRST, hide(1), ["UPDATE document SET share_token = 'neu'"]],
+  [[LINK, null]],
+);
+works("wieder gezeigt: Derselbe Link geht wieder", [SHARE, ...FIRST, hide(1), AGAIN], [[LINK, "geheim"]]);
+works(
+  "verborgen, dann eine neue Fassung frei: Der Link geht wieder",
+  [SHARE, ...FIRST, hide(1), submit(2), compute(2), approve(2)],
+  [[LINK, "geheim"]],
+);
+const HIDE_PROFILE = ["UPDATE profile SET hidden_at = ?, hidden_by = 't1', hidden_rule = 'regel' WHERE member_id = 'p1'", NOW];
+works(
+  "verborgenes Profil: Tätigkeit und Interessen fehlen auch hinter dem geheimen Link",
+  [WITH_PROFILE, SHARE, HIDE_PROFILE],
+  [["SELECT author_headline || '/' || coalesce(author_interests, 'nichts') FROM shared_draft", "/nichts"]],
+);
+
+// Profile
+works(
+  "ein Profil sieht man, sobald etwas öffentlich ist",
+  [WITH_PROFILE, ...FIRST],
+  [
+    [PROFILE, "beispielperson-p1"],
+    [HIDDEN_PROFILE, null],
+  ],
+);
+works(
+  "vorher weiss niemand davon, auch nicht, dass es verborgen ist",
+  [WITH_PROFILE, HIDE_PROFILE],
+  [
+    [PROFILE, null],
+    [HIDDEN_PROFILE, null],
+  ],
+);
+for (const [name, step] of [
+  ["verborgen", HIDE_PROFILE],
+  ["gesperrt", BLOCKED],
+  ["entzogen", REVOKED],
+])
+  works(
+    `Profil ${name}: zurzeit nicht sichtbar`,
+    [WITH_PROFILE, ...FIRST, step],
+    [
+      [PROFILE, null],
+      [HIDDEN_PROFILE, "beispielperson-p1"],
+    ],
+  );
+
 const RULE = "SELECT coalesce(rule, 'leer') FROM hidden_edition";
 works("verborgen durch das Team: Die Regel steht dabei", [...FIRST, hide(1)], [[RULE, "regel"]]);
 works(
@@ -573,6 +733,7 @@ works(
   ],
 );
 works("ohne eigene Vorschläge ins Team", [INTO_TEAM], [["SELECT role FROM member WHERE id = 'p1'", "team"]]);
+works("mit einem früher abgelehnten Vorschlag ins Team", [submit(1), reject(1), INTO_TEAM], [["SELECT role FROM member WHERE id = 'p1'", "team"]]);
 works("privaten Entwurf löschen hinterlässt keine Spur", [["DELETE FROM document"]], [[GONE, 0]]);
 works(
   "Konto löschen",
@@ -618,12 +779,10 @@ works(
     ["SELECT count(*) FROM ticket WHERE reporter_name IS NOT NULL OR reply_email IS NOT NULL OR member_id IS NOT NULL OR about_id = 'p1'", 0],
   ],
 );
-const VISIBLE_PROFILE = ["UPDATE profile SET visible = 1, handle = 'beispielperson-p1' WHERE member_id = 'p1'"];
-works("Profil ohne öffentlichen Vorschlag sieht niemand", [VISIBLE_PROFILE], [[PROFILE, null]]);
-works("Profil mit öffentlichem Vorschlag", [VISIBLE_PROFILE, ...FIRST], [[PROFILE, "beispielperson-p1"]]);
+works("Profil ohne öffentlichen Vorschlag sieht niemand", [WITH_PROFILE], [[PROFILE, null]]);
 works(
   "Profil verborgen, der Vorschlag bleibt",
-  [VISIBLE_PROFILE, ...FIRST, ["UPDATE profile SET hidden_at = ?, hidden_by = 't1', hidden_rule = 'regel' WHERE member_id = 'p1'", NOW]],
+  [WITH_PROFILE, ...FIRST, ["UPDATE profile SET hidden_at = ?, hidden_by = 't1', hidden_rule = 'regel' WHERE member_id = 'p1'", NOW]],
   [
     [PROFILE, null],
     [VISIBLE, "1:1:0"],
@@ -631,21 +790,16 @@ works(
 );
 works(
   "Bestätigung abgelaufen: Öffentliches bleibt, mit Datum",
-  [VISIBLE_PROFILE, ...FIRST, ["UPDATE verification SET status = 'expired'"]],
+  [WITH_PROFILE, ...FIRST, ["UPDATE verification SET status = 'expired'"]],
   [
     [PROFILE, "beispielperson-p1"],
     [VISIBLE, "1:1:0"],
     ["SELECT verification FROM visible_profile", "expired"],
   ],
 );
-const SECRET = "SELECT count(*) FROM shared_draft WHERE share_token = 'geheim'";
-const LINK = ["UPDATE document SET share_token = 'geheim'"];
-works("geheimer Link", [LINK], [[SECRET, 1]]);
-works("geheimer Link, Bestätigung abgelaufen", [LINK, ["UPDATE verification SET status = 'expired'"]], [[SECRET, 0]]);
-works("geheimer Link, Person gesperrt", [LINK, ["UPDATE member SET status = 'blocked' WHERE id = 'p1'"]], [[SECRET, 0]]);
 works(
   "Profil zeigt nur den bestätigten Namen",
-  [VISIBLE_PROFILE, ...FIRST, ["UPDATE profile SET display_name = 'Bekannte Person' WHERE member_id = 'p1'"]],
+  [WITH_PROFILE, ...FIRST, ["UPDATE profile SET display_name = 'Bekannte Person' WHERE member_id = 'p1'"]],
   [["SELECT display_name FROM visible_profile", "Beispielperson p1"]],
 );
 works(
@@ -658,4 +812,61 @@ works(
       0,
     ],
   ],
+);
+
+// Was aus Meldungen wird, wenn die Person ihr Konto löscht (W-41)
+const DELETED = ["DELETE FROM auth_user WHERE id = 'p1'"];
+const ANSWERED = ["INSERT INTO ticket_message VALUES ('n1', 'm1', 'sender', 'Beispielperson p1 sagt …', ?)", NOW];
+const close = (result) => [
+  "UPDATE ticket SET state = 'closed', result = ?, decided_by = 't1', closed_at = ?, delete_on = '2030-03-01' WHERE id = 'm1'",
+  result,
+  NOW,
+];
+const LEFT = [
+  "SELECT group_concat(id, ' ') FROM ticket WHERE body IS NOT NULL OR evidence IS NOT NULL OR context <> '{}' OR outcome <> '' OR outcome_public = 1",
+  "SELECT count(*) FROM ticket_message",
+];
+const THREAT = report("m1", "threat", { evidence: "Beispielperson p1 schreibt …" });
+works(
+  "der Rechtsfall war beim Löschen offen und endet ohne Verbergen: Auch er verliert Text und Beleg",
+  [THREAT, ANSWERED, DELETED, close("no_action")],
+  [
+    [LEFT[0], null],
+    [LEFT[1], 0],
+  ],
+);
+works(
+  "der Rechtsfall endet mit Verbergen: Text und Beleg bleiben fürs Team",
+  [THREAT, ANSWERED, DELETED, close("hidden")],
+  [
+    [LEFT[0], "m1"],
+    [LEFT[1], 1],
+  ],
+);
+works(
+  "Meldung zu einem Vorschlag, die nicht sagt, von wem er ist",
+  [report("m1", "wrong_number", { about: null, body: "Beispielperson p1 rechnet falsch" }), ANSWERED, DELETED],
+  [
+    [LEFT[0], null],
+    [LEFT[1], 0],
+  ],
+);
+const OUTCOME = { state: "closed", result: "fixed", decided_by: "t1", closed_at: NOW, delete_on: NOW, outcome_public: 1 };
+works(
+  "die öffentliche Antwort zu einem Vorschlag der Person verschwindet mit ihr",
+  [report("m1", "wrong_number", { ...OUTCOME, outcome: "Beispielperson p1 hatte recht" }), DELETED],
+  [[LEFT[0], null]],
+);
+works(
+  "hat die Person nur gemeldet, bleibt die öffentliche Antwort des Teams stehen",
+  [report("m1", "wrong_number", { ...OUTCOME, about: null, doc: null, from: "p1", outcome: "Die Zahl ist berichtigt" }), DELETED],
+  [
+    ["SELECT outcome FROM ticket", "Die Zahl ist berichtigt"],
+    ["SELECT body FROM ticket", null],
+  ],
+);
+works(
+  "wer nichts damit zu tun hat, verliert keine Meldung",
+  [report("m1", "feedback", { about: null, doc: null, from: "p2" }), DELETED],
+  [["SELECT body FROM ticket", "Text"]],
 );
