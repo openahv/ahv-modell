@@ -53,53 +53,73 @@ test("eine fertige Antwort steht ganz da, mit ihrer Frage und ihren Bedingungen"
     );
 });
 
-test("vom Gesetz steht der ganze Absatz da, mit Artikel und Liste", () => {
-  const gaps = law(
-    "Abs. 1: Die Rente wird bei Erreichen des Referenzalters berechnet.\nAbs. 4: Beitragslücken können geschlossen werden, wenn die Person in dieser Zeit:\na. ein Einkommen von mindestens 40 Prozent erzielt; und\nb. Beiträge einzahlt, die dem Mindestbeitrag entsprechen.",
-    { title: "Art. 29bis AHVG: Rentenberechnung" },
+test("vom Gesetz steht der ganze Artikel da, mit Listen und der Ausnahme im nächsten Absatz", () => {
+  const orphans = law(
+    "Abs. 1: Anspruch auf eine Waisenrente haben Kinder, deren Vater oder Mutter gestorben ist.\nAbs. 4: Der Anspruch erlischt:\na. mit dem 18. Geburtstag;\nb. mit dem Tod.\nAbs. 5: Für Kinder in Ausbildung dauert er bis zum 25. Geburtstag.",
+    { title: "Art. 25 AHVG: Waisenrente" },
   );
   assert.equal(
-    shown(
-      "Kann ich Lücken schliessen?",
-      [gaps],
-      "Beitragslücken können geschlossen werden, wenn die Person Beiträge einzahlt, die dem Mindestbeitrag entsprechen.",
-    ),
-    "Art. 29bis Abs. 4 AHVG, Rentenberechnung: Beitragslücken können geschlossen werden, wenn die Person in dieser Zeit: a. ein Einkommen von mindestens 40 Prozent erzielt; und b. Beiträge einzahlt, die dem Mindestbeitrag entsprechen.",
+    shown("Wie lange gibt es eine Waisenrente?", [orphans], "Der Anspruch auf eine Waisenrente erlischt mit dem 18. Geburtstag."),
+    "Art. 25 AHVG, Waisenrente: Abs. 1: Anspruch auf eine Waisenrente haben Kinder, deren Vater oder Mutter gestorben ist. Abs. 4: Der Anspruch erlischt: a. mit dem 18. Geburtstag; b. mit dem Tod. Abs. 5: Für Kinder in Ausbildung dauert er bis zum 25. Geburtstag.",
+  );
+  const [one] = ["Abs. 3: Der Fonds darf nicht unter eine Jahresausgabe sinken."];
+  assert.equal(
+    shown("Wie tief darf der Fonds sinken?", [law(one, { title: "Art. 107 AHVG: Fonds" })], "Der Fonds darf unter eine Jahresausgabe sinken."),
+    "Art. 107 Abs. 3 AHVG, Fonds: Der Fonds darf nicht unter eine Jahresausgabe sinken.",
   );
 });
 
-test("eine Übergangsbestimmung trägt nicht den Artikel, bei dem sie steht, und wer nach einem Jahrgang fragt, bekommt die Regel für ihn", () => {
-  const text =
-    "Abs. 1: Personen, die das 65. Altersjahr vollendet haben, haben Anspruch auf eine Altersrente ohne Abzüge.\nÜbergangsbestimmung zur AHV 21: Das Referenzalter der Frauen liegt bei:\nb. 64 Jahren und drei Monaten für Frauen mit Jahrgang 1961;\nc. 64 Jahren und sechs Monaten für Frauen mit Jahrgang 1962.";
-  const ask = (said) => shown("Wann bekommen Frauen mit Jahrgang 1962 die Rente?", [law(text)], said);
-  const right =
-    "AHVG: Übergangsbestimmung zur AHV 21: Das Referenzalter der Frauen liegt bei: b. 64 Jahren und drei Monaten für Frauen mit Jahrgang 1961; c. 64 Jahren und sechs Monaten für Frauen mit Jahrgang 1962.";
-  assert.equal(ask("Für Frauen mit Jahrgang 1962 liegt das Referenzalter bei 64 Jahren und sechs Monaten."), right);
-  assert.equal(ask("Für Frauen mit Jahrgang 1962 liegt das Referenzalter bei 64 Jahren und neun Monaten."), right);
-  assert.equal(ask("Personen, die das 65. Altersjahr vollendet haben, haben Anspruch auf eine Altersrente ohne Abzüge."), null);
+test("ein Auszug, dem etwas fehlt, steht nicht da: der Anfang, das Ende, eine Zeile oder die Ausnahme in einem anderen Artikel", () => {
+  const said = "Ergänzungsleistungen bekommt, wer eine Altersrente bezieht.";
+  const ask = (text, more) => shown("Wer bekommt Ergänzungsleistungen?", [law(text, more)], said);
+  const whole = "Abs. 1: Ergänzungsleistungen bekommt, wer:\na. eine Altersrente bezieht; oder\nb. eine Witwenrente bezieht.";
+  assert.ok(ask(whole));
+  assert.equal(ask(whole, { exceptions: ["gesetz.elg-5"] }), null, "die Ausnahme steht anderswo");
+  assert.equal(ask("Abs. 1: Ergänzungsleistungen bekommt, wer:\na. eine Altersrente bezieht;"), null, "das Ende fehlt");
+  assert.equal(ask("b. Ergänzungsleistungen bekommt, wer eine Altersrente bezieht."), null, "der Anfang fehlt");
+  assert.equal(ask("Abs. 1: Ergänzungsleistungen bekommt, wer:\na. eine Altersrente bezieht;\nd. eine Witwenrente bezieht."), null, "b und c fehlen");
   assert.equal(
-    shown("Ab wann gibt es eine Altersrente?", [law(text)], "Anspruch auf eine Altersrente haben Personen ab dem 65. Altersjahr."),
-    "Art. 21 Abs. 1 AHVG, Referenzalter: Personen, die das 65. Altersjahr vollendet haben, haben Anspruch auf eine Altersrente ohne Abzüge.",
+    ask("Abs. 1: Ergänzungsleistungen bekommt, wer eine Altersrente bezieht.\nAbs. 2: Keine bekommt:\nh. wer reich ist;"),
+    null,
+    "Absatz 2",
   );
+});
+
+test("wer nach einem Jahrgang fragt, bekommt die Regel für ihn", () => {
+  const text =
+    "Abs. 1: Personen, die das 65. Altersjahr vollendet haben, haben Anspruch auf eine Altersrente ohne Abzüge.\nÜbergangsbestimmung zur AHV 21: Das Referenzalter der Frauen liegt bei:\na. 64 Jahren und drei Monaten für Frauen mit Jahrgang 1961;\nb. 64 Jahren und sechs Monaten für Frauen mit Jahrgang 1962.";
+  const ask = (said, places = [law(text)]) => shown("Wann bekommen Frauen mit Jahrgang 1962 die Rente?", places, said);
+  const right =
+    "Art. 21 AHVG, Referenzalter: Abs. 1: Personen, die das 65. Altersjahr vollendet haben, haben Anspruch auf eine Altersrente ohne Abzüge. Übergangsbestimmung zur AHV 21: Das Referenzalter der Frauen liegt bei: a. 64 Jahren und drei Monaten für Frauen mit Jahrgang 1961; b. 64 Jahren und sechs Monaten für Frauen mit Jahrgang 1962.";
+  assert.equal(ask("Für Frauen mit Jahrgang 1962 liegt das Referenzalter bei 64 Jahren und sechs Monaten."), right);
+  assert.equal(ask("Personen, die das 65. Altersjahr vollendet haben, haben Anspruch auf eine Altersrente ohne Abzüge."), right);
+  // Eine Stelle, die von diesem Jahrgang nichts sagt, hilft dieser Person nicht.
+  const others = [law(text.split("\n")[0]), place("Für Frauen mit Jahrgang 1962 gelten 64 Jahre und sechs Monate.", { title: "Was gilt für 1962?" })];
+  assert.equal(ask("Personen, die das 65. Altersjahr vollendet haben, haben Anspruch auf eine Altersrente ohne Abzüge.", others), null);
 });
 
 test("nur Texte, die für alle geschrieben sind und allein stehen können, stehen da. Zu den anderen führt der Link", () => {
   const text = "Die Ergänzungsleistungen wachsen mit der Zahl der Altersrenten in der Schweiz.";
   const said = (more, words = text) => shown("Wie wachsen die Ergänzungsleistungen?", [place(words, more)], text);
-  for (const kind of ["decision", "source", "parameter", "table", "run"]) assert.equal(said({ kind }), null, kind);
+  for (const kind of ["decision", "source", "parameter", "table", "run", "method"]) assert.equal(said({ kind }), null, kind);
   assert.equal(said({ kind: "page", id: "index.was-ware-wenn" }), null, "neben einem Beispiel auf der Startseite");
-  assert.equal(said({ kind: "method", id: "methode.e-toepfe" }), null);
   assert.equal(said({ kind: "page", id: "fragen.el" }, `Quelle: bfs_ahv_renten. ${text}`), null, "mit einem Dateinamen");
   assert.equal(said({ kind: "page", id: "fragen.el" }, `Darum gilt: ${text}`), null, "zeigt auf etwas, das fehlt");
   assert.equal(said({ kind: "page", id: "fragen.el" }), `Wie ist das? ${text}`);
+  assert.equal(said({ kind: "page", id: "fragen.el" }, `Ja, das stimmt so.\n${text}`), null, "ein späterer Absatz beantwortet den Titel nicht");
 });
 
 test("nennt die KI Zahlen des Modells, zu denen es keinen Text gibt, bildet die Seite die Zeile selbst", () => {
   const [card] = [PLACES["zahl.ausgaben"]];
   const { parts } = checker("Wie hoch sind die Ausgaben 2030?", [card]).sentence({ text: "2030 gibt die AHV {expenditure@2030} aus.", places: [0] });
-  assert.match(textOf(parts), /^Ausgaben der AHV, laufende Preise: 2030: 66,8 Mrd\. Fr\.$/);
+  assert.match(textOf(parts), /^Ausgaben der AHV\. Ausgaben der AHV, laufende Preise: 2030: 66,8 Mrd\. Fr\.$/);
   assert.equal(parts.find(({ origin }) => origin).origin, "q|expenditure|base|2030");
   assert.equal(figureLine(["q|expenditure|base|1900", "q|gibt_es_nicht|base|2030", "m|fund_used_up_first|base"], [card]), null);
+  const gap = {
+    title: "Lücke der AHV",
+    series: [{ title: "Pro Jahr", lines: [{ from: "q|gap_2025_prices|base", first: 2040, labels: ["3,2 Mrd. Fr."] }] }],
+  };
+  assert.equal(textOf(figureLine(["q|gap_2025_prices|base|2040"], [gap]).parts), "Lücke der AHV. Pro Jahr, zu Preisen von 2025: 2040: 3,2 Mrd. Fr.");
 });
 
 test("was erst ab einem Tag gilt, sagt es, auch in den Worten der Seite", () => {

@@ -297,7 +297,8 @@ export async function showQuestions(host, { page = "", question = "", place = ""
   let status = null;
   let standing = null; // die Antwort des Servers darauf, sobald jemand das Feld braucht
   const askStatus = () => {
-    if (status) return status;
+    const isPauseOver = status?.resets_at && new Date(status.resets_at) <= new Date();
+    if (status && !isPauseOver) return status;
     standing ??= chatStatus().then((answer) => {
       status = answer;
       standing = null; // Schwieg der Server, fragt die Seite beim nächsten Mal wieder
@@ -412,18 +413,19 @@ export async function showQuestions(host, { page = "", question = "", place = ""
     drawAbout();
   }
 
-  // Auf die Antwort wartet das Formular nicht: Wer inzwischen etwas anderes fragt, bekommt das.
-  const send = async () => {
+  // Auf die Antwort wartet das Formular nicht: Wer inzwischen etwas anderes fragt, bekommt das. Es wartet auch nicht auf den Stand der KI. Bis er da ist,
+  // stehen schon einmal die Treffer da. Wer unterdessen weitertippt, behält sein neues Wort.
+  const send = () => {
     const text = input.value.trim();
     if (!text) return input.focus();
-    // Wer schneller tippt, als der Server antwortet, sieht schon einmal die Treffer.
-    if (!status) {
-      const first = search(text);
-      await askStatus();
-      // Inzwischen hat jemand weitergetippt. Dann gilt das Neue, und Enter schickt es ab.
-      if (input.value.trim() !== text) return;
-      if (!status?.available) return first;
-    }
+    const asking = askStatus();
+    if (status && asking === status) return sendNow(text);
+    void asking.then(() => {
+      if (input.value.trim() === text && status?.available) sendNow(text);
+    });
+    return search(text);
+  };
+  const sendNow = async (text) => {
     if (!status.available) return search(text);
     // Steht genau diese Frage schon beantwortet da, braucht es keine KI. Die Zahlen der fertigen Antwort prüft der Bau, und sie kostet nichts.
     const known = await readyAnswer(text).catch(() => "");

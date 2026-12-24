@@ -9,42 +9,61 @@ import { sentencesOf } from "./lesen.js";
 
 // Diese Texte sind für alle geschrieben. Entscheide, Quellen, Regler und Tabellen sind es für Fachleute, dorthin führt nur der Link.
 const WHOLE_PLACE = new Set(["answer", "term", "office", "uncertain"]); // ganz
-const BY_BLOCK = new Set(["law", "page", "method", "chart"]); // ein Absatz, bei einer Grafik nur der erste. Danach kommen Quellen und Tabellen
-// Nur diese Seiten erklären etwas, Absatz für Absatz. Auf den anderen beschreibt ein Absatz oft, was gerade eingestellt ist: «Der Fonds bleibt in jedem
-// Jahr über null» steht auf der Startseite neben einem Beispiel mit einer Reform.
-const PAGES = /^(?:fragen|grenzen|methode\.einfach)(?:\.|$)/u;
+// Von diesen Seiten stehen nur Absätze da, die allein zu verstehen sind. Auf den anderen beschreibt ein Absatz oft, was gerade eingestellt ist: «Der Fonds
+// bleibt in jedem Jahr über null» steht auf der Startseite neben einem Beispiel mit einer Reform.
+const FIRST_BLOCK = /^(?:grafiken|fragen)\.(?!nur-rentenalter)/u; // die Antwort auf den Titel. Danach kommen Einzelheiten, Quellen und Tabellen
+const EVERY_BLOCK = /^grenzen\.(?:annahmen|gesetze|pruefung|vereinfachungen)/u;
 const LONGEST = 1100; // Zeichen. Mehr liest hier niemand
 const CODE_NAME = /\p{Ll}_\p{Ll}|\.(?:py|js|yaml|csv)(?!\p{L})/u; // «bfs_ahv_renten», «financing.py»
+const ENDS = /[.!?»)]$/u;
+
+const letterOf = ({ text }) => /^(\p{Ll}|\d{1,2})(?:bis|ter|quater)?\.\s/u.exec(text)?.[1] ?? "";
+const placeOf = (letter) => (/\d/.test(letter) ? Number(letter) : letter.charCodeAt(0) - 96);
+
+// Von einem Gesetz stehen hier nur Auszüge. Fehlt der Anfang einer Liste, eine Zeile oder das Ende, sagt der Rest etwas anderes als das Gesetz.
+function isCut(unit) {
+  return [...new Set(unit.map(({ block }) => block))].some((block) => {
+    const lines = unit.filter((one) => one.block === block);
+    const letters = lines.map(letterOf).filter(Boolean).map(placeOf);
+    return !ENDS.test(lines.at(-1).text.trimEnd()) || letters.some((letter, i) => letter !== i + 1 && letter !== letters[i - 1]);
+  });
+}
 
 // Eine Zeile, die ohne die davor nicht zu verstehen ist oder die selbst nur etwas ankündigt.
-const isFragment = (text) => !/^[\p{Lu}\d«]/u.test(text) || !/[.!?»)]$/u.test(text.trimEnd()) || leans(sentencesOf(text)[0] ?? "");
+const isFragment = (text) => !/^[\p{Lu}\d«]/u.test(text) || !ENDS.test(text.trimEnd()) || leans(sentencesOf(text)[0] ?? "");
 
-/** Der ganze Text, zu dem dieser Satz gehört, als Sätze der Stelle. Leer, wenn er nicht für alle geschrieben oder allein nicht zu verstehen ist. */
-export function unitOf(passage, { id, passages }) {
-  const { kind, span } = passage;
-  if (!WHOLE_PLACE.has(kind) && !BY_BLOCK.has(kind)) return [];
-  if (["page", "method"].includes(kind) && !PAGES.test(id)) return [];
-  if (kind === "chart" && passage.block !== passages[0].block) return [];
-  const unit = (WHOLE_PLACE.has(kind) ? passages : passages.filter(({ block }) => block === passage.block)).filter(({ text }) => text !== span);
+/**
+ * Der ganze Text, zu dem dieser Satz gehört, als Sätze der Stelle. Leer, wenn er nicht für alle geschrieben oder allein nicht zu verstehen ist.
+ * Ein Artikel steht ganz da, denn die Ausnahme steht oft im nächsten Absatz. Steht sie in einem anderen Artikel (exceptions), erklärt es nur eine fertige
+ * Antwort.
+ */
+export function unitOf(passage, { id, passages, exceptions = [] }) {
+  const { kind, span, block } = passage;
+  const same = passages.filter((one) => one.block === block && one.text !== span);
+  let unit = [];
+  if (WHOLE_PLACE.has(kind)) unit = passages;
+  else if (kind === "law" && !exceptions.length) unit = span ? same : passages.filter((one) => !one.span);
+  else if (EVERY_BLOCK.test(id) || (FIRST_BLOCK.test(id) && block === passages[0].block)) unit = same;
   const text = unit.map((one) => one.text).join(" ");
   if (!text || text.length > LONGEST || CODE_NAME.test(text)) return [];
-  return ["page", "method"].includes(kind) && isFragment(text) ? [] : unit;
+  if (kind === "law" ? isCut(unit) : kind === "page" && isFragment(text)) return [];
+  return unit;
 }
 
-// «Art. 24 AHVG: Besondere Bestimmungen» und Absatz 1 geben «Art. 24 Abs. 1 AHVG, Besondere Bestimmungen:». Eine Übergangsbestimmung steht am Schluss des
-// Gesetzes, nicht in diesem Artikel.
-function titleOf({ kind, heading, paragraph, text }) {
+const isOneParagraph = (unit) => new Set(unit.map(({ block }) => block)).size === 1;
+
+// «Art. 24 AHVG: Besondere Bestimmungen» und Absatz 1 geben «Art. 24 Abs. 1 AHVG, Besondere Bestimmungen:».
+function titleOf(unit) {
+  const [{ kind, heading, paragraph }] = unit;
   if (kind !== "law") return /[?!.]$/u.test(heading) ? heading : `${heading}:`;
   const [, article, law, about] = /^(Art\. \w+) (.+?): (.+)$/u.exec(heading) ?? [];
-  if (!article) return `${heading}:`;
-  if (text.startsWith("Übergangsbestimmung")) return `${law}:`;
-  return `${article}${paragraph ? ` Abs. ${paragraph}` : ""} ${law}, ${about}:`;
+  return article ? `${article}${paragraph && isOneParagraph(unit) ? ` Abs. ${paragraph}` : ""} ${law}, ${about}:` : `${heading}:`;
 }
 
-// Der Satz mit den Zahlen der Seite: Text und { label, origin, note }.
-function partsOf({ text, spots }) {
+// Der Satz mit den Zahlen der Seite: Text und { label, origin, note }. skips: so viele Zeichen am Anfang stehen schon im Titel
+function partsOf({ text, spots }, skips) {
   const parts = [];
-  let from = /^Abs\. \w+: /u.exec(text)?.[0].length ?? 0;
+  let from = skips;
   for (const { at, end, label, origin } of spots) {
     parts.push(text.slice(from, at), { label, origin, note: "" });
     from = end;
@@ -58,11 +77,12 @@ const title = (label) => ({ label, origin: "", note: "", isTitle: true });
 /** Was die Seite zeigt: der Titel, dann der ganze Text. Gilt er nur bis zu einem Tag oder erst ab einem, sagt er es. */
 export function ownWords(unit) {
   const [first] = unit;
-  const body = unit.flatMap((one, i) => [...(i ? [" "] : []), ...partsOf(one)]);
-  return [title(titleOf(first)), " ", ...(first.span ? [`${first.span} `] : []), ...body];
+  const skipped = isOneParagraph(unit) ? (/^Abs\. \w+: /u.exec(first.text)?.[0].length ?? 0) : 0;
+  const body = unit.flatMap((one, i) => [...(i ? [" "] : []), ...partsOf(one, i ? 0 : skipped)]);
+  return [title(titleOf(unit)), " ", ...(first.span ? [`${first.span} `] : []), ...body];
 }
 
-const RUN = { low: " (wenn die Bevölkerung weniger wächst)", high: " (wenn die Bevölkerung mehr wächst)" };
+const RUN = { low: " (wenn die Bevölkerung weniger wächst)", high: " (wenn die Bevölkerung mehr wächst)", beobachtet: " (gemessen)" };
 
 /**
  * Eine Zeile mit Zahlen, die die Seite selbst bildet: «Ausgaben der AHV. Zu Preisen von 2025: 2030: 63,5 Mrd. Fr., 2040: 75,4 Mrd. Fr.»
@@ -81,8 +101,11 @@ export function figureLine(origins, places) {
       });
       if (!found.length) continue;
       const parts = found.sort((a, b) => a.year - b.year).flatMap(({ year, run, part }, i) => [`${i ? ", " : ""}${year}${RUN[run] ?? ""}: `, part]);
-      const isSaid = heading.startsWith(about.split(" ")[0]); // «Finanzierungslücke der AHV pro Jahr» und «Finanzierungslücke pro Jahr (Mrd. Franken)»
-      return { at, parts: [title(`${isSaid ? "" : `${heading}. `}${about}:`), " ", ...parts, ...(parts.at(-1).label.endsWith(".") ? [] : ["."])] };
+      // Zu welchen Preisen gerechnet ist, sagt sonst nur der Name der Grösse.
+      const [, prices] = /_(\d{4})_prices\|/u.exec(found[0].part.origin) ?? [];
+      const isSaid = /preise/iu.test(`${heading} ${about}`);
+      const name = `${heading}. ${about}${prices && !isSaid ? `, zu Preisen von ${prices}` : ""}:`;
+      return { at, parts: [title(name), " ", ...parts, ...(parts.at(-1).label.endsWith(".") ? [] : ["."])] };
     }
   return null;
 }
