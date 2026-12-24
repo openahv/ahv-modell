@@ -220,17 +220,39 @@ export function createCards(ctx) {
     const mixText = (value) => t("karte.mischung", { erster: t(complement.first), zweiter: t(complement.second), a: formatParameter(entry, value), b: formatParameter(entry, rest(value)) });
 
     const tempo = kind === "development" ? el("input", { type: "text", inputmode: "decimal", autocomplete: "off", class: "karte-tempo", "aria-label": t("karte.tempo_eingabe", { name: entry.label }) }) : null;
+    // Unter dem Feld steht, was an der Eingabe nicht gilt. Im Feld steht nach der Eingabe das Tempo, mit dem gerechnet wird.
+    const paceNote = tempo ? el("p", { class: "regler-stand", "aria-live": "polite" }) : null;
+    let paceTyped = false; // jemand tippt gerade
+    let paceWaits = null; // { result }: Das Feld wartet auf das Ergebnis nach diesem
+    function showPace() {
+      const per = currentPace(id);
+      const { factor, decimals } = cardOf(id).pace_display;
+      tempo.value = per === null ? "" : formatNumber(per * factor, decimals);
+    }
+    tempo?.addEventListener("input", () => {
+      paceTyped = true;
+    });
     tempo?.addEventListener("change", async () => {
-      const display = cardOf(id).pace_display;
-      const per = parseNumber(tempo.value) / display.factor;
-      if (!Number.isFinite(per) || !ctx.ready()) return;
+      paceTyped = false;
+      const per = parseNumber(tempo.value) / cardOf(id).pace_display.factor;
+      paceNote.textContent = Number.isFinite(per) ? "" : t("karte.tempo_keine_zahl");
+      if (!Number.isFinite(per) || !ctx.ready()) return showPace();
       // Rechnet das Modell gerade, kommt der Wert später. Wer inzwischen diese Karte oder das Szenario verstellt hat, behält das.
       const now = () => JSON.stringify([state.scenario, raw(id) ?? null]);
       const before = now();
+      paceWaits = { result: state.result };
       const support = await ctx.paceSupport(id, per, raw(id) ?? null);
-      if (support === null || before !== now()) return;
-      const { min, max } = entry.slider;
-      forecast.setHorizon(Math.min(max, Math.max(min, Number(support.toFixed(2)))));
+      if (support !== null && before === now()) {
+        const { min, max } = entry.slider;
+        const wanted = Number(support.toFixed(2));
+        const used = Math.min(max, Math.max(min, wanted));
+        const words = { jahr: supportYear(id), min: formatParameter(entry, min), max: formatParameter(entry, max), wert: formatParameter(entry, used) };
+        paceNote.textContent = used === wanted ? "" : t("karte.tempo_bereich", words);
+        forecast.setHorizon(used);
+      }
+      if (before !== now()) return; // Das neue Tempo kommt mit dem Ergebnis.
+      paceWaits = null;
+      showPace();
     });
 
     function drawPicks() {
@@ -277,11 +299,9 @@ export function createCards(ctx) {
       primary?.show(shown(id));
       for (const { key, control } of settingControls) control.show(shown(key));
       pot?.update();
-      if (tempo && document.activeElement !== tempo) {
-        const per = currentPace(id);
-        tempo.value = per === null ? "" : formatNumber(per * cardOf(id).pace_display.factor, cardOf(id).pace_display.decimals);
-        tempo.disabled = !ctx.ready();
-      }
+      if (paceWaits && state.result !== paceWaits.result) paceWaits = null;
+      if (tempo && !paceWaits && !(paceTyped && document.activeElement === tempo)) showPace();
+      if (tempo) tempo.disabled = !ctx.ready();
       showStart();
       startNote.textContent = startText();
       if (limitNote) {
@@ -382,6 +402,7 @@ export function createCards(ctx) {
       kind === "development" ? startSwitch : null,
       kind === "development" ? startNote : null,
       tempo ? el("label", { class: "karte-tempo-feld" }, el("span", {}, t("karte.tempo")), tempo, el("span", { class: "klein" }, t(`karte.einheit.${cardOf(id).pace_display.unit}`))) : null,
+      paceNote,
     ].filter(Boolean);
     const finer = finerParts.length ? el("details", { class: "karte-genauer" }, el("summary", {}, t("karte.genauer")), ...finerParts) : null;
 

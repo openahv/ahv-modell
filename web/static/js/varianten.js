@@ -195,7 +195,7 @@ export function createSolutions(ctx) {
       return;
     }
     const name = el("strong", { class: `variante-name ${colourClass(one)}` }, one.name);
-    if (isSame(one)) bar.replaceChildren(name, el("span", { class: "klein" }, t("variante.gespeichert")), button(t("variante.neu"), ctx.clear), presentLink("knopf-leise"));
+    if (isSame(one)) bar.replaceChildren(name, el("span", { class: "klein" }, t("variante.gespeichert")), button(t("variante.kopieren"), () => copyAndOpen(one)), button(t("variante.neu"), ctx.clear), presentLink("knopf-leise"));
     else bar.replaceChildren(name, el("span", { class: "klein" }, t("variante.geaendert")), button(t("variante.sichern"), saveChanged, "knopf klein"), button(t("variante.als_neue"), saveNew), button(t("variante.verwerfen"), () => ctx.load(one.scenario, one.values)));
     if (!isSame(one)) field.placeholder = proposedName();
   }
@@ -233,6 +233,10 @@ export function createSolutions(ctx) {
   function open(one) {
     setActive(one.id);
     ctx.load(one.scenario, one.values);
+  }
+  function copyAndOpen(one) {
+    const copy = copySolution(one.id, t("variante.kopie", { name: one.name }));
+    if (copy) open(copy);
   }
 
   async function copyLink(one) {
@@ -281,10 +285,7 @@ export function createSolutions(ctx) {
           renaming = one.id;
           drawList();
         }),
-        item(t("variante.kopieren"), () => {
-          const copy = copySolution(one.id, t("variante.kopie", { name: one.name }));
-          if (copy) open(copy);
-        }),
+        item(t("variante.kopieren"), () => copyAndOpen(one)),
         item(t("variante.link"), () => copyLink(one)),
         item(t("variante.nach_links"), () => moveSolution(one.id, -1), place === 0),
         item(t("variante.nach_rechts"), () => moveSolution(one.id, 1), place === all.length - 1),
@@ -317,6 +318,7 @@ export function createSolutions(ctx) {
       else if (event.key === "Escape") finish(false);
     });
     input.addEventListener("blur", () => finish(true));
+    input.addEventListener("focus", () => input.select()); // Wer umbenennt, schreibt meist einen ganz neuen Namen.
     return input;
   }
 

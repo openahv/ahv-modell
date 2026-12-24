@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="{{root}}css/site.css">
 <link rel="icon" href="{{root}}bild/zeichen.svg" type="image/svg+xml">
 </head>
-<body data-page="{{page}}" data-root="{{root}}">
+<body data-page="{{page}}" data-root="{{root}}" data-laedt-lange="{{seite.laedt_lange}}" data-neu-laden="{{seite.neu_laden}}">
 <a class="sprung" href="#inhalt">{{seite.sprung}}</a>
 
 <aside class="band" aria-label="{{band.titel}}">
@@ -93,6 +93,7 @@
 </dialog>
 
 <noscript><p class="breite noscript">{{seite.ohne_skript}}</p></noscript>
+<script defer src="{{root}}js/wache.js"></script>
 <script type="module" src="{{root}}js/{{script}}.js"></script>
 <script type="module" src="{{root}}js/kopf.js"></script>
 </body>

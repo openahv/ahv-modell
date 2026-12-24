@@ -56,7 +56,7 @@ Die beiden Altersrenten eines Ehepaars betragen zusammen höchstens 150 Prozent 
 
 <h2 class="blatt-teil" id="teil-4">4 Alle Parameter und Tabellen</h2>
 
-<div id="annahmen-liste"><p>Die Annahmen werden geladen …</p></div>
+<div id="annahmen-liste"><p data-laedt>Die Annahmen werden geladen …</p></div>
 
 <h3>Tabellen nach Alter und Geschlecht</h3>
 

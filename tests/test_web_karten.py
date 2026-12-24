@@ -226,7 +226,8 @@ def test_the_page_says_how_much_of_a_result_comes_from_the_measured_start() -> N
     [words] = re.findall(r"const words = \{(.+?)\};", body)
     named = {part.split(":")[0].strip() for part in re.split(r",(?![^(]*\))", words)}
     assert set(re.findall(r"\{(\w+)\}", text)) == named
-    assert ":measured_start" in body and "START_POINTS" in body
+    assert "measuredStart[id]" in body and "START_POINTS" in body
+    assert "{wert}" in build.load_texts("de", True)["rechner.start_eigen"]
 
 
 def test_a_fund_above_the_benchmark_of_the_law_says_so() -> None:

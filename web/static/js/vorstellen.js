@@ -7,8 +7,9 @@ import { axisTitle, usedUpMarks, zones } from "./abbildungen.js";
 import { saveImage } from "./bild.js";
 import { cardOf, describeSettings, idOfSetting, settingGroups, settingName } from "./beschreibung.js";
 import { isAssumption, stagesOf, unfitting, writeSettings } from "./einstellung.js";
-import { formatDate, formatNumber, formatQuantity, formatSigned } from "./format.js";
-import { lineChart } from "./grafik.js";
+import { CSV_MARK, formatDate, formatNumber, formatQuantity, formatSigned, today } from "./format.js";
+import { compareKey, reachKey, whoKey } from "./folientitel.js";
+import { lineChart, ownImageSource } from "./grafik.js";
 import { clear, el, laeufe, loadJson, root, stand, start, t, texts, valueAt } from "./kern.js";
 import { colourClass } from "./varianten.js";
 import { createForecast } from "./prognose.js";
@@ -99,8 +100,7 @@ const holds = (one) => lasts(resultOf(one));
 
 function overviewTitle(list) {
   const good = list.filter(holds).length;
-  const words = { zahl: word(list.length), gut: word(good), jahr: state.until };
-  return capital(t(good === list.length ? "vortrag.alle_halten" : good === 0 ? "vortrag.keine_haelt" : good === 1 ? "vortrag.eine_haelt" : "vortrag.einige_halten", words));
+  return t(compareKey(list.length, good), { zahl: word(list.length), gut: word(good), jahr: state.until });
 }
 
 // Titel und Einleitung, wenn die Person nichts eigenes geschrieben hat.
@@ -165,7 +165,7 @@ function editable(tag, cls, label, value, suggestion, onChange) {
 
 function imageButton(host, title) {
   const name = () => title().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
-  return el("button", { type: "button", class: "link-knopf nur-bildschirm", onclick: () => saveImage(host.querySelector("svg"), { title: title(), source: t("vortrag.bildquelle", { version: stand.version, datum: formatDate(new Date().toISOString().slice(0, 10)) }), name: `openahv-${name()}` }) }, t("vortrag.bild"));
+  return el("button", { type: "button", class: "link-knopf nur-bildschirm", onclick: () => saveImage(host.querySelector("svg"), { title: title(), source: ownImageSource(), name: `openahv-${name()}` }) }, t("grafik.bild"));
 }
 
 // Eine Grafik mit dem Weg zum Bild darunter; draw() zeichnet neu, wenn sich Auswahl oder Zeitraum ändern.
@@ -242,7 +242,7 @@ function headSection(list) {
   const intro = editable("p", "vortrag-lead", t("vortrag.lead_feld"), words.lead, lead, (text) => changeTalk({ lead: text }));
   const author = state.foreign && !words.author ? null : editable("p", "vortrag-autor", t("vortrag.autor_feld"), words.author, "", (text) => changeTalk({ author: text }));
   const chips = el("ul", { class: "vortrag-namen" }, list.map((one) => el("li", { class: colourClass(one) }, el("span", { class: "vortrag-farbe", "aria-hidden": "true" }), one.name)));
-  const node = section("auftakt-folie", el("p", { class: "vortrag-vorzeile" }, t("vortrag.vorzeile", { datum: formatDate(new Date().toISOString().slice(0, 10)) })), title, intro, author, list.length > 1 ? chips : null, el("p", { class: "vortrag-pflicht" }, t("vortrag.pflicht")));
+  const node = section("auftakt-folie", el("p", { class: "vortrag-vorzeile" }, t("vortrag.vorzeile", { datum: formatDate(today()) })), title, intro, author, list.length > 1 ? chips : null, el("p", { class: "vortrag-pflicht" }, t("vortrag.pflicht")));
   return { node, draw() {} };
 }
 
@@ -280,22 +280,32 @@ function overviewSection(list) {
   return { ...chart, node };
 }
 
-// Wie lange das Geld reicht: ein Balken je Variante vom Basisjahr bis zum Jahr, in dem es aufgebraucht ist. Der helle Teil beginnt,
-// wo schon nichts mehr angelegt ist.
+// Wie lange das Geld reicht: ein Balken je Variante vom Basisjahr bis zum Jahr, in dem es aufgebraucht ist, höchstens bis zum Ende des
+// gewählten Zeitraums. So nennt der Titel dasselbe Jahr wie jener der Folie davor. Das genaue Jahr steht neben dem Balken, auch wenn es
+// später liegt. Der helle Teil beginnt, wo schon nichts mehr angelegt ist.
+const REACH_TICKS = { 2040: [2030, 2035], 2050: [2030, 2040], 2070: [2040, 2055], 2130: [2050, 2075, 2100] };
+function reachTitle(done, rows) {
+  const good = done.filter(holds);
+  const longest = rows.find((row) => row.cls !== "ohne");
+  const scenarios = [...new Set(done.map((one) => one.scenario))];
+  const plain = fundYears(laeufe.runs[scenarios.length === 1 ? scenarios[0] : "base"]);
+  const key = reachKey({ good: good.length, plain, longest, until: state.until });
+  if (!good.length) return t(key, { name: longest.name, jahr: longest.empty, ab: longest.idle, ende: state.until });
+  const who = t(whoKey(done.length, good.length), { name: good[0].name, zahl: word(good.length) });
+  return t(key, { jahr: plain.empty, ab: plain.gone, wer: who, bis: state.until });
+}
 function reachSection(list) {
   const done = list.filter((one) => resultOf(one));
   if (done.length < 2) return null;
-  const last = laeufe.model.last_year;
+  const to = state.until;
   const rows = [...[...new Set(done.map((one) => one.scenario))].map((scenario) => ({ name: scenario === "base" ? t("vortrag.ohne") : t("vortrag.ohne_szenario", { szenario: t(`lauf.${scenario}`) }), ...fundYears(laeufe.runs[scenario]), cls: "ohne" })), ...done.map((one) => ({ name: one.name, ...fundYears(resultOf(one)), cls: colourClass(one) }))].sort((a, b) => (b.empty ?? Infinity) - (a.empty ?? Infinity) || (b.gone ?? Infinity) - (a.gone ?? Infinity));
-  const never = done.filter((one) => fundYears(resultOf(one)).gone === null);
-  const longest = rows.find((row) => row.gone !== null && row.cls !== "ohne");
-  const title = never.length ? t(never.length === 1 ? "vortrag.reichweite_eine" : "vortrag.reichweite_nie", { zahl: word(never.length), name: never[0].name, ende: last }) : t(longest.empty === null ? "vortrag.titel_nie_ganz" : "vortrag.reichweite_laengste", { name: longest.name, jahr: longest.empty, ab: longest.idle, ende: last });
-  const at = (year) => ((year - base()) / (last - base())) * 100;
+  const at = (year) => ((Math.min(year, to) - base()) / (to - base())) * 100;
+  const isPale = (row) => row.idle !== null && row.idle < to;
   const bar = (row) => {
     const stick = el("span", { class: `reich-stab ${row.cls}` });
-    const end = at(row.empty ?? last);
+    const end = at(row.empty ?? to);
     stick.style.width = `${end}%`;
-    if (row.idle !== null) {
+    if (isPale(row)) {
       const pale = el("span", { class: "reich-hell" });
       pale.style.width = `${(1 - at(row.idle) / end) * 100}%`;
       stick.append(pale);
@@ -303,12 +313,12 @@ function reachSection(list) {
     const label = row.empty !== null ? String(row.empty) : t(row.gone === null ? "rechner.kachel_nie" : "rechner.kachel_nie_ganz");
     return el("li", {}, el("span", { class: "reich-name" }, row.name), el("span", { class: "reich-bahn" }, stick, el("span", { class: "reich-jahr" }, label)));
   };
-  const marks = (cls, text) => el("div", { class: cls, "aria-hidden": "true" }, [base(), 2050, 2075, 2100, last].map((year) => {
+  const marks = (cls, text) => el("div", { class: cls, "aria-hidden": "true" }, [base(), ...REACH_TICKS[to], to].map((year) => {
     const mark = el("span", {}, text ? year : "");
     mark.style.left = `${at(year)}%`;
     return mark;
   }));
-  return { node: section("", el("h2", {}, title), el("p", { class: "vortrag-text" }, t("vortrag.reichweite_text", { von: base() }), rows.some((row) => row.idle !== null) ? ` ${t("vortrag.reichweite_hell")}` : ""), el("div", { class: "reich" }, marks("reich-gitter", false), el("ol", { class: "reichweite" }, rows.map(bar))), marks("reich-achse", true)), draw() {} };
+  return { node: section("", el("h2", {}, reachTitle(done, rows)), el("p", { class: "vortrag-text" }, t("vortrag.reichweite_text", { von: base(), bis: to }), rows.some(isPale) ? ` ${t("vortrag.reichweite_hell")}` : ""), el("div", { class: "reich" }, marks("reich-gitter", false), el("ol", { class: "reichweite" }, rows.map(bar))), marks("reich-achse", true)), draw() {} };
 }
 
 // Das Kapitel einer Variante: die Aussage, die Kurve gegen den Weg ohne Änderung, was eingestellt ist und die Erklärung der Person.
@@ -345,15 +355,18 @@ function forecastSection(one) {
   if (!cards.length) return null;
   const view = { scenario: one.scenario, values: one.values, result };
   const plain = (id) => valueAt(annahmen.parameters[id].values[one.scenario] ?? annahmen.parameters[id].values.base, laeufe.model.last_year);
-  const parts = cards.map((id) => ({ id, forecast: createForecast({ annahmen, state: view, change() {}, scenarioValue: plain, readonly: true, ownName: t("vortrag.eigene_annahme") }, id) }));
+  const isLaw = (id) => Boolean(annahmen.parameters[id].slider.reform);
+  const laws = cards.filter(isLaw).length;
+  const [single, several] = laws === cards.length ? ["vortrag.reform_eine", "vortrag.reformen"] : laws ? ["vortrag.annahme_eine", "vortrag.einstellungen"] : ["vortrag.annahme_eine", "vortrag.annahmen"];
+  const parts = cards.map((id) => ({ id, forecast: createForecast({ annahmen, state: view, change() {}, scenarioValue: plain, readonly: true, ownName: t(isLaw(id) ? "vortrag.diese_reform" : "vortrag.eigene_annahme") }, id) }));
   const lines = describeSettings(annahmen, one.values, one.scenario);
   const said = (id) => (lines.find((line) => line.id === id && !line.start)?.text ?? "").replace(`${annahmen.parameters[id].label}: `, "");
   const node = section(
     `variante-folie ${colourClass(one)}`,
     el("p", { class: "vortrag-vorzeile" }, el("span", { class: "vortrag-farbe", "aria-hidden": "true" }), one.name),
-    el("h2", {}, cards.length === 1 ? t("vortrag.annahme_eine") : capital(t("vortrag.annahmen", { zahl: word(cards.length) }))),
-    el("p", { class: "vortrag-text" }, t("vortrag.annahmen_text")),
-    // Eine einzelne Annahme hat Platz für die Zahlen der andern daneben.
+    el("h2", {}, cards.length === 1 ? t(single) : capital(t(several, { zahl: word(cards.length) }))),
+    el("p", { class: "vortrag-text" }, t(laws === cards.length ? "vortrag.reformen_text" : laws ? "vortrag.einstellungen_text" : "vortrag.annahmen_text")),
+    // Eine einzelne hat Platz für die Zahlen der andern daneben.
     el("div", { class: "vortrag-prognosen" }, parts.map(({ id, forecast }) => el("div", { class: "vortrag-prognose" }, el("h3", {}, annahmen.parameters[id].label), el("p", {}, said(id)), forecast.chart)), parts.length === 1 ? parts[0].forecast.views : null),
   );
   return { node, draw: () => parts.forEach(({ forecast }) => forecast.draw()) };
@@ -534,7 +547,7 @@ function saveNumbers() {
   const runs = [...laeufe.model.official.map((scenario) => [t("vortrag.ohne_szenario", { szenario: t(`lauf.${scenario}`) }), laeufe.runs[scenario]]), ...ready().map((one) => [one.name, resultOf(one)])];
   const lines = [[quote(t("vortrag.spalte_variante")), quote(t("grafik.jahr")), ...columns].join(",")];
   for (const [name, run] of runs) laeufe.model.years.forEach((year, i) => lines.push([quote(name), year, ...columns.map((column) => run.yearly[column][i] ?? "")].join(",")));
-  const link = el("a", { href: URL.createObjectURL(new Blob([`${lines.join("\n")}\n`], { type: "text/csv;charset=utf-8" })), download: t("vortrag.csv_name") });
+  const link = el("a", { href: URL.createObjectURL(new Blob([CSV_MARK, `${lines.join("\n")}\n`], { type: "text/csv;charset=utf-8" })), download: t("vortrag.csv_name") });
   document.body.append(link);
   link.click();
   link.remove();

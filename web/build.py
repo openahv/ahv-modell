@@ -2679,6 +2679,7 @@ def write_data(site: Site, dist: Path, runs: list[web_export.SiteRun]) -> None:
             **read_yaml(SLIDERS_FILE),
             "without_effect": data["sliders_without_effect"],
             "real_returns": web_export.default_pot_returns(),
+            "measured_start": web_export.measured_start_levels(),
             "examples": [
                 {"id": example["id"], "address": example["address"].partition("#")[2]}
                 for example in examples(site)
@@ -2697,7 +2698,7 @@ def write_data(site: Site, dist: Path, runs: list[web_export.SiteRun]) -> None:
     for name, content in files.items():
         (folder / name).write_text(to_json(content), encoding="utf-8", newline="\n")
     (folder / "annahmenblatt.csv").write_text(
-        web_sheet.sheet_csv(sheet), encoding="utf-8", newline="\n"
+        web_sheet.sheet_csv(sheet), encoding=web_export.CSV_ENCODING, newline="\n"
     )
     web_export.write_yearly_tables(folder, runs)
     web_export.write_past_tables(folder, data["observed"], data["back_calculation"])
