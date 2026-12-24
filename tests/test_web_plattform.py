@@ -16,10 +16,10 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-import yaml
 
 import tests.test_web_site as today
 from ahv_model import paths
+from ahv_model.yaml_io import read_yaml
 
 WEB_DIR = paths.REPO_ROOT / "web"
 
@@ -82,7 +82,7 @@ def dist(tmp_path: Path) -> Path:
     (folder / "js").mkdir()
     (folder / "js" / "seite.js").write_text("// alt\n", encoding="utf-8")
     (folder / "daten").mkdir()
-    texts = yaml.safe_load((WEB_DIR / "texts" / "de" / "ui.yaml").read_text(encoding="utf-8"))
+    texts = read_yaml(WEB_DIR / "texts" / "de" / "ui.yaml")
     for name, content in {
         "stand": STAND,
         "laeufe": {"model": {"base_year": 2025}},
@@ -136,7 +136,7 @@ def contents(folder: Path) -> dict[str, bytes]:
 
 def test_the_switch_is_off_in_the_repository() -> None:
     """No branch turns the platform on by accident: that is a decision of its own."""
-    config = yaml.safe_load((WEB_DIR / "site.yaml").read_text(encoding="utf-8"))
+    config = read_yaml(WEB_DIR / "site.yaml")
     assert plattform.read_state(config, {}).mode == "aus"
 
 
@@ -517,7 +517,7 @@ def test_nobody_opens_the_platform_without_a_responsible_body() -> None:
                 plattform.read_state({"plattform": "an", **config}, {})
     # A build on this computer shows the pages before that is decided.
     assert plattform.read_state({}, {"OPENAHV_PLATTFORM": "an"}).mode == "an"
-    config = yaml.safe_load((WEB_DIR / "site.yaml").read_text(encoding="utf-8"))
+    config = read_yaml(WEB_DIR / "site.yaml")
     assert set(plattform.RESPONSIBLE) <= set(config)
 
 
@@ -538,10 +538,7 @@ def test_static_files_carry_the_headers_of_the_server(dist: Path) -> None:
 
 def catalogue() -> dict[str, dict[str, str]]:
     """Every text file of the platform: name -> key -> sentence."""
-    return {
-        path.stem: yaml.safe_load(path.read_text(encoding="utf-8"))
-        for path in sorted(TEXTS.glob("*.yaml"))
-    }
+    return {path.stem: read_yaml(path) for path in sorted(TEXTS.glob("*.yaml"))}
 
 
 def test_every_text_is_used_and_every_used_text_exists() -> None:
@@ -564,7 +561,7 @@ def test_every_text_is_used_and_every_used_text_exists() -> None:
 
 def test_there_is_a_sentence_for_every_error() -> None:
     """The browser shows a sentence for every word the server can answer with."""
-    interface = yaml.safe_load((SERVER / "schnittstelle.yaml").read_text(encoding="utf-8"))
+    interface = read_yaml(SERVER / "schnittstelle.yaml")
     words = set(interface["components"]["schemas"]["Error"]["x-status"])
     keys = {
         key.removeprefix("fehler.") for key in catalogue()["gemeinsam"] if key.startswith("fehler.")
