@@ -3137,7 +3137,7 @@ components:
           enum: [approve, reject, hide, show, statement, text_ok, confirm, revoke, block, unblock, end_sessions, reset_factors]
           description: "revoke entzieht die Bestätigung einer Person. Alles Öffentliche von ihr ist danach zu"
         rule: { type: [string, "null"], description: "Kennung der Regel aus /regeln, Pflicht bei reject und hide" }
-        reason: { type: string, maxLength: 1000, description: "Satz an die Person" }
+        reason: { type: string, maxLength: 1000, description: "Satz an die Person. Bei block, unblock, end_sessions und reset_factors geht er wörtlich in die Mail, darum höchstens 400 Zeichen" }
         fields:
           type: array
           items: { type: string, enum: [display_name, headline, speaks_for] }

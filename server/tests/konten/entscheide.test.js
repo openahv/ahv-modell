@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { mails } from "../../src/konten/mails.js";
 import { decidePerson } from "../../src/konten/personen.js";
 import { clock, db, secondDb } from "../../src/plattform/index.js";
 import { ApiError } from "../../src/rahmen/fehler.js";
@@ -113,6 +114,37 @@ test("niemand entscheidet über sich selbst, und nur mit frischem Faktor", async
   assert.equal(await db.value("SELECT status FROM member WHERE id = 'team-1'"), "active");
 });
 
+test("jede Mail über den Zugang nennt den Grund wörtlich und einen Weg, sich zu wehren", async () => {
+  const server = await start();
+  const mail = async (decision, reason) => {
+    await db.run("DELETE FROM mail_queue");
+    const answer = await decide(server, "person", decision, { reason });
+    assert.equal(answer.status, 204, answer.text);
+    const row = await db.one("SELECT template, data FROM mail_queue WHERE member_id = 'person'");
+    return mails[row.template](JSON.parse(row.data)).text;
+  };
+  for (const decision of ["block", "unblock", "end_sessions", "reset_factors"]) {
+    const reason = `Ihr Laptop ist weg, sagt «${decision}».`;
+    const text = await mail(decision, reason);
+    assert.ok(text.includes(`Der Grund: ${reason}`), text);
+    assert.ok(decision === "unblock" || text.includes("https://openahv.test/meldung"), text);
+    assert.equal((await lastLog()).reason, reason, "im Protokoll steht dasselbe");
+  }
+  // Ein Name geht nie durchs Netz, und ein Zeilenwechsel sieht nie aus wie ein neuer Absatz von uns
+  assert.match(
+    await mail("end_sessions", "Beispielperson hat angerufen.\n\nFreundliche Grüsse"),
+    /Der Grund: … hat angerufen\. Freundliche Grüsse\n/,
+  );
+});
+
+test("ein Grund passt immer in die Mail", async () => {
+  const server = await start();
+  const tooLong = await decide(server, "person", "end_sessions", { reason: "x".repeat(401) });
+  assert.deepEqual([codeOf(tooLong), tooLong.body.error.field], ["invalid", "reason"]);
+  assert.deepEqual(await waiting(), []);
+  assert.equal((await decide(server, "person", "end_sessions", { reason: '"'.repeat(400) })).status, 204, "auch wenn jedes Zeichen zwei braucht");
+});
+
 test("ein Grund gehört dazu, und derselbe Entscheid gilt nicht zweimal", async () => {
   const server = await start();
   assert.equal(codeOf(await decide(server, "person", "block", { reason: null })), "invalid");
@@ -140,7 +172,7 @@ test("im Protokoll steht die Regel vor dem Satz, und nie ein Name", async () => 
   await decidePerson("person", { decision: "block", rule: "identitaet", reason: "Zweimal gemeldet" }, { id: "team-1" });
   assert.equal((await lastLog()).reason, "identitaet: Zweimal gemeldet");
   assert.doesNotMatch(JSON.stringify(await db.all("SELECT * FROM audit_log")), /Beispielperson|@/);
-  assert.doesNotMatch(JSON.stringify(await db.all("SELECT * FROM mail_queue")), /Beispielperson|@|Zweimal/);
+  assert.doesNotMatch(JSON.stringify(await db.all("SELECT * FROM mail_queue")), /Beispielperson|@/);
 });
 
 test("ein Wort, das nicht zu Personen passt, wird abgelehnt", async () => {

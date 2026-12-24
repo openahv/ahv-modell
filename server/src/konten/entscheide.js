@@ -21,16 +21,18 @@ export const RESET_WAIT = { hours: 72 };
 /** So lange gilt eine Bestätigung. Menschen wechseln die Stelle, darum nicht länger. */
 export const CONFIRMED_FOR = { days: 730 };
 
+/** Entscheide über den Zugang zu einem Konto. Der Grund geht wörtlich in die Mail, denn nachlesen kann ihn die Person vielleicht nicht mehr. */
+const ACCESS = new Set(["block", "unblock", "end_sessions", "reset_factors"]);
+/** So viele Zeichen hat er dort höchstens. */
+export const LONGEST_REASON = 400;
+
 const TEAM = "Team OpenAHV"; // steht statt eines Geräts bei Ereignissen, die das Team ausgelöst hat
 const endSessions = (id) => ["DELETE FROM auth_session WHERE userId = ?", id];
-// Der Grund ist ein Satz an die Person, und darin kann ihr Name stehen. Ins Protokoll kommt er ohne.
+// Der Grund ist ein Satz an die Person, und darin kann ihr Name stehen. Ins Protokoll und in die Mail kommt er ohne.
+const reasonOf = (person, decision) => withoutNames((decision.reason ?? "").replace(/[\s\p{Cc}]+/gu, " ").trim(), person.names);
 const log = (by, action, person, decision) =>
-  audit(
-    by,
-    `account.${action}`,
-    `konto:${person.id}`,
-    [decision.rule, withoutNames(decision.reason?.trim() ?? "", person.names)].filter(Boolean).join(": "),
-  );
+  audit(by, `account.${action}`, `konto:${person.id}`, [decision.rule, reasonOf(person, decision)].filter(Boolean).join(": "));
+const why = (person, decision) => ({ rule: decision.rule ?? "", reason: reasonOf(person, decision) });
 
 // ---- Der öffentliche Satz -------------------------------------------------------------------------------------------------------------------
 
@@ -312,7 +314,7 @@ const DECISIONS = {
       endSessions(person.id),
       event(person.id, "sessions_ended", TEAM),
       log(by, "block", person, decision),
-      queueMail("account_blocked", { member: person.id }, { rule: decision.rule ?? "" }),
+      queueMail("account_blocked", { member: person.id }, why(person, decision)),
     ]);
     await rememberGone(person.id, "blocked");
   },
@@ -322,7 +324,7 @@ const DECISIONS = {
     await db.batch([
       ["UPDATE member SET status = 'active' WHERE id = ?", person.id],
       log(by, "unblock", person, decision),
-      queueMail("account_unblocked", { member: person.id }),
+      queueMail("account_unblocked", { member: person.id }, why(person, decision)),
     ]);
     await forgetGone(person.id, "blocked");
   },
@@ -332,7 +334,7 @@ const DECISIONS = {
       endSessions(person.id),
       event(person.id, "sessions_ended", TEAM),
       log(by, "end_sessions", person, decision),
-      queueMail("sessions_ended", { member: person.id }),
+      queueMail("sessions_ended", { member: person.id }, why(person, decision)),
     ]);
   },
 
@@ -350,18 +352,17 @@ const DECISIONS = {
       event(person.id, "factor_removed", TEAM),
       event(person.id, "sessions_ended", TEAM),
       log(by, "reset_factors", person, decision),
-      queueMail("factors_reset", { member: person.id }, { from }),
+      queueMail("factors_reset", { member: person.id }, { from, ...why(person, decision) }),
     ]);
     for (const what of ["factor_removed", "password_gone", "codes_gone"]) await rememberGone(person.id, what);
   },
 };
 
 // Bei diesen steht immer ein Grund im Protokoll, sonst wüsste nach drei Jahren niemand mehr, warum.
-const NEEDS_REASON = new Set(["reject", "revoke", "block", "unblock", "end_sessions", "reset_factors"]);
+const NEEDS_REASON = new Set(["reject", "revoke", ...ACCESS]);
 const SYSTEM = "system"; // verbirgt vorläufig nach einer Meldung. Sonst entscheidet immer ein Mensch
 /** Wer einen Befehl auf dem Server ausführt (server/betrieb/). Steht so im Protokoll. */
 export const OPERATOR = { id: "befehl" };
-const OPERATOR_MAY = new Set(["block", "unblock", "end_sessions", "reset_factors"]);
 
 /**
  * Jeder Entscheid des Teams über ein Konto, eine Bestätigung oder ein Profil. Prüft selbst, dass niemand über sich entscheidet, schreibt ins Protokoll
@@ -376,7 +377,7 @@ export async function decidePerson(id, decision, by) {
   if (!person) throw new ApiError("not_found");
   const team =
     by === OPERATOR
-      ? OPERATOR_MAY.has(decision.decision)
+      ? ACCESS.has(decision.decision)
       : by.id === SYSTEM
         ? decision.decision === "hide"
         : await db.value("SELECT id FROM member WHERE id = ? AND role = 'team' AND status = 'active'", by.id);
@@ -384,5 +385,6 @@ export async function decidePerson(id, decision, by) {
   if (!Object.hasOwn(DECISIONS, decision.decision)) throw new ApiError("invalid", { field: "decision" });
   if (NEEDS_REASON.has(decision.decision) && !decision.reason?.trim() && !decision.rule) throw new ApiError("invalid", { field: "reason" });
   person.names = await namesOf(id);
+  if (ACCESS.has(decision.decision) && reasonOf(person, decision).length > LONGEST_REASON) throw new ApiError("invalid", { field: "reason" });
   await DECISIONS[decision.decision](person, decision, by);
 }

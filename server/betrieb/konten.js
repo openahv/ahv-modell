@@ -9,7 +9,7 @@ import { createInvitation } from "../src/konten/einladen.js";
 import { event } from "../src/konten/ereignisse.js";
 import { pageUrl } from "../src/konten/mails.js";
 import { lastCopy } from "../src/konten/nachtkopie.js";
-import { decidePerson, OPERATOR } from "../src/konten/entscheide.js";
+import { decidePerson, LONGEST_REASON, OPERATOR } from "../src/konten/entscheide.js";
 import { clock, db, queueMail, secondDb } from "../src/plattform/index.js";
 import { switchStep } from "../src/rahmen/schalter.js";
 import { Refused } from "./abbruch.js";
@@ -39,7 +39,8 @@ async function accountOf(address) {
 
 async function decide(decision, [address, ...words], done, { say }) {
   const reason = words.join(" ").trim();
-  if (!reason) throw new Refused("Es fehlt der Grund. Er steht nachher im Protokoll, bitte ohne Namen.");
+  if (!reason) throw new Refused("Es fehlt der Grund. Er geht wörtlich in die Mail an die Person und steht im Protokoll, bitte ohne Namen.");
+  if (reason.length > LONGEST_REASON) throw new Refused(`Der Grund hat ${reason.length} Zeichen, höchstens ${LONGEST_REASON} passen in die Mail.`);
   const { id } = await accountOf(address);
   await decidePerson(id, { decision, reason }, OPERATOR).catch((error) => {
     throw error.code === "conflict" ? new Refused("Das ist schon so.") : error;
