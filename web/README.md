@@ -75,6 +75,11 @@ stärksten», «hält die Schwelle», «steigt danach wieder»), prüft `tests/t
   Links aus `links.yaml` steht das Ergebnis sofort da (`vorab.js`): Der Bau hat es mit demselben Modell gerechnet (`daten/beispiel-<id>.json`
   und `daten/vorab-<kennung>.json`, genau die Antwort des Modells im Browser). Für jede andere Einstellung steht «…», nie die Zahl ohne
   Einstellung. **Wer einen Link in ein Dokument setzt, trägt ihn in `links.yaml` ein.** Ein Eintrag kostet den Bau etwa eine halbe Sekunde.
+- **Wenn das Laden hängt:** Steht ein Schritt des Modells länger als eine Minute, bietet der Rechner «Neu laden» an. Startet gar kein Skript,
+  etwa weil der Browser beim Aufschalten einer neuen Fassung alte und neue Dateien mischt, tut es `wache.js`. Sie hängt von keiner anderen
+  Datei ab und sucht nach 20 Sekunden, was noch `data-laedt` trägt. Jeder Platzhalter «… wird geladen» braucht darum diese Marke.
+- **Start beim Messwert:** Was er allein ausmacht, rechnet der Bau (`web_export.measured_start_levels`, in `daten/regler.json`). So steht der
+  Satz dazu zugleich mit dem Ergebnis da.
 - **Was ein Link zeigt:** `regler=<id>` öffnet die Karte eines Reglers, `topf=birth_capital` oder `topf=solidarity_fund` die Grafik eines Topfs. Stellt der
   Link nur eine unsichere Annahme um, öffnet er deren Karte, bei mehreren ihren Abschnitt. Sonst beginnt die Seite oben. Auf dem Handy bleibt
   das Ziel gleich unter der Grafik des Fonds, bis jemand die Seite bedient. Nach einem Link ist nie eine gespeicherte Variante offen, ausser
@@ -112,14 +117,20 @@ stärksten», «hält die Schwelle», «steigt danach wieder»), prüft `tests/t
   Maustaste gedrückt ist oder jemand schreibt, sonst geht ein Klick oder ein Text verloren.
 - **Vorstellen** (`vorstellen.html`, `vorstellen.js`): macht aus den Varianten eine Geschichte, eine Aussage mit Grafik je Abschnitt; beim
   Vorführen ist jeder Abschnitt eine Folie. Die Überschriften entstehen aus den Zahlen der Läufe (Jahr, in dem das Geld aufgebraucht ist,
-  Stand am Ende des Zeitraums) und werten nicht. Titel, Einleitung, Name und Erklärungen schreibt die Person selbst. Grafiken lassen
-  sich als Bild sichern (`bild.js`), alle Zahlen als CSV. Wie eine Einstellung in Worten heisst, steht für alle Seiten in `beschreibung.js`.
+  Stand am Ende des Zeitraums) und werten nicht. Der Vergleich und «Wie lange das Geld reicht» nennen dasselbe Jahr, das Ende des gewählten
+  Zeitraums (`folientitel.js` wählt den Satz). Titel, Einleitung, Name und Erklärungen schreibt die Person selbst. Wie eine Einstellung in
+  Worten heisst, steht für alle Seiten in `beschreibung.js`.
+- **Bilder und Zahlen:** Unter jeder Grafik der Seite gibt es ein Bild (`bild.js`, mit Titel, Zeichenerklärung und Quelle, immer in derselben
+  Breite gezeichnet), die Tabelle und eine CSV-Datei. CSV-Dateien mit deutschem Text beginnen mit der Kennung für UTF-8, sonst zeigt Excel
+  die Umlaute falsch (`CSV_MARK` in `format.js`, `web_export.CSV_ENCODING`).
 - **Womit das Modell rechnet** (`annahmen.html`): Die fünf Teile (wichtigste Annahmen, Gesetz, Abgeleitetes, alle
   Parameter, Vergleich mit dem BSV) schreibt `src/ahv_model/web_sheet.py` aus dem Export; Seite und
   `daten/annahmenblatt.csv` stammen aus derselben Struktur (`daten/annahmenblatt.json`). Mit Einstellungen in der
   Adresse erscheint die Spalte «Ihre Einstellung».
-- **Änderungen** (`aenderungen.html`): `CHANGELOG.md` des Repos, ein Abschnitt je Version.
-- **Begriffe am Wort:** Seiten mit `begriffe: ja` im Kopf erklären die Begriffe des Katalogs beim Darüberfahren;
+- **Änderungen** (`aenderungen.html`): `CHANGELOG.md` des Repos, ein Abschnitt je Version. Offen ist die neuste Version; «Unveröffentlicht»
+  steht zugeklappt darüber.
+- **Begriffe am Wort:** Seiten mit `begriffe: ja` im Kopf erklären die Begriffe des Katalogs beim Darüberfahren, auf dem
+  Handy beim Antippen zwischen den Zeilen;
   `abschnitte: zu` klappt die Abschnitte zu. Messung der Seite: `scripts/messung_webseite.js`.
 
 ## Aufbau

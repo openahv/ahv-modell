@@ -224,6 +224,11 @@ export function createCards(ctx) {
     const paceNote = tempo ? el("p", { class: "regler-stand", "aria-live": "polite" }) : null;
     let paceTyped = false; // jemand tippt gerade
     let paceWaits = null; // { result }: Das Feld wartet auf das Ergebnis nach diesem
+    let paceSaid = null; // die Einstellung, zu der der Satz unter dem Feld gehört
+    const sayPace = (text) => {
+      paceNote.textContent = text;
+      paceSaid = text ? JSON.stringify(raw(id) ?? null) : null;
+    };
     function showPace() {
       const per = currentPace(id);
       const { factor, decimals } = cardOf(id).pace_display;
@@ -235,7 +240,7 @@ export function createCards(ctx) {
     tempo?.addEventListener("change", async () => {
       paceTyped = false;
       const per = parseNumber(tempo.value) / cardOf(id).pace_display.factor;
-      paceNote.textContent = Number.isFinite(per) ? "" : t("karte.tempo_keine_zahl");
+      sayPace(Number.isFinite(per) ? "" : t("karte.tempo_keine_zahl"));
       if (!Number.isFinite(per) || !ctx.ready()) return showPace();
       // Rechnet das Modell gerade, kommt der Wert später. Wer inzwischen diese Karte oder das Szenario verstellt hat, behält das.
       const now = () => JSON.stringify([state.scenario, raw(id) ?? null]);
@@ -247,8 +252,8 @@ export function createCards(ctx) {
         const wanted = Number(support.toFixed(2));
         const used = Math.min(max, Math.max(min, wanted));
         const words = { jahr: supportYear(id), min: formatParameter(entry, min), max: formatParameter(entry, max), wert: formatParameter(entry, used) };
-        paceNote.textContent = used === wanted ? "" : t("karte.tempo_bereich", words);
         forecast.setHorizon(used);
+        sayPace(used === wanted ? "" : t("karte.tempo_bereich", words));
       }
       if (before !== now()) return; // Das neue Tempo kommt mit dem Ergebnis.
       paceWaits = null;
@@ -302,6 +307,7 @@ export function createCards(ctx) {
       if (paceWaits && state.result !== paceWaits.result) paceWaits = null;
       if (tempo && !paceWaits && !(paceTyped && document.activeElement === tempo)) showPace();
       if (tempo) tempo.disabled = !ctx.ready();
+      if (paceSaid !== null && paceSaid !== JSON.stringify(raw(id) ?? null)) sayPace(""); // inzwischen steht etwas anderes da
       showStart();
       startNote.textContent = startText();
       if (limitNote) {

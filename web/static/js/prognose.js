@@ -637,6 +637,13 @@ export function createForecast(ctx, id) {
 
   const rowBox = el("ol", { class: "prognose-zeilen" });
   const message = el("p", { class: "regler-stand", "aria-live": "polite" });
+  // Was an einer Eingabe nicht galt, steht unter den Zeilen, bis die Karte etwas anderes zeigt.
+  const shownSetting = () => JSON.stringify([raw(id) ?? null, follow ? (raw(follow) ?? null) : null]);
+  let saidFor = null;
+  function say(text) {
+    message.textContent = text;
+    saidFor = text ? shownSetting() : null;
+  }
   let rows = [];
   let signature = null;
   let wantedFocus = null; // Jahr der Zeile, die nach dem Neuzeichnen den Fokus bekommt
@@ -673,7 +680,7 @@ export function createForecast(ctx, id) {
       const value = round(convert(parseNumber(input.value) / display.factor));
       const good = Number.isFinite(value) && value >= min && value <= max;
       input.setAttribute("aria-invalid", String(!good));
-      message.textContent = good ? "" : t(Number.isFinite(value) ? "problem.outside_range" : "problem.not_a_number", { parameter: entry.label, min: formatParameter(entry, min), max: formatParameter(entry, max) });
+      say(good ? "" : t(Number.isFinite(value) ? "problem.outside_range" : "problem.not_a_number", { parameter: entry.label, min: formatParameter(entry, min), max: formatParameter(entry, max) }));
       if (!good) return;
       typing.delete(input);
       setItem(place, { level: value });
@@ -685,10 +692,11 @@ export function createForecast(ctx, id) {
     year.addEventListener("change", () => {
       const [from, to] = yearLimits(items(), place);
       const used = yearToUse(year.value, from, to, now().year);
-      message.textContent = String(used) === year.value.trim() ? "" : t("prognose.jahr_bereich", { von: from, bis: to, jahr: used });
+      const told = String(used) === year.value.trim() ? "" : t("prognose.jahr_bereich", { von: from, bis: to, jahr: used });
       typing.delete(year);
       setItem(place, { year: used });
       drawRows();
+      say(told);
     });
     pace?.addEventListener("change", () => {
       const list = stages();
@@ -863,6 +871,7 @@ export function createForecast(ctx, id) {
       if (box.clientWidth) drawChart();
       return;
     }
+    if (saidFor !== null && saidFor !== shownSetting()) say("");
     drawPicks();
     drawRows();
     drawViews();

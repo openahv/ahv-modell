@@ -591,7 +591,11 @@ function startNotes() {
   });
 }
 
-const renderStartNotes = () => clear(nodes.startNotes).append(...startNotes());
+function renderStartNotes() {
+  const parts = startNotes();
+  if (parts.map((part) => part.textContent).join("") === nodes.startNotes.textContent) return; // sonst läse ein Bildschirmleser ihn immer wieder vor
+  clear(nodes.startNotes).append(...parts);
+}
 
 // Der Hebel «Start beim Messwert» einer Karte heisst «<Parameter>:measured_start» (web_export, effects).
 function leverLabel(lever) {
@@ -879,7 +883,7 @@ function showStep(step) {
   }, 200);
   setStatus("laedt", t(`rechner.status_${step}`));
   clearTimeout(slow);
-  loadNote(t("rechner.laden_hinweis"));
+  loadNote(...(step === "laufzeit" ? [t("rechner.laden_hinweis")] : []));
   slow = setTimeout(() => loadNote(`${t("rechner.laden_lange")} `, reloadButton()), PATIENCE);
 }
 
