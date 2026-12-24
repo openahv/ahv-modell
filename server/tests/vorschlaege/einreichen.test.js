@@ -352,6 +352,18 @@ test("ohne Bestätigung: kein Formular und kein Link, aber der Weg zum Konto", a
   assert.ok(!page.has(CONSENT));
 });
 
+test("gesperrt: Der geheime Link sagt nicht, es fehle nur die Bestätigung", async (t) => {
+  const real = HANDLERS.getSession;
+  t.mock.method(HANDLERS, "getSession").mock.mockImplementation((request) => {
+    const answer = real(request);
+    return { ...answer, member: { ...answer.member, verified: true, can: answer.member.can.filter((one) => one !== "publish") } };
+  });
+  const page = await open();
+  await page.see(WORDS["nicht.teilen_gesperrt"]);
+  page.hides(WORDS["nicht.teilen"]);
+  assert.ok(!page.has(WORDS["link.ein"]));
+});
+
 test("im Team: ein Satz statt des Formulars", async (t) => {
   const real = HANDLERS.listDocuments;
   t.mock.method(HANDLERS, "listDocuments", (request) => real({ ...request, member: { id: "beispiel-g" } }));

@@ -15,6 +15,7 @@ nicht.team: "Wer im Team ist, veröffentlicht keine eigenen Vorschläge."
 nicht.bestaetigt: "Veröffentlichen geht erst, wenn das Team Ihre Person bestätigt hat."
 nicht.gesperrt: "Mit diesem Konto lässt sich zurzeit nichts veröffentlichen."
 nicht.teilen: "Einen geheimen Link gibt es erst, wenn das Team Ihre Person bestätigt hat."
+nicht.teilen_gesperrt: "Mit diesem Konto lässt sich zurzeit nichts teilen."
 nicht.teilen_team: "Wer im Team ist, teilt keine eigenen Vorschläge."
 weg.konto: "Zu Konto und Sicherheit"
 

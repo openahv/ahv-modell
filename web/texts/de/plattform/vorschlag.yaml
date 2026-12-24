@@ -94,6 +94,7 @@ massnahme.jahr: "Ende {jahr}"
 # --- Eigene Annahmen ---
 annahmen.titel: "Eigene Annahmen der Person"
 annahmen.satz: "Die Zahlen oben sind ohne diese Annahmen gerechnet. Die Zahlen hier sind mit ihnen gerechnet."
+annahmen.statt: " (beim Bund {heute})"
 annahmen.mit: "Ende {jahr} mit diesen Annahmen: {satz}."
 
 # --- Begründung, Stellungnahme, Person ---
