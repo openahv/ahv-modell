@@ -105,6 +105,8 @@ for (const [name, attack] of Object.entries(ATTACKS)) {
     const server = await newServer({ stage: 2 });
     const onlyPasskey = name.includes("nur mit Passkey");
     const person = await newAccount(server, MAIL, { app: !onlyPasskey, codes: true });
+    advanceClock({ minutes: 61 }); // die Mail vom Eröffnen zählt nicht mehr mit
+    await passkeySignIn(person.browser, person.device);
     server.mail.box.length = 0;
     const thief = elsewhere(server);
     await attack({ server, thief, person });
@@ -284,6 +286,6 @@ test("hat jemand die drei Mails der Stunde verbraucht, gilt der letzte Link für
   const browser = elsewhere(server, 1);
   await browser.call("POST", "/password/forgot", { email: MAIL });
   const { token } = lastMail(server, MAIL, "password_reset").data;
-  assert.equal(server.mail.box.filter((mail) => mail.template === "password_reset").length, 3);
+  assert.equal(server.mail.box.filter((mail) => mail.template === "password_reset").length, 2, "der dritte Platz bleibt für einen Code frei");
   assert.equal((await browser.call("POST", "/password/reset", { token, password: OTHER })).status, 204);
 });

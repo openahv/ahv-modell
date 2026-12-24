@@ -27,20 +27,20 @@ const NOT_YOU = () =>
 const RULE = (rule) => (rule ? ` Es geht um diese Regel: ${pageUrl(`/regeln#${rule}`)}` : "");
 const KEEP_SECRET = "Geben Sie den Code niemandem weiter. Auch das Team fragt nie danach.";
 
+// Nach zu vielen Versuchen oder mit einem verlorenen Gerät. Beides sagt dasselbe, denn geht keine Mail mehr hinaus, gilt der letzte Code für beides.
+const BACK_IN = {
+  use: "Geben Sie ihn dort ein, wo Sie ihn verlangt haben. So kommen Sie wieder in Ihr Konto.",
+  otherwise: `Haben Sie den Code nicht verlangt? Dann hat jemand versucht, in Ihr Konto zu kommen. ${KEEP_SECRET}`,
+};
+
 const CODES = {
   signup: {
     use: "Geben Sie ihn dort ein, wo Sie Ihr Konto eröffnen.",
     otherwise:
       "Haben Sie kein Konto eröffnet? Dann brauchen Sie nichts zu tun. Ohne den Code entsteht kein Konto, und wir löschen Ihre Adresse von selbst.",
   },
-  unlock: {
-    use: "Damit können Sie sich wieder mit Ihrem Passwort anmelden.",
-    otherwise: `Haben Sie den Code nicht verlangt? Dann hat jemand versucht, sich mit Ihrer Adresse anzumelden. Ihr Konto bleibt geschützt. ${KEEP_SECRET}`,
-  },
-  recovery: {
-    use: "Damit richten Sie den Zugang zu Ihrem Konto neu ein. Halten Sie dazu einen Ihrer Ersatzcodes bereit.",
-    otherwise: `Haben Sie den Code nicht verlangt? Dann hat jemand versucht, in Ihr Konto zu kommen. Ohne Ersatzcode geht das nicht. ${KEEP_SECRET}`,
-  },
+  unlock: BACK_IN,
+  recovery: BACK_IN,
   change_email: {
     use: "Damit bestätigen Sie, dass diese Adresse Ihnen gehört.",
     otherwise: "Haben Sie den Code nicht verlangt? Dann brauchen Sie nichts zu tun.",

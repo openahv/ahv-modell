@@ -8,7 +8,7 @@ import { sessionInLibrary } from "../../src/konten/bibliothek.js";
 import { clock, db } from "../../src/plattform/index.js";
 import { advanceClock, setClock } from "../../src/plattform/uhr.js";
 import { appCode, newBrowser, newDevice } from "../hilfe/geraet.js";
-import { elsewhere, lastMail, newAccount, PASSWORD, passkeySignIn, passwordSignIn } from "../hilfe/konto.js";
+import { begin, elsewhere, lastMail, newAccount, PASSWORD, passkeySignIn, passwordSignIn } from "../hilfe/konto.js";
 import { newServer, ORIGIN } from "../hilfe/server.js";
 
 const MAIL = "person@beispiel.test";
@@ -172,16 +172,98 @@ test("tausend falsche Passwörter von einem Anschluss gegen fünfhundert Konten:
   assert.equal((await passwordSignIn(newBrowser(server), MAIL)).status, 200, "andere Anschlüsse merken davon nichts");
 });
 
-test("der Code aus der Mail allein öffnet nichts und erlaubt höchstens fünf Passwörter", async () => {
+test("der Code aus der Mail allein öffnet nichts und erlaubt höchstens fünf Passwörter, alle Anschlüsse zusammen", async () => {
   const server = await newServer({ stage: 2 });
   await newAccount(server, MAIL, { app: true });
   const thief = elsewhere(server); // liest das Postfach mit
   await thief.call("POST", "/session/code", { email: MAIL, purpose: "unlock" });
   const { code: mail_code } = lastMail(server, MAIL, "code").data;
   const answers = [];
-  for (let i = 0; i < 12; i += 1) answers.push(await passwordSignIn(thief, MAIL, `falsches Passwort ${i}`, { mail_code }));
+  for (let i = 0; i < 12; i += 1) answers.push(await passwordSignIn(elsewhere(server, 10 + i), MAIL, `falsches Passwort ${i}`, { mail_code }));
   assert.deepEqual(tally(answers), { sign_in_failed: 5, too_many: 7 });
   assert.equal(await stage(thief), "none");
+});
+
+// ---- Mails ----------------------------------------------------------------------------------------------------------------------------------
+
+// Worum jemand für eine fremde Adresse bitten kann: ohne Konto (from) und mit einem eigenen (own)
+const ASKS = {
+  "einen Code zum Entsperren": ({ from }) => from.call("POST", "/session/code", { email: MAIL, purpose: "unlock" }),
+  "einen Code nach verlorenem Gerät": ({ from }) => from.call("POST", "/session/code", { email: MAIL, purpose: "recovery" }),
+  "ein neues Passwort": ({ from }) => from.call("POST", "/password/forgot", { email: MAIL }),
+  "ein neues Konto": ({ from }) => begin(from, MAIL),
+  "diese Adresse fürs eigene Konto": ({ own }) => own.call("PATCH", "/account", { email: MAIL }),
+  "einen Nachweis über diese Adresse": ({ own }) => own.call("POST", "/verifications", { method: "org_email", address: MAIL }),
+};
+const HOUR = { minutes: 61 }; // so lange zählen die Mails vom Eröffnen mit
+const askCode = (browser, purpose = "unlock") => browser.call("POST", "/session/code", { email: MAIL, purpose });
+
+for (const [index, first] of Object.keys(ASKS).entries()) {
+  test(`höchstens drei Mails je Adresse und Stunde, auch wenn jemand Fremdes um ${first} bittet, und die echte Person kommt hinein`, async () => {
+    const server = await newServer({ stage: 3 });
+    const lost = index % 2 === 1; // einmal mit dem Passwort, einmal mit einem Ersatzcode
+    const { recovery } = await newAccount(server, MAIL, { passkey: false, app: true, codes: lost });
+    const { browser: own, device } = await newAccount(server, "andere@beispiel.test");
+    assert.equal((await own.call("PUT", "/profile", { display_name: "Beispielperson B", revision: 1 })).status, 200);
+    advanceClock(HOUR);
+    await passkeySignIn(own, device);
+    server.mail.box.length = 0;
+    const mails = () => server.mail.box.filter((mail) => mail.to === MAIL);
+
+    const wishes = [first, ...Object.keys(ASKS).filter((name) => name !== first)].flatMap((what) => [what, what, what]);
+    for (const [number, what] of wishes.entries()) {
+      const { status, text } = await ASKS[what]({ from: elsewhere(server, 10 + number), own });
+      assert.ok(status < 300, `${what}: ${text}`);
+    }
+    assert.equal(
+      mails().length,
+      3,
+      mails().map((mail) => mail.data.purpose ?? mail.template),
+    );
+    advanceClock({ minutes: 30 }); // Codes und Links sind längst abgelaufen
+
+    const browser = elsewhere(server, 150);
+    const password = "vier gelbe Velos im Schnee";
+    await browser.call("POST", "/password/forgot", { email: MAIL });
+    const { token } = lastMail(server, MAIL, "password_reset").data;
+    assert.equal((await browser.call("POST", "/password/reset", { token, password })).status, 204);
+    await askCode(browser, lost ? "recovery" : "unlock");
+    const { code: mail_code } = mails().findLast((mail) => ["unlock", "recovery"].includes(mail.data.purpose)).data;
+    const { body, text } = lost
+      ? await browser.call("POST", "/session/recovery", { email: MAIL, mail_code, recovery_code: recovery[0] })
+      : await passwordSignIn(browser, MAIL, password, { mail_code });
+    assert.equal(body.stage, "first_step", text);
+    assert.equal(mails().length, 3, "auch für die echte Person geht keine vierte hinaus");
+  });
+}
+
+test("wer eine Adresse kennt, verbraucht damit nie alle Mails des Tages", async () => {
+  const server = await newServer({ stage: 2 });
+  await newAccount(server, MAIL, { app: true });
+  await newAccount(server, "andere@beispiel.test");
+  for (let hour = 0; hour < 24; hour += 1) {
+    advanceClock({ hours: 1, seconds: 1 });
+    for (const what of ["einen Code zum Entsperren", "einen Code nach verlorenem Gerät", "ein neues Passwort"])
+      for (let i = 0; i < 3; i += 1) await ASKS[what]({ from: elsewhere(server, 1 + hour * 9 + i) });
+  }
+  assert.equal((await elsewhere(server, 250).call("POST", "/session/code", { email: "andere@beispiel.test", purpose: "recovery" })).status, 202);
+  assert.equal(server.mail.box.at(-1).to, "andere@beispiel.test");
+});
+
+test("ging eine Mail nicht hinaus, zählt sie nicht, und der letzte Code, der ankam, gilt weiter", async () => {
+  const server = await newServer({ stage: 2 });
+  await newAccount(server, MAIL, { app: true });
+  advanceClock(HOUR);
+  const browser = elsewhere(server);
+  await askCode(browser);
+  const { code: mail_code } = lastMail(server, MAIL, "code").data;
+  server.mail.fail = new Error("Postfach weg");
+  for (let i = 0; i < 4; i += 1) await assert.rejects(askCode(browser), /Postfach weg/);
+  server.mail.fail = null;
+  const before = server.mail.box.length;
+  await askCode(browser);
+  assert.equal(server.mail.box.length, before + 1, "sobald es wieder geht, kommt eine neue");
+  assert.equal((await passwordSignIn(browser, MAIL, PASSWORD, { mail_code })).body.stage, "first_step");
 });
 
 test("ein falscher Code nennt sein Feld, sonst zeigt die Seite den Fehler am falschen Ort", async () => {

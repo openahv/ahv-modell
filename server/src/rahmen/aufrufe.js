@@ -148,6 +148,7 @@ export const LIMITS = {
   app_code: {"countedBy":"part","rules":[{"per":"code","max":5,"seconds":600},{"per":"code","max":30,"seconds":86400}]},
   once: {"countedBy":"part","rules":[{"per":"code","max":1,"seconds":300}]},
   mail: {"countedBy":"part","rules":[{"per":"address","max":3,"seconds":3600},{"per":"connection","max":10,"seconds":3600},{"per":"all","max":80,"seconds":86400}]},
+  mail_place: {"countedBy":"part","rules":[{"per":"address","max":1,"seconds":3600}]},
   notice: {"countedBy":"part","rules":[{"per":"member","max":10,"seconds":86400},{"per":"all","max":50,"seconds":86400}]},
   signup: {"countedBy":"part","rules":[{"per":"connection","max":3,"seconds":3600,"then":"puzzle"},{"per":"all","max":40,"seconds":86400}]},
   change: {"countedBy":"frame","rules":[{"per":"member","max":30,"seconds":86400}]},

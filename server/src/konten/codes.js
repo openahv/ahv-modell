@@ -23,38 +23,74 @@ export const MOST_WRONG = { own: 10, opens: 50, helps: Infinity };
 
 export const cleanMail = (text) => text.trim().toLowerCase();
 
-const hashOf = (purpose, email, code) => keyedHash("mail_code", `${purpose} ${email} ${code}`);
+const hashOf = (email, code) => keyedHash("mail_code", `${email} ${code}`);
 
 /**
- * Eine Bitte um eine Mail. Die Antwort ist immer gleich und immer gleich schnell, denn ob es zur Adresse ein Konto gibt, schaut der Server erst danach nach.
- * @param {{ purpose: string, email: string, connection: string, later: (promise: Promise<unknown>) => void }} request purpose: je Adresse und Zweck drei in der Stunde
- * @param {{ send: () => Promise<boolean>, renew: () => Promise<unknown> }} steps
- *   send: verschickt die Mail oder gibt false zurück, wenn es niemanden gibt. renew: was gilt, wenn die drei Mails verbraucht sind
+ * An eine Adresse gehen höchstens drei Mails in der Stunde, egal wer worum bittet. Mit drei fremden Bitten sperrte sonst jemand die echte Person aus. Darum
+ * ist ein Platz für einen Code zum eigenen Konto da und einer für einen Link zum neuen Passwort. Den dritten nimmt, was zuerst kommt.
+ *   code   eröffnet oder öffnet das Konto zu dieser Adresse
+ *   link   setzt dort ein neues Passwort
+ *   other  alles andere: ein Hinweis oder ein Code, um den ein fremdes Konto bittet
  */
-export async function askForMail({ purpose, email, connection, later }, { send, renew }) {
-  await count("mail", { connection });
-  const giveBack = await count("mail", { all: true });
-  const work = async () => {
-    let sent = false;
-    try {
-      await count("mail", { address: `${purpose} ${email}` });
-      sent = await send();
-    } catch (error) {
-      if (error.code === "too_many") await renew();
-      else {
-        console.error(JSON.stringify({ what: "mail_failed", purpose, reason: withoutPersons(`${error?.name}: ${error?.message}`) }));
-        if (setup().strict) throw error;
-      }
-    } finally {
-      if (!sent) await giveBack(); // Der Vorrat des Tages zählt nur Mails, die hinausgingen
-    }
-  };
-  later(work());
+const PLACES = { code: ["code", "free"], link: ["link", "free"], other: ["free"] };
+
+const countIfFree = (limit, subject) =>
+  count(limit, subject).catch((error) => {
+    if (error.code !== "too_many") throw error;
+    return null;
+  });
+
+// Gibt zurück, was den Platz wieder frei macht, oder null, wenn keiner mehr da ist.
+async function takePlace(kind, email) {
+  const counted = await countIfFree("mail", { address: email });
+  if (!counted) return null;
+  for (const place of PLACES[kind]) {
+    const taken = await countIfFree("mail_place", { address: `${place} ${email}` });
+    if (taken) return () => Promise.all([taken(), counted()]);
+  }
+  await counted();
+  return null;
 }
 
 /**
- * Erzeugt einen Code und schickt ihn. Frühere für denselben Zweck gelten weiter, bis einer benutzt ist. Sonst machte jemand anderes mit einer zweiten
- * Bitte den Code wertlos, den die Person gerade abtippt.
+ * Darf dieser Anschluss heute noch um eine Mail bitten? Wirft sonst «too_many». Mehr erfährt niemand: Ob es zur Adresse ein Konto gibt und ob noch ein Platz
+ * frei ist, schaut der Server erst nach der Antwort nach. So ist sie immer gleich und immer gleich schnell.
+ * @param {{ purpose: string, email: string, connection: string, later: (promise: Promise<unknown>) => void }} request purpose: steht im Protokoll, wenn etwas schiefgeht
+ * @returns {Promise<(choose: () => Promise<null | { kind: keyof typeof PLACES, send: () => Promise<unknown>, renew?: () => Promise<unknown> }>) => void>}
+ *   Damit geht sie los. choose sagt, welche Mail es ist, oder null, wenn es niemanden gibt. renew: was gilt, wenn kein Platz mehr frei ist
+ */
+export async function allowMail({ purpose, email, connection, later }) {
+  await count("mail", { connection });
+  const undo = [await count("mail", { all: true })];
+  const work = async (choose) => {
+    try {
+      const chosen = await choose();
+      if (!chosen) return;
+      const leave = await takePlace(chosen.kind, email);
+      if (!leave) {
+        await chosen.renew?.();
+        return;
+      }
+      undo.push(leave);
+      await chosen.send();
+      undo.length = 0; // Erst jetzt zählt sie. Sonst wartete jemand nach einer Störung eine Stunde lang auf die nächste
+    } catch (error) {
+      console.error(JSON.stringify({ what: "mail_failed", purpose, reason: withoutPersons(`${error?.name}: ${error?.message}`) }));
+      if (setup().strict) throw error;
+    } finally {
+      for (const giveBack of undo) await giveBack();
+    }
+  };
+  return (choose) => later(work(choose));
+}
+export const askForMail = async (request, choose) => (await allowMail(request))(choose);
+
+/** Eine Mail, die nur etwas sagt, zum Beispiel dass es zur Adresse schon ein Konto gibt. */
+export const hint = (to, template, data = {}) => ({ kind: "other", send: () => mail.send({ to, template, data }) });
+
+/**
+ * Erzeugt einen Code und schickt ihn. Frühere gelten weiter, bis einer benutzt ist. Sonst machte jemand anderes mit einer zweiten Bitte den Code wertlos,
+ * den die Person gerade abtippt.
  * @param {{ purpose: "signup" | "unlock" | "recovery" | "change_email", email: string, memberId?: string | null, data?: object, id?: string }} what
  */
 export async function sendCode({ purpose, email, memberId = null, data = {}, id = random.id() }) {
@@ -65,21 +101,29 @@ export async function sendCode({ purpose, email, memberId = null, data = {}, id 
     purpose,
     email,
     memberId,
-    await hashOf(purpose, email, code),
+    await hashOf(email, code),
     JSON.stringify(data),
     clock.now(),
     clock.plus({ minutes: CODE_MINUTES }),
   );
-  await mail.send({ to: email, template: "code", data: { code, purpose, minutes: CODE_MINUTES } });
+  try {
+    await mail.send({ to: email, template: "code", data: { code, purpose, minutes: CODE_MINUTES } });
+  } catch (error) {
+    await db.run("DELETE FROM mail_code WHERE id = ?", id); // Diesen Code kennt niemand. Er verdrängte sonst einen, der ankam
+    throw error;
+  }
 }
 
-/** Sind die drei Mails der Stunde verbraucht, geht keine mehr hinaus. Ihre Codes gelten dafür wieder zehn Minuten. */
-export const renewCodes = (purpose, email) =>
+/**
+ * Kein Platz mehr für eine Mail: Die Codes der letzten Stunde zu diesem Konto gelten dafür wieder zehn Minuten, und zwar für jeden Weg hinein. Vielleicht
+ * hat jemand anderes die Mails mit Bitten um den anderen Weg ausgelöst.
+ */
+export const renewCodes = (email, memberId) =>
   db.run(
-    "UPDATE mail_code SET expires_at = ? WHERE email = ? AND purpose = ? AND created_at > ?",
+    "UPDATE mail_code SET purpose = 'access', expires_at = ? WHERE email = ? AND member_id = ? AND created_at > ?",
     clock.plus({ minutes: CODE_MINUTES }),
     email,
-    purpose,
+    memberId,
     clock.plus(KEEP_CODES),
   );
 
@@ -100,21 +144,21 @@ export const reuseLastCode = ({ id, email, data }) =>
  * Prüft einen Code und gibt die Zeile dazu zurück. Verbraucht ist er erst mit useCode() im Bündel mit dem, was er auslöst.
  * Wirft «code_wrong», «code_expired» (nur, wenn er sonst stimmt) oder «too_many».
  * @param {{ purpose: string, code: string, connection: string, most: number, id?: string | null, email?: string | null, memberId?: string | null, field?: string }} what
- *   most: aus MOST_WRONG. id: nur beim Eröffnen, die Kennung aus dem Browser. memberId: nur bei der neuen Adresse, sonst genügt die Adresse.
+ *   most: aus MOST_WRONG. id: nur beim Eröffnen, die Kennung aus dem Browser. memberId: wer den Code verlangt hat, sonst das Konto zu dieser Adresse.
  *   field: So heisst der Code in der Anfrage. Die Seite zeigt den Fehler bei diesem Feld
  */
 export async function checkCode({ purpose, code, connection, most, id = null, email = null, memberId = null, field = "code" }) {
   await count("code", { code: `${purpose} ${id ?? email} ${connection}` });
   const rows = await db.all(
-    `SELECT * FROM mail_code WHERE purpose = ?1 AND ((?2 IS NOT NULL AND id = ?2) OR (?2 IS NULL AND email = ?3 AND (?4 IS NULL OR member_id = ?4)))
-     ORDER BY rowid DESC LIMIT 3`,
+    `SELECT * FROM mail_code WHERE purpose IN (?1, 'access') AND ((?2 IS NOT NULL AND id = ?2)
+       OR (?2 IS NULL AND email = ?3 AND member_id = coalesce(?4, (SELECT id FROM auth_user WHERE email = ?3)))) ORDER BY rowid DESC LIMIT 3`,
     purpose,
     id,
     email,
     memberId,
   );
   // Auch ohne Zeile wird gerechnet und geschrieben. So verrät die Dauer nicht, ob es etwas zu prüfen gab.
-  const given = await hashOf(purpose, rows[0]?.email ?? "", code);
+  const given = await hashOf(rows[0]?.email ?? "", code);
   const row = rows.find((entry) => sameText(given, entry.code_hash) && entry.wrong < most);
   if (!row) {
     // Eine falsche Eingabe zählt bei jedem Code, zu dem sie hätte passen können. Sonst blieben die älteren zum Raten offen
@@ -128,13 +172,8 @@ export async function checkCode({ purpose, code, connection, most, id = null, em
   return { ...row, data: JSON.parse(row.data) };
 }
 
-/** Danach gilt kein Code mehr, der für dasselbe hinausging. */
-export const useCode = ({ purpose, email, member_id }) => [
-  "DELETE FROM mail_code WHERE purpose = ? AND email = ? AND member_id IS ?",
-  purpose,
-  email,
-  member_id,
-];
+/** Danach gilt kein Code mehr, der zum selben Konto an dieselbe Adresse ging. */
+export const useCode = ({ email, member_id }) => ["DELETE FROM mail_code WHERE email = ? AND member_id IS ?", email, member_id];
 
 /** Räumt stündlich auf. Eine Adresse, die nie bestätigt wurde, ist so nach spätestens zwei Stunden weg. */
 export const forgetOldCodes = () => db.run("DELETE FROM mail_code WHERE created_at < ?", clock.plus(KEEP_CODES));
