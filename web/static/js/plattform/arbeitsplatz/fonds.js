@@ -149,8 +149,8 @@ export function showFund(host, { t, setting, levers, contentNow, notesAt, onNote
     draw();
   });
   const plot = el("div", { class: "w-plot" });
-  const frame = el("div", { class: "w-frame" }, plot);
   const read = el("p", { class: "w-read", "aria-live": "polite" });
+  const frame = el("div", { class: "w-frame" }, plot, read); // auf dem Handy bleibt das oben stehen
   const ranges = el("div", { class: "w-ranges" });
   const table = el("details", { class: "w-table" }, el("summary", {}, t("sehen.tabelle")));
   table.addEventListener("toggle", () => drawTable());
@@ -456,10 +456,9 @@ export function showFund(host, { t, setting, levers, contentNow, notesAt, onNote
     el(
       "div",
       { class: "w-chart" },
-      el("div", { class: "w-chart-head" }, title, noteButton, choice, el("label", { class: "w-span" }, spanBox, el("span", {}, t("sehen.spanne")))),
+      el("div", { class: "w-chart-head" }, title, choice, noteButton, ranges),
       frame,
-      el("div", { class: "w-under" }, read, ranges),
-      table,
+      el("div", { class: "w-under" }, table, el("label", { class: "w-span" }, spanBox, el("span", {}, t("sehen.spanne")))),
     ),
   );
   host.append(box);
@@ -473,6 +472,7 @@ export function showFund(host, { t, setting, levers, contentNow, notesAt, onNote
   watch.observe(plot);
   return {
     draw,
+    nameOf: (column) => (column === FUND ? t("sehen.fonds") : column in runs.quantities ? nameOfColumn(column) : column),
     /** Der Platz über der Zeichnung, zum Beispiel für «Das Modell lädt». */
     plot: frame,
     /** Zeigt ein Jahr, zum Beispiel aus einer Notiz oder der Suche. */

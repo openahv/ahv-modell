@@ -8,7 +8,7 @@ const WIDE = "(min-width: 62rem)"; // wie in css/plattform/arbeitsplatz.css
 /**
  * @param {{ t: Function, node: HTMLElement }} setup node: der leere Platz neben der Arbeit
  * @returns {{ open: (title: string, content: Node, more?: { onClose?: () => void }) => void, close: () => void, uncover: () => void, setBase: (base: Base |
- *   null) => void, openBase: () => void }} uncover: macht die Arbeit wieder frei, falls die Spalte darüber liegt
+ *   null) => void, isBase: boolean, openBase: () => void }} uncover: macht die Arbeit wieder frei, falls die Spalte darüber liegt
  * @typedef {{ title: string, content: Node, wide: string }} Base was dasteht, solange nichts anderes offen ist, zum Beispiel «Warum so?» neben den Reglern.
  *   wide: ab welcher Breite es daneben Platz hat. Darunter geht es mit openBase() darüber auf
  */
@@ -89,6 +89,10 @@ export function createColumn({ t, node }) {
       const heading = current === null && hasSameContent ? node.querySelector("h2") : null;
       if (heading) heading.textContent = next.title;
       else showBase();
+    },
+    /** Steht gerade der feste Inhalt da, zum Beispiel «Warum so?»? */
+    get isBase() {
+      return current === null && !node.hidden;
     },
     openBase() {
       if (base === null || isWide()) return;

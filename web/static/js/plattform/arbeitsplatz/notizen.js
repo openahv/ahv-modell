@@ -26,18 +26,19 @@ const NEW = "+"; // das leere Blatt
  *   place?: Place | null, places?: (() => Place[]) | null, news?: (note: object) => News | null, onGo: (note: object) => void, onUse?: ((note: object) => void) | null,
  *   onRemove?: (undo: () => void) => void }} setup groups: die Auswahl über der Liste, zum Beispiel «Dieser Vorschlag» und «Alle». Jeder Name steht bei den Sätzen
  *   places: Orte zum Auswählen. Dann steht statt des Namens eine Auswahl über dem leeren Blatt
- *   Ohne Auswahl (groups leer) stehen nur die Notizen zum gewählten Ort da
+ *   Ohne Auswahl (groups leer) stehen nur die Notizen zum gewählten Ort da. isNamed: Der Name des Orts steht auch dann darüber
  * @returns {{ choose: (place: Place | null) => void, write: () => void, goTo: (id: string) => void, draw: () => void, stop: () => void }} write: der Fokus
  *   geht ins leere Blatt
  */
 export function showNotes(
   host,
-  { t, notebook, model, mayWrite, groups, place = null, places = null, news = () => null, onGo, onUse = null, onRemove = () => {} },
+  { t, notebook, model, mayWrite, groups, place = null, places = null, isNamed = false, news = () => null, onGo, onUse = null, onRemove = () => {} },
 ) {
   let chosen = place;
   let group = groups[0]?.name;
   let most = AT_ONCE;
   let isTyping = false;
+  let isDrawing = false; // nimmt das Zeichnen ein Feld weg, meldet Chrome mittendrin, es habe den Fokus verloren
   let before = null; // die Notiz, wie sie war, bevor jemand hineinschrieb
   // Kennung -> Rang. Solange die Liste offen ist, springt keine Notiz an den Anfang, nur weil jemand daran schreibt. Was dazukommt, steht oben.
   const ranks = new Map();
@@ -138,6 +139,12 @@ export function showNotes(
     );
 
   function draw() {
+    if (isDrawing) return;
+    isDrawing = true;
+    drawAll();
+    isDrawing = false;
+  }
+  function drawAll() {
     const all = ordered();
     const here = all.filter(isAtPlace);
     const others = all.filter((note) => !here.includes(note));
@@ -155,7 +162,7 @@ export function showNotes(
           ? el(
               "section",
               { class: "n-here", dataset: { spot: "hier" } },
-              places ? placeChoice() : el("h3", {}, groups.length ? t("notizen.hier", { ort: chosen.label }) : t("notizen.titel")),
+              places ? placeChoice() : el("h3", {}, groups.length || isNamed ? t("notizen.hier", { ort: chosen.label }) : t("notizen.titel")),
               chosen.detail ? el("p", { class: "n-quote" }, `«${chosen.detail.quote}»`) : null,
               mayWrite
                 ? el(
@@ -231,6 +238,7 @@ export function showNotes(
     node.parentElement.dataset.spot = id;
     before = null;
     notebook.write({ id, anchor, anchor_label: label.slice(0, 200), anchor_detail: detail, document, seen, model, body });
+    fieldAt(id)?.scrollIntoView?.({ block: "nearest" }); // darüber liegt jetzt das neue leere Blatt
   }
 
   function onBeforeInput(event) {
@@ -247,7 +255,7 @@ export function showNotes(
 
   function onLeave({ target }) {
     const node = fieldOf(target);
-    if (!node || node.dataset.key === NEW || document.activeElement === node) return;
+    if (!node || isDrawing || node.dataset.key === NEW || document.activeElement === node) return;
     const id = node.dataset.key;
     if (notebook.get(id)?.body.trim() === "") {
       if (before?.body.trim()) notebook.write({ id, body: before.body }); // Wer das zurückholt, will den Text von vorhin

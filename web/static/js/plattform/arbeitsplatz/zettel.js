@@ -198,8 +198,8 @@ export async function startNotes({
 
   const shared = { t: words, notebook, model: { version, commit }, news: newsOf, onGo: go, onRemove };
   return {
-    /** Nur die Notizen zu einem Ort, in einem Platz, der jemand anderem gehört, zum Beispiel unter einer Quelle. */
-    at: (host, place) => showNotes(host, { ...shared, mayWrite: mayWrite(), groups: [], place }),
+    /** Nur die Notizen zu einem Ort, in einem Platz, der jemand anderem gehört, zum Beispiel unter einer Quelle. isNamed: mit dem Namen des Orts */
+    at: (host, place, { isNamed = false } = {}) => showNotes(host, { ...shared, mayWrite: mayWrite(), groups: [], place, isNamed }),
     /** Zeigt eine bestimmte Notiz. */
     openNote(note) {
       open({ anchor: note.anchor, label: note.anchor_label || words("blatt.ohne_ort"), document: note.document });

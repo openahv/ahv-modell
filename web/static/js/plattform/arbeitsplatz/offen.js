@@ -128,17 +128,22 @@ export async function showWork({ t, member, place, draft, notebook, view, toList
       stage.append(reasonHost);
     }
   }
-  const titleOfSelection = () => {
-    const { step = null, lever = null } = desk?.selected ?? {};
-    if (lever !== null && step === null) return t("spalte.annahme");
-    return t(step === null ? "spalte.ziel" : "spalte.warum");
-  };
+  const titleOfSelection = () => desk?.title ?? t("spalte.ziel");
   const placeOfSelection = () => {
     const { step, lever } = desk.selected;
     const anchor = lever === null ? `baustein:${step ?? "goal"}` : lever.includes(":") ? lever : `regler:${lever}`;
     const label = lever === null ? nameOfPart(t, draft.content, step ?? "goal") : desk.nameOf(anchor);
     return { anchor, label, document: draft.id, seen: desk.valueAt(anchor) };
   };
+  /** Eine Notiz an diesem Ort. Stehen die drei Spalten da, liegt das Blatt schon rechts unten. Sonst geht es auf. */
+  function writeNote(place) {
+    if (!column.isBase || selectedPapers === null) {
+      notes.open(place);
+      return;
+    }
+    selectedPapers.choose(place);
+    selectedPapers.write();
+  }
   async function startDesk() {
     const waiting = el("div", { class: "p-wait" }, el("p", {}, t("sehen.laedt")));
     deskHost.replaceChildren(waiting);
@@ -153,6 +158,7 @@ export async function showWork({ t, member, place, draft, notebook, view, toList
           selectedPapers?.choose(placeOfSelection());
           if (current === "rechnen") column.setBase({ title: titleOfSelection(), content: whyHost, wide: WIDE });
         },
+        onNote: writeNote,
         onWhy: () => column.openBase(),
         onMove: numbers.hold,
       });
@@ -169,7 +175,7 @@ export async function showWork({ t, member, place, draft, notebook, view, toList
       desk.stop();
       return;
     }
-    selectedPapers = notes.at(papersHost, placeOfSelection());
+    selectedPapers = notes.at(papersHost, placeOfSelection(), { isNamed: true });
     reasoning?.select(desk.selected);
     showNumbers(); // jetzt stehen auch die Regler in Worten da
   }
@@ -202,7 +208,8 @@ export async function showWork({ t, member, place, draft, notebook, view, toList
       head.focusTitle();
       return;
     }
-    if (/^(?:regler|jahr|grafik):/.test(spot) && desk) {
+    const isOnDesk = /^(?:regler|jahr|grafik):/.test(spot) || (current === "rechnen" && spot.startsWith("annahme:"));
+    if (isOnDesk && desk) {
       show("rechnen");
       desk.goTo(spot);
       return;
@@ -222,7 +229,7 @@ export async function showWork({ t, member, place, draft, notebook, view, toList
     mayWrite: () => may("save"),
     goTo,
     openPlace(note) {
-      if (note.document === draft.id && /^(?:regler|jahr|grafik):/.test(note.anchor)) goTo(note.anchor);
+      if (note.document === draft.id && /^(?:regler|jahr|grafik|annahme):/.test(note.anchor)) goTo(note.anchor);
       else openPlace(note);
     },
     valueAt: (anchor) => desk?.valueAt(anchor) ?? null,
@@ -246,7 +253,7 @@ export async function showWork({ t, member, place, draft, notebook, view, toList
   /** Alle Notizen. Steht der Fokus gerade in einem Teil des Bildes, beginnt die neue dort. */
   function openNotes() {
     const spot = document.activeElement?.closest?.(".p-reason [data-spot]")?.dataset.spot;
-    if (current === "rechnen" && desk?.selected.lever) notes.open(placeOfSelection());
+    if (current === "rechnen" && desk?.selected.lever) writeNote(placeOfSelection());
     else notes.openAt(spot && nameOfPart(t, draft.content, spot) !== null ? spot : "ganzes");
   }
 
@@ -466,6 +473,7 @@ export async function showWork({ t, member, place, draft, notebook, view, toList
     if (reasoning && isWritable() !== canWrite) drawStage();
     else if (!canWrite) showNumbers();
     desk?.follow();
+    if (current === "rechnen") column.setBase({ title: titleOfSelection(), content: whyHost, wide: WIDE });
     numbers.want(draft.content);
     onAddress(current);
   }
@@ -503,7 +511,13 @@ export async function showWork({ t, member, place, draft, notebook, view, toList
     parts,
     commands,
     /** Alle Regler für die Suche, sobald sie geladen sind. */
-    levers: () => (desk?.levers() ?? []).map(({ id, name, words }) => ({ name, words, run: () => goTo(`regler:${id}`) })),
+    levers() {
+      const openThere = (anchor) => {
+        show("rechnen");
+        desk.goTo(anchor);
+      };
+      return (desk?.levers() ?? []).map(({ anchor, name, words }) => ({ name, words, run: () => openThere(anchor) }));
+    },
     addLever,
     focusTitle: head.focusTitle,
     leave() {

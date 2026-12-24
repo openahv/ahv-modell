@@ -18,9 +18,9 @@ function staleNode({ write, desk }, step) {
   );
 }
 
-/** Zu welcher Massnahme gehört dieser Regler? Nur wo es eine Wahl gibt. */
+/** Zu welcher Massnahme gehört dieser Regler? Nur wo es eine Wahl gibt. @param {object | null} step null: noch zu keiner */
 function belongsNode({ write, content, spot, desk }, step) {
-  if (!desk || !spot.lever || (content.steps.length < 2 && step.levers.length < 2)) return null;
+  if (!desk || !spot.lever || (step && content.steps.length < 2 && step.levers.length < 2)) return null;
   return el(
     "label",
     { class: "r-assign w-belongs" },
@@ -28,7 +28,8 @@ function belongsNode({ write, content, spot, desk }, step) {
     el(
       "select",
       { dataset: { lever: spot.lever } },
-      content.steps.map(({ id, title }) => el("option", { value: id, selected: id === step.id }, title || write.t("stellen.ohne_titel"))),
+      step ? null : el("option", { value: "-", selected: true, disabled: true }, write.t("warum.keiner")),
+      content.steps.map(({ id, title }) => el("option", { value: id, selected: id === step?.id }, title || write.t("stellen.ohne_titel"))),
       el("option", { value: "" }, write.t("warum.eigene_massnahme")),
     ),
   );
@@ -71,19 +72,21 @@ function stepWhy(ctx, step, index) {
   ];
 }
 
-function assumptionWhy(ctx, ref) {
+/** Ein Regler oder eine Annahme, die zu keiner Massnahme gehört. */
+function leverWhy(ctx, ref) {
   const { write, content, desk, level } = ctx;
   const known = content.assumptions.find((entry) => entry.ref === ref) ?? null;
-  const name = desk?.nameOf(ref) ?? "";
-  const now = desk?.wordsOf(ref) ?? null;
+  const { name, now, kind } = desk.about(ref);
+  const isMeasure = kind === "unberuehrt" || kind === "frei";
   return el(
     "div",
     { class: "w-why-step", dataset: { spot: ref } },
     el(`h${level + 1}`, {}, name),
     now ? el("p", { class: "p-hint" }, now) : null,
-    el("p", { class: "p-hint" }, write.t("warum.annahme")),
-    write.field(`${ref}.comment`, write.t("warum.annahme_frage"), wordsOf(ctx, known?.comment ?? "")),
-    el("p", { class: "r-line" }, write.judgeTool(ref, name, known?.certainty ?? null)),
+    el("p", { class: "p-hint" }, write.t(`warum.${kind}`)),
+    kind === "frei" ? belongsNode(ctx, null) : null,
+    isMeasure ? null : write.field(`${ref}.comment`, write.t(`warum.frage_${kind}`), wordsOf(ctx, known?.comment ?? "")),
+    isMeasure ? null : el("p", { class: "r-line" }, write.judgeTool(ref, name, known?.certainty ?? null)),
   );
 }
 
@@ -92,7 +95,7 @@ export function showWhy(ctx) {
   const { write, content, spot, level } = ctx;
   const index = content.steps.findIndex(({ id }) => id === spot.step);
   if (index >= 0) return stepWhy(ctx, content.steps[index], index);
-  if (spot.lever) return assumptionWhy(ctx, spot.lever.includes(":") ? spot.lever : `regler:${spot.lever}`);
+  if (spot.lever && ctx.desk) return leverWhy(ctx, spot.lever.includes(":") ? spot.lever : `regler:${spot.lever}`);
   return el(
     "div",
     { class: "w-why-step", dataset: { spot: "goal" } },

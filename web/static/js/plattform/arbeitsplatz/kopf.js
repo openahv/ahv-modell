@@ -77,7 +77,14 @@ export function showHead({ t, draft, stateNow, views, view, onView, onResume, on
   const share = shareButton();
   // Auf dem Handy hat das im Kopf keinen Platz und steht am Schluss der Seite.
   const shareBelow = shareButton();
-  const foot = el("div", { class: "a-foot" }, el("span", {}, t("kopf.wer_liest")), shareBelow, publishButton());
+  const foot = el(
+    "div",
+    { class: "a-foot" },
+    el("span", {}, t("kopf.wer_liest")),
+    shareBelow,
+    el("button", { type: "button", class: "knopf-leise p-small", onclick: onHistory }, t("kopf.verlauf")),
+    publishButton(),
+  );
   let choices = null;
   const choose = (now) =>
     switcher(
@@ -102,7 +109,14 @@ export function showHead({ t, draft, stateNow, views, view, onView, onResume, on
     share,
     saved,
     choices,
-    el("div", { class: "a-steps" }, undo, redo, papers, button("clock", t("kopf.verlauf"), onHistory, "Control+S")),
+    el(
+      "div",
+      { class: "a-steps" },
+      undo,
+      redo,
+      papers,
+      el("span", { class: "a-history" }, button("clock", t("kopf.verlauf"), onHistory, "Control+S")),
+    ),
     publishButton(),
     tools,
   );
