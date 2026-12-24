@@ -59,7 +59,9 @@ export function setText(content, place, text) {
   const { id, field } = split(place);
   if (id?.includes(":") && !assumptionOf(content, id)) judge(content, id, null);
   const owner = ownerOf(content, id);
-  if (owner) owner[field] = text;
+  if (!owner) return;
+  owner[field] = text;
+  if (field === "why" && owner.levers) writtenFor(content, id);
 }
 
 const EMPTY = {
@@ -173,6 +175,66 @@ export function assign(content, id, stepId) {
 /** Setzt, was sich am Ziel nachrechnen lässt. @param {object[]} tests Form GoalTest */
 export function setTests(content, tests) {
   content.goal.tests = tests.slice(0, MOST.tests);
+}
+
+// ---- Regler ----------------------------------------------------------------------------------------------------------------------------------------------
+
+/** Merkt sich, für welche Werte das «Warum so?» einer Massnahme geschrieben ist. Steht der Regler später anders, sagt es die Seite. */
+export function writtenFor(content, id) {
+  const step = find(content, id)?.part;
+  if (!step) return;
+  const values = step.levers.filter((lever) => lever in content.settings.values).map((lever) => [lever, content.settings.values[lever]]);
+  if (step.why.trim() && values.length) step.written_for = structuredClone(Object.fromEntries(values));
+  else delete step.written_for;
+}
+
+/**
+ * Stellt die Regler. Jede Reform gehört zu einer Massnahme: Eine neue bekommt eine eigene, das zweite eines Paars kommt zum ersten. Wird die letzte Reform einer
+ * Massnahme zurückgestellt und steht sonst nichts dabei, verschwindet auch die Massnahme.
+ * @param {{ scenario: string, values: object, model: object }} next model: womit die Person gerade arbeitet
+ * @param {{ isMeasure: (id: string) => boolean, cardOf: (id: string) => string, partnerOf: (id: string) => string | null, titleOf: (id: string, both?: boolean) => string }} levers
+ */
+export function setSettings(content, { scenario, values, model }, levers) {
+  content.settings = { scenario, values: structuredClone(values) };
+  content.model = model;
+  const used = new Set(Object.keys(values).filter(levers.isMeasure).map(levers.cardOf));
+  for (const step of [...content.steps]) {
+    const before = step.levers;
+    step.levers = before.filter((id) => used.has(id));
+    if (before.length && !step.levers.length && isUntouched(content, step, before, levers.titleOf)) remove(content, step.id);
+  }
+  const placed = new Set(content.steps.flatMap((step) => step.levers));
+  for (const id of used) {
+    if (placed.has(id)) continue;
+    const partner = levers.partnerOf(id);
+    const home = partner === null ? null : content.steps.find((step) => step.levers.includes(partner));
+    if (home) home.levers.push(id);
+    else add(content, "steps", { title: levers.titleOf(id, used.has(partner)), levers: [id] }); // haben schon zwölf Massnahmen Platz genommen, zählt sie zu den übrigen
+  }
+}
+
+/** Hat die Person zu dieser Massnahme noch gar nichts geschrieben? Der Titel, den die Seite selbst setzte, zählt nicht. */
+function isUntouched(content, step, ids, titleOf) {
+  const titles = ids.flatMap((id) => [titleOf(id), titleOf(id, true)]);
+  if ([...content.objections, ...content.side_effects].some((part) => part.step === step.id)) return false;
+  return isBlank({ ...content, steps: [{ ...step, title: titles.includes(step.title) ? "" : step.title }] }, step.id);
+}
+
+/** Schiebt einen Regler zu einer anderen Massnahme, oder in eine eigene. Die alte bleibt, solange noch etwas dabeisteht. @param {string | null} stepId */
+export function moveLevers(content, ids, stepId, titleOf) {
+  const target = stepId === null ? null : content.steps.find((step) => step.id === stepId);
+  if (stepId !== null && !target) return null;
+  const id = target?.id ?? add(content, "steps", { title: titleOf(ids[0], ids.length > 1) });
+  if (id === null) return null;
+  for (const step of [...content.steps]) {
+    if (step.id === id) continue;
+    const before = step.levers;
+    step.levers = before.filter((lever) => !ids.includes(lever));
+    if (before.length && !step.levers.length && isUntouched(content, step, before, titleOf)) remove(content, step.id);
+  }
+  const home = find(content, id).part;
+  home.levers = [...new Set([...home.levers, ...ids])];
+  return id;
 }
 
 /** Alle Kennungen, zum Beispiel für die Seite, die zu einer Stelle springt. */
