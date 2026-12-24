@@ -28,11 +28,12 @@ import pytest
 from pypdf import PdfReader
 
 import tests.test_web_plattform as rahmen
-from ahv_model import paths
+from ahv_model import chart_sources, paths
+from ahv_model.chart_sources import CHARTS_DIR, folder_of, load_chart_sources, load_charts_only
 from ahv_model.excel import open_workbook
 from ahv_model.px import PxTable, read_px
-from ahv_model.reference import check_reference_dir, load_reference
-from ahv_model.sources import load_sources
+from ahv_model.reference import ReferenceValueError, check_reference_dir, load_reference
+from ahv_model.sources import check_files, load_sources
 from ahv_model.yaml_io import read_yaml
 from tests.test_plattform_fragen_suche import run_node, stellen, suchindex
 
@@ -55,7 +56,7 @@ daten: Any = sys.modules["fakten_daten"]
 werte = load("fakten_werte", paths.REPO_ROOT / "scripts" / "fakten_werte.py")
 FactError = daten.FactError
 FRAME: str = bauen.plattform().FRAME_PAGE
-REGISTRY = load_sources(paths.SOURCES_FILE)
+REGISTRY = load_chart_sources()
 TABLES = sorted(path.stem for path in (FAKTEN / "werte").glob("*.csv"))
 NAMES = sorted({path.stem for path in FAKTEN.glob("*.yaml")} - daten.SHARED)
 
@@ -71,12 +72,31 @@ def test_the_tables_have_the_format_of_the_reference_values() -> None:
     assert values > 2000
 
 
+def test_sources_only_charts_use_are_kept_like_those_of_the_model() -> None:
+    """Files, checksums and folders are right, git has no file that must not be passed on."""
+    only = load_charts_only()
+    problems, _ = check_files(only, CHARTS_DIR)
+    assert problems == []
+    assert only.sources and set(only.sources) <= set(daten.load_source_texts().texts)
+    assert not set(only.sources) & set(load_sources(paths.SOURCES_FILE).sources)
+
+
+def test_a_missing_original_says_how_to_get_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Also for a source only charts use, which ``ahv update-data`` does not know."""
+    source = "bsv_beitragssaetze_seit_1948"
+    monkeypatch.setattr(chart_sources, "CHARTS_DIR", paths.REPO_ROOT / "gibt-es-nicht")
+    with pytest.raises(ReferenceValueError, match="öffnen und die Datei unter dem Pfad"):
+        chart_sources.raw_file(REGISTRY, source, paths.REPO_ROOT)
+    model = "bfs_szenarien_2025_einzelalter"
+    assert chart_sources.raw_file(REGISTRY, model, paths.REPO_ROOT).is_file()
+
+
 @cache
 def original(source: str) -> Any:
     """The original file of a source, opened once. Only files of the BSV may be missing (Q-1.6)."""
     file = REGISTRY[source].file
     assert file is not None
-    path = paths.REPO_ROOT / file
+    path = folder_of(source) / file
     if not path.is_file():
         assert file.startswith("data/raw-local/"), f"das Original «{source}» gehört ins Repo"
         pytest.skip(f"das Original «{source}» liegt nicht auf diesem Rechner")

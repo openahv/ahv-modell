@@ -19,6 +19,7 @@ from urllib.parse import unquote
 import pytest
 
 import tests.test_web_site as today
+from ahv_model.chart_sources import load_charts_only
 from ahv_model.yaml_io import read_yaml
 from tests.test_web_site import PageParser
 
@@ -238,7 +239,7 @@ def test_off_carries_nothing_of_the_platform(dist: Path) -> None:
     assert not [name for name in names if "plattform" in name.as_posix() or name.name[0] == "_"]
     assert not of_parts & {parent for name in names for parent in (name, *name.parents)}
     listed = json.loads((dist / "daten" / "annahmen.json").read_text(encoding="utf-8"))["sources"]
-    assert listed and not build.sources_of_charts_only() & set(listed)
+    assert listed and not set(load_charts_only().sources) & set(listed)
     menu = [f"nav.{page}" for page in read_yaml(build.SITE_FILE)["navigation"]]
     texts: dict[str, Any] = build.load_texts("de")
     start = (dist / "index.html").read_text(encoding="utf-8")
