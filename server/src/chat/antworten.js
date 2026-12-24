@@ -3,13 +3,14 @@
 
 import { ai } from "../plattform/index.js";
 import { modelNamed } from "./anbieter.js";
-import { ANSWER, inLanguage, PLAN } from "./anweisung.js";
+import { ANSWER, PLAN } from "./anweisung.js";
 import { reserve } from "./mengen.js";
 import { placesText, slidersText } from "./stellen.js";
 import { eventsFrom, readPlan } from "./zerlegen.js";
 
 const PLAN_TOKENS = 120;
 const ANSWER_TOKENS = 700;
+const HURRY = 4500; // Millisekunden bis zum ersten Wort, wenn danach noch ein Modell bereitsteht. Der Browser wartet nur zehn Sekunden auf alles zusammen
 
 /** Die Menge von heute reicht für keinen Aufruf mehr. */
 export class NothingLeft extends Error {}
@@ -21,11 +22,17 @@ const earlierText = (earlier) =>
 const questionText = ({ question, previous_questions: earlier = [] }) => `${earlierText(earlier)}<frage>${plain(question)}</frage>`;
 
 // Fragt der Reihe nach die Modelle, die noch dürfen. Jedes bucht zuerst ab, was es höchstens kostet, und danach zählt der echte Verbrauch.
-async function ask({ models, instruction, content, maxTokens, signal }) {
+// booked: Das erste ist schon abgebucht (bookFirst).
+async function ask({ models, instruction, content, maxTokens, signal, booked: already = null }) {
   let settle = async () => {};
   const answer = await ai.ask({
     models: models.map(({ provider, model, options }) => ({ provider, model, options })),
+    ...(models.length > 1 ? { patience: HURRY } : {}),
     before: async ({ provider, model }) => {
+      if (already) {
+        [settle, already] = [already, null];
+        return true;
+      }
       const entry = models.find((one) => one.provider === provider && one.model === model);
       const booked = await reserve(entry, instruction + content, maxTokens);
       if (booked) settle = booked;
@@ -60,22 +67,41 @@ export async function plan(asked, provider, signal = null, onAnswer = () => {}) 
 }
 
 /** Alles, was die KI für eine Antwort bekommt. */
-export function promptFor({ asked, facts, places, settings, language }) {
+export function promptFor({ asked, facts, places, settings = null }) {
   const set = Object.keys(settings?.values ?? {}).filter((id) => Object.hasOwn(facts.sliders, id));
   return {
-    instruction: `${ANSWER}\n\nDie Regler:\n${slidersText(facts)}\n\n${inLanguage(language)}`,
+    instruction: `${ANSWER}\n\nDie Regler:\n${slidersText(facts)}`,
     content: `Die Stellen:\n\n${placesText(places, [asked.question, ...(asked.previous_questions ?? [])].join(" "))}\n\n${
       set.length ? `Im Rechner hat die Person schon verstellt: ${set.map((id) => facts.sliders[id].name).join(", ")}.\n\n` : ""
     }${questionText(asked)}`,
   };
 }
 
-/** Beantwortet eine Frage Stück für Stück, Form ChatEvent. onAnswer: wie bei plan() */
+/**
+ * Bucht das erste Modell ab, das noch darf. So erfährt die Person vor dem Strom, wenn die Menge nicht mehr reicht, und nicht als abgebrochene Leitung.
+ * @returns {Promise<{ writers: object[], booked: Function } | null>} beides gehört in answerEvents(). Null, wenn keines mehr darf
+ */
+export async function bookFirst(request) {
+  const { instruction, content } = promptFor(request);
+  for (const [i, writer] of request.writers.entries()) {
+    const booked = await reserve(writer, instruction + content, ANSWER_TOKENS);
+    if (booked) return { writers: request.writers.slice(i), booked };
+  }
+  return null;
+}
+
+/** Beantwortet eine Frage Stück für Stück, Form ChatEvent. onAnswer: wie bei plan(). onNothing: Kein Modell schrieb auch nur ein Wort */
 export async function* answerEvents(request) {
-  const { asked, facts, places, settings = null, language, writers, provider, signal = null } = request;
-  const { onUnknown = async () => {}, onAnswer = () => {} } = request;
-  const answer = await ask({ models: writers, ...promptFor({ asked, facts, places, settings, language }), maxTokens: ANSWER_TOKENS, signal });
-  if (!answer) throw new NothingLeft("Kein Modell darf mehr antworten");
+  const { writers, booked = null, provider, facts, signal = null } = request;
+  const { onUnknown = async () => {}, onAnswer = () => {}, onNothing = async () => {} } = request;
+  let answer;
+  try {
+    answer = await ask({ models: writers, booked, ...promptFor(request), maxTokens: ANSWER_TOKENS, signal });
+    if (!answer) throw new NothingLeft("Kein Modell darf mehr antworten");
+  } catch (error) {
+    if (!signal?.aborted) await onNothing();
+    throw error;
+  }
   try {
     for await (const event of eventsFrom(answer.pieces, facts)) {
       if (event.type === "unknown") await onUnknown();

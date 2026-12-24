@@ -86,6 +86,29 @@ test("reicht der Rest nicht für den Höchstbetrag, wird das Modell nicht gefrag
   assert.equal(await counter("chat:neuronen"), DAILY_NEURONS - 10);
 });
 
+test("reicht die Menge für die Antwort nicht mehr, sagt es der Server vor dem Strom, und die Antwort zählt nicht", async () => {
+  const chat = await newChat({ now: EVENING });
+  chat.ai.answers.push("FALL: frage\nSPRACHE: de\nWÖRTER: AHV-Fonds");
+  const { body } = await chat.plan(QUESTION);
+  await db.run("UPDATE counter SET value = ? WHERE name = 'chat:neuronen'", DAILY_NEURONS - 5);
+  const { status, body: answer } = await chat.ask(QUESTION, body.permit);
+  assert.deepEqual([status, answer.error.code], [429, "too_many"]);
+  assert.equal(chat.ai.requests.length, 1);
+  assert.equal((await counter("chat")) ?? 0, 0);
+  assert.equal(await counter("chat:neuronen"), DAILY_NEURONS - 5, "die Buchung ging zurück");
+  assert.equal((await chat.status()).available, false, "und die Seite sagt es schon vor der nächsten Frage");
+});
+
+test("schrieb kein Modell auch nur ein Wort, zählt die Antwort nicht", async () => {
+  const chat = await newChat({ now: EVENING });
+  chat.ai.answers.push("FALL: frage\nSPRACHE: de\nWÖRTER: AHV-Fonds");
+  const { body } = await chat.plan(QUESTION);
+  chat.ai.fail = new Error("weg");
+  const { events } = await chat.ask(QUESTION, body.permit).catch(() => ({ events: [] }));
+  assert.ok(!events?.some(({ type }) => type === "done"));
+  assert.equal(await counter("chat"), 0);
+});
+
 test("die Zahl der Antworten am Tag gilt, auch wenn hundert gleichzeitig fragen", async () => {
   const chat = await newChat({ now: EVENING, perDay: 3, provider: "infomaniak" });
   chat.ai.reply = ({ instruction }) => (instruction.startsWith("Du ordnest") ? "FALL: frage\nSPRACHE: de\nWÖRTER: x" : "Ja. [1]");
@@ -181,12 +204,19 @@ test("der Tagespass von gestern gilt nicht mehr", async () => {
 test("ein Anschluss bekommt höchstens ein Viertel, die anderen fragen weiter", async () => {
   const chat = await newChat({ now: EVENING, perDay: 8 }); // ein Viertel: zwei Fragen
   chat.ai.reply = () => "FALL: frage\nSPRACHE: de\nWÖRTER: x";
-  const plan = (address) => {
+  // Ab der zweiten Frage verlangt der Anschluss eine Rechenaufgabe, auch wenn jedes Mal ein neues Fenster fragt.
+  const plan = async (address) => {
     chat.newWindow();
-    return chat.plan(QUESTION, {}, { address });
+    const first = await chat.plan(QUESTION, {}, { address });
+    if (first.body.error?.code !== "task_needed") return first;
+    tasks += 1;
+    return chat.plan(QUESTION, { task: await solvePuzzle(first.body.error.task) }, { address });
   };
+  let tasks = 0;
   assert.equal((await plan("198.51.100.1")).status, 200);
+  assert.equal(tasks, 0);
   assert.equal((await plan("198.51.100.1")).status, 200);
+  assert.equal(tasks, 1);
   const third = await plan("198.51.100.1");
   assert.deepEqual([third.status, third.body.error.code, third.body.error.retry_after], [429, "too_many", 1800]);
   assert.equal((await plan("198.51.100.2")).status, 200);

@@ -51,7 +51,6 @@ export async function askOnce({ question, earlier = [], page = "" }, { knowledge
       asked,
       facts,
       places: result.places,
-      language: found.language,
       writers,
       provider: provider.id,
       signal,

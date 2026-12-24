@@ -13,7 +13,7 @@ import { ApiError } from "../rahmen/fehler.js";
 import { readSwitches } from "../rahmen/schalter.js";
 import { setting } from "../verwaltung/einstellungen.js";
 import { providerOf } from "./anbieter.js";
-import { answerEvents, plan } from "./antworten.js";
+import { answerEvents, bookFirst, plan } from "./antworten.js";
 import { amountOf, countAnswer, countQuestion, countUnknown, pauseUntil, standing } from "./mengen.js";
 import { mails } from "./nacht.js";
 import { browserOf, newDayPass, newPermit, usePermit } from "./pass.js";
@@ -60,7 +60,7 @@ export const routes = {
     await countQuestion({ connection, browser: await browserOf(body.day_pass), task: body.task });
     const found = await plan(body, provider, signal);
     if (!found) throw pauseUntil(clock.plus({ hours: 1 }));
-    return { ...found, permit: await newPermit(body, found) };
+    return { ...found, permit: await newPermit(body) };
   },
 
   async askChat({ body, signal }) {
@@ -69,24 +69,20 @@ export const routes = {
     const facts = await factsOf(body.knowledge);
     if (!facts) throw new ApiError("outdated");
     const places = await readPlaces(body.knowledge, body.places);
-    const permit = await usePermit(body.permit, body);
-    if (!permit) throw new ApiError("invalid", { field: "permit" });
+    if (!(await usePermit(body.permit, body))) throw new ApiError("invalid", { field: "permit" });
     const { writers, resetsAt } = await standing(provider, { isPlanned: true });
     if (!writers.length) throw pauseUntil(resetsAt);
-    await countAnswer();
     const asked = { question: body.question, previous_questions: body.previous_questions };
-    return events(
-      answerEvents({
-        asked,
-        facts,
-        places,
-        settings: body.settings,
-        language: permit.language,
-        writers,
-        provider: provider.id,
-        signal,
-        onUnknown: countUnknown,
-      }),
-    );
+    const request = { asked, facts, places, settings: body.settings, writers };
+    const first = await bookFirst(request);
+    if (!first) throw pauseUntil(clock.plus({ hours: 1 }));
+    let onNothing;
+    try {
+      onNothing = await countAnswer();
+    } catch (error) {
+      await first.booked({ input: 0, output: 0 });
+      throw error;
+    }
+    return events(answerEvents({ ...request, ...first, provider: provider.id, signal, onUnknown: countUnknown, onNothing }));
   },
 };

@@ -129,15 +129,19 @@ const bodyOf = ({ instruction, messages, maxTokens, options }) => ({
 export async function* readStream(stream, used, named = () => {}) {
   const reader = stream.pipeThrough(new TextDecoderStream()).getReader();
   let rest = "";
+  let isWhole = null; // ob das Modell sagt, dass es fertig ist. Bei «length» schnitt der Dienst die Antwort ab
   try {
-    for (let next = await reader.read(); !next.done; next = await reader.read()) {
+    read: for (let next = await reader.read(); !next.done; next = await reader.read()) {
       const lines = (rest + next.value).split(/\r?\n/);
       rest = lines.pop();
       for (const line of lines) {
         if (!line.startsWith("data:")) continue;
         const data = line.slice(5).trim();
-        if (data === "[DONE]") return;
+        if (data === "[DONE]" && isWhole !== false) return;
+        if (data === "[DONE]") break read;
         const chunk = JSON.parse(data);
+        const ending = chunk.choices?.[0]?.finish_reason;
+        if (ending) isWhole = ending !== "length";
         // Dienste melden eine Störung auch mitten im Strom. Ihr Text kommt nicht ins Protokoll, er könnte die Frage enthalten.
         if (chunk.error) throw new Error("Der Dienst meldet einen Fehler");
         if (typeof chunk.model === "string") named(chunk.model);
@@ -146,6 +150,8 @@ export async function* readStream(stream, used, named = () => {}) {
         if (typeof text === "string" && text) yield text;
       }
     }
+    // Eine halbe Antwort gilt nie als ganze: Der letzte Satz könnte die Ausnahme sein. Die Ansicht sagt, dass hier etwas fehlt.
+    if (!isWhole) throw new Error("Die Antwort ist nicht zu Ende");
   } finally {
     reader.cancel().catch(() => {});
   }

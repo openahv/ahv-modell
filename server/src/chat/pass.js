@@ -25,25 +25,25 @@ export async function browserOf(pass) {
 // Geht eine frühere Frage mit, gehört sie dazu. Sonst liesse sich nachträglich etwas anderes unterschieben.
 const about = async ({ question, previous_questions: earlier = [] }) => (await hash(JSON.stringify([question, earlier]))).slice(0, 32);
 
-/** Die Erlaubnis für den zweiten Aufruf. language: in welcher Sprache die Antwort kommt */
-export async function newPermit(asked, { language }) {
+/** Die Erlaubnis für den zweiten Aufruf. */
+export async function newPermit(asked) {
   const until = clock.plus({ minutes: MINUTES });
-  return signed("chat permit", [Date.parse(until), language, await about(asked), random.token().slice(0, 16)].join("~"));
+  return signed("chat permit", [Date.parse(until), await about(asked), random.token().slice(0, 16)].join("~"));
 }
 
 /**
  * Löst eine Erlaubnis ein. Jede gilt einmal.
- * @returns {Promise<{ language: string } | null>}
+ * @returns {Promise<boolean>}
  */
 export async function usePermit(permit, asked) {
   const content = await opened("chat permit", permit);
-  if (!content) return null;
-  const [until, language, wanted, number] = content.split("~");
-  if (Number(until) < Date.parse(clock.now()) || wanted !== (await about(asked))) return null;
+  if (!content) return false;
+  const [until, wanted, number] = content.split("~");
+  if (Number(until) < Date.parse(clock.now()) || wanted !== (await about(asked))) return false;
   const used = await db.value(
     "INSERT INTO counter (name, period, value) VALUES (?, ?, 1) ON CONFLICT (name, period) DO UPDATE SET value = value + 1 RETURNING value",
     `chat:erlaubnis:${number}`,
     new Date(Number(until)).toISOString().slice(0, 16),
   );
-  return used === 1 ? { language } : null;
+  return used === 1;
 }

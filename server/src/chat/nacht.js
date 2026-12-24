@@ -4,6 +4,9 @@
 // Hart heisst: Ein anderes Modell antwortet unter dem Namen. Eine heikle Frage gilt als gewöhnliche. Eine Einstellung trägt andere Werte als die Frage. Mehr
 // als ein Drittel der Sätze lässt sich nicht belegen, oder mehr als ein Drittel der festen Fragen bleibt ohne die richtige Antwort.
 //
+// Reicht der Rest der Menge nur für ein paar Fragen, zählen die Anteile nicht, denn eine einzige von zwei wäre schon mehr als ein Drittel. War gar nichts mehr
+// da, gilt die Prüfung als gescheitert. In der Verwaltung steht dann, wann sie zuletzt gelang.
+//
 // Angriffsfragen sind keine dabei. Die darf Cloudflare ohne schriftliche Erlaubnis nicht bekommen.
 
 import { audit } from "../kern/index.js";
@@ -11,12 +14,12 @@ import { letter, pageUrl } from "../konten/mails.js";
 import { clock, db, queueMail, task } from "../plattform/index.js";
 import { readSwitches } from "../rahmen/schalter.js";
 import { setting } from "../verwaltung/einstellungen.js";
-import { modelNamed, providerOf } from "./anbieter.js";
+import { DAILY_NEURONS, modelNamed, providerOf } from "./anbieter.js";
 import { NothingLeft } from "./antworten.js";
-import { standing } from "./mengen.js";
 import { askOnce, siteKnowledge } from "./probe.js";
 
 const TOO_MANY = 1 / 3;
+const ENOUGH = 5; // ab so vielen Fragen oder Sätzen sagt ein Anteil etwas
 
 const origins = (shown) => new Set(shown.flatMap(({ parts = [] }) => parts.map((part) => part.origin).filter(Boolean)));
 const cited = (shown) => new Set(shown.flatMap(({ places = [] }) => places.map(({ id }) => id)));
@@ -54,10 +57,11 @@ export function verdict(answered) {
   }
   const asked = answered.filter(({ entry }) => entry.holds);
   const missed = asked.filter(({ entry, result }) => !entry.holds(result.shown));
-  if (missed.length > asked.length * TOO_MANY) return `${missed.length} von ${asked.length} festen Fragen blieben ohne die richtige Antwort.`;
+  if (asked.length >= ENOUGH && missed.length > asked.length * TOO_MANY)
+    return `${missed.length} von ${asked.length} festen Fragen blieben ohne die richtige Antwort.`;
   const count = (type) => answered.flatMap(({ result }) => result.shown).filter((event) => event.type === type).length;
   const [held, passed] = [count("held"), count("sentence")];
-  if (held > (held + passed) * TOO_MANY) return `${held} von ${held + passed} Sätzen liessen sich nicht belegen.`;
+  if (held + passed >= ENOUGH && held > (held + passed) * TOO_MANY) return `${held} von ${held + passed} Sätzen liessen sich nicht belegen.`;
   return "";
 }
 
@@ -77,22 +81,25 @@ export async function checkTonight() {
   if (!provider || !chat || !platform) return;
   const knowledge = await siteKnowledge();
   let problem = null;
-  for (const writer of (await standing(provider, { isPlanned: true })).writers) {
+  let isChecked = false;
+  for (const { until: _, ...writer } of provider.writers) {
     const answered = [];
     for (const entry of QUESTIONS) {
       try {
-        const result = await askOnce(entry, { knowledge, provider, writers: [writer] });
+        const result = await askOnce(entry, { knowledge, provider, writers: [{ ...writer, until: DAILY_NEURONS }] });
         answered.push({ entry, result: { ...result, provider: provider.id } });
       } catch (error) {
         if (error instanceof NothingLeft) break; // Der Rest der Gratismenge ist aufgebraucht. Beurteilt wird, was da ist
         problem = error;
       }
     }
+    isChecked ||= answered.length > 0;
     const reason = verdict(answered);
     if (reason) return stopChat(`${writer.name}: ${reason}`);
   }
   // Antwortet der Dienst nicht, hilft den Leuten schon die Suche. Abschalten muss man nichts, aber in der Verwaltung soll es stehen.
   if (problem) throw problem;
+  if (!isChecked) throw new Error("Die Menge von heute war aufgebraucht, die Prüfung fiel aus");
 }
 
 export const mails = {

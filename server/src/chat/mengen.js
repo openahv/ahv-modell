@@ -18,6 +18,7 @@ import { DAILY_NEURONS, mostNeurons, neurons } from "./anbieter.js";
 const MOST_ANSWERS = 120; // am Tag, egal was in der Verwaltung steht (W-44)
 const PLANS = 4; // Auf jede erlaubte Antwort kommen höchstens so viele eingeordnete Fragen. Sonst kostet Geld, wer nur einordnen lässt und nie die Antwort holt
 const PER_BROWSER = 0.05; // danach verlangt jede Frage eine Rechenaufgabe
+const FREE_CONNECTION = 0.1; // danach verlangt dieser Anschluss für jede Frage eine Rechenaufgabe, auch mit immer neuen Tagespässen
 const PER_CONNECTION = 0.25; // danach ist für diesen Anschluss Schluss
 
 // Welcher Teil der Tagesmenge bis zum Ende einer Stunde offen ist (Weltzeit). Ein Stück ist sofort da, der Rest kommt über den Tag dazu. So braucht ein
@@ -49,6 +50,7 @@ function openAgain(needed) {
 }
 
 const TYPICAL = { input: 5500, output: 350 }; // Tokens einer gewöhnlichen Antwort, nur für die Anzeige «noch rund 40 Fragen»
+const LARGEST = { input: 8500, output: 700 }; // und einer grossen. Reicht der Rest dafür nicht, sagt die Seite schon vorher, dass Pause ist
 
 /**
  * Wo die KI gerade steht.
@@ -69,7 +71,7 @@ export async function standing(provider, { isPlanned = false } = {}) {
   for (const writer of provider.writers) {
     const each = neurons(writer, TYPICAL);
     const room = Math.max(0, writer.until - spent);
-    left += each ? Math.floor(room / each) : limit;
+    left += !each ? limit : room >= neurons(writer, LARGEST) ? Math.floor(room / each) : 0;
     spent = Math.max(spent, Math.min(writer.until, DAILY_NEURONS));
   }
   const remaining = isFull ? 0 : Math.min(limit - answered, left, plansLeft);
@@ -117,20 +119,30 @@ export async function countQuestion({ connection, browser, task }) {
   const limit = await answersPerDay();
   const most = Math.ceil(limit * PER_CONNECTION);
   const name = `chat:anschluss:${connection}`;
-  if ((await read(name)) >= most) throw pauseUntil(nextDay());
+  const before = await read(name);
+  if (before >= most) throw pauseUntil(nextDay());
   const asked = browser ? await add(`chat:browser:${browser}`) : Number.POSITIVE_INFINITY;
-  if (asked > Math.ceil(limit * PER_BROWSER) && !(await checkPuzzle(task ?? null))) throw new ApiError("task_needed", { task: await newPuzzle() });
+  const isMuch = asked > Math.ceil(limit * PER_BROWSER) || before >= Math.ceil(limit * FREE_CONNECTION);
+  if (isMuch && !(await checkPuzzle(task ?? null))) throw new ApiError("task_needed", { task: await newPuzzle() });
   if ((await add(name)) > most) throw pauseUntil(nextDay());
   if ((await add("chat:eingeordnet")) > limit * PLANS) throw pauseUntil(nextDay());
 }
 
-/** Zählt eine Antwort. Wirft, wenn die Tagesmenge erreicht ist. */
+/**
+ * Zählt eine Antwort. Wirft, wenn die Tagesmenge erreicht ist.
+ * @returns {Promise<() => Promise<void>>} nimmt sie wieder weg, wenn kein Modell auch nur ein Wort schrieb. Sonst wäre nach einer Störung beim Dienst der
+ *   ganze Tag aufgebraucht
+ */
 export async function countAnswer() {
-  if ((await add("chat")) > (await answersPerDay())) {
-    await add("chat", -1);
+  const periods = [clock.day(), clock.now().slice(0, 13)];
+  if ((await add("chat", 1, periods[0])) > (await answersPerDay())) {
+    await add("chat", -1, periods[0]);
     throw pauseUntil(nextDay());
   }
-  await add("chat", 1, clock.now().slice(0, 13));
+  await add("chat", 1, periods[1]);
+  return async () => {
+    for (const period of periods) await add("chat", -1, period);
+  };
 }
 
 export const countUnknown = () => add("chat:weiss_nicht:all");

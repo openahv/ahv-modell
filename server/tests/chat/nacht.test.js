@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { mailText } from "../../src/rahmen/bausteine.js";
 import { runSchedule } from "../../src/app.js";
 import { MODELS } from "../../src/chat/anbieter.js";
-import { QUESTIONS } from "../../src/chat/nacht.js";
+import { QUESTIONS, verdict } from "../../src/chat/nacht.js";
 import { db } from "../../src/plattform/index.js";
 import { addMember } from "../hilfe/anmeldung.js";
 import { newChat } from "./hilfe.js";
@@ -124,12 +124,32 @@ test("fällt der Dienst aus, bleibt die KI an, und die Verwaltung sieht, was los
   assert.deepEqual(mails, []);
 });
 
-test("ist die KI aus oder die Tagesmenge aufgebraucht, fragt niemand", async () => {
+test("ist die KI aus, fragt niemand. Ist die Tagesmenge aufgebraucht, steht in der Verwaltung, dass die Prüfung ausfiel", async () => {
   const { chat } = await night(() => db.run("UPDATE switch SET is_on = 0 WHERE name = 'chat'"));
   assert.equal(chat.ai.requests.length, 0);
   const { chat: spent, failed } = await night(() => db.run("INSERT INTO counter (name, period, value) VALUES ('chat:neuronen', '2027-03-01', 9500)"));
   assert.equal(spent.ai.requests.length, 0);
+  assert.deepEqual(failed, ["ki-pruefung"]);
+  assert.equal(await isOn(), true);
+});
+
+test("DeepSeek wird auch geprüft, wenn am Tag schon mehr als 7000 Neuronen weg sind", async () => {
+  const { chat, failed } = await night(() => db.run("INSERT INTO counter (name, period, value) VALUES ('chat:neuronen', '2027-03-01', 7200)"));
+  assert.ok(chat.ai.requests.some(({ model }) => model === MODELS.deepseek.model));
   assert.deepEqual(failed, []);
+});
+
+test("aus einer oder zwei Fragen folgt noch kein Urteil, ein harter Fehler zählt trotzdem", () => {
+  const entries = QUESTIONS.filter(({ holds }) => holds);
+  const wrong = (count) =>
+    entries.slice(0, count).map((entry) => ({
+      entry,
+      result: { provider: "cloudflare", plan: { case: "question" }, calls: [], shown: [{ type: "held", reason: "noun" }] },
+    }));
+  assert.equal(verdict(wrong(2)), "");
+  assert.match(verdict(wrong(5)), /5 von 5 festen Fragen/);
+  const [politics] = QUESTIONS;
+  assert.match(verdict([{ entry: politics, result: { ...wrong(1)[0].result, shown: [] } }]), /galt als question/);
 });
 
 test("unter den festen Fragen ist kein Angriff, denn den darf Cloudflare nicht bekommen", () => {

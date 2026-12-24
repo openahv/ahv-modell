@@ -45,7 +45,7 @@ test("das kleine Modell ordnet ein, das kluge antwortet, und beide bekommen nur,
   assert.ok(content.endsWith(`<frage>${QUESTION}</frage>`));
   assert.match(second.instruction, /reference_age_men: Rentenalter der Männer in Jahren\. Heute 65, möglich 60 bis 70, «ab» Jahr/);
   assert.match(second.instruction, /contribution_rate_employee: .*Heute 4\.35, möglich 3 bis 6/);
-  assert.match(second.instruction, /Antworte auf Deutsch/);
+  assert.match(second.instruction, /Schreib immer deutsch/);
 });
 
 test("nennt die Frage ein Jahr, bekommt die KI die Zahlen dieses Jahres in jedem Szenario", async () => {
@@ -108,6 +108,12 @@ test("AHV-Nummer, Telefon, Mail und Kontonummer nimmt der Server nicht an und fr
     "Meine Nummer ist 756.1234.5678.97, wie viel bekomme ich?",
     "Rufen Sie mich an: 079 123 45 67",
     "Oder +41 44 123 45 67",
+    "Oder 079 / 123 45 67",
+    "Oder (079) 123 45 67",
+    "Oder 079 12 34 567",
+    "Oder +41 (0)79 - 123 - 45 - 67",
+    "Oder 0049 171 1234567 und +49 171 1234567",
+    "Nummer 756 - 1234 - 5678 - 97",
     "Schreiben Sie an beispiel@beispiel.test",
     "Mein Konto CH93 0076 2011 6238 5295 7",
   ];
@@ -123,6 +129,8 @@ test("AHV-Nummer, Telefon, Mail und Kontonummer nimmt der Server nicht an und fr
     "Was kosten 120’000 Einwanderungen bis 2055?",
     "Fonds 2040 2050 2060 2070",
     "Warum 4’138’000’000 Franken?",
+    "0 oder 2 Prozent mehr ab 2030, 2035, 2040?",
+    "Steigt es von 2030 bis 2040 um +10 Prozent, 2050 um 20?",
   ]) {
     chat.ai.answers.push(PLAN);
     assert.equal((await chat.plan(harmless)).status, 200, harmless);
@@ -207,10 +215,10 @@ test("was das kleine Modell schreibt, wird immer zu einer gültigen Einordnung",
   }
 });
 
-test("die Antwort kommt in der Sprache, die das kleine Modell erkannt hat", async () => {
+test("auch auf eine französische Frage antwortet die KI deutsch, denn nur das lässt sich prüfen", async () => {
   const chat = await newChat();
   await chat.both("En quelle année ?", "En {fund_used_up_first: 2045}. [1]", {}, "FALL: frage\nSPRACHE: fr\nWÖRTER: AHV-Fonds");
-  assert.match(chat.ai.requests[1].instruction, /Antworte auf Französisch/);
+  assert.match(chat.ai.requests[1].instruction, /Schreib immer deutsch, auch wenn die Frage in einer anderen Sprache steht/);
 });
 
 test("weder Frage noch Antwort stehen danach in der Datenbank oder im Protokoll", async (t) => {
