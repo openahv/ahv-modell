@@ -116,6 +116,7 @@ export async function measure(given, { say = console.log, values = process.env, 
   const done = new Set(readRows(path).map(({ id, round }) => `${id} ${round}`));
   const gap = 60_000 / service.perMinute;
   let failures = 0;
+  let missing = 0;
   for (let round = 1; round <= Number(wanted.mal); round += 1)
     for (const [at, entry] of questions.entries()) {
       if (done.has(`${entry.id} ${round}`)) continue;
@@ -134,12 +135,14 @@ export async function measure(given, { say = console.log, values = process.env, 
         failures = 0;
       } catch (error) {
         failures += 1;
+        missing += 1;
         say(`${entry.id}, Runde ${round}: ${error.message}`);
         if (failures === 5) throw new Refused("Fünfmal nacheinander kam keine Antwort. Derselbe Befehl macht später dort weiter.");
       }
       if ((at + 1) % 20 === 0) say(`Runde ${round}: ${at + 1} von ${questions.length}`);
       await pause(Math.max(0, gap - (Date.now() - started)));
     }
+  if (missing) say(`${missing} Antworten fehlen im Bericht. Derselbe Befehl fragt sie nochmals.`);
   return writeReport(folder, name, all, say);
 }
 

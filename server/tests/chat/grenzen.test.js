@@ -3,7 +3,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { solvePuzzle } from "../../../web/static/js/plattform/raetsel.js";
-import { DAILY_NEURONS, MODELS, mostNeurons, neurons } from "../../src/chat/anbieter.js";
+import { DAILY_NEURONS, MODELS, mostNeurons, neurons, providerOf } from "../../src/chat/anbieter.js";
+import { reserve } from "../../src/chat/mengen.js";
 import { db } from "../../src/plattform/index.js";
 import { advanceClock, setClock } from "../../src/plattform/uhr.js";
 import { counter, newChat } from "./hilfe.js";
@@ -74,6 +75,14 @@ test("knapp unter der Grenze reicht der Rest für keinen Aufruf mehr, auch wenn 
   assert.ok(chat.ai.requests.length <= 3, `${chat.ai.requests.length} Aufrufe`);
   assert.ok(answers.filter(({ status }) => status === 200).length <= 3);
   assert.ok((await counter("chat:neuronen")) <= DAILY_NEURONS);
+});
+
+test("reicht der Rest nicht für den Höchstbetrag, wird das Modell nicht gefragt, und die Buchung geht zurück", async () => {
+  await newChat({ now: EVENING });
+  const [, small] = providerOf("cloudflare").writers;
+  await setCounter("chat:neuronen", DAILY_NEURONS - 10);
+  assert.equal(await reserve(small, "x".repeat(5000), 700), null);
+  assert.equal(await counter("chat:neuronen"), DAILY_NEURONS - 10);
 });
 
 test("die Zahl der Antworten am Tag gilt, auch wenn hundert gleichzeitig fragen", async () => {

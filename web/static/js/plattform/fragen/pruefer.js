@@ -189,6 +189,15 @@ const NAMES_PRICES = /preis|teuerung/i;
 const MONEY = /^\s*(?:Mrd\.|Mio\.|Milliarden?|Millionen?)(?:\s+(?:Franken|Fr\.|CHF))?/u; // was nach der Zahl noch zum Betrag gehört
 const BELOW = words("unter null|im minus|ins minus|ein minus|negativ\\p{L}*|sous zéro|sotto zero|below zero");
 
+// «Das kann das Modell nicht rechnen» steht an vielen Stellen, jedes Mal ein wenig anders. Sagt es die genannte Stelle in ihren Worten, gilt es.
+const LIMITS = [
+  [
+    /^(?:das (?:kann (?:das modell|openahv)|lässt sich)(?: hier)? nicht rechnen|(?:das modell|openahv) rechnet das nicht)\.?$/,
+    /nicht (?:rechnen|berechnen)|rechnet [^.]*(?:nicht|kein)/,
+  ],
+  [/^dafür gibt es (?:im rechner )?keinen regler\.?$/, /kein\p{L}* (?:eigenen )?regler|regler: nein/u],
+];
+
 // Dieses Zeichen hält in einem Text den Platz einer Marke frei.
 const HOLE = "\ue010";
 
@@ -291,7 +300,8 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
     if (!decisions.every((name) => set.some((place) => place.decisions.has(name) || place.all.includes(name.toLowerCase())))) return "source";
     const isNamed = (told) => {
       const name = isGerman ? told : (TRANSLATED[told] ?? told);
-      return set.some(({ names, all }) => names.has(name) || (FULL_NAMES[name] && all.includes(FULL_NAMES[name])));
+      const hasFull = (all) => Boolean(FULL_NAMES[name]) && all.replace(/amte?s(?= für)/g, "amt").includes(FULL_NAMES[name]);
+      return set.some(({ names, all }) => names.has(name) || hasFull(all));
     };
     if (!acronymsIn(text).every((name) => KNOWN.has(name) || askedNames.has(name) || isNamed(name))) return "source";
     if (![...text.matchAll(PERSON), ...text.matchAll(PARTY)].every(([, name]) => says(name))) return "source";
@@ -862,10 +872,15 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
   // Sagt der Satz mit Worten dasselbe wie die Stelle?
   function wordingProblem(sentence, stems, pieces, parts, set, { rated, best, topical, topicalFor, isStrict }) {
     const { text } = sentence;
+    const limit = LIMITS.find(([said]) => said.test(plainly(text)));
+    if (limit) return set.some(({ all }) => limit[1].test(all)) ? "" : "support";
     if (wrongEvent(sentence, set, parts)) return "event";
     // «Ja.» allein sagt nichts, was sich prüfen lässt. «Das ist keine Vorhersage.» darf dastehen, wenn es an der Stelle genau so steht.
     const literal = evenly(text).toLowerCase();
-    if (stems.length < 2 && !sentence.every.length && (!/\s.*\s/.test(literal) || !set.some(({ all }) => all.includes(literal)))) return "support";
+    // Dasselbe gilt für «Das Modell rechnet das nicht.»: Solche Wörter enthält jeder Titel.
+    const telling = stems.filter((word) => !NOTHING.test(word) && word !== "rechn");
+    if ((stems.length < 2 || !telling.length) && !sentence.every.length && (!/\s.*\s/.test(literal) || !set.some(({ all }) => all.includes(literal))))
+      return "support";
     const own = stems.filter((word) => !askedStems.has(word));
     const every = new Set(set.flatMap((place) => [...place.stems]));
     // «2025 liegt er bei 32,8.» sagt fast nur die Zahl, und die ist belegt.
@@ -917,6 +932,22 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
           )
         : { ok: false, reason: "place" };
       if (own.ok) return { ...own, places: cited };
+      // Nennt die KI zu einer Marke die falsche Nummer, gehört die Stelle mit dieser Zahl dazu. Prüfen muss sich trotzdem jeder Teil.
+      if (own.reason === "mark" && cited.length) {
+        const { marks } = withoutMarks(tidy);
+        const holds = ({ labels }) => marks.every(({ wanted }) => wanted.some((origin) => labels.has(origin)));
+        const more = read.findIndex((place, number) => !cited.includes(number) && holds(place));
+        const all = [...cited, more];
+        const result =
+          more < 0
+            ? own
+            : against(
+                tidy,
+                all.map((number) => read[number]),
+                false,
+              );
+        if (result.ok) return { ...result, places: all };
+      }
       // Sagt die genannte Stelle das Gegenteil, hilft keine andere. In einer anderen Sprache lässt sich nicht vergleichen, ob die Wörter passen.
       if (own.reason === "contradiction" || !isGerman) return own;
       for (const number of read.keys()) {
@@ -952,6 +983,7 @@ function putIn(held, pieces) {
       if (STRICT.has(next)) return null;
       continue;
     }
+    if (/\d$/.test(part.label)) continue; // «32,8 Personen»: Das Wort steht nur im Satz, nicht in der Zahl
     from = end + again[0].length;
   }
   parts.push(held.slice(from));
@@ -961,7 +993,7 @@ function putIn(held, pieces) {
 // Wörter, die auf einen früheren Satz zeigen. «Sie» und «Ihre» gross geschrieben meinen die Person.
 const POINTS_BACK = [
   /^(?:das|es|er|sie|beide\p{L}*|dort|so|cela|ce|c'est|il|elle|ils|elles|alors|ainsi|questo|questa|ciò|così|this|that|these|it|they|then|so)(?!\p{L})/iu,
-  /(?<!\p{L})(?:[Dd]ann|[Dd]adurch|[Dd]eshalb|[Dd]arum|[Dd]aher|[Dd]avon|[Dd]afür|[Dd]azu|[Dd]abei|[Dd]aran|[Dd]arin|[Dd]arauf|[Dd]araus|[Dd]anach|[Dd]ies(?:e[mnrs]?)?(?! (?:Rechnung|Seite|Modell))|[Tt]rotzdem|[Dd]ennoch|[Dd]agegen|[Ss]tattdessen|[Jj]ene[mnrs]?|er|sie|ihn|ihm|ihre?[mnrs]?)(?!\p{L})/u,
+  /(?<!\p{L})(?:[Dd]ann|[Dd]adurch|[Dd]eshalb|[Dd]arum|[Dd]aher|[Dd]avon|[Dd]afür|[Dd]azu|[Dd]abei|[Dd]aran|[Dd]arin|[Dd]arauf|[Dd]araus|[Dd]anach|[Dd]ies(?:e[mnrs]?)?(?! (?:Rechnung|Seite|Modell))|[Tt]rotzdem|[Dd]ennoch|[Dd]agegen|[Ss]tattdessen|[Jj]ene[mnrs]?|er|sie|ihn|ihm|ihre?[mnrs]?|seine?[mnrs]?(?= \p{Lu}))(?!\p{L})/u,
   /(?<!\p{L})(?:sind|ist|waren|wären|wäre|bleibt|bleiben) es(?!\p{L})/iu,
   /(?<!\p{L})[Dd]amit(?! (?:der|die|das|ein|eine|man)(?!\p{L}))(?!\p{L})/u,
 ];

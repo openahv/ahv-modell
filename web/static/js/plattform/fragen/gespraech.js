@@ -116,6 +116,7 @@ async function* events({ question, earlier, page, settings }, { wait, signal, on
   const reply = stream("/chat", { ...asked, permit: plan.permit, knowledge: index.commit, places: places.map(({ id }) => id), settings }, { signal });
   for await (const event of released(inTime(reply, wait), { index, facts, places, question, earlier, language: plan.language })) {
     onEvent();
+    if (fixed && event.type === "unknown") continue; // Der feste Satz sagt schon, wer hilft
     yield event.type === "options" ? { type: "options", entries: await optionsFor(event.ids, index, question, page) } : event;
   }
 }

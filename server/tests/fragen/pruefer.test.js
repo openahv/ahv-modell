@@ -46,6 +46,17 @@ test("richtige Sätze kommen durch, und jede Zahl des Modells setzt die Seite ei
   passes("antwort.fonds_leer", "Die Renten verschwinden damit nicht.");
 });
 
+test("steht die Einheit nur im Satz, bleibt sie dort", () => {
+  const text = "Heute kommen 32,8 Personen ab 65 auf 100 Personen von 20 bis 64 Jahren.";
+  const place = {
+    ...PLACES["antwort.wie_weit"],
+    pieces: [{ text, marks: [["32,8", "b|old_age_dependency_ratio|beobachtet|2025", text.indexOf("32,8")]] }],
+  };
+  const given = "Heute kommen {old_age_dependency_ratio@2025: 32,8} Personen ab 65 auf 100 Personen von 20 bis 64 Jahren.";
+  const result = checker("Wie alt ist die Bevölkerung?", { places: [place] }).sentence({ text: given, places: [0] });
+  assert.equal(shown(result), "Heute kommen [32,8|2025] Personen ab 65 auf 100 Personen von 20 bis 64 Jahren.");
+});
+
 test("fehlt im Satz das Jahr oder das Szenario, schreibt die Seite es dazu", () => {
   passes(
     "zahl.ausgaben",
@@ -83,6 +94,7 @@ test("eine richtige Zahl vom falschen Jahr, aus dem falschen Szenario oder zur f
   stops("antwort.fonds_leer", "Im Szenario mit mehr Bevölkerung ist das Geld im Fonds {fund_used_up_first|low} aufgebraucht.");
   stops("antwort.rentenalter_66", "Ende 2040 stehen 70,8 % der Ausgaben eines Jahres im Fonds.", "context"); // Ohne «wenn» klingt es wie die Rechnung von heute.
   stops("antwort.fonds_leer", "Der Fonds ist 2035 leer.");
+  stops("antwort.fonds_leer", "2035 decken die laufenden Einnahmen 95 % der Ausgaben.");
   stops("antwort.fonds_leer", "Ab 2060 ist der Fonds leer.");
   stops("antwort.aufschub", "Nach 4 Jahren ist die Rente um 17,1 Prozent höher.");
 });
@@ -255,6 +267,30 @@ test("nennt die KI die falsche Stelle, führt der Link zur richtigen", () => {
   assert.equal(french.sentence({ text: "Le fonds est vide en 2035.", places: [at("antwort.fonds_leer")] }).ok, false);
 });
 
+test("nennt die KI zu einer Marke die falsche Stelle, kommt die richtige dazu", () => {
+  const text = "Ohne Änderung stehen Ende 2040 {fund_ratio@2040} der Ausgaben eines Jahres im Fonds.";
+  const { ok, places } = say("antwort.wie_weit", text);
+  assert.ok(ok);
+  assert.ok(places.length === 2 && places[0] === at("antwort.wie_weit"));
+  stops("antwort.wie_weit", "Laut einer Studie stehen Ende 2040 {fund_ratio@2040} der Ausgaben eines Jahres im Fonds.");
+  stops("antwort.wie_weit", "Ende 2050 stehen ohne Änderung {fund_ratio@2040} der Ausgaben eines Jahres im Fonds.");
+});
+
+test("«Das kann das Modell nicht rechnen» gilt nur, wenn die Stelle es sagt", () => {
+  const more = {
+    places: [
+      {
+        ...PLACES["antwort.wie_weit"],
+        pieces: [{ text: "Eine Kürzung für Reiche kann das Modell nicht rechnen, denn es kennt ihr Vermögen nicht.", marks: [] }],
+      },
+    ],
+  };
+  const ask = (text, given) => checker("Was bringt das?", given).sentence({ text, places: [0] }).ok;
+  assert.ok(ask("Das kann das Modell nicht rechnen.", more));
+  assert.ok(!ask("Dafür gibt es keinen Regler.", more));
+  assert.ok(!ask("Das kann das Modell nicht rechnen.", { places: [PLACES["antwort.wie_weit"]] }));
+});
+
 test("«13. Altersrente» bleibt «13. Altersrente», auch wenn an der Stelle eine 1 gekennzeichnet ist", () => {
   passes("p.dreizehnte", "Seit 2026 gibt es eine 13. Altersrente.");
 });
@@ -343,6 +379,7 @@ test("ein Satz, der auf einen früheren zeigt, ist als solcher erkennbar", () =>
     "Woher der Bund dieses Geld nimmt, rechnet die Seite nicht.",
     "2070 sind es 48,2.",
     "Cela change tout.",
+    "2045 ist sein Geld aufgebraucht.",
   ])
     assert.ok(leans(text), text);
   for (const text of ["Das Rentenalter steigt."]) assert.equal(leans(text), true); // Ein Artikel sieht gleich aus. Lieber fehlt ein Satz zu viel.

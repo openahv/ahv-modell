@@ -6,6 +6,9 @@ import { checkerOf, leans } from "./pruefer.js";
 
 const PRICES = /(?:Preis\p{L}*|Franken) (?:von|des Jahres|aus) \d{4}/giu;
 
+// Ein Satz, auf den kein späterer zeigen kann. Fehlt er, fehlt sonst nichts.
+const SAYS_NOTHING = /^(?:ja|nein)(?:, (?:das|es) (?:stimmt|ist)(?: \p{L}+){0,2})?\.?$/iu;
+
 // Gibt jedem Satz den letzten Schliff. Ein Zusatz wie «(2040)» fällt weg, wenn schon der Satz davor von diesem Jahr handelt und dieser kein anderes nennt.
 function finisher() {
   let known = 0; // von diesem Jahr handelt, was dasteht. Null, wenn es mehrere sind oder keines
@@ -54,7 +57,7 @@ export async function* released(events, about) {
       if (checked.ok && !isLoose)
         yield { type: "sentence", parts: finished(checked.parts), places: checked.places.map((at) => places[at]), language };
       else {
-        hasGap = true;
+        hasGap ||= !SAYS_NOTHING.test(event.text);
         yield { type: "held", reason: checked.ok ? "leans" : checked.reason };
       }
     } else if (event.type === "run") {

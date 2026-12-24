@@ -63,6 +63,7 @@ export async function askOnce({ question, earlier = [], page = "" }, { knowledge
     }
   }
   for await (const event of released(noted(), { index, facts, places: result.places, question, earlier, language: found.language })) {
+    if (fixed && event.type === "unknown") continue; // wie in gespraech.js
     result.firstAfter ??= event.type === "held" ? null : Math.round(performance.now() - started);
     result.shown.push(event);
   }

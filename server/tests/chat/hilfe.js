@@ -12,6 +12,8 @@ export const FILES = {
   [`daten/wissen/chat-${STAND}.json`]: JSON.stringify(FACTS),
   ...Object.fromEntries(Object.entries(PLACES).map(([id, content]) => [`daten/wissen/${STAND}/${id}.json`, JSON.stringify(content)])),
 };
+// So fände ein echter Ordner die Datei über den Umweg «..». Keine Kennung darf dorthin führen
+const DETOUR = { [`daten/wissen/${STAND}/../chat-${STAND}.json`]: JSON.stringify(PLACES["antwort.fonds_leer"]) };
 
 /** Die Dateien der kleinen Wissensbasis für etwas, das im Browser läuft: Es holt sie mit fetch() von dieser Seite. Gibt zurück, was alles wiederherstellt. */
 export function serveFiles() {
@@ -29,7 +31,7 @@ export function serveFiles() {
 
 /** Ein Server mit eingeschalteter KI. provider: «cloudflare» oder «infomaniak». perDay: Antworten je Tag */
 export async function newChat({ provider = "cloudflare", perDay = 120, isOn = true, ...more } = {}) {
-  const server = await newServer({ stage: 1, files: FILES, ...more });
+  const server = await newServer({ stage: 1, files: { ...FILES, ...DETOUR }, ...more });
   await db.batch([
     ["UPDATE switch SET is_on = ? WHERE name = 'chat'", isOn ? 1 : 0],
     [

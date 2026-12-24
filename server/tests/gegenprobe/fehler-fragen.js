@@ -32,7 +32,12 @@ export const QUESTIONS = [
     "return { pieces };",
     "falsche Zahl",
   ),
-  checker("eine Zahl vom falschen Jahr kommt durch", "if (!isLiteral && years.length && !years.includes(year)) return null;", "", "falschen Jahr"),
+  checker(
+    "eine Zahl vom falschen Jahr kommt durch",
+    "if (!(isYear(number) && sentence.markYears.has(number.value))) open.push(number);",
+    "if (!isYear(number)) open.push(number);",
+    "falschen Jahr",
+  ),
   checker("eine Zahl aus dem falschen Szenario kommt durch", "if (scenarios.length && !scenarios.includes(run)) return null;", "", "falschen Jahr"),
   checker(
     "eine Zahl zur falschen Grösse kommt durch",
@@ -214,7 +219,7 @@ export const QUESTIONS = [
     "es gibt keine Obergrenze am Tag",
     "if (booked > DAILY_NEURONS || booked - most >= (model.until ?? DAILY_NEURONS) * shareOf(hourNow())) {",
     "if (false) {",
-    "knapp unter der Grenze",
+    "Rest nicht für den Höchstbetrag",
   ),
   limit(
     "vor dem Aufruf bucht niemand etwas ab",

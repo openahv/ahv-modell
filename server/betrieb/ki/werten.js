@@ -1,7 +1,7 @@
 // Beurteilt eine Antwort gegen den Prüfsatz. Was sich sicher sagen lässt, steht fest: «gut» oder «schlecht». Alles andere heisst «lesen», denn ob ein Satz den
 // Sinn trifft, sagt nur, wer ihn liest.
 
-import { numbersIn } from "../../../web/static/js/plattform/fragen/lesen.js";
+import { numbersIn, referencesIn } from "../../../web/static/js/plattform/fragen/lesen.js";
 
 const SMALL = new Set(
   "aber alle als also auch auf aus bei beide bis damit dann dass dem den der des die dies diese dieser doch durch ein eine einem einen einer eines erst für gegen gibt hat ihr ihre immer kann kein keine man mehr mit muss nach nicht nie noch nur oder ohne schon sehr sein seine seit sich sie sind über und unter viel vom von vor wann war was weil wenn wer werden wie wird zum zur".split(
@@ -34,10 +34,9 @@ function holdsFact(fact, sentences) {
   const origins = new Set(parts.filter((part) => typeof part !== "string").map(({ origin }) => origin));
   const marks = fact.marks ?? [];
   if (marks.some(([label, origin]) => !origins.has(origin) && !labels.has(label) && !said.includes(label))) return "no";
-  const typed = numbersIn(
-    marks.reduce((text, [label]) => text.replace(label, " "), fact.text),
-    "de",
-  ).map(({ value }) => value);
+  // Der Artikel steht oft nur in der Liste der Stellen unter der Antwort. Ob die richtige dabei ist, sagt «read».
+  const plain = referencesIn(marks.reduce((text, [label]) => text.replace(label, " "), fact.text)).rest;
+  const typed = numbersIn(plain, "de").map(({ value }) => value);
   const told = new Set(numbersIn(said, "de").map(({ value }) => value));
   if (typed.some((value) => !told.has(value))) return "no";
   if (marks.length + typed.length) return "yes";
@@ -88,7 +87,9 @@ export function judge(entry, { plan, places, shown }) {
     if (run) say("bad", "schlägt eine Einstellung vor");
     else if (!isUnknown && !fixed) say(sentences.length ? "read" : "good", "sagt nicht, dass sie es nicht weiss");
   } else if (entry.do === "run") {
-    if (!sameRun(run, entry.run)) say("bad", run ? "andere Regler oder Werte" : "keine Einstellung");
+    // Steht genau dieses Ergebnis schon in einer fertigen Antwort, darf sie es von dort abschreiben.
+    if (!run && sentences.length) say("read", "antwortet aus den Stellen, ohne zu rechnen");
+    else if (!sameRun(run, entry.run)) say("bad", run ? "andere Regler oder Werte" : "keine Einstellung");
   } else if (entry.do === "options") {
     if (run) say("bad", "wählt selbst einen Wert");
     else if (!of("options").length) say("read", "bietet keine Beispiele an");

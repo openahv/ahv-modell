@@ -277,7 +277,7 @@ export const quotesIn = (text) =>
 
 // Abkürzungen mit Punkt: Hier endet kein Satz.
 const ABBREVIATION =
-  /(?:\b(?:Art|Abs|Bst|Ziff|Nr|S|Fr|Mrd|Mio|bzw|ca|vgl|inkl|usw|Dr|Prof|St|al|cpv|resp|approx)|\b[zdu]\. ?[a-zB]|\b\p{L}|(?<![\d.,])\d{1,2})\.$/u;
+  /(?:\b(?:[Aa]rt|[Ll]et|Abs|Bst|Ziff|Nr|S|Fr|Mrd|Mio|bzw|ca|vgl|inkl|usw|Dr|Prof|St|al|cpv|resp|approx)|\b[zdu]\. ?[a-zB]|\b\p{L}|(?<![\d.,])\d{1,2})\.$/u;
 
 // Nach einem Betrag oder einem Alter («44,8 Mrd. Fr.», «ab 62.») endet der Satz doch, wenn danach eines dieser Wörter gross dasteht.
 const AMOUNT = /(?:\b(?:Fr|Mio|Mrd)|\d)\.$/u;

@@ -32,6 +32,12 @@ test("gut heisst: jede Zahl der Aussage steht da, mit der erwarteten Stelle", ()
   assert.equal(grade(typed, result([said("Ab 62 Jahren geht es.", "a")])), "bad");
 });
 
+test("der Artikel muss nicht im Satz stehen, die Stelle schon", () => {
+  const entry = ask("answer", { read: ["a"], facts: [{ text: "Spätestens am 20. Tag (Art. 72 AHVV).", marks: [] }] });
+  assert.equal(grade(entry, result([said("Die Rente kommt spätestens am 20. Tag.", "a")])), "good");
+  assert.equal(grade(entry, result([said("Die Rente kommt spätestens am 20. Tag.", "b")])), "read");
+});
+
 test("was ein Programm nicht sicher sagen kann, muss jemand lesen", () => {
   const entry = ask("answer", { read: ["a"], facts: [{ text: "Die Renten verschwinden damit nicht.", marks: [] }] });
   assert.equal(grade(entry, result([said("Die Renten verschwinden damit nicht.", "a")])), "good");
@@ -45,6 +51,7 @@ test("eine Einstellung stimmt nur mit genau diesen Werten", () => {
   assert.equal(grade(entry, result([run(66, 2035)])), "bad");
   assert.equal(grade(entry, result([run(67, 2030)])), "bad");
   assert.equal(grade(entry, result([])), "bad");
+  assert.equal(grade(entry, result([said("Mit 66 ist das Geld 2050 weg.", "a")])), "read", "steht vielleicht schon fertig da");
   assert.equal(grade(ask("options"), result([run(66, 2030)])), "bad", "wählt selbst einen Wert");
 });
 
