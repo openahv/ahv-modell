@@ -298,6 +298,10 @@ def test_the_defaults_meet_the_series_of_the_bsv_of_2026() -> None:
         assert ratio.loc[2032:].between(0.9, 1.1).all(), ratio
         whole = step[f"model_{item}"].sum() / step[f"bsv_{item}"].sum()
         assert whole == pytest.approx(1.0, abs=0.03), item
+    # auch das Mindestalter wandert mit, wie beim BSV
+    moved = step_of_the_bsv(minimum_age_shift=1.0)
+    assert moved["model_saving"].sum() == pytest.approx(27_500, abs=50)
+    assert moved["model_saving"].sum() / moved["bsv_saving"].sum() == pytest.approx(1.03, abs=0.005)
     assert before["model_saving"].sum() / before["bsv_saving"].sum() < 0.85
     assert before["model_contributions"].sum() / before["bsv_contributions"].sum() > 1.2
 

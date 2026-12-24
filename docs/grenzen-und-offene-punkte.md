@@ -152,7 +152,7 @@ verlangt eine Überleitung, kein Nachjustieren
 | Prüfung an der Vergangenheit, **b1** (Ausgaben) | bis Horizont 5 ±2 %, bei Horizont 10 ±4 % | 7 von 22 Fehlern ausserhalb; grösster +6,80 % (Start 2015, Jahr 2025) | [V-3.12](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12) |
 | Prüfung an der Vergangenheit, **b3** (nicht schlechter als das BSV) | Fehler höchstens 1 Prozentpunkt über dem des BSV | knapp gehalten; beim Horizont 5: Modell 3,49 %, BSV 2,55 %, Grenze 3,55 % | [V-3.12](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12) |
 | Kalibrierungsfaktor der Beiträge in der Rückrechnung | ohne Trend und ohne Sprung (mindestens 90 % der Verhältnisse innerhalb ±0,5 Prozentpunkte, Steigung höchstens 0,05 Prozentpunkte je Jahr) | verletzt: Das Verhältnis schwankt zwischen 0,981 und 1,023, Steigung +0,37 Prozentpunkte je Jahr, Stufe +3,1 Prozentpunkte 2021 | [V-1.4](entscheidungen/V-1-grundsaetze.md#v-1-4), [B-4.3](entscheidungen/B-4-beitraege.md#b-4-3) |
-| Drift der Hinterlassenen-, Kinder- und Zusatzrenten in der Rückrechnung | Treiber standen vor dem Test fest, nicht nachjustiert | Die Steigungen der Kinder-, Zusatz- und Witwenrenten liegen deutlich über ihrem Fehler; die Drift sitzt vor allem bei den Witwen im Ausland | [C-2.9](entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-9) |
+| Drift der Hinterlassenen-, Kinder- und Zusatzrenten in der Rückrechnung | Treiber standen vor dem Test fest, nicht nachjustiert | Die Steigungen der Witwen-, Waisen- und Zusatzrenten liegen deutlich über ihrem Fehler, die Kinderrenten driften nur noch wenig. Bei den Witwen kommt die Drift vom Teil im Ausland | [C-2.9](entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-9) |
 
 Bei der Prüfung an der Vergangenheit ist von drei Schwellen eine verfehlt (b1), eine hält nur knapp (b3); b2 und der Test zur
 Korrektur von 2024 (c2) sind erfüllt. Die Ausgaben hätte das Modell nach mehreren Jahren meist zu hoch geschätzt, vor allem
@@ -283,8 +283,9 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
   [Entscheid B-1.3](entscheidungen/B-1-loehne.md#b-1-3)).
 - **Wächter der Lebenserwartung.** Er prüft nur bei vollem Rückgang der Sterblichkeit; ein Wächter, der nicht vom
   Rückgang abhängt, ist nicht gebaut ([Entscheid A-3.8](entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-8)).
-- **Beitragsalter unter 18 Jahren.** Ein tieferes Beitragsalter senkt im Modell die Beiträge, weil das Einkommen der 15-
-  bis 17-Jährigen im Startwert 2025 fehlt; eine Reform für Jüngere braucht ein eigenes Modul
+- **Anderes Beitragsalter.** Eine Reform, die Jüngere beitragspflichtig macht oder den Beginn hinausschiebt, braucht ein eigenes
+  Modul. Das Modell zählt jede junge Vollzeitstelle mit dem mittleren Einkommen, Junge verdienen aber viel weniger. Mit 15 statt 18
+  Jahren ab 2030 stiegen die Beiträge 2040 um 2,0 Prozent, viel zu stark
   ([Entscheid B-2.3](entscheidungen/B-2-erwerbstaetige.md#b-2-3)).
 - **Witwerrenten nach dem Urteil des EGMR.** Der Zugang passt nicht zum Bestand vor dem Urteil; ihn mit den Zahlen 2026
   und 2027 zu prüfen, ist offen ([Entscheid C-2.3](entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-3)).
@@ -298,8 +299,8 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
 - **Die Prüfung durch Fachleute steht aus.** Sie ist die letzte Stufe der Prüfung und läuft am veröffentlichten Repo
   ([Entscheid G-4.8](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-8),
   [Entscheid G-1.6](entscheidungen/G-1-offenheit-name-und-veroeffentlichung.md#g-1-6)). Bauen und Prüfen mit Modellen
-  desselben Herstellers ist keine unabhängige Prüfung im strengen Sinn. Die Schlussprüfung vom Dezember 2026 hat sogar dasselbe
-  Modell gemacht, das die Korrekturen gebaut hat
+  desselben Herstellers ist keine unabhängige Prüfung im strengen Sinn. Die Schlussprüfung vom Dezember 2026 hat zuerst sogar dasselbe
+  Modell gemacht, das die Korrekturen gebaut hat. Ein anderes KI-Modell hat danach nur die zehn wichtigsten neuen Regeln geprüft
   ([Entscheid G-4.2](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-2)).
 - **Eine Vorlage zur Nachrechnung eines Stichjahres fehlt noch.** Die Nachrechnung von Hand für 2030 ist für Version 1.0
   gemacht, noch nicht mit den Regeln ab Version 2.0; eine Vorlage für Fachleute (mit dem Referenzalter je Jahrgang wie im Modell) folgt als offener Punkt
@@ -310,8 +311,9 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
   ([Entscheid V-3.12](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12),
   [Entscheid V-1.1](entscheidungen/V-1-grundsaetze.md#v-1-1)).
 - **Die Prüfung an der Vergangenheit reicht erst bis 2015 zurück,** obwohl die Daten weiter zurückreichen. Die
-  Rückrechnung liesse sich ab dem Basisjahr 2011 ohne neue Mechanik ergänzen, mit einem Parameter für einmalige Buchungen
-  ins Kapital (Nationalbankgold 2007, Startkapital des IV-Fonds 2011); das wäre eine eigene Prüfung mit eigenem Plan
+  Rückrechnung liesse sich ab dem Basisjahr 2011 ohne neue Mechanik ergänzen, ab 2005 mit einem Parameter für einmalige Buchungen
+  ins Kapital (Nationalbankgold 2007, Startkapital des IV-Fonds 2011) und einer zweiten Statistik für die Vollzeitstellen. Das wäre
+  eine eigene Prüfung mit eigenem Plan
   ([Entscheid V-1.5](entscheidungen/V-1-grundsaetze.md#v-1-5)).
 - **Reste der Rückrechnung sind nicht gebaut:** der Rentenzuschlag 2025 (0,01 Prozent der Ausgaben) und der Freibetrag je
   Jahr ([Entscheid V-2.1](entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-1)).
@@ -331,9 +333,9 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
 
 ### In der Dokumentation
 
-- **Für einzelne Formeln fehlt die Gleichung im Methodenbericht:** im Kapitel Validierung die Auswertungen der Prüfung an der
-  Vergangenheit
-  ([Entscheid V-3.13](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-13),
+- **Für einzelne Formeln fehlt die Gleichung im Methodenbericht:** im Kapitel Validierung die Steigungen mit ihrem
+  Standardfehler (Drift je Rentenposten und Kalibrierungsfaktoren)
+  ([Entscheid V-2.5](entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-5),
   [Entscheid G-4.7](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-7)).
 - **Einzelne Zeichen haben im Methodenbericht mehrere Bedeutungen.** Das Glossar nennt die Hauptbedeutung. Die Abschnitte zu
   einzelnen Reglern und Reformen erklären ihre eigenen Zeichen, die nur dort gelten

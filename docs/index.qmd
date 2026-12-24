@@ -37,8 +37,8 @@ Wer das Modell zuerst ohne Formeln kennenlernen will, liest [Das Modell in einfa
 - **Jede Gleichung hat eine Codestelle.** Unter jeder Gleichung steht, wo sie im Code umgesetzt ist
   (`src/ahv_model/…`). So lässt sich jede Formel im Code wiederfinden und ein Stichjahr von Hand nachrechnen.
 - **Jede Zahl hat eine Quelle.** Die Tabellen der Kapitel «Datenquellen» und «Parameter» entstehen automatisch aus
-  `data/sources.yaml` und den Parameterdateien. Zahlen im Text kommen aus einem Modelllauf; wo eine Zahl von Hand
-  steht, prüft ein Test sie gegen einen Lauf
+  `data/sources.yaml` und den Parameterdateien. Zahlen im Text kommen aus einem Modelllauf. Wo eine Zahl von Hand
+  steht, prüft sie meist ein Test gegen einen Lauf, und Nebenrechnungen ohne Skript nennt der Text als solche
   ([Entscheid G-4.6 (Jede Zahl aus einem Lauf)](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-6)).
 - **Begriffe.** Der Code verwendet englische Bezeichner. Das [Glossar](methodenbericht/glossar.qmd) ordnet ihnen die offiziellen deutschen Begriffe
   zu.

@@ -108,6 +108,9 @@ Bauschritt sagt eine Zeile unter `docs/entstehung/`, welches Modell gebaut und w
 ([Entscheid G-4.1 (Freigabe durch Menschen)](G-4-pruefung-und-freigabe.md#g-4-1)). Bis Version 1.0 wich der Bau in zwei Punkten von der
 Aufteilung ab: Erwerb und Beiträge, Finanzen, Langfrist und die Prüfung an der Vergangenheit hat Opus gebaut und Sonnet geprüft. Routinearbeit
 von Sonnet prüfte in vier Bauschritten Sonnet selbst, Opus sah danach den Endstand durch ([So ist OpenAHV entstanden](../entstehung/README.md)).
+In der Schlussprüfung vom Dezember 2026 hat Opus 5.6 geprüft und die Korrekturen auch gebaut, je in getrennten Sitzungen. Sonnet 5.6 hat
+danach die zehn wichtigsten Regeln geprüft, nicht den übrigen Code, die Rückrechnung und die Webseite (Punkt G2 im Register
+[Geprüft und bewusst so belassen](gepruefte-punkte.md)).
 
 **Festgelegt von:** dem Projekt OpenAHV.
 
@@ -299,7 +302,8 @@ Modell kommen.
 
 **Geprüft:** `tests/test_kernzahlen.py` (die Seite der Kernzahlen stimmt mit einem neuen Lauf überein),
 `tests/test_report_numbers_by_hand.py` (Zahlen, die kein Parameter steuert), `tests/test_validation_numbers.py` und
-`tests/test_benefits_docs.py` (Variablen des Berichts), `tests/test_docs_claims.py` (Wort und Zahl).
+`tests/test_benefits_docs.py` (Variablen des Berichts), `tests/test_docs_claims.py` (Wort und Zahl). Punkt 3 ist noch nicht überall
+erfüllt: Für einen Teil der Nebenrechnungen gibt es weder Test noch Skript, der Text nennt sie dort als eigene Rechnung.
 
 **Festgelegt von:** dem Projekt OpenAHV.
 
@@ -387,8 +391,8 @@ Verfehlte Ziele stehen genauso offen da wie erreichte.
 
 Der Hinweis zur Prüfung durch Fachleute ist nötig, weil alle Prüfungen am Endstand von KI-Modellen, Tests und
 Nachrechnungen stammen. Die Prüfung durch Fachleute ist die letzte Stufe der Validierung (Kapitel «Validierung»,
-Stufe 6) und läuft ab Version 1.0, am veröffentlichten Repo
-([Entscheid G-1.6 (Zeitpunkt der Veröffentlichung)](G-1-offenheit-name-und-veroeffentlichung.md#g-1-6)). Die
+Stufe 6). Sie ist ab Version 1.0 möglich, am veröffentlichten Repo
+([Entscheid G-1.6 (Zeitpunkt der Veröffentlichung)](G-1-offenheit-name-und-veroeffentlichung.md#g-1-6)), und steht aus. Die
 Nachrechnung eines Stichjahres ohne Code ist dafür ein Einstieg: Sie braucht nur Methodenbericht, Parameter und Daten
 ([Entscheid G-3.5 (Zwischengrössen für die Nachrechnung)](G-3-technik-und-aufbau.md#g-3-5)).
 

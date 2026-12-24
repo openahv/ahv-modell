@@ -3,11 +3,11 @@ r"""Where the growth of the expenditure of the AHV comes from (decision C-4.6).
 Method report, chapter «Leistungen», section «Woraus das Ausgabenwachstum besteht»
 (`@sec-ausgabenwachstum`, equations `@eq-wachstum-produkt` and `@eq-wachstum-zerlegung`).
 
-The expenditure of a year, :math:`E(t)`, is the whole outlay of the AHV, so «100 percent of the
+The expenditure of a year, :math:`A(t)`, is the whole outlay of the AHV, so «100 percent of the
 expenditure» (the guideline of Art. 107 para. 3 AHVG) contains everything that makes the outlay
 grow: the pension adjustment (the mixed index), the number of pensions, the level of the pensions
 and the 13th old-age pension. This module splits the change since the base year
-:math:`E(t) - E(t_0)` into these causes. It reads only the yearly table of a run and adds no
+:math:`A(t) - A(t_0)` into these causes. It reads only the yearly table of a run and adds no
 assumption.
 
 **Identity behind the split.** Every pension of the model is twelve monthly pensions of the mean
@@ -17,11 +17,11 @@ minimum pension and a volume at the minimum pension of the base year:
 
 .. math::
 
-    E_j(t) = I(t)\, V_j(t), \qquad I(t) = \frac{m_{\min}(t)}{m_{\min}(t_0)}, \qquad
-    I(t) = \underbrace{\frac{P(t)}{P(t_0)}}_{\text{prices}}\cdot
-    \underbrace{\frac{I(t)\, P(t_0)}{P(t)}}_{\text{beyond prices}}
+    A_j(t) = I(t)\, V_j(t), \qquad I(t) = \frac{m_{\min}(t)}{m_{\min}(t_0)}, \qquad
+    I(t) = \underbrace{\frac{I_p(t)}{I_p(t_0)}}_{\text{prices}}\cdot
+    \underbrace{\frac{I(t)\, I_p(t_0)}{I_p(t)}}_{\text{beyond prices}}
 
-with the consumer price index :math:`P`. The volume of the old-age pensions is the mean number of
+with the consumer price index :math:`I_p`. The volume of the old-age pensions is the mean number of
 pensions of the year :math:`\bar N_j(t)` times the mean pension in minimum pensions
 :math:`\bar r_j(t) = V_j(t) / \bar N_j(t)`. The number has to follow the same rule as the amount:
 with the number of December the growth over the year would count as a higher mean pension. The
@@ -32,10 +32,10 @@ logarithmic mean :math:`L(a, b) = (a - b) / (\ln a - \ln b)` (LMDI-I, Ang 2004):
 
 .. math::
 
-    E_j(t) - E_j(t_0) = L\bigl(E_j(t), E_j(t_0)\bigr)\,\sum_k \ln \frac{x_k(t)}{x_k(t_0)}
+    A_j(t) - A_j(t_0) = L\bigl(A_j(t), A_j(t_0)\bigr)\,\sum_k \ln \frac{x_k(t)}{x_k(t_0)}
 
 with the factors :math:`x_k` of the benefit. The shares add up to the change without a rest.
-The 13th old-age pension did not exist in the base year (:math:`E_j(t_0) = 0`); the logarithmic
+The 13th old-age pension did not exist in the base year (:math:`A_j(t_0) = 0`); the logarithmic
 mean is undefined there, so the whole amount counts as its own cause.
 """
 
@@ -116,7 +116,7 @@ def _log_ratio(values: np.ndarray) -> np.ndarray:
 
 
 def growth_causes(yearly: pd.DataFrame) -> dict[str, np.ndarray]:
-    r"""Split :math:`E(t) - E(t_0)` into its causes, per year (decision C-4.6).
+    r"""Split :math:`A(t) - A(t_0)` into its causes, per year (decision C-4.6).
 
     Parameters
     ----------
@@ -127,7 +127,7 @@ def growth_causes(yearly: pd.DataFrame) -> dict[str, np.ndarray]:
     Returns
     -------
     dict[str, numpy.ndarray]
-        ``total`` (:math:`E(t) - E(t_0)`), one entry per cause of :data:`CAUSES` and ``pots``,
+        ``total`` (:math:`A(t) - A(t_0)`), one entry per cause of :data:`CAUSES` and ``pots``,
         what the pots of a reform add or take off; each in million francs at current prices,
         ``[year]``; the causes and ``pots`` add up to ``total``. The shares of a benefit that does
         not exist in the base year (the 13th old-age pension) are all in ``thirteenth_pension``.

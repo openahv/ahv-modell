@@ -5,7 +5,7 @@
 import { priceToggle } from "./abbildungen.js";
 import { formatNumber, formatQuantity } from "./format.js";
 import { figure } from "./grafik.js";
-import { clear, el, formatParameter, laeufe, openWoher, t, texts, valueAt } from "./kern.js";
+import { clear, el, formatParameter, laeufe, openWoher, scrollToPart, t, texts, valueAt } from "./kern.js";
 
 const POTS = ["birth_capital", "solidarity_fund"];
 const state = { prices: "2025" }; // gilt für beide Töpfe
@@ -31,7 +31,9 @@ const paymentTile = (pot) =>
     small(pot.payment.nominal),
     t("toepfe.einlage_zusatz", { geburten: rounded(pot.births, 100), betrag: formatNumber(pot.per_birth), zahler: t(`toepfe.zahler_${pot.payer}`) }),
   );
-const stockTile = (pot) => tile(t("toepfe.stand", { jahr: pot.mark_year }), money(pot.stock), t("toepfe.stand_zusatz", { wert: money(pot.paid_in) }));
+// Im Jahr der ersten Auszahlung ist ein Teil des Einbezahlten schon wieder draussen (Solidaritätsfonds); dann steht auch die Auszahlung da.
+const stockTile = (pot) =>
+  tile(t("toepfe.stand", { jahr: pot.mark_year }), money(pot.stock), pot.payout?.nominal > 0 ? t("toepfe.stand_zusatz_auszahlung", { wert: money(pot.paid_in), auszahlung: money(pot.payout) }) : t("toepfe.stand_zusatz", { wert: money(pot.paid_in) }));
 
 // Wer wie viel der Einlagen im ersten Jahr trägt (Entscheide D-5.2 und D-5.4). Zahlt die AHV, trägt der Bund seinen Anteil über
 // den Bundesbeitrag mit, ausser die Einlagen zählen nicht dazu.
@@ -67,8 +69,8 @@ const LEADS = {
   solidarity_fund: (pot) => t(!pot.payout_year ? "toepfe.solidarity_fund.text_offen" : pot.lasting ? "toepfe.solidarity_fund.text" : "toepfe.solidarity_fund.text_leer", { betrag: formatNumber(pot.per_birth), jahr: pot.payout_year ?? laeufe.model.last_year, jahre: pot.years_invested }),
 };
 
-// Ein Topf: Überschrift mit dem Stand, ein Satz, Kennzahlen und die Grafik. Auf dem Handy ist er zugeklappt, damit die Karten
-// beim Einstellen nicht wegrutschen; der Stand steht auch dann da.
+// Ein Topf: Überschrift mit dem Stand, gleich darunter die Grafik (sie steht so direkt unter jener des AHV-Fonds), dann ein Satz und die
+// Kennzahlen. Auf dem Handy ist er zugeklappt, damit die Karten beim Einstellen nicht wegrutschen; der Stand steht auch dann da.
 function potBox(name) {
   let result = null;
   let chart = null;
@@ -77,7 +79,7 @@ function potBox(name) {
   const facts = el("ul", { class: "topf-zahlen" });
   const paidBy = el("p", { class: "topf-text" });
   const host = el("div", {});
-  const node = el("details", { class: "topf", open: wide.matches, hidden: true, id: `topf-${name}` }, el("summary", {}, el("span", { class: "topf-name" }, t(`toepfe.${name}.titel`)), " ", headline), lead, facts, paidBy, host);
+  const node = el("details", { class: "topf", open: wide.matches, hidden: true, id: `topf-${name}` }, el("summary", {}, el("span", { class: "topf-name" }, t(`toepfe.${name}.titel`)), " ", headline), host, lead, facts, paidBy);
   const pot = () => result.pots[name];
 
   const build = () => {
@@ -204,12 +206,13 @@ export function paidInYear(result, year, real) {
   return value ? t("toepfe.ausgabe_tipp", { einlagen: formatQuantity(value, real ? "chf_million_2025_prices" : "chf_million", texts) }) : null;
 }
 
-// Führt von der Karte eines Topfs zu seiner Grafik unter dem AHV-Fonds und klappt sie auf.
-function showPot(name) {
-  const node = document.getElementById(`topf-${name}`);
+// Führt von der Karte eines Topfs oder von einem Link («topf=birth_capital») zu seiner Grafik unter dem AHV-Fonds und klappt sie auf. Ohne
+// Ergebnis gibt es sie noch nicht.
+export function showPot(name) {
+  const node = POTS.includes(name) ? document.getElementById(`topf-${name}`) : null;
   if (!node || node.hidden) return;
   node.open = true;
-  node.scrollIntoView({ block: "start" });
+  scrollToPart(node);
   node.querySelector("summary").focus({ preventScroll: true });
 }
 

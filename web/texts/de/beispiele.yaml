@@ -2,7 +2,8 @@
 # prüft, dass jede Kennung hier und dort vorkommt.
 #
 # Keine Zahl von Hand: {wert:<parameter>} setzt der Bau durch den Reglerwert des Beispiels, {basis:<parameter>}
-# durch den Wert (oder die Spanne der Werte) im Ausgangsszenario. {rendite:<topf>} ist die reale Rendite eines Topfs,
+# durch den Wert (oder die Spanne der Werte) im Ausgangsszenario, {horizont:<parameter>} durch dessen Wert in dem Jahr, in dem die
+# Einstellung erreicht ist. {rendite:<topf>} ist die reale Rendite eines Topfs,
 # {schwelle:<topf>} jene, ab der der Fonds am Ende der Rechnung höher steht. Die Wirkung rechnet das Modell.
 
 examples:
@@ -36,8 +37,8 @@ examples:
     frage: Länger leben
     text: >-
       Die Lebenserwartung bei Geburt steigt gleitend bis 2055 auf {wert:life_expectancy_at_birth_men} Jahre bei den
-      Männern und {wert:life_expectancy_at_birth_women} bei den Frauen, wie im Szenario «hoch» des BFS, statt
-      {basis:life_expectancy_at_birth_men} und {basis:life_expectancy_at_birth_women} im Referenzszenario.
+      Männern und {wert:life_expectancy_at_birth_women} bei den Frauen, wie im Szenario «hoch» des BFS. Im
+      Referenzszenario sind es im selben Jahr {horizont:life_expectancy_at_birth_men} und {horizont:life_expectancy_at_birth_women}.
   weniger_zuwanderung:
     title: Was, wenn weniger Menschen zuwandern?
     frage: Weniger Zuwanderung

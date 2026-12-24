@@ -122,7 +122,10 @@ def test_every_page_of_the_texts_is_in_the_search_also_one_the_navigation_does_n
 ) -> None:
     pages_folder = build.TEXTS_DIR / "de" / "pages"
     found = {entry["u"].partition("#")[0] for entry in entries_of(index, "seite")}
-    assert {f"{source.stem}.html" for source in pages_folder.glob("*.md")} <= found
+    # Nobody looks for the page a missing address shows (404.html).
+    assert {f"{source.stem}.html" for source in pages_folder.glob("*.md")} - found == {
+        f"{build.NOT_FOUND}.html"
+    }
 
 
 def test_every_decision_of_the_catalog_has_one_entry_with_its_code_and_its_address(
@@ -153,9 +156,12 @@ def test_every_parameter_table_and_source_has_one_entry(
         "tabelle": ("t", data["tables"]),
         "quelle": ("q", data["sources"]),
     }
+    # the uncertain assumptions stand with the parameters and lead to their card in the calculator
+    uncertain = read_json(built.dist / "daten" / "unsicher.json")["assumptions"]
+    cards = {"annahme": [f"rechner.html#u-{one['id']}" for one in uncertain]}
     problems = []
     for kind, (prefix, items) in cases.items():
-        expected = [f"annahmen.html#{prefix}-{key}" for key in items]
+        expected = [f"annahmen.html#{prefix}-{key}" for key in items] + cards.get(kind, [])
         found = [entry["u"] for entry in entries_of(index, kind)]
         assert expected, kind
         if sorted(found) != sorted(expected):
@@ -525,7 +531,7 @@ def test_every_page_has_the_search_button_and_dialog_the_bar_and_the_script_of_t
         for css_class in ("leiste", "nav"):
             if not any(css_class in classes(found) for _, found in page.tags):
                 problems.append(f"{name}: no element of class «{css_class}»")
-        script = "../" * name.count("/") + "js/kopf.js"
+        script = build.root_of(name) + "js/kopf.js"
         sources = [found["src"] for tag, found in page.tags if tag == "script" and "src" in found]
         if sources.count(script) != 1:
             problems.append(f"{name}: «{script}» not exactly once in {sources}")
@@ -1025,7 +1031,7 @@ def test_the_calculator_loads_when_the_page_opens_and_keeps_the_values_set_befor
     assert "if (starting || state.ready) return;" in script  # a second start does nothing
     assert "startOnFirstInput" not in script and "Rechner starten" not in script
     # The values set before the start are the state the first run reads; nothing resets them on start.
-    start = script.split("async function startCalculator()")[1].split("// ----")[0]
+    start = script.split("async function startCalculator()")[1].split("\n}\n")[0]
     assert "state.values" not in start.replace("await calculate();", "")
     assert "resetAll" not in start
     assert 'nodes.progress = el("progress"' in script  # a bar shows the state until it is ready

@@ -10,7 +10,8 @@
 #
 #   decision:     Entscheid, der den Wert des Basisfalls begründet
 #   open_since:   seit wann die Frage offen ist (JJJJ-MM)
-#   base_only:    true, wenn die Werte nur zum Szenario Basis passen (sie sind am Referenzszenario des BFS gemessen)
+#   base_only:    true, wenn die Werte nur zum Szenario Basis passen: Sie sind am Referenzszenario des BFS gemessen, oder «tief» und «hoch»
+#                 rechnen dort mit eigenen Werten (0,3 Prozent beim Strukturfaktor ist tiefer als im Szenario Basis, aber höher als in «tief»)
 #   base_sources: Beleg für den Wert des Basisfalls; der Beleg des zweiten Werts steht bei der Alternative
 #   overlap:      Annahmen mit demselben Namen beschreiben zum Teil dieselbe Lücke; ihre Wirkungen zählt niemand zusammen
 #   alternatives: Kennung → Abweichungen je Parameter
@@ -90,6 +91,7 @@ assumptions:
   strukturfaktor:
     decision: B-1.4
     open_since: 2026-12
+    base_only: true
     overlap: beitraege_je_stelle
     base_sources:
       - {id: bsv_hintergrund_referenzalter_2026, at: "S. 10 (0,4 Prozent im Mittel der letzten zwei Jahrzehnte, interne Schätzung des BSV)"}

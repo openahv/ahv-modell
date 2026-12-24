@@ -37,7 +37,7 @@ import unicodedata
 import urllib.parse
 import zipfile
 from collections import Counter
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from decimal import ROUND_HALF_UP, Decimal
 from functools import cache
@@ -56,6 +56,7 @@ from ahv_model import (
     web_sheet,
     web_start,
 )
+from ahv_model.assumptions import PREFIX
 from ahv_model.decisions import PAGE_NAME, PARTS
 from ahv_model.finance import indicators
 from ahv_model.parameters import Override
@@ -71,6 +72,7 @@ SITE_FILE = WEB_DIR / "site.yaml"
 SLIDERS_FILE = WEB_DIR / "sliders.yaml"
 DECISIONS_FILE = WEB_DIR / "decisions.yaml"
 EXAMPLES_FILE = WEB_DIR / "examples.yaml"
+LINKS_FILE = WEB_DIR / "links.yaml"
 CONTINUATION_FILE = WEB_DIR / "weiterrechnen.yaml"
 PIN_FILE = WEB_DIR / "pyodide.json"
 CATALOG_DIR = paths.REPO_ROOT / "docs" / "entscheidungen"
@@ -88,6 +90,18 @@ OFFICIAL = web_export.OFFICIAL
 THOUSANDS = "’"
 MINUS = "−"
 NARROW_SPACE = " "
+
+
+POINT_COLUMNS = {
+    "mehrwertsteuer": "required_vat_points",
+    "lohnprozent": "required_contribution_points",
+}
+"""Name of a point in the texts (``[[g mehrwertsteuer 2031]]``) -> column of the points that balance
+the result of a year."""
+
+NOT_FOUND = "404"
+"""The page for an address that does not exist. The web server shows it under any folder, so its
+links start at the root of the site; it stands in no menu and not in the search."""
 
 
 class BuildError(ValueError):
@@ -235,6 +249,8 @@ class Site:
             return f"{format_number(100 * pot_threshold(parts[0]), 1)}{NARROW_SPACE}%"
         if kind == "e":  # what a prepared example saves per year (mean of some years)
             return self.example_saving(parts[0], int(parts[1]), int(parts[2]))
+        if kind == "g":  # what one point of VAT or of contributions brings (decision D-3.2)
+            return self.point_yield(parts[0], int(parts[1]))
         if kind == "p":  # the value of a parameter in a scenario and a year
             parameter_id, scenario, year = parts[0], parts[1], int(parts[2])
             entry = self.data["parameters"][parameter_id]
@@ -356,6 +372,19 @@ class Site:
         places = range(self.year_index(first), self.year_index(last) + 1)
         saving = sum(reference[place] - own[place] for place in places) / len(places)
         return format_quantity(saving, "chf_million", self.texts).replace(" ", NARROW_SPACE)
+
+    def point_yield(self, name: str, year: int) -> str:
+        """What one point brings the AHV in a year of the base case, at prices of 2025 (D-3.2).
+
+        The model gives the points that balance the result of a year, so one point is worth that
+        result divided by them. ``name`` is a key of :data:`POINT_COLUMNS`.
+        """
+        yearly = self.data["runs"][web_export.BASE]["yearly"]
+        place = self.year_index(year)
+        missing = -yearly["pay_as_you_go_result_2025_prices"][place]
+        worth = missing / yearly[POINT_COLUMNS[name]][place]
+        label = format_quantity(worth, "chf_million_2025_prices", self.texts)
+        return html.escape(label).replace(" ", NARROW_SPACE)
 
     def counts(self) -> dict[str, int]:
         """Counts the texts may name."""
@@ -521,7 +550,7 @@ def choose_variants(body: str, public: bool) -> str:
     return "\n".join(lines)
 
 
-METHOD_LINK = re.compile(r'<a\b[^>]*href="(?:\.\./)?methode/[^"]*"[^>]*>(.*?)</a>', re.S)
+METHOD_LINK = re.compile(r'<a\b[^>]*href="(?:\.\./|/)?methode/[^"]*"[^>]*>(.*?)</a>', re.S)
 """A link to a page of the method report; the text of the link stays if the pages are not built."""
 
 
@@ -538,7 +567,9 @@ EXAMPLES_MARK = "<!--beispiele-->"
 QUESTIONS_MARK = "<!--fragen-->"
 """Where a page shows the prepared examples (a line of its own in the page text)."""
 
-EXAMPLE_VALUE = re.compile(r"\{(wert|basis|start|schritt|erreicht|rendite|schwelle):([a-z0-9_]+)\}")
+EXAMPLE_VALUE = re.compile(
+    r"\{(wert|basis|horizont|start|schritt|erreicht|rendite|schwelle):([a-z0-9_]+)\}"
+)
 
 EXAMPLE_LATE_YEAR = 2070
 """The second year of every card; the first is the last year the BSV computes. All cards show the
@@ -591,6 +622,17 @@ def base_value(site: Site, parameter_id: str, scenario: str) -> str:
     return site.texts["beispiel.spanne"].format(
         von=format_parameter(entry, low), bis=format_parameter(entry, high)
     )
+
+
+def support_value(site: Site, parameter_id: str, scenario: str) -> str:
+    """The value of a development in a scenario in the year of its support point (Q-2.12).
+
+    An example says «88,55 by 2055»; beside it stands the scenario in 2055 and not its range up to
+    2130, which made the scenario look higher than the example.
+    """
+    entry = site.data["parameters"][parameter_id]
+    values = entry["values"].get(scenario, entry["values"]["base"])
+    return format_parameter(entry, values[site.year_index(entry["slider"]["support_year"])])
 
 
 def reached_year(site: Site, parameter_id: str, based_on: str, setting: Any) -> int:
@@ -700,6 +742,7 @@ def example_enough(
     if min(gain.min(), gap.min()) <= 0:
         raise BuildError("Karte «Referenzalter»: Gewinn oder Lücke ist nicht in jedem Jahr positiv")
     return {
+        "von": str(reference_age_effect.STAGED_FULL),
         "gewinn_von": format_number(float(gain.min()), 1),
         "gewinn_bis": format_number(float(gain.max()), 1),
         "luecke_von": format_number(float(gap.min()), 1),
@@ -771,6 +814,98 @@ def turn_sentence(site: Site, run: dict[str, Any], official: dict[str, Any]) -> 
     )
 
 
+def address_of(based_on: str, values: Mapping[str, Any]) -> str:
+    """Scenario and settings as the part of an address after «rechner.html#».
+
+    A number or the name of an assumption stands as it is, everything else as JSON (decision
+    Q-2.13).
+    """
+
+    def written(setting: Any) -> str:
+        if isinstance(setting, dict):
+            return urllib.parse.quote(json.dumps(setting, separators=(",", ":")), safe="")
+        return str(setting)
+
+    scenario = [] if based_on == web_export.BASE else [f"s={based_on}"]
+    return "&".join(scenario + [f"{key}={written(value)}" for key, value in values.items()])
+
+
+NO_SETTING = frozenset({"v", "regler", "topf", "von", "bis", "bsv", "rueck"})
+"""What an address may name besides settings and the scenario: its version, the card or the pot to
+show, the period and the comparison series of the charts."""
+
+
+def settings_of(address: str) -> tuple[str, dict[str, Any]]:
+    """Scenario and settings that an address of the calculator names (the part after «#»)."""
+    based_on, values = web_export.BASE, {}
+    for key, text in urllib.parse.parse_qsl(address, strict_parsing=True):
+        if key == "s":
+            based_on = text
+        elif key not in NO_SETTING:
+            try:
+                values[key] = json.loads(text)
+            except json.JSONDecodeError:
+                values[key] = text  # an uncertain assumption: the name of its value
+    return based_on, web_export.site_settings(values)
+
+
+def linked_settings() -> list[tuple[str, dict[str, Any]]]:
+    """Scenario and settings of every link whose result the build computes in advance.
+
+    Every uncertain assumption with each of its values, the runs with several of them together
+    (decision L-3.6) and the links of ``links.yaml``. The prepared examples have their own files
+    (:func:`examples`).
+    """
+    content = web_export.inputs().assumptions
+    assumptions: list[dict[str, Any]] = [
+        {PREFIX + key: name}
+        for key, assumption in content.assumptions.items()
+        for name in assumption.alternatives
+    ]
+    assumptions += [dict(content.settings(name)) for name in content.together]
+    listed = [settings_of(link) for link in read_yaml(LINKS_FILE)["links"]]
+    return [(web_export.BASE, values) for values in assumptions] + listed
+
+
+def prepared_links(wanted: Iterable[tuple[str, dict[str, Any]]]) -> list[dict[str, Any]]:
+    """The results of settings that links open, computed before anyone opens them.
+
+    The browser loads the model for a while; until then the calculator shows these results
+    (decision G-3.6, point 8).
+
+    Parameters
+    ----------
+    wanted : Iterable[tuple[str, dict[str, Any]]]
+        Scenario and settings (:func:`linked_settings`).
+
+    Returns
+    -------
+    list[dict[str, Any]]
+        ``address`` (after «#»), ``file`` (name in ``daten/`` without its ending) and ``run``
+        (:func:`ahv_model.web_export.calculate`), each setting once.
+
+    Raises
+    ------
+    BuildError
+        If a link names something the model does not take, or the model stops its run.
+    """
+    entries: dict[str, dict[str, Any]] = {}
+    for based_on, values in wanted:
+        address = address_of(based_on, values)
+        # the same setting gets the same file in every build, whatever its place in the list
+        name = hashlib.sha256(json.dumps([based_on, values], sort_keys=True).encode()).hexdigest()
+        if name in entries:
+            continue
+        try:
+            result = web_export.calculate(based_on, values)
+        except web_export.SliderError as error:
+            raise BuildError(f"links.yaml: {address}: {error.problems}") from error
+        except (ValueError, AssertionError) as error:
+            raise BuildError(f"links.yaml: {address}: Das Modell bricht ab: {error}") from error
+        entries[name] = {"address": address, "file": f"vorab-{name[:12]}", "run": result}
+    return list(entries.values())
+
+
 def examples(site: Site) -> list[dict[str, Any]]:
     """The prepared examples: slider values, texts and what the model computes for them.
 
@@ -820,6 +955,8 @@ def examples(site: Site) -> list[dict[str, Any]]:
             kind, parameter_id = match.groups()
             if kind == "basis":
                 return base_value(site, parameter_id, based_on)
+            if kind == "horizont":  # of the scenario, in the year the setting reaches its value
+                return support_value(site, parameter_id, based_on)
             if kind == "start":
                 return str(reform_of(values[parameter_id], parameter_id)["start"])
             if kind == "schritt":
@@ -835,16 +972,6 @@ def examples(site: Site) -> list[dict[str, Any]]:
             entry = site.data["parameters"][parameter_id]
             return format_parameter(entry, setting_number(values[parameter_id]))
 
-        def written(setting: Any) -> str:
-            """A setting in the address: a number as it is, a reform as JSON (decision Q-2.13)."""
-            if isinstance(setting, dict):
-                return urllib.parse.quote(json.dumps(setting, separators=(",", ":")), safe="")
-            return str(setting)
-
-        query = "&".join(
-            ([] if based_on == web_export.BASE else [f"s={based_on}"])
-            + [f"{key}={written(value)}" for key, value in values.items()]
-        )
         text = EXAMPLE_VALUE.sub(filled, texts[example["id"]]["text"])
         explain = example.get("explain")
         result.append(
@@ -853,7 +980,7 @@ def examples(site: Site) -> list[dict[str, Any]]:
                 "title": texts[example["id"]]["title"],
                 "question": texts[example["id"]].get("frage"),
                 "text": text,
-                "address": f"rechner.html#{query}",
+                "address": f"rechner.html#{address_of(based_on, values)}",
                 "run": run,
                 "fund": fund_words(site, shown, run, official),
                 "fund_upper": None if run_upper is None else fund_words(site, shown, run_upper),
@@ -1049,6 +1176,11 @@ def navigation(site: Site, current: str, root: str) -> str:
     return "\n".join(items)
 
 
+def root_of(target: str) -> str:
+    """The way from a page to the root of the site, as the start of an address."""
+    return "/" if target == f"{NOT_FOUND}.html" else "../" * target.count("/")
+
+
 def write_page(
     site: Site,
     dist: Path,
@@ -1058,7 +1190,7 @@ def write_page(
     current: str,
 ) -> None:
     """Write one page into the frame."""
-    root = "../" * target.count("/")
+    root = root_of(target)
     frame = (TEMPLATES_DIR / "frame.html").read_text(encoding="utf-8")
     frame = choose_variants(frame, site.config["quellcode_oeffentlich"])
     script = fields.get("script", "seite")
@@ -1105,11 +1237,13 @@ CHANGELOG_LINK = re.compile(r"\]\(docs/entscheidungen/([^)#]+)\.md(#[^)]*)?\)")
 CHANGELOG_FILE_LINK = re.compile(r"\]\((?!https?:|#)([^)\s]+)\)")
 
 
-def changes_html(repo_url: str) -> str:
+def changes_html(repo_url: str, all_label: str) -> str:
     """The change log of the repository (``CHANGELOG.md``) as one section per version.
 
-    The newest version stands first and is open. Links to decisions lead to the pages of the
-    catalog; the text is the one of the file, so the page cannot differ from it.
+    The newest version stands first and is open. Of every version the page shows what matters
+    most, the text before its first heading; all the rest is folded under ``all_label``. Links to
+    decisions lead to the pages of the catalog; the text is the one of the file, so the page cannot
+    differ from it.
     """
     source = CHANGELOG_FILE.read_text(encoding="utf-8")
     versions = re.split(r"(?m)^## ", source)[1:]
@@ -1127,7 +1261,12 @@ def changes_html(repo_url: str) -> str:
             ),
             body,
         )
-        rendered = re.sub(r'<h([1-6]) id="[^"]*">', r"<h\1>", render_markdown(body, math=False))
+        intro, heading, details = body.partition("\n### ")
+        parts = [render_markdown(part, math=False) for part in (intro, f"{heading}{details}")]
+        first, rest = (re.sub(r'<h([1-6]) id="[^"]*">', r"<h\1>", part) for part in parts)
+        summary = f"<summary>{html.escape(all_label)}</summary>"
+        folded = f'<details class="technisch">{summary}{rest}</details>' if heading else ""
+        rendered = first + folded
         label = html.escape(re.sub(r"[\[\]]", "", title))
         opened = " open" if position == 0 else ""
         blocks.append(
@@ -1209,13 +1348,16 @@ def build_pages(site: Site, dist: Path) -> None:
         if body.count(ORIGINS_MARK) > 1:
             raise BuildError(f"{source.name}: «{ORIGINS_MARK}» steht mehr als einmal")
         body = body.replace(ORIGINS_MARK, origins_block(site))
-        content = site.fill(render_markdown(body, math=False), "")
+        content = site.fill(render_markdown(body, math=False), root_of(f"{source.stem}.html"))
         if EXAMPLES_MARK in content:
             content = content.replace(EXAMPLES_MARK, examples_html(site))
         if QUESTIONS_MARK in content:
             content = content.replace(QUESTIONS_MARK, questions_html(site))
         if CHANGES_MARK in content:
-            content = content.replace(CHANGES_MARK, changes_html(str(site.config["repo_url"])))
+            changes = changes_html(
+                str(site.config["repo_url"]), site.texts["aenderungen.einzelheiten"]
+            )
+            content = content.replace(CHANGES_MARK, changes)
         if fields.get("abschnitte") == "zu":
             content = fold_sections(content)
         if fields.get("begriffe") == "ja":
@@ -2206,7 +2348,7 @@ def page_entries(site: Site, dist: Path) -> list[dict[str, str]]:
     """Every section of the pages of the website (a heading of level 2 with its text)."""
     listed = {page: site.texts[f"nav.{page}"] for page in site.config["navigation"]}
     for source in sorted((TEXTS_DIR / site.language / "pages").glob("*.md")):
-        if source.stem not in listed:  # a page the navigation does not name, as «Daten»
+        if source.stem not in listed and source.stem != NOT_FOUND:  # «Daten» is in no menu
             listed[source.stem] = str(front_matter(source.read_text(encoding="utf-8"))[0]["title"])
     entries = []
     for page, name in listed.items():
@@ -2262,6 +2404,23 @@ def glossary_entries() -> list[dict[str, str]]:
     return [
         search_entry("begriff", plain_text(term), address, plain_text(meaning))
         for term, meaning in TERM.findall(section.group(1))
+    ]
+
+
+def uncertain_entries(site: Site) -> list[dict[str, str]]:
+    """The uncertain assumptions (decision L-3.6), each with the address of its card."""
+    file = read_yaml(TEXTS_DIR / site.language / "unsicher.yaml")
+    section = site.texts["unsicher.titel"]
+    return [
+        search_entry(
+            "annahme",
+            f"{section}: {words['titel']}",
+            f"rechner.html#u-{key}",
+            words["frage"],
+            # the reason and the other values as well, without the placeholders of their numbers
+            EXAMPLE_VALUE.sub("", " ".join([words["warum"], *words["andere"].values()])),
+        )
+        for key, words in file["annahmen"].items()
     ]
 
 
@@ -2325,6 +2484,7 @@ def search_index(site: Site, dist: Path, report: MethodReport | None = None) -> 
         *decision_entries(site),
         *method_entries(report),
         *data_entries(site),
+        *uncertain_entries(site),
         *glossary_entries(),
     ]
     words = everyday_words(site.language)
@@ -2471,6 +2631,16 @@ def write_data(site: Site, dist: Path, runs: list[web_export.SiteRun]) -> None:
     sheet = web_sheet.assumption_sheet(data, parameter_sections(data["parameters"]))
     official = {name: run for name, run in data["runs"].items() if name in OFFICIAL}
     others = {name: run for name, run in data["runs"].items() if name not in OFFICIAL}
+    # Results as the model in the browser would return them: the website shows them at once, before
+    # the model has loaded.
+    ready = [
+        {
+            "address": example["address"].partition("#")[2],
+            "file": f"beispiel-{example['id']}",
+            "run": example["run"],
+        }
+        for example in examples(site)
+    ] + prepared_links(linked_settings())
     files = {
         "laeufe.json": {
             "schema_version": data["schema_version"],
@@ -2486,7 +2656,15 @@ def write_data(site: Site, dist: Path, runs: list[web_export.SiteRun]) -> None:
         "szenariodateien.json": {"runs": others},
         "annahmen.json": {
             key: data[key]
-            for key in ("parameters", "tables", "sources", "decisions", "parts", "cards")
+            for key in (
+                "parameters",
+                "tables",
+                "sources",
+                "decisions",
+                "parts",
+                "cards",
+                "statistics",
+            )
         },
         "annahmenblatt.json": sheet,
         "texte.json": site.texts,
@@ -2498,6 +2676,7 @@ def write_data(site: Site, dist: Path, runs: list[web_export.SiteRun]) -> None:
                 {"id": example["id"], "address": example["address"].partition("#")[2]}
                 for example in examples(site)
             ],
+            "prepared": [{"address": one["address"], "file": one["file"]} for one in ready],
         },
         "stand.json": site.stand,
         "unsicher.json": uncertain_assumptions(site),
@@ -2507,10 +2686,7 @@ def write_data(site: Site, dist: Path, runs: list[web_export.SiteRun]) -> None:
         },
     }
     check_sliders(data, files["regler.json"])
-    # The result of every prepared example, as the model in the browser would return it: the
-    # calculator shows it at once, before the model has loaded.
-    for example in examples(site):
-        files[f"beispiel-{example['id']}.json"] = example["run"]
+    files |= {f"{one['file']}.json": one["run"] for one in ready}
     for name, content in files.items():
         (folder / name).write_text(to_json(content), encoding="utf-8", newline="\n")
     (folder / "annahmenblatt.csv").write_text(

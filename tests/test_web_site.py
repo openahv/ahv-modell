@@ -30,11 +30,12 @@ from urllib.parse import unquote
 import pandas as pd
 import pytest
 
-from ahv_model import paths, web_export, web_pots
+from ahv_model import __version__, paths, web_export, web_pots
 from ahv_model.decisions import Decision, load_catalog
 from ahv_model.decisions import anchor as fixed_anchor
 from ahv_model.effects import FLOWS, SUMS
 from ahv_model.expenditure_growth import CAUSES
+from ahv_model.model import run as run_model
 from ahv_model.parameters import ParameterKind, ParameterSet, SetBy
 from ahv_model.sources import SourceKind
 from ahv_model.yaml_io import read_yaml
@@ -181,7 +182,11 @@ def broken_reference(
     """Why an internal reference of the page ``source`` leads nowhere, or ``None``."""
     target, _, fragment = value.partition("#")
     target = target.partition("?")[0]
-    path = Path(os.path.normpath(source.parent / unquote(target))) if target else source
+    # Only the page for a missing address starts at the root: it is shown under any folder.
+    if target.startswith("/") != (source.name == "404.html" and bool(target)):
+        return "starts at the root of the server" if target.startswith("/") else "not from the root"
+    folder = dist if target.startswith("/") else source.parent
+    path = Path(os.path.normpath(folder / unquote(target).lstrip("/"))) if target else source
     if not path.is_relative_to(os.path.normpath(dist)):
         return "leaves the site"
     if path.is_dir():
@@ -254,6 +259,46 @@ def test_the_check_of_links_finds_a_missing_file_and_a_missing_anchor(tmp_path: 
     assert check("../b.html") == "no such file"
     assert check("../../outside.html") == "leaves the site"
     assert check("./") is None  # a folder is its index.html
+    assert check("/a.html") == "starts at the root of the server"
+    source = tmp_path / "404.html"
+    assert check("/a.html#here") is None
+    assert check("/sub/") is None
+    assert check("/b.html") == "no such file"
+    assert check("a.html") == "not from the root"  # under /sub/ it would lead to /sub/a.html
+
+
+def local_answers(folder: Path, *addresses: str) -> dict[str, tuple[int, str | None, bytes]]:
+    """What the local server answers from a folder: status, new address and content."""
+    handler = functools.partial(serve.Handler, directory=str(folder))
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    answers = {}
+    try:
+        for address in addresses:
+            connection = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=10)
+            connection.request("GET", address, headers={"Accept-Encoding": "gzip"})
+            response = connection.getresponse()
+            answers[address] = (response.status, response.getheader("Location"), response.read())
+            connection.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=10)
+    return answers
+
+
+def test_an_address_that_does_not_exist_shows_a_page_of_the_site(built: Built) -> None:
+    """Without ``404.html`` the web server answers every wrong address with the start page, under
+    ``/entscheide/`` even without its styles. The local server does the same as the real one."""
+    text = (built.dist / "404.html").read_text(encoding="utf-8")
+    assert '<body data-page="404" data-root="/">' in text
+    assert 'href="/css/site.css"' in text and 'src="/js/kopf.js"' in text
+    assert "404.html" not in (built.dist / "daten" / "suche.json").read_text(encoding="utf-8")
+    answers = local_answers(built.dist, "/entscheide/gibt-es-nicht.html", "/index.html")
+    status, _, content = answers["/entscheide/gibt-es-nicht.html"]
+    assert (status, content.decode("utf-8")) == (404, text)
+    assert answers["/index.html"][0] == 200
 
 
 def test_no_page_refers_into_the_runtime_folder(pages: dict[str, PageParser]) -> None:
@@ -499,7 +544,7 @@ def test_the_start_page_shows_the_fund_ratio_of_2040_and_the_first_year_below_ze
     covered = percent(100 + yearly["pay_as_you_go_share"][used_up - base_year], 0)
     text = re.sub(r"<[^>]+>", "", (built.dist / "index.html").read_text(encoding="utf-8"))
     assert f"ohne das Darlehen an die IV {without_loan}" in text
-    assert f"decken auch dann {covered} der Ausgaben" in text
+    assert f"decken die laufenden Einnahmen {covered} der Ausgaben" in text
 
 
 def rendering_site(built: Built) -> Any:
@@ -513,6 +558,24 @@ def rendering_site(built: Built) -> Any:
     }
     texts = read_json(folder / "texte.json")
     return build.Site(data=data, texts=texts, config={}, stand={}, language="de")
+
+
+def test_what_a_point_brings_is_the_yield_of_the_model(built: Built) -> None:
+    """The page divides nothing itself; the build divides two columns of the export. The model
+    knows the yield of a VAT point directly, at current prices."""
+    site = rendering_site(built)
+    yearly = run_model(web_export.resolved_settings(web_export.BASE, {})).yearly
+    real = yearly["pay_as_you_go_result_2025_prices"] / yearly["pay_as_you_go_result"]
+    rates = (0.0435 + 0.0435) * 100  # both halves of the contribution, in points
+    wages = yearly["contributions"] / rates * real
+    for year in (2031, 2040):
+        for name, worth in (
+            ("mehrwertsteuer", yearly["vat_yield_per_point"] * real),
+            ("lohnprozent", wages),
+        ):
+            text = site.token("g", f"{name} {year}", "").removesuffix(f"{build.NARROW_SPACE}Fr.")
+            number = float(text.split(build.NARROW_SPACE)[0].replace(",", "."))
+            assert number == pytest.approx(worth[year] / 1000, abs=0.06), (name, year)
 
 
 def test_the_lowest_fund_the_texts_name_is_the_lowest_of_the_run(built: Built) -> None:
@@ -719,7 +782,7 @@ RULES = [*web_export.INDICATORS, "investment_result"]
 PROBLEM_CODES = [
     "bad_request",
     "bad_near_year",
-    "no_near",
+    "same_year_twice",
     "unknown_scenario",
     "unknown_parameter",
     "no_slider",
@@ -731,6 +794,7 @@ PROBLEM_CODES = [
     "no_reform",
     "bad_start",
     "bad_per_year",
+    "bad_stages",
     "unknown_assumption",
     "unknown_alternative",
     "assumption_base_only",
@@ -765,7 +829,6 @@ DYNAMIC_PREFIXES = {
     "blatt.typ.",
     "kachel.",
     "karte.einheit.",
-    "karte.zone.",
     "einheit.",
     "einheit_wahl.",
     "festgelegt.",
@@ -787,6 +850,7 @@ DYNAMIC_PREFIXES = {
     "topfkarte.",
     "topfkarte.dauer",
     "topfkarte.gruppe.",
+    "vortrag.teil.",
     "wahl.",
     "weiterrechnen.",
     "werzahlt.",
@@ -796,6 +860,14 @@ DYNAMIC_PREFIXES = {
     "zone.",
 }
 """Keys that the code builds from a name (``t(`groesse.${column}`)``); ``required_keys`` lists them."""
+
+
+def talk_parts() -> list[str]:
+    """The sections of the page «Vorstellen» one can leave out (``PARTS`` in ``vorstellen.js``)."""
+    source = (JS_DIR / "vorstellen.js").read_text(encoding="utf-8")
+    listed = re.search(r"const PARTS = \[([^\]]+)\]", source)
+    assert listed
+    return re.findall(r'"(\w+)"', listed.group(1))
 
 
 def pot_keys() -> set[str]:
@@ -874,7 +946,7 @@ def required_keys() -> set[str]:
         "achse.y.pay_as_you_go_share",
     }
     keys |= {"kachel.fund_used_up_first", "kachel.fund_ratio"}
-    keys |= {f"karte.zone.{zone}" for zone in ("beobachtet", "amtlich", "fortgeschrieben")}
+    keys |= {f"vortrag.teil.{part}" for part in talk_parts()}
     keys |= {f"karte.einheit.{unit['unit']}" for unit in web_export.PACE_DISPLAY.values()}
     keys |= {
         f"blatt.typ.{kind}"
@@ -1173,6 +1245,23 @@ def test_the_bundle_computes_the_base_run_when_unpacked_alone(built: Built, tmp_
 # --------------------------------------------------------------------------------------
 
 
+def test_the_changes_show_what_matters_most_and_fold_the_rest(built: Built) -> None:
+    """The page opened on «Unveröffentlicht» and 8800 words with the numbers of internal tasks."""
+    log = (paths.REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    released = re.findall(r"(?m)^## \[(\d[\d.]*)\]", log)
+    assert released[0] == __version__  # the version the site computes with has its entry
+    assert not re.search(r"Auftrag \d", log)
+    page = (built.dist / "aenderungen.html").read_text(encoding="utf-8")
+    newest = page.split('<details class="aenderung" open>')[1].split('<details class="aenderung">')[
+        0
+    ]
+    first, folded = newest.split('<details class="technisch">')
+    assert __version__ in first and "<h3" not in first and "<h4" not in first
+    words = re.sub(r"<[^>]+>", " ", first).split()
+    assert 40 < len(words) < 160, len(words)
+    assert "Schlussprüfung" in folded and "Alle Änderungen dieser Version" in folded
+
+
 def test_every_file_of_the_catalog_is_a_page_and_every_page_a_file(built: Built) -> None:
     files = sorted(CATALOG_DIR.glob("*.md"))
     assert len(files) > 25
@@ -1351,6 +1440,7 @@ def test_the_data_files_hold_every_run_and_the_selection_of_sliders(built: Built
         "without_effect": list(web_export.sliders_without_effect()),
         "real_returns": web_export.default_pot_returns(),
         "examples": read_json(folder / "regler.json")["examples"],  # checked in test_web_ux.py
+        "prepared": read_json(folder / "regler.json")["prepared"],  # in test_web_vorab.py
     }
 
 
@@ -1505,7 +1595,7 @@ process.stdout.write(JSON.stringify(answers));
 """
 
 TABLE_YEARS: tuple[tuple[tuple[int, int, int | None, int], list[int]], ...] = (
-    ((2025, 2070, 2029, 5), [2029, 2030, 2040, 2050, 2070]),  # the reform of the feedback
+    ((2025, 2070, 2029, 5), [2029, 2030, 2040, 2050, 2070]),  # an effect from 2029 on
     ((2025, 2070, 2029, 4), [2029, 2030, 2050, 2070]),  # on a phone
     ((2025, 2040, 2029, 5), [2029, 2030, 2035, 2040]),
     ((2025, 2070, 2026, 5), [2026, 2030, 2040, 2050, 2070]),
@@ -1837,22 +1927,7 @@ def test_the_local_server_redirects_a_folder_without_the_final_slash(tmp_path: P
     """``/entscheide`` must become ``/entscheide/``, or the links of that page lead nowhere."""
     (tmp_path / "entscheide").mkdir()
     (tmp_path / "entscheide" / "index.html").write_text("<p>Katalog</p>", encoding="utf-8")
-    handler = functools.partial(serve.Handler, directory=str(tmp_path))
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
-        answers = {}
-        for address in ("/entscheide", "/entscheide/"):
-            connection = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=10)
-            connection.request("GET", address, headers={"Accept-Encoding": "gzip"})
-            response = connection.getresponse()
-            answers[address] = (response.status, response.getheader("Location"), response.read())
-            connection.close()
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=10)
+    answers = local_answers(tmp_path, "/entscheide", "/entscheide/")
     status, location, _ = answers["/entscheide"]
     assert status == 301 and location is not None and location.endswith("/entscheide/")
     status, _, content = answers["/entscheide/"]

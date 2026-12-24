@@ -56,6 +56,7 @@ import unicodedata
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
+from itertools import pairwise
 from pathlib import Path
 from typing import Annotated, Any, Literal, Self
 
@@ -71,7 +72,7 @@ from pydantic import (
     model_validator,
 )
 
-from ahv_model.developments import Supports, deviation, reform_path
+from ahv_model.developments import Supports, deviation, staged_reform_path
 from ahv_model.numerics import ROUNDING_TOLERANCE
 from ahv_model.sources import ID_PATTERN, SourceKind, SourceRegistry
 from ahv_model.yaml_io import YamlError, read_yaml
@@ -996,8 +997,8 @@ class ParameterSet(BaseModel):
         ]
 
 
-class Reform(BaseModel):
-    """A law that changes from a start year, at once or with a transition.
+class ReformStage(BaseModel):
+    """One stage of a reform: a new value from a start year on, at once or with a transition.
 
     Entscheid Q-2.13 (Reformen mit Startjahr und Übergang); formula in
     :func:`ahv_model.developments.reform_path`.
@@ -1020,6 +1021,36 @@ class Reform(BaseModel):
     per_year: Number | None = Field(
         default=None, gt=0, description="Grösste Änderung pro Jahr im Übergang; ohne: sofort."
     )
+
+
+class Reform(ReformStage):
+    """A law that changes from a start year on, in one or several stages.
+
+    Entscheid Q-2.13 (Reformen mit Startjahr und Übergang). The fields of the class itself are the
+    first stage; ``then`` holds the later ones (point 7).
+
+    Attributes
+    ----------
+    then : list of ReformStage or None
+        The later stages, each starting after the one before it; ``None``: a reform with one stage.
+    """
+
+    then: list[ReformStage] | None = Field(
+        default=None,
+        min_length=1,
+        description="Weitere Stufen nach der ersten, jede mit Wert, Startjahr und Übergang.",
+    )
+
+    @property
+    def stages(self) -> list[ReformStage]:
+        """All stages in the order of the file, the first one included."""
+        return [self, *(self.then or [])]
+
+    def path(self, own: np.ndarray, years: np.ndarray) -> np.ndarray:
+        """The path of the reform, one value per year (:func:`staged_reform_path`)."""
+        return staged_reform_path(
+            own, years, [(stage.value, stage.start, stage.per_year) for stage in self.stages]
+        )
 
 
 class Override(BaseModel):
@@ -1116,6 +1147,13 @@ class Override(BaseModel):
             return self.reform.value
         assert self.value is not None
         return self.value
+
+    @property
+    def numbers(self) -> list[float]:
+        """Every value the deviation names: of the path, the support points or all reform stages."""
+        if self.reform is not None:
+            return [stage.value for stage in self.reform.stages]
+        return _numbers(self.spec)
 
 
 class Scenario(BaseModel):
@@ -1346,7 +1384,7 @@ def scenario_problems(
             )
         outside = [
             n
-            for n in _numbers(override.spec)
+            for n in override.numbers
             if parameter.slider is not None
             and not parameter.slider.contains(n)
             and not start_of_other_year
@@ -1449,10 +1487,9 @@ def override_unchanged(
     if override.reform is not None:
         own = evaluate(own_spec, years)
         reform = override.reform
-        if not years[0] < reform.start <= years[-1]:
+        if any(not years[0] < stage.start <= years[-1] for stage in reform.stages):
             return False
-        changed = reform_path(own, years, reform.value, reform.start, reform.per_year)
-        return bool(np.array_equal(changed, own))
+        return bool(np.array_equal(reform.path(own, years), own))
     return _same_in_every_year(override.spec, own_spec, years)
 
 
@@ -1487,21 +1524,37 @@ def _form_problems(
                 f"{context}: Eine Reform gibt es nur für einen Wert ohne amtlichen Horizont, nicht "
                 "für eine Entwicklung oder einen Kalibrierungsfaktor (Entscheid Q-2.13)"
             )
-        if not years.start < reform.start <= years.end:
+        for stage in reform.stages:
+            problems.extend(_stage_problems(context, parameter, stage, years))
+        starts = [stage.start for stage in reform.stages]
+        if any(later <= earlier for earlier, later in pairwise(starts)):
             problems.append(
-                f"{context}: Startjahr {reform.start} liegt nicht zwischen {years.start + 1} und "
-                f"{years.end}"
+                f"{context}: Jede Stufe einer Reform beginnt nach der Stufe davor "
+                "(Entscheid Q-2.13)"
             )
-        slider = parameter.slider
-        if (
-            reform.per_year is not None
-            and slider is not None
-            and not slider.on_step(slider.min + reform.per_year)
-        ):
-            problems.append(
-                f"{context}: Übergang von {reform.per_year:g} pro Jahr liegt zwischen den "
-                f"Schritten des Reglers (Schritt {slider.step:g}; Entscheid Q-2.13)"
-            )
+    return problems
+
+
+def _stage_problems(
+    context: str, parameter: Parameter, stage: ReformStage, years: ModelYears
+) -> list[str]:
+    """What is wrong with the start year and the transition of one stage of a reform."""
+    problems: list[str] = []
+    if not years.start < stage.start <= years.end:
+        problems.append(
+            f"{context}: Startjahr {stage.start} liegt nicht zwischen {years.start + 1} und "
+            f"{years.end}"
+        )
+    slider = parameter.slider
+    if (
+        stage.per_year is not None
+        and slider is not None
+        and not slider.on_step(slider.min + stage.per_year)
+    ):
+        problems.append(
+            f"{context}: Übergang von {stage.per_year:g} pro Jahr liegt zwischen den "
+            f"Schritten des Reglers (Schritt {slider.step:g}; Entscheid Q-2.13)"
+        )
     return problems
 
 
@@ -1516,7 +1569,7 @@ def _step_problems(
     slider = parameter.slider
     if slider is None or start_of_other_year or not parameter.takes_whole_steps:
         return []
-    between = [n for n in _numbers(override.spec) if not slider.on_step(n)]
+    between = [n for n in override.numbers if not slider.on_step(n)]
     if not between:
         return []
     return [
@@ -2210,7 +2263,7 @@ def resolve(
                 # the amount counts at the level of the last ordinance (Entscheid C-4.5), so a
                 # transition starts from there and not from the amount of the year before
                 before = np.full(len(years), own[-1])
-            path = reform_path(before, years, reform.value, reform.start, reform.per_year)
+            path = reform.path(before, years)
             values[parameter_id] = np.where(years < reform.start, own, path)
         else:
             values[parameter_id] = evaluate(override.spec, years)
@@ -2350,12 +2403,13 @@ def _apply_supports(
         from_measured = early if flag is None else flag
         if not deviating and not from_measured:
             continue
-        # with a deviation before the horizon, a point on the official value is a knot (the path
-        # comes back to the official one there)
+        # next to a deviation before the horizon, or after any deviation, a point on the value of
+        # the scenario is a knot: the path comes back to the scenario there
+        first = min(deviating, default=int(years[-1]))
         points = {
             year: level
             for year, level in given.items()
-            if year in deviating or (early and year <= parameter.horizon)
+            if year in deviating or (early and year <= parameter.horizon) or year > first
         }
         supports[parameter.id] = Supports(
             points=tuple(sorted((int(year), float(level)) for year, level in points.items())),

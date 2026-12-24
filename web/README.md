@@ -36,7 +36,7 @@ Szenariodateien genau treffen, die nur einzelne Werte setzen. `tests/test_web_si
 
 **Keine Modellzahl von Hand.** Ergebnisse, Werte von Parametern, Horizonte und Anzahlen stehen in den Texten als
 Zeichen, die der Bau aus dem Export füllt. Von Hand stehen nur Jahre, die sagen, welcher Wert gemeint ist («2040»),
-oder die ein Gesetz oder ein Entscheid nennt:
+oder die ein Gesetz oder ein Entscheid nennt, und auf der Seite «Annahmen» ein paar gerundete Grössen («rund 6 Prozent»):
 
 | Zeichen | Bedeutung |
 |---|---|
@@ -48,6 +48,7 @@ oder die ein Gesetz oder ein Entscheid nennt:
 | `[[w leer 50 base]]`, `[[w bis 2050 base]]`, `[[w nie base]]`, `[[w unter 50 2040 base]]` | Zahl der Monte-Carlo-Simulation (Entscheid L-4.6): Jahr, in dem das Geld im Fonds aufgebraucht ist, beim Perzentil 10, 50 oder 90; Anteil der Läufe, in denen es bis zu einem Jahr aufgebraucht ist; Anteil der Läufe, in denen bis zum Schluss Geld angelegt ist; Wahrscheinlichkeit eines Fonds unter 0 oder 50 Prozent in einem Jahr (mit dem Darlehen an die IV) |
 | `[[w zehntel bis 2050 low]]`, `[[w zehntel nie base]]` | dieselben Anteile in Zehnteln der Läufe, «rund 7» oder «5 bis 6»: Für die Seite sind sie genau genug |
 | `[[e mischindex_viertel 2030 2040]]` | was ein Beispiel aus `examples.yaml` gegenüber seinem Ausgangsszenario pro Jahr an Ausgaben spart, Mittel der Jahre, laufende Preise |
+| `[[g mehrwertsteuer 2031]]`, `[[g lohnprozent 2031]]` | was ein Mehrwertsteuer-Punkt oder ein Lohnprozent der AHV in einem Jahr des Basisfalls bringt, Preise von 2025 (Entscheid D-3.2) |
 | `[[t kapital_pro_geburt]]` | reale Rendite der Töpfe eines Beispiels, ab der der AHV-Fonds im letzten Jahr höher steht als ohne sie (Entscheid D-5.2) |
 | `[[b gesetz]]`, `[[b bis]]` | Zahl des Beispiels «Referenzalter 66» («Reicht das?», Entscheid C-1.4): Fonds mit dem Satz des Gesetzes (`gesetz`), mit dem neutralen Satz (`neutral`), ohne Kürzung (`ohne`), das Jahr dazu (`jahr`), tiefster Stand (`tief`, `tief_jahr`), letztes Jahr unter einer Jahresausgabe (`bis`), die Sätze (`satz`, `satz_neutral`), jährlicher Gewinn und Lücke ohne Reform in Prozent der Ausgaben (`gewinn_von`, `gewinn_bis`, `luecke_von`, `luecke_bis`) |
 | `[[p iv_debt_to_ahv base 2025 0]]`, `[[p iv_debt_interest base 2026 1%]]` | Wert eines Parameters (Szenario, Jahr, Nachkommastellen); mit `%` ein Anteil in Prozent |
@@ -64,22 +65,55 @@ stärksten», «hält die Schwelle», «steigt danach wieder»), prüft `tests/t
 ## Seiten für Laien (Rechner, Blatt, Änderungen)
 
 - **Rechner** (`static/js/rechner.js`, `karten.js`): Links steht das Ergebnis fest, in dieser Reihenfolge: Einstellungen
-  (Schild mit Kreuz je Wert), drei Kennzahlen, Grafik, Knöpfe («Alles zurücksetzen», «Link kopieren», Datei), Wirkung je
-  Einstellung, Töpfe und «Wie viel fehlt?». Nur die Karten rechts scrollen mit der Seite. Auf dem Handy bleibt allein die
+  (Schild mit Kreuz je Wert), drei Kennzahlen, Grafik des AHV-Fonds, direkt darunter die Grafiken der eingeschalteten Töpfe, «Reicht das?»,
+  Knöpfe («Alles zurücksetzen», «Link kopieren», Datei), Wirkung je Einstellung und «Wie viel fehlt?». Nur die Karten rechts scrollen mit der Seite. Auf dem Handy bleibt allein die
   Grafik stehen, solange die Karten durchlaufen; was genauer erklärt, steht dort unter den Karten. Ist ein Topf eingeschaltet
-  (Kapital pro Geburt, Solidaritätsfonds), hat er eine eigene Grafik mit Kennzahlen und «Wer zahlt was?»
+  (Kapital pro Geburt, Solidaritätsfonds), kommt zuerst seine Grafik, dann Kennzahlen und «Wer zahlt was?»
   (`static/js/toepfe.js`, Zahlen aus `src/ahv_model/web_pots.py`). Bricht ein Lauf ab, bleibt die letzte gültige Grafik
   stehen.
-- **Solange der Rechner lädt:** Werte lassen sich schon einstellen. Das Ergebnis eines fertigen Beispiels steht sofort da:
-  Der Bau hat es mit demselben Modell gerechnet (`daten/beispiel-<id>.json`, genau die Antwort des Modells im Browser). Für
-  jede andere Einstellung steht «…», nie die Zahl ohne Einstellung.
-- **Annahmen-Karten:** je Regler eine Karte; zugeklappt eine Zeile (Name, Wert, Tempo, Zeichen). Aufgeklappt steht zuerst,
-  womit man den Wert ändert (Schnellwahl tief, Referenz, hoch, Eigene Annahme; Regler und Feld), dann Einordnung und
-  Wirkung, dann das Diagramm. Beginn der Linie, Tempo, Zwischenwert und Langfrist stehen unter «Genauer einstellen». Drei Arten:
-  Entwicklung (Diagramm mit gemessener Reihe, amtlicher Spanne, Fortsetzung, eigener Linie; Punkt ziehbar), Rate
-  (Balken pro Jahr, Mittel), Gesetz (Treppenlinie, Startjahr, Übergang). Die Fortsetzung nach dem Horizont gehört zur
-  Karte der amtlichen Reihe («Langfrist selbst einstellen»). Ein getipptes Tempo rechnet das Modell in den Stützpunkt
-  um (`web_export.pace_support`). Welche Karten oben stehen, wählt `sliders.yaml`.
+- **Solange der Rechner lädt:** Werte lassen sich schon einstellen. Für die fertigen Beispiele, jede unsichere Annahme mit jedem Wert und die
+  Links aus `links.yaml` steht das Ergebnis sofort da (`vorab.js`): Der Bau hat es mit demselben Modell gerechnet (`daten/beispiel-<id>.json`
+  und `daten/vorab-<kennung>.json`, genau die Antwort des Modells im Browser). Für jede andere Einstellung steht «…», nie die Zahl ohne
+  Einstellung. **Wer einen Link in ein Dokument setzt, trägt ihn in `links.yaml` ein.** Ein Eintrag kostet den Bau etwa eine halbe Sekunde.
+- **Was ein Link zeigt:** `regler=<id>` öffnet die Karte eines Reglers, `topf=birth_capital` oder `topf=solidarity_fund` die Grafik eines Topfs. Stellt der
+  Link nur eine unsichere Annahme um, öffnet er deren Karte, bei mehreren ihren Abschnitt. Sonst beginnt die Seite oben. Auf dem Handy bleibt
+  das Ziel gleich unter der Grafik des Fonds, bis jemand die Seite bedient. Nach einem Link ist nie eine gespeicherte Variante offen, ausser
+  er gleicht ihr genau (`openedBy` in `speicher.js`).
+- **Welche Antwort gilt** (`lauf.js`, Entscheid G-3.6, Punkt 9): Ein Lauf, der schon rechnet, lässt sich nicht abbrechen. Seine Antwort kommt nur
+  auf den Bildschirm, wenn sie zur Einstellung gehört, die dann dasteht (Szenario, Regler und Zieljahr des Finanzierungsbedarfs). Sonst bleibt
+  «rechnet» stehen, bis der Lauf der neuen Einstellung fertig ist. Nur beim Ziehen darf die Grafik ein Stück hinter dem Regler herlaufen.
+- **Annahmen-Karten** (`karten.js`, `prognose.js`): je Regler eine Karte; zugeklappt eine Zeile (Name, Wert, Tempo, Zeichen).
+  Aufgeklappt steht rechts neben der Grafik des Fonds eine kleine Prognose dieser einen Grösse: Messwerte, die Szenarien von BFS
+  oder BSV und die eigene Linie, darunter jeder Punkt oder jede Stufe genau (Jahr, Wert, Übergang), dann «So rechnen andere» mit
+  Zahlen und Messstatistik (`src/ahv_model/web_statistics.py`). Eine Entwicklung geht durch beliebig viele Punkte, auch von Hand
+  gezeichnet; ein Gesetz hat beliebig viele Stufen (Entscheide Q-2.12 und Q-2.13). Die Fortsetzung nach dem Horizont gehört zur
+  Karte der amtlichen Reihe. Ein getipptes Tempo rechnet das Modell in den Stützpunkt um (`web_export.pace_support`). Welche
+  Karten oben stehen, wählt `sliders.yaml`.
+- **Ziehen im Diagramm** (`ziehen.js`, `prognose.js`): mit Maus oder Finger. Jeder Schritt zeichnet das Diagramm neu, und auf dem Handy gelten
+  dabei drei Regeln, jede an einem Browser gemessen. (1) Das Ende einer Berührung meldet der Browser nur dem Punkt, den der Finger berührt hat. Dessen
+  Bild bleibt darum unsichtbar in der Seite, bis er loslässt. (2) Chrome beachtet `touch-action` bei einem Punkt in einem SVG nicht und schiebt die
+  Seite, darum das `preventDefault` bei `touchstart`. (3) Oberhalb kommen beim ersten Schritt Zeilen dazu. Nicht jeder Browser gleicht das aus,
+  darum hält `inPlace` in `rechner.js` das Diagramm an seinem Platz.
+- **Mitrechnen beim Ziehen:** Solange ein Punkt oder Regler bewegt wird, rechnet das Modell nur den Lauf selbst (`need: false`, rund
+  80 Millisekunden) und die Linie des Fonds geht mit; den Finanzierungsbedarf und die Wirkung je Einstellung rechnet es beim Loslassen.
+- **Unsichere Annahmen** (`unsicher.js`, Daten `daten/unsicher.json`, Entscheid L-3.6): je Annahme die Frage, der Wert des Modells und die anderen
+  belegten Werte als Knöpfe, dazu Grund, Quellen und wer es klären könnte. Eine andere Annahme ist eine Einstellung wie ein Regler
+  (`assumption.<kennung>`, Wert ist ihr Name), steht also im Link, in Varianten und in der Wirkung je Einstellung. Die Zahlen auf den Knöpfen
+  gelten für die Annahme allein; mit Reformen zusammen rechnet das Modell. Was nur zum Szenario Basis passt, fällt mit «tief» und «hoch» weg.
+  `rechner.html#unsicher` öffnet den Abschnitt, `rechner.html#u-<kennung>` die Karte einer Annahme (so verweist auch die Suche darauf).
+  Bis der Rechner steht, trägt der Platzhalter der Seite die Marke `unsicher`, damit der Link auch ohne JavaScript ein Ziel hat.
+  `rechner.html#assumption.<kennung>=<wert>` schaltet um. Was ein Link nennt und der Rechner nicht kennt, steht im Hinweis über dem Ergebnis.
+- **Meine Varianten** (`varianten.js`, Speicher in `speicher.js`): Einstellungen unter einem Namen speichern, vergleichen, kopieren, als
+  Link (`vorstellen.html#varianten=…`, gepackt) oder Datei weitergeben. Sie liegen nur im Browser: Varianten, letzter Stand und
+  Texte in `localStorage` (`openahv.varianten`), Ergebnisse der Läufe in `IndexedDB` (`openahv`), je Version und Commit des Modells.
+  Fremde Links und Dateien gehen durch `checked()`: Es kommen nur Texte und Werte hinein, die ein Regler zulässt.
+  Fünf Farben gibt es; sie gehören den Varianten, die gerade in der Grafik stehen, weitere sind grau (`spreadColours`).
+- **Nichts verlieren beim Neuzeichnen** (`ruhe.js`): Karten und Folien entstehen bei jedem neuen Ergebnis neu. Das wartet, solange eine
+  Maustaste gedrückt ist oder jemand schreibt, sonst geht ein Klick oder ein Text verloren.
+- **Vorstellen** (`vorstellen.html`, `vorstellen.js`): macht aus den Varianten eine Geschichte, eine Aussage mit Grafik je Abschnitt; beim
+  Vorführen ist jeder Abschnitt eine Folie. Die Überschriften entstehen aus den Zahlen der Läufe (Jahr, in dem das Geld aufgebraucht ist,
+  Stand am Ende des Zeitraums) und werten nicht. Titel, Einleitung, Name und Erklärungen schreibt die Person selbst. Grafiken lassen
+  sich als Bild sichern (`bild.js`), alle Zahlen als CSV. Wie eine Einstellung in Worten heisst, steht für alle Seiten in `beschreibung.js`.
 - **Womit das Modell rechnet** (`annahmen.html`): Die fünf Teile (wichtigste Annahmen, Gesetz, Abgeleitetes, alle
   Parameter, Vergleich mit dem BSV) schreibt `src/ahv_model/web_sheet.py` aus dem Export; Seite und
   `daten/annahmenblatt.csv` stammen aus derselben Struktur (`daten/annahmenblatt.json`). Mit Einstellungen in der
@@ -100,13 +134,14 @@ web/
 ├── site.yaml           Adressen (Repo, Kontakt) und Reihenfolge der Navigation
 ├── sliders.yaml        Auswahl der Regler der Hauptansicht (nur IDs; alles andere kommt aus base.yaml)
 ├── examples.yaml       fertige Beispiele für den Rechner (Ausgangsszenario und Reglerwerte)
+├── links.yaml          Links, deren Ergebnis der Bau vorrechnet (so steht es sofort da, wenn jemand sie öffnet)
 ├── weiterrechnen.yaml  Auswahl der Infobox «Womit das Modell weiterrechnet» (nur IDs; Werte aus base.yaml)
 ├── decisions.yaml      von Hand genannte Kürzel mit dem Titel des gemeinten Entscheids
 ├── templates/frame.html  Rahmen jeder Seite
 ├── texts/de/ui.yaml    Textkatalog der Oberfläche
 ├── texts/de/beispiele.yaml   Titel und Text der Beispiele; texts/de/suchwoerter.yaml: Alltagswörter der Suche
 ├── texts/de/herkunft.md      Kasten «Woher die Zahlen stammen» (steht, wo eine Seite <!--herkunft--> hat)
-├── texts/de/pages/     Seiten als Markdown mit HTML-Blöcken
+├── texts/de/pages/     Seiten als Markdown mit HTML-Blöcken; 404.md: die Seite für Adressen, die es nicht gibt (Links ab «/»)
 └── static/             CSS, Skripte, Zeichen
 ```
 

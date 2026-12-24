@@ -298,8 +298,9 @@ class Plan:
     index_from : {"start_year", "last_ordinance"}
         Where the rule of the minimum pension measures wages and prices from after the last
         ordinance a run knows. ``start_year`` in the run of the plan: the index levels of the start
-        year stand in for those of the last ordinance (:data:`START_LEVELS`). ``last_ordinance``
-        as in the base case (Entscheid C-4.3): the run beside the plan.
+        year stand in for those of the last ordinance (:data:`START_LEVELS`). ``last_ordinance``:
+        the rule of the base case, which measures from the levels of the law at 100 points
+        (Entscheid C-4.3), in the run beside the plan.
     change : callable or None
         Changes the parameters of every run of :func:`hindcast_inputs` (side calculations of
         ``scripts/vergangenheit_nebenrechnungen.py``); ``None`` in the runs of the plan.

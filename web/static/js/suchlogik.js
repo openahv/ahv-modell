@@ -18,6 +18,13 @@ function alternatives(index, word) {
   return [word, ...terms];
 }
 
+// Ob ein gefalteter Text jedes Wort der Eingabe enthält, auch als Fachwort zu einem Alltagswort (words: Alltagswort -> Fachwörter).
+export const matches = (text, query, words) =>
+  fold(query)
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((word) => alternatives({ words }, word).some((form) => text.includes(form)));
+
 // Wo die Wörter der Eingabe im Titel stehen: 0 am Anfang, 1 irgendwo im Titel, 2 nur im übrigen Text.
 function rank(index, entry, words) {
   const title = fold(entry.t);

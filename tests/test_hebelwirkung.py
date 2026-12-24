@@ -28,7 +28,7 @@ WEIGHT = "pension_index_wage_weight"
 FEDERAL = "federal_contribution_rate"
 TFR = "total_fertility_rate"
 MIXED_INDEX = {WEIGHT: {"reform": {"value": 0.25, "start": 2029}}}
-"""Der Mischindex mit 25 Prozent Löhnen ab 2029, sofort (der Fall der Rückmeldung)."""
+"""Der Mischindex mit 25 Prozent Löhnen ab 2029, sofort (das Beispiel in Entscheid L-3.5)."""
 FIRST_YEAR = 2025
 YEARS = list(range(2025, 2131))
 START = f"{TFR}:measured_start"
@@ -95,7 +95,7 @@ def test_the_pension_index_follows_the_hand_calculation() -> None:
 
 def test_the_rule_of_thumb_of_the_yearly_gap_holds() -> None:
     """Die Renten wachsen pro Jahr um 0,25 mal (Lohnwachstum minus Teuerung) langsamer, die Wirkung
-    summiert sich (Faustregel der Rückmeldung). Die Regel unterschätzt knapp, weil das Mittel der
+    summiert sich (eine Faustregel). Die Regel unterschätzt knapp, weil das Mittel der
     Indexstände den Löhnen mit der Zeit mehr Gewicht gibt: Toleranz 15 Prozent."""
     base, mixed = table({}), table(MIXED_INDEX)
     gap = (base["nominal_wage_growth"] - base["inflation"]).loc[2029:2039].mean()
@@ -119,7 +119,7 @@ def test_the_saving_of_the_mixed_index_reproduces_the_hand_calculation() -> None
 
 
 def test_the_mixed_index_saves_about_a_billion_by_the_mid_thirties() -> None:
-    """Die Zahlen zur Rückmeldung einer Fachperson (Entscheid L-3.5): 2031 rund 0,3, 2035 rund 0,8
+    """Die Zahlen des Beispiels (Entscheid L-3.5): 2031 rund 0,3, 2035 rund 0,8
     und 2040 rund 1,4 Milliarden Franken pro Jahr, laufende Preise; ohne Wirkung bis 2030.
 
     Von Hand für 2040: Die Minimalrente steht bei 1465 statt 1490 Franken, 1,68 Prozent tiefer, und
@@ -312,7 +312,7 @@ def test_the_lines_of_the_card_add_up_in_both_price_bases() -> None:
 
 
 def test_the_federal_contribution_of_26_percent_explains_itself() -> None:
-    """Das Beispiel der Rückmeldung: 26 Prozent ab 2029. 2030 bringt 3,7 Milliarden, 2029 und 2030
+    """Das Beispiel in Entscheid L-3.5: 26 Prozent ab 2029. 2030 bringt 3,7 Milliarden, 2029 und 2030
     zusammen 7,3 (3,63 und 3,68), mit Zinsen 7,5; der Fonds steht bei 99,0 statt 87,2 Prozent.
     Von Hand: 26 statt 20,2 Prozent der Ausgaben, also 5,8 Prozent davon."""
     values = {FEDERAL: {"reform": {"value": 0.26, "start": 2029}}}

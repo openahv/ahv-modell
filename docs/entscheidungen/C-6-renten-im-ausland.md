@@ -351,7 +351,8 @@ Anteil von 1991, dem ersten Jahr der Reihe). Die Auswanderungen nach Alter kennt
 
 Zwei Gegenproben, die in den Wert nicht eingehen: Das Jahr 2015 gibt dasselbe $\lambda$. Und im Basisfall betragen die Renten im Ausland 2100
 23,6 Prozent jener in der Schweiz (aus dem Trend 2015 bis 2025); die Ansprüche aller Ausgewanderten seit 2026 geben
-14,3 Prozent, die Grenzgänger 10,3 Prozent, zusammen 24,6 Prozent.
+14,3 Prozent, die Grenzgänger 10,3 Prozent, zusammen 24,6 Prozent. Die Ansprüche zählen dabei wie im Modell, je Alter und Geschlecht mit
+der Bezugsquote und der Rente in der Schweiz. Das Skript rechnet beide Gegenproben (Funktionen `derivation` und `cross_check`).
 
 Zusätzliche Einwanderung erhöht die Renten im Ausland nicht von selbst. Wer kommt und bleibt, bezieht seine Rente in der Schweiz; wer wieder geht,
 zählt als Auswanderung. Weil die Zahl der Auswanderungen fest ist
@@ -387,7 +388,7 @@ zusätzlich Gewanderten insgesamt fehlen oder bleiben, regelt seit Version 2.0
 - Getrennt nach Staatsangehörigkeit: Das Modell kennt sie in der Bevölkerung nicht.
 - Ohne Abzug der Grenzgänger: Sie haben nie in der Schweiz gewohnt und stehen nicht in den Auswanderungen; $\lambda$ wäre mit 0,53 zu hoch.
 
-**Wirkung:** Keine auf Basis, «tief» und «hoch» (bitgleich). Mit anderen Auswanderungen ab 2055 (Fonds in Prozent der
+**Wirkung:** Keine auf Basis, «tief» und «hoch» (bitgleich). Mit anderen Auswanderungen, die gleitend bis 2055 erreicht sind (Fonds in Prozent der
 Ausgaben, zusammen mit [Entscheid C-6.6](C-6-renten-im-ausland.md#c-6-6)):
 
 | Auswanderungen pro Jahr | Fonds 2040 | Fonds 2070 | Fonds 2100 | Fonds 2130 | Renten im Ausland 2070, Mrd. Franken |
@@ -429,7 +430,7 @@ nimmt 30 Beitragsjahre weg, wer mit 70 geht, keines. Das steht als eigener Poste
 
 1. Eine mittlere Rente in der Schweiz steht für 41,8 Beitragsjahre. Mit einem anderen Referenzalter zählen die Jahre bis dorthin: Bei 66
    sind es 42,8, und wer mit 35 geht, nimmt 31 davon weg. Es gilt das Referenzalter des Jahrgangs.
-2. Verglichen wird mit einem Lauf, in dem alle wandern wie im Szenario, bei gleichen Geburten und gleicher Sterblichkeit.
+2. Verglichen wird mit einem Lauf, in dem alle wandern wie im Szenario, bei gleicher Geburtenziffer und gleicher Sterblichkeit.
    Seine Auswanderung folgt den Ziffern des Szenarios, nicht einer festen Zahl.
 3. Die Regel gilt für jede Einstellung, die Wanderung, Geburtenziffer oder Lebenserwartung ändert.
 4. Modul A bleibt, wie es ist: Bei anderer Geburtenziffer wandern gleich viele Personen aus, wie beim BFS.
@@ -473,12 +474,12 @@ nützt ihm mehr als ohne diese Regel. Eine tiefere Geburtenziffer schadet etwas 
 
 | Einstellung | Fonds 2040 | Fonds 2070 |
 |---|---|---|
-| 180’000 Auswanderungen ab 2055 | 4,2 (11,7) | −460,7 (−348,8) |
-| 200’000 Einwanderungen ab 2055 | 56,7 (52,6) | 151,3 (82,5) |
+| 180’000 Auswanderungen, erreicht 2055 | 4,2 (11,7) | −460,7 (−348,8) |
+| 200’000 Einwanderungen, erreicht 2055 | 56,7 (52,6) | 151,3 (82,5) |
 | Geburtenziffer bleibt bei 1,28 | 29,4 (29,6) | −140,6 (−133,6) |
 
 Die Jahre bis zum Referenzalter statt bis 65 zu zählen, ändert nur Läufe, in denen beides anders ist, die Wanderung und das Referenzalter. Mit
-Referenzalter 66 ab 2026 und 120’000 Einwanderungen ab 2055 liegt der Fonds 2070 darum um 0,9 Punkte höher, 2040 fast gleich.
+Referenzalter 66 ab 2026 und 120’000 Einwanderungen, erreicht 2055, liegt der Fonds 2070 darum um 0,9 Punkte höher, 2040 fast gleich.
 
 **Im Modell:** Parameter `resident_contribution_years` und Schalter `migration_by_contribution_years`. Gleichungen
 `@eq-beitragsjahre-anteil`, `@eq-beitragsjahre-wanderung` und `@eq-vergleichslauf` im Kapitel «Leistungen». Code

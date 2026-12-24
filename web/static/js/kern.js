@@ -117,6 +117,14 @@ export function parameterSummary(entry, scenario = "base") {
   let since = lastYear;
   while (!entry.horizon && since > firstYear && valueAt(values, since - 1) === valueAt(values, lastYear)) since -= 1;
   if (since === firstYear) return formatParameter(entry, valueAt(values, lastYear));
+  // Beginnt und endet ein Verlauf gleich, sagt erst sein Gipfel etwas: Der Rentenzuschlag der Übergangsgeneration geht von 0 auf 100 Prozent
+  // und wieder auf 0.
+  if (valueAt(values, firstYear) === valueAt(values, lastYear)) {
+    const away = (year) => Math.abs(valueAt(values, year) - valueAt(values, lastYear));
+    let peak = firstYear;
+    for (let year = firstYear; year < since; year += 1) if (away(year) > away(peak)) peak = year;
+    return t("annahme.pfad_gipfel", { von: formatParameter(entry, valueAt(values, firstYear)), jahr_von: firstYear, gipfel: formatParameter(entry, valueAt(values, peak)), jahr_gipfel: peak, auf: formatParameter(entry, valueAt(values, lastYear)), jahr_auf: since });
+  }
   return t(since < lastYear ? "annahme.pfad_ab" : "annahme.pfad", {
     von: formatParameter(entry, valueAt(values, firstYear)),
     jahr_von: firstYear,
@@ -177,6 +185,15 @@ export function sourceBlock(ref, annahmen) {
 export function sourceList(refs, annahmen) {
   if (!refs.length) return el("p", { class: "klein" }, t("woher.keine_quelle"));
   return el("div", {}, refs.map((ref) => sourceBlock(ref, annahmen)));
+}
+
+// Rollt zum Anfang eines Teils im Rechner. Auf dem Handy bleibt die Grafik des AHV-Fonds oben stehen; der Teil beginnt gleich darunter.
+export function scrollToPart(node) {
+  const figure = document.querySelector(".rechner-grafik");
+  const style = figure ? getComputedStyle(figure) : null;
+  const spared = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0; // Platz der Kopfzeile, den die Seite schon freihält
+  node.style.scrollMarginTop = style?.position === "sticky" ? `${Math.round(parseFloat(style.top) + figure.offsetHeight + 8 - spared)}px` : "";
+  node.scrollIntoView({ block: "start" });
 }
 
 // --- Dialog «Woher?» ------------------------------------------------------------------------

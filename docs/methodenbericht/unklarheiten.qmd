@@ -319,15 +319,13 @@ Referenzalter sparte im ersten Jahr doppelt so viel. Gerechnet ist die Alternati
 
 ## Weitere Annahmen von Modul C {#sec-annahmen-leistungen}
 
-Die Tabelle nennt auch Annahmen ohne eigenen Parameter (Hilflosenentschädigung nach Altersklasse, Vorbezug der
-Übergangsgeneration, Jahrgang 1969). Sie lassen sich nur im Code ändern;
-festgelegt hat sie die KI (Claude)
-([Entscheid C-7.1 (Hilflosenentschädigung)](../entscheidungen/C-7-hilflosenentschaedigung-und-uebrige-ausgaben.md#c-7-1),
-[Entscheid C-1.2 (Bezugsquoten nach Alter)](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-2),
-und [Entscheid C-5.4 (Anspruch auf den Rentenzuschlag: Vorbezug und Jahrgänge)](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-4)).
-Die Erziehungs- und Betreuungsgutschriften haben seit Version 2.0 drei Parameter (`credit_effect_new_pension`,
+Die Tabelle nennt auch eine Annahme ohne eigenen Parameter: Die Hilflosenentschädigung wächst mit der Bevölkerung nach
+Altersklasse. Das lässt sich nur im Code ändern. Festgelegt hat es die KI (Claude)
+([Entscheid C-7.1 (Hilflosenentschädigung)](../entscheidungen/C-7-hilflosenentschaedigung-und-uebrige-ausgaben.md#c-7-1)).
+Die Erziehungs- und Betreuungsgutschriften haben seit Version 2.0 vier Parameter (`credit_effect_new_pension`, `credit_effect_capped`,
 `credit_effect_factor`, `credit_fertility_elasticity`; [Entscheid C-3.4 (Erziehungs- und Betreuungsgutschriften)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-4),
-[Entscheid C-3.10 (Gutschriften folgen der Geburtenziffer)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-10)).
+[Entscheid C-3.10 (Gutschriften folgen der Geburtenziffer)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-10),
+[Entscheid C-3.13 (Plafond der Ehepaare zusammen mit Gutschriften und Referenzalter)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-13)).
 Treiber der Hinterlassenenrenten und Altersfaktor haben je einen Parameter mit Regler (`orphan_driver_age_limit`,
 `ageing_factor_pairs`; [Entscheid C-2.5 (Treiber der Waisenrenten)](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-5)
 und [Entscheid C-3.8 (Altersfaktor des Bestands)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-8)).
@@ -350,8 +348,8 @@ und [Entscheid C-3.8 (Altersfaktor des Bestands)](../entscheidungen/C-3-hoehe-de
 | Renten eines Jahres und Kalibrierungsfaktor | Mittel der Bestände zweier Jahresenden mal zwölf, Faktor {{< var benefits.calibration >}}, im Startjahr gemessen, fest | Dezember mal zwölf wie das BSV, Faktor {{< var finance.december_factor >}}: Ausgaben 2040 um {{< var finance.december_expenditure_2040 >}} und 2130 um {{< var finance.december_expenditure_2130 >}} Prozent tiefer, Fonds 2130 um {{< var finance.december_fund_2130 >}} Punkte einer Jahresausgabe höher; die Rechnung ab 2005 spricht dagegen | Abschnitt [oben](#sec-streit-jahresmittel), Kapitel [Leistungen](c-leistungen.qmd#sec-jahresmittel) |
 
 Die Wirkung der Alternativen auf die Ausgaben 2040, 2070 und 2130 steht in der Tabelle oben, dazu die Zahl der
-Jahre, in denen das Modell mit der Alternative innerhalb von ±1 Prozent neben dem BSV läge. Keine Annahme ist am BSV
-ausgerichtet worden.
+Jahre, in denen das Modell mit der Alternative innerhalb von ±1 Prozent neben dem BSV läge. Keine Annahme dieser Tabelle
+ist am BSV ausgerichtet worden.
 
 ## Streitpunkt: nicht veröffentlichte Bauweise oder Annahmen des BSV (Beiträge) {#sec-streit-bsv-beitraege}
 
@@ -567,7 +565,7 @@ Kurzaufenthalter in `rueckrechnung_2015.yaml`.
 | Mehrwertsteuer 2016–2025 mit dem nominalen BIP | Der Ertrag eines Punktes wächst wie das nominale BIP des BFS (`bfs_bip_lange_serie`), geteilt durch eins plus die Teuerung (Entscheid [D-1.2](../entscheidungen/D-1-einnahmen.md#d-1-2)) | Das Wachstum der Mehrwertsteuer der Rechnung: 2015 bis 2025 wuchs der Ertrag eines Punktes um {{< var validation.vat_yield_growth_2025 >}} Prozent, das BIP um {{< var validation.vat_gdp_growth_2025 >}}. Die Rückrechnung liegt darum 2025 um {{< var validation.vat_deviation_2025_two >}} Prozent über der Betriebsrechnung (Abschnitt [unten](#sec-mwst-bip)) | Parameter `vat_real_growth` in `rueckrechnung_*.yaml` |
 | Strukturfaktoren 2016–2025 | Männer 0,3 und Frauen 0,6 Prozent pro Jahr, die Werte des BSV ab 2026 (nach der Regel der Pfade: Vor dem ersten Stützjahr gilt der Wert des ersten) | Der beobachtete Strukturfaktor, aus dem AHV-pflichtigen Einkommen der Statistik des BSV, dem Lohnindex und dem Erwerbsvolumen nachgerechnet, nur als Diagnose, nicht als Kalibrierung: 2016–2025 im Mittel {{< var validation.structural_observed_mean >}} Prozent pro Jahr beobachtet und {{< var validation.structural_model_mean >}} im Modell, einzelne Jahre von {{< var validation.structural_observed_least >}} ({{< var validation.structural_observed_least_year >}}) bis +{{< var validation.structural_observed_most >}} Prozent ({{< var validation.structural_observed_most_year >}}). Das AHV-pflichtige Einkommen wächst 2021 um {{< var validation.income_growth_2021_accounts >}} Prozent, im Modell nur um {{< var validation.income_growth_2021_model >}}. Dieser Sprung lässt die Einnahmen des Modells 2021–2024 unter der Rechnung | Parameter `structural_factor_men`, `structural_factor_women` in `rueckrechnung_*.yaml`; Kapitel [Validierung](validierung.qmd#sec-rueckrechnung) |
 | Grenzgänger 2015–2025 | Jahresmittel der Erwerbstätigenstatistik des BFS (Inlandkonzept, nach Geschlecht; `bfs_ets_erwerbstaetige_aufenthaltsstatus`) | Bestand am 31. Dezember der Szenarien des BFS: beginnt erst 2025. Das Jahresmittel 2025 liegt mit 260 671 Männern und 144 415 Frauen unter diesem Bestand (268 621 und 148 971) | `parameters/scenarios/rueckrechnung_2015.yaml` |
-| Kurzaufenthalter 2015–2025 | Fest auf dem Wert 2015 (34 233 Männer, 14 867 Frauen), obwohl die Zahl bis 2025 auf 26 884 und 12 881 sank | Gemessene Reihe der Erwerbstätigenstatistik. Mit den Werten 2025 lägen die Beiträge der Rückrechnung 2016 um 0,002 und 2025 um 0,017 Prozent höher | `parameters/scenarios/rueckrechnung_2015.yaml` |
+| Kurzaufenthalter 2015–2025 | Fest auf dem Wert 2015 (34 233 Männer, 14 867 Frauen), obwohl die Zahl bis 2025 auf 26 884 und 12 881 sank | Gemessene Reihe der Erwerbstätigenstatistik. Mit ihr lägen die Beiträge der Rückrechnung 2016 um 0,03 und 2025 um 0,16 Prozent tiefer | `parameters/scenarios/rueckrechnung_2015.yaml` |
 | Spielbankenabgabe 2023 als Startwert der Rückrechnung ab 2023 | 365,18 Mio. Franken: die Rechnung 2023 (474,73) ohne einen einmaligen Betrag von 109,55 Mio. Franken im Juni 2023 wegen der Revision des Finanzhaushaltgesetzes (compenswiss, Geschäftsbericht 2023, S. 47, Anmerkung 14). Ein einmaliger Betrag ist kein Niveau, das sich fortschreibt (Entscheid [V-2.2](../entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-2)) | Mit dem einmaligen Betrag im Startwert läge die Einnahme in der Rückrechnung ab 2023 in jedem Jahr 109,55 Mio. Franken höher, rund 0,2 Prozent der Einnahmen ohne Kapitalertrag. Die Betriebsrechnung 2023 enthält ihn | `parameters/scenarios/rueckrechnung_2023.yaml`, Parameter `casino_levy_start` |
 
 Die Stufe 2021 lässt sich eingrenzen. An der Kurzarbeit liegt sie nicht, denn das AHV-pflichtige Einkommen zählt die Entschädigungen voll mit. Der Lohnindex fiel 2021 um 0,2 Prozent, während
@@ -845,7 +843,7 @@ neuen Renten folgt daraus die ganze Summe (Mio. Franken, Preise 2025):
 
 **Für das Modell** spricht die Statistik. Von 2015 bis 2025 stieg die Zahl der Kinderrenten von Vätern in der Schweiz um 50 Prozent, und 95
 Prozent der Kinder, die 2035 zählen, sind schon geboren. **Offen** ist, ob die Reihe des BSV die Renten im Ausland enthält. Das BSV beschreibt die
-Rechnung nicht. Zählt sie nur die Schweiz, passt sie ab 2033 zum Modell. Diese Frage geht ans BSV. **Wirkung:** Zwischen dem alten Treiber und der
+Rechnung nicht. Zählt sie nur die Schweiz, passt sie ab 2033 zum Modell. Klären könnte das nur das BSV. **Wirkung:** Zwischen dem alten Treiber und der
 Zählung liegen beim Fonds 2040 rund 0,8 und 2070 rund 2,6 Prozentpunkte einer Jahresausgabe.
 
 ### Treiber der Hinterlassenen-, Kinder- und Zusatzrenten {#sec-offen-modul-c}

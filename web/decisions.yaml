@@ -81,6 +81,7 @@ decisions:
   D-3.1: Kennzahlen
   D-3.2: Finanzierungsbedarf und Wert eines Punktes
   D-4.1: Prüfschwellen gegen die Finanzperspektiven
+  D-4.2: Startbestand für den Abgleich mit dem BSV
   D-4.3: Basisfall mit den veröffentlichten Annahmen
   D-4.5: BSV-Nachbau
   D-4.6: Abnahme mit ausgewiesener Abweichung
@@ -104,6 +105,7 @@ decisions:
   L-3.2: Grösste Hebel
   L-3.4: Unklarheiten und Streitpunkte
   L-3.5: Wirkung je Einstellung und Zusammenwirken
+  L-3.6: Unsichere Annahmen mit einem zweiten Wert
   L-4.1: Wahrscheinlichkeiten unter den Annahmen des Modells
   L-4.3: Schätzung aus den Messreihen
   Q-3.1: Referenzwerte und Preisbasis

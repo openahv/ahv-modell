@@ -33,7 +33,7 @@ export class Rechenkern {
         else if (message.type === "faecher" && this.fan?.id === message.id) {
           this.fan.resolve(message.answer);
           this.fan = null;
-        } else if (message.type === "wirkung") {
+        } else if (message.type === "wirkung" || message.type === "nebenbei") {
           this.tasks.get(message.id)?.(message.answer);
           this.tasks.delete(message.id);
         } else if (message.type === "tempo" && this.pace?.id === message.id) {
@@ -106,11 +106,22 @@ export class Rechenkern {
     });
   }
 
+  // Ein Lauf neben der Einstellung der Person (eine gespeicherte Variante, ein anderes Szenario): Er wartet, bis das Modell frei ist, und
+  // verdrängt keine Anfrage des Rechners.
+  nebenbei(basedOn, values) {
+    return new Promise((resolve) => {
+      this.count += 1;
+      this.tasks.set(this.count, resolve);
+      this.worker.postMessage({ type: "nebenbei", id: this.count, request: { based_on: basedOn, values } });
+    });
+  }
+
   // Ein Lauf des Modells: Ausgangsszenario und Reglerwerte. Läuft schon einer, wartet nur die
-  // neueste Anfrage; ältere wartende werden mit { superseded: true } beantwortet.
+  // neueste Anfrage; ältere wartende werden mit { superseded: true } beantwortet. need: Start- und Zieljahr des
+  // Finanzierungsbedarfs, oder false, wenn er nicht gebraucht wird (er kostet mehrere Läufe).
   rechnen(basedOn, values, need = undefined) {
     return new Promise((resolve) => {
-      const request = { based_on: basedOn, values, ...(need ? { need } : {}) };
+      const request = { based_on: basedOn, values, ...(need === undefined ? {} : { need }) };
       if (this.running) {
         if (this.waiting) this.waiting.resolve({ superseded: true });
         this.waiting = { request, resolve };

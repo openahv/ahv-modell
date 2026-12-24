@@ -1,7 +1,8 @@
 // Seite «Annahmen und Quellen»: jeder Parameter, jede Tabelle und jede Quelle des Modells.
 // Alles kommt aus daten/annahmen.json (Export aus parameters/base.yaml und data/sources.yaml).
 
-import { settingNumber, readSettings } from "./einstellung.js";
+import { describeSettings, valueText } from "./beschreibung.js";
+import { hasValue, pointsOf, readSettings, stagesOf } from "./einstellung.js";
 import { formatDate, formatNumber, formatQuantity } from "./format.js";
 import { fold } from "./suchlogik.js";
 import {
@@ -202,14 +203,17 @@ function openTarget() {
 
 // --- Das Blatt: Teile 1, 2, 3 und 5, Kopf, Spalte «Ihre Einstellung» ---------------------------
 
-// Die Einstellung einer Person für einen Parameter als Text, oder null: «2055: 90,0», «67 ab 2030» oder ein fester Wert.
+// Die Einstellung einer Person für einen Parameter als Text, oder null: «2055: 90,0», «66 ab 2030, 67 ab 2036» oder ein fester
+// Wert. Viele Punkte oder Stufen fasst beschreibung.js zusammen.
 function ownText(id) {
   const entry = annahmen.parameters[id];
   const setting = eigene.values[id];
-  if (setting === undefined || settingNumber(setting) === null) return null; // nur der Schalter «Start beim Messwert»: kein Wert
-  const value = formatParameter(entry, settingNumber(setting));
-  if (typeof setting === "object" && setting.reform) return t("blatt.reform", { wert: value, jahr: setting.reform.start });
-  return entry.slider?.support_year ? `${entry.slider.support_year}: ${value}` : value;
+  if (!hasValue(setting)) return null; // nur der Schalter «Start beim Messwert»: kein Wert
+  if (typeof setting === "number") return entry.slider?.support_year ? `${entry.slider.support_year}: ${formatParameter(entry, setting)}` : formatParameter(entry, setting);
+  const parts = setting.reform
+    ? stagesOf(setting, laeufe.model.first_projection_year).map((stage) => t("blatt.reform", { wert: formatParameter(entry, stage.value), jahr: stage.start }))
+    : pointsOf(setting, entry.slider.support_year).map((point) => `${point.year}: ${formatParameter(entry, point.level)}`);
+  return parts.length > 3 ? valueText(annahmen, id, setting) : parts.join(", ");
 }
 
 // Die Einstellungen zu einer Zeile: auch die der Fortsetzung der Reihe («… nach 2055»).
@@ -358,13 +362,15 @@ function buildHead(host) {
     el("a", { class: "knopf-leise", href: `${document.body.dataset.root || ""}daten/annahmenblatt.csv`, download: "annahmenblatt.csv" }, t("blatt.csv")),
     link,
     note,
-    own ? el("p", { class: "klein" }, t("blatt.mit_einstellung", { zahl: own }), " ", el("a", { href: "rechner.html" + location.hash }, t("blatt.zum_rechner"))) : null,
+    own ? el("p", { class: "klein" }, t("blatt.mit_einstellung", { zahl: own }), " ", el("a", { href: "rechner.html" + location.hash }, t("blatt.zum_rechner"))) : "",
+    ...describeSettings(annahmen, eigene.values, eigene.scenario).filter(({ short }) => short).map(({ short, text }) => el("p", { class: "klein" }, el("strong", {}, `${short}. `), text)),
   );
 }
 
 async function build() {
   await start();
   [annahmen, config, gruppen, blatt] = await Promise.all([loadJson("annahmen"), loadJson("seite"), loadJson("gruppen"), loadJson("annahmenblatt")]);
+  annahmen.uncertain = await loadJson("unsicher");
   eigene = readSettings(annahmen, laeufe.model.official, location.hash);
   buildHead(document.getElementById("blatt-kopf"));
   document.getElementById("blatt-wichtig").append(keyTable());

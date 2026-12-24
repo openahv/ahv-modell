@@ -57,8 +57,9 @@ parameters:
   contribution_rate_employee:
     label: Beitragssatz der Arbeitnehmenden
     description: >-
-      Anteil des massgebenden Lohns, den Arbeitnehmende als AHV-Beitrag zahlen (Art. 5 Abs. 1 AHVG). Die
-      Arbeitgebenden zahlen gleich viel dazu. Höhere Sätze bringen der AHV mehr Beiträge.
+      Anteil des massgebenden Lohns, den Arbeitnehmende als AHV-Beitrag zahlen (Art. 5 Abs. 1 AHVG). Nach
+      geltendem Gesetz zahlen die Arbeitgebenden gleich viel; ihr Satz ist ein eigener Parameter. Höhere Sätze
+      bringen der AHV mehr Beiträge.
     unit: Anteil des massgebenden Lohns (0,0435 = 4,35 %)
     kind: official
     path: {2015: 0.042, 2019: 0.042, 2020: 0.0435}
@@ -1342,7 +1343,15 @@ parameters:
     horizon: 2025
     value: 2602.0
     scenarios: {}
-    slider: {min: 1000.0, max: 5000.0, step: 1.0}
+    slider:
+      min: 1000.0
+      max: 5000.0
+      step: 1.0
+      site:
+        offered: false
+        reason: >-
+          Gemessener Stand des Basisjahres, mit dem das Modell den festen Stand des Rechts in seinen Lohnindex umrechnet.
+          Wie die Löhne danach steigen, stellt der Regler «Reales Lohnwachstum» ein (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: bfs_lohnindex_t39, at: "Blatt «2010-2025», Zelle B29 (Nominallohnindex Total, 2025: 2602)"}
     rationale: Beobachteter Wert des Basisjahres; dieselbe Reihe, auf die sich der Rentenindex stützt.
@@ -1358,7 +1367,15 @@ parameters:
     horizon: 2025
     value: 211.6
     scenarios: {}
-    slider: {min: 50.0, max: 400.0, step: 0.1}
+    slider:
+      min: 50.0
+      max: 400.0
+      step: 0.1
+      site:
+        offered: false
+        reason: >-
+          Gemessener Stand des Basisjahres, mit dem das Modell den festen Stand des Rechts in seinen Preisindex umrechnet.
+          Wie die Preise danach steigen, stellt der Regler «Jahresteuerung» ein (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: bfs_lik_indexierungstabellen, at: "Blatt «Index_y», Zelle E116 (Jahresdurchschnitt 2025, September 1977 = 100: 211,6)"}
     rationale: Beobachteter Wert des Basisjahres auf der Indexbasis von Art. 51ter Abs. 1bis AHVV.
@@ -4977,17 +4994,24 @@ parameters:
     description: >-
       Alter am 31. Dezember, ab dem Erwerbstätige AHV-Beiträge zahlen. Jüngere zählen in der Erwerbsbevölkerung,
       aber nicht im Erwerbsvolumen, mit dem die AHV-pflichtigen Einkommen wachsen. Der Wert muss zum gemessenen
-      Einkommen 2025 passen, in dem die Jüngeren fehlen. Verstellt man ihn in Modul B (15 statt 18), zählen die
-      jungen Erwerbstätigen im Erwerbsvolumen mit; die Beiträge liegen 2040 dann um 0,25 Prozent tiefer, weil ihr
-      Anteil sinkt. Modul C verwendet ihn als untere Altersgrenze der Todesfälle, die Hinterlassenen- und
-      Waisenrenten auslösen. Eine
-      Reform, die Jüngere beitragspflichtig macht, bildet er allein nicht ab, weil ihr Einkommen im Startwert
-      fehlt.
+      Einkommen 2025 passen, in dem die Jüngeren fehlen. Gälten in allen Jahren 15 statt 18 Jahre, lägen die
+      Beiträge 2040 um 0,25 Prozent tiefer, weil der Anteil der Jungen sinkt. Eine Reform bildet der Wert nicht ab:
+      Ändert er sich erst ab einem Startjahr, zählt jede junge Vollzeitstelle mit dem mittleren Einkommen, obwohl
+      Junge viel weniger verdienen. Die Beiträge steigen oder fallen dann viel zu stark (Entscheid B-2.3). Modul C
+      verwendet ihn als untere Altersgrenze der Todesfälle, die Hinterlassenen- und Waisenrenten auslösen.
     unit: Jahre (Alter am 31. Dezember)
     kind: official
     value: 18.0
     scenarios: {}
-    slider: {min: 15.0, max: 25.0, step: 1.0}
+    slider:
+      min: 15.0
+      max: 25.0
+      step: 1.0
+      site:
+        offered: false
+        reason: >-
+          Der Wert bildet keine Reform ab. Das Modell zählt jede junge Vollzeitstelle mit dem mittleren Einkommen,
+          darum wirkt ein anderes Alter ab einem Startjahr viel zu stark (Entscheid B-2.3).
     sources:
       - {id: ahvg_2026, at: "Art. 3 Abs. 2 Bst. a, S. 4 (befreit bis zum 31. Dezember des Jahres, in dem das 17. Altersjahr zurückgelegt ist)"}
     rationale: >-

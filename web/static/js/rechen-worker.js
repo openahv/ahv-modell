@@ -78,6 +78,12 @@ self.onmessage = (event) => {
     } catch (error) {
       postMessage({ type: "wirkung", id: message.id, answer: { ok: false, message: String(error.message ?? error) } });
     }
+  } else if (message.type === "nebenbei") {
+    try {
+      postMessage({ type: "nebenbei", id: message.id, answer: JSON.parse(calculateJson(JSON.stringify(message.request))) });
+    } catch (error) {
+      postMessage({ type: "nebenbei", id: message.id, answer: { ok: false, message: String(error.message ?? error) } });
+    }
   } else if (message.type === "tempo") {
     try {
       postMessage({ type: "tempo", id: message.id, answer: JSON.parse(paceSupportJson(JSON.stringify(message.request))) });

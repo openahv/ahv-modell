@@ -329,11 +329,11 @@ und der Prozentwert ein Verhältnis zweier Grössen, die sich beide ändern: Er 
 Bei Beträgen eines Jahres ist $Z$ klein (der Mischindex und die Geburtenziffer 2070: unter 2 Prozent der Gesamtwirkung der
 Ausgaben), beim Fonds und seinem Prozentwert gross.
 
-*Pro Jahr und zusammengezählt.* Eine Fachperson las die frühere Tabelle falsch, aus drei guten Gründen. Beim Bundesbeitrag
-von 26 Prozent ab 2029 stand 2030 +3,7 Milliarden; sie erwartete 7,4, zwei Jahre zusammen. Beides stimmt, die Tabelle sagte
-nicht, was sie zeigt. Der Fonds stieg 2100 um «+626,2» Prozentpunkte, während die Grafik daneben einen Stand in Prozent zeigt;
-gelesen wurden 626 Milliarden. Und bei einer Rendite von 2,2 statt 2 Prozent standen Ausgaben, Einnahmen und Ergebnis auf
-0,00, der Fonds änderte sich trotzdem, weil die Zeile mit den Zinsen fehlte. Jetzt steht 2030 +3,7 pro Jahr und +7,3
+*Pro Jahr und zusammengezählt.* Die frühere Tabelle war missverständlich, aus drei Gründen. Beim Bundesbeitrag von
+26 Prozent ab 2029 stand 2030 +3,7 Milliarden, ohne zu sagen, dass es nur dieses eine Jahr ist. Der Fonds stieg 2100 um
+«+626,2» Prozentpunkte, während die Grafik daneben einen Stand in Prozent zeigt; die Zahl liess sich als Milliarden lesen.
+Und bei einer Rendite von 2,2 statt 2 Prozent standen Ausgaben, Einnahmen und Ergebnis auf 0,00, der Fonds änderte sich
+trotzdem, weil die Zeile mit den Zinsen fehlte. Jetzt steht 2030 +3,7 pro Jahr und +7,3
 zusammen seit 2029 (3,63 und 3,68), mit Zinsen +7,5, und der Fonds steht bei 99,0 statt 87,2 Prozent. Bei der Rendite steht
 alles in der Zeile der Zinsen.
 
@@ -403,7 +403,9 @@ Wert und rechnet ihn auf Wunsch, allein, mit jeder Reform zusammen und in zwei G
    Frage offen ist, stehen in `parameters/assumptions.yaml`; die Regeln sind jene einer Szenariodatei.
 2. Eine Alternative ist eine Einstellung wie jeder Regler (`assumption.<kennung>`). Sie gilt darum auch für die Wirkung je
    Einstellung, die Szenariodatei und den Link. Stellt jemand einen Regler derselben Annahme selbst ein, gilt der Regler.
-3. Werte, die am Referenzszenario des BFS gemessen sind (`base_only`), gibt es nur im Szenario Basis.
+3. Werte, die nur zum Szenario Basis passen (`base_only`), gibt es nur dort: Sie sind am Referenzszenario des BFS gemessen, oder
+   «tief» und «hoch» rechnen dort mit eigenen Werten. 0,3 Prozent beim Strukturfaktor ist tiefer als im Szenario Basis
+   (0,408), aber höher als in «tief» (0,044).
 4. Die Auswahl ist neutral: Sie zeigt auch Alternativen, die den Fonds heben. Gibt es Belege in beide Richtungen, stehen
    beide.
 5. Wirkungen zählt niemand zusammen. Wo zwei Annahmen zum Teil dieselbe Lücke beschreiben (`overlap`), steht ein Hinweis.
@@ -489,7 +491,8 @@ Unterschied zum Basisfall in Prozentpunkten, und das Jahr, in dem das Geld im Fo
 @eq-persoenliche-beitraege, @eq-stellen-abstand und @eq-pflege-beginn im Kapitel «Unsicherheit», Abschnitt «Unsichere
 Annahmen»; Code: `src/ahv_model/assumptions.py` (`load_assumptions`, `overrides_of`), `src/ahv_model/web_assumptions.py`,
 `src/ahv_model/labour/income.py` (`personal_contribution_factor`), `src/ahv_model/benefits/other_expenditure.py`
-(`later_onset`). Texte: `web/texts/de/unsicher.yaml`; Export: `daten/unsicher.json`.
+(`later_onset`). Texte: `web/texts/de/unsicher.yaml`; Export: `daten/unsicher.json`; Abschnitt im Rechner:
+`web/static/js/unsicher.js`.
 
 **Regler:** ja, als Wahl zwischen dem Wert des Basisfalls und dem zweiten Wert. Die neuen Parameter haben keinen eigenen
 Regler auf der Webseite. In Szenariodateien sind sie frei, ausser dem gemessenen Anteil `personal_contribution_share`.
@@ -497,5 +500,7 @@ Regler auf der Webseite. In Szenariodateien sind sie frei, ausser dem gemessenen
 **Geprüft:** `tests/test_assumptions.py` (Werte aus den Quellen nachgerechnet, Basisfall unverändert, jede Alternative wirkt,
 Gesamtläufe ohne Doppelzählung, Tabelle oben gleich dem Lauf). Drei Rechenwege mit einer unabhängigen Rechnung ausserhalb des
 Modells verglichen (persönliche Beiträge, Pflege, Beschäftigung 2025), Abweichung höchstens 0,2 Punkte im Jahr 2070.
+`tests/test_web_varianten.py`: Eine andere Annahme bleibt in Link und Datei erhalten und fällt mit «tief» und «hoch» weg, wo
+sie nur zum Szenario Basis passt.
 
 **Festgelegt von:** der KI (Claude).
