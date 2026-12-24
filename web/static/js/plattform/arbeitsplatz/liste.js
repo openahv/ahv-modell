@@ -5,7 +5,7 @@ import { announce, askYesNo, clear, el, errorText, patiently } from "../baustein
 import { can } from "../sitzung.js";
 import { TITLE_LENGTH } from "./inhalt.js";
 import { showNews } from "./neues.js";
-import { isUnsent, newDraft, PASSING } from "./speichern.js";
+import { isUnsent, keepOpen, newDraft, PASSING } from "./speichern.js";
 import { offerVariants } from "./uebernehmen.js";
 import { momentInWords } from "./verlauf.js";
 
@@ -32,26 +32,31 @@ export function joined(cards, waiting) {
 }
 
 /**
- * @param {{ t: Function, member: object, place: HTMLElement, device: object, notebook: object, open: Set<{ draft: object }>,
- *   bring: (id: string) => Promise<{ draft: object } | null>, forget: (entry: object) => void, keep: (draft: object) => Promise<{ drop: () => void }> }} setup
- *   open: was in diesem Fenster noch nicht ins Konto kam. Auf einem fremden Gerät liegt es nur dort. bring: holt eines vom Gerät dazu. forget: beendet eines
- *   davon. keep: legt eines dazu, das niemand anschaut, und behält es, bis es im Konto ist
+ * @param {{ t: Function, member: object, place: HTMLElement, device: object, notebook?: object, open: Set<{ draft: object }>, forget: (entry: object) => void,
+ *   kind?: "proposal" | "chart" | "deck", rules?: object, bring?: (id: string) => Promise<{ draft: object } | null>,
+ *   keep?: (draft: object) => Promise<{ drop: () => void }> }} setup
+ *   open: was in diesem Fenster noch nicht ins Konto kam. Auf einem fremden Gerät liegt es nur dort. forget: beendet eines davon. kind: welche Art Dokumente.
+ *   Für eine andere bringt `t` die passenden Sätze mit und `rules` ihre Regeln fürs Zusammenführen. bring: holt eines vom Gerät dazu. keep: legt eines dazu,
+ *   das niemand anschaut, und behält es, bis es im Konto ist. Ohne die beiden erledigt es die Liste selbst
  * @returns {{ arrived: (draft: object) => void }} arrived: Das ist jetzt im Konto
  */
-export function showList({ t, member, place, device, notebook, open, bring, forget, keep }) {
+export function showList({ t, member, place, device, notebook, open, forget, kind = "proposal", rules, ...own }) {
+  const { bring, keep } = own.bring
+    ? own
+    : keepOpen({ open, member, device, rules, forget, isSeen: ({ id }) => location.hash.includes(id), onSaved: arrived });
   const list = el("div", {});
   const trash = el("div", {});
   const mayWrite = can("save");
   const rows = new Map(); // Kennung -> { one, tell }: die Zeilen, die dastehen
-  const offer = offerVariants({ t, member, device, notebook, keep, onTaken: (said) => refresh(said) });
+  const offer = kind === "proposal" ? offerVariants({ t, member, device, notebook, keep, onTaken: (said) => refresh(said) }) : null;
 
   async function waitingHere() {
     const ids = await device.list("document").catch(() => []);
     const kept = await Promise.all(ids.map(async (id) => ({ id, ...(await device.read("document", id).catch(() => null)) })));
     const here = kept
-      .filter((entry) => entry.mine && entry.kind === "proposal" && isUnsent(entry))
+      .filter((entry) => entry.mine && entry.kind === kind && isUnsent(entry))
       .map(({ id, mine, changedAt, base }) => ({ id, title: mine.title, changedAt, isNew: base === null }));
-    const inWindow = [...open].map(({ draft }) => draft).filter(({ kind, state }) => kind === "proposal" && state.place !== "account");
+    const inWindow = [...open].map(({ draft }) => draft).filter((draft) => draft.kind === kind && draft.state.place !== "account");
     const isOpen = new Set(inWindow.map(({ id }) => id));
     return [
       ...here.filter(({ id }) => !isOpen.has(id)),
@@ -62,7 +67,7 @@ export function showList({ t, member, place, device, notebook, open, bring, forg
   const load = async () => {
     const waiting = await waitingHere();
     try {
-      const [cards, gone] = await Promise.all([callAll("/documents?kind=proposal"), callAll("/documents?kind=proposal&trash=1")]);
+      const [cards, gone] = await Promise.all([callAll(`/documents?kind=${kind}`), callAll(`/documents?kind=${kind}&trash=1`)]);
       const lost = new Set(gone.map(({ id }) => id));
       const items = joined(
         cards,
@@ -78,7 +83,7 @@ export function showList({ t, member, place, device, notebook, open, bring, forg
   const refresh = (say = null) =>
     patiently(list, load, ({ items, gone, known = null, problem }) => {
       showTrash(gone);
-      if (mayWrite && known) offer.update(known, !items.length); // ohne Leitung weiss die Seite nicht, was schon übernommen ist
+      if (mayWrite && known) offer?.update(known, !items.length); // ohne Leitung weiss die Seite nicht, was schon übernommen ist
       if (say) announce(say.text, say.action);
       rows.clear();
       if (!items.length && !problem) return welcome();
@@ -114,7 +119,7 @@ export function showList({ t, member, place, device, notebook, open, bring, forg
     const title = one.title || t("liste.ohne_titel");
     const copy = async () => {
       const start = { title: t("liste.kopie_von", { titel: title }).slice(0, TITLE_LENGTH), draft: await contentOf(one) };
-      const draft = newDraft("proposal", start, { device, keep: true });
+      const draft = newDraft(kind, start, { device, rules, keep: true });
       const kept = await keep(draft);
       await draft.send();
       const { problem } = draft.state;
@@ -230,16 +235,15 @@ export function showList({ t, member, place, device, notebook, open, bring, forg
       ? el("div", { class: "p-buttons" }, el("a", { class: "knopf", href: "#neu" }, t("liste.neu")))
       : el("p", { class: "hinweis" }, t("liste.gesperrt")),
     list,
-    offer.node,
+    ...(offer ? [offer.node] : []),
     trash,
   );
+  function arrived({ id, state, card }) {
+    const row = rows.get(id);
+    if (!row || state.place !== "account") return;
+    Object.assign(row.one, { isWaiting: false, isNew: false, updated_at: state.savedAt, status: card?.status ?? row.one.status });
+    row.tell();
+  }
   refresh();
-  return {
-    arrived({ id, state, card }) {
-      const row = rows.get(id);
-      if (!row || state.place !== "account") return;
-      Object.assign(row.one, { isWaiting: false, isNew: false, updated_at: state.savedAt, status: card?.status ?? row.one.status });
-      row.tell();
-    },
-  };
+  return { arrived };
 }

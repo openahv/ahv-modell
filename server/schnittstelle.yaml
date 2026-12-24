@@ -60,7 +60,7 @@ x-limits:
     counted_by: part
     rules: [{ per: address, max: 20, seconds: 600 }, { per: connection, max: 20, seconds: 600 }]
   code:
-    text: 5 falsche Eingaben je Code und Anschluss. Dazu 10 je Code, wo ihn nur der eigene Browser eingeben kann, und 50, wo er allein ein Konto öffnet. Öffnet er allein nichts, gibt es keine zweite Grenze, denn damit liesse sich die echte Person aussperren. Mit einem richtigen Code gehen 5 Passwörter, alle Anschlüsse zusammen. Jeder Code gilt 10 Minuten.
+    text: 5 falsche Eingaben je Code und Anschluss. Dazu 10 je Code, wo ihn nur der eigene Browser eingeben kann, und 50, wo er allein ein Konto öffnet. Öffnet er allein nichts, gibt es keine zweite Grenze, denn damit liesse sich die echte Person aussperren. Mit einem richtigen Code gehen 5 Passwörter in 10 Minuten, alle Anschlüsse zusammen. Jeder Code gilt 10 Minuten.
     counted_by: part
     rules: [{ per: code, max: 5, seconds: 600 }]
   app_code:
@@ -72,11 +72,11 @@ x-limits:
     counted_by: part
     rules: [{ per: code, max: 1, seconds: 300 }]
   mail:
-    text: 3 Mails je Adresse und Stunde, egal worum jemand bittet, 10 Bitten je Anschluss und Stunde, 80 Mails am Tag für alle zusammen, denn das Postfach schafft laut Infomaniak 200 in 24 Stunden. Geht keine mehr hinaus, gilt wieder 10 Minuten, was zuletzt ankam.
+    text: 10 Bitten je Anschluss und Stunde und 30 je Kalendertag, sonst verbrauchte ein einziger die Mails für alle. 80 Mails am Tag für alle zusammen, denn das Postfach schafft laut Infomaniak 200 in 24 Stunden. Dazu 3 Mails je Adresse und Stunde, siehe «mail_place».
     counted_by: part
-    rules: [{ per: address, max: 3, seconds: 3600 }, { per: connection, max: 10, seconds: 3600 }, { per: all, max: 80, seconds: 86400 }]
+    rules: [{ per: connection, max: 10, seconds: 3600 }, { per: connection, max: 30, seconds: 86400 }, { per: all, max: 80, seconds: 86400 }]
   mail_place:
-    text: Von den 3 Mails je Adresse und Stunde ist eine für einen Code zum eigenen Konto da und eine für einen Link zum neuen Passwort. Die dritte nimmt, was zuerst kommt. Sonst hielte jemand mit drei fremden Bitten die echte Person eine Stunde lang draussen.
+    text: 3 Mails je Adresse und Stunde, egal worum jemand bittet. Jede belegt einen Platz, und die Grenze gilt je Platz. Einer ist für einen Code zum eigenen Konto da, einer für einen Link zum neuen Passwort, den dritten nimmt, was zuerst kommt. Sonst hielte jemand mit drei fremden Bitten die echte Person draussen. Ist der Code oder der Link benutzt, wird der Platz frei. Geht keine Mail mehr hinaus, gilt wieder 10 Minuten, was zuletzt ankam.
     counted_by: part
     rules: [{ per: address, max: 1, seconds: 3600 }]
   notice:
@@ -103,7 +103,8 @@ x-limits:
     counted_by: part
     rules: [{ per: member, max: 5, seconds: 86400 }]
   submit:
-    text: 10 Fassungen je Konto und Tag.
+    text: 10 Fassungen je Konto und Tag. Was schon an der Form scheitert, zählt nicht.
+    counted_by: part
     rules: [{ per: member, max: 10, seconds: 86400 }]
   link:
     text: 30 Abrufe geheimer Links je Anschluss in 10 Minuten.
@@ -1249,12 +1250,26 @@ paths:
       parameters:
         - { $ref: "#/components/parameters/id" }
         - { $ref: "#/components/parameters/number" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [what]
+              properties:
+                what:
+                  type: string
+                  enum: [waiting, published]
+                  description: "Was die Person vor sich hat: eine wartende Fassung oder den erschienenen Vorschlag. Hat das Team inzwischen freigegeben, kommt 409 conflict, und nichts ändert sich. Sonst zöge ein altes Fenster alles zurück"
       responses:
         "200": { description: "Zurückgezogen", content: { application/json: { schema: { $ref: "#/components/schemas/Edition" } } } }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
   # --- Notizen -------------------------------------------------------------------------------------------------------
@@ -1907,7 +1922,7 @@ paths:
       x-stage: 2
       parameters:
         - { $ref: "#/components/parameters/cursor" }
-        - { name: commit, in: query, required: true, schema: { type: string, pattern: "^[0-9a-f]{40}$" } }
+        - { name: model_fingerprint, in: query, required: true, schema: { type: string, pattern: "^[0-9a-f]{64}$" }, description: "Prüfwert des Modells, das der Browser geladen hat" }
       responses:
         "200":
           description: "Liste"
@@ -1927,6 +1942,9 @@ paths:
                         number: { type: integer }
                         kind: { $ref: "#/components/schemas/Kind" }
                         basis: { type: string }
+                        card_before:
+                          description: "die Karte mit dem letzten Modell, mit dem jemand gerechnet hat. So sieht das Team, was sich ändert"
+                          anyOf: [{ $ref: "#/components/schemas/Card" }, { type: "null" }]
                         input:
                           type: object
                           description: "Einstellung, Ziel, Aufteilung in Massnahmen und alle Platzhalter des Textes, bei Grafiken und Folien die Reihen"
@@ -2517,11 +2535,96 @@ components:
       description: |
         Inhalt eines Dokuments. «format» ist die Nummer des Aufbaus, damit alte Inhalte lesbar bleiben.
         - proposal: Form ProposalContent
-        - chart, deck: Reihen, Zeitraum, Form, Marken und Text, bei Folien je Folie eine Vorlage
+        - chart: Form ChartContent
+        - deck: Form DeckContent
         Kein Aufbau hat ein Feld für eine Zahl des Modells. In Sätzen stehen Platzhalter, die Seite setzt den Wert ein.
       required: [format]
       additionalProperties: true
       properties: { format: { type: integer, minimum: 1 } }
+    ChartSeries:
+      type: object
+      description: |
+        Eine Reihe einer eigenen Grafik. Sie trägt nie einen Wert, nur woher er kommt.
+        - «fakt:<name>/<reihe>»: eine Reihe einer Faktengrafik. Ihr Name stammt aus der Quelle, darum gibt es hier weder label noch setting
+        - «lauf:<grösse>»: eine Grösse des Modells, immer mit ihrer Einstellung
+      additionalProperties: false
+      required: [id, ref]
+      properties:
+        id: { $ref: "#/components/schemas/PartId" }
+        ref: { type: string, maxLength: 120, pattern: "^(?:fakt:[a-z0-9]+(?:-[a-z0-9]+)*/[a-z0-9_]+|lauf:[a-z0-9_]+)$" }
+        label: { type: string, maxLength: 60, description: "nur bei «lauf:», zum Beispiel «mit meinem Vorschlag»" }
+        setting: { $ref: "#/components/schemas/Settings", description: "nur bei «lauf:»" }
+    ChartContent:
+      type: object
+      description: |
+        Der Inhalt einer eigenen Grafik (kind «chart», format 1). Der Titel steht am Dokument, nur eine Grafik auf einer Folie hat ihren eigenen.
+        In statement steht statt einer Zahl eine Marke: {2@2040} ist der Wert der zweiten Reihe im Jahr 2040.
+        Was sich hier nicht sagen lässt, prüft server/src/grafiken/pruefen.js. Es gibt absichtlich kein Feld für eine zweite Achse, für einen Beginn der
+        Achse über null und für eigene Zahlen.
+      additionalProperties: false
+      required: [format, form, x, series, marks]
+      properties:
+        format: { type: integer, const: 1 }
+        form: { type: string, enum: [line, bar, stacked] }
+        title: { type: string, maxLength: 160 }
+        statement: { type: string, maxLength: 240 }
+        x:
+          type: object
+          additionalProperties: false
+          required: [from, to]
+          properties:
+            from: { type: integer, minimum: 1850, maximum: 2130 }
+            to: { type: integer, minimum: 1850, maximum: 2130 }
+        index_year: { type: integer, minimum: 1850, maximum: 2130, description: "Alle Reihen sind in diesem Jahr 100" }
+        series: { type: array, maxItems: 6, items: { $ref: "#/components/schemas/ChartSeries" } }
+        marks:
+          type: array
+          maxItems: 6
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, x]
+            properties:
+              id: { $ref: "#/components/schemas/PartId" }
+              x: { type: integer, minimum: 1850, maximum: 2130 }
+              text: { type: string, maxLength: 120 }
+        opinion: { type: string, maxLength: 1200, description: "eigener Text unter der Grafik. Er steht unter dem Etikett «Deutung»" }
+    SlideChart:
+      description: "Eine ganze Faktengrafik oder eine eigene Grafik, die auf der Folie liegt. null heisst noch nicht gewählt"
+      anyOf:
+        - { type: "null" }
+        - { type: string, maxLength: 120, pattern: "^fakt:[a-z0-9]+(?:-[a-z0-9]+)*$" }
+        - { $ref: "#/components/schemas/ChartContent" }
+    Slide:
+      type: object
+      description: "Eine Folie. Welche Felder zählen, sagt layout. Was von einer anderen Vorlage übrig ist, bleibt liegen und stört nicht"
+      additionalProperties: false
+      required: [id, layout]
+      properties:
+        id: { $ref: "#/components/schemas/PartId" }
+        layout: { type: string, enum: [title, chart, two_charts, number, text, sources] }
+        title: { type: string, maxLength: 160 }
+        text: { type: string, maxLength: 600 }
+        points: { type: array, maxItems: 7, items: { type: string, maxLength: 160 } }
+        notes: { type: string, maxLength: 4000, description: "Notizen zum Sprechen. Nur für die Person. Beim Veröffentlichen und Teilen fehlen sie" }
+        chart: { $ref: "#/components/schemas/SlideChart" }
+        charts: { type: array, minItems: 2, maxItems: 2, items: { $ref: "#/components/schemas/SlideChart" } }
+        number:
+          type: object
+          description: "Eine grosse Zahl: der Wert einer Reihe in einem Jahr"
+          additionalProperties: false
+          required: [series, x]
+          properties:
+            series: { $ref: "#/components/schemas/ChartSeries" }
+            x: { type: integer, minimum: 1850, maximum: 2130 }
+    DeckContent:
+      type: object
+      description: "Der Inhalt eines Vortrags (kind «deck», format 1), Folien im Format 16:9"
+      additionalProperties: false
+      required: [format, slides]
+      properties:
+        format: { type: integer, const: 1 }
+        slides: { type: array, minItems: 1, maxItems: 60, items: { $ref: "#/components/schemas/Slide" } }
     ProposalContent:
       type: object
       description: |
@@ -2713,8 +2816,12 @@ components:
         "2051_2070": { $ref: "#/components/schemas/WhoPays" }
     Model:
       type: object
+      description: |
+        Das Modell hinter einer Zahl. «commit» ist zum Anzeigen und Nachschlagen auf GitHub und wechselt mit jedem Bau der Seite. «fingerprint» ist ein Prüfwert über
+        den Inhalt des Modells (web/plattform.py, fingerprint). Nur er sagt, ob etwas mit dem heutigen Modell gerechnet ist. In einem Entwurf darf er fehlen,
+        in einem Ergebnis setzt ihn der Server.
       required: [version, commit, data_as_of]
-      properties: { version: { type: string }, commit: { type: string }, data_as_of: { type: string } }
+      properties: { version: { type: string }, commit: { type: string }, fingerprint: { type: string }, data_as_of: { type: string } }
     Result:
       type: object
       description: "Ergebnis eines Vorschlags. Reihen im Format des Rechners, gekürzt auf das, was die Seite zeigt."
@@ -2800,15 +2907,16 @@ components:
               breaks: { type: array, items: { type: object, properties: { from: { type: number }, to: { type: number }, kind: { type: string }, short: { type: string } } } }
               steps: { type: boolean, description: "Ein Wert gilt, bis der nächste kommt" }
               until: { type: [number, "null"], description: "Bei Stufen: bis wann der letzte Wert sicher gilt" }
+              year_end: { type: boolean, description: "Der Wert ändert sich auch mitten im Jahr, hier steht je Jahr jener vom Jahresende" }
               sources: { type: array, items: { type: string }, description: "Herausgeber, Titel und Adresse, so wie sie im Bild stehen" }
               as_of: { type: string, description: "Wann die Zahlen beim Amt abgerufen wurden, «3.12.2026». Bei Gerechnetem fehlt es, dort gilt computed_at" }
         computed_at: { type: string }
     ResultNew:
       type: object
       additionalProperties: false
-      required: [commit, basis, calibration, card, result]
+      required: [model_fingerprint, basis, calibration, card, result]
       properties:
-        commit: { type: string, pattern: "^[0-9a-f]{40}$" }
+        model_fingerprint: { type: string, pattern: "^[0-9a-f]{64}$", description: "Prüfwert des Modells, mit dem gerechnet ist. Ist die Seite inzwischen weiter, kommt 409 outdated. Version und Commit im Ergebnis setzt der Server selbst ein" }
         calibration:
           type: array
           items: { type: number }
@@ -2847,12 +2955,15 @@ components:
             next_edition:
               type: object
               description: "was beim Einreichen geschähe, damit die Person es vorher weiss"
+              required: [waits, because, answer_by]
               properties:
                 waits: { type: boolean }
                 because: { type: array, items: { type: string, enum: [new, title, person, numbers, after_decision, open_report] } }
                 answer_by: { type: [string, "null"] }
+                place: { type: integer, minimum: 1, description: "wie bei Edition" }
     Edition:
       type: object
+      required: [number, state, title, summary, change_note, submitted_at, published_at, ended_at, answer_by, reason_code, reason, can_object_until, card, card_now]
       properties:
         number: { type: integer }
         state:
@@ -2866,6 +2977,10 @@ components:
         published_at: { type: [string, "null"] }
         ended_at: { type: [string, "null"], description: "abgelehnt, verborgen oder zurückgezogen am" }
         answer_by: { type: [string, "null"], description: "bis wann das Team antwortet, höchstens vier Tage oder nach den Ferien" }
+        place:
+          type: integer
+          minimum: 1
+          description: "Platz in der Reihe der neuen Personen, 1 heisst die nächste. Steht nur da, wenn in den letzten sieben Tagen schon genug neu dazukamen (new_publishers_per_week). Dann gibt es noch kein answer_by"
         reason_code: { type: [string, "null"] }
         reason: { type: [string, "null"] }
         can_object_until: { type: [string, "null"], description: "Einspruch geht sechs Monate lang" }
@@ -2905,6 +3020,7 @@ components:
         verified_until: { type: [string, "null"], description: "nur nach Ablauf gesetzt: «bestätigt bis …»" }
     PublicCard:
       type: object
+      required: [code, kind, title, summary, edition, published_at, author, card, more]
       properties:
         code: { type: string }
         kind: { $ref: "#/components/schemas/Kind" }
@@ -2914,6 +3030,10 @@ components:
         published_at: { type: string }
         author: { $ref: "#/components/schemas/PublicAuthor" }
         card: { anyOf: [{ $ref: "#/components/schemas/Card" }, { type: "null" }] }
+        placeholders:
+          type: object
+          description: "Werte der Marken, nur wenn in der Zusammenfassung eine steht"
+          additionalProperties: { type: [number, integer, "null"] }
         more:
           type: array
           description: "weitere Vorschläge derselben Person oder Organisation"
@@ -2932,14 +3052,19 @@ components:
         title: { type: string }
         summary: { type: string }
         author: { $ref: "#/components/schemas/PublicAuthor" }
-        interests: { type: array, items: { $ref: "#/components/schemas/Interest" } }
+        interests: { type: [array, "null"], items: { $ref: "#/components/schemas/Interest" }, description: "null heisst, die Person hat die Frage noch nicht beantwortet. Das gibt es nur bei einem Entwurf hinter dem geheimen Link" }
         content: { $ref: "#/components/schemas/Content" }
+        card: { anyOf: [{ $ref: "#/components/schemas/Card" }, { type: "null" }], description: "die Karte zu result" }
+        same_with:
+          description: "das heutige Modell, falls es dieselben Zahlen ergibt wie result. null heisst, es ergibt andere, oder niemand hat es damit gerechnet"
+          anyOf: [{ $ref: "#/components/schemas/Model" }, { type: "null" }]
         result:
           description: "Ergebnis mit dem Modell, mit dem die Fassung freigegeben wurde"
           anyOf: [{ $ref: "#/components/schemas/Result" }, { $ref: "#/components/schemas/ChartValues" }, { type: "null" }]
         result_now:
           description: "dasselbe mit dem heutigen Modell, falls es sich geändert hat"
           anyOf: [{ $ref: "#/components/schemas/Result" }, { $ref: "#/components/schemas/ChartValues" }, { type: "null" }]
+        card_now: { anyOf: [{ $ref: "#/components/schemas/Card" }, { type: "null" }], description: "die Karte zu result_now" }
         corrected_at: { type: [string, "null"], description: "eine falsche Zahl wurde ersetzt am" }
         statement:
           type: [object, "null"]
@@ -2954,12 +3079,13 @@ components:
             properties: { number: { type: integer }, state: { type: string }, published_at: { type: string }, change_note: { type: string } }
     PublicPerson:
       type: object
+      required: [state]
       properties:
         state: { type: string, enum: [public, hidden], description: "bei «hidden» fehlt alles andere" }
         author: { $ref: "#/components/schemas/PublicAuthor" }
         about: { type: string }
         website: { type: [string, "null"] }
-        interests: { type: array, items: { $ref: "#/components/schemas/Interest" } }
+        interests: { type: [array, "null"], items: { $ref: "#/components/schemas/Interest" } }
         documents: { type: array, items: { $ref: "#/components/schemas/PublicCard" } }
 
     # --- KI ---------------------------------------------------------------------------------------------------------

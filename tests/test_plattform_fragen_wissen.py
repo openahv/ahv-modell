@@ -15,7 +15,7 @@ import re
 import shutil
 import subprocess
 from collections.abc import Mapping
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -562,12 +562,15 @@ def test_somebody_has_read_every_law_for_today(laws: Any, known: dict[str, Any])
     for key, law in listed.items():
         assert law["checked"] >= date.today(), (
             f"{key}: Den Wortlaut in aussen.yaml mit der neuen Fassung bei Fedlex vergleichen"
-            f" ({law['page']}), dann «checked» nachführen"
+            f" ({law['page']}), dann «compared» und «checked» nachführen"
         )
+        # What parliament or the government decides next spring is not on Fedlex today.
+        assert timedelta(0) < law["checked"] - law["compared"] < timedelta(days=230), key
+        assert law["compared"] <= date.today(), key
         for article in law["articles"]:
             place = known[f"gesetz.{key}-{article}"]
             assert place.checked == law["checked"].isoformat()
-            assert "geprüft bis" in place.page
+            assert f"verglichen am {law['compared'].day}. " in place.page
     # The ordinance of 2027 lies in the repository. What has no date stands in both versions.
     assert "ahvv_2027" in written
     lasting = copy.deepcopy(listed["ahvv"])

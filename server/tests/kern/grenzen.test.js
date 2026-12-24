@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { count } from "../../src/kern/index.js";
+import { count, reopen } from "../../src/kern/index.js";
 import { db } from "../../src/plattform/index.js";
 import { advanceClock } from "../../src/plattform/uhr.js";
 import { LIMITS } from "../../src/rahmen/aufrufe.js";
@@ -48,9 +48,9 @@ test("in keinen zehn Minuten gehen mehr als zwanzig durch, auch wenn jemand glei
 test("wer am Anschluss scheitert, verbraucht nichts von fremden Adressen", async () => {
   await newServer();
   const attack = (i) => ({ address: `opfer-${i % 50}@beispiel.test`, connection: "angriff" });
-  assert.equal(await passes(1000, "mail", attack), 10);
-  // Die Adressen, die nicht an die Reihe kamen, haben alle ihre drei Mails noch
-  assert.equal(await passes(5, "mail", { address: "opfer-49@beispiel.test", connection: "daheim" }), 3);
+  assert.equal(await passes(1000, "sign_in", attack), 20);
+  // Die Adressen, die nicht an die Reihe kamen, haben alle ihre zwanzig Versuche noch
+  assert.equal(await passes(25, "sign_in", { address: "opfer-49@beispiel.test", connection: "daheim" }), 20);
 });
 
 test("zurückgeben: Was nicht zählen soll, zählt nicht", async () => {
@@ -72,15 +72,25 @@ test("hundert zugleich: genau so viele wie erlaubt", async () => {
 
 test("die Wartezeit nennt den Augenblick, in dem wieder etwas frei wird", async () => {
   await newServer();
-  const subject = { address: "a@beispiel.test" };
+  const subject = { connection: "a" };
   await count("mail", subject);
   advanceClock({ minutes: 20 });
-  await count("mail", subject);
-  await count("mail", subject);
+  for (let i = 0; i < 9; i += 1) await count("mail", subject);
   await assert.rejects(count("mail", subject), (error) => error.retryAfter === 40 * 60);
   advanceClock({ minutes: 40 });
   await count("mail", subject);
   await assert.rejects(count("mail", subject), (error) => error.retryAfter === 20 * 60);
+});
+
+test("wieder öffnen: Danach zählt für diese eine Adresse alles von vorn, auch was vor Mitternacht war, und für andere ändert sich nichts", async () => {
+  await newServer({ now: "2027-03-01T23:50:00.000Z" });
+  const [mine, other] = [{ address: "a@beispiel.test" }, { address: "b@beispiel.test" }];
+  for (const subject of [mine, other]) await count("mail_place", subject);
+  advanceClock({ minutes: 20 });
+  await assert.rejects(count("mail_place", mine), (error) => error.code === "too_many");
+  await db.batch([await reopen("mail_place", mine)]);
+  await count("mail_place", mine);
+  for (const subject of [mine, other]) await assert.rejects(count("mail_place", subject), (error) => error.code === "too_many");
 });
 
 test("jede Grenze der Schnittstelle lässt sich zählen und endet", async () => {

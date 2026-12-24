@@ -7,9 +7,8 @@ import { compareLists } from "../../src/kern/loeschliste.js";
 import { caseOf } from "../../src/konten/faelle.js";
 import { decidePerson } from "../../src/konten/personen.js";
 import { clock, db, random, secondDb } from "../../src/plattform/index.js";
-import { advanceClock } from "../../src/plattform/uhr.js";
 import { addMember, signIn } from "../hilfe/anmeldung.js";
-import { invitationTo, lastMail, newAccount } from "../hilfe/konto.js";
+import { elsewhere, invitationTo, lastMail, newAccount } from "../hilfe/konto.js";
 import { newServer } from "../hilfe/server.js";
 
 const TEAM = { id: "team" };
@@ -66,10 +65,10 @@ async function publish(owner, name, documentCode) {
       now,
     ],
     [
-      `INSERT INTO edition_result (document_id, number, model_commit, model_version, data_as_of, card, result, computed_by, computed_at)
+      `INSERT INTO edition_result (document_id, number, model_fingerprint, model_version, data_as_of, card, result, computed_by, computed_at)
        VALUES (?, 1, ?, '1.1.0', '2026-11-30', '{}', '{}', 'team', ?)`,
       id,
-      PDF,
+      "a".repeat(64),
       now,
     ],
     ["UPDATE edition SET state = 'public', decided_by = 'team', decided_at = ?, published_at = ? WHERE document_id = ?", now, now, id],
@@ -205,9 +204,10 @@ test("auch wer im Team war, hinterlässt nichts, nicht einmal die Domain der eig
 
 test("das Konto lässt sich danach neu eröffnen, und nichts von früher ist da", async () => {
   const { server, call } = await rich();
+  // Drei Codes in dieser Stunde, keiner benutzt. Mit dem Löschen beginnt die Zählung neu, sonst käme jetzt keine Mail mehr
+  for (const from of [1, 2, 3]) await elsewhere(server, from).call("POST", "/session/code", { email: MAIL, purpose: "recovery" });
   await call("DELETE", "/account");
   await server.settle();
-  advanceClock({ minutes: 61 }); // rich() hat schon drei Mails an diese Adresse ausgelöst
   const { browser } = await newAccount(server, MAIL);
   const { body } = await browser.call("GET", "/profile");
   assert.deepEqual([body.display_name, body.about, body.handle], ["Neue Person", "", null]);

@@ -4,7 +4,7 @@
 import { announce, clear, copyText, el, icon, ready } from "../bausteine.js";
 import { textsOf } from "../texte.js";
 import { shelfButton } from "./merkliste.js";
-import { dateLine, originLine } from "./saetze.js";
+import { dateLine, dayNumber, originLine, standOf } from "./saetze.js";
 import { aroundOf, chartFile, livePlot, loadFact, saveFile } from "./zeichnen.js";
 
 const ICONS = { wide: "image", square: "image", cite: "pen", link: "link", embed: "share" };
@@ -15,6 +15,12 @@ async function start() {
   const [t, fact] = await Promise.all([textsOf("grafiken"), loadFact(name), ready()]);
   const around = aroundOf(fact);
   const address = `https://${fact.address}`;
+
+  // Der Link nennt den Stand. Wer ihn später öffnet, erfährt, wenn die Zahlen inzwischen neuer sind. Was nach dem # steht, geht an keinen Server.
+  const stand = standOf(fact);
+  const then = new URLSearchParams(location.hash.slice(1)).get("stand") ?? "";
+  if (dayNumber(then) && dayNumber(then) < dayNumber(stand))
+    page.querySelector("figure").before(el("p", { class: "hinweis" }, t("seite.link_alt", { alt: then, neu: stand })));
 
   livePlot(clear(page.querySelector("[data-bild]")), { ...around, content: fact.content, values: fact.values }, t);
 
@@ -36,7 +42,7 @@ async function start() {
     wide: (button) => picture(button, "wide"),
     square: (button) => picture(button, "square"),
     cite: () => copyText(cite.join(" "), t("nehmen.zitat_kopiert")),
-    link: () => copyText(address, t("nehmen.link_kopiert")),
+    link: () => copyText(stand ? `${address}#stand=${stand}` : address, t("nehmen.link_kopiert")),
     embed: () => copyText(`${address}.svg`, t("nehmen.einbetten_kopiert")),
   };
   for (const button of page.querySelectorAll("[data-nehmen]")) {

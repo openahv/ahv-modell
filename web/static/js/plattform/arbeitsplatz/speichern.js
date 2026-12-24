@@ -549,6 +549,8 @@ export function own(draft, hold, member) {
   const detach = attach(draft, member);
   return {
     draft,
+    hold,
+    detach,
     release() {
       detach();
       draft.close();
@@ -559,13 +561,14 @@ export function own(draft, hold, member) {
 
 /**
  * Nimmt in dieses Fenster, was von einem früheren Besuch noch auf dem Gerät liegt, und schickt es.
+ * @param {object} [rules] wie bei openDraft(), für Grafiken und Folien
  * @returns {Promise<{ draft: Draft, release: () => void } | null>} null: Ein anderes Fenster hat es offen. Dann schickt es jenes
  */
-export async function holdDraft(id, member, device) {
+export async function holdDraft(id, member, device, rules) {
   const hold = await claimDraft(id);
   if (!hold.held) return null;
   try {
-    const draft = await openDraft(id, { device, onMade: hold.watch });
+    const draft = await openDraft(id, { device, rules, onMade: hold.watch });
     if (!draft.state.readOnly) return own(draft, hold, member);
   } catch (error) {
     hold.release();
@@ -573,6 +576,58 @@ export async function holdDraft(id, member, device) {
   }
   hold.release();
   return null;
+}
+
+/**
+ * Was in einem Fenster offen ist. Hier bleibt auch, was noch nicht ins Konto kam, wenn es niemand mehr anschaut.
+ * @param {{ open: Set<{ draft: Draft }>, member: object, device: object, rules?: object, forget: (entry: object) => void, isSeen: (draft: Draft) => boolean,
+ *   onSaved?: (draft: Draft) => void }} setup forget: beendet eines davon. isSeen: Jemand schaut es gerade an, dann bleibt es. onSaved: Alles davon ist im Konto
+ */
+export function keepOpen({ open, member, device, rules, forget, isSeen, onSaved = () => {} }) {
+  const bringing = new Map(); // Kennung -> Versprechen. Das kommt gerade vom Gerät in dieses Fenster
+  const entryOf = (id) => [...open].find(({ draft }) => draft.id === id) ?? null;
+
+  /** Vergisst ein Dokument, sobald alles davon im Konto ist. Bis dahin bleibt es offen und versucht es weiter. */
+  async function finish(entry) {
+    await whenSaved(entry.draft);
+    if (isSeen(entry.draft) || !open.has(entry)) return;
+    forget(entry);
+    onSaved(entry.draft);
+  }
+  function add(entry) {
+    open.add(entry);
+    finish(entry);
+    return entry;
+  }
+  return {
+    entryOf,
+    finish,
+    /** Wartet, falls dieses Dokument gerade vom Gerät kommt. */
+    arriving: (id) => bringing.get(id)?.catch(() => {}),
+    /** Holt in dieses Fenster, was von einem Dokument erst auf dem Gerät liegt, und schickt es ins Konto. @returns null, wenn es ein anderes Fenster offen hat */
+    async bring(id) {
+      const known = entryOf(id);
+      if (known) return known;
+      if (!bringing.has(id)) {
+        const work = holdDraft(id, member, device, rules).then((entry) => entry && add(entry));
+        bringing.set(id, work);
+        work.catch(() => {}).then(() => bringing.delete(id));
+      }
+      return bringing.get(id);
+    },
+    /** Behält ein Dokument, das gerade niemand anschaut, bis es im Konto ist. */
+    async keep(draft) {
+      const hold = await claimDraft(draft.id);
+      hold.watch(draft);
+      const entry = add(own(draft, hold, member));
+      return {
+        drop() {
+          forget(entry);
+          device.erase("document", draft.id).catch(() => {});
+        },
+      };
+    },
+  };
 }
 
 /** Die Vorschläge, von denen auf diesem Gerät noch etwas auf das Konto wartet. Grafiken und Folien schickt die Seite, die ihre Regeln kennt. */

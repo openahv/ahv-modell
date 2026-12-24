@@ -6,6 +6,7 @@ import { WORKPLACE } from "./fehler-begruendung.js";
 import { DATA } from "./fehler-daten.js";
 import { DOCUMENTS } from "./fehler-dokumente.js";
 import { DESK } from "./fehler-flaeche.js";
+import { EDITIONS } from "./fehler-fassungen.js";
 import { QUESTIONS } from "./fehler-fragen.js";
 import { CHARTS } from "./fehler-grafiken.js";
 import { REPORTS } from "./fehler-meldungen.js";
@@ -97,6 +98,14 @@ export const MISTAKES = [
   },
   { name: "Grenzen: Abgelehntes zählt bei der Adresse mit", file: "src/kern/grenzen.js", from: "    await giveBack();\n", to: "", tests: LIMIT },
   {
+    name: "Grenzen: Wieder öffnen vergisst, was vor Mitternacht war",
+    file: "src/kern/grenzen.js",
+    from: "JSON.stringify(names)]",
+    to: "JSON.stringify(names.slice(0, 1))]",
+    tests: LIMIT,
+    only: "wieder öffnen",
+  },
+  {
     name: "Grenzen: Adresse im Klartext",
     file: "src/kern/grenzen.js",
     from: ":${subject}`;",
@@ -149,10 +158,26 @@ export const MISTAKES = [
   {
     name: "Entscheid: Die Mail nennt keinen Grund",
     file: "src/konten/entscheide.js",
-    from: "reason: reasonOf(person, decision) });",
+    from: "reason: reasonOf(decision) });",
     to: 'reason: "" });',
     tests: DECISIONS,
     only: "Weg, sich zu wehren",
+  },
+  {
+    name: "Entscheid: Der Name der Person steht im Protokoll",
+    file: "src/konten/entscheide.js",
+    from: "withoutNames(reasonOf(decision), person.names)",
+    to: "reasonOf(decision)",
+    tests: DECISIONS,
+    only: "Weg, sich zu wehren",
+  },
+  {
+    name: "Entscheid: Ohne Namen fehlen im Protokoll die Wörter «neue» und «Person»",
+    file: "src/konten/entscheide.js",
+    from: "filter((name) => name && name !== NEW_NAME)",
+    to: "filter(Boolean)",
+    tests: DECISIONS,
+    only: "noch keinen Namen",
   },
   {
     name: "Entscheid: Der Grund ist zu lang für die Mail",
@@ -210,5 +235,6 @@ export const MISTAKES = [
   ...PAGES,
   ...REPORTS,
   ...PROPOSALS,
+  ...EDITIONS,
   ...QUESTIONS,
 ];

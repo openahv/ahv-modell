@@ -11,7 +11,7 @@ import { clock, db, mail, queueMail } from "../plattform/index.js";
 import { reply } from "../rahmen/antwort.js";
 import { ApiError } from "../rahmen/fehler.js";
 import * as library from "./bibliothek.js";
-import { askForMail, checkCode, checkRecoveryCode, cleanMail, hint, MOST_WRONG, renewCodes, sendCode, useCode } from "./codes.js";
+import { askForMail, checkCode, checkRecoveryCode, cleanMail, freePlace, hint, MOST_WRONG, renewCodes, sendCode, useCode } from "./codes.js";
 import { event } from "./ereignisse.js";
 import { checkPassword } from "./regeln.js";
 import { deviceFrom, looksLikePasskey, stateOf, withSession } from "./stand.js";
@@ -75,8 +75,8 @@ export const routes = {
   async signIn({ body, member, firstStep, connection, origin, header, later }) {
     const email = cleanMail(body.email);
     const device = deviceFrom(header);
-    // Mit dem Code aus der Mail zählen nur seine eigenen fünf Versuche, alle Anschlüsse zusammen. So hält niemand die echte Person mit falschen Passwörtern
-    // draussen, und wer nur das Postfach liest, kann trotzdem nicht durchprobieren.
+    // Mit dem Code aus der Mail zählen nur seine eigenen fünf Versuche in zehn Minuten, alle Anschlüsse zusammen. So hält niemand die echte Person mit
+    // falschen Passwörtern draussen, und wer nur das Postfach liest, kann trotzdem nicht durchprobieren.
     const opened = body.mail_code
       ? await checkCode({ purpose: "unlock", code: body.mail_code, connection, email, most: MOST_WRONG.helps, field: "mail_code" })
       : null;
@@ -87,7 +87,7 @@ export const routes = {
       throw new ApiError("sign_in_failed");
     }
     await giveBack();
-    await db.batch([opened && useCode(opened), endSession((member ?? firstStep)?.session)]);
+    await db.batch([opened && useCode(opened), opened && (await freePlace("code", email)), endSession((member ?? firstStep)?.session)]);
     return withSession(session, { ownDevice: body.own_device });
   },
 
@@ -179,6 +179,7 @@ export const routes = {
       await rememberGone(subject, what);
     await db.batch([
       useCode(mailed),
+      await freePlace("code", email),
       number !== null && ["UPDATE recovery_code SET used_at = ? WHERE member_id = ? AND number = ?", clock.now(), person.id, number],
       ...removeAccess(person.id),
       endSession((member ?? firstStep)?.session),
@@ -224,7 +225,11 @@ export const routes = {
       await giveBack();
       throw new ApiError("gone");
     }
-    await db.batch([event(memberId, "password_changed", deviceFrom(header)), queueMail("password_changed", { member: memberId })]);
+    await db.batch([
+      await freePlace("link", email),
+      event(memberId, "password_changed", deviceFrom(header)),
+      queueMail("password_changed", { member: memberId }),
+    ]);
   },
 };
 

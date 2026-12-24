@@ -50,6 +50,9 @@ export async function findPeople(text) {
   );
 }
 
+/** Die Adresse des Profils zur Kennung aus dem «Link zurück», oder null. Ob man das Profil sieht, sagt nur die Sicht visible_profile. */
+export const handleOfLink = (code) => db.value("SELECT handle FROM profile WHERE link_code = ?", code);
+
 /** Mail-Adresse eines Kontos. Nur für den Versand von Mails, nie für eine Antwort des Servers. Null, wenn es das Konto nicht mehr gibt. */
 export async function contactOf(memberId) {
   const email = await db.value("SELECT email FROM auth_user WHERE id = ?", memberId);

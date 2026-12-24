@@ -183,7 +183,7 @@ neues.rente: "Die mittlere Rente 2050 ändert sich neu um {neu} statt {alt} Fran
 neues.kaum: "Gerundet bleibt aber alles gleich."
 neues.was: "Was sich am Modell geändert hat"
 neues.verstanden: "Verstanden"
-neues.entschieden: "Das Team hat über Ihren Vorschlag entschieden."
+neues.entschieden: "Das Team hat entschieden."
 neues.grund: "Der Grund: {grund}"
 neues_fassung.public: "Fassung {nummer} ist jetzt öffentlich."
 neues_fassung.rejected: "Das Team hat Fassung {nummer} nicht freigegeben."

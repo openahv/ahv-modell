@@ -161,6 +161,15 @@ im Team rechnet den Vorschlag beim Freigeben nach, und nur dieses Ergebnis steht
 Zurückziehen trifft auch eine Fassung, die noch wartet. Solange ein Vorschlag verborgen ist, zeigt auch sein geheimer Link nichts. Im Papierkorb lässt
 sich weder ein Link erstellen noch etwas einreichen.
 
+Beim Zurückziehen sagt der Aufruf mit, was die Person vor sich hat: eine wartende Fassung oder den erschienenen Vorschlag. Hat das Team inzwischen
+freigegeben, geschieht nichts, und die Seite zeigt den neuen Stand. Sonst zöge ein altes Fenster alles endgültig zurück.
+
+Für das Team gibt es drei Ansichten in `web/static/js/plattform/vorschlaege/freigabe.js`:
+
+- `showApproval`: lesen, Unterschied zur Fassung davor, nachrechnen, freigeben. Vor jedem Rechnen löst der Browser drei bekannte Beispiele.
+- `showCorrection`: eine erschienene Fassung nochmals rechnen und eine falsche Zahl ersetzen, nur mit Grund. Die Seite nennt danach das Datum.
+- `showRecompute`: nach einer neuen Version des Modells alles nochmals rechnen. Bis dahin steht auf jeder Karte, mit welchem Modell sie gerechnet ist.
+
 Was andere sehen, liest der Server nur aus sechs Sichten der Datenbank (`migrations/0302_sichten.sql`) und aus der Liste des Gelöschten.
 
 ## Tabellen und Regeln ändern

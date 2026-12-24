@@ -11,7 +11,7 @@ import { reply } from "../rahmen/antwort.js";
 import { ApiError } from "../rahmen/fehler.js";
 import { completeSignIn, useAppCode } from "./anmelden.js";
 import * as library from "./bibliothek.js";
-import { askForMail, checkCode, cleanMail, hint, MOST_WRONG, newRecoveryCodes, renewCodes, sendCode, useCode } from "./codes.js";
+import { askForMail, checkCode, cleanMail, freePlace, hint, MOST_WRONG, newRecoveryCodes, renewCodes, sendCode, useCode } from "./codes.js";
 import { event } from "./ereignisse.js";
 import { contactOf } from "./personen.js";
 import { checkPassword } from "./regeln.js";
@@ -208,7 +208,7 @@ async function askNewMail({ email, member, connection, later }) {
     if (owner === member.id) return null;
     if (owner) return hint(email, "account_exists");
     return {
-      kind: "other",
+      kind: "guest",
       send: () => sendCode({ purpose: "change_email", email, memberId: member.id }),
       renew: () => renewCodes(email, member.id),
     };
@@ -226,6 +226,7 @@ async function takeNewMail({ email, code, member, connection, header }) {
     await db.batch([
       ["UPDATE auth_user SET email = ?, updatedAt = ? WHERE id = ?", email, clock.now(), member.id],
       useCode(mailed),
+      await freePlace("other", email),
       // Was noch ins alte Postfach ging, gilt nicht mehr
       ["DELETE FROM mail_code WHERE member_id = ?", member.id],
       ["DELETE FROM auth_token WHERE value = ?", member.id],

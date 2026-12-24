@@ -8,7 +8,8 @@
 
 export const MODEL = {
  "version": "2.0.0",
- "commit": "456070ecafe20b1470de30c268422910519747cd",
+ "commit": "856c89af33aa2d883366273cd9f88afedac7b5d2",
+ "fingerprint": "916ac8661231f71b3a213c6dfe23cdd2f931608cc151dbe934e3869c2f76fb28",
  "data_as_of": "2025-12-31"
 };
 
@@ -48,7 +49,8 @@ export const REFERENCE = {
   "measures": [],
   "model": {
    "version": "2.0.0",
-   "commit": "456070ecafe20b1470de30c268422910519747cd",
+   "commit": "856c89af33aa2d883366273cd9f88afedac7b5d2",
+   "fingerprint": "916ac8661231f71b3a213c6dfe23cdd2f931608cc151dbe934e3869c2f76fb28",
    "data_as_of": "2025-12-31"
   }
  },
@@ -392,7 +394,8 @@ export const PROPOSALS = [
    },
    "model": {
     "version": "2.0.0",
-    "commit": "456070ecafe20b1470de30c268422910519747cd",
+    "commit": "856c89af33aa2d883366273cd9f88afedac7b5d2",
+    "fingerprint": "916ac8661231f71b3a213c6dfe23cdd2f931608cc151dbe934e3869c2f76fb28",
     "data_as_of": "2025-12-31"
    },
    "summary": "Ab 2030 etwas höhere Lohnbeiträge und Mehrwertsteuer, dafür steigen die Renten etwas langsamer.",
@@ -523,14 +526,16 @@ export const PROPOSALS = [
    ],
    "model": {
     "version": "2.0.0",
-    "commit": "456070ecafe20b1470de30c268422910519747cd",
+    "commit": "856c89af33aa2d883366273cd9f88afedac7b5d2",
+    "fingerprint": "916ac8661231f71b3a213c6dfe23cdd2f931608cc151dbe934e3869c2f76fb28",
     "data_as_of": "2025-12-31"
    }
   },
   "result": {
    "model": {
     "version": "2.0.0",
-    "commit": "456070ecafe20b1470de30c268422910519747cd",
+    "commit": "856c89af33aa2d883366273cd9f88afedac7b5d2",
+    "fingerprint": "916ac8661231f71b3a213c6dfe23cdd2f931608cc151dbe934e3869c2f76fb28",
     "data_as_of": "2025-12-31"
    },
    "runs": {
@@ -976,7 +981,8 @@ export const PROPOSALS = [
    },
    "model": {
     "version": "2.0.0",
-    "commit": "456070ecafe20b1470de30c268422910519747cd",
+    "commit": "856c89af33aa2d883366273cd9f88afedac7b5d2",
+    "fingerprint": "916ac8661231f71b3a213c6dfe23cdd2f931608cc151dbe934e3869c2f76fb28",
     "data_as_of": "2025-12-31"
    },
    "summary": "Das Rentenalter steigt ab 2030 in kleinen Schritten auf 66 und ab 2036 auf 67.",
@@ -1072,14 +1078,16 @@ export const PROPOSALS = [
    ],
    "model": {
     "version": "2.0.0",
-    "commit": "456070ecafe20b1470de30c268422910519747cd",
+    "commit": "856c89af33aa2d883366273cd9f88afedac7b5d2",
+    "fingerprint": "916ac8661231f71b3a213c6dfe23cdd2f931608cc151dbe934e3869c2f76fb28",
     "data_as_of": "2025-12-31"
    }
   },
   "result": {
    "model": {
     "version": "2.0.0",
-    "commit": "456070ecafe20b1470de30c268422910519747cd",
+    "commit": "856c89af33aa2d883366273cd9f88afedac7b5d2",
+    "fingerprint": "916ac8661231f71b3a213c6dfe23cdd2f931608cc151dbe934e3869c2f76fb28",
     "data_as_of": "2025-12-31"
    },
    "runs": {
@@ -1460,7 +1468,8 @@ export const PROPOSALS = [
    },
    "model": {
     "version": "2.0.0",
-    "commit": "456070ecafe20b1470de30c268422910519747cd",
+    "commit": "856c89af33aa2d883366273cd9f88afedac7b5d2",
+    "fingerprint": "916ac8661231f71b3a213c6dfe23cdd2f931608cc151dbe934e3869c2f76fb28",
     "data_as_of": "2025-12-31"
    },
    "summary": "Ehepaare bekommen ab 2030 zwei volle Renten. Dafür steigen die Lohnbeiträge.",
@@ -1570,14 +1579,16 @@ export const PROPOSALS = [
    ],
    "model": {
     "version": "2.0.0",
-    "commit": "456070ecafe20b1470de30c268422910519747cd",
+    "commit": "856c89af33aa2d883366273cd9f88afedac7b5d2",
+    "fingerprint": "916ac8661231f71b3a213c6dfe23cdd2f931608cc151dbe934e3869c2f76fb28",
     "data_as_of": "2025-12-31"
    }
   },
   "result": {
    "model": {
     "version": "2.0.0",
-    "commit": "456070ecafe20b1470de30c268422910519747cd",
+    "commit": "856c89af33aa2d883366273cd9f88afedac7b5d2",
+    "fingerprint": "916ac8661231f71b3a213c6dfe23cdd2f931608cc151dbe934e3869c2f76fb28",
     "data_as_of": "2025-12-31"
    },
    "runs": {
@@ -1976,7 +1987,8 @@ export const PROPOSALS = [
    },
    "model": {
     "version": "2.0.0",
-    "commit": "456070ecafe20b1470de30c268422910519747cd",
+    "commit": "856c89af33aa2d883366273cd9f88afedac7b5d2",
+    "fingerprint": "916ac8661231f71b3a213c6dfe23cdd2f931608cc151dbe934e3869c2f76fb28",
     "data_as_of": "2025-12-31"
    },
    "summary": "Die Renten folgen ab 2030 stärker den Preisen, und eine volle Rente braucht ein Beitragsjahr mehr.",
@@ -2084,14 +2096,16 @@ export const PROPOSALS = [
    ],
    "model": {
     "version": "2.0.0",
-    "commit": "456070ecafe20b1470de30c268422910519747cd",
+    "commit": "856c89af33aa2d883366273cd9f88afedac7b5d2",
+    "fingerprint": "916ac8661231f71b3a213c6dfe23cdd2f931608cc151dbe934e3869c2f76fb28",
     "data_as_of": "2025-12-31"
    }
   },
   "result": {
    "model": {
     "version": "2.0.0",
-    "commit": "456070ecafe20b1470de30c268422910519747cd",
+    "commit": "856c89af33aa2d883366273cd9f88afedac7b5d2",
+    "fingerprint": "916ac8661231f71b3a213c6dfe23cdd2f931608cc151dbe934e3869c2f76fb28",
     "data_as_of": "2025-12-31"
    },
    "runs": {
@@ -2482,7 +2496,8 @@ export const PROPOSALS = [
    },
    "model": {
     "version": "2.0.0",
-    "commit": "456070ecafe20b1470de30c268422910519747cd",
+    "commit": "856c89af33aa2d883366273cd9f88afedac7b5d2",
+    "fingerprint": "916ac8661231f71b3a213c6dfe23cdd2f931608cc151dbe934e3869c2f76fb28",
     "data_as_of": "2025-12-31"
    },
    "summary": "Der Bund übernimmt ab 2030 ein Viertel der Ausgaben statt ein Fünftel.",
@@ -2576,14 +2591,16 @@ export const PROPOSALS = [
    ],
    "model": {
     "version": "2.0.0",
-    "commit": "456070ecafe20b1470de30c268422910519747cd",
+    "commit": "856c89af33aa2d883366273cd9f88afedac7b5d2",
+    "fingerprint": "916ac8661231f71b3a213c6dfe23cdd2f931608cc151dbe934e3869c2f76fb28",
     "data_as_of": "2025-12-31"
    }
   },
   "result": {
    "model": {
     "version": "2.0.0",
-    "commit": "456070ecafe20b1470de30c268422910519747cd",
+    "commit": "856c89af33aa2d883366273cd9f88afedac7b5d2",
+    "fingerprint": "916ac8661231f71b3a213c6dfe23cdd2f931608cc151dbe934e3869c2f76fb28",
     "data_as_of": "2025-12-31"
    },
    "runs": {
@@ -2942,7 +2959,8 @@ export const PROPOSALS = [
    },
    "model": {
     "version": "2.0.0",
-    "commit": "456070ecafe20b1470de30c268422910519747cd",
+    "commit": "856c89af33aa2d883366273cd9f88afedac7b5d2",
+    "fingerprint": "916ac8661231f71b3a213c6dfe23cdd2f931608cc151dbe934e3869c2f76fb28",
     "data_as_of": "2025-12-31"
    },
    "summary": "Wer Kinder grosszieht oder Angehörige pflegt, bekommt ab 2030 höhere Gutschriften für die Rente.",
@@ -3036,14 +3054,16 @@ export const PROPOSALS = [
    ],
    "model": {
     "version": "2.0.0",
-    "commit": "456070ecafe20b1470de30c268422910519747cd",
+    "commit": "856c89af33aa2d883366273cd9f88afedac7b5d2",
+    "fingerprint": "916ac8661231f71b3a213c6dfe23cdd2f931608cc151dbe934e3869c2f76fb28",
     "data_as_of": "2025-12-31"
    }
   },
   "result": {
    "model": {
     "version": "2.0.0",
-    "commit": "456070ecafe20b1470de30c268422910519747cd",
+    "commit": "856c89af33aa2d883366273cd9f88afedac7b5d2",
+    "fingerprint": "916ac8661231f71b3a213c6dfe23cdd2f931608cc151dbe934e3869c2f76fb28",
     "data_as_of": "2025-12-31"
    },
    "runs": {
@@ -3416,7 +3436,8 @@ export const PROPOSALS = [
    },
    "model": {
     "version": "2.0.0",
-    "commit": "456070ecafe20b1470de30c268422910519747cd",
+    "commit": "856c89af33aa2d883366273cd9f88afedac7b5d2",
+    "fingerprint": "916ac8661231f71b3a213c6dfe23cdd2f931608cc151dbe934e3869c2f76fb28",
     "data_as_of": "2025-12-31"
    },
    "summary": "Das Rentenalter steigt ab 2030 in vier Schritten auf 66. Dazu kommen 0,3 Punkte mehr Mehrwertsteuer.",
@@ -3775,14 +3796,16 @@ export const PROPOSALS = [
    ],
    "model": {
     "version": "2.0.0",
-    "commit": "456070ecafe20b1470de30c268422910519747cd",
+    "commit": "856c89af33aa2d883366273cd9f88afedac7b5d2",
+    "fingerprint": "916ac8661231f71b3a213c6dfe23cdd2f931608cc151dbe934e3869c2f76fb28",
     "data_as_of": "2025-12-31"
    }
   },
   "result": {
    "model": {
     "version": "2.0.0",
-    "commit": "456070ecafe20b1470de30c268422910519747cd",
+    "commit": "856c89af33aa2d883366273cd9f88afedac7b5d2",
+    "fingerprint": "916ac8661231f71b3a213c6dfe23cdd2f931608cc151dbe934e3869c2f76fb28",
     "data_as_of": "2025-12-31"
    },
    "runs": {

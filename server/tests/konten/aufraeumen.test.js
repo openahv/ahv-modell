@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { runTasks } from "../../src/plattform/aufgaben.js";
-import { clock, db, secondDb } from "../../src/plattform/index.js";
+import { clock, db, random, secondDb } from "../../src/plattform/index.js";
 import { advanceClock } from "../../src/plattform/uhr.js";
 import { addMember, signIn } from "../hilfe/anmeldung.js";
 import { newServer } from "../hilfe/server.js";
@@ -125,6 +125,7 @@ test("Belege: Adressen bleiben höchstens 30 Tage, ein Nein ein Jahr", async () 
   advanceClock({ days: 335 });
   await night();
   assert.deepEqual(await ids(), ["entzogen", "vorgelegt"], "das Entziehen bleibt, sonst käme die Person zurück, als wäre nichts gewesen");
+  assert.equal(await db.value("SELECT reason FROM verification WHERE id = 'entzogen'"), null, "der Grund dafür geht nach zwölf Monaten");
 });
 
 test("Ereignisse nach zwölf Monaten, die Adresse einer Einladung nach ihrem Ablauf", async () => {
@@ -262,8 +263,8 @@ test("wer etwas Öffentliches hat oder im Team ist, bleibt", async () => {
       now,
     ],
     [
-      "INSERT INTO edition_result (document_id, number, model_commit, model_version, data_as_of, card, result, computed_by, computed_at) VALUES ('dokument-nummer-eins-xxxx', 1, ?, '1', '2026', '{}', '{}', 'team', ?)",
-      "a".repeat(40),
+      "INSERT INTO edition_result (document_id, number, model_fingerprint, model_version, data_as_of, card, result, computed_by, computed_at) VALUES ('dokument-nummer-eins-xxxx', 1, ?, '1', '2026', '{}', '{}', 'team', ?)",
+      "a".repeat(64),
       now,
     ],
     ["UPDATE edition SET state = 'public', decided_by = 'team', decided_at = ?, published_at = ?", now, now],
@@ -273,6 +274,33 @@ test("wer etwas Öffentliches hat oder im Team ist, bleibt", async () => {
   await nights(40);
   assert.deepEqual(await members(), ["p1", "team"]);
   assert.deepEqual(await mails(), []);
+});
+
+test("räumt der Server ein Konto von selbst weg, bleibt eine offene Meldung mit derselben Adresse lesbar. Vielleicht wartet dort jemand auf Antwort", async () => {
+  await newServer();
+  await addMember("abgebrochen", { factor: "none" });
+  await addMember("unbenutzt");
+  advanceClock({ days: 31 });
+  await lastSeen("unbenutzt", 731);
+  await db.run("UPDATE member SET unused_mails = 2, unused_mailed_on = ? WHERE id = 'unbenutzt'", clock.plus({ days: -8 }).slice(0, 10));
+  for (const id of ["abgebrochen", "unbenutzt"])
+    await db.run(
+      `INSERT INTO ticket (id, code, secret_hash, client_key, kind, subject, body, reply_email, wants_reply, due_at, created_at, updated_at)
+       VALUES (?, ?, 'x', ?, 'data_request', 'seite:rechner', 'Was wissen Sie über mich?', ?, 1, ?, ?, ?)`,
+      random.id(),
+      random.code(),
+      random.id(),
+      `${id}@beispiel.test`,
+      clock.plus({ days: 2 }),
+      clock.now(),
+      clock.now(),
+    );
+  await night();
+  assert.deepEqual(await members(), []);
+  assert.deepEqual(
+    (await db.all("SELECT body, reply_email FROM ticket ORDER BY reply_email")).map((row) => ({ ...row })),
+    ["abgebrochen", "unbenutzt"].map((id) => ({ body: "Was wissen Sie über mich?", reply_email: `${id}@beispiel.test` })),
+  );
 });
 
 test("ein Konto, das nie fertig wurde, verschwindet nach 30 Tagen. Hat das Team die Faktoren zurückgesetzt, nicht", async () => {

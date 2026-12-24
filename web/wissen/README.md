@@ -59,7 +59,7 @@ Auf Fragen nach den eigenen Rechten antwortet die Seite nur mit der allgemeinen 
 
 Seiten der Ämter stehen dort in eigenen Worten, mit dem Tag, an dem sie jemand gelesen hat. Sie veralten. Wer eine Antwort ändert, liest zuerst die Seite nach.
 
-**Jeden Dezember alle Gesetze nachlesen.** Bei jedem steht `checked`, der letzte Tag, für den jemand den Wortlaut mit Fedlex verglichen hat. Sechzig Tage vorher warnt der Bau. Danach steht bei jedem Treffer aus diesem Gesetz, dass es sich geändert haben kann, die KI nimmt es nicht mehr, und ein Test scheitert, bis jemand nachgelesen und den Tag nachgeführt hat. Fedlex zeigt auch Fassungen, die schon beschlossen sind und erst später gelten.
+**Jeden Mai und jeden Dezember alle Gesetze nachlesen.** Gesetze und Verordnungen ändern in der Schweiz meist auf den 1. Januar oder den 1. Juli. Fedlex zeigt auch Fassungen, die schon beschlossen sind und erst später gelten. Bei jedem Gesetz steht `compared`, der Tag des Vergleichs. Er steht auch auf der Seite. Daneben steht `checked`, der letzte Tag, für den der Vergleich gilt: im Mai der 31. Dezember, im Dezember der 30. Juni. Sechzig Tage vorher warnt der Bau. Danach steht bei jedem Treffer aus diesem Gesetz, dass es sich geändert haben kann, die KI nimmt es nicht mehr, und ein Test scheitert, bis jemand nachgelesen und beide Tage nachgeführt hat.
 
 Kommt ein neues Gesetz, zum Beispiel mit neuen Beträgen, zuerst die Datei und `data/sources.yaml` erneuern, dann hier `source`, `stand` und den Wortlaut.
 
@@ -69,9 +69,10 @@ Eine Ausnahme gehört dazu, sobald ein Satz ohne sie für jemanden falsch wäre,
 
 ## Was die KI damit macht
 
-Sie wählt aus, die Seite spricht. **Kein Wort der KI erscheint.** Zu jedem ihrer Sätze zeigt die Seite den ganzen Text, den er meint: eine fertige Antwort mit ihrer Frage, einen Begriff, einen Absatz eines Gesetzes mit dem Artikel, einen Absatz von «Fragen» oder «Grenzen», oder eine Zeile mit Zahlen des Modells. Der Code steht in `web/static/js/plattform/fragen/geprueft.js`. Für die Texte hier heisst das:
+Sie wählt aus, die Seite spricht. **Kein Wort der KI erscheint.** Zu jedem ihrer Sätze zeigt die Seite den ganzen Text, den er meint: eine fertige Antwort mit ihrer Frage, einen Begriff, einen Artikel eines Gesetzes, einen Absatz von «Fragen» oder «Grenzen», oder eine Zeile mit Zahlen des Modells. Der Code steht in `web/static/js/plattform/fragen/geprueft.js`. Für die Texte hier heisst das:
 
-- Jede fertige Antwort und jeder Absatz eines Gesetzes muss allein stimmen, mit Bedingungen, Ausnahmen und Datum.
+- Jede fertige Antwort und jeder Artikel muss allein stimmen, mit Bedingungen, Ausnahmen und Datum.
+- Von einem Artikel steht alles da, was hier von ihm steht. Schränkt ihn ein anderer ein, nennt ihn `exceptions` («Art. 40: ab 63» und «Art. 40c: Frauen der Übergangsgeneration ab 62»). Dann erscheint er nie allein, nur die fertige Antwort. Dasselbe gilt für Listen, von denen eine Zeile oder das Ende fehlt.
 - Gilt ein Absatz des Gesetzes nicht mehr so, wie er dasteht, zum Beispiel nach einem Urteil, kommt er nicht in `aussen.yaml`. Eine fertige Antwort erklärt es dann.
 - Texte über 1100 Zeichen erscheinen nicht als Antwort.
 

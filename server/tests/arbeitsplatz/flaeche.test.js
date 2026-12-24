@@ -379,6 +379,7 @@ test("eine eigene Annahme ist keine Massnahme: Sie steht für sich, die Seite sa
   card.querySelectorAll(".annahme-wahl")[1].click();
   await isDone();
   assert.ok([...document.querySelectorAll(".w-used .w-row")].some((node) => node.dataset.lever === "annahme:pflege"));
+  await isSaved();
   const { settings } = await inAccount();
   press(document.querySelector(".w-left"), "BFS tief");
   await isDone();

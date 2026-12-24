@@ -82,8 +82,16 @@ test("mehr, als ein Browser in nützlicher Zeit nachrechnet, geht nicht", () => 
 });
 
 test("über 200 000 Zeichen nimmt der Server nichts an, gezählt wie in der Datenbank", () => {
-  const chart = (letter, number) => ({ format: 1, text: letter.repeat(number) });
-  const frame = JSON.stringify(chart("", 1)).length;
-  assert.doesNotThrow(() => checkContent("chart", chart("👍", 200_000 - frame)));
-  assert.throws(() => checkContent("chart", chart("x", 200_001 - frame)), { code: "too_large", field: "draft" });
+  // So viel passt nur in Folien mit sehr langen Notizen.
+  const deck = (letter, number) => ({
+    format: 1,
+    slides: Array.from({ length: 60 }, (_, index) => ({
+      id: `f${index + 1}`,
+      layout: "text",
+      notes: letter.repeat(Math.min(4000, Math.max(0, number - index * 4000))),
+    })),
+  });
+  const frame = JSON.stringify(deck("", 0)).length;
+  assert.doesNotThrow(() => checkContent("deck", deck("👍", 200_000 - frame)));
+  assert.throws(() => checkContent("deck", deck("x", 200_001 - frame)), { code: "too_large", field: "draft" });
 });

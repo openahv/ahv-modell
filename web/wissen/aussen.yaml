@@ -7,10 +7,12 @@
 #           Fassung, die heute gilt
 #   title   die Überschrift des Artikels im Gesetz
 #   table   true: Der Artikel ist eine Tabelle, hier stehen seine Werte als Sätze
-#   checked bis zu diesem Tag hat jemand den Wortlaut mit den Fassungen bei Fedlex verglichen, auch mit jenen, die schon beschlossen sind und erst später
-#           gelten. Danach sagt die Seite von selbst, dass sie ihn nicht mehr nachgelesen hat, die KI nimmt ihn nicht mehr, und ein Test verlangt das
-#           Nachlesen. Zuletzt am 24. Dezember 2026: Die Zitate ohne Datum stehen so auch in den Fassungen vom 1. Januar 2027 (AHVG, AHVV, ELG,
-#           Ausgleichsfondsgesetz) und in jenen von heute (Bundesverfassung vom 8. März 2026, Mehrwertsteuergesetz vom 31. März 2025)
+#   compared an diesem Tag hat jemand den Wortlaut mit den Fassungen bei Fedlex verglichen, auch mit jenen, die schon beschlossen sind und erst später
+#           gelten. Der Tag steht auf der Seite. Am 24. Dezember 2026 standen die Zitate ohne Datum so auch in den Fassungen vom 1. Januar 2027 (AHVG, AHVV,
+#           ELG, Ausgleichsfondsgesetz) und in jenen von heute (Bundesverfassung vom 8. März 2026, Mehrwertsteuergesetz vom 31. März 2025)
+#   checked bis zu diesem Tag gilt der Vergleich, höchstens gut ein halbes Jahr. Gesetze und Verordnungen ändern meist auf den 1. Januar oder den
+#           1. Juli, und was bis dahin noch beschlossen wird, steht heute nicht bei Fedlex. Danach sagt die Seite von selbst, dass sie ihn nicht mehr
+#           nachgelesen hat, die KI nimmt ihn nicht mehr, und ein Test verlangt das Nachlesen
 #   dated   was nur bis zu einem Tag gilt (until) oder erst ab einem Tag (from), zum Beispiel ein Betrag, der sich mit den
 #           Renten ändert. source nennt die Datei, wenn es eine andere ist. Vor und nach diesem Tag nennt die KI es nur
 #           zusammen mit dem Jahr, und ist es vorbei, fällt es von selbst weg
@@ -25,7 +27,8 @@ laws:
     source: ahvg_2026
     page: https://www.fedlex.admin.ch/eli/cc/63/837_843_843/de
     stand: 1. Januar 2026
-    checked: 2027-12-31
+    compared: 2026-12-24
+    checked: 2027-06-30
     articles:
       "1a":
         title: Obligatorisch Versicherte
@@ -65,6 +68,7 @@ laws:
             Beitrag von 4,35 Prozent erhoben."
       "8":
         title: Beiträge von Einkommen aus selbstständiger Erwerbstätigkeit
+        exceptions: [ahvv-21]
         text:
           - "Abs. 1: Vom Einkommen aus selbstständiger Erwerbstätigkeit wird ein Beitrag von 8,1 Prozent erhoben."
       "9bis":
@@ -132,6 +136,7 @@ laws:
           - "e. 65 Jahren für Frauen ab Jahrgang 1964."
       "23":
         title: Witwen- und Witwerrente
+        exceptions: [ahvg-24]
         text:
           - "Abs. 1: Anspruch auf eine Witwen- oder Witwerrente haben Witwen oder Witwer, sofern sie im Zeitpunkt der
             Verwitwung Kinder haben."
@@ -281,6 +286,7 @@ laws:
             Anteils zwischen 20 und 80 Prozent davon um mindestens ein Jahr, höchstens aber um fünf Jahre aufschieben."
       "40":
         title: Vorbezug der Altersrente
+        exceptions: [ahvg-40c]
         text:
           - "Abs. 1: Personen, welche die Voraussetzungen für den Anspruch auf eine Altersrente erfüllen, können ab dem
             vollendeten 63. Altersjahr die ganze Rente oder einen Anteil zwischen 20 und 80 Prozent davon vorbeziehen."
@@ -358,7 +364,8 @@ laws:
     source: ahvv_2026
     page: https://www.fedlex.admin.ch/eli/cc/63/1185_1183_1185/de
     stand: 1. Januar 2026
-    checked: 2027-12-31
+    compared: 2026-12-24
+    checked: 2027-06-30
     articles:
       "6quater":
         title: Beiträge der erwerbstätigen Versicherten nach Erreichen des Referenzalters
@@ -415,6 +422,7 @@ laws:
             Jahren 17,1, nach 4 Jahren 24,0 und nach 5 Jahren 31,5 Prozent. Dazwischen zählen die Monate."
       "56bis":
         title: Kürzung beim Rentenvorbezug
+        exceptions: [ahvg-40c]
         table: true
         text:
           - "Wer die ganze Rente vorbezieht, bekommt sie um so viel Prozent gekürzt: für 1 Jahr 6,8 und für 2 Jahre 13,6 Prozent.
@@ -444,7 +452,8 @@ laws:
     source: rentenanpassung_2027
     page: https://www.fedlex.admin.ch/eli/oc/2026/542/de
     stand: 1. Januar 2027
-    checked: 2027-12-31
+    compared: 2026-12-24
+    checked: 2027-06-30
     from: 2027-01-01
     articles:
       "2":
@@ -464,7 +473,8 @@ laws:
     source: elg_2026
     page: https://www.fedlex.admin.ch/eli/cc/2007/804/de
     stand: 1. Januar 2026
-    checked: 2027-12-31
+    compared: 2026-12-24
+    checked: 2027-06-30
     articles:
       "4":
         title: Allgemeine Voraussetzungen
@@ -520,7 +530,8 @@ laws:
     source: bv_2024
     page: https://www.fedlex.admin.ch/eli/cc/1999/404/de
     stand: 3. März 2024
-    checked: 2027-12-31
+    compared: 2026-12-24
+    checked: 2027-06-30
     articles:
       "99":
         title: Geld- und Währungspolitik
@@ -585,7 +596,8 @@ laws:
     source: mwstg_2025
     page: https://www.fedlex.admin.ch/eli/cc/2009/615/de
     stand: 31. März 2025
-    checked: 2027-12-31
+    compared: 2026-12-24
+    checked: 2027-06-30
     articles:
       "21":
         title: Von der Steuer ausgenommene Leistungen
@@ -607,7 +619,8 @@ laws:
     source: ausgleichsfondsgesetz_2019
     page: https://www.fedlex.admin.ch/eli/cc/2017/820/de
     stand: 1. Januar 2019
-    checked: 2027-12-31
+    compared: 2026-12-24
+    checked: 2027-06-30
     articles:
       "1":
         title: Rechtsform und Sitz

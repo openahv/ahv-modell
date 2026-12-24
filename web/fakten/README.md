@@ -22,6 +22,7 @@ uv run python web/fakten/bauen.py
 | Datei | Inhalt |
 |---|---|
 | `<name>.yaml` | eine Grafik: Frage, Antwort, Reihen, Rechnung, Lesehilfe, Prüfwerte, Wörter für die Suche |
+| `eigene.yaml` | wie jede Reihe heisst, wenn jemand sie in eine eigene Grafik nimmt, und mit welchen sie sich eine Achse teilen darf |
 | `alltagswoerter.yaml` | was Menschen eintippen, wenn sie eine Grafik suchen. Nur für die Suche, auf keiner Seite zu sehen |
 | `data/` | Quellen, die nur Grafiken brauchen, samt den Originalen. Aufgebaut wie `data/` im Hauptordner |
 | `quellen.yaml` | wie jede Quelle im Bild heisst und was man mit ihren Zahlen darf, im Wortlaut des Amts |
@@ -49,6 +50,16 @@ Die Suche kennt nur Wörter, keinen Sinn. «Notvorrat» führt nur darum zum AHV
 1. In die Beschreibung gehören etwa zehn Fragen (`questions`) und fünfzehn naheliegende Wörter (`words`).
 2. In `alltagswoerter.yaml` kommen gut hundert Wörter dazu, auf die man selbst nie käme: «Zahltag», «Kässeli», «Poschtizettel». Lassen Sie jemanden, der unsere Wörter nicht kennt, Fragen vieler verschiedener Menschen aufschreiben, und übernehmen Sie, was für diese eine Grafik spricht.
 3. Messen Sie danach mit neuen Fragen, die beim Sammeln niemand gesehen hat. Mindestens 27 von 30 sollen die richtige Grafik unter den ersten drei haben. Mit Fragen, die man schon kennt, misst man nur das eigene Gedächtnis.
+
+## Damit man die Reihen in eigene Grafiken nehmen kann
+
+Auf der Seite `/grafik` stellen Fachleute Reihen aus verschiedenen Grafiken zusammen. «Frauen» genügt dort nicht mehr als Name. Jede gezeigte Reihe braucht darum einen Eintrag in `eigene.yaml`, sonst bricht der Bau ab:
+
+- `name` steht für sich, zum Beispiel «Erwerbsquote ab 65, Frauen». `short` passt neben eine Linie, höchstens 26 Zeichen.
+- `axis` sagt, was in dasselbe Bild darf. Fehlt es, gilt die Einheit. Bei Franken muss dastehen, zu welchen Preisen: «Franken von damals» und «Franken von 2025» teilen sich nie eine Achse.
+- Eine Reihe, die niemand mischen soll, weil unten kein gewöhnliches Jahr steht, kommt unter `not`.
+
+Eine neue Grösse des Modells kommt unter `model` dazu. Sie nennt nur die Spalte aus `web_export.py`, nie eine Formel, und Franken immer zu Preisen von 2025.
 
 ## Wie die Sätze sein müssen
 

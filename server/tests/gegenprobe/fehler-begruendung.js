@@ -20,6 +20,7 @@ const choosing = mistakesIn("wahl", "schreiben");
 const open = mistakesIn("offen", "seite");
 const page = mistakesIn("seite", "seite");
 const list = mistakesIn("liste", "seite");
+const keeping = mistakesIn("speichern", "seite");
 const head = mistakesIn("kopf", "worte");
 const situation = mistakesIn("lage", "worte");
 
@@ -96,10 +97,24 @@ export const WORKPLACE = [
     file: "../web/static/js/plattform/arbeitsplatz/bild.js",
   },
   parts("mit welchen eigenen Annahmen jemand rechnet, steht nirgends", ", ctx.describeOwn?.()]", "]", "eigenen Annahmen"),
-  page("zurück in der Liste ist weg, was nicht ins Konto kam", "    await whenSaved(entry.draft);\n", "", "ohne Platz"),
+  keeping("zurück in der Liste ist weg, was nicht ins Konto kam", "    await whenSaved(entry.draft);\n", "", "ohne Platz"),
   {
-    ...page("ein Vorschlag geht zu, während ihn jemand öffnet", " || entry.draft.id === here || ", " || ", "während er noch"),
+    ...page(
+      "ein Vorschlag geht zu, während ihn jemand öffnet",
+      "shown?.entry.draft === draft || draft.id === here,",
+      "shown?.entry.draft === draft,",
+      "während er noch",
+    ),
     tests: ["tests/arbeitsplatz/seite-gleichzeitig.test.js"],
+  },
+  {
+    ...list(
+      "eine Grafik, die nur hier liegt, geht nicht zuerst ins Konto",
+      "const entry = one.isWaiting ? await bring(one.id) : entryOf(one.id);",
+      "const entry = entryOf(one.id);",
+      "noch nie im Konto",
+    ),
+    tests: ["tests/arbeitsplatz/liste-grafiken.test.js"],
   },
   list("Öffentliches verschwindet ohne Rückfrage", "if (isSeen && !(await", "if (false && !(await", "Rückfrage"),
   head("«Gespeichert», obwohl es nicht im Konto ist", 'if (place === "account") return {', "if (true) return {", "im Kopf"),

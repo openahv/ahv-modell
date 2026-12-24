@@ -72,7 +72,7 @@ test("anlegen, lesen, speichern: Es beginnt privat, und jedes Speichern gibt den
     revision: 1,
     share_token: null,
     editions: [],
-    next_edition: { waits: true, because: ["new"], answer_by: null },
+    next_edition: { waits: true, because: ["new"], answer_by: "2027-03-05T10:00:00.000Z" },
   });
   advanceClock({ minutes: 1 });
   const saved = await p1("PUT", URL_ONE, text("Neu", 1, "Neuer Titel"));
@@ -167,11 +167,13 @@ test("was nicht stimmt, kommt nicht hinein, und der Fehler nennt das Feld", asyn
   assert.equal((await p1("GET", URL_ONE)).body.revision, 1);
 });
 
+const EMPTY_CHART = { format: 1, form: "line", x: { from: 1990, to: 2025 }, series: [], marks: [] };
+
 test("Liste: die zuletzt geänderten zuerst, je Art, der Papierkorb für sich", async () => {
   const { p1, p2 } = await start();
   const ids = ["a", "b", "c", "d"].map((letter) => letter.repeat(20));
   for (const [index, id] of ids.entries()) {
-    await p1("POST", "/documents", index === 3 ? { id, kind: "chart", title: "Grafik", draft: { format: 1 } } : fresh({ id }));
+    await p1("POST", "/documents", index === 3 ? { id, kind: "chart", title: "Grafik", draft: EMPTY_CHART } : fresh({ id }));
     advanceClock({ minutes: 1 });
   }
   await p2("POST", "/documents", fresh({ id: "e".repeat(20) }));
@@ -197,7 +199,7 @@ test("Liste: die zuletzt geänderten zuerst, je Art, der Papierkorb für sich", 
 test("mehr als fünfzig: Beim Blättern kommt jedes Dokument genau einmal", async () => {
   const { p1 } = await start();
   const ids = Array.from({ length: 120 }, () => random.id());
-  for (const id of ids) await p1("POST", "/documents", { id, kind: "chart", title: "", draft: { format: 1 } });
+  for (const id of ids) await p1("POST", "/documents", { id, kind: "chart", title: "", draft: EMPTY_CHART });
   const seen = [];
   let next = null;
   do {

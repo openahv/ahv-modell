@@ -57,7 +57,7 @@ export function composeMail({ from, to, subject, text, id, at }) {
  * @param {(address: { hostname: string, port: number }, options: { secureTransport: "on" | "off" }) => { readable: ReadableStream, writable: WritableStream, close: () => Promise<void> }} connect
  *   wie in cloudflare:sockets
  * @param {{ host: string, port: number, account: string, password: string }} mailbox
- * @param {{ to: string, message: string }} mail
+ * @param {{ to: string, message: string }} mail Scheitert es, sagt `onItsWay` am Fehler, ob sie trotzdem ankommen kann
  */
 export async function sendOverSmtp(connect, { host, port, account, password }, { to, message }) {
   // Ein Zeilenwechsel in einer Adresse wäre ein eigener Befehl an den Mailserver.
@@ -66,6 +66,7 @@ export async function sendOverSmtp(connect, { host, port, account, password }, {
   const [reader, writer] = [socket.readable.getReader(), socket.writable.getWriter()];
   const decoder = new TextDecoder();
   let received = "";
+  let onItsWay = false; // Ab dem Text kann die Mail ankommen, auch wenn die Bestätigung ausbleibt. Das muss wissen, wer sie verschickt
 
   // Eine Antwort endet mit der ersten Zeile, die nach der Zahl ein Leerzeichen hat: «250-…», «250-…», «250 …»
   async function expect(status, step) {
@@ -73,7 +74,10 @@ export async function sendOverSmtp(connect, { host, port, account, password }, {
       const [whole, code] = /^(?:\d{3}-.*\r?\n)*(\d{3})(?: .*)?\r?\n/.exec(received) ?? [];
       if (whole) {
         received = received.slice(whole.length);
-        if (code !== status) throw new Error(`Mailserver, ${step}: ${whole.trim().slice(0, 200)}`);
+        if (code !== status) {
+          onItsWay = false;
+          throw new Error(`Mailserver, ${step}: ${whole.trim().slice(0, 200)}`);
+        }
         return;
       }
       const { value, done } = await reader.read();
@@ -92,6 +96,7 @@ export async function sendOverSmtp(connect, { host, port, account, password }, {
     await say(`MAIL FROM:<${account}>`, "250", "Absender");
     await say(`RCPT TO:<${to}>`, "250", "Empfänger");
     await say("DATA", "354", "Beginn");
+    onItsWay = true;
     await say(`${message.replace(/^\./gm, "..")}\r\n.`, "250", "Text"); // Ein Punkt allein auf einer Zeile hiesse «Ende»
     await writer.write(encoder.encode("QUIT\r\n")).catch(() => {});
   }
@@ -102,6 +107,8 @@ export async function sendOverSmtp(connect, { host, port, account, password }, {
   });
   try {
     await Promise.race([talk(), tooLong]);
+  } catch (error) {
+    throw Object.assign(error, { onItsWay });
   } finally {
     clearTimeout(timer);
     await Promise.resolve(socket.close()).catch(() => {});
