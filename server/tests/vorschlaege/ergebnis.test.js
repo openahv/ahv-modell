@@ -30,9 +30,13 @@ let workers = [];
 let asked = [];
 let loads = () => "bereit";
 let model = () => ({ ok: true });
-globalThis.Worker = class {
+globalThis.Worker = class extends EventTarget {
   constructor() {
+    super();
     workers.push(this);
+  }
+  terminate() {
+    this.ended = true;
   }
   postMessage(message) {
     const say = (data) => setImmediate(() => this.onmessage({ data }));
@@ -108,15 +112,28 @@ test("hat die Seite schon einen Rechner, lädt kein zweiter", async () => {
   assert.equal(asked.length, 4);
 });
 
-test("ein Abbruch wirkt vor dem nächsten Lauf", async () => {
-  const { computeResult } = await openPage();
-  model = threeSteps;
-  const leaving = new AbortController();
-  const onProgress = (share) => share === 0.5 && leaving.abort();
-  const error = await caught(computeResult(CONTENT, { signal: leaving.signal, onProgress }));
-  assert.equal(error.name, "AbortError");
-  assert.equal(asked.length, 2);
-});
+// Wo die Seite abbrechen kann: zwischen zwei Läufen, während eines Laufs und während das Modell alles zusammensetzt.
+for (const [where, shares, runs, stops] of [
+  ["zwischen zwei Läufen", [0, 0.25, 0.5], 2, { share: 0.5 }],
+  ["während eines Laufs", [0, 0.25], 2, { step: 1 }],
+  ["ganz am Schluss", [0, 0.25, 0.5, 0.75], 4, { step: undefined }],
+])
+  test(`ein Abbruch ${where} wirkt sofort, und kein Lauf und kein Balken kommt mehr`, async () => {
+    const { computeResult } = await openPage();
+    const leaving = new AbortController();
+    const seen = [];
+    model = (request) => {
+      if ("step" in stops && request.step === stops.step) leaving.abort();
+      return threeSteps(request);
+    };
+    const onProgress = (share) => {
+      seen.push(share);
+      if (share === stops.share) leaving.abort();
+    };
+    assert.equal((await caught(computeResult(CONTENT, { signal: leaving.signal, onProgress }))).name, "AbortError");
+    for (let turn = 0; turn < 20; turn += 1) await new Promise(setImmediate);
+    assert.deepEqual([seen, asked.length], [shares, runs]);
+  });
 
 for (const [name, answer, more] of [
   [
@@ -149,6 +166,39 @@ test("lädt der Rechner nicht, heisst es «offline», und der nächste Versuch g
     const [{ card }, numbers] = await Promise.all([computeResult(CONTENT), calibrate()]);
     assert.deepEqual([card.starts, numbers], [2030, NUMBERS]);
   }
+});
+
+test("kommt das Modul für Vorschläge nicht an, heisst es «offline» und nicht «abgelehnt»", async () => {
+  const { computeResult, calibrate } = await openPage();
+  model = () => ({ ok: false, fault: "offline", message: "Failed to fetch" });
+  for (const start of [() => computeResult(CONTENT), calibrate]) assert.equal((await caught(start())).code, "offline");
+  model = either;
+  assert.equal((await computeResult(CONTENT)).card.starts, 2030);
+});
+
+test("ein Fehler im Code ist keine Ablehnung des Modells", async () => {
+  const { computeResult } = await openPage();
+  model = () => ({ ok: false, fault: "failed", message: "KeyError" });
+  const error = await caught(computeResult(CONTENT));
+  assert.deepEqual([error.code, error.reason, error.problems], ["unavailable", "failed", []]);
+});
+
+test("stürzt der Rechner mitten in der Arbeit ab, wartet niemand ewig, und der nächste Aufruf lädt einen neuen", async () => {
+  const { computeResult, calibrate } = await openPage();
+  model = (request) => {
+    workers[0].onmessage = () => {}; // er antwortet nie mehr
+    workers[0].dispatchEvent(new Event("error"));
+    return threeSteps(request);
+  };
+  const failed = await Promise.all([caught(computeResult(CONTENT)), caught(calibrate())]);
+  assert.deepEqual(
+    failed.map(({ reason }) => reason),
+    ["failed", "failed"],
+  );
+  assert.equal(workers[0].ended, true);
+  model = either;
+  assert.equal((await computeResult(CONTENT)).card.starts, 2030);
+  assert.equal(workers.length, 2);
 });
 
 test("bricht die Seite beim Laden ab, wartet niemand mehr", async () => {

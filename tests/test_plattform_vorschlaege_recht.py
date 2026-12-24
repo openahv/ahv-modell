@@ -71,6 +71,14 @@ WAY = {"stufe": "gesetz", "artikel": "Art. 1 AHVG"}
             "minimum_pension: die Grenzen steigen nicht",
         ),
         (
+            lambda r: r["regler"]["pensioner_allowance"]["wege"][0]["bis"].update(groesse="rente"),
+            "pensioner_allowance: eine Grenze ist eine Zahl oder",
+        ),
+        (
+            lambda r: r["regler"]["pensioner_allowance"]["wege"][0]["bis"].pop("mal"),
+            "pensioner_allowance: eine Grenze ist eine Zahl oder",
+        ),
+        (
             lambda r: r["regler"]["minimum_pension"].update(wege=[{"stufe": "gesetz"}]),
             "minimum_pension: ein Weg braucht",
         ),

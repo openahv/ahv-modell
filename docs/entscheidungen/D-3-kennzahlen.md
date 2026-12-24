@@ -173,21 +173,24 @@ unter sich auf: als Durchschnitt pro Jahr für 2030 bis 2050 und für 2051 bis 2
    |---|---|
    | Arbeitnehmende | $a\,C$ mit $a = \tau_{\text{AN}} / (\tau_{\text{AN}} + \tau_{\text{AG}})$, dem Anteil ihres Satzes am ganzen Beitragssatz |
    | Arbeitgeber | $(1 - a)\,C$ |
-   | Bund | Bundesbeitrag $E^{\text{Bund}}$ |
-   | Konsum | Mehrwertsteuer $E^{\text{MWST}}$ |
+   | Bund | $E^{\text{Bund}} - M$, der Bundesbeitrag ohne das, was er selbst von der Mehrwertsteuer für die AHV erhält |
+   | Konsum | $E^{\text{MWST}} + M$, die ganze Mehrwertsteuer für die AHV |
    | Pensionierte | $-(A - K + R)$, also alles, was die AHV auszahlt, ohne die zwei Töpfe |
    | Übriges | Spielbankenabgabe und Regress, dazu $-K + R$ |
 
    $C$ sind die Beiträge, $A$ die Ausgaben, $K$ die Einlagen der AHV in die zwei Töpfe und $R$ die Renten, die ein Topf
-   an ihrer Stelle zahlt.
+   an ihrer Stelle zahlt. $M$ ist der Teil des Demografieprozents, der an den Bund statt an die AHV geht. Seit 2020 ist er
+   null.
 2. Was eine Gruppe mehr zahlt, ist ihr Teil im Lauf mit dem Vorschlag minus ihr Teil im Lauf mit geltendem Recht, beide im
    selben Szenario und jeder mit seinem eigenen Preisindex. Minus heisst entlastet.
-3. Speisen Bund oder Kantone einen Topf direkt, steht das daneben und zählt nicht zur Summe, denn es läuft nicht über die
-   Rechnung der AHV. Abgezogen ist, was der Solidaritätsfonds ihnen bei den Ergänzungsleistungen abnimmt.
+3. Was Bund und Kantone wegen eines Topfs neben der AHV mehr oder weniger zahlen, steht daneben und zählt nicht zur Summe,
+   denn es läuft nicht über die Rechnung der AHV. Es sind ihre eigenen Einlagen ohne das, was der Solidaritätsfonds ihnen
+   bei den Ergänzungsleistungen abnimmt.
 4. Beide Zeiträume stehen immer nebeneinander, für den ganzen Vorschlag und für jede Massnahme allein. Die Wirkung auf den
    Fonds steht für Ende 2050 und Ende 2070 daneben.
-5. Massnahmen sind die Regler des Gesetzes und die zwei Töpfe. Jede andere Einstellung ist eine Annahme der Person. Sie bekommt
-   einen eigenen Lauf und zählt hier nicht mit, damit alle Vorschläge auf denselben Annahmen stehen.
+5. Massnahmen sind die Regler des Gesetzes und die zwei Töpfe, so wie ein Gesetz sie festlegen würde. Jede andere Einstellung
+   ist eine Annahme der Person, auch Rendite, Teuerung und Kosten eines Topfs. Annahmen bekommen einen eigenen Lauf und
+   zählen hier nicht mit, damit alle Vorschläge auf denselben stehen.
 
 **Begründung:** Jeder Vorschlag verteilt eine Last. Wer nur den Fonds sieht, sieht nicht, bei wem sie liegt. Das
 Umlageergebnis eignet sich als Mass, weil es genau die Einnahmen und Ausgaben eines Jahres enthält. Darum geht die Rechnung
@@ -205,8 +208,12 @@ Fachleuten umstritten. Die Plattform sagt das neben den Zahlen.
 zur Hälfte bei Arbeitnehmenden und Arbeitgebern. Von ihnen kommen 5,4 Prozent der Beiträge. Steigt der Beitragssatz um 0,4
 Punkte, stehen deshalb rund 60 Millionen Franken pro Jahr zu viel bei den Arbeitgebern, von 1,2 Milliarden.
 
-*Pensionierte* umfasst alles, was die AHV weniger auszahlt. Auch wer wegen eines höheren Rentenalters länger arbeitet und
-seine Rente später bezieht, zählt hier.
+*Pensionierte* umfasst alles, was die AHV weniger auszahlt. Dazu gehört auch die Rente, die jemand wegen eines höheren
+Rentenalters später bezieht. Die Beiträge aus der längeren Arbeit stehen dagegen bei Arbeitnehmenden und Arbeitgebern, obwohl
+ihr Satz gleich bleibt. Dort steht auch, was ein anderer Freibetrag für Menschen ändert, die nach dem Rentenalter arbeiten.
+
+*Die Mehrwertsteuer* zahlt der Konsum, gleich wohin sie fliesst. Ginge das Demografieprozent ab 2030 ganz an den Bund, fehlten
+der AHV rund 4,3 Milliarden Franken pro Jahr. Der Konsum zahlte aber gleich viel, und der Bund hätte so viel mehr.
 
 *Die zwei Töpfe* stehen bei «Übriges». Beim Beispiel «Kapital pro Geburt» der Webseite zahlt die AHV von 2030 bis 2050 im Mittel
 2,9 Milliarden Franken pro Jahr ein. Stünde das bei den Pensionierten, sähe es aus, als bekämen sie so viel mehr Rente. Und
@@ -248,6 +255,7 @@ Punkte Mehrwertsteuer und ein Gewicht der Löhne von 40 Prozent im Rentenindex, 
 (`test_the_groups_add_up_to_the_change_of_the_pay_as_you_go_result` für alle Beispiele der Webseite,
 `test_the_example_of_the_decision_on_who_pays`, `test_a_start_in_2051_gives_nothing_first_and_then_five_point_eight_billion`,
 `test_a_group_is_the_column_of_the_model_at_prices_of_2025`, `test_the_contributions_are_split_by_the_two_rates`,
+`test_vat_that_goes_to_the_confederation_still_comes_from_consumers`,
 `test_money_for_a_pot_is_no_money_for_pensioners`, `test_a_pot_that_replaces_pensions_takes_nothing_from_pensioners`,
 `test_what_others_pay_for_a_pot_stands_outside_the_sum`).
 
@@ -274,7 +282,8 @@ sucht, findet sie, indem er zwölf Dreizehntel nimmt.
 
 Es ist ein Mittelwert. Er sagt nichts über eine einzelne Rente, und das Modell kennt keine Verteilung
 ([Entscheid B-4.4 (Ohne Einkommensverteilung)](B-4-beitraege.md#b-4-4)). Er ändert sich auch ein wenig, wenn andere Menschen eine
-Rente beziehen: Mit Rentenalter 66 und später 67 sinkt er 2050 um 5 Franken, obwohl niemandes Rente gekürzt wird.
+Rente beziehen oder mehr Menschen sie vorbeziehen. Mit Rentenalter 66 und später 67 sinkt er 2050 darum um 5 Franken, obwohl
+die Rentenformel gleich bleibt.
 
 Der Rentenzuschlag der Übergangsjahrgänge gehört nicht zur Rente
 ([Entscheid C-5.5 (Rentenzuschlag: Bemessung und Anpassung)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-5)). Wer ihn

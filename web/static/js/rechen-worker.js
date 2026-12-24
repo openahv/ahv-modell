@@ -65,22 +65,27 @@ async function start({ bytecode }) {
 }
 
 // Eine Stelle zum Anknüpfen für die Plattform der Fachleute: Ein Modul des Modells, das der Rechner nicht braucht, kommt mit seinem ersten
-// Aufruf dazu (daten/recht/<modul>.py). Ohne Plattform sendet niemand diese Nachricht.
-const extras = new Map(); // Name -> Versprechen des geladenen Moduls
+// Aufruf dazu (daten/recht/<modul>.py). Ohne Plattform sendet niemand diese Nachricht. Kommt keine Antwort des Moduls zustande, sagt «fault»,
+// warum: «offline», es kam nicht an, oder «failed», im Code ging etwas schief.
+const extras = new Map(); // Name -> Versprechen des Quelltexts
 async function loadExtra(name) {
   const response = await fetch(new URL(`../daten/recht/${name}.py`, import.meta.url));
   const source = await response.text();
   if (!response.ok || source.startsWith("<")) throw new Error(`${name}: ${response.status}`); // «<»: eine Seite statt der Datei
   runtime.FS.writeFile(`/repo/src/ahv_model/${name}.py`, source);
   await runtime.runPythonAsync("import importlib\nimportlib.invalidate_caches()\n");
-  return runtime.pyimport(`ahv_model.${name}`);
 }
 async function extra({ module, call, request }) {
-  if (!extras.has(module)) {
-    extras.set(module, loadExtra(module));
-    extras.get(module).catch(() => extras.delete(module)); // der nächste Aufruf versucht es nochmals
+  let fault = "offline";
+  try {
+    if (!extras.has(module)) extras.set(module, loadExtra(module));
+    await extras.get(module);
+    fault = "failed";
+    return JSON.parse(runtime.pyimport(`ahv_model.${module}`)[call](JSON.stringify(request)));
+  } catch (error) {
+    if (fault === "offline") extras.delete(module); // der nächste Aufruf versucht es nochmals
+    return { ok: false, fault, message: String(error.message ?? error) };
   }
-  return JSON.parse((await extras.get(module))[call](JSON.stringify(request)));
 }
 
 self.onmessage = (event) => {
@@ -112,9 +117,7 @@ self.onmessage = (event) => {
       postMessage({ type: "tempo", id: message.id, answer: { ok: false, message: String(error.message ?? error) } });
     }
   } else if (message.type === "zusatz") {
-    extra(message)
-      .catch((error) => ({ ok: false, message: String(error.message ?? error) }))
-      .then((answer) => postMessage({ type: "zusatz", id: message.id, answer }));
+    extra(message).then((answer) => postMessage({ type: "zusatz", id: message.id, answer }));
   } else if (message.type === "faecher") {
     // Ein Schritt des Fächers (Entscheid L-4.6): start, schritt oder ergebnis; die Seite ruft Schritt für
     // Schritt auf und kann so den Fortschritt zeigen und abbrechen.

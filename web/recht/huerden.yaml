@@ -16,7 +16,8 @@ stufen:
   verfassung: {entscheidet: "Volk und Stände, immer", abstimmung: "immer, es braucht die Mehrheit der Stimmenden und der Kantone", artikel: "Art. 140 Abs. 1 Bst. a und Art. 142 Abs. 2 BV"}
   ungeklaert: {entscheidet: "offen", abstimmung: "Hier fehlt eine Grundlage im heutigen Recht, der Weg ist nicht geklärt."}
 
-# Je Regler: Abschnitte seines Bereichs. «bis» gilt einschliesslich, «unter» ausschliesslich, ohne Grenze gilt der Rest.
+# Je Regler: Abschnitte seines Bereichs. «bis» gilt einschliesslich, «unter» ausschliesslich, ohne Grenze gilt der Rest. Hängt eine Grenze an einer
+# Grösse des Modells, steht «mal» und «groesse». Beim Freibetrag sind es 18 Mindestrenten im Monat, in Millionen Franken wie der Regler selbst.
 regler:
   contribution_rate_employee:
     wege: [{stufe: gesetz, artikel: "Art. 5 Abs. 1 AHVG (Selbstständige: Art. 8)"}]
@@ -56,8 +57,10 @@ regler:
   early_withdrawal_minimum_age_shift:
     wege: [{stufe: gesetz, artikel: "Art. 40 Abs. 1 AHVG: ab 63"}]
   early_withdrawal_reduction_rate:
-    wege: [{stufe: verordnung, artikel: "Art. 40a Abs. 2 AHVG, Art. 56bis AHVV"}]
-    pruefen: "Der Bundesrat darf nur versicherungsmathematisch begründete Sätze festlegen. Ein politisch gewählter Satz braucht ein Gesetz."
+    wege:
+      - {stufe: gesetz, bis: 0, artikel: "Art. 40a Abs. 1 AHVG: Wer die Rente vorbezieht, erhält eine gekürzte"}
+      - {stufe: verordnung, artikel: "Art. 40a Abs. 2 AHVG, Art. 56bis AHVV: Der Bundesrat legt den Satz nach versicherungsmathematischen Grundsätzen fest, ein anderer Satz braucht ein Gesetz"}
+    pruefen: "Bis zu welchem Satz die versicherungsmathematischen Grundsätze reichen. Neutral wären laut Botschaft zu AHV 21 4,0 Prozent bei einem Jahr."
   transition_supplement_share:
     wege: [{stufe: gesetz, artikel: "Art. 34bis AHVG"}]
     pruefen: "Bereits zugesprochene Zuschläge: Vertrauensschutz."
@@ -66,7 +69,9 @@ regler:
   credit_effect_factor:
     wege: [{stufe: gesetz, artikel: "Art. 29sexies Abs. 2 und 29septies AHVG"}]
   pensioner_allowance:
-    wege: [{stufe: verordnung, bis: 0.02268, artikel: "Art. 4 Abs. 2 Bst. b AHVG, Art. 6quater AHVV: bis zum anderthalbfachen Mindestbetrag"}, {stufe: gesetz, artikel: "Art. 4 Abs. 2 Bst. b AHVG"}]
+    wege:
+      - {stufe: verordnung, bis: {mal: 0.000018, groesse: minimum_pension}, artikel: "Art. 4 Abs. 2 Bst. b AHVG, Art. 6quater AHVV: bis zum anderthalbfachen Mindestbetrag der Altersrente"}
+      - {stufe: gesetz, artikel: "Art. 4 Abs. 2 Bst. b AHVG: mehr als der anderthalbfache Mindestbetrag der Altersrente"}
   full_pension_contribution_years:
     wege: [{stufe: gesetz, artikel: "Art. 29bis Abs. 2 und 29ter AHVG"}]
   contribution_years_earlier:
@@ -74,7 +79,7 @@ regler:
   birth_capital_amount:
     wege: [{stufe: ungeklaert, artikel: "Weder BV noch AHVG kennen einen Kapitaltopf je Kind. Art. 112 Abs. 3 BV nennt nur Beiträge und Leistungen des Bundes."}]
   solidarity_fund_amount:
-    wege: [{stufe: ungeklaert, artikel: "Ergänzungsleistungen richten Bund und Kantone aus (Art. 112a BV). Offen ist, ob Geld der AHV dafür dienen darf."}]
+    wege: [{stufe: ungeklaert, artikel: "Ergänzungsleistungen richten Bund und Kantone aus (Art. 112a BV). Für einen Fonds dafür fehlt eine Grundlage. Zahlt die AHV ein, ist auch offen, ob ihr Geld dafür dienen darf."}]
 
 # Regeln über zwei Regler. Sie gelten zusätzlich, auch wenn jeder Wert für sich nur ein Gesetz braucht. Verglichen wird der ganze Vorschlag, Jahr für
 # Jahr. Wer beide Hälften des Lohnbeitrags gleich stark, aber in verschiedenen Jahren erhöht, braucht darum auch die Verfassung.

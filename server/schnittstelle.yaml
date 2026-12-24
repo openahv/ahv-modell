@@ -2499,12 +2499,12 @@ components:
         employees: { type: number, description: Arbeitnehmende }
         employers: { type: number, description: Arbeitgeber }
         federal: { type: number, description: Bund }
-        consumption: { type: number, description: "Konsum, also die Mehrwertsteuer" }
+        consumption: { type: number, description: "Konsum, also die ganze Mehrwertsteuer für die AHV" }
         pensioners: { type: number, description: "Pensionierte, alles was die AHV weniger auszahlt" }
         other: { type: number, description: "Spielbanken, Regress und die zwei Töpfe: was die AHV einzahlt und was ein Topf ihr abnimmt. Wird nur gezeigt, wenn es auffällt" }
         outside:
           type: object
-          description: "Nur wenn Bund oder Kantone einen der zwei Töpfe selbst speisen: was sie neben der AHV mehr zahlen. Zählt nicht zur Summe (Entscheid D-3.3)"
+          description: "Nur bei den zwei Töpfen: was Bund und Kantone neben der AHV mehr zahlen, mit Minus weniger. Zählt nicht zur Summe (Entscheid D-3.3)"
           required: [federal, cantons]
           additionalProperties: false
           properties: { federal: { type: number }, cantons: { type: number } }

@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from ahv_model import web_result
-from ahv_model.web_export import to_json
+from ahv_model.web_export import QUANTITIES, to_json
 from ahv_model.yaml_io import read_yaml
 
 RECHT_DIR = Path(__file__).resolve().parent
@@ -47,11 +47,19 @@ class LawError(ValueError):
     """``huerden.yaml`` or ``eichung.yaml`` does not fit the model."""
 
 
+def _is_bound(bound: Any) -> bool:
+    """Whether a bound is a number, or a multiple of a quantity of the website."""
+    if not isinstance(bound, Mapping):
+        return isinstance(bound, int | float)
+    columns = {quantity.column for quantity in QUANTITIES}
+    return set(bound) == {"mal", "groesse"} and bound["groesse"] in columns and bound["mal"] > 0
+
+
 def _way_problems(lever: str, ways: Sequence[Mapping[str, Any]]) -> list[str]:
     """What is wrong with the ways of one lever.
 
     Only the last one has no bound, so every value has a way, and the bounds rise, so every way can
-    apply.
+    apply. Whether they rise is only known for numbers.
     """
     problems = [
         f"{lever}: ein Weg braucht «stufe» ({', '.join(STEPS)}) und «artikel»"
@@ -61,8 +69,12 @@ def _way_problems(lever: str, ways: Sequence[Mapping[str, Any]]) -> list[str]:
     bounds = [[way[name] for name in BOUNDS if name in way] for way in ways]
     if not ways or bounds[-1] or any(len(bound) != 1 for bound in bounds[:-1]):
         problems.append(f"{lever}: jeder Weg ausser dem letzten braucht genau eine Grenze")
-    elif any(low[0] >= high[0] for low, high in pairwise(bounds[:-1])):
-        problems.append(f"{lever}: die Grenzen steigen nicht")
+    elif not all(_is_bound(bound) for (bound,) in bounds[:-1]):
+        problems.append(f"{lever}: eine Grenze ist eine Zahl oder «mal» und «groesse»")
+    else:
+        numbers = [bound for (bound,) in bounds[:-1] if not isinstance(bound, Mapping)]
+        if any(low >= high for low, high in pairwise(numbers)):
+            problems.append(f"{lever}: die Grenzen steigen nicht")
     return problems
 
 

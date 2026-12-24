@@ -62,7 +62,7 @@ test("kommt statt des Moduls nichts oder eine Seite, scheitert nur diese Frage",
   for (const wrong of [() => new Response("", { status: 404 }), () => new Response("<!doctype html><title>Start</title>")]) {
     answerFor = wrong;
     const answer = await ask("double", { value: 1 });
-    assert.equal(answer.ok, false);
+    assert.deepEqual([answer.ok, answer.fault], [false, "offline"]);
     assert.match(answer.message, /beispiel/);
   }
   assert.deepEqual(written, []);
@@ -81,5 +81,6 @@ test("danach gelingt es, und das Modul kommt für viele Fragen einmal", async ()
 });
 
 test("ein Fehler im Modul kommt als Antwort zurück und nicht als Schweigen", async () => {
-  assert.deepEqual(await ask("broken", {}), { ok: false, message: "Tippfehler im Modul" });
+  assert.deepEqual(await ask("broken", {}), { ok: false, fault: "failed", message: "Tippfehler im Modul" });
+  assert.equal((await ask("double", { value: 5 })).value, 10);
 });

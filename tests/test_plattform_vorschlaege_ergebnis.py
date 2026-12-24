@@ -185,6 +185,28 @@ def test_what_others_pay_for_a_pot_stands_outside_the_sum() -> None:
     assert both["outside"]["cantons"] > both["outside"]["federal"] > 0.1
 
 
+def test_vat_that_goes_to_the_confederation_still_comes_from_consumers() -> None:
+    """The numbers in decision D-3.3: nobody buys more cheaply because the money goes elsewhere."""
+    values = {"vat_demography_point_ahv_share": reform(0.0)}
+    lost = mean_change(values, "vat_revenue", (2030, 2050))
+    assert lost == pytest.approx(-4.34, abs=0.01)
+    who = web_result.who_pays("base", values)["2030_2050"]
+    assert who["consumption"] == pytest.approx(0, abs=1e-9)
+    assert who["federal"] == pytest.approx(lost, rel=1e-9)
+    more = {**values, VAT: reform(1.9)}
+    dearer = web_result.who_pays("base", {VAT: reform(1.9)})["2030_2050"]["consumption"]
+    paid = web_result.who_pays("base", more)["2030_2050"]["consumption"]
+    assert paid == pytest.approx(dearer, rel=1e-9)
+
+
+def test_a_fund_that_the_ahv_pays_relieves_confederation_and_cantons() -> None:
+    values = {SOLIDARITY: 5000, "solidarity_fund_payout_after_years": 0}
+    who = web_result.who_pays("base", values)["2030_2050"]
+    assert who["outside"]["federal"] == pytest.approx(-0.13, abs=0.01)
+    assert who["outside"]["cantons"] == pytest.approx(-0.29, abs=0.01)
+    assert who["other"] < -0.3
+
+
 def test_a_pot_that_pays_out_what_it_takes_relieves_as_much_as_it_costs() -> None:
     values = {
         SOLIDARITY: 20000,
@@ -351,6 +373,23 @@ def test_own_assumptions_never_reach_the_card(rules: dict[str, Any]) -> None:
     without = own["result"]["without"]["own"]["yearly"]["fund_ratio"]
     assert without == yearly_of(assumed)["fund_ratio"].tolist()
     assert fund != plain["result"]["runs"]["base"]["yearly"]["fund_ratio"]
+
+
+def test_the_return_of_a_pot_is_an_assumption_and_no_measure(rules: dict[str, Any]) -> None:
+    """Two proposals with the same pot differ on their cards only if a law would differ."""
+    plain = result_of(content_of({BIRTH: 30000}, [BIRTH]), rules)
+    values = {
+        BIRTH: 30000,
+        "birth_capital_nominal_return": 0.08,
+        "birth_capital_inflation": 0.02,
+        "birth_capital_cost_rate": 0.0,
+    }
+    own = result_of(content_of(values, [BIRTH]), rules)
+    assert own["card"] == plain["card"]
+    assert own["result"]["effects"] == plain["result"]["effects"]
+    fund = own["result"]["runs"]["own"]["yearly"]["fund_ratio"]
+    assert fund == yearly_of(values)["fund_ratio"].tolist()
+    assert fund[-1] > plain["result"]["runs"]["base"]["yearly"]["fund_ratio"][-1] + 100
 
 
 def test_an_assumption_that_changes_nothing_gives_no_run_of_its_own(rules: dict[str, Any]) -> None:
@@ -534,7 +573,10 @@ def way(values: Mapping[str, Any], rules: Mapping[str, Any], *levers: str) -> An
         ({"thirteenth_pension_twelfths": reform(2.0)}, "law"),
         ({"pensioner_allowance": reform(0.0222)}, "ordinance"),
         ({"pensioner_allowance": reform(0.024)}, "law"),
+        ({"pensioner_allowance": reform(0.0228)}, "ordinance"),  # 18 pensions of 1280 francs
+        ({"pensioner_allowance": reform(0.022), "minimum_pension": reform(1100)}, "law"),
         ({"early_withdrawal_reduction_rate": reform(0.05)}, "ordinance"),
+        ({"early_withdrawal_reduction_rate": reform(0.0)}, "law"),
         ({BIRTH: 30000}, "unclear"),
     ],
 )
@@ -557,9 +599,23 @@ def test_the_highest_way_counts_and_what_is_unclear_stands_next_to_it(
 
 
 def test_a_way_passed_through_on_the_transition_counts(rules: dict[str, Any]) -> None:
-    """VAT goes to 1.2 points in the end, but over 1.9 points on its way."""
+    """VAT goes to 1.2 points in the end, but over more than 1.4 points on its way."""
     values = {VAT: reform(1.9, then=[{"value": 1.2, "start": 2040}])}
     assert way(values, rules)["path"] == "constitution"
+    # It rises by 0.1 points a year and turns back in the second year. It never gets to 1.9 points.
+    turning = reform(1.9, 2030, per_year=0.1, then=[{"value": 1.2, "start": 2031}])
+    path = web_result.kept_run("base", {VAT: turning}).levers[VAT]
+    assert path.max() == pytest.approx(1.5) and path[-1] == pytest.approx(1.2)
+    assert way({VAT: turning}, rules)["path"] == "constitution"
+
+
+def test_the_bound_of_the_allowance_is_that_of_every_year(rules: dict[str, Any]) -> None:
+    """Prices lift the minimum pension, so a sum that is too high in 2030 is allowed later."""
+    minimum = yearly_of({})["minimum_pension"]
+    sums = {year: 18 * float(minimum.loc[year]) / 1e6 for year in (2030, 2060)}
+    assert sums[2030] < 0.0246 < sums[2060]
+    assert way({"pensioner_allowance": reform(0.0246, 2060)}, rules)["path"] == "ordinance"
+    assert way({"pensioner_allowance": reform(0.0246, 2030)}, rules)["path"] == "law"
 
 
 def test_two_steps_that_raise_both_halves_need_a_law_only(rules: dict[str, Any]) -> None:
@@ -587,14 +643,19 @@ def ask(**request: Any) -> dict[str, Any]:
 
 
 def test_step_by_step_gives_the_same_as_at_once(rules: dict[str, Any]) -> None:
-    content = content_of(PROPOSALS["D"], [INDEX], ["full_pension_contribution_years"])
+    """With everything that needs a run: own assumptions, marks, other ways, another age."""
+    values = {**PROPOSALS["D"], **PROPOSALS["B"], "real_wage_growth": {"support": 0.01}}
+    text = "[[need vat_points m1 2050]] [[q fund_ratio m2 2060]] [[need contribution_points ohne 2060]]"
+    content = content_of(values, [INDEX], [*AGES], goal={"text": text})
+    content["steps"][0]["alternatives"] = [{"id": "a1", "settings": {"values": {VAT: reform(1.7)}}}]
     steps = ask(content=content, rules=rules, step=0)["steps"]
     assert steps == len(web_result.Proposal(content).work())
     for step in range(1, steps):
         assert ask(content=content, rules=rules, step=step) == {"ok": True, "steps": steps}
-    before = web_result._outcome.cache_info().misses
+    kept = (web_result._outcome, web_result._need)
+    before = [one.cache_info().misses for one in kept]
     answer = ask(content=content, rules=rules)
-    assert web_result._outcome.cache_info().misses == before, "ein Lauf fehlte in den Schritten"
+    assert [one.cache_info().misses for one in kept] == before, "ein Lauf fehlte in den Schritten"
     assert answer["card"] == json.loads(json.dumps(result_of(content, rules)["card"]))
 
 
@@ -605,6 +666,35 @@ def test_what_the_model_refuses_comes_back_as_words(rules: dict[str, Any]) -> No
     assert unknown["problems"][0]["code"] == "unknown_parameter"
     assert ask(content={"steps": []}, rules=rules)["problems"] == [{"code": "bad_request"}]
     assert json.loads(web_result.proposal_json("{"))["ok"] is False
+
+
+@pytest.mark.parametrize("name", sorted(web_result.RESERVED))
+def test_no_step_takes_the_name_of_something_else(name: str, rules: dict[str, Any]) -> None:
+    """A step «together» would look like the effect of the measures on each other."""
+    content = content_of(PROPOSALS["A"], [VAT], [INDEX])
+    content["steps"][0]["id"] = name
+    assert ask(content=content, rules=rules)["problems"] == [{"code": "bad_request"}]
+    content["steps"][0]["id"] = "m2"  # the name of the other one
+    assert ask(content=content, rules=rules)["problems"] == [{"code": "bad_request"}]
+
+
+@pytest.mark.parametrize(
+    ("tests", "fits"),
+    [
+        ([{"quantity": "fund_ratio", "year": 2050, "min": None}], True),  # not filled in yet
+        ([{"quantity": "fund_ratio", "year": "", "min": 100}], True),
+        ([{"quantity": "fund_ratio"}], True),
+        ([1], False),
+        (["fund_ratio"], False),
+    ],
+)
+def test_a_goal_may_be_unfinished_but_not_of_another_form(
+    tests: list[Any], fits: bool, rules: dict[str, Any]
+) -> None:
+    content = content_of(PROPOSALS["E"], [FEDERAL], goal={"text": "", "tests": tests})
+    answer = ask(content=content, rules=rules)
+    assert answer["ok"] is fits
+    assert fits or answer["problems"] == [{"code": "bad_request"}]
 
 
 def test_a_text_full_of_marks_does_not_keep_the_browser_busy(rules: dict[str, Any]) -> None:
@@ -689,8 +779,8 @@ def test_the_calibration_refuses_what_the_model_refuses() -> None:
     assert answer["ok"] is False
 
 
-def test_the_module_reads_the_model_and_changes_nothing_in_it() -> None:
-    """The calculator and the reports never load the module of the platform."""
+def test_neither_the_calculator_nor_a_report_loads_the_module() -> None:
+    """Without the platform nothing of it is there (``web/build.py`` leaves the module out)."""
     package = Path(web_result.__file__).parent
     users = [
         path.name

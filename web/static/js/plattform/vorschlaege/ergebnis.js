@@ -15,8 +15,9 @@ const MODULE = "web_result";
 const TOLERANCE = 1e-9; // dieselbe Schwelle hat der Server (server/src/ergebnisse/eichung.js)
 
 /**
- * Das Modell hat kein Ergebnis. Für alle, die nur ApiError kennen, heisst es «unavailable».
- * reason: «refused», das Modell lehnt die Einstellung ab. «miscalibrated», dieser Browser rechnet nicht genau
+ * Es gibt kein Ergebnis. Für alle, die nur ApiError kennen, heisst es «unavailable».
+ * reason: «refused», das Modell lehnt die Einstellung ab, der Grund steht in problems oder explanation. «miscalibrated», dieser Browser rechnet
+ * nicht genau. «failed», unser Fehler, zum Beispiel weil dem Rechner der Speicher ausging. Dann hilft es, die Seite neu zu laden
  */
 export class ResultError extends ApiError {
   constructor(reason, { problems = [], message = "" } = {}) {
@@ -38,11 +39,28 @@ function ownKernel() {
   return own;
 }
 
+// Stürzt der Rechner ab, antwortet er nie mehr. Ohne das hier wartete die Seite ewig. Der nächste Aufruf lädt einen neuen.
+const crashes = new WeakMap(); // Rechner -> Versprechen, das bei einem Absturz scheitert
+function crashOf(kernel) {
+  if (!crashes.has(kernel)) {
+    const crash = new Promise((_, reject) => kernel.worker.addEventListener("error", () => reject(new ResultError("failed")), { once: true }));
+    crash.catch(async () => {
+      if ((await own?.catch(() => null)) !== kernel) return;
+      own = null;
+      kernel.worker.terminate();
+    });
+    crashes.set(kernel, crash);
+  }
+  return crashes.get(kernel);
+}
+
 // Der gestartete Rechner und das Modell, zu dem er gehört.
 async function ready(given) {
   try {
     const [model, kernel] = await Promise.all([currentModel(), given ? started(given) : ownKernel()]);
-    return { model, ask: (call, request) => kernel.zusatz(MODULE, call, request) };
+    const crash = crashOf(kernel);
+    const ask = async (call, request) => answerOf(await Promise.race([kernel.zusatz(MODULE, call, request), crash]));
+    return { model, ask };
   } catch (error) {
     throw error instanceof ApiError ? error : new ApiError("offline");
   }
@@ -56,7 +74,8 @@ function unlessAborted(signal, work) {
 }
 
 function answerOf(answer) {
-  if (!answer.ok) throw new ResultError("refused", answer);
+  if (answer.fault === "offline") throw new ApiError("offline");
+  if (!answer.ok) throw new ResultError(answer.fault ?? "refused", answer);
   return answer;
 }
 
@@ -67,23 +86,27 @@ function answerOf(answer) {
  * @param {{ signal?: AbortSignal, onProgress?: (share: number) => void, kernel?: Rechenkern }} [options]
  *   onProgress: 0 bis 1. Solange der Rechner lädt, bleibt es bei 0. kernel: der Rechner, den die Seite schon hat
  * @returns {Promise<{ card: object, result: object }>} Formen Card und Result
- * @throws {ResultError} wenn das Modell die Einstellung ablehnt, mit problems oder explanation. ApiError «offline», wenn der Rechner nicht lädt
+ * @throws {ResultError} wenn es kein Ergebnis gibt. ApiError «offline», wenn der Rechner nicht lädt
  */
 export const computeResult = (content, { signal = null, onProgress = null, kernel = null } = {}) =>
   unlessAborted(signal, compute(content, { signal, onProgress, kernel }));
 
 async function compute(content, { signal, onProgress, kernel }) {
-  signal?.throwIfAborted();
-  onProgress?.(0);
-  const [rules, { model, ask }] = await Promise.all([loadData("recht/huerden"), ready(kernel)]);
-  for (let step = 0, steps = 1; step < steps; step += 1) {
+  // Nach einem Abbruch meldet sich nichts mehr. Die Seite zeigt vielleicht schon den Balken der nächsten Rechnung.
+  const report = (share) => {
     signal?.throwIfAborted();
-    steps = answerOf(await ask("proposal_json", { content, rules, step })).steps;
-    onProgress?.((step + 1) / (steps + 1));
-  }
+    onProgress?.(share);
+    signal?.throwIfAborted();
+  };
+  report(0);
+  const [rules, { model, ask }] = await Promise.all([loadData("recht/huerden"), ready(kernel)]);
   signal?.throwIfAborted();
-  const { card, result } = answerOf(await ask("proposal_json", { content, rules }));
-  onProgress?.(1);
+  for (let step = 0, steps = 1; step < steps; step += 1) {
+    ({ steps } = await ask("proposal_json", { content, rules, step }));
+    report((step + 1) / (steps + 1));
+  }
+  const { card, result } = await ask("proposal_json", { content, rules });
+  report(1);
   return { card: { ...card, model }, result: { model, ...result, computed_at: new Date().toISOString() } };
 }
 
@@ -103,7 +126,7 @@ async function compareWithBuild({ signal, kernel }) {
   const numbers = [];
   for (const settings of expected.cases) {
     signal?.throwIfAborted();
-    numbers.push(...answerOf(await ask("calibration_json", { cases: [settings] })).numbers);
+    numbers.push(...(await ask("calibration_json", { cases: [settings] })).numbers);
   }
   const fits = numbers.length === expected.numbers.length && numbers.every((number, index) => isClose(number, expected.numbers[index]));
   if (!fits) throw new ResultError("miscalibrated");

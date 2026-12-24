@@ -11,6 +11,7 @@ runs (Entscheide G-3.1, D-3.3 and D-3.4). It is not part of the calculator, whic
 pay-as-you-go result :math:`U(t)` of a run, so the parts sum up to it by construction. With the
 contributions :math:`C`, the share :math:`a = \tau_{\text{AN}} / (\tau_{\text{AN}} +
 \tau_{\text{AG}})` of the employees in the contribution rate, the federal contribution, the VAT, the
+part :math:`M` of the VAT for the AHV that goes to the Confederation (zero under current law), the
 expenditure :math:`A`, the payments :math:`K` of the AHV into the two pots and the pensions
 :math:`R` that a pot pays in place of the AHV:
 
@@ -18,7 +19,7 @@ expenditure :math:`A`, the payments :math:`K` of the AHV into the two pots and t
 
     \begin{aligned}
     T_{\text{employees}} &= a\,C, & T_{\text{employers}} &= (1 - a)\,C, \\
-    T_{\text{federal}} &= E^{\text{Bund}}, & T_{\text{consumption}} &= E^{\text{MWST}}, \\
+    T_{\text{federal}} &= E^{\text{Bund}} - M, & T_{\text{consumption}} &= E^{\text{MWST}} + M, \\
     T_{\text{pensioners}} &= -(A - K + R), &
     T_{\text{other}} &= E^{\text{Spiel}} + E^{\text{übrige}} - K + R
     \end{aligned}
@@ -31,9 +32,10 @@ What a group pays more is the mean over the years of a period of
 price index :math:`I_p` (2025 = 1).
 
 **Measures and assumptions.** A measure is a lever of the law
-(:func:`ahv_model.parameters.is_law`) or one of the two pots with its settings. Every other setting
-is an assumption of the person. The runs ``base``, ``low`` and ``high`` hold only the measures, so
-all proposals rest on the same assumptions; a run ``own`` shows the settings as they are.
+(:func:`ahv_model.parameters.is_law`) or one of the two pots with the settings that a law would fix.
+Every other setting is an assumption of the person, also the return, the inflation and the costs of
+a pot. The runs ``base``, ``low`` and ``high`` hold only the measures, so all proposals rest on the
+same assumptions; a run ``own`` shows the settings as they are.
 """
 
 from __future__ import annotations
@@ -49,6 +51,7 @@ import numpy as np
 import pandas as pd
 
 from ahv_model.assumptions import PREFIX
+from ahv_model.finance.revenue import levied, points_received
 from ahv_model.model import run
 from ahv_model.parameters import BASE, ResolvedParameters, is_law, override_unchanged
 from ahv_model.reforms import EXPENDITURE_COLUMNS, mean_old_age_pension
@@ -148,6 +151,12 @@ UNCLEAR = "ungeklaert"
 POT_LEVERS = {f"{pot}_amount": pot for pot in POTS}
 """The lever that switches a pot on -> the pot."""
 
+POT_ASSUMPTIONS = tuple(
+    f"{pot}_{name}" for pot in POTS for name in ("nominal_return", "inflation", "cost_rate")
+)
+"""Settings of a pot that nobody can decide. With them as measures, two proposals with the same pot
+would rest on different returns."""
+
 Values = Mapping[str, Setting]
 """Settings of the calculator: parameter -> value."""
 
@@ -174,7 +183,7 @@ class ProposalRun:
         Group of :data:`GROUPS` -> its part of the pay-as-you-go result, million francs at prices of
         2025 (:func:`parts_of_the_result`).
     outside : Mapping[str, numpy.ndarray]
-        What the Confederation and the cantons pay for the pots outside the AHV
+        What the Confederation and the cantons pay outside the AHV because of the pots
         (:func:`payments_outside`), in the same unit.
     levers : Mapping[str, numpy.ndarray]
         Lever (:func:`lever_ids`) -> its value in the run.
@@ -200,6 +209,25 @@ def _number(value: float) -> float | None:
     return float(value) if np.isfinite(value) else None
 
 
+def vat_for_the_confederation(parameters: ResolvedParameters, yearly: pd.DataFrame) -> np.ndarray:
+    """The part of the VAT for the AHV that goes to the Confederation, million francs, ``[year]``.
+
+    Consumers pay all points of the standard rate for the AHV. The AHV receives fewer if it does not
+    get the whole demography point (Entscheid D-1.2). It has had all of it since 2020, so the
+    amount is zero under current law.
+    """
+    paid = points_received(
+        levied(
+            parameters["vat_ahv_standard_rate_points"],
+            parameters.years,
+            parameters["vat_levied_until"],
+        ),
+        parameters["vat_first_year_share"],
+    )
+    per_point = yearly["vat_yield_per_point"].to_numpy(dtype=float)
+    return per_point * (paid - yearly["vat_points_for_ahv"].to_numpy(dtype=float))
+
+
 def parts_of_the_result(
     parameters: ResolvedParameters, yearly: pd.DataFrame
 ) -> dict[str, np.ndarray]:
@@ -208,7 +236,7 @@ def parts_of_the_result(
     Parameters
     ----------
     parameters : ResolvedParameters
-        The parameters of the run (the two contribution rates).
+        The parameters of the run (the two contribution rates and the VAT).
     yearly : pandas.DataFrame
         The yearly table of the run.
 
@@ -227,22 +255,24 @@ def parts_of_the_result(
     employees = np.asarray(parameters["contribution_rate_employee"])
     share = employees / (employees + np.asarray(parameters["contribution_rate_employer"]))
     contributions = real("contributions")
+    passed_on = vat_for_the_confederation(parameters, yearly) / price_index
     pots = real("birth_capital_relief") - real(*EXPENDITURE_COLUMNS)
     return {
         "employees": contributions * share,
         "employers": contributions * (1 - share),
-        "federal": real("federal_contribution"),
-        "consumption": real("vat_revenue"),
+        "federal": real("federal_contribution") - passed_on,
+        "consumption": real("vat_revenue") + passed_on,
         "pensioners": -real("expenditure") - pots,
         "other": real("casino_levy", "other_revenue") + pots,
     }
 
 
 def payments_outside(yearly: pd.DataFrame) -> dict[str, np.ndarray]:
-    """What the Confederation and the cantons pay for the pots outside the AHV (Entscheid D-3.3).
+    """What the Confederation and the cantons pay outside the AHV because of the pots (D-3.3).
 
-    The payments into a pot that the AHV does not make itself, minus the EL that the solidarity
-    fund pays in their place. The accounts of the AHV do not hold these amounts.
+    Their own payments into a pot, minus the EL that the solidarity fund pays in their place. If the
+    AHV pays into this fund, only the relief is left, and the amount is negative. The accounts of
+    the AHV do not hold these amounts.
 
     Returns
     -------
@@ -294,7 +324,9 @@ def lever_ids() -> tuple[str, ...]:
 
 
 def is_measure(parameter_id: str) -> bool:
-    """Whether a setting is a measure (a law, or a setting of a pot) and not an assumption."""
+    """Whether a setting is a measure (a law, or a pot as a law would fix it), no assumption."""
+    if parameter_id in POT_ASSUMPTIONS:
+        return False
     return parameter_id in lever_ids() or parameter_id.startswith(tuple(f"{pot}_" for pot in POTS))
 
 
@@ -372,8 +404,8 @@ def burden(changed: ProposalRun, law: ProposalRun) -> dict[str, dict[str, Any]]:
     dict[str, dict[str, Any]]
         Period of :data:`PERIODS` -> group of :data:`GROUPS` -> billion francs a year at prices of
         2025, mean over the period; minus means relieved. ``outside`` with ``federal`` and
-        ``cantons`` stands there only if they pay for a pot outside the AHV. It is not part of the
-        sum.
+        ``cantons`` (:func:`payments_outside`) stands there only if a pot changes it. It is not part
+        of the sum.
     """
     result: dict[str, dict[str, Any]] = {}
     for name, period in PERIODS.items():
@@ -409,14 +441,24 @@ def who_pays(based_on: str, values: Values) -> dict[str, dict[str, Any]]:
 # --------------------------------------------------------------------------------------
 
 
-def _way_of(value: float, ways: Sequence[Mapping[str, Any]]) -> Mapping[str, Any]:
-    """The part of the range of a lever that a value lies in (``huerden.yaml``)."""
+def _limit(bound: float | Mapping[str, Any], changed: ProposalRun, place: int) -> float:
+    """A bound of ``huerden.yaml`` in one year: a number, or so many times a quantity of the run."""
+    if isinstance(bound, Mapping):
+        return float(bound["mal"]) * changed.columns[bound["groesse"]].item(place)
+    return float(bound)
+
+
+def _way_in_year(
+    lever: str, changed: ProposalRun, place: int, ways: Sequence[Mapping[str, Any]]
+) -> Mapping[str, Any]:
+    """The way that the value of a lever needs in one year (``huerden.yaml``)."""
+    value = changed.levers[lever].item(place)
     for way in ways:
-        below = value < way["unter"] - SAME if "unter" in way else True
-        up_to = value <= way["bis"] + SAME if "bis" in way else True
+        below = "unter" not in way or value < _limit(way["unter"], changed, place) - SAME
+        up_to = "bis" not in way or value <= _limit(way["bis"], changed, place) + SAME
         if below and up_to:
             return way
-    raise ValueError(f"huerden.yaml: für den Wert {value} fehlt ein Weg")
+    raise ValueError(f"huerden.yaml: für {lever} = {value} fehlt ein Weg")
 
 
 def _changed_years(lever: str, changed: ProposalRun, law: ProposalRun) -> np.ndarray:
@@ -436,9 +478,9 @@ def _needed_ways(
     chosen = set(measures) & set(changed_levers(changed, law))
     found = []
     for lever in sorted(chosen, key=lever_ids().index):
-        values = changed.levers[lever][_changed_years(lever, changed, law)]
+        years = np.flatnonzero(_changed_years(lever, changed, law)).tolist()
         ways = rules["regler"][lever]["wege"]
-        found += [_way_of(value, ways) for value in dict.fromkeys(values.tolist())]
+        found += [_way_in_year(lever, changed, place, ways) for place in years]
     for rule in rules["zusammen"]:
         one, two = rule["wenn_verschieden"]
         apart = np.abs(changed.levers[one] - changed.levers[two]) > SAME
@@ -502,6 +544,9 @@ ohne]]`` or ``[[need vat_points m1 2050]]``. The run is ``alles`` (the whole pro
 
 ALL, NONE = "alles", "ohne"
 
+RESERVED = {ALL, NONE, NO_STEP, TOGETHER}
+"""Names that no step may have, because they mean something else in a mark or in the result."""
+
 INSTRUMENTS = ("vat_points", "contribution_points")
 """What a mark ``need`` can ask for (:func:`ahv_model.web_export.financing_need`)."""
 
@@ -542,6 +587,11 @@ class Proposal:
     content : Mapping[str, Any]
         Form ``Content`` of ``server/schnittstelle.yaml``: ``settings`` (``scenario``, ``values``),
         ``steps`` (``id``, ``levers``, ``alternatives``), ``goal`` and the texts.
+
+    Raises
+    ------
+    KeyError, TypeError, AttributeError, ValueError
+        If the content has another form.
     """
 
     def __init__(self, content: Mapping[str, Any]) -> None:
@@ -552,6 +602,8 @@ class Proposal:
         self.measures = _measures_of(self.values)
         self.assumptions = {k: v for k, v in self.values.items() if k not in self.measures}
         self.steps = self._steps()
+        self.targets = self._targets()
+        self.alternatives = self._alternatives()
         self.has_own = _changes_something(self.scenario, self.assumptions)
 
     def _steps(self) -> dict[str, dict[str, Setting]]:
@@ -563,35 +615,42 @@ class Proposal:
         left = dict(self.measures)
         steps: dict[str, dict[str, Setting]] = {}
         for step in self.content.get("steps") or []:
+            name = str(step["id"])
+            if name in RESERVED or name in steps:
+                raise ValueError(f"step {name}: the name is taken")
             named = set(step.get("levers") or [])
             pots = tuple(f"{pot}_" for lever, pot in POT_LEVERS.items() if lever in named)
-            own = [name for name in left if name in named or name.startswith(pots)]
-            steps.setdefault(str(step["id"]), {}).update({name: left.pop(name) for name in own})
+            own = [lever for lever in left if lever in named or lever.startswith(pots)]
+            steps[name] = {lever: left.pop(lever) for lever in own}
         if left:
             steps[NO_STEP] = left
         return steps
 
-    def targets(self) -> dict[int, float]:
-        """Year -> the least fund ratio that the goal of the proposal asks for."""
+    def _targets(self) -> dict[int, float]:
+        """Year -> the least fund ratio that the goal of the proposal asks for.
+
+        A test that is not filled in yet does not count.
+        """
         tests = (self.content.get("goal") or {}).get("tests") or []
         return {
             int(test["year"]): float(test["min"])
             for test in tests
-            if test.get("quantity") == "fund_ratio" and {"year", "min"} <= set(test)
+            if test.get("quantity") == "fund_ratio"
+            and all(isinstance(test.get(name), int | float) for name in ("year", "min"))
         }
 
     def years(self) -> list[int]:
         """The years a result names for the fund: those of the effects and those of the goal."""
-        return sorted({*EFFECT_YEARS, *self.targets()})
+        return sorted({*EFFECT_YEARS, *self.targets})
 
-    def alternatives(self) -> dict[str, dict[str, Setting]]:
+    def _alternatives(self) -> dict[str, dict[str, Setting]]:
         """The other ways the person has looked at: name -> their measures.
 
         They are computed like the proposal itself, in the base scenario and without assumptions of
         the person, so the numbers can be compared.
         """
         return {
-            str(one["id"]): _measures_of(one["settings"]["values"])
+            str(one["id"]): _measures_of(one["settings"].get("values") or {})
             for step in self.content.get("steps") or []
             for one in step.get("alternatives") or []
             if one.get("settings")
@@ -636,7 +695,7 @@ class Proposal:
             for cases in self.other_assumptions().values()
             for case in cases.values()
         ]
-        wanted = (*self.steps.values(), *self.alternatives().values(), *others)
+        wanted = (*self.steps.values(), *self.alternatives.values(), *others)
         runs += [(BASE, values) for values in wanted]
         pieces: list[Callable[[], Any]] = [partial(_tried, *one) for one in runs]
         return pieces + [partial(self.value_of, m) for m in self.marks() if m["instrument"]]
@@ -654,7 +713,7 @@ class Proposal:
         if mark["instrument"] not in INSTRUMENTS:
             return None
         year = int(mark["need_year"])
-        target = self.targets().get(year, NEED_TARGET_PERCENT)
+        target = self.targets.get(year, NEED_TARGET_PERCENT)
         need = _need(json.dumps(values, sort_keys=True), year, target)
         return None if need is None else need[mark["instrument"]]
 
@@ -811,7 +870,7 @@ def proposal_result(proposal: Proposal, rules: Mapping[str, Any]) -> dict[str, A
         "placeholders": {mark.group(0)[2:-2]: proposal.value_of(mark) for mark in proposal.marks()},
         "alternatives": {
             name: _fund_in(_tried(BASE, values), years)
-            for name, values in proposal.alternatives().items()
+            for name, values in proposal.alternatives.items()
         },
         "turning_points": {
             "szenario:bevoelkerung": {name: _fund_in(runs[name], years) for name in SCENARIOS[1:]},
