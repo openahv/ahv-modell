@@ -65,6 +65,7 @@ laws:
             Beitrag von 4,35 Prozent erhoben."
       "8":
         title: Beiträge von Einkommen aus selbstständiger Erwerbstätigkeit
+        exceptions: [ahvv-21]
         text:
           - "Abs. 1: Vom Einkommen aus selbstständiger Erwerbstätigkeit wird ein Beitrag von 8,1 Prozent erhoben."
       "9bis":
@@ -132,6 +133,7 @@ laws:
           - "e. 65 Jahren für Frauen ab Jahrgang 1964."
       "23":
         title: Witwen- und Witwerrente
+        exceptions: [ahvg-24]
         text:
           - "Abs. 1: Anspruch auf eine Witwen- oder Witwerrente haben Witwen oder Witwer, sofern sie im Zeitpunkt der
             Verwitwung Kinder haben."
@@ -281,6 +283,7 @@ laws:
             Anteils zwischen 20 und 80 Prozent davon um mindestens ein Jahr, höchstens aber um fünf Jahre aufschieben."
       "40":
         title: Vorbezug der Altersrente
+        exceptions: [ahvg-40c]
         text:
           - "Abs. 1: Personen, welche die Voraussetzungen für den Anspruch auf eine Altersrente erfüllen, können ab dem
             vollendeten 63. Altersjahr die ganze Rente oder einen Anteil zwischen 20 und 80 Prozent davon vorbeziehen."
@@ -415,6 +418,7 @@ laws:
             Jahren 17,1, nach 4 Jahren 24,0 und nach 5 Jahren 31,5 Prozent. Dazwischen zählen die Monate."
       "56bis":
         title: Kürzung beim Rentenvorbezug
+        exceptions: [ahvg-40c]
         table: true
         text:
           - "Wer die ganze Rente vorbezieht, bekommt sie um so viel Prozent gekürzt: für 1 Jahr 6,8 und für 2 Jahre 13,6 Prozent.

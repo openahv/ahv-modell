@@ -469,14 +469,21 @@ export async function startPage(part, { needs = null } = {}) {
   if (!needs || (member && (needs === "member" || member.role === needs))) return { t, member, place };
   const back = encodeURIComponent(location.pathname + location.hash);
   clear(place).append(
-    problem || member
-      ? el("p", { class: "hinweis", role: "alert" }, problem ?? say("fehler.not_allowed"))
-      : el(
+    problem
+      ? el(
           "div",
-          { class: "hinweis" },
-          el("p", {}, say("anmelden.noetig")),
-          el("a", { class: "knopf", href: `/anmelden#weiter=${back}` }, say("anmelden.knopf")),
-        ),
+          { class: "hinweis", role: "alert" },
+          el("p", {}, problem),
+          el("button", { type: "button", class: "knopf-leise p-small", onclick: () => location.reload() }, say("laden.nochmals")),
+        )
+      : member
+        ? el("p", { class: "hinweis", role: "alert" }, say("fehler.not_allowed"))
+        : el(
+            "div",
+            { class: "hinweis" },
+            el("p", {}, say("anmelden.noetig")),
+            el("a", { class: "knopf", href: `/anmelden#weiter=${back}` }, say("anmelden.knopf")),
+          ),
   );
   return null;
 }

@@ -20,6 +20,17 @@ const library = at("G/bibliothek.js", "bibliothek");
 const chart = at("G/zeichnen.js", "seite");
 const page = at("G/seite.js", "seite");
 const days = at("G/saetze.js", "seite");
+const form = at("src/grafiken/pruefen.js", "eigene");
+const others = at("src/grafiken/oeffentlich.js", "eigene");
+const own = at("G/regeln.js", "eigene");
+const state = at("G/stand.js", "eigene");
+const beside = at("G/rand.js", "eigene");
+const slide = at("G/folienbau.js", "folien");
+const office = at("G/powerpoint.js", "folien");
+const editor = at("G/bearbeiten.js", "werkstatt");
+const decks = at("G/folien.js", "werkstatt");
+const show = at("G/vorfuehren.js", "werkstatt");
+const seen = at("G/veroeffentlicht.js", "werkstatt");
 
 export const CHARTS = [
   // ---- Regeln gegen Täuschung
@@ -313,4 +324,82 @@ export const CHARTS = [
   plot("Punkte: die Marke verliert die Form", ": dotOf(one, spot,", ": dotOf({}, spot,"),
   plot("Stapel: die Achse geht bis 120 Prozent", ".toPrecision(6))];", ".toPrecision(9))];"),
   plot("Marke: 63,00 statt 63", "one.decimals > 1 && Number.isInteger(value) ? { decimals: 0 } : {}", "{}"),
+  // ---- Eigene Grafiken: was der Server annimmt
+  form("Server: ein eigener Name für eine amtliche Reihe geht durch", `return "label" in one ? "label" : `, "return "),
+  form("Server: ein Lauf ohne Einstellung geht durch", `if (!("setting" in one)) return "setting";`, ""),
+  form("Server: gestapelt geht alles", `form === "stacked" && series.some`, `form === "gestapelt" && series.some`),
+  form("Server: ein Index auf Balken geht durch", `indexYear !== undefined && form !== "line"`, `indexYear === null && form !== "line"`),
+  form("Server: zu viele Läufe gehen durch", "if (runs.size > MOST.runs) return", "if (runs.size > 99) return"),
+  form("Server: auf Folien gelten die Regeln nicht", "const field = problemInRules(chart);", "const field = null;"),
+  others("Notizen gehen an andere", `title: ["text"],`, `title: ["text", "notes"],`),
+  // ---- Eigene Grafiken: Regeln und Werte
+  own("Zwei Einheiten teilen sich eine Achse", "axesOf(content, offers).length > 1 && content.index_year === undefined", "false"),
+  own("Der Beginn dreht die Richtung, und niemand sagt es", "Math.sign(chosen) === -Math.sign(whole)", "Math.sign(chosen) === 2"),
+  own("Selbst getippte Zahlen fallen nicht auf", "!/^(?:1[89]|2[01])\\d\\d$/.test(number)", "number.length > 9"),
+  state("Der Index beginnt nicht bei 100", "(100 * value) / base", "(99 * value) / base"),
+  state("Ein Vielfaches von null", "if (base <= 0) throw", "if (false) throw"),
+  state("Eine Stufe wird zur Schräge", "const whole = isStepped ? one : everyYear(one);", "const whole = one;"),
+  state("Die Einheit des Modells stimmt nicht", "value === null ? null : value * size.times", "value === null ? null : value * size.times * 1.01"),
+  state("Fehlt dem Modell ein Wert, steht eine Null da", "value === null ? null : value * size.times", "value * size.times"),
+  state("Das falsche Szenario", `.runs[scenario].yearly`, `.runs.base.yearly`),
+  state(
+    "Eine Fassung legt nur den Ausschnitt ab",
+    "if (!content.slides) return valuesOf(content);",
+    "if (!content.slides) return (await resolve(content)).values;",
+  ),
+  beside("Unter der Grafik fehlt, womit gerechnet ist", `if (plain.length) notes.push(t("eigen.geltendes_recht"));`, ""),
+  beside("Nach 2040 fehlt der Hinweis", "content.x.to > last", "content.x.to > 9999"),
+  beside("Die Auswahl steht nicht im Bild", "if (isPart) sentences.push", "if (false) sentences.push"),
+  // ---- Folien
+  slide(
+    "Der Absender fehlt",
+    `const maker = author ? t("folienbild.von", { name: author }) : t("folienbild.ohne_name");`,
+    `const maker = t("folienbild.ohne_name");`,
+  ),
+  slide("Langes ragt hinaus", "if (tall <= height || size === sizes.at(-1))", "if (true)"),
+  slide("Ein langes Wort ragt hinaus", "if (textWidth(word, size, face) <= width) return word;", "return word;"),
+  slide("Ein Satz mit neuen Zahlen steht bei alten Werten", "if (isSame) return", "if (true) return"),
+  slide("Eine fehlende Grafik nimmt den ganzen Vortrag mit", "if (!(error instanceof MissingSeries)) throw error;", "throw error;"),
+  slide("Quellen fehlen auf der Folie mit Quellen", "if (y + one.height > foot.top) y = start();", "if (y + one.height > foot.top) break;"),
+  office("PowerPoint verbindet fehlende Jahre", `displayBlanksAs: "gap"`, `displayBlanksAs: "span"`),
+  office("In der Tabelle fehlt die Null", `value === null ? "" : cell.replace`, `!value ? "" : cell.replace`),
+  office("Gerechnetes ist durchgezogen", "if (isDashed) next", "if (false) next"),
+  office("Die Achse beginnt nicht bei null", "ticksFor(Math.min(0, ...numbers)", "ticksFor(Math.min(...numbers)"),
+  office("Notizen gehen ungefragt mit", "if (withNotes && page.notes)", "if (page.notes)"),
+  office("Eine Stufe gilt zu lange zurück", "start < year + 1", "start <= year"),
+  // ---- Bedienung
+  editor("Ein altes Bild bleibt stehen, wenn es keines geben darf", "      showBlock(reason);\n", ""),
+  editor("Dieselbe Grösse nochmals legt zwei Linien aufeinander", `["base", "low", "high"].find((name) => !used.includes(name)) ?? "base"`, `"base"`),
+  decks("Notizen stehen auf der Folie", 'clear(notes).append(line("notes"', 'clear(notes).append(line("text"'),
+  decks("Schieben verliert eine Folie", "now.slides.splice(place, 0, ...now.slides.splice(from, 1));", "now.slides.splice(from, 1);"),
+  show("Nach dem Drucken bleiben die Seiten liegen", "    sheet.remove();\n", ""),
+  show("Das zweite Fenster bleibt offen", "speaker?.close();", ""),
+  show("Das Szenario wechselt nur zum Schein", "pages.splice(place, 1, ...fresh);", ""),
+  seen("Die Seite sagt nicht, von wem es ist", "t(`oeffentlich_von.${view.kind}`, { name: view.author.name })", `""`),
+  // ---- Was das Gegenlesen fand
+  state("Eine Marke zeigt nach dem Umordnen auf eine andere Reihe", "[id, `s${index + 1}`]", "[id, `s${content.series.length - index}`]"),
+  state("Eine Marke nach dem Platz geht durch", "(name in names ? lookup(name, year) : null)", "lookup(name, year)"),
+  state("Der eigene Name verdrängt, was die Linie misst", "label: `${size.alone}, ${name}`", "label: name"),
+  state("Zwei Einheiten kommen durch die Freigabe", `if (reason) throw new MissingSeries(reason, "blocked");`, ""),
+  state("Mitten im Jahr gilt der alte Satz", "start < year + 1", "start <= year"),
+  beside("Dass der Wert am Jahresende gilt, steht nirgends", `notes.push(t("eigen.jahresende"))`, "notes.push()"),
+  others("Eine liegen gebliebene Deutung geht mit", "opinion: _opinion, ...rest", "...rest"),
+  slide("Ein veröffentlichter Vortrag bietet andere Szenarien an", "scenario: stored ? null : scenarioOf(slide)", "scenario: scenarioOf(slide)"),
+  slide("Eine grosse Zahl gilt immer als Fakt", `isMeasured(series, year) && !isGuessed(series, year) ? "fact" : kindAfter(series)`, `"fact"`),
+  slide("Ein Vorleseprogramm erfährt keine Werte", `box.kind === "chart" ? chartInWords(box, t) : []`, "[]"),
+  office("Gerechnete Balken sind voll", "if (isLater) {", "if (false) {"),
+  decks("Eine späte Folie verdrängt die gewählte", "place === stage && slide.id !== chosen", "false"),
+  decks("Getippte Zahlen auf Folien bleiben unerwähnt", "} else showTyped();", "}"),
+  seen("Zwei Einheiten auf einer Achse, öffentlich", `if (blockedBy(content, offers)) throw`, "if (false) throw"),
+  office("In der Legende stehen Jahre statt Namen", "if (parts.length < 2 || isShared) return parts;", "if (parts.length < 2) return parts;"),
+  office("Eine ganz gerechnete Reihe hat volle Balken", "if (isHatched) next", "if (false) next"),
+  beside("In Grau weiss niemand, welcher Balken zu welcher Reihe gehört", `order ?? "eigen.gezeigt"`, `"eigen.gezeigt"`),
+  show("Ein verbotenes zweites Fenster bleibt unbemerkt", `note.textContent = t("zeigen.kein_fenster");`, ""),
+  page("Seite: ein alter Link sagt nichts", "dayNumber(then) < dayNumber(stand)", "false"),
+  page("Seite: der Link nennt den Stand nicht", "stand ? `${address}#stand=${stand}` : address", "address"),
+  library(
+    "Bibliothek: bei Treffern lässt sich nicht sagen, dass keiner passt",
+    "if (state.text) more.append",
+    'if (result.how === "near" || nothing) more.append',
+  ),
 ];

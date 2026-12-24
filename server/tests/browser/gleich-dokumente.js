@@ -17,6 +17,10 @@ const others = (count) => [
   { ...step, alternatives: Array.from({ length: count }, (_, index) => ({ ...step.alternatives[1], id: `a${index + 1}` })) },
 ];
 
+const RUN = { id: "r1", ref: "lauf:fund_months", setting: { scenario: "base", values: {} } };
+const chart = (more = {}) => ({ format: 1, form: "line", x: { from: 2025, to: 2060 }, series: [RUN], marks: [], ...more });
+const deck = (...slides) => ({ format: 1, slides: slides.map((slide, index) => ({ id: `f${index + 1}`, ...slide })) });
+
 export const DOCUMENTS = [
   ["Dokumente: Liste", G, [], ["GET", "/documents"]],
   ["Dokumente: Liste je Art", G, [], ["GET", "/documents?kind=chart"]],
@@ -41,6 +45,12 @@ export const DOCUMENTS = [
     make({ draft: proposal({ turning_point: Array.from({ length: 10 }, (_, n) => `[[need vat_points m1 20${60 + n}]]`).join() }) }),
   ], // prettier-ignore
   ["Dokumente: zu lang", G, [], make({ kind: "chart", draft: { format: 1, text: "x".repeat(200_000) } })],
+  ["Dokumente: neue Grafik", G, [], make({ kind: "chart", draft: chart() })],
+  ["Dokumente: Grafik mit einer eigenen Zahl", G, [], make({ kind: "chart", draft: chart({ values: [1] }) })],
+  ["Dokumente: Grafik, gestapelt aus einem Lauf", G, [], make({ kind: "chart", draft: chart({ form: "stacked", series: [RUN] }) })],
+  ["Dokumente: neue Folien", G, [], make({ kind: "deck", draft: deck({ layout: "chart", chart: chart() }) })],
+  ["Dokumente: Folien ohne Folie", G, [], make({ kind: "deck", draft: deck() })],
+  ["Dokumente: Folie mit falscher Grafik", G, [], make({ kind: "deck", draft: deck({ layout: "chart", chart: chart({ form: "torte" }) }) })],
   ["Dokumente: lesen", G, [make()], read],
   ["Dokumente: eigenes mit Fassung lesen, seither nichts geändert", G, [], ["GET", "/documents/EIGEN"]],
   ["Dokumente: fremdes lesen", G, [], ["GET", "/documents/FREMD"]],
