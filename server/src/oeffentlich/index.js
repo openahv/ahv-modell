@@ -31,7 +31,8 @@ const NEWS = { days: -90 }; // So lange steht ein Entscheid als Hinweis da, wenn
  * mit diesem Modell gibt es neue Zahlen, «K7M2QX 3 public», dass Fassung 3 erschienen ist. Dieselbe Fassung kann später verborgen werden.
  */
 export async function noticesFor(memberId) {
-  const { commit, version } = await siteModel();
+  // Ohne die Angaben zum Modell fehlt nur der Hinweis auf neue Zahlen. Anmelden muss immer gehen.
+  const { commit, version } = (await siteModel().catch(() => null)) ?? { commit: "", version: "" };
   const [decided, cards] = await Promise.all([
     db.all(
       `SELECT d.code, e.number, e.state FROM edition e JOIN document d ON d.id = e.document_id

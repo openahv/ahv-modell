@@ -251,6 +251,9 @@ test("neu ist ein Vorschlag nur beim ersten Erscheinen, ein neues Komma macht ih
   assert.equal(await since(), 0);
   const [only] = (await read(server, "/documents?kind=proposal&lot=1")).body.items;
   assert.deepEqual([only.edition, only.more], [2, []], "die alte Fassung steht nicht daneben");
+  await one.submit({ summary: "Ganz anders." });
+  const finds = async (word) => (await read(server, `/documents?kind=proposal&lot=1&search=${word}`)).body.items.length;
+  assert.deepEqual([await finds("anders"), await finds("kurz")], [1, 0], "die Suche findet nur, was heute dasteht");
 });
 
 test("ein Platz je Person und je Organisation, und die andern stehen als Zeile daneben", async () => {

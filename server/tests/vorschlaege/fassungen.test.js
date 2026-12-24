@@ -572,6 +572,13 @@ test("gesperrte Personen stehen nicht im Eingang", async () => {
   assert.deepEqual(await cases(), []);
 });
 
+test("fehlt die Datei zum Modell, fehlt nur ein Hinweis, und anmelden geht trotzdem", async () => {
+  const { server, one } = await published();
+  const { text } = server.environment.files;
+  server.environment.files.text = async (path) => (path === "daten/plattform/modell.json" ? null : text(path));
+  assert.deepEqual(await noticesFor("p1"), [{ kind: "edition_decided", code: `${one.code} 1 public` }]);
+});
+
 test("Hinweise: jeder Entscheid und jedes neue Ergebnis hat einen eigenen Code", async () => {
   const { server, person, team, one } = await published();
   assert.deepEqual(await noticesFor("p1"), [{ kind: "edition_decided", code: `${one.code} 1 public` }]);
