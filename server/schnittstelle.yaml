@@ -2542,7 +2542,7 @@ components:
             required: [step, by_year]
             properties:
               step: { type: string }
-              by_year: { type: object, description: "Änderung des Fonds Ende 2050 und Ende 2070, in Prozentpunkten einer Jahresausgabe. null heisst nicht gerechnet" }
+              by_year: { type: object, description: "Änderung des Fonds Ende 2050, Ende 2070 und im Zieljahr, in Prozentpunkten einer Jahresausgabe. null heisst nicht gerechnet" }
               who_pays: { $ref: "#/components/schemas/WhoPaysPeriods" }
               legal:
                 type: object

@@ -327,6 +327,28 @@ def test_the_steps_and_what_they_do_together_give_the_whole(
         assert total == pytest.approx(after - before, rel=1e-9)
 
 
+def test_the_effects_name_the_year_of_the_goal_too(rules: dict[str, Any]) -> None:
+    """A goal in 2040 needs bars for 2040. A year outside the model has no number."""
+    tests = [{"quantity": "fund_ratio", "year": year, "min": 100} for year in (2040, 2200)]
+    content = content_of(PROPOSALS["A"], *A_STEPS, goal={"text": "", "tests": tests})
+    effects = result_of(content, rules)["result"]["effects"]
+    fund = {name: yearly_of(PROPOSALS["A"] if name else {})["fund_ratio"] for name in (True, False)}
+    for effect in effects:
+        assert list(effect["by_year"]) == ["2040", "2050", "2070", "2200"]
+        assert effect["by_year"]["2200"] is None
+    for year in (2040, 2050, 2070):
+        total = sum(effect["by_year"][str(year)] for effect in effects)
+        assert total == pytest.approx(fund[True].loc[year] - fund[False].loc[year], rel=1e-9)
+
+
+def test_two_other_ways_with_one_name_are_refused(rules: dict[str, Any]) -> None:
+    """Otherwise one of them would vanish without a word."""
+    way_out = {"id": "a1", "settings": {"scenario": "base", "values": {VAT: reform(1.7)}}}
+    content = content_of(PROPOSALS["E"], [FEDERAL])
+    content["steps"][0]["alternatives"] = [way_out, way_out]
+    assert ask(content=content, rules=rules)["problems"] == [{"code": "bad_request"}]
+
+
 def test_the_card_and_the_series_say_what_the_runs_say(rules: dict[str, Any]) -> None:
     values = PROPOSALS["B"]
     answer = result_of(content_of(values, list(AGES)), rules)

@@ -649,12 +649,16 @@ class Proposal:
         They are computed like the proposal itself, in the base scenario and without assumptions of
         the person, so the numbers can be compared.
         """
-        return {
-            str(one["id"]): _measures_of(one["settings"].get("values") or {})
-            for step in self.content.get("steps") or []
-            for one in step.get("alternatives") or []
-            if one.get("settings")
-        }
+        ways: dict[str, dict[str, Setting]] = {}
+        for step in self.content.get("steps") or []:
+            for one in step.get("alternatives") or []:
+                if not one.get("settings"):
+                    continue
+                name = str(one["id"])
+                if name in ways:
+                    raise ValueError(f"alternative {name}: the name is taken")
+                ways[name] = _measures_of(one["settings"].get("values") or {})
+        return ways
 
     def other_assumptions(self) -> dict[str, dict[str, dict[str, Setting]]]:
         """What may come differently: place of a note -> case -> its settings (Entscheid L-3.6).
@@ -736,13 +740,16 @@ def _effects(
     proposal: Proposal, whole: ProposalRun, law: ProposalRun, rules: Mapping[str, Any]
 ) -> list[dict[str, Any]]:
     """Every step on its own against current law, and what the steps do to each other (L-3.5)."""
+    before = _fund_in(law, proposal.years())
 
-    def change(kept: ProposalRun) -> dict[str, float]:
-        ratio, before = kept.columns["fund_ratio"], law.columns["fund_ratio"]
-        return {str(y): _clean(float((ratio - before)[law.years == y][0])) for y in EFFECT_YEARS}
+    def minus(ratio: float | None, other: float | None) -> float | None:
+        return None if ratio is None or other is None else _clean(ratio - other)
+
+    def change(kept: ProposalRun) -> dict[str, float | None]:
+        return {year: minus(kept.at("fund_ratio", int(year)), old) for year, old in before.items()}
 
     entries: list[dict[str, Any]] = []
-    rest: dict[str, float | None] = dict(change(whole))
+    rest = change(whole)
     for name, values in proposal.steps.items():
         entry: dict[str, Any] = {"step": name, "by_year": dict.fromkeys(rest)}
         entries.append(entry)
@@ -756,10 +763,7 @@ def _effects(
             rest = dict.fromkeys(rest)
             continue
         entry |= {"by_year": change(alone), "who_pays": burden(alone, law)}
-        rest = {
-            year: None if left is None else _clean(left - entry["by_year"][year])
-            for year, left in rest.items()
-        }
+        rest = {year: minus(left, entry["by_year"][year]) for year, left in rest.items()}
     return [*entries, {"step": TOGETHER, "by_year": rest}]
 
 
