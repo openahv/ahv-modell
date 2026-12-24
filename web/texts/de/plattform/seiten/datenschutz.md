@@ -15,12 +15,13 @@ Verantwortlich ist [[u impressum_name]]. Adresse und Kontakt stehen im [Impressu
 
 - Die Seite setzt **kein Cookie**, lädt nichts von fremden Servern und zählt keine Besuche.
 - Der Rechner läuft in Ihrem Browser. Ihre Einstellungen bleiben dort.
+- Auch die Suche läuft in Ihrem Browser. Was Sie ins Suchfeld schreiben, geht nirgends hin.
 - Die Seite kommt von Servern der Firma Cloudflare. Wie jeder Webserver sehen sie die IP-Adresse Ihres Anschlusses. Wir schreiben sie nirgends auf.
 - Gegen Missbrauch zählen wir Fragen, Meldungen und Versuche beim Anmelden. Gezählt wird mit einem Prüfwert, der jeden Tag anders entsteht. Nach einem Tag löschen wir ihn.
 
 ## Fragen an die KI <!--wenn fragen-->
 
-Stellen Sie der KI eine Frage, geht ihr Text an Cloudflare in den USA. Dort antwortet ein offenes Sprachmodell. Ihren Namen und Ihre IP-Adresse geben wir nicht mit. Gerechnet wird ausserhalb der Schweiz. Cloudflare nennt dafür zwei Firmen in den USA und in England, sonst kein Land. <!--wenn fragen-->
+Stellen Sie der KI eine Frage, geht ihr Text an Cloudflare in den USA. Damit sie Rückfragen versteht, gehen höchstens drei Ihrer Fragen davor mit, im Rechner auch, welche Regler Sie verstellt haben. Dort antwortet ein offenes Sprachmodell. Ihren Namen und Ihre IP-Adresse geben wir nicht mit. Gerechnet wird ausserhalb der Schweiz. Cloudflare nennt dafür zwei Firmen in den USA und in England, sonst kein Land. <!--wenn fragen-->
 
 Cloudflare sagt zu, Fragen und Antworten nicht zu speichern und kein Modell damit zu trainieren. Auch wir speichern sie nicht. Fragen mit einer AHV-Nummer, einer Telefonnummer oder einer Mail-Adresse nimmt die Seite nicht an. <!--wenn fragen-->
 

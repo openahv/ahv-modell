@@ -2794,7 +2794,7 @@ components:
           required: [type, text, places]
           properties:
             type: { const: sentence }
-            text: { type: string, description: "darf Marken enthalten: {fund_ratio@2040} oder {fund_ratio@2040|low}" }
+            text: { type: string, description: "darf Marken enthalten: {fund_ratio@2040}, {fund_ratio@2040|low} oder {fund_used_up_first}, je mit oder ohne «: Wert»" }
             places: { type: array, items: { type: integer } }
         - type: object
           required: [type, scenario, values]
