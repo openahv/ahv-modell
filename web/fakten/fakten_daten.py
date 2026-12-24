@@ -47,7 +47,7 @@ FOLDERS = {
 """Where a table lies, by the folder before its name: official figures, our own calculations and
 the reference values of the model."""
 EVERYDAY_FILE = "alltagswoerter.yaml"
-SHARED = {"quellen", "alltagswoerter"}
+SHARED = {"eigene", "quellen", "alltagswoerter"}
 """YAML files of this folder that describe no chart."""
 
 MOST_CHARTS = 3
