@@ -92,6 +92,7 @@ test("eine richtige Zahl vom falschen Jahr, aus dem falschen Szenario oder zur f
   stops("zahl.ausgaben", "Die Einnahmen der AHV betragen 2030 {expenditure@2030}.", "context");
   stops("antwort.fonds_leer", "Im Szenario mit weniger Bevölkerung ist das Geld im Fonds 2045 aufgebraucht.");
   stops("antwort.fonds_leer", "Im Szenario mit mehr Bevölkerung ist das Geld im Fonds {fund_used_up_first|low} aufgebraucht.");
+  stops("zahl.ausgaben", "Im Szenario mit mehr Bevölkerung gibt die AHV 2030 {expenditure@2030|low} aus.", "context");
   stops("antwort.rentenalter_66", "Ende 2040 stehen 70,8 % der Ausgaben eines Jahres im Fonds.", "context"); // Ohne «wenn» klingt es wie die Rechnung von heute.
   stops("antwort.fonds_leer", "Der Fonds ist 2035 leer.");
   stops("antwort.fonds_leer", "2035 decken die laufenden Einnahmen 95 % der Ausgaben.");
@@ -139,6 +140,9 @@ test("ein vertauschtes, erfundenes oder zu starkes Wort hält den Satz auf, auch
     ["antwort.lebenserwartung", "Für die volle Rente braucht es höchstens 44 Jahre."],
   ];
   for (const [id, text] of false_) stops(id, text);
+  // Zahl, Hauptwörter und Richtung stimmen, nur das Verb hat jemand erfunden.
+  stops("antwort.lebenserwartung", "Für die volle Rente verfallen mindestens 44 Jahre.", "word");
+  stops("antwort.fonds_leer", "Die Renten versiegen damit nicht.", "word");
   // Auch wenn die Frage das falsche Wort schon nennt.
   stops("antwort.aufschub", "Nach einem Jahr sinkt die Rente um 5,2 Prozent.", undefined, "Sinkt die Rente nach einem Jahr Aufschub?");
   stops("antwort.aufschub", "Nach einem Vorbezug von einem Jahr ist die Rente um 5,2 Prozent höher.", undefined, "Was bringt ein Vorbezug?");
@@ -413,7 +417,7 @@ test("jede Zahl der Frage gehört zu dem Regler, bei dem sie steht", () => {
   assert.equal(run("Rentenalter 66 für Frauen und Männer?", two(66, 66)).ok, true);
   const mixed = "Rentenalter 66 und dazu 2,4 Prozentpunkte Mehrwertsteuer?";
   assert.equal(run(mixed, { ...two(66, 66), vat_ahv_standard_rate_points: { value: 2.4 } }).ok, true);
-  assert.equal(run("Was bringt ein Punkt mehr Mehrwertsteuer?", { contribution_rate_employee: { value: 0.0535 } }).reason, "value");
+  assert.equal(run("Was bringt ein Punkt mehr Mehrwertsteuer?", { contribution_rate_employee: { value: 0.0485 } }).reason, "value");
   // «Und mit 67?» nach einer Frage zu 66 meint 67.
   const again = (value) =>
     checker("Und mit 67?", { earlier: ["Was bringt Rentenalter 66 ab 2032?"] }).run({ scenario: "base", values: two(value, value) });
