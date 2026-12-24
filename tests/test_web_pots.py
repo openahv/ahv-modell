@@ -9,7 +9,7 @@ from typing import Any
 import numpy as np
 import pytest
 
-from ahv_model import web_export, web_pots
+from ahv_model import paths, web_export, web_pots
 from ahv_model.model import load_inputs, run
 
 BOTH = {"birth_capital_amount": 30000, "solidarity_fund_amount": 5000}
@@ -92,6 +92,27 @@ def test_the_key_numbers_of_the_solidarity_fund(result: dict[str, Any]) -> None:
     )
     assert pot["payout"]["real"] == pytest.approx(pot["federal"]["real"] + pot["cantons"]["real"])
     assert pot["covered"] == pytest.approx(pot["payout"]["real"] / pot["el"]["real"])
+
+
+@pytest.mark.parametrize(("lasting", "after"), [(1, 5), (0, 20)])
+def test_the_year_of_the_first_payout_says_what_is_already_paid_out(
+    lasting: int, after: int
+) -> None:
+    """In that year more can have been paid in than is left. «davon einbezahlt: 8,7 Mrd. Fr.» beside
+    a fund of 7,5 was wrong; the page now names the payout of the year too."""
+    settings = {
+        "solidarity_fund_amount": 5000,
+        "solidarity_fund_lasting_payout": lasting,
+        "solidarity_fund_payout_after_years": after,
+        "solidarity_fund_payout_share": 1,
+    }
+    pot = web_export.calculate("base", settings)["pots"]["solidarity_fund"]
+    assert pot["mark_year"] == pot["payout_year"]
+    for price in ("nominal", "real"):
+        assert pot["paid_in"][price] > pot["stock"][price]
+        assert pot["paid_in"][price] < pot["stock"][price] + pot["payout"][price]  # and the return
+    script = (paths.REPO_ROOT / "web" / "static" / "js" / "toepfe.js").read_text(encoding="utf-8")
+    assert 'pot.payout?.nominal > 0 ? t("toepfe.stand_zusatz_auszahlung"' in script
 
 
 @pytest.mark.parametrize(

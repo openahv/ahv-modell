@@ -529,13 +529,13 @@ dahin gilt die eingestellte Zahl.
   ([Entscheid Q-2.11 (Unstimmige Eingaben brechen den Lauf ab)](Q-2-parameter.md#q-2-11)).
 
 **Wirkung:** Keine auf Basis, «tief» und «hoch» (bitgleich). Mit 77’500 Einwanderungen 2055 und 2130 greift die Grenze in
-der Referenz ab 2104; die Bevölkerung 2130 ist 3,3 statt 2,7 Millionen. Ohne Einwanderungen ab 2055 rechnet das Modell
+der Referenz ab 2104; die Bevölkerung 2130 ist 3,3 statt 2,7 Millionen. Sinken die Einwanderungen bis 2055 auf null, rechnet das Modell
 neu bis 2130 durch; die Grenze greift ab 2067. Solche Ergebnisse zeigen, wohin eine extreme Einstellung führt, sie sind
 keine Prognose.
 
 **Renten der Ausgewanderten:** Wer auswandert, nimmt seinen Anspruch auf eine AHV-Rente mit. Das Modell zählt diese Renten
 dazu ([Entscheid C-6.5 (Ansprüche der Ausgewanderten)](C-6-renten-im-ausland.md#c-6-5)). Greift die Obergrenze, zählen nur die
-Auswanderungen, die das Modell wirklich rechnet. Mit 180’000 statt 120’000 Auswanderungen ab 2055 liegen die Renten im Ausland
+Auswanderungen, die das Modell wirklich rechnet. Steigen die Auswanderungen bis 2055 auf 180’000 statt 120’000, liegen die Renten im Ausland
 2070 bei 32,2 statt 25,6 Milliarden Franken, und der Fonds steht in jedem Jahr schlechter da (2130 bei −2’506 statt −99
 Prozent einer Jahresausgabe). Vorher folgten die Renten im Ausland den Renten in der Schweiz und sanken
 mit. Mehr Auswanderung verbesserte den Fonds dann, was nicht sein kann.

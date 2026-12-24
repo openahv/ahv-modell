@@ -1,7 +1,7 @@
 # So ist OpenAHV entstanden
 
 OpenAHV ist ein offenes Projektionsmodell der AHV-Finanzen von 2025 bis 2130. Gebaut wurde es mit Claude, den
-KI-Modellen von Anthropic. Die Rechnung prüfte immer ein anderes Claude-Modell als jenes, das sie gebaut
+KI-Modellen von Anthropic. Bis Version 1.0 prüfte die Rechnung immer ein anderes Claude-Modell als jenes, das sie gebaut
 hat. Nur bei Routinearbeit und den späteren Teilen der Webseite war das nicht so (siehe unten). Dazu kommen automatische Tests, eine Nachrechnung eines Stichjahres ohne Blick in den Code und der Abgleich mit
 amtlichen Zahlen. **Bisher nur von KI geprüft; eine Prüfung durch Fachleute steht aus.** Diese Seiten zeigen, wie das
 Modell in acht Bauschritten und mit der Webseite entstanden ist, mit Ziel, Bauauftrag, Quellen, Entscheiden und

@@ -31,7 +31,9 @@ const paymentTile = (pot) =>
     small(pot.payment.nominal),
     t("toepfe.einlage_zusatz", { geburten: rounded(pot.births, 100), betrag: formatNumber(pot.per_birth), zahler: t(`toepfe.zahler_${pot.payer}`) }),
   );
-const stockTile = (pot) => tile(t("toepfe.stand", { jahr: pot.mark_year }), money(pot.stock), t("toepfe.stand_zusatz", { wert: money(pot.paid_in) }));
+// Im Jahr der ersten Auszahlung ist ein Teil des Einbezahlten schon wieder draussen (Solidaritätsfonds); dann steht auch die Auszahlung da.
+const stockTile = (pot) =>
+  tile(t("toepfe.stand", { jahr: pot.mark_year }), money(pot.stock), pot.payout?.nominal > 0 ? t("toepfe.stand_zusatz_auszahlung", { wert: money(pot.paid_in), auszahlung: money(pot.payout) }) : t("toepfe.stand_zusatz", { wert: money(pot.paid_in) }));
 
 // Wer wie viel der Einlagen im ersten Jahr trägt (Entscheide D-5.2 und D-5.4). Zahlt die AHV, trägt der Bund seinen Anteil über
 // den Bundesbeitrag mit, ausser die Einlagen zählen nicht dazu.

@@ -16,7 +16,7 @@ from ahv_model.assumptions import PREFIX, AssumptionSet, load_assumptions, overr
 from ahv_model.benefits.other_expenditure import later_onset
 from ahv_model.labour.income import personal_contribution_factor
 from ahv_model.model import run
-from ahv_model.parameters import Override, ParameterError, evaluate, load_scenario
+from ahv_model.parameters import Override, ParameterError, evaluate, load_scenario, resolve
 from ahv_model.px import read_px
 from ahv_model.yaml_io import read_yaml
 
@@ -120,6 +120,8 @@ def test_the_scenario_file_gives_the_same_run(tmp_path) -> None:
         ("base", "neue_renten", 1.0, "unknown_alternative"),
         ("base", "neue_renten", {"support": 1}, "unknown_alternative"),
         ("low", "bevoelkerung", "eurostat", "assumption_base_only"),
+        ("low", "strukturfaktor", "tiefer", "assumption_base_only"),
+        ("high", "strukturfaktor", "tiefer", "assumption_base_only"),
     ],
 )
 def test_a_wrong_setting_is_named(based_on: str, key: str, value: object, code: str) -> None:
@@ -127,6 +129,26 @@ def test_a_wrong_setting_is_named(based_on: str, key: str, value: object, code: 
     settings = {PREFIX + key: value}
     problems = web_export.slider_problems(parameter_set, based_on, settings)  # pyright: ignore[reportArgumentType]
     assert problems == [{"code": code, "parameter": PREFIX + key}]
+
+
+def test_an_alternative_to_a_value_of_low_or_high_is_for_the_base_only() -> None:
+    """With «BFS tief» the structural factor after 2040 is 0.044 percent. The «lower» 0.3 percent is
+    higher there and lifted the fund of 2070 by 89 points, while the card said it lowers it."""
+    inputs = web_export.inputs()
+    values = {
+        name: resolve(inputs.parameter_set, name, inputs.tables).values
+        for name in web_export.OFFICIAL
+    }
+    differs = {
+        key
+        for key, one in inputs.assumptions.assumptions.items()
+        for alternative in one.alternatives.values()
+        for name in alternative
+        if any((values[s][name] != values["base"][name]).any() for s in ("low", "high"))
+    }
+    assert {"strukturfaktor", "bevoelkerung"} <= differs
+    only = {key for key, one in inputs.assumptions.assumptions.items() if one.base_only}
+    assert differs <= only
 
 
 # --------------------------------------------------------------------------------------

@@ -9,7 +9,7 @@ begriffe: ja
 
 <p class="vorspann">Was sich mit jeder Version von OpenAHV geändert hat. Gerechnet wird heute mit Version [[s version]].</p>
 
-Jede Version nennt ihre Änderungen getrennt nach **Daten** (neue Quellen oder Werte), **Mechanik** (Formeln und Programm) und **Resultaten** (Auswirkungen auf die Zahlen). Ein gespeicherter Link trägt die Version, mit der er gerechnet wurde; öffnen Sie ihn mit einer neueren, sagt der Rechner es und verweist auf diese Seite.
+Zuoberst steht zu jeder Version das Wichtigste. Alle Einzelheiten liegen zugeklappt darunter, getrennt nach **Mechanik** (Formeln und Programm), **Daten** (neue Quellen oder Werte) und **Resultaten** (Auswirkungen auf die Zahlen). Ein gespeicherter Link trägt die Version, mit der er gerechnet wurde; öffnen Sie ihn mit einer neueren, sagt der Rechner es und verweist auf diese Seite.
 
 ## Die Kernzahlen heute
 

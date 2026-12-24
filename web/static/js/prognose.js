@@ -4,7 +4,7 @@
 // eintippen; eine Entwicklung lässt sich auch von Hand zeichnen. Die Linien rechnet das Modell: Diese Datei zeichnet, was der Export
 // und der Lauf im Browser liefern, und schreibt die Einstellung.
 
-import { stageText } from "./beschreibung.js";
+import { lawText, stageText } from "./beschreibung.js";
 import { pointsOf, settingOfPoints, settingOfStages, stagesOf, startFlag } from "./einstellung.js";
 import { decimalsOf, formatNumber, formatSigned, parseNumber } from "./format.js";
 import { ticksFor } from "./grafik.js";
@@ -105,17 +105,24 @@ export function createForecast(ctx, id) {
     }
   }
 
-  const lawValue = () => ctx.scenarioValue(id);
+  // Der Wert des Gesetzes in einem Jahr: Manche Gesetze haben einen Verlauf, zum Beispiel der Rentenzuschlag der Übergangsgeneration.
+  const lawAt = (year) => officialAt(state.scenario, year) ?? ctx.scenarioValue(id);
+  function followsLaw({ value, start }) {
+    for (let year = start; year <= last; year += 1) if (lawAt(year) !== value) return false;
+    return true;
+  }
   // Startjahr und Übergang, solange noch keine Stufe eingestellt ist (der Wert steht dann auf dem Gesetz). Vorgeschlagen ist das Jahr,
   // ab dem auch der Finanzierungsbedarf rechnet: Eine Reform braucht Zeit für Parlament und Abstimmung.
   const draft = { start: laeufe.model.reform_start, per_year: null };
   const stages = () => {
     const own = stagesOf(raw(id), first);
-    return own.length ? own.map((stage) => ({ ...stage, own: true })) : [{ value: lawValue(), ...draft, own: false }];
+    return own.length ? own.map((stage) => ({ ...stage, own: true })) : [{ value: lawAt(draft.start), ...draft, own: false }];
   };
-  function writeStages(list, live) {
+  // valued: Die Person hat gerade einen Wert gesetzt und nicht nur das Jahr oder den Übergang.
+  function writeStages(list, live, valued = false) {
     const [only] = list;
-    const quiet = list.length === 1 && only.value === lawValue();
+    // Keine Einstellung ist eine Stufe, die am Gesetz nichts ändert, und die erste, solange nur ihr Jahr oder ihr Übergang verstellt ist.
+    const quiet = list.length === 1 && (followsLaw(only) || (!valued && raw(id) === undefined && only.value === lawAt(draft.start)));
     if (list.length === 1) Object.assign(draft, { start: only.start, per_year: only.per_year });
     const next = quiet ? null : settingOfStages(list.map(({ value, start, per_year }) => ({ value, start, per_year })), first);
     if (JSON.stringify(next) !== JSON.stringify(raw(id) ?? null)) ctx.change(id, next, live);
@@ -142,13 +149,13 @@ export function createForecast(ctx, id) {
     const list = items();
     const item = { ...list[place], ...(year === undefined ? {} : { year, start: year }), ...(level === undefined ? {} : { level, value: level }), own: true };
     list[place] = item;
-    if (law) writeStages(list, live);
+    if (law) writeStages(list, live, level !== undefined);
     else writePoints(list.filter((point) => point.own), live);
   }
 
   function removeItem(place) {
     const list = items().filter((item, position) => position !== place && item.own);
-    if (law) writeStages(list.length ? list : [{ value: lawValue(), ...draft }], false);
+    if (law) writeStages(list, false);
     else writePoints(list, false);
   }
 
@@ -176,7 +183,7 @@ export function createForecast(ctx, id) {
   function addStage() {
     const list = stages();
     const end = list.at(-1);
-    const before = list.at(-2)?.value ?? lawValue();
+    const before = list.at(-2)?.value ?? lawAt(end.start);
     const change = end.value === before ? 4 * entry.slider.step : end.value - before;
     const start = Math.min(last, end.start + 5);
     if (start <= end.start) return;
@@ -609,7 +616,7 @@ export function createForecast(ctx, id) {
   function drawPicks() {
     if (law) {
       picks.replaceChildren(
-        el("button", { type: "button", class: "wahl", "aria-pressed": String(!changedHere()), onclick: () => ctx.change(id, null) }, t("prognose.wie_gesetz", { wert: show(entry, lawValue()) })),
+        el("button", { type: "button", class: "wahl", "aria-pressed": String(!changedHere()), onclick: () => ctx.change(id, null) }, t("prognose.wie_gesetz", { wert: lawText(annahmen, id, state.scenario) })),
         el("button", { type: "button", class: "wahl", "aria-pressed": String(changedHere()), onclick: () => rows[0]?.focus() }, t("prognose.eigene_reform")),
       );
       return;
@@ -785,9 +792,10 @@ export function createForecast(ctx, id) {
   // Was die Messung sagt: letzter, tiefster und höchster Wert, Mittel und Trend; bei einem Gesetz, seit wann der Wert gilt.
   function measuredText() {
     const summary = facts?.summary;
-    if (!summary) return el("p", { class: "klein" }, t(law ? "prognose.gesetz_fest" : "prognose.ohne_messung"));
+    // Ohne Reihe weiss die Seite nicht, seit wann ein Wert gilt, und sagt es auch nicht. Auf «Vorstellen» gibt es keine Herkunft zum Nachlesen.
+    if (!summary) return ctx.readonly ? "" : el("p", { class: "klein" }, t(law ? "prognose.gesetz_ohne_reihe" : "prognose.ohne_messung"));
     const point = ({ year, value }) => ({ jahr: year, wert: show(entry, value) });
-    if (past?.law) return el("p", { class: "klein" }, summary.since ? t("prognose.gesetz_seit", { ...point(summary.last), seit: summary.since, vorher: show(entry, pastAt(summary.since - 1)) }) : t("prognose.gesetz_fest"));
+    if (past?.law) return el("p", { class: "klein" }, summary.since ? t("prognose.gesetz_seit", { ...point(summary.last), seit: summary.since, vorher: show(entry, pastAt(summary.since - 1)) }) : t("prognose.gesetz_fest", { von: past.years[0] }));
     const trend = card?.trend;
     const pace = card?.pace_display;
     return el(
