@@ -17,8 +17,8 @@ const TEXTS = new URL("../../../web/texts/de/plattform/", import.meta.url);
 const JS = "../../../web/static/js/plattform/";
 const MEMBER = { id: "p1", name: "Beispielperson P", handle: null, role: "member", verified: true, can: ["save"], notices: [] };
 
-// Ein gespielter Server mit einer Merkliste. hold() hält Antworten zurück, `down` lässt ihn schweigen.
-const server = { shelf: [], calls: [], down: false, slow: null };
+// Ein gespielter Server mit einer Merkliste. hold() hält Antworten zurück, `down` lässt ihn schweigen, `blocked` sperrt das Konto.
+const server = { shelf: [], calls: [], down: false, blocked: false, slow: null };
 globalThis.fetch = async (address, { method = "GET", body } = {}) => {
   const path = new URL(address, location.href).pathname;
   const texts = /texte-([a-z-]+)\.json$/.exec(path)?.[1];
@@ -29,6 +29,7 @@ globalThis.fetch = async (address, { method = "GET", body } = {}) => {
   if (server.slow?.on.test(request)) await server.slow.answer;
   if (server.down) throw new TypeError("Failed to fetch");
   if (path.endsWith("/session")) return Response.json({ signed_in: true, stage: "full", needs: [], ends_at: null, member: MEMBER });
+  if (server.blocked) return Response.json({ error: { code: "blocked", field: null, retry_after: null, task: null } }, { status: 403 });
   if (method === "GET") return Response.json({ items: list });
   server.shelf = JSON.parse(body).items;
   return new Response(null, { status: 204 });
@@ -92,7 +93,7 @@ const add = (ref) => (list) => [...list, ref];
 beforeEach(() => {
   // biome-ignore lint/suspicious/noDocumentCookie: Jeder Test beginnt ohne Konto.
   document.cookie = "__Host-openahv-da=; Path=/; Secure; Max-Age=0";
-  Object.assign(server, { shelf: [], calls: [], down: false, slow: null });
+  Object.assign(server, { shelf: [], calls: [], down: false, blocked: false, slow: null });
   localStorage.clear();
   document.body.replaceChildren();
 });
@@ -230,6 +231,13 @@ test("schweigt der Server beim Öffnen, sagt es der Knopf, und die nächste Änd
   server.down = false;
   await page.changeShelf(add("fakt:b"));
   assert.deepEqual([server.shelf, page.shelfItems(), inBrowser()], [["fakt:a", "fakt:b"], ["fakt:a", "fakt:b"], []]);
+});
+
+test("ist das Konto gesperrt, sagt es der Knopf, und nichts landet im Browser", async () => {
+  server.blocked = true;
+  const page = await openSignedIn();
+  await assert.rejects(page.changeShelf(add("fakt:a")), { code: "blocked" });
+  assert.deepEqual([page.shelfItems(), inBrowser(), server.shelf], [[], [], []]);
 });
 
 test("meldet sich in einem anderen Fenster jemand an, kommt Gemerktes auch hier ins Konto", async () => {
