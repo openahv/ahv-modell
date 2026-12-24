@@ -1250,6 +1250,9 @@ def ahv_ausgaben(registry: SourceRegistry, root: Path) -> pd.DataFrame:
         ]
         if len(columns) != 1:
             raise LayoutError(f"{where}: die Spalte «1.1.2025» fehlt")
+        external = table[(table["quantity"] == "external_administration") & (table["year"] == 2025)]
+        if external["value"].tolist() != [sheet[f"{columns[0]}55"].value]:
+            raise LayoutError(f"{where}: externe Kosten 2025 neu, verwaltungskosten.yaml anpassen")
         cell = f"{columns[0]}44"
         table.loc[len(table)] = {
             "quantity": "administration_new_rules",

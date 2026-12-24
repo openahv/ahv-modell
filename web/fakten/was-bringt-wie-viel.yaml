@@ -49,7 +49,7 @@ about:
     die Invalidenversicherung.
   breaks:
     - {from: 2030, to: 2033, kind: changed, text: "Das Rentenalter (im Gesetz: Referenzalter) steigt in der Rechnung ab 2030 jedes Jahr um drei Monate und liegt ab 2033 bei 66 Jahren."}
-    - {from: 2030, to: 2030, kind: changed, text: "Im ersten Jahr bringt die Mehrwertsteuer erst rund 79 Prozent, weil sie verzögert abgerechnet wird."}
+    - {from: 2030, to: 2030, kind: changed, text: "Im ersten Jahr rechnen wir bei der Mehrwertsteuer mit drei Vierteln des Geldes, weil sie verzögert abgerechnet wird. Das Bundesamt für Sozialversicherungen rechnet mit rund 79 Prozent."}
     - {from: 2030, to: 2050, kind: changed, text: "Ein höheres Rentenalter kostet andere Versicherungen Geld. Die IV müsste laut Bundesamt für Sozialversicherungen rund 350 Millionen Franken im Jahr mehr zahlen. Das ist hier nicht abgezogen."}
     - {from: 2030, to: 2050, kind: changed, text: "Der Bundesbeitrag ist ein fester Teil der Ausgaben der AHV. Ein Prozentpunkt mehr heisst, dass der Bund ein Hundertstel der Ausgaben zusätzlich zahlt."}
   sources: [openahv_modell]

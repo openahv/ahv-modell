@@ -107,3 +107,9 @@ def test_a_calculation_names_the_model_and_its_day(charts: dict[str, Any], name:
 def test_only_a_calculation_of_ours_carries_its_day(charts: dict[str, Any]) -> None:
     assert {name for name, chart in charts.items() if bauen.calculated_on(chart)} == set(OURS)
     assert bauen.listed_days([]) == ""
+
+
+def test_the_first_year_of_the_vat_brings_what_the_page_says() -> None:
+    """«Three quarters» in «was-bringt-wie-viel»: a year grows by one to three percent."""
+    first, second, third = (stored("vat_point", "base", year) for year in (2030, 2031, 2032))
+    assert first / (second * second / third) == pytest.approx(0.75, abs=0.01)

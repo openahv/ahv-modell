@@ -55,7 +55,7 @@ about:
   breaks:
     - {from: 2003, to: 2003, kind: changed, text: "Seit 2003 zählen die Kosten der Vermögensverwaltung zu den Verwaltungskosten."}
     - {from: 1948, to: 2007, kind: missing, of: gesamt, text: "Die externen Kosten weist die Statistik erst ab 2008 aus."}
-    - {from: 2025, to: 2025, kind: missing, of: gesamt, text: "Für 2025 führt die Tabelle bei den externen Kosten genau die Zahl von 2024. Die Grafik lässt sie darum weg."}
+    - {from: 2025, to: 2025, kind: missing, of: gesamt, text: "Bei den externen Kosten steht für 2025 dieselbe Zahl wie für das Jahr davor, umgerechnet auf die neuen Regeln. Ob sie schon zu 2025 gehört, ist offen. Die Grafik lässt sie darum weg."}
     - {from: 2025, to: 2025, kind: changed, text: "Seit 2025 führt die AHV ihre Rechnung nach neuen Regeln. Der Vergleich mit 2024 ist darum nur bedingt möglich."}
   sources: [bsv_svs_2026_ahv_finanzen]
   words: [
