@@ -604,7 +604,7 @@ def with_preloads(finished: str, dist: Path, scripts: tuple[str, ...]) -> str:
         script = waiting.pop(0)
         for name in IMPORT.findall(script.read_text(encoding="utf-8")):
             path = (script.parent / name).resolve()
-            if path not in seen:
+            if path not in seen and path.is_file():
                 seen.add(path)
                 found.append(path)
                 waiting.append(path)
