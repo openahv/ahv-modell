@@ -9,12 +9,12 @@ import { sentenceFor } from "./fall-meldung.js";
 
 const CODE = /^(?:meldung\s+)?([2-9A-HJKMNP-TV-Z]{6})$/i;
 
-/** Was das Team mit einem Konto tun kann. shown: Nur dann hat der Knopf einen Sinn. */
+/** Was das Team mit einem Konto tun kann. shown: Nur dann hat der Knopf einen Sinn. isMailed: Der Grund steht wörtlich in der Mail an die Person. */
 const ACTIONS = {
-  block: { danger: true, shown: ({ status }) => status === "active" },
-  unblock: { shown: ({ status }) => status === "blocked" },
-  end_sessions: { shown: ({ status }) => status === "active" },
-  reset_factors: { danger: true, shown: () => true },
+  block: { danger: true, isMailed: true, shown: ({ status }) => status === "active" },
+  unblock: { isMailed: true, shown: ({ status }) => status === "blocked" },
+  end_sessions: { isMailed: true, shown: ({ status }) => status === "active" },
+  reset_factors: { danger: true, isMailed: true, shown: () => true },
   revoke: { danger: true, shown: ({ verification }) => fromStage(2) && verification?.status === "confirmed" },
 };
 
@@ -72,13 +72,13 @@ export function finder({ t, member }, host) {
   // ---- Eine Person --------------------------------------------------------------------------------------------------------------------------
   /** Fragt nach dem Grund und tut es. Verlangt der Server den zweiten Faktor, fragt api.js danach und sendet dann dasselbe. */
   function act(person, name) {
-    const { danger = false } = ACTIONS[name];
-    const reason = el("textarea", { maxlength: 1000 });
+    const { danger = false, isMailed = false } = ACTIONS[name];
+    const reason = el("textarea", { maxlength: 400 });
     const ask = el(
       "form",
       {},
       el("p", {}, t(`person.${name}_satz`)),
-      field(t("person.grund"), reason, { hint: t("person.grund_satz"), name: "reason" }),
+      field(t("person.grund"), reason, { hint: t(isMailed ? "person.grund_satz_mail" : "person.grund_satz"), name: "reason" }),
       el("div", { class: "p-buttons" }, el("button", { type: "submit", class: danger ? "p-danger" : "knopf" }, t(`person.${name}`))),
     );
     const dialog = openDialog(`${t(`person.${name}`)}: ${person.name}`, ask, { keep: true });

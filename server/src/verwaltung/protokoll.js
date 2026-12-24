@@ -4,12 +4,13 @@
 import { displayNames } from "../konten/personen.js";
 import { db } from "../plattform/index.js";
 import { ApiError } from "../rahmen/fehler.js";
+import { readSettingEntry } from "./einstellungen.js";
 
 const PAGE = 50;
 const ACTORS = { system: "", befehl: "Befehl auf dem Server" };
 const PEOPLE = new Set(["einstellung:on_duty", "einstellung:deputy"]); // hier ist der neue Wert eine Person
 /** Die Kennung der Person, um die es in einer Zeile geht. */
-const personIn = ({ object, reason }) => /^konto:(.+)$/.exec(object)?.[1] ?? (PEOPLE.has(object) && reason ? reason : null);
+const personIn = ({ object, reason }) => /^konto:(.+)$/.exec(object)?.[1] ?? ((PEOPLE.has(object) && readSettingEntry(reason).value) || null);
 
 export async function getAuditLog({ query }) {
   const before = query.cursor === undefined ? Number.MAX_SAFE_INTEGER : Number(/^\d{1,15}$/.exec(query.cursor)?.[0] ?? Number.NaN);
@@ -25,7 +26,7 @@ export async function getAuditLog({ query }) {
       action,
       object,
       about: person && (names.get(person) ?? "Konto gelöscht"),
-      reason,
+      reason: person && PEOPLE.has(object) ? readSettingEntry(reason).why : reason, // statt der Kennung steht der Name in «about»
     };
   });
   return { items, next: rows.length > PAGE ? String(shown.at(-1).id) : null };

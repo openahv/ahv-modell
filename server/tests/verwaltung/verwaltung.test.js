@@ -14,7 +14,7 @@ import { newServer } from "../hilfe/server.js";
 
 const log = () => db.all("SELECT actor_id, action, object, reason FROM audit_log ORDER BY id");
 const flip = (team, name, on, reason = "Probe") => team.call("PUT", `/admin/switches/${name}`, { on, reason });
-const set = (team, name, value) => team.call("PUT", `/admin/settings/${name}`, { value });
+const set = (team, name, value, reason = "Beispiel") => team.call("PUT", `/admin/settings/${name}`, { value, reason });
 
 test("die Pausentaste hält alles an, das Team kann sie selbst wieder lösen, und beides steht im Protokoll", async () => {
   const server = await newServer({ stage: 1 });
@@ -122,7 +122,28 @@ test("jede Einstellung hat eine Vorgabe und nimmt nur, was Sinn ergibt", async (
   const { settings } = (await team.call("GET", "/admin/status")).body;
   assert.deepEqual({ ...settings, chat_provider: "" }, { ...good, chat_provider: "" });
   assert.equal((await log()).length, Object.keys(good).length);
-  assert.deepEqual((await log())[0], { actor_id: "team", action: "setting.set", object: "einstellung:away_from", reason: "2027-03-08" });
+  assert.deepEqual((await log())[0], { actor_id: "team", action: "setting.set", object: "einstellung:away_from", reason: "2027-03-08, Beispiel" });
+});
+
+test("zu jeder Einstellung stehen neuer Wert und Grund im Protokoll, und ohne Grund geht nichts", async () => {
+  const server = await newServer({ stage: 1 });
+  const team = await teamMember(server);
+  await addMember("team2", { role: "team" });
+  for (const reason of ["", "  "]) assert.equal((await set(team, "chat_per_day", "50", reason)).body.error.field, "reason");
+  assert.equal((await team.call("PUT", "/admin/settings/chat_per_day", { value: "50" })).status, 422);
+  assert.deepEqual(await log(), []);
+  await set(team, "chat_per_day", "50", "Viele Fragen, wenig Menge");
+  await set(team, "on_duty", "team2", "Wochenwechsel, wie abgemacht");
+  await set(team, "on_duty", "", "Alle schauen");
+  const { items } = (await team.call("GET", "/admin/log")).body;
+  assert.deepEqual(
+    items.map(({ object, about, reason }) => [object, about, reason]),
+    [
+      ["einstellung:on_duty", null, "leer, Alle schauen"],
+      ["einstellung:on_duty", "Beispielperson team2", "Wochenwechsel, wie abgemacht"],
+      ["einstellung:chat_per_day", null, "50, Viele Fragen, wenig Menge"],
+    ],
+  );
 });
 
 test("wo es absichtlich keine Kopie der Daten gibt, ist auch keine überfällig", async () => {
