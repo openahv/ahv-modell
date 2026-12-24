@@ -207,6 +207,44 @@ test("kann das Modell nicht rechnen, gilt wieder die letzte gültige Einstellung
   assert.deepEqual(seen(setting), { vat_ahv_standard_rate_points: 2 });
 });
 
+test("kann das Modell in einem anderen Szenario nicht rechnen, kommen das alte Szenario und alle Regler zusammen zurück", async (t) => {
+  let isBroken = false;
+  const { draft, setting, kernel } = open(t, { refuses: () => isBroken });
+  setting.use(kernel);
+  setting.change("vat_ahv_standard_rate_points", 2);
+  setting.change("immigration", 7);
+  t.mock.timers.tick(150);
+  await answer(kernel);
+  const before = structuredClone(draft.content.settings);
+  isBroken = true;
+  setting.setScenario("low");
+  t.mock.timers.tick(150);
+  await answer(kernel);
+  assert.deepEqual([setting.state.scenario, setting.state.values], ["base", before.values]);
+  assert.deepEqual([draft.content.settings, setting.problem.isRestored], [before, true]);
+});
+
+test("rechnet das Modell schon den gespeicherten Vorschlag nicht, bleibt er, wie er ist", async (t) => {
+  const { draft, setting, kernel } = open(t, { refuses: () => true });
+  draft.content = { ...draft.content, settings: { scenario: "low", values: { vat_ahv_standard_rate_points: 2 } } };
+  setting.sync();
+  setting.use(kernel);
+  t.mock.timers.tick(150);
+  await answer(kernel);
+  assert.deepEqual(draft.content.settings, { scenario: "low", values: { vat_ahv_standard_rate_points: 2 } });
+  assert.deepEqual([draft.steps, setting.problem.isRestored, setting.isCurrent], [[], false, false]);
+});
+
+test("zwei verschiedene Werte eines Paars: Trifft der eine beim Ziehen den anderen, bleiben sie trotzdem getrennt", (t) => {
+  const { draft, setting } = open(t);
+  draft.content = { ...draft.content, settings: { scenario: "base", values: { reference_age_men: 67, reference_age_women: 66 } } };
+  setting.sync();
+  assert.equal(setting.isCoupled("reference_age_women"), false);
+  for (const value of [66.5, 67, 68]) setting.change("reference_age_women", value, true);
+  setting.settle();
+  assert.deepEqual(draft.content.settings.values, { reference_age_men: 67, reference_age_women: 68 });
+});
+
 test("nach dem Lauf rechnet das Modell jeden Regler allein, ein Paar als einen, und eine neue Änderung bricht ab", async (t) => {
   const { setting, kernel, drawn } = open(t);
   setting.use(kernel);
@@ -346,6 +384,17 @@ test("wer auf eine Antwort wartet, geht vor", async (t) => {
   await answer(kernel, (list) => list.filter((_, index) => index === 0));
   assert.equal(kernel.calls.at(-1), "lauf");
   assert.equal(kernel.waiting.length, 0, "solange er läuft, kommt nichts dazu");
+});
+
+test("wer den Vorschlag verlässt, während das Modell vorausrechnet, löst nichts mehr aus", async (t) => {
+  const { setting, kernel, moving } = open(t, { sliders: { vat_ahv_standard_rate_points: LAW } });
+  setting.use(kernel);
+  setting.look("vat_ahv_standard_rate_points");
+  t.mock.timers.tick(300);
+  assert.deepEqual(moving, [true]);
+  setting.stop();
+  await idle(kernel);
+  assert.deepEqual([moving, kernel.calls], [[true], ["voraus"]]);
 });
 
 test("auf einem langsamen Gerät rechnet das Modell nur eine Weile voraus", async (t) => {

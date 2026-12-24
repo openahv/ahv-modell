@@ -15,7 +15,7 @@ const box = (id) => document.querySelector(`.w-lever[data-lever="${id}"]`);
 const boxes = () => [...document.querySelectorAll(".w-used .w-lever")].map((node) => node.dataset.lever);
 const steps = () => [...document.querySelectorAll(".w-used .w-step")].map((node) => node.textContent);
 const tile = (name) => document.querySelector(`[data-tile="${name}"]`);
-const value = (name = "ziel") => tile(name).querySelector(".w-value").textContent;
+const value = (name = "ziel") => tile(name).querySelector(".w-value").firstChild.textContent;
 const see = () => document.querySelector(".w-see");
 const why = () => document.querySelector(".w-why-step");
 const names = () => [...document.querySelectorAll(".w-plot svg text")].map((node) => node.textContent);
@@ -137,12 +137,62 @@ test("solange das Modell rechnet, steht nie eine alte Zahl als fertig da", async
   release(VAT);
   await until(() => see().classList.contains("w-old"), "Die alte Zahl sieht aus wie eine fertige");
   assert.equal(value(), old, "sie steht noch da, aber blass");
+  assert.ok(tile("ziel").querySelector(".w-value").textContent.endsWith(T["sehen.wartet"]), "und ein Vorleseprogramm sagt es dazu");
+  assert.ok(document.querySelector(".w-plot svg").getAttribute("aria-label").startsWith(T["sehen.wartet"]));
   const { reform } = await until(() => numberOf(VAT).then((now) => now.reform.value === 3 && now), "Es wird nicht gespeichert");
   machine.release();
   await isDone();
   const { settings } = await inAccount();
   assert.equal(value(), monthsWith(settings.values));
   assert.equal(reform.value, 3);
+});
+
+test("wer mit der Tastatur arbeitet, bleibt, wo er ist: beim Szenario, beim Zeitraum, bei der Ansicht und in der Liste der Regler", async () => {
+  await openDesk();
+  await isDone();
+  const pressed = (node, label) => [...node.querySelectorAll("button")].find((one) => one.textContent === label);
+  const stays = async (button, what) => {
+    button.focus();
+    button.click();
+    await isDone();
+    assert.ok(document.activeElement === button && button.isConnected, what);
+    assert.equal(button.getAttribute("aria-pressed"), "true", what);
+  };
+  await stays(pressed(document.querySelector(".w-left"), "BFS tief"), "Szenario");
+  await stays(pressed(document.querySelector(".w-ranges"), "2040"), "Zeitraum");
+  const row = [...document.querySelectorAll(".w-more .w-row")].find((node) => node.textContent.startsWith("Einwanderungen"));
+  openLever(VAT);
+  machine.hold();
+  drag(VAT, 2.6);
+  release(VAT);
+  row.focus();
+  machine.release();
+  await isDone();
+  assert.ok(document.activeElement === row && row.isConnected, "die Liste der Regler");
+  await isSaved();
+  const view = pressed(document.querySelector(".a-head"), T["darstellung.bild"]);
+  view.focus();
+  view.click();
+  await until(() => view.getAttribute("aria-pressed") === "true", "Die Ansicht wechselt nicht");
+  assert.ok(view.isConnected && document.activeElement !== document.body, "die Ansicht");
+});
+
+test("fehlt nur ein Rest zum Ziel, steht nie da, es fehlten null", async () => {
+  await openDesk();
+  await isDone();
+  const { settings, goal } = await inAccount();
+  const now = base.yearly.fund_ratio[25] + liftOf(settings.values);
+  for (const [min, says] of [
+    [now + 0.2, T["sehen.fehlt_wenig"]],
+    [now + 50, T["sehen.fehlen"].replace("{zahl}", "6,0")],
+    [now, T["sehen.erreicht"]],
+  ]) {
+    const { revision, title, draft } = await call("GET", `/documents/${G}`);
+    draft.goal = { ...goal, tests: [{ ...goal.tests[0], min }] };
+    await call("PUT", `/documents/${G}`, { revision, title, draft });
+    document.dispatchEvent(new Event("visibilitychange")); // zurück vom Handy
+    await until(() => tile("ziel").textContent.includes(says), `Es steht da: ${tile("ziel").textContent}, gesucht: ${says}`);
+  }
 });
 
 test("solange das Modell noch nie gerechnet hat, steht an der Stelle der Zahl nichts, und nicht die Zahl ohne den Vorschlag", async () => {

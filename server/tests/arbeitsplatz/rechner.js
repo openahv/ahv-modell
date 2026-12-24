@@ -86,10 +86,14 @@ globalThis.Worker = class extends EventTarget {
   constructor() {
     super();
     /** Der Rechner stürzt ab und antwortet nie mehr. */
-    machine.crash = () => this.dispatchEvent(new MessageEvent("error")); // «Event» gehört hier schon dem nachgebauten Browser
+    machine.crash = () => {
+      this.isDead = true;
+      this.dispatchEvent(new MessageEvent("error")); // «Event» gehört hier schon dem nachgebauten Browser
+    };
   }
   terminate() {}
   postMessage(message) {
+    if (this.isDead) return;
     const { type, id } = message;
     machine.last = performance.now();
     const say = () =>

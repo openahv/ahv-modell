@@ -11,6 +11,7 @@ const mistakesIn = (file, test) => (name, from, to, only) => ({
 const setting = mistakesIn("einstellen", "einstellen");
 const shaping = mistakesIn("bearbeiten", "einstellen");
 const ahead = mistakesIn("voraus", "einstellen");
+const crash = mistakesIn("rechenwerk", "flaeche-ohne-netz");
 const fund = mistakesIn("fonds", "flaeche");
 const desk = mistakesIn("flaeche", "flaeche");
 const levers = mistakesIn("stellen", "flaeche");
@@ -60,6 +61,36 @@ export const DESK = [
     "Bis das genaue",
   ),
   setting("ein Zwischenbild gilt als fertig", "    if (near) show(near);", "    if (near) show({ ...near, id });", "Bis das genaue"),
+  // ---- Absturz, zurück zur letzten Einstellung, Fokus
+  crash("nach einem Absturz wartet die Seite ewig", "  kernel?.end();\n", "  kernel?.worker?.terminate();\n", "mitten im Rechnen"),
+  crash(
+    "wer den toten Rechner noch fragt, bekommt nie eine Antwort",
+    "    this.worker.postMessage = () => this.giveUp();\n",
+    "",
+    "mitten im Rechnen",
+  ),
+  setting(
+    "ein Szenario, das nicht geht, löscht alle Regler",
+    "scenario: last.scenario, values: { ...last.values }",
+    "scenario: state.scenario, values: {}",
+    "anderen Szenario nicht",
+  ),
+  setting(
+    "schon beim Öffnen geht es nicht, und der Vorschlag ist leer",
+    "const isRestored = last.count > 0;",
+    "const isRestored = true;",
+    "gespeicherten Vorschlag nicht",
+  ),
+  setting(
+    "trifft ein Wert den anderen, springt das Paar zusammen",
+    "    if (!sameValue(pair.lead, pair.partner)) split.add(pair.lead);\n    return !split.has(pair.lead);",
+    "    return !split.has(pair.lead) && sameValue(pair.lead, pair.partner);",
+    "bleiben sie trotzdem getrennt",
+  ),
+  setting("nach dem Verlassen meldet sich der Rechner noch", "    if (isClosed) return;\n    const next", "    const next", "löst nichts mehr aus"),
+  levers("die Zeilen der Liste entstehen bei jeder Antwort neu", "if (!made.has(id)) {", "if (true) {", "bleibt, wo er ist"),
+  fund("die Beschreibung der Grafik nennt alte Zahlen als neue", "const pending = isOld() ?", "const pending = false ?", "nie eine alte Zahl"),
+  fund("es fehlen 0,0", "missing < LITTLE ?", "false ?", "nur ein Rest"),
   // ---- Sehen
   fund(
     "vor dem ersten Lauf steht der Wert des Szenarios da",

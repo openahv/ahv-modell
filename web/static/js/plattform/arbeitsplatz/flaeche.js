@@ -75,6 +75,7 @@ export async function openDesk(host, { t, draft, notes, isWritable, onSelect, on
     const lines = problem.problems
       ? problem.problems.map((one) => say(`problem.${one.code}`, { ...one, parameter: settingName(annahmen, one.parameter) }))
       : [t("sehen.unbekannter_fehler")];
+    lines.push(t(problem.isRestored ? "sehen.wieder_vorher" : "sehen.bleibt"));
     clear(trouble).append(el("b", {}, t("sehen.geht_nicht")), el("span", {}, lines.join(" ")));
   }
 

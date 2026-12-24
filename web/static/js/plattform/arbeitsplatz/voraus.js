@@ -94,7 +94,8 @@ export function createAhead({ levers, now, together, levelOf, isFree, onWork = (
       const asked = around;
       const start = performance.now();
       const answer = await kernel.ahead(wanted.scenario, wanted.values);
-      if (asked !== around) continue;
+      if (answer.superseded) kernel = null; // abgestürzt. use() bringt den nächsten
+      if (asked !== around || kernel === null) continue;
       spent += performance.now() - start;
       results.set(wanted.key, { value: wanted.value, result: answer.ok ? answer.result : null });
     }

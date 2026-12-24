@@ -6,7 +6,7 @@
 import { unfitting } from "../../einstellung.js";
 import { formatAxis, formatNumber, formatQuantity } from "../../format.js";
 import { t as say, texts, valueAt } from "../../kern.js";
-import { announce, clear, el, icon, switcher } from "../bausteine.js";
+import { announce, clear, el, icon } from "../bausteine.js";
 import { label, ticksFor, yearsFor } from "../grafiken/aufbau.js";
 import { shape, toNode } from "../grafiken/knoten.js";
 import { spread } from "../grafiken/platz.js";
@@ -14,6 +14,7 @@ import { textWidth } from "../grafiken/schrift.js";
 import { monthsOf } from "../zahlen.js";
 import { FUND } from "./einstellen.js";
 import { goalMonths, inMonths } from "./teile.js";
+import { steadySwitcher } from "./umschalter.js";
 
 const ENDS = [2040, 2070, 2130]; // bis wohin die Grafik reicht
 const SHORT = "(max-width: 48rem)"; // Handy: weniger Höhe, keine Namen am Rand
@@ -22,6 +23,7 @@ const INK = "#1d2430";
 const OWN = "#1b64be";
 const PLAIN = "#6b7685";
 const SIZE = 13;
+const LITTLE = 0.05; // Monate. Darunter stünde gerundet «es fehlen 0,0»
 const isGap = (column) => column.startsWith("financing_gap");
 
 /** Der Stand des Fonds, den das Ziel verlangt: { year, months }, oder null. */
@@ -82,17 +84,17 @@ export function showFund(host, { t, setting, levers, contentNow, notesAt, onNote
       if (low === null || monthsIn(run, year) < low.months) low = { year, months: monthsIn(run, year) };
     return low;
   };
+  /** Steht da noch die Zahl der Einstellung von vorhin? */
+  const isOld = () => !setting.isCurrent && !setting.isMoving;
   function tile(name, title, own, plain, note = null, className = "") {
     const isWaiting = own === null;
+    const pending = el("span", { class: "nur-vorlesen" }, t("sehen.wartet"));
+    const nothing = setting.problem ? t("sehen.nicht_gerechnet") : el("span", { class: "w-wait" }, "…", pending);
     return el(
       "div",
       { class: `w-tile ${className}`, dataset: { tile: name } },
       el("dt", {}, title),
-      el(
-        "dd",
-        { class: "w-value" },
-        isWaiting ? el("span", { class: "w-wait" }, "…", el("span", { class: "nur-vorlesen" }, t("sehen.wartet"))) : own,
-      ),
+      el("dd", { class: "w-value" }, isWaiting ? nothing : [own, isOld() ? [" ", pending] : null]),
       note === null || isWaiting ? null : el("dd", { class: "p-hint" }, note),
       plain === null ? null : el("dd", { class: "p-hint" }, t("sehen.ohne", { wert: plain })),
     );
@@ -108,7 +110,8 @@ export function showFund(host, { t, setting, levers, contentNow, notesAt, onNote
     const isMet = months !== null && goal !== null && months >= goal.months - 1e-9;
     const low = run && lowest(run);
     const former = (value) => (isPlain ? null : value); // ohne eigene Einstellung gibt es nichts zu vergleichen
-    const verdict = goal && run && t(isMet ? "sehen.erreicht" : "sehen.fehlen", { zahl: inMonths(goal.months - months) });
+    const missing = goal === null || months === null ? null : goal.months - months;
+    const verdict = goal && run && t(isMet ? "sehen.erreicht" : missing < LITTLE ? "sehen.fehlt_wenig" : "sehen.fehlen", { zahl: inMonths(missing) });
     clear(tiles).append(
       tile(
         "ziel",
@@ -152,24 +155,18 @@ export function showFund(host, { t, setting, levers, contentNow, notesAt, onNote
   const plot = el("div", { class: "w-plot" });
   const read = el("p", { class: "w-read", "aria-live": "polite" });
   const frame = el("div", { class: "w-frame" }, plot, read); // auf dem Handy bleibt das oben stehen
-  const ranges = el("div", { class: "w-ranges" });
+  const range = steadySwitcher(
+    ENDS.map((year) => [year, String(year)]),
+    showUntil,
+    t("sehen.bis_name"),
+  );
+  const ranges = el("div", { class: "w-ranges" }, el("span", { class: "p-hint" }, t("sehen.bis")), range.node);
   const table = el("details", { class: "w-table" }, el("summary", {}, t("sehen.tabelle")));
   table.addEventListener("toggle", () => drawTable());
 
-  function drawRanges() {
-    clear(ranges).append(
-      el("span", { class: "p-hint" }, t("sehen.bis")),
-      switcher(
-        ENDS.map((year) => [year, String(year)]),
-        until,
-        (year) => {
-          until = year;
-          draw();
-          drawRanges();
-        },
-        t("sehen.bis_name"),
-      ),
-    );
+  function showUntil(year) {
+    until = year;
+    draw();
   }
 
   // Dieselbe Einstellung im tiefen und im hohen Szenario: zwei Läufe mehr, sobald niemand mehr zieht.
@@ -329,12 +326,16 @@ export function showFund(host, { t, setting, levers, contentNow, notesAt, onNote
   const describe = (own, plain) => {
     const shown = own ?? plain;
     const year = Math.min(2050, until);
-    return t(own ? "sehen.beschreibung" : "sehen.beschreibung_ohne", {
-      groesse: choice.selectedOptions[0]?.textContent ?? "",
-      jahr: year,
-      wert: inWords(valueOfYear(shown, year)),
-      ohne: inWords(valueOfYear(plain, year)),
-    });
+    const pending = isOld() ? `${t("sehen.wartet")}. ` : "";
+    return (
+      pending +
+      t(own ? "sehen.beschreibung" : "sehen.beschreibung_ohne", {
+        groesse: choice.selectedOptions[0]?.textContent ?? "",
+        jahr: year,
+        wert: inWords(valueOfYear(shown, year)),
+        ohne: inWords(valueOfYear(plain, year)),
+      })
+    );
   };
 
   /** Der Zeiger auf einem Jahr und darunter, was dort steht. */
@@ -416,7 +417,7 @@ export function showFund(host, { t, setting, levers, contentNow, notesAt, onNote
       table.firstElementChild,
       el(
         "div",
-        { class: "w-scroll", role: "region", tabindex: 0, "aria-label": t("sehen.tabelle") },
+        { class: "w-scroll", role: "region", tabindex: 0, "aria-label": t("sehen.tabelle"), "aria-busy": String(isOld()) },
         el(
           "table",
           {},
@@ -449,7 +450,8 @@ export function showFund(host, { t, setting, levers, contentNow, notesAt, onNote
     drawPlot();
     drawTable();
     if (hasSpan) computeSpan();
-    box.classList.toggle("w-old", !setting.isCurrent && !setting.isMoving);
+    range.show(until);
+    box.classList.toggle("w-old", isOld());
     if (setting.isCurrent && !setting.isMoving) {
       const words = [...tiles.children].map((one) => `${[...one.children].map((part) => part.textContent).join(", ")}.`).join(" ");
       if (said.textContent !== words) said.textContent = words;
@@ -470,7 +472,6 @@ export function showFund(host, { t, setting, levers, contentNow, notesAt, onNote
     ),
   );
   host.append(box);
-  drawRanges();
   let width = 0;
   const watch = new ResizeObserver(() => {
     if (!plot.clientWidth || plot.clientWidth === width) return;
@@ -489,10 +490,7 @@ export function showFund(host, { t, setting, levers, contentNow, notesAt, onNote
         setting.state.column = column;
         choice.value = column;
       }
-      if (year !== null && year > until) {
-        until = ENDS.find((end) => end >= year) ?? last;
-        drawRanges();
-      }
+      if (year !== null && year > until) until = ENDS.find((end) => end >= year) ?? last;
       chosen = year;
       draw();
       plot.firstElementChild?.focus?.();

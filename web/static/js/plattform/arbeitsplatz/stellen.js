@@ -11,9 +11,10 @@ import { fold, matches } from "../../suchlogik.js";
 import { assumptionBehind, createUncertain, switchedOn } from "../../unsicher.js";
 import { SHORT_RANGE, currentRange } from "../../zeitraum.js";
 import { tableYears } from "../../zeitreihen.js";
-import { clear, el, icon, switcher } from "../bausteine.js";
+import { clear, el, icon } from "../bausteine.js";
 import { loadData } from "../daten.js";
 import { swatch } from "./teile.js";
+import { steadySwitcher } from "./umschalter.js";
 
 const NARROW = "(max-width: 40rem)";
 
@@ -27,6 +28,10 @@ function arrange(host, nodes) {
   });
   while (host.children.length > nodes.length) host.lastElementChild.remove();
   if (document.activeElement !== activeElement && host.contains(activeElement)) activeElement.focus({ preventScroll: true });
+}
+
+function write(node, text) {
+  if (node.textContent !== text) node.textContent = text;
 }
 
 /**
@@ -273,18 +278,29 @@ export function showLevers(host, { t, draft, setting, levers, notesAt, onNote, o
 
   // ---- Alle anderen Regler ------------------------------------------------------------------------------------------------------------------------------
 
-  const row = (id) => {
-    const pair = levers.pairOf(id);
-    const isBoth = pair !== null && isPaired(id);
-    if (isBoth && pair.lead !== id) return null;
-    return el(
-      "button",
-      { type: "button", class: `w-row${isUsed(cardFor(id)) ? " w-in" : ""}`, onclick: () => openCard(id, { reveal: true }) },
-      el("span", {}, levers.titleOf(id, isBoth)),
-      el("span", { class: "p-hint" }, officialText(annahmen, id, state.scenario)),
-    );
-  };
-  const found = el("div", { class: "w-found", role: "status" });
+  /** Die Zeilen einer Liste. Jede bleibt dieselbe, solange die Seite offen ist: Antwortet das Modell, während jemand darin unterwegs ist, bleibt der Fokus. */
+  function makeRows() {
+    const made = new Map();
+    function rowOf(id) {
+      const pair = levers.pairOf(id);
+      const isBoth = pair !== null && isPaired(id);
+      if (isBoth && pair.lead !== id) return null;
+      if (!made.has(id)) {
+        const open = () => openCard(id, { reveal: true });
+        made.set(id, el("button", { type: "button", class: "w-row", onclick: open }, el("span", {}), el("span", { class: "p-hint" })));
+      }
+      const node = made.get(id);
+      node.classList.toggle("w-in", isUsed(cardFor(id)));
+      write(node.firstElementChild, levers.titleOf(id, isBoth));
+      write(node.lastElementChild, officialText(annahmen, id, state.scenario));
+      return node;
+    }
+    return (ids) => ids.map(rowOf).filter(Boolean);
+  }
+  const found = el("div", { class: "w-found" });
+  const told = el("p", { class: "nur-vorlesen", role: "status" }); // wie viele es sind, für Vorleseprogramme
+  const nothing = el("p", { class: "p-empty" }, t("finden.nichts"));
+  const foundRows = makeRows();
   const search = el("input", { type: "search", placeholder: t("stellen.suche"), "aria-label": t("stellen.suche"), autocomplete: "off" });
   let isLearning = false;
   async function learnWords() {
@@ -312,42 +328,31 @@ export function showLevers(host, { t, draft, setting, levers, notesAt, onNote, o
   function drawFound() {
     const typed = search.value.trim();
     groups.hidden = typed !== "";
-    if (!typed) return clear(found);
-    const rows = levers.cards
-      .filter((id) => matches(fold(`${annahmen.parameters[id].label} ${id}`), typed, everyday))
-      .map(row)
-      .filter(Boolean);
-    return clear(found).append(...(rows.length ? rows : [el("p", { class: "p-empty" }, t("finden.nichts"))]));
+    const fits = (id) => matches(fold(`${annahmen.parameters[id].label} ${id}`), typed, everyday);
+    const rows = typed ? foundRows(levers.cards.filter(fits)) : [];
+    arrange(found, typed && !rows.length ? [nothing] : rows);
+    write(told, !typed ? "" : rows.length ? t("finden.anzahl", { zahl: rows.length }) : t("finden.nichts"));
   }
-  const groups = el("div", {});
+  const parts = levers.groups.map(({ id, ids }) => {
+    const summary = el("summary", {}, id === "wichtig" ? t("stellen.oft") : say(`rechner.gruppe.${id}`));
+    return { ids, summary, rows: makeRows(), node: el("details", { class: "w-more", open: id === "wichtig" }, summary) };
+  });
+  const groups = el(
+    "div",
+    {},
+    parts.map(({ node }) => node),
+  );
   function drawGroups() {
-    const open = new Set([...groups.querySelectorAll("details[open]")].map((node) => node.dataset.group));
-    clear(groups).append(
-      ...levers.groups.map(({ id, ids }) =>
-        el(
-          "details",
-          { class: "w-more", dataset: { group: id }, open: open.has(id) || (id === "wichtig" && !groups.dataset.seen) },
-          el("summary", {}, id === "wichtig" ? t("stellen.oft") : say(`rechner.gruppe.${id}`)),
-          ids.map(row),
-        ),
-      ),
-    );
-    groups.dataset.seen = "ja";
+    for (const { node, summary, ids, rows } of parts) arrange(node, [summary, ...rows(ids)]);
   }
 
   // ---- Szenario und unsichere Annahmen ---------------------------------------------------------------------------------------------------------------------
 
-  const scenario = el("div", {});
-  function drawScenario() {
-    clear(scenario).append(
-      switcher(
-        ["base", "low", "high"].map((name) => [name, say(`lauf.${name}`)]),
-        state.scenario,
-        setting.setScenario,
-        t("stellen.szenario"),
-      ),
-    );
-  }
+  const scenario = steadySwitcher(
+    ["base", "low", "high"].map((name) => [name, say(`lauf.${name}`)]),
+    setting.setScenario,
+    t("stellen.szenario"),
+  );
   const uncertain = createUncertain({
     annahmen,
     state,
@@ -376,22 +381,18 @@ export function showLevers(host, { t, draft, setting, levers, notesAt, onNote, o
     "fieldset", // sperrt alles auf einmal, lesen und aufklappen geht trotzdem
     { class: "w-set" },
     el("section", { class: "w-box" }, el("h2", {}, t("stellen.titel"), count), used),
-    el("section", { class: "w-box" }, el("h2", {}, t("stellen.dazu"), el("kbd", {}, "R")), search, found, groups),
-    el("section", { class: "w-box" }, el("h2", {}, t("stellen.szenario")), scenario, el("p", { class: "p-hint" }, t("stellen.szenario_text"))),
+    el("section", { class: "w-box" }, el("h2", {}, t("stellen.dazu"), el("kbd", {}, "R")), search, told, found, groups),
+    el("section", { class: "w-box" }, el("h2", {}, t("stellen.szenario")), scenario.node, el("p", { class: "p-hint" }, t("stellen.szenario_text"))),
     el("section", { class: "w-box w-uncertain" }, uncertain.node),
   );
   host.append(box);
 
-  let drawnScenario = null;
   function draw() {
     setting.look(opened);
     drawUsed();
     markSelected();
     if (setting.isMoving) return; // beim Ziehen bewegen sich nur die Karten
-    if (drawnScenario !== state.scenario) {
-      drawnScenario = state.scenario;
-      drawScenario();
-    }
+    scenario.show(state.scenario);
     drawGroups();
     drawFound();
     uncertain.draw();

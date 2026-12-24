@@ -1,9 +1,10 @@
 // Der Kopf eines offenen Vorschlags: Titel, wer ihn lesen kann, ob alles gespeichert ist, zurück und vor. Er steht an der Stelle des grossen Seitenkopfs,
 // damit für die Arbeit mehr Platz bleibt. Suchen, Hilfe und das Konto ziehen für diese Zeit hierher um und nachher wieder zurück.
 
-import { announce, el, icon, switcher } from "../bausteine.js";
+import { announce, el, icon } from "../bausteine.js";
 import { formatMoment } from "../zahlen.js";
 import { TITLE_LENGTH } from "./inhalt.js";
+import { steadySwitcher } from "./umschalter.js";
 
 /** Wo liegt das Neuste? Ein Wort für den Kopf und der ganze Satz dazu, wenn jemand darauf drückt. */
 export function savedWords(t, { place, busy, problem, savedAt, gone, readOnly }) {
@@ -85,15 +86,12 @@ export function showHead({ t, draft, stateNow, views, view, onView, onResume, on
     el("button", { type: "button", class: "knopf-leise p-small", onclick: onHistory }, t("kopf.verlauf")),
     publishButton(),
   );
-  let choices = null;
-  const choose = (now) =>
-    switcher(
-      views.map((name) => [name, t(`darstellung.${name}`)]),
-      now,
-      onView,
-      t("darstellung.name"),
-    );
-  choices = choose(view);
+  const choices = steadySwitcher(
+    views.map((name) => [name, t(`darstellung.${name}`)]),
+    onView,
+    t("darstellung.name"),
+  );
+  choices.show(view);
 
   const tools = el("div", { class: "a-tools" });
   const node = el(
@@ -108,7 +106,7 @@ export function showHead({ t, draft, stateNow, views, view, onView, onResume, on
     title,
     share,
     saved,
-    choices,
+    choices.node,
     el(
       "div",
       { class: "a-steps" },
@@ -146,11 +144,7 @@ export function showHead({ t, draft, stateNow, views, view, onView, onResume, on
     node,
     foot,
     draw,
-    show(now) {
-      const fresh = choose(now);
-      choices.replaceWith(fresh);
-      choices = fresh;
-    },
+    show: choices.show,
     focusTitle: () => title.focus(),
     remove() {
       size.disconnect();

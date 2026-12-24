@@ -35,14 +35,31 @@ export function startKernel() {
 /** Rechnet einen ganzen Vorschlag wie computeResult(), aber mit dem Rechner dieser Seite. */
 export const compute = async (content, options = {}) => computeResult(content, { ...options, kernel: await startKernel() });
 
-/** Dazu ein Lauf im Voraus (voraus.js). Er wartet wie nebenbei(), rechnet aber nur den Lauf selbst und nicht den Finanzierungsbedarf, der viele weitere kostet. */
+const NO_ANSWER = { superseded: true, ok: false, fault: "failed" };
+
 class Kernel extends Rechenkern {
+  /** Ein Lauf im Voraus (voraus.js). Er wartet wie nebenbei(), rechnet aber nur den Lauf selbst und nicht den Finanzierungsbedarf, der viele weitere kostet. */
   ahead(basedOn, values) {
     return new Promise((resolve) => {
       this.count += 1;
       this.tasks.set(this.count, resolve);
       this.worker.postMessage({ type: "nebenbei", id: this.count, request: { based_on: basedOn, values, need: false } });
     });
+  }
+
+  /** Der Rechner ist abgestürzt. Wer auf ihn wartet oder ihn noch fragt, erfährt gleich, dass nichts mehr kommt. Sonst wartete die Seite ewig. */
+  end() {
+    if (!this.worker) return;
+    this.worker.terminate();
+    this.worker.postMessage = () => this.giveUp();
+    this.giveUp();
+  }
+  giveUp() {
+    const slots = [this.running, this.waiting, this.fan, this.pace, this.file].filter(Boolean).map(({ resolve }) => resolve);
+    const open = [...slots, ...this.tasks.values()];
+    Object.assign(this, { running: null, waiting: null, fan: null, pace: null, file: null });
+    this.tasks.clear();
+    for (const resolve of open) resolve(NO_ANSWER);
   }
 }
 
@@ -66,7 +83,7 @@ async function begin() {
 }
 
 function lose(kernel) {
-  kernel?.worker?.terminate();
+  kernel?.end();
   work = null;
   tell({ phase: "fehler" });
 }

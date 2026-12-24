@@ -48,7 +48,7 @@ export function openSetting({ draft, levers, model, isWritable, onDraw, onMove =
   let opened = null; // der offene Regler
   let level = null; // zu welcher Stellung dieses Reglers die Linie gehört, die gerade dasteht
   let isClosed = false;
-  const split = new Set(); // Paare, die die Person getrennt hat, obwohl beide denselben Wert haben
+  const split = new Set(); // Paare, die getrennt sind, auch wenn beide gerade denselben Wert haben
 
   const idNow = () => levers.idOf(state);
   const isPlain = () => Object.keys(state.values).length === 0;
@@ -61,9 +61,12 @@ export function openSetting({ draft, levers, model, isWritable, onDraw, onMove =
   // ---- Zwei Regler, ein Zug (W-12) ------------------------------------------------------------------------------------------------------------
 
   const sameValue = (a, b) => settingId("", { wert: state.values[a] ?? null }) === settingId("", { wert: state.values[b] ?? null });
+  // Waren die zwei einmal verschieden, bleiben sie getrennt. Sonst spränge die Karte weg, sobald sich beide beim Ziehen im selben Wert treffen.
   const isCoupled = (id) => {
     const pair = levers.pairOf(id);
-    return pair !== null && !split.has(pair.lead) && sameValue(pair.lead, pair.partner);
+    if (pair === null) return false;
+    if (!sameValue(pair.lead, pair.partner)) split.add(pair.lead);
+    return !split.has(pair.lead);
   };
   const together = (id) => (isCoupled(id) ? [id, levers.partnerOf(id)] : [id]);
 
@@ -81,6 +84,7 @@ export function openSetting({ draft, levers, model, isWritable, onDraw, onMove =
     },
   });
   const tellMove = () => {
+    if (isClosed) return;
     const next = runs.moving() || isAhead;
     if (next !== isBusy) onMove(next);
     isBusy = next;
@@ -205,21 +209,23 @@ export function openSetting({ draft, levers, model, isWritable, onDraw, onMove =
     const answer = await first(runs.full);
     if (answer === null || isClosed) return; // inzwischen steht etwas anderes da, dessen Lauf folgt
     if (answer.ok) state.result = answer.result;
-    else back(answer);
+    else if (!back(answer)) return onDraw("neu");
     shown = idNow();
     level = levelNow();
     onDraw(answer.ok ? "lauf" : "neu");
     effectsTimer = setTimeout(effects, CALM, token);
   }
 
-  // Das Modell kann nicht mit allem rechnen. Dann gilt wieder die letzte Einstellung, mit der es ging, und die Seite sagt, was nicht geht.
+  // Das Modell kann nicht mit allem rechnen. Dann gilt wieder die letzte Einstellung, mit der es ging, samt ihrem Szenario, und die Seite sagt, was nicht geht.
+  // Gab es seit dem Öffnen noch keine, bleibt der Vorschlag, wie er ist. Nur Zahlen gibt es dann nicht.
   function back(answer) {
     const last = runs.lastValid();
-    const isSame = last.scenario === state.scenario;
-    state.values = isSame ? { ...last.values } : {};
-    state.result = isSame ? last.result : null;
-    commit();
-    problem = answer;
+    const isRestored = last.count > 0;
+    problem = { ...answer, isRestored };
+    if (isRestored) Object.assign(state, { scenario: last.scenario, values: { ...last.values }, result: last.result });
+    else state.result = null;
+    if (isRestored) commit();
+    return isRestored;
   }
 
   // ---- Was jeder Regler allein bewirkt (Entscheid L-3.5) -------------------------------------------------------------------------------------------
@@ -281,14 +287,10 @@ export function openSetting({ draft, levers, model, isWritable, onDraw, onMove =
     /** Trennt ein Paar oder verbindet es wieder. Beim Verbinden gilt der Wert des ersten. */
     couple(id, isOn) {
       const { lead, partner } = levers.pairOf(id);
-      if (isOn) {
-        split.delete(lead);
-        if (sameValue(lead, partner)) onDraw("neu");
-        else change(partner, state.values[lead] ?? null);
-      } else {
-        split.add(lead);
-        onDraw("neu");
-      }
+      if (isOn && !sameValue(lead, partner)) change(partner, state.values[lead] ?? null);
+      if (isOn) split.delete(lead);
+      else split.add(lead);
+      onDraw("neu");
     },
     /** Gehört das Ergebnis zu genau dem, was dasteht? Ohne eigene Einstellung gelten die Zahlen des Szenarios immer. */
     get isCurrent() {
