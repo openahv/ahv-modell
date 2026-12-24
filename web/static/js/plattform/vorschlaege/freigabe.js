@@ -52,7 +52,8 @@ export function showChanges({ t, name, known, uncertain }, before, after) {
 
 // ---- Zahlen ------------------------------------------------------------------------------------------------------------------------------------------
 
-function numbers(t, card, before) {
+/** @param {object | null} before Karte zum Vergleich @param {string} [name] was diese Karte ist, vorgegeben die der Fassung davor */
+function numbers(t, card, before, name = t("zahlen.vorher")) {
   const { fund_months: months, fund_low_high: range } = card;
   const row = (name, values) =>
     el(
@@ -95,7 +96,7 @@ function numbers(t, card, before) {
         ),
         before
           ? row(
-              t("zahlen.vorher"),
+              name,
               YEARS.map((year) => before.fund_months[year]),
             )
           : null,
@@ -296,7 +297,7 @@ export async function showCorrection(host, item, { onDone = null } = {}) {
     try {
       const { calibration, card, result } = await compute(details.input, { signal: stop.signal, onProgress: progress.set });
       const body = { commit: result.model.commit, basis: details.basis, calibration, card, result };
-      clear(place).append(numbers(t, card, details.card));
+      clear(place).append(numbers(t, card, details.card, t("zahlen.abgelegt")));
       try {
         // Ohne «correction» nimmt der Server nur dasselbe Ergebnis an, oder das erste mit diesem Modell. So merkt man, ob etwas falsch ist
         await call("PUT", path, body);

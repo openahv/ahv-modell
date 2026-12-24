@@ -241,6 +241,8 @@ test("berichtigen: gleiche Zahlen ändern nichts, andere ersetzt nur, wer den Gr
   await open();
   await page.press("Nochmals rechnen");
   await page.see("Es gibt nichts zu berichtigen");
+  await page.see("bisher abgelegt, mittlere");
+  page.hides("Fassung davor");
   answers = computed((card) => {
     card.fund_months["2050"] = 3;
   });

@@ -29,6 +29,7 @@ zahlen.ende: "Ende {jahr}"
 zahlen.base: "mittlere"
 zahlen.low: "tiefe"
 zahlen.high: "hohe"
+zahlen.abgelegt: "bisher abgelegt, mittlere"
 zahlen.vorher: "Fassung davor, mittlere"
 zahlen.keine: "nicht gerechnet"
 
