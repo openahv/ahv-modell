@@ -289,6 +289,7 @@ lage.nie: "Von selbst lief noch nie etwas: keine Mails, keine Fristen, keine Sic
 lage.gescheitert: "«{name}» ging zuletzt schief, {wann}: {grund}"
 lage.ueberfaellig: "«{name}» lief zuletzt {wann} und wäre längst wieder fällig."
 lage.nie_gelaufen: "«{name}» lief noch nie."
+lage.viele: "{zahl} Aufgaben sind überfällig. Wahrscheinlich steht ein Zeitplan bei Cloudflare still. Bitte sagen Sie es der Person, die die Technik betreut. Es sind: {namen}."
 lage.menge: "{name}: {verbraucht} von {von} sind verbraucht. {folge}"
 lage.aus: "Ausgeschaltet: {namen}."
 lage.rechnen: "{zahl} öffentliche Fassungen sind mit dem heutigen Modell noch nicht gerechnet."

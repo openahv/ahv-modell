@@ -32,6 +32,8 @@ const FILES = {
 };
 const { answer, HANDLERS, Refusal } = await import("../../../web/static/js/plattform/attrappe.js");
 const { closePanel } = await import("../../../web/static/js/plattform/bausteine.js");
+const { browserInWords } = await import("../../../web/static/js/plattform/hilfe/anhang.js");
+const { isOwnDevice } = await import("../../../web/static/js/plattform/verwaltung/oeffentlich.js");
 
 const WORDS = textsOf("verwaltung");
 let opened = [];
@@ -448,6 +450,27 @@ test("ins öffentliche GitHub geht vom Gerät nur, was unsere Seite so schreibt"
   assert.match(body, /^Stelle: Seite «fragen»\nMeldung \w{6}$/);
 });
 
+test("was unsere Seite zum Gerät schreibt, erkennt die Prüfung vor GitHub wieder", () => {
+  const agents = [
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36 Edg/150.0.0.0",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36 OPR/125.0.0.0",
+    "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1",
+    "Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/150.0.0.0 Mobile/15E148 Safari/604.1",
+    "Mozilla/5.0 (Linux; Android 16; SM-S931B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/29.0 Chrome/136.0.0.0 Mobile Safari/537.36",
+    "Etwas ganz anderes",
+    "",
+  ];
+  const words = textsOf("hilfe")["anhang.geraet_wert"];
+  const written = agents.map((agent) => words.replace("{browser}", browserInWords(agent)).replace("{breite}", 1280).replace("{hoehe}", 800));
+  assert.deepEqual(
+    written.filter((text) => !isOwnDevice(text)),
+    [],
+  );
+  assert.equal(written[3], "Safari 26 auf iPhone, Fenster 1280 mal 800");
+  assert.equal(isOwnDevice("Safari 26 auf dem Telefon von Beispielperson M, Fenster 1280 mal 800"), false);
+});
+
 test("ist die Entwicklung fertig, steht die passende Vorlage zuoberst, aber niemand hat sie schon eingefüllt", async (t) => {
   const real = HANDLERS.getTicketCase;
   t.mock.method(HANDLERS, "getTicketCase", (request) => {
@@ -663,6 +686,17 @@ test("lief gar nichts, stehen die Zeitpläne still, und nicht jede Aufgabe einze
   });
   const page = await admin("#schalter");
   await page.see("Seit 28.05.2027, 10.00 Uhr lief nichts mehr von selbst: keine Mails, keine Fristen, keine Sicherung.");
+  assert.equal(document.querySelectorAll(".v-status > ul > li").length, 1);
+});
+
+test("steht ein Zeitplan still, ist es ein Satz mit allen Namen und keine lange Liste", async (t) => {
+  statusWith(t, (state) => {
+    calm(state);
+    for (const job of state.jobs) Object.assign(job, { state: "overdue", last_ok_at: null });
+    state.jobs.push({ ...state.jobs[0], name: "mengen", state: "ok", last_ok_at: "2027-06-01T07:00:00.000Z" });
+  });
+  const page = await admin("#schalter");
+  await page.see("4 Aufgaben sind überfällig. Wahrscheinlich steht ein Zeitplan bei Cloudflare still.");
   assert.equal(document.querySelectorAll(".v-status > ul > li").length, 1);
 });
 

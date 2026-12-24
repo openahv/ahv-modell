@@ -26,6 +26,12 @@ function stateBadge(t, { state, result = null, github_issue: issue = null }) {
 
 // ---- Eine Meldung ---------------------------------------------------------------------------------------------------------------------------
 
+/** Adressen in unserem eigenen Text werden Links. Nur bei Antworten des Teams: Was jemand uns schreibt, bleibt überall reiner Text. */
+const withLinks = (text) =>
+  text
+    .split(/(https?:\/\/[^\s<>«»"]*[^\s<>«»".,;:!?)])/)
+    .map((part, index) => (index % 2 ? el("a", { href: part, rel: "noopener noreferrer" }, part) : part));
+
 const entry = (who, body, ...more) => el("li", {}, el("p", { class: "h-who" }, who), el("p", {}, body), more);
 
 /** Wo die Entwicklung daran arbeitet. Der Link steht nur, solange unser Code öffentlich ist. */
@@ -53,8 +59,9 @@ async function talkOf(t, ticket) {
     { class: "h-talk", "aria-label": t("meldung.gespraech") },
     entry(t("meldung.sie", { zeit: formatMoment(ticket.created_at) }), ticket.body ?? t("meldung.text_weg"), sentAlong(t, ticket)),
     ticket.messages.map(({ author, body, created_at: at }) => {
-      const node = entry(t(author === "team" ? "meldung.team" : "meldung.sie", { zeit: formatMoment(at) }), body);
-      node.classList.toggle("h-team", author === "team");
+      const isTeam = author === "team";
+      const node = entry(t(isTeam ? "meldung.team" : "meldung.sie", { zeit: formatMoment(at) }), isTeam ? withLinks(body) : body);
+      node.classList.toggle("h-team", isTeam);
       return node;
     }),
     ticket.github_issue !== null && ticket.state !== "closed" ? await issueLine(t, ticket.github_issue) : null,

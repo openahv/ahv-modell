@@ -241,7 +241,7 @@ export async function showTicket(page, host, code, { now, quiet, items, titleOf,
         NOW_WHY[reason]
           ? el("p", { class: "hinweis" }, t(NOW_WHY[reason], { nummer: issue }), reason === "issue_closed" ? [" ", entry] : null)
           : null,
-        isDone ? el("p", { class: "hinweis" }, stateOf(details), details.outcome ? `. ${details.outcome}` : "") : null,
+        isDone ? el("p", { class: "hinweis v-state" }, stateOf(details), details.outcome ? `. ${details.outcome}` : "") : null,
         !isMine && !isDone
           ? el(
               "div",

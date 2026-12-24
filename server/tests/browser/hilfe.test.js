@@ -410,6 +410,33 @@ test("eine Meldung: Verlauf, Stand und Link zur Entwicklung, und «Team OpenAHV�
   await page.see("Chrome 151 auf Android");
 });
 
+test("Adressen in unserer Antwort sind Links, was von aussen kommt, bleibt reiner Text", async (t) => {
+  const real = HANDLERS.readTicket;
+  t.mock.method(HANDLERS, "readTicket", (request) => {
+    const ticket = real(request);
+    const at = ticket.created_at;
+    return {
+      ...ticket,
+      body: "Siehe https://boese.test/a",
+      messages: [
+        {
+          author: "team",
+          body: "Nachlesen: https://openahv.test/fragen#fonds. Oder javascript:alert(1) und «https://a.test/x?y=1».",
+          created_at: at,
+        },
+        { author: "sender", body: "Und https://boese.test/b", created_at: at },
+      ],
+    };
+  });
+  const page = await openTicket("Y6DM5E");
+  await page.see("Und https://boese.test/b");
+  const links = [...document.querySelectorAll(".h-talk li:not(.h-remark) a")];
+  assert.deepEqual(
+    links.map((link) => [link.getAttribute("href"), link.textContent]),
+    ["https://openahv.test/fragen#fonds", "https://a.test/x?y=1"].map((address) => [address, address]),
+  );
+});
+
 test("wer eine Meldung aus der Liste nimmt, verliert den Weg zur Antwort, darum fragt die Seite nach", async () => {
   keep("Y6DM5E");
   const page = await openPage("meldung", { files: FILES, stage: 1 });

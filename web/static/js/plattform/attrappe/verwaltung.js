@@ -2,9 +2,12 @@
 // Server, gleich.test.js vergleicht. Die Fälle zu Personen und Fassungen kommen, wenn ihre Seiten da sind, bis dahin genügt, was hier steht.
 
 import { inDays, list, now, Refusal } from "../attrappe.js";
-import { contactOf, decideTicket, ticketCase, ticketCases, ticketView } from "./meldungen.js";
+import { TICKETS } from "./beispiele-meldungen.js";
+import { contactOf, decideTicket, RESULTS, ticketCase, ticketCases, ticketView } from "./meldungen.js";
 
 const invalid = (field) => new Refusal("invalid", { field });
+// In Stufe 1 bestätigt niemand eine Person, und niemand reicht eine Fassung ein
+const isLater = () => Number(globalThis.document?.body?.dataset.stufe ?? 3) >= 2;
 const PROVIDERS = [{ id: "beispiel", name: "Beispiel-Dienst", model: "Beispielmodell", country: "Schweiz" }];
 
 export function seed(state, { PROPOSALS }) {
@@ -17,15 +20,16 @@ export function seed(state, { PROPOSALS }) {
     chat_per_day: "100",
     chat_provider: "beispiel",
   };
-  state.log = PROPOSALS.flatMap(({ code, editions }) =>
-    editions.map(({ number, published_at: at }) => ({
-      at,
-      actor: "beispiel-team",
-      action: "edition.approve",
-      object: `vorschlag:${code}/${number}`,
-      reason: "",
-    })),
-  ).sort((a, b) => b.at.localeCompare(a.at));
+  const approved = PROPOSALS.flatMap(({ code, editions }) =>
+    editions.map(({ number, published_at: at }) => ({ at, action: "edition.approve", object: `vorschlag:${code}/${number}`, reason: "" })),
+  );
+  const closed = TICKETS.filter(({ result }) => result).map(({ code, result, closed_at: at }) => ({
+    at: inDays(-at),
+    action: "ticket.close",
+    object: `meldung:${code}`,
+    reason: RESULTS[result],
+  }));
+  state.log = (isLater() ? approved : closed).map((entry) => ({ ...entry, actor: "beispiel-team" })).sort((a, b) => b.at.localeCompare(a.at));
 }
 
 const nameOf = (state, id) => state.profiles[id]?.display_name ?? "";
@@ -78,8 +82,6 @@ const found = (one) => {
   if (!one) throw new Refusal("not_found");
   return one;
 };
-// In Stufe 1 bestätigt niemand eine Person, und niemand reicht eine Fassung ein
-const isLater = () => Number(globalThis.document?.body?.dataset.stufe ?? 3) >= 2;
 const inboxOf = (state) =>
   [...(isLater() ? [...verificationCases(state), ...editionCases(state)] : []), ...ticketCases(state)].sort((a, b) =>
     a.due_at.localeCompare(b.due_at),

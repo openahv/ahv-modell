@@ -384,7 +384,8 @@ function chosenFrom(state, ticket, { seen, codes = null }, by) {
   return others;
 }
 
-const RESULTS = {
+/** So steht ein Ergebnis im Protokoll. */
+export const RESULTS = {
   fixed: "behoben",
   explained: "erklärt",
   as_intended: "bewusst so",

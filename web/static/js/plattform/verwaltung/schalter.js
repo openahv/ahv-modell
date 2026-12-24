@@ -7,6 +7,7 @@ import { formatMoment } from "../zahlen.js";
 import { sentenceFor } from "./fall-meldung.js";
 
 const NEARLY_FULL = 0.8; // wie die Warnung per Mail
+const MANY = 3; // so viele überfällige Aufgaben stehen einzeln da, sonst alle in einem Satz
 const SWITCHES = ["tickets", "chat", ...(fromStage(2) ? ["registration", "publishing"] : []), "sign_in"];
 
 export function status({ t }, host) {
@@ -39,7 +40,9 @@ export function status({ t }, host) {
       .filter(Boolean)
       .sort()
       .at(-1);
-    const bad = jobs.filter(({ state }) => state === "failed" || state === "overdue");
+    const late = jobs.filter(({ state }) => state === "overdue");
+    const isMany = late.length > MANY;
+    const bad = jobs.filter(({ state }) => state === "failed" || (state === "overdue" && !isMany));
     // Fehlt alles auf einmal, ist nicht jede Aufgabe kaputt, sondern der Zeitplan
     const isSilent = jobs.length > 0 && jobs.every(({ state }) => state === "overdue");
     const sentences = isSilent
@@ -49,6 +52,7 @@ export function status({ t }, host) {
           if (job.state === "failed") return t("lage.gescheitert", { name, wann: formatMoment(job.last_error_at), grund: job.last_error });
           return job.last_ok_at ? t("lage.ueberfaellig", { name, wann: formatMoment(job.last_ok_at) }) : t("lage.nie_gelaufen", { name });
         });
+    if (isMany && !isSilent) sentences.push(t("lage.viele", { zahl: late.length, namen: late.map(({ name }) => jobName(name)).join(", ") }));
     for (const { name, used, of } of limits) {
       if (used < NEARLY_FULL * of) continue;
       const after = wordOr(() => t(`menge.${amountKey(name)}_folge`), "");
