@@ -2,6 +2,7 @@
 // migrations/0302_sichten.sql und «gelöscht am» aus tombstone. So kann ein Fehler hier nichts Privates zeigen.
 
 import { sameNumbers, siteModel } from "../ergebnisse/staende.js";
+import { forOthers } from "../grafiken/oeffentlich.js";
 import { handleOfLink } from "../konten/personen.js";
 import { clock, db, files, hash, random } from "../plattform/index.js";
 import { reply } from "../rahmen/antwort.js";
@@ -247,7 +248,7 @@ export async function getPublished({ path, query }) {
 export async function getShared({ body }) {
   const row = await db.one("SELECT * FROM shared_draft WHERE share_token = ?", body.token);
   if (!row) throw new ApiError("not_found");
-  const content = JSON.parse(row.draft);
+  const content = forOthers(row.kind, JSON.parse(row.draft));
   return {
     code: row.code,
     kind: row.kind,

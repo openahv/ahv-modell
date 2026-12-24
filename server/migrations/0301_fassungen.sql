@@ -32,6 +32,11 @@ CREATE TABLE edition (
 ) STRICT;
 CREATE INDEX edition_state ON edition (state, submitted_at);
 
+-- Notizen zu Folien sieht nur, wer sie schrieb. Der Server lässt sie vorher weg (grafiken/oeffentlich.js). Vergisst er es, kommt die Fassung gar nicht zustande.
+CREATE TRIGGER edition_without_notes BEFORE INSERT ON edition
+WHEN EXISTS (SELECT 1 FROM json_each(NEW.content, '$.slides') AS slide WHERE json_type(slide.value, '$.notes') IS NOT NULL)
+BEGIN SELECT RAISE(ABORT, 'edition: private Notizen gehören nicht in eine Fassung'); END;
+
 -- Ergebnis einer Fassung je Stand des Modells. Es kommt nur aus dem Browser einer Person im Team, nie von der Person, die eingereicht hat.
 --   proposal: Schema Result (drei Szenarien, Wirkung je Massnahme, wer zahlt, Rente)
 --   chart, deck: Schema Stand (Werte je Reihe, Datenstand)

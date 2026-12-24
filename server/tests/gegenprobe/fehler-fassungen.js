@@ -16,6 +16,10 @@ const input = script("src/oeffentlich/grundlage.js", "fassungen");
 const queue = script("src/oeffentlich/reihe.js", "fassungen");
 const store = script("src/ergebnisse/index.js", "ablegen");
 const read = script("src/oeffentlich/lesen.js", "lesen");
+const notes = (name, from, to, only) => ({
+  ...script("src/oeffentlich/lesen.js", "lesen")(name, from, to, only),
+  tests: ["tests/grafiken/geheim.test.js"],
+});
 const preview = script("src/oeffentlich/seiten.js", "lesen");
 const compare = script("../web/static/js/plattform/vorschlaege/abgleich.js", "abgleich");
 const approval = script("../web/static/js/plattform/vorschlaege/freigabe.js", "freigabe");
@@ -48,6 +52,7 @@ export const EDITIONS = [
     "zurückziehen",
   ),
   submit("der alte geheime Link gilt nach dem Erneuern weiter", "(renew ? null : shareToken)", "shareToken", "geheime Link"),
+  notes("Notizen zu Folien stehen im geheimen Link", "forOthers(row.kind, JSON.parse(row.draft))", "JSON.parse(row.draft)", "geheime Link zeigt"),
   // ---- Entscheiden
   decide("freigeben geht ohne Ergebnis", 'throw new ApiError("result_missing");', "null;", "erst mit Ergebnis|früheren Stand"),
   decide(

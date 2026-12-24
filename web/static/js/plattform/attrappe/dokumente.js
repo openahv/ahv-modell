@@ -3,6 +3,7 @@
 import { emptyProposal, problemInProposal } from "../arbeitsplatz/inhalt.js";
 import { inDays, list, newCode, now, Refusal } from "../attrappe.js";
 import { problemInChart, problemInDeck } from "../grafiken/pruefen.js";
+import { withoutNotes } from "../grafiken/regeln.js";
 import { FORMS } from "./aufrufe.js";
 import { problemsOf } from "./formen.js";
 
@@ -91,6 +92,9 @@ function statusOf({ editions: all, share_token, deleted_at }) {
   return share_token ? "link" : "private";
 }
 
+/** Der Entwurf, wie ihn andere bekommen: Vorträge ohne die Notizen zu den Folien. */
+export const forOthers = ({ kind, draft }) => (kind === "deck" ? withoutNotes(draft) : draft);
+
 function cardOf(document) {
   const newest = document.editions.at(-1);
   return {
@@ -100,7 +104,7 @@ function cardOf(document) {
     title: document.title,
     status: statusOf(document),
     public_edition: publicEdition(document)?.number ?? null,
-    changed_since_edition: newest ? JSON.stringify([document.title, document.draft]) !== JSON.stringify([newest.title, newest.content]) : false,
+    changed_since_edition: newest ? JSON.stringify([document.title, forOthers(document)]) !== JSON.stringify([newest.title, newest.content]) : false,
     updated_at: document.updated_at,
     deleted_at: document.deleted_at,
   };

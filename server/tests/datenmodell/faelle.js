@@ -379,6 +379,11 @@ blocks("Bestätigung abgelaufen, neue Interessen", ["UPDATE profile SET handle =
 ]);
 blocks("öffentliche Fassung von Hand setzen", ...FIRST, hide(1), ["UPDATE document SET public_edition = 1"]);
 
+const slides = (...list) => ({ content: JSON.stringify({ format: 1, slides: list }) });
+blocks("Notiz zu einer Folie in einer Fassung", submit(1, slides({ id: "f1", title: "Anfang" }, { id: "f2", title: "", notes: "nur für mich" })));
+blocks("leere Notiz zu einer Folie, der Server hat also nichts weggelassen", submit(1, slides({ id: "f1", title: "Anfang", notes: "" })));
+works("Folien ohne Notizen", [submit(1, slides({ id: "f1", title: "Anfang" }))]);
+
 // Zahlen
 blocks("Vorschlag ohne die Zahlen seiner Karte", submit(1), compute(1, { card: "null" }));
 blocks("Ergebnis von einer Person ohne Rolle im Team", submit(1), compute(1, { by: "p2" }));

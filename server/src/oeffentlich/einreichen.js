@@ -1,6 +1,7 @@
 // Was die Person mit ihrem Dokument tut: einreichen, zurückziehen, unter einem geheimen Link zeigen. Zahlen des Modells kommen dabei nie von ihr.
 
 import { checkContent, draftOf } from "../dokumente/arbeitsfassung.js";
+import { forOthers } from "../grafiken/oeffentlich.js";
 import { count } from "../kern/index.js";
 import { rememberGone } from "../kern/loeschliste.js";
 import { authorDetails, giveConsent } from "../konten/personen.js";
@@ -30,11 +31,12 @@ async function frozen(draft, body, member) {
   if (!author) throw new ApiError("not_verified");
   if (author.interests === null) throw new ApiError("interests_missing", { field: "interests" });
   if (body.on_behalf && !author.speaksFor) throw new ApiError("invalid", { field: "on_behalf" });
+  const content = forOthers(draft.kind, draft.content); // Notizen zu Folien bleiben bei der Person, auch in der Datenbank
   return {
     title: draft.title, // genau wie im Entwurf, sonst hiesse er danach «seither geändert»
     summary,
-    content: JSON.stringify(draft.content),
-    basis: await basisOf(inputOf(draft.kind, draft.content, summary)),
+    content: JSON.stringify(content),
+    basis: await basisOf(inputOf(draft.kind, content, summary)),
     name: author.name,
     headline: author.headline,
     speaksFor: body.on_behalf ? author.speaksFor : "",

@@ -1,6 +1,7 @@
 // Fassungen aus der Sicht der Person, der sie gehören, und jeder Entscheid des Teams darüber. Was öffentlich werden darf, erzwingt die Datenbank
 // (migrations/0301_fassungen.sql). Hier steht, was davon die Person vorher und nachher erfährt.
 
+import { forOthers } from "../grafiken/oeffentlich.js";
 import { authorDetails } from "../konten/personen.js";
 import { sameNumbers, siteModel } from "../ergebnisse/staende.js";
 import { urgentOpen } from "../meldungen/offen.js";
@@ -97,7 +98,7 @@ export async function nextEdition(documentId) {
   const document = await db.one("SELECT * FROM document WHERE id = ?", documentId);
   if (!document) return { waits: true, because: ["new"], answer_by: null };
   const spoke = await db.value("SELECT author_speaks_for FROM edition WHERE document_id = ? ORDER BY number DESC LIMIT 1", documentId);
-  const [author, content] = [await authorDetails(document.owner_id), JSON.parse(document.draft)];
+  const [author, content] = [await authorDetails(document.owner_id), forOthers(document.kind, JSON.parse(document.draft))];
   const because = await reasonsToWait(document, {
     title: document.title,
     basis: await basisOf(inputOf(document.kind, content, content.summary ?? "")),
@@ -110,6 +111,23 @@ export async function nextEdition(documentId) {
   const place = waits ? await placeOf(document.owner_id) : null;
   if (place !== null) return { waits, because, answer_by: null, place };
   return { waits, because, answer_by: waits ? shift(clock.plus(ANSWER)) : null };
+}
+
+/**
+ * Welche dieser Vorträge sich seit der neusten Fassung wirklich geändert haben. Die Datenbank vergleicht Zeichen für Zeichen (own_document), und in einer Fassung
+ * fehlen die privaten Notizen. Ein Vortrag mit Notizen hiesse sonst immer «seither geändert».
+ * @param {string[]} ids
+ * @returns {Promise<Set<string>>}
+ */
+export async function changedDecks(ids) {
+  if (!ids.length) return new Set();
+  const rows = await db.all(
+    `SELECT d.id, d.title, d.draft, e.title AS edition_title, e.content FROM document d JOIN edition e ON e.document_id = d.id
+     WHERE d.kind = 'deck' AND d.id IN (SELECT value FROM json_each(?)) AND e.number = (SELECT max(x.number) FROM edition x WHERE x.document_id = d.id)`,
+    JSON.stringify(ids),
+  );
+  const isSame = (row) => row.title === row.edition_title && JSON.stringify(forOthers("deck", JSON.parse(row.draft))) === row.content;
+  return new Set(rows.filter((row) => !isSame(row)).map(({ id }) => id));
 }
 
 /** Wie viele öffentliche Fassungen mit dem heutigen Modell noch nicht gerechnet sind. Die Verwaltung zeigt es. */
