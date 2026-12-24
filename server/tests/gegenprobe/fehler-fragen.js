@@ -202,7 +202,7 @@ export const QUESTIONS = [
     ") continue;",
     "nach einem Jahrgang",
   ),
-  pick("ein Betrag des falschen Jahres steht da", "wrongAmount(said, facts.changes ?? [], today) || ", "", "erst ab einem Tag gilt|Jahrgang"),
+  pick("ein Betrag des falschen Jahres steht da", "wrongAmount(said, facts.changes ?? [], today) || ", "", "das Jahr nicht nennt"),
   vetted(
     "ein Entscheid für Fachleute steht als Antwort da",
     "if (WHOLE_PLACE.has(kind)) unit = passages;",

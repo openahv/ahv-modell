@@ -46,6 +46,9 @@ const send = (host) => host.querySelector("form").dispatchEvent(new window.Event
 const answers = (host) => [...host.querySelectorAll(".q-talk > .q-ki")];
 const settled = (host) => until(() => answers(host).length === 1 && !answers(host)[0].hasAttribute("aria-busy"), "die Antwort wird nicht fertig");
 
+// Der nachgestellte Server braucht für jede Antwort 150 Millisekunden.
+const answered = () => new Promise((resolve) => setTimeout(resolve, 500));
+
 // Jemand geht ins Feld. Erst dann fragt die Seite den Server, ob die KI da ist.
 const reach = (host) => host.querySelector("input").dispatchEvent(new window.Event("focusin", { bubbles: true }));
 
@@ -81,6 +84,7 @@ test("das Feld steht sofort da, und ohne Klick geht nichts an den Server", async
   await showQuestions(host, { page: "fragen", question: "Wann ist der AHV-Fonds leer?" });
   assert.ok(host.querySelector("input"));
   await until(() => host.querySelector(".q-found article"), "die Suche braucht keinen Server");
+  await answered();
   assert.equal(play.standing, 0);
   assert.equal(host.querySelector(".q-about").childNodes.length, 0);
   reach(host);
@@ -109,8 +113,8 @@ test("schwieg der Server einmal, fragt die Seite beim nächsten Absenden wieder"
   type(host, "Rentenalter");
   send(host);
   await until(() => host.querySelector(".q-found li, .q-found article"));
+  await answered();
   preview.break("");
-  await new Promise((resolve) => setTimeout(resolve, 100));
   send(host);
   await until(() => button(host, "Einverstanden und fragen"), "die KI bleibt bis zum Neuladen weg");
 });
