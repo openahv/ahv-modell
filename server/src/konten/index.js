@@ -1,6 +1,7 @@
 // Konten: anmelden, eröffnen, Zugang, Geräte. Der Rest des Servers kennt von einer Person nur, was personen.js herausgibt.
 // Was ein Baustein abgeben kann, steht in ../rahmen/bausteine.js.
 
+import { usage } from "../kern/index.js";
 import { compareLists } from "../kern/loeschliste.js";
 import { db, task } from "../plattform/index.js";
 import { clock } from "../plattform/uhr.js";
@@ -20,6 +21,7 @@ import { routes as zugang } from "./zugang.js";
 export { exportFor };
 export { caseOf, cases } from "./faelle.js";
 export { mails } from "./mails.js";
+export const amounts = () => usage(["mail", "notice", "signup", "invite"]);
 
 /** Aufrufe aus der Schnittstelle. Der Name ist die operationId. */
 export const routes = { ...anmelden, ...eroeffnen, ...zugang, ...geraete, ...profil, ...belege, ...einladen, ...eigenes };

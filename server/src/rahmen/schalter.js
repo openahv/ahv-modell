@@ -4,7 +4,7 @@
 // Die Notbremsen legt das Team in der Verwaltung um. Fehlt eine Zeile oder antwortet eine Datenbank nicht, gilt: zu.
 
 import { reasonOf } from "../plattform/aufgaben.js";
-import { db, secondDb } from "../plattform/index.js";
+import { clock, db, secondDb } from "../plattform/index.js";
 import { ApiError } from "./fehler.js";
 
 const RETRY = 300; // Sekunden, bis die Seite es wieder versuchen soll
@@ -24,6 +24,20 @@ export async function readSwitches() {
   for (const { name, is_on } of rows) state[name] = is_on === 1;
   return state;
 }
+
+/**
+ * Der Schritt, der eine Notbremse umlegt. Er gehört in dasselbe Bündel wie der Eintrag ins Protokoll.
+ * @param {string} name @param {boolean} isOn
+ * @param {string | null} by Kennung der Person im Team. null heisst, es geschah von selbst
+ */
+export const switchStep = (name, isOn, by = null) => [
+  `INSERT INTO switch (name, is_on, changed_at, changed_by) VALUES (?, ?, ?, ?)
+   ON CONFLICT (name) DO UPDATE SET is_on = excluded.is_on, changed_at = excluded.changed_at, changed_by = excluded.changed_by`,
+  name,
+  isOn,
+  clock.now(),
+  by,
+];
 
 /**
  * Prüft Riegel und Notbremsen für einen Aufruf.
