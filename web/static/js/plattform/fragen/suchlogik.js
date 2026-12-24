@@ -7,6 +7,7 @@
 
 import { fold } from "../../suchlogik.js";
 import { loadData } from "../daten.js";
+import { dayHere, isOver } from "./gueltig.js";
 
 // Wie viel ein Wort zählt, das nicht genau so eingetippt wurde: das Fachwort zu einem Alltagswort,
 // ein Teil eines zusammengesetzten Wortes und ein Wort mit einem Tippfehler.
@@ -222,10 +223,6 @@ function bestPossible(index, text) {
     return sum + (everyday.some((word) => typed.startsWith(word)) ? 0 : index.rules.unknown);
   }, 0);
 }
-
-// Der heutige Tag in der Schweiz, «2026-12-24», und ob eine Antwort dann noch gilt.
-const dayHere = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Zurich" }).format(new Date());
-const isOver = ({ until }, day) => Boolean(until) && until < day;
 
 // Begriffe stehen alle auf derselben Seite. Antworten und Karten mit Zahlen gehen gleich hier auf, auch wenn zwei zur selben Stelle führen.
 const SHARED_LINK = ["term", "answer", "number"];

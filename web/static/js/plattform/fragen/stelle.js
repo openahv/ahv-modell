@@ -1,5 +1,6 @@
 // Bereitet eine Stelle der Wissensbasis so auf, dass der Prüfer jeden Satz der KI schnell mit ihr vergleichen kann.
 
+import { withoutPast } from "./gueltig.js";
 import { stem, wordsOf } from "./suchlogik.js";
 import { acronymsIn, evenly, lawsIn, MONTHS, numbersIn, referencesIn, sentencesOf } from "./lesen.js";
 
@@ -210,6 +211,50 @@ function passagesOf(piece, { title: heading, kind }, title, rules) {
   }
   return passages;
 }
+
+// ---- Was erst später gilt oder bald nicht mehr -----------------------------------------------------------------------------------------------------------
+
+const yearOf = (day) => Number(day.slice(0, 4));
+const yearsOf = (text) => numbersIn(text).flatMap(({ kind, value }) => (kind === "year" ? [value] : []));
+
+/** Die Stelle, so wie dieser Satz sie lesen darf: Was erst ab 2027 gilt, zählt vorher nur, wenn er 2027 oder ein späteres Jahr nennt. */
+export function asOf(place, text, day = dayHere()) {
+  const years = yearsOf(text);
+  const { pieces } = withoutPast(place, day);
+  return { ...place, pieces: pieces.filter(({ since = "" }) => since <= day || years.some((year) => year >= yearOf(since))) };
+}
+
+const PART = /[,;:]\s|\s(?:und|aber|statt|danach|dann)\s/giu;
+function partAround(text, at) {
+  const cuts = [...text.matchAll(PART)].map(({ index }) => index);
+  return text.slice(Math.max(0, ...cuts.filter((cut) => cut < at)), Math.min(text.length, ...cuts.filter((cut) => cut >= at)));
+}
+
+/**
+ * Steht ein Betrag beim falschen Jahr? «Er beträgt 435 Franken, ab 2027 sind es 444» stimmt, «2027 beträgt er 435 Franken» nicht.
+ * @param {string} text der Satz mit den eingesetzten Zahlen
+ */
+export function wrongTime(text, places) {
+  const pieces = places.flatMap((place) => place.pieces.map((piece) => ({ ...piece, numbers: numbersIn(piece.text) })));
+  if (!pieces.some(({ since, until }) => since || until)) return false;
+  const holds = (one, { numbers }) =>
+    numbers.some(({ value, unit, kind }) => kind !== "year" && kind !== "day" && value === one.value && unit === one.unit);
+  return numbersIn(text).some((one) => {
+    if (one.kind === "year" || one.kind === "day") return false;
+    const from = pieces.filter((piece) => holds(one, piece));
+    // Kommt der Betrag auch vorher oder nachher vor, sagt er nichts über die Zeit.
+    if (!from.length || (!from.every(({ since }) => since) && !from.every(({ until }) => until))) return false;
+    const near = yearsOf(partAround(text, one.at));
+    const years = near.length ? near : yearsOf(text);
+    const [since, until] = [from[0].since ? yearOf(from[0].since) : 0, from[0].until ? yearOf(from[0].until) : Number.POSITIVE_INFINITY];
+    if (since) return years.length > 0 && !years.some((year) => year >= since);
+    // Nennt derselbe Satz auch den späteren Betrag, gehört das Jahr zu jenem.
+    const hasLater = numbersIn(text).some((other) => pieces.some((piece) => piece.since && holds(other, piece) && !holds(other, from[0])));
+    return years.length > 0 && years.every((year) => year > until) && (near.length > 0 || !hasLater);
+  });
+}
+
+// ---- Die Stelle zum Vergleichen ---------------------------------------------------------------------------------------------------------------------
 
 /** Eine Stelle, so aufbereitet, dass sich jeder Satz schnell mit ihr vergleichen lässt. */
 export function readPlace(place, { rules }) {

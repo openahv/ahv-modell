@@ -14,9 +14,11 @@
 
 import { stem, wordsOf } from "./suchlogik.js";
 import { checkRun } from "./einstellen.js";
+import { dayHere } from "./gueltig.js";
 import { acronymsIn, evenly, lawsIn, numbersIn, quotesIn, referencesIn } from "./lesen.js";
 import { MARK } from "./marken.js";
 import {
+  asOf,
   boundOf,
   clauseAt,
   cutsOf,
@@ -38,6 +40,7 @@ import {
   scenariosIn,
   sexIn,
   wordsAround,
+  wrongTime,
 } from "./stelle.js";
 import { hasStrangeCode, misquotes, OPPOSITES } from "./wortlaut.js";
 import { DOMAIN, demands, forbiddenIn, hasCode, tidied } from "./verbote.js";
@@ -271,9 +274,20 @@ const actorIn = (text) => (OFFICIAL.test(text) === OWN.test(text) ? "" : OWN.tes
  *   index: der Index der Suche, für die Grundformen. facts: chat-<Stand>.json. places: die Stellen, die an die KI gingen, in dieser Reihenfolge.
  *   earlier: die früheren Fragen dieses Gesprächs. language: die Sprache der Frage, für die Zahlen darin. Die Sätze sind immer deutsch
  */
-export function checkerOf({ index, facts, places, question, earlier = [], language = "de" }) {
+export function checkerOf({ index, facts, places, question, earlier = [], language = "de", today = dayHere() }) {
   const { rules } = index;
-  const read = places.map((place) => readPlace(place, index));
+  // Beträge, die erst ab einem Tag gelten, liest nur ein Satz, der ihr Jahr nennt (gueltig.js). Darum gibt es die Stellen vielleicht zweimal.
+  const versions = new Map();
+  const readingFor = (text) => {
+    const wanted = places.map((place) => asOf(place, text, today));
+    const key = wanted.map(({ pieces }) => pieces.length).join();
+    if (!versions.has(key))
+      versions.set(
+        key,
+        wanted.map((place) => readPlace(place, index)),
+      );
+    return versions.get(key);
+  };
   const asked = [question, ...earlier].join("\n");
   const askedLow = evenly(asked).toLowerCase().replace(/\s+/g, " ");
   const askedNumbers = numbersIn(asked, language);
@@ -1034,6 +1048,15 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
       const tidy = tidied(text);
       const never = (hasCode(text) && "code") || (ODD_DIGIT.test(text) && "number") || forbiddenIn(tidy.replace(MARK, HOLE));
       if (never) return { ok: false, reason: never };
+      const plain = tidy.replace(MARK, (...[, , , , value = ""]) => value);
+      if (
+        wrongTime(
+          plain,
+          places.map((place) => asOf(place, plain, today)),
+        )
+      )
+        return { ok: false, reason: "context" };
+      const read = readingFor(plain);
       const cited = [...new Set(named)].filter((number) => Number.isInteger(number) && number >= 0 && number < read.length);
       const own = cited.length
         ? against(

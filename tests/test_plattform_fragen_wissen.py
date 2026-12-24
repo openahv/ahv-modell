@@ -441,6 +441,14 @@ def law_words(source: Mapping[str, Any]) -> str:
     return f" {' '.join(words_of(chr(10).join(lines)))} "
 
 
+def versions(law: Mapping[str, Any], entry: Mapping[str, Any]) -> list[tuple[str, list[str]]]:
+    """The sentences of an article with the source of each version, what lasts and what is dated."""
+    lasting = [(law["source"], entry["text"])] if "text" in entry else []
+    return lasting + [
+        (part.get("source", law["source"]), part["text"]) for part in entry.get("dated", [])
+    ]
+
+
 def invented(laws: Mapping[str, Any], written: Mapping[str, str]) -> list[str]:
     """Sentences of ``aussen.yaml`` that do not stand like this in the file of the law."""
     found = []
@@ -448,12 +456,12 @@ def invented(laws: Mapping[str, Any], written: Mapping[str, str]) -> list[str]:
         for article, entry in law["articles"].items():
             if entry.get("table"):  # its values as sentences, checked by the test below
                 continue
-            for line in entry["text"]:
-                line = re.sub(r"^(Abs\. \w+: |[a-z]\. )", "", line)
+            for source, line in [(s, line) for s, text in versions(law, entry) for line in text]:
+                line = re.sub(r"^(Abs\. \w+: |[a-z]\. |Übergangsbestimmung zur AHV 21: )", "", line)
                 for part in re.split(r"…|(?<=[a-zäöü)]\.) (?=[A-ZÄÖÜ])", line):
                     # the number of a footnote may stand between two words
                     pattern = r"(?: \d{1,3})? ".join(map(re.escape, words_of(part)))
-                    if not re.search(f" {pattern} ", written[key]):
+                    if not re.search(f" {pattern} ", written[source]):
                         found.append(f"{key} {article}: {part}")
     return found
 
@@ -462,7 +470,13 @@ def invented(laws: Mapping[str, Any], written: Mapping[str, str]) -> list[str]:
 def laws() -> tuple[dict[str, Any], dict[str, str]]:
     """The laws of ``aussen.yaml`` and the words of their files."""
     listed, sources = read_yaml(LAWS)["laws"], read_yaml(SOURCES)["sources"]
-    return listed, {key: law_words(sources[law["source"]]) for key, law in listed.items()}
+    used = {
+        source
+        for law in listed.values()
+        for entry in law["articles"].values()
+        for source, _ in versions(law, entry)
+    }
+    return listed, {source: law_words(sources[source]) for source in used}
 
 
 def test_the_laws_stand_as_they_are_written(laws: tuple[dict[str, Any], dict[str, str]]) -> None:
@@ -475,7 +489,7 @@ def test_the_laws_stand_as_they_are_written(laws: tuple[dict[str, Any], dict[str
         if stand:
             assert stand[1] == law["stand"], key
         else:  # an ordinance of one day says from when it counts
-            assert f" {' '.join(words_of(law['stand']))} " in written[key], key
+            assert f" {' '.join(words_of(law['stand']))} " in written[law["source"]], key
 
 
 @pytest.mark.parametrize(
@@ -504,17 +518,47 @@ def test_the_tables_of_the_laws_hold_their_values(
     """The numbers of an article that is a table stand in its file."""
     listed, written = laws
     tables = [
-        (key, article, entry)
-        for key, law in listed.items()
+        (article, source, text)
+        for law in listed.values()
         for article, entry in law["articles"].items()
         if entry.get("table")
+        for source, text in versions(law, entry)
     ]
-    assert len(tables) == 4
-    for key, article, entry in tables:
-        numbers = re.findall(r"\d+,\d+", " ".join(entry["text"]))
+    assert len(tables) == 5  # the scale for the self-employed stands there twice, for 2026 and 2027
+    for article, source, text in tables:
+        numbers = re.findall(r"\d+,\d+|\d+ \d{3}", " ".join(text))
         assert len(numbers) >= 2, article
-        gone = [n for n in numbers if f" {n.replace(',', ' ')} " not in written[key]]
+        gone = [n for n in numbers if f" {n.replace(',', ' ')} " not in written[source]]
         assert gone == [], article
+
+
+def test_an_amount_that_changes_on_a_day_says_so(laws: Any, known: dict[str, Any]) -> None:
+    """What is no law yet, or not much longer, names its day in words and as data for the browser."""
+    listed, _ = laws
+    seen = 0
+    for key, law in listed.items():
+        for article, entry in law["articles"].items():
+            place = known[f"gesetz.{key}-{article}"]
+            for piece in place.pieces:
+                day = piece.since or piece.until
+                if day:
+                    seen += 1
+                    assert piece.text.startswith("Das gilt ")
+                    assert day[:4] in piece.text.split("\n")[0]
+            # A later version of the file is never read as the law of today.
+            late = {law["source"]} if "from" in law else set()
+            late |= {d["source"] for d in entry.get("dated", []) if "from" in d and "source" in d}
+            assert len([one for one in place.pieces if one.since]) >= len(late), place.id
+    assert seen >= 5
+
+
+@pytest.mark.parametrize("born", ["1961", "1962", "1963"])
+def test_the_age_of_the_women_of_the_transition_stands_at_the_article(
+    known: dict[str, Any], born: str
+) -> None:
+    """Without it, the place would prove 65 years for women who may retire earlier."""
+    text = "\n".join(piece.text for piece in known["gesetz.ahvg-21"].pieces)
+    assert re.search(rf"64 Jahren und \w+ Monaten für Frauen mit Jahrgang {born}", text)
 
 
 def test_a_fixed_sentence_names_a_real_place(work: Any, known: dict[str, Any]) -> None:

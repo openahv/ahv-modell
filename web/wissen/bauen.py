@@ -363,6 +363,36 @@ def term_places(work: Workshop, known: Mapping[str, Place]) -> list[Place]:
     return places
 
 
+MONTHS = "Januar Februar März April Mai Juni Juli August September Oktober November Dezember"
+
+
+def day_in_words(day: date) -> str:
+    """A day as the pages write it: «1. Januar 2027»."""
+    return f"{day.day}. {MONTHS.split()[day.month - 1]} {day.year}"
+
+
+def dated(lines: list[str], since: date | None = None, until: date | None = None) -> Piece:
+    """The words of a law, with the days they are right, if they are not right all the time."""
+    if not since and not until:
+        return Piece("\n".join(lines))
+    span = " ".join(
+        f"{word} {day_in_words(day)}" for word, day in (("ab", since), ("bis", until)) if day
+    )
+    return Piece(
+        "\n".join([f"Das gilt {span}:", *lines]),
+        since=str(since or ""),
+        until=str(until or ""),
+    )
+
+
+def law_pieces(law: Mapping[str, Any], entry: Mapping[str, Any]) -> list[Piece]:
+    """What an article says, first what stays, then what changes on a day."""
+    lasting = [dated(entry["text"], law.get("from"))] if "text" in entry else []
+    return lasting + [
+        dated(part["text"], part.get("from"), part.get("until")) for part in entry.get("dated", [])
+    ]
+
+
 def law_places(work: Workshop) -> list[Place]:
     """Articles of the laws the answers rest on, in their own words (``aussen.yaml``)."""
     places = []
@@ -377,8 +407,8 @@ def law_places(work: Workshop) -> list[Place]:
                     kind="law",
                     link=f"{law['page']}#art_{number}{f'_{letters}' if letters else ''}",
                     title=f"Art. {article} {law['name']}: {entry['title']}",
-                    pieces=[Piece("\n".join(entry["text"]))],
-                    page=f"Gesetz, Stand {law['stand']}",
+                    pieces=law_pieces(law, entry),
+                    page=f"Gesetz, {'gilt ab' if 'from' in law else 'Stand'} {law['stand']}",
                 )
             )
     return places
@@ -934,6 +964,8 @@ def file_of(place: Place, known: Mapping[str, Place]) -> dict[str, Any]:
                 "text": piece.text,
                 "marks": piece.marks,
                 **({"part": piece.part} if piece.part else {}),
+                **({"since": piece.since} if piece.since else {}),
+                **({"until": piece.until} if piece.until else {}),
             }
             for piece in place.pieces
         ],
