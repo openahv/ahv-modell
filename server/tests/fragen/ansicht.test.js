@@ -253,12 +253,8 @@ test("die Suche im Kopf führt eine Antwort auf die Seite «Fragen» und nennt V
 });
 
 test("die Seite «Fragen»: das Feld steht über den häufigen Fragen, und eine Adresse öffnet genau ihren Treffer", async () => {
-  const [page, intro, often] = [
-    el("main", { id: "inhalt" }),
-    el("p", { class: "vorspann" }, "Kurze Antworten"),
-    el("h2", {}, "Wann ist der Fonds leer?"),
-  ];
-  page.append(intro, often);
+  const [page, often] = [el("main", { id: "inhalt" }), el("h2", {}, "Wann ist der Fonds leer?")];
+  page.append(el("p", {}, "Kurze Antworten"), el("div", { id: "q-page" }), often);
   document.body.append(page);
   document.body.dataset.stufe = "1";
   location.hash = "#frage=Fonds+Rente&stelle=antwort.rente";
@@ -266,7 +262,7 @@ test("die Seite «Fragen»: das Feld steht über den häufigen Fragen, und eine 
   const input = page.querySelector("input[type=search]");
   assert.equal(input.value, "Fonds Rente");
   assert.equal(page.querySelector(".q-answer h3").textContent, "Wie hoch ist die Rente?");
-  const order = [...page.querySelectorAll(".vorspann, input, h2")];
+  const order = [...page.querySelectorAll("main > p, input, h2")];
   assert.deepEqual(
     order.map((node) => node.tagName),
     ["P", "INPUT", "H2", "H2", "H2"],

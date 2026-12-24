@@ -28,9 +28,11 @@ import json
 import operator
 import re
 import shutil
+import statistics
 import sys
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -49,8 +51,11 @@ from ahv_model import web_export  # noqa: E402
 from ahv_model.yaml_io import read_yaml  # noqa: E402
 
 BUILD_FILE = WEB_DIR / "build.py"
-CONTENT = ("antworten", "alltag", "begriffe", "faelle", "zahlen")
+CONTENT = ("antworten", "alltag", "aussen", "begriffe", "faelle", "zahlen")
 """The files with words next to this script, without their ending."""
+
+OUTSIDE_KINDS = ("law", "office")
+"""Kinds of the places outside of the website, whose links the build cannot follow."""
 
 METHOD_PAGE = "methode/index.html"
 """A page that a build without the numbers of the method report leaves out."""
@@ -72,9 +77,10 @@ UNIT = re.compile(r"(\d) (%|Fr\.|Mio\.|Mrd\.|Franken|Prozent)")
 TOKEN = re.compile(r"\[\[[^\]]*\]\]")
 NEED = re.compile(r"\[\[need (\w+) (\w+) (\d{4})\]\]")
 CARD = re.compile(r"\[\[c (\w+) (\w+) (\d{4})\]\]")
-CALC = re.compile(r"\[\[calc ([\d.]+) (\d) ([^\]]+)\]\]")
+CALC = re.compile(r"\[\[calc ([\d.]+) (\d|jahr) ([^\]]+)\]\]")
 PARAMETER = re.compile(r"\[\[p (\w+) ([^\]]*)\]\]")
 TYPED = re.compile(r"\d+(?:[.,’]\d+)*")
+SPACED = re.compile(r"(?<=\d)[ \N{NO-BREAK SPACE}](?=\d{3}(?!\d))")
 COMPARE: dict[str, Callable[[float, float], bool]] = {
     "<": operator.lt,
     ">": operator.gt,
@@ -243,6 +249,8 @@ class Workshop:
             total = operand(self, first)
             for sign, term in zip(others[::2], others[1::2], strict=True):
                 total += operand(self, term) * (1 if sign == "+" else -1)
+            if decimals == "jahr":  # a year has no apostrophe
+                return f"{total:.0f}"
             return str(self.builder.format_number(total * float(factor), int(decimals)))
 
         text = CALC.sub(calc, text)
@@ -276,8 +284,9 @@ class Workshop:
 
 
 def numbers_in(text: str) -> set[str]:
-    """The numbers of a text, with or without an apostrophe between thousands."""
-    return {found.replace("’", "") for found in TYPED.findall(text)}
+    """The numbers of a text, with an apostrophe or a space between thousands or without."""
+    joined = SPACED.sub("", text)
+    return {found.replace("’", "") for found in [*TYPED.findall(text), *TYPED.findall(joined)]}
 
 
 def setting_numbers(setting: Any) -> set[str]:
@@ -335,6 +344,42 @@ def term_places(work: Workshop, known: Mapping[str, Place]) -> list[Place]:
             )
         )
     return places
+
+
+def law_places(work: Workshop) -> list[Place]:
+    """Articles of the laws the answers rest on, in their own words (``aussen.yaml``)."""
+    places = []
+    for key, law in work.content["aussen"]["laws"].items():
+        if law["source"] not in work.data["sources"]:
+            work.problems.append(f"aussen.yaml, {key}: die Quelle «{law['source']}» gibt es nicht")
+        for article, entry in law["articles"].items():
+            number, letters = re.fullmatch(r"(\d+)([a-z]*)", article).groups()  # type: ignore[union-attr]
+            places.append(
+                Place(
+                    id=f"gesetz.{key}-{article}",
+                    kind="law",
+                    link=f"{law['page']}#art_{number}{f'_{letters}' if letters else ''}",
+                    title=f"Art. {article} {law['name']}: {entry['title']}",
+                    pieces=[Piece("\n".join(entry["text"]))],
+                    page=f"Gesetz, Stand {law['stand']}",
+                )
+            )
+    return places
+
+
+def office_places(work: Workshop) -> list[Place]:
+    """Pages of the offices the answers rest on, summed up in own words (``aussen.yaml``)."""
+    return [
+        Place(
+            id=f"amt.{key}",
+            kind="office",
+            link=entry["link"],
+            title=entry["title"],
+            pieces=[Piece(entry["text"])],
+            page=f"{entry['publisher']}, nachgelesen am {entry['read_on']:%d.%m.%Y}",
+        )
+        for key, entry in work.content["aussen"]["offices"].items()
+    ]
 
 
 def series_lines(work: Workshop, column: str, years: dict[str, list[int]]) -> list[str]:
@@ -482,6 +527,23 @@ def operand(work: Workshop, text: str) -> float:
         return float(series[work.data["bsv"]["years"].index(int(rest[0]))])
     if kind == "need":
         return float(work.data["runs"][rest[0]]["financing_need"][name])
+    if kind == "sum":  # over the years from … to …, both included
+        years = work.data["model"]["years"]
+        span = slice(years.index(int(rest[1])), years.index(int(rest[2])) + 1)
+        return float(sum(work.data["runs"][rest[0]]["yearly"][name][span]))
+    if kind == "share":  # one quantity in percent of another
+        whole, run_id, year = rest
+        return (
+            100
+            * operand(work, f"q {name} {run_id} {year}")
+            / operand(work, f"q {whole} {run_id} {year}")
+        )
+    if kind == "mean":  # of the measured values from … to …
+        past = work.data["statistics"][name]["past"]
+        first, last = (past["years"].index(int(year)) for year in rest)
+        return statistics.fmean(past["values"][first : last + 1])
+    if kind == "last":  # the last measured value
+        return float(work.data["statistics"][name]["summary"]["last"]["value"])
     raise KeyError(kind)
 
 
@@ -549,6 +611,10 @@ def answer_places(
         sources = [known[place] for place in entry["read"] if place in known]
         if not sources:
             continue
+        if "until" in entry and entry["until"] < date.today():
+            work.warnings.append(
+                f"{name}: galt nur bis {entry['until']:%d.%m.%Y}, bitte nachführen"
+            )
         named = set(re.findall(rf"{EXAMPLE}\w+", entry["text"]))
         runs = [values for run, values in work.settings.items() if run in named]
         work.problems += typed_problems(name, entry["text"], sources, runs)
@@ -575,6 +641,7 @@ def answer_places(
                 parts=answer_parts(filled),
                 read=[place.id for place in sources],
                 calculator=calculator,
+                until=str(entry.get("until", "")),
             )
         )
     return places
@@ -620,6 +687,7 @@ def state_problems(work: Workshop) -> list[str]:
 def place_problems(work: Workshop, places: list[Place]) -> list[str]:
     """Places without a valid id, with the id of another one, without text or with a dead link."""
     problems, seen = [], set()
+    outside = {place.link for place in places if place.kind in OUTSIDE_KINDS}
     for place in places:
         if not stellen.ID_FORM.fullmatch(place.id) or len(place.id) > stellen.ID_LENGTH:
             problems.append(f"«{place.id}» ist keine gültige Kennung")
@@ -628,6 +696,8 @@ def place_problems(work: Workshop, places: list[Place]) -> list[str]:
         seen.add(place.id)
         if not place.pieces:
             problems.append(f"Die Stelle «{place.id}» hat keinen Text")
+        if place.link in outside and place.link.startswith("https://"):
+            continue  # an answer may lead there as well
         if not work.alive(place.link):
             problems.append(f"Der Link der Stelle «{place.id}» führt ins Leere: {place.link}")
     return problems
@@ -714,6 +784,7 @@ def index_of(
                 "page": place.page,
                 "text": snippet(place),
                 **({"earlier": True} if place.earlier else {}),
+                **({"until": place.until} if place.until else {}),
             }
             for place in places
         ],
@@ -772,6 +843,7 @@ def gather(work: Workshop) -> list[Place]:
     known = {place.id: place for place in places}
     places += term_places(work, known)
     places += number_places(work, known)
+    places += law_places(work) + office_places(work)
     known = {place.id: place for place in places}
     return [*places, *answer_places(work, known, work.content["antworten"]["answers"])]
 

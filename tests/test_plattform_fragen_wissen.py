@@ -10,12 +10,17 @@ from __future__ import annotations
 import copy
 import dataclasses
 import json
+import re
+from collections.abc import Mapping
+from datetime import date
 from pathlib import Path
 from typing import Any
 
 import pytest
+from pypdf import PdfReader
 
 from ahv_model import web_export
+from ahv_model.yaml_io import read_yaml
 from tests.test_plattform_fragen_suche import bauen, run_node, stellen
 
 RIGHT = {
@@ -217,6 +222,34 @@ def test_a_difference_is_calculated_from_the_export(work: Any) -> None:
         assert work.filled(text).strip() == expected
 
 
+def test_an_answer_may_sum_and_compare_measured_values(work: Any) -> None:
+    """A sum over years, a share, a mean and the last measured value come from the export."""
+    yearly = work.data["runs"]["base"]["yearly"]
+    years = work.data["model"]["years"]
+    column = "pay_as_you_go_result_2025_prices"
+    span = yearly[column][years.index(2026) : years.index(2050) + 1]
+    assert bauen.operand(work, f"sum {column} base 2026 2050") == pytest.approx(sum(span))
+    share = bauen.operand(work, "share federal_contribution expenditure base 2030")
+    assert share == pytest.approx(20.2, abs=0.1)
+    past = work.data["statistics"]["real_wage_growth"]["past"]
+    measured = dict(zip(past["years"], past["values"], strict=True))
+    mean = (measured[2023] + measured[2024] + measured[2025]) / 3
+    assert bauen.operand(work, "mean real_wage_growth 2023 2025") == pytest.approx(mean)
+    assert 1 < bauen.operand(work, "last total_fertility_rate") < 1.4
+    assert "1965" in work.filled("Jahrgang [[calc 1 jahr 2030 - 65]]")
+
+
+def test_an_answer_out_of_date_is_reported(work: Any, known: dict[str, Any]) -> None:
+    """The build goes on, but it says which answer somebody has to look at again."""
+    for until, expected in ((date(2020, 1, 31), 1), (date.max, 0)):
+        own = fresh(work)
+        listed = {"probe": {**RIGHT, "until": until}}
+        (place,) = bauen.answer_places(own, known, listed)
+        assert own.problems == []
+        assert len(own.warnings) == expected
+        assert place.until == until.isoformat()
+
+
 @pytest.mark.parametrize(
     "link",
     [
@@ -311,6 +344,108 @@ def test_another_model_is_found(work: Any) -> None:
     here = fresh(work, settings=only, data={**work.data, "runs": runs})
     here.compare_model()
     assert here.problems == [f"Das Modell rechnet «{name}» anders, als die Seite es zeigt"]
+
+
+LAWS = bauen.WISSEN_DIR / "aussen.yaml"
+SOURCES = Path(__file__).parents[1] / "data" / "sources.yaml"
+FOOTNOTE = re.compile(
+    r"\s*\d{1,3}\s+(?:AS|BBl|SR|Fassung|Eingefügt|Aufgehoben|Ursprünglich|Heute|Betrag|Ausdruck"
+    r"|Angenommen|Berichtig|Bezeichnung|Zweiter|Erster|Siehe|Die Änd|Dem Art|In Kraft|Art\. \w+ in)\b"
+)
+"""A line below the text of a page of a law: from here on, only footnotes follow."""
+
+
+def words_of(text: str) -> list[str]:
+    """The words and numbers of a text, a word divided at the end of a line as one."""
+    whole = re.sub(r"[-\u00ad]\s*\n\s*(?!oder\b|und\b)(?=[a-zäöü])", "", text)
+    return [word.casefold() for word in re.findall(r"\d+|[^\W\d_]+", whole)]
+
+
+def law_words(source: Mapping[str, Any]) -> str:
+    """All words of a law without its footnotes, from the file in ``data/raw/``."""
+    lines = []
+    for page in PdfReader(SOURCES.parents[1] / source["file"]).pages:
+        for line in page.extract_text().split("\n"):
+            if FOOTNOTE.match(line):
+                break
+            lines.append(line)
+    return f" {' '.join(words_of(chr(10).join(lines)))} "
+
+
+def invented(laws: Mapping[str, Any], written: Mapping[str, str]) -> list[str]:
+    """Sentences of ``aussen.yaml`` that do not stand like this in the file of the law."""
+    found = []
+    for key, law in laws.items():
+        for article, entry in law["articles"].items():
+            if entry.get("table"):  # its values as sentences, checked by the test below
+                continue
+            for line in entry["text"]:
+                line = re.sub(r"^(Abs\. \w+: |[a-z]\. )", "", line)
+                for part in re.split(r"…|(?<=[a-zäöü)]\.) (?=[A-ZÄÖÜ])", line):
+                    # the number of a footnote may stand between two words
+                    pattern = r"(?: \d{1,3})? ".join(map(re.escape, words_of(part)))
+                    if not re.search(f" {pattern} ", written[key]):
+                        found.append(f"{key} {article}: {part}")
+    return found
+
+
+@pytest.fixture(scope="module")
+def laws() -> tuple[dict[str, Any], dict[str, str]]:
+    """The laws of ``aussen.yaml`` and the words of their files."""
+    listed, sources = read_yaml(LAWS)["laws"], read_yaml(SOURCES)["sources"]
+    return listed, {key: law_words(sources[law["source"]]) for key, law in listed.items()}
+
+
+def test_the_laws_stand_as_they_are_written(laws: tuple[dict[str, Any], dict[str, str]]) -> None:
+    """Every sentence stands in the file of the law, which has the state the place names."""
+    listed, written = laws
+    assert invented(listed, written) == []
+    sources = read_yaml(SOURCES)["sources"]
+    for key, law in listed.items():
+        stand = re.search(r"Stand am (.+)", sources[law["source"]]["title"])
+        if stand:
+            assert stand[1] == law["stand"], key
+        else:  # an ordinance of one day says from when it counts
+            assert f" {' '.join(words_of(law['stand']))} " in written[key], key
+
+
+@pytest.mark.parametrize(
+    ("law", "article", "old", "new"),
+    [
+        ("ahvg", "21", "65. Altersjahr", "66. Altersjahr"),
+        ("ahvg", "23", "sofern sie", "auch wenn sie nicht"),
+        ("bv", "112", "maximal das Doppelte", "maximal das Dreifache"),
+    ],
+)
+def test_a_sentence_no_law_says_is_found(
+    laws: tuple[dict[str, Any], dict[str, str]], law: str, article: str, old: str, new: str
+) -> None:
+    """One changed word or number is enough."""
+    listed, written = laws
+    broken = copy.deepcopy(listed)
+    text = broken[law]["articles"][article]["text"]
+    assert any(old in line for line in text)
+    broken[law]["articles"][article]["text"] = [line.replace(old, new) for line in text]
+    assert len(invented(broken, written)) == 1
+
+
+def test_the_tables_of_the_laws_hold_their_values(
+    laws: tuple[dict[str, Any], dict[str, str]],
+) -> None:
+    """The numbers of an article that is a table stand in its file."""
+    listed, written = laws
+    tables = [
+        (key, article, entry)
+        for key, law in listed.items()
+        for article, entry in law["articles"].items()
+        if entry.get("table")
+    ]
+    assert len(tables) == 3
+    for key, article, entry in tables:
+        numbers = re.findall(r"\d+,\d+", " ".join(entry["text"]))
+        assert len(numbers) >= 2, article
+        gone = [n for n in numbers if f" {n.replace(',', ' ')} " not in written[key]]
+        assert gone == [], article
 
 
 def test_a_fixed_sentence_names_a_real_place(work: Any, known: dict[str, Any]) -> None:

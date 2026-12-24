@@ -3,7 +3,7 @@
 // Treffer erscheinen schon beim Tippen. Ist der beste eine fertige Antwort, steht sie offen da. Alles läuft im Browser, keine Frage geht hinaus.
 
 import { laeufe, openWoher, start } from "../../kern.js";
-import { knowledge, placeOf, searchSite, yearsOf } from "../../suchlogik.js";
+import { knowledge, linkTo, placeOf, searchSite, yearsOf } from "../../suchlogik.js";
 import { announce, clear, el, field, icon, ready } from "../bausteine.js";
 import { textsOf } from "../texte.js";
 
@@ -105,7 +105,7 @@ function answerCard(t, place) {
       "ul",
       {},
       place.read.map(({ title, page, link }) =>
-        el("li", {}, el("a", { href: root() + link }, title), page === title ? null : el("span", { class: "q-where" }, page)),
+        el("li", {}, el("a", { href: linkTo(link) }, title), page === title ? null : el("span", { class: "q-where" }, page)),
       ),
     ),
     reportButton(t, place),

@@ -7,6 +7,7 @@ other tests ask a small website of eight places, so they need neither the model 
 
 from __future__ import annotations
 
+import copy
 import importlib.util
 import json
 import re
@@ -253,6 +254,17 @@ def test_a_question_finds_its_place(tmp_path: Path, index: dict[str, Any]) -> No
     assert empty[0] == broke[0] == typo[0] == "antwort.leer"
     assert age == ["p.reference_age"]
     assert "grafiken.fonds" in compound
+
+
+def test_an_answer_out_of_date_is_not_found(tmp_path: Path, index: dict[str, Any]) -> None:
+    """The website may stand unchanged for months: the browser knows what day it is."""
+    dated = copy.deepcopy(index)
+    next(p for p in dated["places"] if p["id"] == "antwort.leer")["until"] = "2027-02-27"
+    question = "Wann ist der Fonds leer?"
+    days = ["2027-02-26", "2027-02-27", "2027-02-28"]
+    before, last, after = ask(tmp_path, dated, *((question, "", {"today": day}) for day in days))
+    assert before[0] == last[0] == "antwort.leer"
+    assert after and "antwort.leer" not in after
 
 
 def test_the_small_words_say_what_kind_of_question_it_is(

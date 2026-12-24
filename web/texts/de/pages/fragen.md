@@ -6,9 +6,12 @@ begriffe: ja
 abschnitte: zu
 ---
 
-# Häufige Fragen
+@ohne # Häufige Fragen
+@mit # Fragen
 
-<p class="vorspann">Kurze Antworten auf die Fragen, die man zuerst stellt. Jede Antwort führt mit einem Klick zu den Einzelheiten. Weitere Fragen beantwortet die Suche.</p>
+@ohne <p class="vorspann">Kurze Antworten auf die Fragen, die man zuerst stellt. Jede Antwort führt mit einem Klick zu den Einzelheiten. Weitere Fragen beantwortet die Suche.</p>
+@mit <p class="vorspann">Fragen Sie in eigenen Worten, gern auch nach einem bestimmten Jahr. Darunter stehen Antworten auf die Fragen, die man zuerst stellt.</p>
+@mit <div id="q-page"></div>
 
 ## Wann ist der Fonds der AHV leer?
 

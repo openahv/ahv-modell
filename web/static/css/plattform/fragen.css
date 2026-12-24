@@ -35,6 +35,7 @@
 .q-more { margin: 0.8rem 0 0; padding: 0.7rem 0 0; border-top: 1px solid var(--linie); }
 
 /* Die Seite «Fragen» */
+#q-page { min-height: 17rem; } /* der Platz für das Feld, damit beim Laden nichts springt */
 .q-big { margin: 1.5rem 0 2.2rem; }
 .q-big .p-field > label { font-size: 1.15rem; }
 .q-big .q-line input { min-height: 3.1rem; font-size: 1.1rem; }

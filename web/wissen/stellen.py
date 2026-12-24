@@ -97,6 +97,8 @@ class Place:
     """Name of the page the place stands on, for the line above its title."""
     earlier: bool = False
     """The text tells how something was before; its numbers are not those of today."""
+    until: str = ""
+    """The last day the text is right («2027-02-27»); the search leaves it out later."""
 
 
 def fold(text: str) -> str:

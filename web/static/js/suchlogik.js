@@ -244,7 +244,8 @@ const SHARED_LINK = ["term", "answer"];
 // Die Treffer für eine Frage, höchstens `count`: [{ id, kind, page, title, sentence, link, earlier }]. Jede andere Adresse
 // kommt nur einmal vor. Passt nichts, ist die Liste leer. earlier: Die Stelle zeigt, was früher galt. kinds: nur diese
 // Arten, zum Beispiel ["chart"]. weak: auch, was nur entfernt passt. Wer es zeigt, sagt es dazu.
-export function hitsFor(index, text, page = "", { count = 3, kinds = null, weak = false } = {}) {
+// Stimmt eine Antwort nur bis zu einem Tag, zum Beispiel vor einer Abstimmung, fehlt sie danach. today: heute, für Tests.
+export function hitsFor(index, text, page = "", { count = 3, kinds = null, weak = false, today = new Date().toISOString().slice(0, 10) } = {}) {
   const found = [];
   const seen = new Set();
   const about = wordsOf(text, index.rules).length > 0;
@@ -254,6 +255,7 @@ export function hitsFor(index, text, page = "", { count = 3, kinds = null, weak 
     if (about ? !subject : !weak || score < LEAST_ASKING) continue;
     if (!found.length && subject < (weak ? WEAK_MATCH : LEAST_MATCH) * best) continue;
     if (kinds && !kinds.includes(place.kind)) continue;
+    if (place.until && place.until < today) continue;
     if (seen.has(place.link) && !SHARED_LINK.includes(place.kind)) continue;
     seen.add(place.link);
     const { id, kind, page: where, title, text: sentence, link, earlier = false } = place;
@@ -273,6 +275,9 @@ async function readJson(path) {
 }
 
 let loading = null;
+
+// Von jeder Seite aus. Eine Stelle ausserhalb der Webseite, zum Beispiel ein Gesetz, hat schon ihre ganze Adresse.
+export const linkTo = (link) => (link.startsWith("https://") ? link : siteRoot() + link);
 
 // Der Index der Suche. Er lädt beim ersten Aufruf und danach nie wieder; misslingt es, versucht es der nächste Aufruf neu.
 // Sein Name trägt den Stand der Seite, so passt er immer zu ihr.
@@ -297,7 +302,7 @@ export async function placeOf(id) {
 export async function searchSite(text, page = "", options = {}) {
   try {
     const hits = hitsFor(await knowledge(), text, page, options);
-    return hits.map((hit) => ({ ...hit, link: siteRoot() + hit.link }));
+    return hits.map((hit) => ({ ...hit, link: linkTo(hit.link) }));
   } catch {
     return [];
   }
