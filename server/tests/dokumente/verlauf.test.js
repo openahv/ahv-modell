@@ -156,11 +156,14 @@ test("zwei Stände zusammengeführt: Beide liegen danach im Verlauf, mit einem e
   assert.deepEqual(texts, ["Laptop", "Handy"]);
   assert.deepEqual((await ask("PUT", PATH, merged)).body, saved.body, "die Antwort ging verloren: nichts kommt doppelt");
   assert.deepEqual(numbers(await list()), [3, 2, 1]);
-  const wrong = await ask("PUT", PATH, { ...merged, revision: 4, draft: proposal(), aside: { format: 1 } });
+  const other = { ...merged, revision: 4, aside: proposal({ summary: "Tablet" }) };
+  assert.equal((await ask("PUT", PATH, other)).body.revision, 6, "gilt der andere Stand ganz, kommt der eigene trotzdem in den Verlauf");
+  assert.deepEqual(numbers(await list()), [5, 4, 3, 2, 1]);
+  const wrong = await ask("PUT", PATH, { ...merged, revision: 6, draft: proposal(), aside: { format: 1 } });
   assert.deepEqual([wrong.status, wrong.body.error.field], [422, "draft.settings"]);
   const stale = await ask("PUT", PATH, { ...merged, draft: proposal({ summary: "zu spät" }) });
   assert.equal(stale.status, 409);
-  assert.deepEqual(numbers(await list()), [3, 2, 1], "ein Streit legt nichts ab");
+  assert.deepEqual(numbers(await list()), [5, 4, 3, 2, 1], "ein Streit legt nichts ab");
 });
 
 test("ist der Verlauf voll, nimmt ein Streit nichts weg", async () => {

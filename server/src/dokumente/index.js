@@ -123,9 +123,11 @@ export const routes = {
     checkContent(row.kind, body.draft);
     if (body.aside) checkContent(row.kind, body.aside);
     const draft = JSON.stringify(body.draft);
-    if (row.title === body.title && row.draft === draft) return { revision: row.revision, updated_at: row.updated_at };
+    const aside = body.aside ? JSON.stringify(body.aside) : null;
+    const isThere = row.title === body.title && row.draft === draft;
+    if (isThere && (aside === null || (await contentOf(row.id, row.revision - 1)) === aside))
+      return { revision: row.revision, updated_at: row.updated_at };
     if (row.revision === body.revision) {
-      const aside = body.aside ? JSON.stringify(body.aside) : null;
       const keptAt = await db.value("SELECT created_at FROM document_snapshot WHERE document_id = ? ORDER BY revision DESC LIMIT 1", row.id);
       const done = await db.batch([
         ...(aside !== null || isDue(keptAt) ? await keepSteps(row, { aside }) : []),

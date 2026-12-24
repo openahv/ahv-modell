@@ -50,6 +50,18 @@ export const DOCUMENTS = [
   ["Dokumente: speichern mit einem Stand aus der Zukunft", G, [make()], save("Zwei", 7)],
   ["Dokumente: zwei Stände zusammenführen", G, [make()], save("Beide", 1, { aside: proposal({ summary: "Laptop" }) })],
   ["Dokumente: Verlauf danach", G, [make(), save("Beide", 1, { aside: proposal({ summary: "Laptop" }) })], states],
+  [
+    "Dokumente: nochmals zusammenführen, weil die Antwort verloren ging",
+    G,
+    [make(), save("Beide", 1, { aside: proposal({ summary: "Laptop" }) })],
+    save("Beide", 1, { aside: proposal({ summary: "Laptop" }) }),
+  ],
+  [
+    "Dokumente: der eigene Stand kommt auch dann in den Verlauf, wenn der andere gilt",
+    G,
+    [make(), save("Beide", 1, { aside: proposal({ summary: "Laptop" }) }), save("Beide", 3, { aside: proposal({ summary: "Handy" }) })],
+    states,
+  ],
   ["Dokumente: im Papierkorb speichern", G, [make(), trash], save("Zwei", 1)],
   ["Dokumente: in den Papierkorb", G, [make()], trash],
   ["Dokumente: nochmals in den Papierkorb", G, [make(), trash], trash],

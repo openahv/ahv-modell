@@ -188,9 +188,12 @@ export const handlers = {
     const document = ownDocument(state, member, path.id);
     check(document.kind, body.draft);
     if (body.aside) check(document.kind, body.aside);
-    const same = JSON.stringify([document.title, document.draft]) === JSON.stringify([body.title, body.draft]);
-    if (!same && body.revision !== document.revision) throw new Refusal("conflict", { body: documentView(document) });
-    if (!same) {
+    const beside = document.snapshots.find(({ revision }) => revision === document.revision - 1)?.content;
+    const isThere =
+      JSON.stringify([document.title, document.draft]) === JSON.stringify([body.title, body.draft]) &&
+      (!body.aside || JSON.stringify(beside) === JSON.stringify(body.aside));
+    if (!isThere && body.revision !== document.revision) throw new Refusal("conflict", { body: documentView(document) });
+    if (!isThere) {
       const aside = body.aside && { revision: document.revision + 1, name: "", created_at: now(), content: body.aside };
       if (aside) keepStates(document, aside, stateOf(document));
       else if (isDue(document)) keepStates(document, stateOf(document));
