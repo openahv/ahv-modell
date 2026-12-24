@@ -2,6 +2,7 @@
 // einreichen, nachrechnen, freigeben. So stimmt auch alles, was die Datenbank selbst nachführt.
 
 import { ACCOUNTS, MODEL, PEOPLE, PROPOSALS } from "../../web/static/js/plattform/beispiele.js";
+import { basisOf, inputOf } from "../src/oeffentlich/grundlage.js";
 import { clock, db, hash, random } from "../src/plattform/index.js";
 import { ticketSteps } from "./beispiele-meldungen.js";
 
@@ -109,7 +110,8 @@ async function publish(proposal, author) {
   ]);
   for (const edition of proposal.editions) {
     // Frühere Fassungen hatten eine andere Einstellung, darum eine andere Grundlage.
-    const basis = await hash(JSON.stringify([proposal.content.settings, edition.number === proposal.editions.length ? 0 : edition.number]));
+    const newest = await basisOf(inputOf(proposal.kind, proposal.content, proposal.summary));
+    const basis = edition.number === proposal.editions.length ? newest : await hash(`${newest} ${edition.number}`);
     const at = moved(edition.published_at);
     await db.batch([
       [
@@ -149,6 +151,9 @@ async function publish(proposal, author) {
       ],
     ]);
   }
+  // Der Hinweis «Ihre Fassung ist erschienen» ist schon weggeklickt
+  const seen = { [`edition_decided ${proposal.code} ${proposal.editions.at(-1).number} public`]: 1 };
+  await db.run("UPDATE member SET notice_seen = json_patch(notice_seen, ?) WHERE id = ?", JSON.stringify(seen), proposal.owner);
   return document;
 }
 

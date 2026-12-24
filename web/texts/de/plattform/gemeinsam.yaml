@@ -89,19 +89,8 @@ traeger.outside_cantons: "Kantone, ausserhalb der AHV"
 traeger.2030_2050: "2030 bis 2050"
 traeger.2051_2070: "2051 bis 2070"
 
-# --- VORLÄUFIG: Sätze der vorläufigen Nahtstellen. Wer seine Nahtstelle baut, legt die Sätze in die eigene Datei und löscht sie hier ---
-freigabe.knopf: "Zahlen ablegen und freigeben"
-freigabe.fertig: "Freigegeben"
-einreichen.zusammenfassung: "In einem oder zwei Sätzen"
-einreichen.ja: "Ja, ich will das unter meinem Namen veröffentlichen"
-einreichen.knopf: "Einreichen"
-einreichen.wartet: "Eingereicht. Das Team sieht es in den nächsten Tagen an."
-einreichen.sofort: "Die neue Fassung ist öffentlich."
-teilen.nur_ich: "Nur Sie können das lesen."
-teilen.mit_link: "Wer den geheimen Link hat, kann das lesen."
+# --- Kopieren ---
 teilen.kopieren: "Link kopieren"
-teilen.ein: "Geheimen Link erstellen"
-teilen.aus: "Link abschalten"
 
 # --- Leiste der Vorschau mit nachgestelltem Server ---
 vorschau.titel: "Vorschau"

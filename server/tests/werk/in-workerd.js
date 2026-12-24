@@ -23,13 +23,20 @@ import { startMailServer } from "../hilfe/postfach.js";
 import { startStorage } from "../hilfe/speicher.js";
 import { accountChecks } from "../konten/in-workerd.js";
 import { readConfig } from "./einstellungen.js";
+import { REFERENCE } from "../../../web/static/js/plattform/beispiele.js";
 import "../hilfe/speicherwacht.js";
 
 process.env.WRANGLER_SEND_METRICS = "false";
 const server = fileURLToPath(new URL("../../", import.meta.url));
 const folder = mkdtempSync(join(tmpdir(), "openahv-workerd-"));
 const site = join(folder, "dist");
-mkdirSync(join(site, "daten"), { recursive: true });
+mkdirSync(join(site, "daten", "plattform"), { recursive: true });
+mkdirSync(join(site, "daten", "recht"), { recursive: true });
+writeFileSync(
+  join(site, "daten", "plattform", "modell.json"),
+  JSON.stringify({ version: "2.0.0", commit: "a".repeat(40), data_as_of: "2025-12-31" }),
+);
+writeFileSync(join(site, "daten", "recht", "referenz.json"), JSON.stringify({ card: REFERENCE.card }));
 writeFileSync(join(site, "index.html"), "<!doctype html><title>Start</title>");
 writeFileSync(join(site, "404.html"), "<!doctype html><title>Nicht gefunden</title>");
 writeFileSync(

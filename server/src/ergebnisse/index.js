@@ -1,4 +1,129 @@
-// Baustein «ergebnisse». Was er abgeben kann, steht in ../rahmen/bausteine.js.
+// Baustein «ergebnisse»: die Zahlen zu einer Fassung. Sie kommen nur aus dem Browser einer Person im Team, nur mit dem Modell der ausgelieferten Seite und nur,
+// wenn dieser Browser vorher die Eichung richtig gerechnet hat (W-1, W-47).
+
+import { audit } from "../kern/index.js";
+import { editionAt, objectOf } from "../oeffentlich/entscheide.js";
+import { inputOf } from "../oeffentlich/grundlage.js";
+import { clock, db } from "../plattform/index.js";
+import { ApiError } from "../rahmen/fehler.js";
+import { isCalibrated } from "./eichung.js";
+import { sameNumbers, siteModel } from "./staende.js";
+
+const PAGE = 20; // Ein Eintrag trägt eine ganze Einstellung. Der Browser rechnet ohnehin einen nach dem andern
+const isSameModel = (one, other) => ["version", "commit", "data_as_of"].every((name) => one[name] === other[name]);
+
+/** Prüft, ob diese Zahlen zu dieser Fassung und zu diesem Modell gehören. Ob sie stimmen, zeigt die Eichung. */
+async function checkResult(edition, { commit, basis, calibration, card, result }, model) {
+  if (commit !== model.commit) throw new ApiError("outdated"); // Die Seite ist inzwischen neu. Neu laden, dann nochmals rechnen
+  if (basis !== edition.basis) throw new ApiError("conflict");
+  if (!(await isCalibrated(calibration))) throw new ApiError("invalid", { field: "calibration" });
+  const isProposal = edition.kind === "proposal";
+  if (isProposal !== (card !== null) || isProposal !== "who_pays" in result) throw new ApiError("invalid", { field: "card" });
+  if (!isSameModel(result.model, model) || (card && !isSameModel(card.model, model))) throw new ApiError("invalid", { field: "result.model" });
+  if (card && !sameNumbers(card.who_pays, result.who_pays)) throw new ApiError("invalid", { field: "card.who_pays" });
+}
+
+/** Legt ein Ergebnis ab, auch für alle anderen Fassungen dieses Dokuments mit derselben Grundlage. */
+async function saveResult({ path, body, member }) {
+  const edition = await editionAt(path.code, path.number);
+  if (!edition) throw new ApiError("not_found");
+  if (edition.owner_id === member.id) throw new ApiError("not_allowed");
+  if (!["waiting", "public"].includes(edition.state) || edition.withdrawn_at !== null) throw new ApiError("conflict");
+  const model = await siteModel();
+  await checkResult(edition, body, model);
+  const [card, result, reason] = [JSON.stringify(body.card), JSON.stringify(body.result), body.correction?.trim() ?? ""];
+  if ([...result].length > 200_000 || [...card].length > 4000) throw new ApiError("too_large"); // wie in der Datenbank
+
+  const key = [edition.document_id, edition.number, model.commit];
+  const known = await db.one("SELECT * FROM edition_result WHERE document_id = ? AND number = ? AND model_commit = ?", ...key);
+  const isSame = known !== null && sameNumbers(JSON.parse(known.result), body.result) && sameNumbers(JSON.parse(known.card), body.card);
+  if (known === null) {
+    if (body.correction !== undefined) throw new ApiError("invalid", { field: "correction" }); // Es gibt noch nichts zu berichtigen
+    await store(edition, model, { card, result, by: member.id });
+    return;
+  }
+  if (body.correction === undefined) {
+    if (!isSame) throw new ApiError("conflict");
+    return; // Nur die Antwort ging verloren, oder zwei im Team rechneten dasselbe
+  }
+  if (!reason) throw new ApiError("invalid", { field: "correction" });
+  if (isSame) throw new ApiError("conflict"); // Sonst stünde «berichtigt am» unter einer Zahl, die gleich blieb
+  await db.batch([
+    [
+      // computed_at bleibt: Der Tag sagt auch, mit welchem Stand des Modells die Fassung erschienen ist
+      "UPDATE edition_result SET card = ?, result = ?, computed_by = ?, corrected_at = ? WHERE document_id = ? AND number = ? AND model_commit = ?",
+      card,
+      result,
+      member.id,
+      clock.now(),
+      ...key,
+    ],
+    audit(member, "result.correct", objectOf(edition), reason),
+  ]);
+}
+
+async function store(edition, model, { card, result, by }) {
+  const { document_id, number, basis } = edition;
+  try {
+    await db.batch([
+      [
+        `INSERT INTO edition_result (document_id, number, model_commit, model_version, data_as_of, card, result, computed_by, computed_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        document_id,
+        number,
+        model.commit,
+        model.version,
+        model.data_as_of,
+        card,
+        result,
+        by,
+        clock.now(),
+      ],
+      [
+        `INSERT INTO edition_result (document_id, number, model_commit, model_version, data_as_of, card, result, computed_by, computed_at, copied_from)
+         SELECT r.document_id, e.number, r.model_commit, r.model_version, r.data_as_of, r.card, r.result, r.computed_by, r.computed_at, r.number
+         FROM edition_result r JOIN edition e ON e.document_id = r.document_id AND e.number <> r.number AND e.basis = ? AND e.withdrawn_at IS NULL AND e.state IN ('waiting', 'public')
+         WHERE r.document_id = ? AND r.number = ? AND r.model_commit = ?
+           AND NOT EXISTS (SELECT 1 FROM edition_result x WHERE x.document_id = e.document_id AND x.number = e.number AND x.model_commit = r.model_commit)`,
+        basis,
+        document_id,
+        number,
+        model.commit,
+      ],
+    ]);
+  } catch (error) {
+    if (error.kind === "unique" || error.detail?.startsWith("edition_result: schon abgelegt")) throw new ApiError("conflict");
+    throw error;
+  }
+}
+
+/** Was mit dem heutigen Modell noch niemand gerechnet hat, Wartendes zuerst. Haben mehrere Fassungen dieselbe Grundlage, genügt eine. */
+async function getComputeQueue({ query }) {
+  const { commit } = await siteModel();
+  if (query.commit !== commit) throw new ApiError("outdated");
+  const start = query.cursor === undefined ? 0 : Number(/^\d{1,6}$/.exec(query.cursor)?.[0] ?? Number.NaN);
+  if (Number.isNaN(start)) throw new ApiError("invalid", { field: "cursor" });
+  // Der Zeiger zählt übersprungene Einträge. Was abgelegt ist, fällt weg, darum beginnt der Browser nach jedem Durchgang wieder vorn.
+  const rows = await db.all(
+    `SELECT code, number, kind, basis, content, summary,
+       (SELECT card FROM edition_result r WHERE r.document_id = q.document_id AND r.number = q.number ORDER BY r.computed_at DESC, r.rowid DESC LIMIT 1) AS card_before
+     FROM (
+       SELECT d.code, d.kind, e.*, row_number() OVER (PARTITION BY e.document_id, e.basis ORDER BY e.number DESC) AS place
+       FROM edition e JOIN document d ON d.id = e.document_id JOIN member m ON m.id = d.owner_id AND m.status = 'active'
+       WHERE e.withdrawn_at IS NULL AND e.state IN ('waiting', 'public')
+         AND NOT EXISTS (SELECT 1 FROM edition_result r WHERE r.document_id = e.document_id AND r.number = e.number AND r.model_commit = ?)
+     ) q WHERE place = 1 ORDER BY state = 'waiting' DESC, submitted_at, document_id, number LIMIT ? OFFSET ?`,
+    commit,
+    PAGE + 1,
+    start,
+  );
+  const items = rows.slice(0, PAGE).map(({ content, summary, card_before, ...row }) => ({
+    ...row,
+    card_before: JSON.parse(card_before ?? "null"),
+    input: inputOf(row.kind, JSON.parse(content), summary),
+  }));
+  return { items, next: rows.length > PAGE ? String(start + PAGE) : null };
+}
 
 /** Aufrufe aus der Schnittstelle. Der Name ist die operationId, die Funktion bekommt { path, query, body, member, … }. */
-export const routes = {};
+export const routes = { getComputeQueue, saveResult };

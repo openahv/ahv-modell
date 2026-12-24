@@ -1,0 +1,326 @@
+/* Die Seite eines Vorschlags und der Entwurf hinter einem geheimen Link. Farben aus site.css und plattform.css. Keine Farbe wertet. */
+
+.v-from {
+  margin: 0 0 0.2rem;
+  color: var(--tinte-2);
+}
+.v-from strong,
+.v-from a {
+  color: var(--tinte);
+}
+.inhalt > h1 {
+  overflow-wrap: anywhere;
+}
+[data-platz] {
+  min-width: 0;
+  min-height: 100vh; /* sonst steht zuerst der Fuss da und springt nachher weg */
+  overflow-wrap: break-word;
+}
+[data-platz] > :not(.v-top) {
+  max-width: 46rem;
+}
+/* Antworten und Bild nebeneinander, sobald es Platz hat */
+.v-top > * {
+  min-width: 0;
+}
+@media (min-width: 62rem) {
+  .v-top {
+    display: grid;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    gap: 0 2.5rem;
+    align-items: start;
+  }
+}
+.v-band {
+  margin: 0.6rem 0;
+}
+
+.v-answers {
+  margin: 0.8rem 0;
+  padding: 0;
+}
+.v-answers > div {
+  display: grid;
+  gap: 0.1rem 1rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--linie);
+}
+.v-answers dt {
+  font: 700 1.08rem / 1.4 var(--schrift-titel);
+}
+.v-answers dd {
+  margin: 0;
+  min-width: 0;
+}
+.v-answers p {
+  margin: 0 0 0.35rem;
+}
+.v-effect {
+  width: 100%;
+  border-collapse: collapse;
+}
+.v-effect caption {
+  padding: 0 0 0.15rem;
+  text-align: left;
+}
+.v-effect :is(th, td) {
+  padding: 0.1rem 0 0.1rem 0.6rem;
+  border: 0;
+  background: none;
+  font-weight: 400;
+  text-align: right;
+  vertical-align: top;
+}
+.v-effect td {
+  white-space: nowrap;
+}
+.v-effect tr > :first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.v-effect td strong {
+  font-size: 1.15em;
+}
+.v-late {
+  font-weight: 600;
+}
+.v-check {
+  padding: 0.5rem 0.8rem;
+  background: var(--karte);
+  border: 1px solid var(--linie-stark);
+  border-radius: 6px;
+  font-size: 0.95rem;
+}
+@media (min-width: 40rem) {
+  .v-answers > div {
+    grid-template-columns: 9.5rem minmax(0, 1fr);
+  }
+}
+[data-platz] .p-buttons > a {
+  text-decoration: none;
+}
+
+.v-figure {
+  margin: 1.4rem 0;
+  padding: 0.8rem;
+  background: var(--karte);
+  border: 1px solid var(--linie);
+  border-radius: 6px;
+}
+.v-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0.5rem 0;
+}
+.v-chart text {
+  font: 11px var(--schrift);
+  fill: var(--tinte-2);
+}
+.v-grid {
+  stroke: var(--d-gitter);
+  stroke-width: 1;
+}
+.v-zero {
+  stroke: var(--d-achse);
+  stroke-width: 1.5;
+}
+.v-goal {
+  stroke: var(--tinte-2);
+  stroke-width: 1;
+}
+.v-mine {
+  fill: none;
+  stroke: var(--d-eigen);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.v-law {
+  fill: none;
+  stroke: var(--d-referenz);
+  stroke-width: 2;
+  stroke-dasharray: 3 4;
+}
+.v-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1.2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+.v-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+}
+.v-key {
+  display: inline-block;
+  width: 1.6rem;
+  border-top: 3px solid var(--d-eigen);
+}
+.v-key-law {
+  border-top: 2px dashed var(--d-referenz);
+}
+
+.v-section {
+  margin: 1.8rem 0;
+}
+.v-section h2 {
+  font-size: 1.4rem;
+  margin: 0 0 0.6rem;
+}
+.v-section h3 {
+  font-size: 1.08rem;
+  margin: 0.9rem 0 0.4rem;
+}
+.v-scroll {
+  overflow-x: auto;
+}
+.v-scroll table {
+  width: 100%;
+  margin: 0 0 0.8rem;
+  background: var(--karte);
+}
+.v-scroll caption {
+  padding: 0.2rem 0;
+  font-weight: 600;
+  text-align: left;
+}
+.v-scroll :is(th, td) {
+  padding: 0.35rem 0.4rem;
+  overflow-wrap: anywhere;
+}
+.v-measure {
+  margin: 0 0 0.8rem;
+  padding: 0.7rem 0.9rem;
+  background: var(--karte);
+  border: 1px solid var(--linie);
+  border-radius: 6px;
+}
+.v-measure h3 {
+  margin: 0 0 0.4rem;
+}
+.v-measure dl {
+  margin: 0;
+}
+.v-measure dl > div {
+  display: grid;
+  gap: 0 1rem;
+  padding: 0.25rem 0;
+  border-top: 1px solid var(--linie);
+}
+.v-measure dt {
+  font-weight: 600;
+}
+.v-measure dd {
+  margin: 0;
+  min-width: 0;
+}
+@media (min-width: 40rem) {
+  .v-measure dl > div {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+}
+.v-columns {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+}
+.v-column {
+  min-width: 0;
+  padding: 0.2rem 0.8rem 0.8rem;
+  background: var(--karte);
+  border: 1px solid var(--linie);
+  border-radius: 6px;
+  overflow-x: auto;
+}
+.v-pre {
+  white-space: pre-line;
+}
+.v-quote {
+  padding: 0.7rem 0.9rem;
+  background: var(--karte);
+  border: 1px dashed var(--linie-stark);
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+.v-share img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Druck, höchstens zwei Seiten A4: Kopf, vier Antworten, Bild, Massnahmen. Alles andere fällt ganz weg, ein Satz sagt, wo es steht. */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  body[data-page="vorschlag"],
+  body[data-page="teilen"] {
+    font-size: 9.5pt;
+    line-height: 1.35;
+  }
+  :is(body[data-page="vorschlag"], body[data-page="teilen"]) :is(.kopf, .leiste, .band, .fuss, .v-screen) {
+    display: none !important;
+  }
+  :is(body[data-page="vorschlag"], body[data-page="teilen"]) .inhalt {
+    padding: 0;
+  }
+  :is(body[data-page="vorschlag"], body[data-page="teilen"]) h1 {
+    font-size: 16pt;
+    margin: 0 0 0.3rem;
+  }
+  [data-platz] {
+    max-width: none;
+    min-height: 0;
+  }
+  .v-answers {
+    margin: 0.3rem 0;
+  }
+  .v-answers > div {
+    grid-template-columns: 8rem minmax(0, 1fr);
+    padding: 0.2rem 0;
+  }
+  .v-answers p {
+    margin: 0;
+  }
+  .v-check {
+    margin: 0.3rem 0;
+    padding: 0.2rem 0.5rem;
+  }
+  .v-figure {
+    margin: 0.5rem 0;
+    padding: 0.3rem;
+    break-inside: avoid;
+  }
+  .v-chart {
+    max-width: 105mm;
+    margin: 0.2rem 0;
+  }
+  .v-section {
+    margin: 0.6rem 0;
+  }
+  .v-section h2 {
+    font-size: 12pt;
+    margin: 0 0 0.3rem;
+    break-after: avoid;
+  }
+  .v-measure {
+    margin: 0 0 0.3rem;
+    padding: 0.3rem 0.5rem;
+    break-inside: avoid;
+  }
+  .v-measure h3 {
+    font-size: 10pt;
+    margin: 0;
+  }
+  .v-measure dl > div {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    padding: 0;
+    border: 0;
+  }
+}
