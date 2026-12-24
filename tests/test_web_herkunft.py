@@ -417,4 +417,6 @@ def test_the_box_is_the_same_whether_the_source_code_is_public_or_not() -> None:
 def test_the_built_site_has_the_switch_of_the_source_code_on(built: Built) -> None:
     """The tests of this module run on the site as it goes online: the repo is public."""
     seite = read_json(built.dist / "daten" / "seite.json")
-    assert seite["quellcode_oeffentlich"] is True
+    assert seite.pop("quellcode_oeffentlich") is True
+    # What only the platform needs stays out, so that nothing changes while it is off.
+    assert all(address.startswith(seite["repo_url"]) for address in seite.values()), seite

@@ -2763,8 +2763,8 @@ def write_data(site: Site, dist: Path, runs: list[web_export.SiteRun]) -> None:
         },
         "stand.json": site.stand,
         "unsicher.json": uncertain_assumptions(site),
-        "seite.json": {
-            **{key: value for key, value in site.config.items() if key.endswith("_url")},
+        "seite.json": {  # every address but our own, which only the platform needs
+            **{k: v for k, v in site.config.items() if k.endswith("_url") and k != "site_url"},
             "quellcode_oeffentlich": site.config["quellcode_oeffentlich"],
         },
     }
