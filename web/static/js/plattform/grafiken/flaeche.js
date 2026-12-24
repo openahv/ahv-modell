@@ -3,7 +3,7 @@
 
 import { buildMini, buildPlot, describe } from "./aufbau.js";
 import { shape } from "./knoten.js";
-import { boundaryTexts } from "./tafel.js";
+import { plotTexts } from "./tafel.js";
 
 const NARROW = 520;
 
@@ -23,7 +23,7 @@ export function pagePlot(content, values, width, t, { height = null, size = null
     height: tall,
     size: size ?? (narrow ? 12.5 : 13.5),
     notes: !narrow,
-    texts: { boundary: (year, kind) => boundaryTexts(year, kind, t) },
+    texts: plotTexts(t),
   });
   const svg = shape(
     "svg",

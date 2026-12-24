@@ -98,7 +98,8 @@ test("eine ganze Grafik bringt Etikett, Titel, Antwort, Fläche, Quelle und Tabe
   table.open = true;
   table.dispatchEvent(new window.Event("toggle"));
   assert.equal(document.querySelectorAll("tbody tr").length, YEARS.length);
-  assert.deepEqual(texts("thead th"), ["Jahr", "Beispiele", "Andere"]);
+  for (const [index, head] of ["Jahr", "Beispiele", "Andere"].entries())
+    assert.match(texts("thead th")[index], new RegExp(`^${head}${index ? " \\(.+\\)" : ""}$`), "mit Namen und Einheit");
   table.dispatchEvent(new window.Event("toggle"));
   assert.equal(document.querySelectorAll("table").length, 1);
 });

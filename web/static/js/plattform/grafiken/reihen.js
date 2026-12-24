@@ -89,7 +89,7 @@ export function yearText(year) {
 
 /** Eine Zahl an der Achse: so viele Stellen, wie die Schritte brauchen. */
 export function tickText(series, value, step) {
-  const decimals = Number.isInteger(step) ? 0 : Math.min(3, String(Number(step.toPrecision(6))).split(".")[1]?.length ?? 0);
+  const decimals = Math.max(0, -Math.floor(Math.log10(step) + 1e-9)); // Schritte unter 1 sind immer 1, 2 oder 5 mal eine Zehnerpotenz
   return valueText({ unit: series.unit === "Prozent" ? "Prozent" : "" }, value, { decimals });
 }
 
@@ -117,6 +117,13 @@ export const isMeasured = (series, year) => isNumber(series.measured_to) && year
 /** Die Jahre einer Reihe, die das Amt selbst nur geschätzt hat, sofern ein paar Worte dazu in der Zeichnung stehen. */
 export const guessesOf = (series) => (series.breaks ?? []).filter((entry) => entry.kind === "estimated" && entry.short);
 export const isGuessed = (series, year) => guessesOf(series).some(({ from, to }) => year >= from && year <= to);
+
+/** Warum sich diese Zahlen nicht zeichnen lassen: keine da, oder Minuswerte in Flächen, die aufeinander liegen. Sonst null. */
+export function undrawable(series, form) {
+  const all = series.flatMap((one) => one.points.map(([, value]) => value));
+  if (!all.length) return "leer";
+  return form === "stacked" && Math.min(...all) < -1e-6 * Math.max(...all.map(Math.abs)) ? "minus" : null; // was die Rechnung an Resten lässt, zählt nicht
+}
 
 /** Das Jahr, bis zu dem alle gezeigten Reihen gemessen sind, wenn danach noch etwas kommt. Sonst null. Links davon liegt nie etwas Gerechnetes. */
 export function boundaryOf(series) {

@@ -63,7 +63,7 @@ about:
   see_also: [fonds-in-monaten, ausgaben-und-wirtschaft, wer-bezahlt-die-ahv]
 holds:
   - {below: ergebnis, than: 0, from: 2014, to: 2019}
-  - {above: ergebnis, than: 0, from: 2020, to: 2025}
+  - {above: ergebnis, than: 0, from: 2020} # «zuletzt von 2014 bis 2019» gilt nur, solange kein neues Minus kommt
   - {above: ergebnis, than: 0, from: 2013, to: 2013}
   - {above: ergebnis, than: 15, from: 1948, to: 1963}
   - {lowest: ergebnis, in: 1977}

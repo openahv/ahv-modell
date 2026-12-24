@@ -4,11 +4,14 @@ import { describe } from "./aufbau.js";
 import { seriesOf, valueAt, valueText, yearText } from "./reihen.js";
 import { badgesOf } from "./tafel.js";
 
-/** Die Reihen einer Grafik ungekürzt, auch jene, die nur in der Tabelle stehen. */
+/** Die Reihen einer Grafik ungekürzt, auch jene, die nur in der Tabelle stehen. Sie heissen wie im Bild. */
 function columnsOf(content, values, columns) {
   const keys = columns ?? content.series.map((_, index) => `s${index + 1}`);
   const own = Object.fromEntries(keys.map((key, index) => [`s${index + 1}`, values.series[key]]));
-  return seriesOf({ ...content, x: { from: -Infinity, to: Infinity }, series: keys.map(() => ({})) }, { series: own });
+  return seriesOf(
+    { ...content, x: { from: -Infinity, to: Infinity }, series: keys.map((key) => ({ label: content.series[Number(key.slice(1)) - 1]?.label })) },
+    { series: own },
+  );
 }
 const yearsOf = (series) => [...new Set(series.flatMap((one) => one.points.map(([year]) => year)))].sort((a, b) => a - b);
 
@@ -17,7 +20,7 @@ export function headingsOf(content, values, t, columns = null) {
   const series = columnsOf(content, values, columns);
   const years = yearsOf(series);
   const changes = content.form === "step" && years.some((year, index) => index > 0 && year - years[index - 1] > 1);
-  return [t(changes ? "tabelle.ab" : "tabelle.jahr"), ...series.map((one) => `${one.label} (${one.unit})`)];
+  return [t(changes ? "tabelle.ab" : "tabelle.jahr"), ...series.map((one) => (one.unit ? `${one.label} (${one.unit})` : one.label))];
 }
 
 /** Zeilen für die Seite, das neuste Jahr zuerst. null heisst: keine Zahl. */

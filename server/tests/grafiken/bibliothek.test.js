@@ -18,10 +18,16 @@ globalThis.scrollTo = () => {};
 
 const TEXTS = new URL("../../../web/texts/de/plattform/", import.meta.url);
 const JS = "../../../web/static/js/plattform/";
-globalThis.fetch = async (address) => {
+let account = null; // die Liste im Konto, wenn jemand angemeldet ist
+globalThis.fetch = async (address, { method = "GET", body } = {}) => {
   const texts = /texte-([a-z-]+)\.json$/.exec(address)?.[1];
   if (texts) return Response.json(parse(readFileSync(new URL(`${texts}.yaml`, TEXTS), "utf8")));
-  throw new TypeError("Failed to fetch");
+  if (!account) throw new TypeError("Failed to fetch");
+  const member = { id: "p1", name: "Beispielperson P", handle: null, role: "member", verified: true, can: ["save"], notices: [] };
+  if (address.endsWith("/session")) return Response.json({ signed_in: true, stage: "full", needs: [], ends_at: null, member });
+  if (method === "GET") return Response.json({ items: account });
+  account = JSON.parse(body).items;
+  return new Response(null, { status: 204 });
 };
 
 // Die Suche: ihre Rangfolge mit den Punkten, und die Fragen, bei denen ihr die beste Grafik gut genug passt.
@@ -35,6 +41,7 @@ const FITS = ["lohnabzug", "rente", "tief"];
 const search = { loads: true, there: true, loaded: 0, asked: [], before: {} };
 globalThis.play = {
   knowledge: async () => {
+    if (search.hangs) await new Promise(() => {});
     if (!search.loads) throw new TypeError("Failed to fetch");
     search.loaded += 1;
     return { places: 1520 };
@@ -120,6 +127,9 @@ async function goTo(hash) {
 }
 
 beforeEach(() => {
+  account = null;
+  // biome-ignore lint/suspicious/noDocumentCookie: Jeder Test beginnt ohne Konto.
+  document.cookie = "__Host-openahv-da=; Path=/; Secure; Max-Age=0";
   localStorage.clear();
   Object.assign(search, { loads: true, there: true, loaded: 0, asked: [], before: {} });
   coarse = false;
@@ -326,4 +336,76 @@ test("der Umschalter erscheint erst, wenn es verschiedene Arten gibt, und gilt a
   assert.deepEqual([shown(), status()], [["beitragssatz"], NOTHING], "nur, was zur gewählten Art gehört");
   press("Alle");
   await until(() => shown().length === 2);
+});
+
+test("«Rückgängig» nach dem Abmelden bringt nichts von der Person in den Browser", async () => {
+  account = ["fakt:beitragssatz", "vorschlag:K7M2QX"];
+  const { rememberSignIn, forgetSignIn } = await import(`${JS}sitzung.js?seite=${opened + 1}`);
+  rememberSignIn(true);
+  await open();
+  await until(() => all(".gf-shelf-button[aria-pressed=true]").length === 1);
+  press("Leeren");
+  await until(() => all(".p-toast button").some((node) => node.textContent === "Rückgängig"));
+  assert.deepEqual(account, ["vorschlag:K7M2QX"]);
+  forgetSignIn({ signedOut: true });
+  all(".p-toast button")
+    .find((node) => node.textContent === "Rückgängig")
+    .click();
+  await pause(50);
+  assert.deepEqual([kept(), account], [[], ["vorschlag:K7M2QX"]]);
+});
+
+test("ein Sprung zum Inhalt lässt die Suche stehen", async () => {
+  await open("#suche=rente");
+  await until(() => shown().length === 2);
+  await goTo("#inhalt");
+  assert.deepEqual([shown().length, document.querySelector("#gf-search").value], [2, "rente"]);
+});
+
+test("wer das Feld leert, während die Suche noch läuft, liest danach nicht «Einen Moment»", async () => {
+  await open();
+  search.before.rente = pause(900);
+  await type("rente");
+  await type("");
+  await pause(900);
+  assert.equal(status(), "");
+});
+
+test("kommen die Treffer, während jemand schon auf einer Karte ist, bleibt der Fokus dort", async () => {
+  await open();
+  let go;
+  search.before.rente = new Promise((resolve) => {
+    go = resolve;
+  });
+  await type("rente");
+  document.querySelector('[data-fakt="babyboomer"] a').focus();
+  go();
+  await until(() => shown().length === 2);
+  assert.ok(isFocused('[data-fakt="babyboomer"] a'));
+  search.before.lohnabzug = pause(50);
+  await type("lohnabzug");
+  await until(() => shown().length === 1);
+  assert.ok(isFocused("h1"), "die Karte ist weg, der Fokus steht beim Titel");
+});
+
+test("ein sehr langer Link sucht nur mit dem Anfang", async () => {
+  await open(`#suche=${"rente".repeat(4000)}`);
+  await until(() => search.asked.length > 0);
+  assert.equal(search.asked[0][0].length, 500);
+  assert.equal(document.querySelector("#gf-search").getAttribute("maxlength"), "500");
+});
+
+test("hängt die Leitung, zählen nach einer Weile die Wörter auf den Karten", async () => {
+  const usual = globalThis.setTimeout;
+  await open();
+  globalThis.setTimeout = (run, time, ...more) => usual(run, time === 8000 ? 20 : time, ...more);
+  search.hangs = true;
+  try {
+    await type("lohnabzug");
+    await until(() => status().startsWith("Die Suche lädt gerade nicht"));
+    assert.deepEqual(shown(), ["beitragssatz"]);
+  } finally {
+    search.hangs = false;
+    globalThis.setTimeout = usual;
+  }
 });

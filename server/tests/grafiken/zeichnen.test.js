@@ -16,6 +16,7 @@ import {
   kindsOf,
   piecesOf,
   seriesOf,
+  tickText,
   valueAt,
   valueText,
   yearText,
@@ -23,7 +24,7 @@ import {
 import { fillNumbers, lookupIn, originLine } from "../../../web/static/js/plattform/grafiken/saetze.js";
 import { evenText, textWidth, wrapText } from "../../../web/static/js/plattform/grafiken/schrift.js";
 import { headingsOf, rowsOf, tableFile } from "../../../web/static/js/plattform/grafiken/tabelle.js";
-import { badgesOf, boundaryTexts, buildPicture, SHAPES } from "../../../web/static/js/plattform/grafiken/tafel.js";
+import { badgesOf, buildPicture, plotTexts, SHAPES } from "../../../web/static/js/plattform/grafiken/tafel.js";
 import { fill } from "../../../web/static/js/plattform/texte.js";
 
 const web = new URL("../../../web/", import.meta.url);
@@ -72,7 +73,7 @@ const chart = (form, from, to, series, more = {}) => ({
   },
   values: { series: Object.fromEntries(series.map(({ entry: _, ...one }, index) => [`s${index + 1}`, one])) },
 });
-const box = { width: 760, height: 400, size: 13.5, texts: { boundary: (year, kind) => boundaryTexts(year, kind, t) } };
+const box = { width: 760, height: 400, size: 13.5, texts: plotTexts(t) };
 const cardOf = ({ content, values }, more = {}) => ({
   content,
   values,
@@ -225,6 +226,136 @@ test("Gemessenes ist durchgezogen, alles andere gestrichelt", () => {
     kindsOf(unknown.content, unknown.values).map(({ kind }) => kind),
     ["computed"],
   );
+});
+
+/** Zwei Flächen aufeinander, dazu die durchgezogenen, die durchscheinenden und die gestrichelten Ränder. */
+function stackOf(from, to, ys, more = {}) {
+  const series = ys.map((y, index) => invented(span(from, to), y, { label: `Reihe ${"AB"[index]}`, short: "AB"[index], ...more }));
+  const { content, values } = chart("stacked", from, to, series);
+  const plot = buildPlot(content, values, box);
+  const paths = all(plot.shapes, "path");
+  return { plot, areas: paths.filter((path) => path.attributes.fill !== "none"), edges: paths.filter((path) => path.attributes.fill === "none") };
+}
+
+test("auch gestapelte Flächen zeigen, was nicht gemessen ist: durchscheinend, oben gestrichelt, mit der Grenze darüber", () => {
+  const y = span(2020, 2025).map(() => 5);
+  const { plot, areas, edges } = stackOf(2020, 2025, [y, y], { measured_to: 2022 });
+  assert.deepEqual(
+    areas.map((path) => path.attributes.opacity ?? 1),
+    [1, 0.45, 1, 0.45],
+  );
+  assert.ok(edges.length === 2 && edges.every((path) => path.attributes["stroke-dasharray"]));
+  const at = plot.scale.x(2022);
+  const border = plot.shapes.findLastIndex((item) => item.tag === "line" && Math.abs(item.attributes.x1 - at) < 0.1);
+  assert.ok(border > plot.shapes.findLastIndex((item) => item.tag === "path"), "die Grenze liegt unter den Flächen");
+  assert.equal(stackOf(2020, 2025, [y, y]).edges.length, 0, "alles gemessen");
+});
+
+test("fehlt in einem Stapel ein Jahr, hat er dort eine Lücke", () => {
+  for (const [ys, name] of [
+    [[[5, 5, null, null, 5, 5], span(1, 6)], "bei einer Reihe"],
+    [
+      [
+        [5, 5, null, null, 5, 5],
+        [2, 2, null, null, 2, 2],
+      ],
+      "bei allen",
+    ],
+  ]) {
+    const { plot, areas } = stackOf(2020, 2025, ys);
+    assert.equal(areas.length, 4, name);
+    for (const area of areas)
+      for (const [x] of points(area.attributes.d)) assert.ok(x < plot.scale.x(2021) + 0.1 || x > plot.scale.x(2024) - 0.1, `${name}: gefüllt`);
+  }
+});
+
+test("eine gestapelte Reihe, die früher endet, behält ihren Namen", () => {
+  const { plot } = stackOf(2000, 2025, [span(2000, 2025).map(() => 9), span(2000, 2025).map((year) => (year > 2010 ? null : 5))]);
+  const named = [...shownTexts(plot.shapes).map((text) => text.children.join("")), ...plot.legend.map((entry) => entry.label)];
+  assert.ok(named.some((text) => text.includes("Reihe B")));
+});
+
+test("ein einzelnes Jahr, das niemand gemessen hat, ist ein gestrichelter Punkt, und ein geschätzter Balken ist gestrichelt", () => {
+  const alone = chart("line", 2020, 2040, [invented([2020, 2030, 2040], [1, 2, 3], { measured_to: 2020, kind: "federal" })]);
+  const dots = all(buildPlot(alone.content, alone.values, box).shapes, "circle");
+  assert.deepEqual(
+    dots.map((dot) => Boolean(dot.attributes["stroke-dasharray"])),
+    [false, true, true],
+  );
+  const guess = { from: 2020, to: 2021, kind: "estimated", short: "geschätzt" };
+  const bars = chart("bar", 2020, 2023, [invented(span(2020, 2023), [1, 2, 3, 4], { breaks: [guess] })]);
+  const drawn = all(buildPlot(bars.content, bars.values, box).shapes, "rect").filter((rect) => rect.attributes.fill === COLOURS[0]);
+  assert.deepEqual(
+    drawn.map((bar) => Boolean(bar.attributes["stroke-dasharray"])),
+    [true, true, false, false],
+  );
+});
+
+test("beginnt das Bild erst nach dem letzten gemessenen Jahr, liegt alles auf hellem Grund und nichts ragt hinaus", () => {
+  const { content, values } = chart("line", 2030, 2040, [invented(span(2030, 2040), span(1, 11), { measured_to: 2025, kind: "federal" })]);
+  const { shapes, scale } = buildPlot(content, values, box);
+  const [ground] = all(shapes, "rect").filter((rect) => rect.attributes.fill === "#f6f7f9");
+  assert.ok(Math.abs(ground.attributes.x - scale.left) < 0.01 && Math.abs(ground.attributes.x + ground.attributes.width - scale.right) < 0.01);
+  for (const line of all(shapes, "line")) assert.ok(line.attributes.x1 >= 0 && line.attributes.x2 >= 0, "eine Linie liegt links vom Bild");
+});
+
+test("das Band zwischen zwei Reihen hat eine Lücke, wo Zahlen fehlen", () => {
+  const y = [5, 5, null, null, 5, 5];
+  const range = { entry: { role: "range" } };
+  const { content, values } = chart("line", 2020, 2025, [
+    invented(span(2020, 2025), span(3, 8)),
+    invented(span(2020, 2025), y, range),
+    invented(
+      span(2020, 2025),
+      y.map((value) => value && value + 3),
+      range,
+    ),
+  ]);
+  const plot = buildPlot(content, values, box);
+  const bands = all(plot.shapes, "path").filter((path) => path.attributes.fill === "#dfe3e8");
+  assert.equal(bands.length, 2);
+});
+
+test("ohne Zahlen oder mit lauter Nullen gibt es nie ein kaputtes Bild", () => {
+  const years = span(2020, 2025);
+  const same = (value) => years.map(() => value);
+  for (const form of ["line", "area", "bar", "step", "stacked"])
+    for (const [value, said] of [
+      [0, null],
+      [null, texts["grafik.leer"]],
+      [-3, form === "stacked" ? texts["grafik.minus"] : null],
+    ]) {
+      const { content, values } = chart(form, 2020, 2025, [invented(years, same(value)), invented(years, same(value), { label: "B", short: "B" })]);
+      const picture = buildPicture(cardOf({ content, values }), t);
+      const file = toFile(picture.svg) + buildMini(content, values).shapes.map(toMarkup).join("");
+      assert.ok(!/NaN|undefined|Infinity/.test(file), `${form}, ${value}: kaputte Masse`);
+      const words = shownTexts(buildPlot(content, values, box).shapes).map((text) => text.children.join(""));
+      if (said) assert.equal(words.join(" "), said, `${form}, ${value}`);
+      else assert.ok(words.length > 4, `${form}, ${value}: keine Achse`);
+    }
+});
+
+test("sehr kleine Werte bekommen verschiedene Zahlen an der Achse", () => {
+  for (const most of [0.002, 4e-7, 0.03, 0.7]) {
+    const { step, values } = ticksFor(0, most, 5);
+    const shown = values.map((value) => tickText({ unit: "" }, value, step));
+    assert.equal(new Set(shown).size, shown.length, shown.join(" "));
+  }
+});
+
+test("ein sehr langer Name in der Legende bleibt im Bild", () => {
+  const long = "Ausgaben der Alters- und Hinterlassenenversicherung nach geltendem Recht ".repeat(3).trim();
+  const { content, values } = chart(
+    "bar",
+    2020,
+    2025,
+    ["A", "B"].map((letter) => invented(span(2020, 2025), span(1, 6), { label: `${long} ${letter}`, short: letter })),
+  );
+  for (const form of ["wide", "square"]) {
+    const { svg, width } = buildPicture(cardOf({ content, values }), t, form);
+    for (const text of shownTexts([svg]).map(boxOf)) assert.ok(text.x >= 0 && text.x + text.w <= width, `${form}: «${text.text}» ragt hinaus`);
+    assert.deepEqual(overlaps(svg.children.filter((item) => item.tag !== "g")), [], form);
+  }
 });
 
 test("was ein Amt selbst nur geschätzt hat, ist gestrichelt, liegt auf hellem Grund und trägt die Worte dazu", () => {
@@ -585,6 +716,12 @@ test("bei Stufen gilt ein Wert, bis der nächste kommt", () => {
   assert.ok(Math.abs(points(lines(plot)[0].attributes.d)[0][0] - plot.scale.x(2000)) < 0.11);
   assert.equal(yearText(1975.5), "Juli 1975");
   assert.deepEqual(piecesOf([], "step"), []);
+});
+
+test("in der Tabelle heissen die Reihen wie im Bild, und eine leere Einheit lässt keine Klammer zurück", () => {
+  const { content, values } = chart("line", 2020, 2021, [invented([2020, 2021], [1, 2], { unit: "", entry: { label: "Eigener Name" } })]);
+  assert.deepEqual(headingsOf(content, values, t), ["Jahr", "Eigener Name"]);
+  assert.match(tableFile(cardOf({ content, values }), t), /^\ufeffJahr;Eigener Name\r\n/);
 });
 
 test("die Tabelle öffnet in Excel richtig: Zeichen für Umlaute, Strichpunkte, Dezimalpunkte, keine Formeln", () => {

@@ -18,6 +18,7 @@ import re
 import shutil
 import sys
 from collections.abc import Callable
+from dataclasses import replace
 from functools import cache
 from html import escape
 from pathlib import Path
@@ -285,6 +286,11 @@ BROKEN: dict[str, tuple[Change, str]] = {
     "too few second sources": (lambda d: d.update(checks=d["checks"][:2]), "drei Prüfwerte"),
     "unexplained difference": (lambda d: d["checks"][0].update(within=5), "Grund der Abweichung"),
     "claim": (lambda d: d.update(holds=[{"lowest": "ziffer", "in": 2024}]), "stimmt nicht mehr"),
+    "incomplete claim": (
+        lambda d: d.update(holds=[{"lowest": "ziffer"}]),
+        "unter «holds» oder «numbers» fehlt etwas: 'in'",
+    ),
+    "second name": (lambda d: d.update(name="andere"), "der Name steht schon im Dateinamen"),
     "typed number": (
         lambda d: d["about"].update(misreading="Es waren 2,68 Kinder."),
         "getippte Zahlen ohne Angabe unter «typed»: 2,68",
@@ -337,6 +343,33 @@ def test_a_source_must_be_named_and_used(charts: dict[str, Any]) -> None:
         fact = chart.fact.model_copy(update={"about": changed})
         broken = daten.Chart(fact, chart.series, chart.numbers)
         assert message in " ".join(daten.source_problems(broken, sources))
+
+
+def test_a_number_from_another_chart_brings_its_source_along(charts: dict[str, Any]) -> None:
+    """«2,3 Beitragszahlende» comes from the BSV, also in a chart with numbers of the BFS."""
+    sources = daten.load_source_texts()
+    chart = charts["erwerbsalter-je-person-ab-65"]
+    assert [(series.text.label, year) for series, year in chart.borrowed]
+    own = chart.fact.about.model_copy(update={"sources": chart.fact.about.sources[:1]})
+    broken = replace(chart, fact=chart.fact.model_copy(update={"about": own}))
+    assert "nicht genannt: bsv_svs" in " ".join(daten.source_problems(broken, sources))
+    with pytest.raises(FactError, match="diese Reihe gibt es nicht: «zahlende-je-rente/"):
+        daten.with_borrowed(chart, {})
+
+
+def test_a_claim_about_the_last_years_ends_with_the_data(charts: dict[str, Any]) -> None:
+    """A new year with other numbers must stop the build, not leave an old sentence standing."""
+    for name, series, value in (
+        ("umlageergebnis", "ergebnis", -1.0),
+        ("fonds-in-monaten", "schuld", 8000.0),
+        ("beitragssatz", "satz", 9.1),
+    ):
+        chart = charts[name]
+        old = chart.series[series]
+        new = {**chart.series, series: replace(old, values={**old.values, 2031: value})}
+        assert not [p for p in daten.check_problems(chart) if "stimmt nicht mehr" in p]
+        found = list(daten.check_problems(replace(chart, series=new)))
+        assert [p for p in found if "stimmt nicht mehr" in p], name
 
 
 def test_every_permission_stands_in_the_words_of_the_office() -> None:
@@ -464,6 +497,11 @@ def test_a_page_works_without_its_script(site: Path, charts: dict[str, Any], nam
             for year, (source, place) in column.places.items():
                 spot = (series.text.inputs[key].quantity, source)
                 newest[spot] = max(newest.get(spot, (0, "")), (year, place))
+    for series, year in chart.borrowed:  # a number a sentence quotes from another chart
+        for key, column in series.inputs.items():
+            source, place = column.places[year]
+            spot = (series.text.inputs[key].quantity, source)
+            newest[spot] = max(newest.get(spot, (0, "")), (year, place))
     assert {source for _, source in newest} == set(chart.fact.about.sources)
     for _, place in newest.values():
         assert place in text.replace("&amp;", "&"), f"diese Fundstelle fehlt: {place}"
@@ -538,6 +576,17 @@ def test_the_finished_sentences_are_short(site: Path) -> None:
         for key, longest in limits.items():
             sentence = (data["content"] | data["about"])[key]
             assert len(sentence) <= longest, f"{name}, {key}: {len(sentence)} Zeichen"
+
+
+def test_a_quotation_mark_in_a_title_stays_in_its_attribute(charts: dict[str, Any]) -> None:
+    title = 'Wie hoch ist "die" Rente?'
+    fact = charts["beitragssatz"].fact
+    content = fact.content.model_copy(update={"title": title})
+    chart = daten.Chart(fact.model_copy(update={"content": content}), {})
+    drawn = {"headings": ["Jahr"], "rows": [], "content": {"title": title}}
+    texts = bauen.fakten_seiten.Texts(bauen.load_texts("de"))
+    table = bauen.fakten_seiten.View(chart, {}, drawn, None, texts).table()
+    assert 'aria-label="Tabelle: Wie hoch ist &quot;die&quot; Rente?"' in table
 
 
 def test_the_library_shows_every_chart_under_its_theme(site: Path, charts: dict[str, Any]) -> None:

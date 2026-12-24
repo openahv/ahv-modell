@@ -29,7 +29,7 @@ about:
   breaks:
     - {from: 1948, to: 1980, kind: estimated, text: "Bis 1980 sind es Schätzungen des BFS auf der Grundlage der Volkszählungen."}
     - {from: 2011, to: 2025, kind: changed, text: "Seit 2011 zählt das BFS mit einer neuen Statistik (STATPOP statt ESPOP)."}
-  sources: [bfs_staendige_wohnbevoelkerung_alter]
+  sources: [bfs_staendige_wohnbevoelkerung_alter, bsv_svs_2026_rahmendaten, bsv_svs_2026_ahv_beziehende]
   words: [
     Alterung, Demografie, Überalterung, Altersquotient, Altersaufbau, Alterspyramide, Altersstruktur, Bevölkerung, Erwerbsalter, arbeitsfähiges Alter,
     Junge, Alte, Senioren, Rentner, Pensionierte, Pensionsalter, Verhältnis

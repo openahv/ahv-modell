@@ -151,7 +151,7 @@ class View:
                 for cell in cells
             )
             rows.append(f'<tr><th scope="row">{escape(year)}</th>{shown}</tr>')
-        label = self.t("tabelle.name", frage=self.title)
+        label = self.t("tabelle.name", frage=self.title).replace('"', "&quot;")
         return (
             f'<div class="gf-scroll" role="region" tabindex="0" aria-label="{label}">'
             f"<table><thead><tr>{head}</tr></thead><tbody>{''.join(rows)}</tbody></table></div>"
@@ -236,6 +236,12 @@ class View:
                 for year, (origin, place) in column.places.items():
                     if origin == source and year >= newest.get(label, (0, ""))[0]:
                         newest[label] = (year, place)
+        for series, year in self.chart.borrowed:
+            for key, column in series.inputs.items():
+                origin, place = column.places.get(year, ("", ""))
+                label = label_of(series.text.inputs[key])
+                if origin == source and year >= newest.get(label, (0, ""))[0]:
+                    newest[label] = (year, place)
         return [
             self.t("herkunft.stelle", was=label, jahr=f"{int(year)}", ort=place)
             for label, (year, place) in newest.items()
@@ -283,7 +289,7 @@ class View:
         tables = sorted(
             {
                 origin.table
-                for series in self.chart.series.values()
+                for series in (*self.chart.series.values(), *(s for s, _ in self.chart.borrowed))
                 for origin in series.text.inputs.values()
                 if "/" not in origin.table
             }
