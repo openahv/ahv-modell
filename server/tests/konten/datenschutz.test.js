@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { parse } from "yaml";
 import { KEEP } from "../../src/konten/aufraeumen.js";
 import { db, secondDb } from "../../src/plattform/index.js";
-import { newAccount, passkeySignIn } from "../hilfe/konto.js";
+import { confirmedAccount, newAccount, passkeySignIn } from "../hilfe/konto.js";
 import { newServer } from "../hilfe/server.js";
 
 const read = (path) => readFileSync(new URL(`../../../web/${path}`, import.meta.url), "utf8").replaceAll("\r\n", "\n");
@@ -202,11 +202,16 @@ test("was hier «leer» heisst, bleibt bei einem Konto mit allem auch leer", asy
 
 test("Fristen und Cookies auf der Seite stimmen", async () => {
   assert.match(PAGE, new RegExp(`Welche Organisation wir eingeladen haben, bleibt ${KEEP.invitation} Tage stehen`));
-  const server = await newServer({ stage: 1 });
-  const cookies = (await server.call("POST", "/session/passkey/start")).headers.getSetCookie();
-  assert.deepEqual(
-    cookies.map((cookie) => /Max-Age=(\d+)/.exec(cookie)[1]),
-    ["300"],
-  );
-  assert.match(pageAt(1), /kommt kurz vorher ein drittes dazu\. .* spätestens nach fünf Minuten\./);
+  const browser = await confirmedAccount(await newServer({ stage: 1 }), "person@beispiel.test", { role: "team" });
+  // Zeigen, dass man es ist, und einrichten: Beides beginnt mit einer Aufgabe, und die steht im dritten Cookie
+  for (const path of ["/session/passkey/start", "/account/factors/passkey/start"]) {
+    const cookies = (await browser.call("POST", path)).headers.getSetCookie();
+    assert.deepEqual(
+      cookies.map((cookie) => /Max-Age=(\d+)/.exec(cookie)[1]),
+      ["300"],
+      path,
+    );
+  }
+  assert.match(pageAt(1), /Richten Sie Finger, Gesicht oder PIN ein oder zeigen Sie damit, dass Sie es sind, kommt kurz vorher ein drittes dazu\./);
+  assert.match(pageAt(1), /Danach verschwindet es wieder, spätestens nach fünf Minuten\./);
 });

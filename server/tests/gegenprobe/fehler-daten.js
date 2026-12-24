@@ -69,7 +69,7 @@ export const DATA = [
     "Löschen: wer gleich neu beginnt, bekommt keinen Code",
     '    ...(await Promise.all(["code", "link", "other"].map((kind) => freePlace(kind, email)))),',
     "",
-    "nach dem Löschen",
+    "danach neu eröffnen",
   ),
   own(
     "Löschen: die eigene Einladung behält die Domain",
