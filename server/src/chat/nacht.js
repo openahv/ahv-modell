@@ -77,7 +77,7 @@ export async function checkTonight() {
   if (!provider || !chat || !platform) return;
   const knowledge = await siteKnowledge();
   let problem = null;
-  for (const writer of (await standing(provider)).writers) {
+  for (const writer of (await standing(provider, { isPlanned: true })).writers) {
     const answered = [];
     for (const entry of QUESTIONS) {
       try {

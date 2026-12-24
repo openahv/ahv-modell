@@ -14,7 +14,7 @@ import { readSwitches } from "../rahmen/schalter.js";
 import { setting } from "../verwaltung/einstellungen.js";
 import { providerOf } from "./anbieter.js";
 import { answerEvents, plan } from "./antworten.js";
-import { countAnswer, countQuestion, countUnknown, pauseUntil, standing } from "./mengen.js";
+import { amountOf, countAnswer, countQuestion, countUnknown, pauseUntil, standing } from "./mengen.js";
 import { mails } from "./nacht.js";
 import { browserOf, newDayPass, newPermit, usePermit } from "./pass.js";
 import { factsOf, readPlaces } from "./stellen.js";
@@ -27,6 +27,12 @@ const providerNow = async () => {
   if (!provider) throw new ApiError("unavailable", { retryAfter: 3600 });
   return provider;
 };
+
+/** Wie viel von heute schon weg ist, Form { name, used, of }. Ausgeschaltet gibt es nichts zu zählen. */
+export async function amounts() {
+  const provider = await chosenProvider();
+  return provider && (await readSwitches()).chat ? amountOf(provider) : [];
+}
 
 function checkQuestion({ question, previous_questions: earlier = [] }) {
   if (!question.trim()) throw new ApiError("invalid", { field: "question" });
@@ -65,7 +71,7 @@ export const routes = {
     const places = await readPlaces(body.knowledge, body.places);
     const permit = await usePermit(body.permit, body);
     if (!permit) throw new ApiError("invalid", { field: "permit" });
-    const { writers, resetsAt } = await standing(provider);
+    const { writers, resetsAt } = await standing(provider, { isPlanned: true });
     if (!writers.length) throw pauseUntil(resetsAt);
     await countAnswer();
     const asked = { question: body.question, previous_questions: body.previous_questions };

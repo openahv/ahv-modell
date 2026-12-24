@@ -3732,15 +3732,29 @@ answers:
     question: Wer steckt hinter OpenAHV?
     also:
       - Wer hat diese Seite gemacht?
+      - Wer steckt dahinter?
       - Ist OpenAHV politisch neutral?
       - Gehört OpenAHV zu einer Partei?
       - Wem gehört diese Webseite?
       - Seid ihr links oder rechts?
     text: >-
-      Herausgeberin ist die Organisation OpenAHV auf GitHub. Wer verantwortlich ist, steht im Impressum. Das Projekt
-      ist an keine Partei, keinen Verband und keine Firma gebunden. Es ist keine Stelle des Bundes und empfiehlt
-      keine Reform.
-    read: [ueber.herausgeber-und-kontakt, ueber.was-openahv-ist-und-was-nicht]
+      Herausgeberin ist die Organisation OpenAHV auf GitHub. Wer verantwortlich ist, steht im Impressum.
+      [[u finanzierung]] Das Projekt ist an keine Partei, keinen Verband und keine Firma gebunden. Es ist keine Stelle
+      des Bundes und empfiehlt keine Reform.
+    read: [ueber.herausgeber-und-kontakt, ueber.wer-bezahlt-das, ueber.was-openahv-ist-und-was-nicht]
+
+  wer_bezahlt:
+    # Der Satz selbst steht in web/site.yaml unter «finanzierung». Ändert er sich, ändert er sich überall
+    question: Wer bezahlt OpenAHV?
+    also:
+      - Wer bezahlt das?
+      - Wer finanziert dieses Projekt?
+      - Steht eine Partei, ein Verband oder der Bund dahinter?
+      - Bekommt ihr Geld vom Bund?
+      - Wer zahlt euch?
+    text: >-
+      [[u finanzierung]] Es ist an keine Partei, keinen Verband und keine Firma gebunden und keine Stelle des Bundes.
+    read: [ueber.wer-bezahlt-das, ueber.herausgeber-und-kontakt]
 
   was_ist_openahv:
     question: Was ist OpenAHV?

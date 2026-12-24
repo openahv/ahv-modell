@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { solvePuzzle } from "../../../web/static/js/plattform/raetsel.js";
 import { DAILY_NEURONS, MODELS, mostNeurons, neurons, providerOf } from "../../src/chat/anbieter.js";
+import { amounts } from "../../src/chat/index.js";
 import { reserve } from "../../src/chat/mengen.js";
 import { db } from "../../src/plattform/index.js";
 import { advanceClock, setClock } from "../../src/plattform/uhr.js";
@@ -99,6 +100,42 @@ test("die Zahl der Antworten am Tag gilt, auch wenn hundert gleichzeitig fragen"
   assert.equal(answers.filter(({ status }) => status === 200).length, 3);
   assert.equal(await counter("chat"), 3);
   assert.deepEqual([(await chat.status()).remaining, (await chat.status()).available], [0, false]);
+});
+
+test("wer nur einordnen lässt und nie die Antwort holt, stösst an eine Grenze für alle zusammen", async () => {
+  const chat = await newChat({ now: EVENING, perDay: 3, provider: "infomaniak" });
+  chat.ai.reply = ({ instruction }) => (instruction.startsWith("Du ordnest") ? "FALL: frage\nSPRACHE: de\nWÖRTER: x" : "Ja. [1]");
+  const passes = [];
+  for (let i = 0; i < 30; i += 1) passes.push((await chat.call("GET", "/chat/status")).body.day_pass);
+  const plans = await Promise.all(
+    passes.map((day_pass, i) => chat.call("POST", "/chat/plan", { question: QUESTION, day_pass }, { address: `198.51.100.${i}` })),
+  );
+  const planned = plans.filter(({ status }) => status === 200);
+  assert.equal(planned.length, 12, "viermal so viele wie Antworten");
+  assert.equal(chat.ai.requests.length, 12);
+  const status = await chat.status();
+  assert.deepEqual([status.available, status.remaining, status.resets_at], [false, 0, "2027-03-02T00:00:00.000Z"]);
+  assert.equal((await chat.ask(QUESTION, planned[0].body.permit)).status, 200, "Wer schon eingeordnet ist, bekommt seine Antwort noch");
+});
+
+test("die Verwaltung sieht, wie viele Antworten von heute schon weg sind", async () => {
+  const chat = await newChat({ now: EVENING, perDay: 10, provider: "infomaniak" });
+  assert.deepEqual(await amounts(), [{ name: "chat", used: 0, of: 10 }]);
+  await setCounter("chat", 8);
+  assert.deepEqual(await amounts(), [{ name: "chat", used: 8, of: 10 }]);
+  await setCounter("chat:eingeordnet", 40);
+  assert.deepEqual(await amounts(), [{ name: "chat", used: 8, of: 8 }], "auch wenn nur das Einordnen aufgebraucht ist");
+  await db.run("UPDATE switch SET is_on = 0 WHERE name = 'chat'");
+  assert.deepEqual(await amounts(), []);
+  assert.equal(chat.ai.requests.length, 0);
+});
+
+test("bei Cloudflare zählt für die Verwaltung auch, was die Neuronen noch hergeben", async () => {
+  await newChat({ now: EVENING });
+  await setCounter("chat", 20);
+  await setCounter("chat:neuronen", 9400);
+  const [{ used, of }] = await amounts();
+  assert.ok(used === 20 && of < 25, `${used} von ${of}`);
 });
 
 test("die Menge verteilt sich über den Tag: Ein Ansturm am Morgen lässt für den Abend etwas übrig", async () => {

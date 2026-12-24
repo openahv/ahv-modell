@@ -83,6 +83,34 @@ test("vor dem Ja geht keine Frage hinaus: Enter sucht nur und führt zum Knopf",
   assert.equal(play.seen.length, 0);
 });
 
+test("ein Doppelklick schickt eine Frage nur einmal, eine neue Frage geht trotzdem sofort", async () => {
+  const host = await open();
+  type(host, QUESTION);
+  send(host);
+  send(host);
+  await until(() => answers(host).length === 1);
+  await settled(host);
+  assert.equal(play.seen.length, 1);
+  // Dasselbe mit dem Knopf unter einer fertigen Antwort.
+  type(host, "Wann ist der AHV-Fonds leer?");
+  send(host);
+  await until(() => button(host, "Trotzdem die KI fragen"));
+  const again = button(host, "Trotzdem die KI fragen");
+  again.click();
+  again.click();
+  await settled(host);
+  assert.equal(play.seen.length, 2);
+  // Während die Antwort kommt, darf man schon weiterfragen.
+  type(host, QUESTION);
+  send(host);
+  await until(() => answers(host)[0]?.querySelector("h3").textContent === QUESTION);
+  assert.ok(answers(host)[0].hasAttribute("aria-busy"));
+  type(host, "Und wann ist das Geld ganz weg?");
+  send(host);
+  await until(() => answers(host)[0]?.querySelector("h3").textContent === "Und wann ist das Geld ganz weg?");
+  await settled(host);
+});
+
 test("wechselt das Team zu einem anderen Dienst, gilt das alte Ja nicht mehr", async () => {
   await open();
   play.provider = "infomaniak";

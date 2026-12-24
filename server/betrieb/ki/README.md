@@ -2,6 +2,7 @@
 
 Welche Modelle antworten dürfen, steht in [`src/chat/anbieter.js`](../../src/chat/anbieter.js). Eingeschaltet wird ein Dienst erst, wenn zwei Dinge da sind:
 Alle seine Modelle haben die Messung bestanden, und die Fachperson für Recht hat Ja gesagt. Dann trägt ihn ein Mensch dort unter `RELEASED` ein.
+Für «infomaniak» müssen vorher auf dem Server die Geheimnisse `INFOMANIAK_TOKEN` und `INFOMANIAK_PRODUKT` eingetragen sein. Das Ausliefern prüft sie nicht.
 
 | Datei | Wozu |
 |---|---|

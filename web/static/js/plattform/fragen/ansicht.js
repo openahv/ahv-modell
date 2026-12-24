@@ -4,7 +4,7 @@
 // bekommt eine Frage erst, wenn jemand sie abschickt und vorher einmal zugestimmt hat. Fehlt sie oder macht sie Pause, bleibt die Suche.
 
 import { isTarget } from "../../einstellung.js";
-import { clear, el, field, icon, ready } from "../bausteine.js";
+import { clear, el, field, icon, onSubmit, ready } from "../bausteine.js";
 import { textsOf } from "../texte.js";
 import { askAndShow, clock, SERVICES } from "./antwort.js";
 import { chatStatus } from "./gespraech.js";
@@ -340,6 +340,7 @@ export async function showQuestions(host, { page = "", question = "", place = ""
     clear(talk).append(older);
   }
   async function askAi(text) {
+    if (current?.question === text && !current.isDone) return; // Ein zweiter Klick auf dieselbe Frage kostete sonst eine zweite Antwort
     putAway();
     const earlier = asked.slice(-3);
     const talked = askAndShow(t, {
@@ -358,15 +359,17 @@ export async function showQuestions(host, { page = "", question = "", place = ""
     search(text, { under: true });
     // Auf dem Telefon stünde die Antwort sonst unter dem Rand.
     if (talked.node.getBoundingClientRect().top > document.documentElement.clientHeight / 3) talked.node.scrollIntoView?.({ block: "start" });
+    const shown = current;
     const { wentOut, error } = await talked.finished;
+    shown.isDone = true;
     if (wentOut && !error) asked.push(text);
     if (!wentOut) input.value = text; // die Person nimmt die Nummer heraus und fragt nochmals
     if (error?.code === "too_many" || error?.code === "unavailable") status = await chatStatus();
     drawAbout();
   }
 
-  const send = async (event) => {
-    event.preventDefault();
+  // Auf die Antwort wartet das Formular nicht: Wer inzwischen etwas anderes fragt, bekommt das.
+  const send = async () => {
     const text = input.value.trim();
     if (!text) return input.focus();
     if (!status?.available) return search(text);
@@ -375,7 +378,7 @@ export async function showQuestions(host, { page = "", question = "", place = ""
     const instead = mayAsk() ? button(t("ki.trotzdem"), () => askAi(text)) : null;
     if (known) putAway();
     if (known) return search(text, { chosen: known, before: el("p", { class: "klein" }, t("ki.schon_da"), instead ? [" ", instead] : null) });
-    if (mayAsk()) return askAi(text);
+    if (mayAsk()) return void askAi(text);
     await search(text);
     about.querySelector("button")?.focus();
   };
@@ -392,15 +395,9 @@ export async function showQuestions(host, { page = "", question = "", place = ""
   input.replaceWith(row);
   row.prepend(input);
   drawAbout();
-  clear(host).append(
-    el(
-      "div",
-      { class: "q-view" },
-      el("form", { role: "search", onsubmit: send }, box, about, samples),
-      talk,
-      el("div", { class: "q-found" }, count, found),
-    ),
-  );
+  const form = el("form", { role: "search" }, box, about, samples);
+  onSubmit(form, send);
+  clear(host).append(el("div", { class: "q-view" }, form, talk, el("div", { class: "q-found" }, count, found)));
   if (!status)
     standing.then((answer) => {
       status = answer;

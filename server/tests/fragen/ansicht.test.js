@@ -372,7 +372,7 @@ test("die Seite «Fragen»: das Feld steht über den häufigen Fragen, und eine 
     ["P", "INPUT", "H2", "H2", "H2"],
   );
   assert.ok(order[3] === often, "die häufigen Fragen folgen auf ihre Überschrift");
-  assert.equal(page.querySelectorAll(".q-ways li").length, 2, "«Was wurde daraus?» gibt es erst ab Stufe 2");
+  assert.equal(page.querySelectorAll(".q-ways li").length, 2, "«Was wurde daraus?» gibt es nur, wenn auch der Fuss auf die Meldungen zeigt");
   location.hash = "#frage=Fonds+Rente&stelle=antwort.leer";
   window.dispatchEvent(new window.Event("hashchange"));
   await until(() => page.querySelector(".q-answer h3").textContent === "Wann ist der Fonds leer?");

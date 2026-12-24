@@ -169,6 +169,7 @@ export const QUESTIONS = [
     ...view("unter der Antwort fehlt ihre Grafik", "place.chart ? chartLink(t, place.chart) : null,", "null,", "steht sie klein"),
     tests: ["tests/fragen/ansicht.test.js"],
   },
+  view("ein Doppelklick kostet zwei Fragen", "if (current?.question === text && !current.isDone) return;", "", "Doppelklick"),
   view("eine Pause sieht niemand", "if (status.resets_at) about.append(", "if (false) about.append(", "Tagesmenge"),
   answer("welches Modell schrieb, steht nicht da", 't(isSmall ? "ki.modell_klein" : "ki.modell", words)', '""', "nach dem Ja"),
   answer("dass ein Satz fehlt, verschweigt sie", "if (held) note(", "if (false) note(", "nach dem Ja"),
@@ -234,6 +235,12 @@ export const QUESTIONS = [
   limit("die Zahl der Antworten am Tag ist offen", 'if ((await add("chat")) > (await answersPerDay())) {', "if (false) {", "Zahl der Antworten"),
   limit("ein Ansturm am Morgen braucht alles auf", "const AT_ONCE = 0.15;", "const AT_ONCE = 1;", "über den Tag"),
   limit("derselbe Browser fragt ohne Ende", "const PER_BROWSER = 0.05;", "const PER_BROWSER = 10;", "Rechenaufgabe"),
+  limit(
+    "Einordnen kostet ohne Grenze",
+    'if ((await add("chat:eingeordnet")) > limit * PLANS) throw pauseUntil(nextDay());',
+    'await add("chat:eingeordnet");',
+    "nur einordnen",
+  ),
   limit("ein Anschluss nimmt allen alles weg", "const PER_CONNECTION = 0.25;", "const PER_CONNECTION = 10;", "höchstens ein Viertel"),
   at("src/chat/anbieter.js", "chat/grenzen")(
     "ein Dienst antwortet ohne Freigabe",
