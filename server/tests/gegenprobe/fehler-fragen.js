@@ -187,6 +187,8 @@ export const QUESTIONS = [
   ),
   view("nach «Neu beginnen» kommt die alte Frage zurück", "if (!personalIn(text)) mine.push(text);", "", "mitten in die Antwort"),
   view("nach dem Ja geht der Fokus verloren", "if (byButton) talked.node", "if (false) talked.node", "Fokus danach auf der Antwort"),
+  view("auf dem Telefon bleibt das Fenster über dem Rechner", ".matches) closePanel();", ".matches) return;", "schliesst «Im Rechner"),
+  answer("die Rückfrage nach dem Wert hört niemand", "heard.textContent = asks;", "", "hört auch ein Vorleseprogramm"),
   view("ein Doppelklick kostet zwei Fragen", "if (current?.question === text && !current.isDone) return;", "", "Doppelklick"),
   view("eine Pause sieht niemand", "if (status.resets_at) about.append(", "if (false) about.append(", "Tagesmenge"),
   answer("welches Modell schrieb, steht nicht da", 't(isSmall ? "ki.modell_klein" : "ki.modell", words)', '""', "nach dem Ja"),

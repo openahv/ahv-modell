@@ -21,7 +21,7 @@ serveFiles();
 const { ApiError } = await import("../../../web/static/js/plattform/api.js");
 const { preview } = await import("../../../web/static/js/plattform/attrappe.js");
 const { play } = await import("../../../web/static/js/plattform/attrappe/chat.js");
-const { el } = await import("../../../web/static/js/plattform/bausteine.js");
+const { el, openPanel } = await import("../../../web/static/js/plattform/bausteine.js");
 const { showQuestions } = await import("../../../web/static/js/plattform/fragen/ansicht.js");
 
 const QUESTION = "Wann ist der Fonds der AHV ganz leer?"; // genau so steht sie nirgends, darum braucht es die KI
@@ -257,6 +257,34 @@ test("mit einer Telefonnummer geht nichts hinaus, und die Frage steht wieder im 
   assert.ok(node.textContent.includes("Telefonnummer"));
   assert.ok(!node.textContent.includes("Antwort der KI"));
   await until(() => host.querySelector("input").value === text);
+});
+
+test("auf dem Telefon schliesst «Im Rechner ansehen» das Fenster, denn der Rechner liegt schon darunter", async (context) => {
+  history.replaceState(null, "", "/rechner.html");
+  let isPhone = false;
+  globalThis.matchMedia = () => ({ matches: isPhone });
+  context.after(() => {
+    delete globalThis.matchMedia;
+    history.replaceState(null, "", "/fragen.html");
+  });
+  const host = el("div", {});
+  document.body.replaceChildren();
+  openPanel("Hilfe", host);
+  await showQuestions(host, { page: "rechner", question: "Was bringt Rentenalter 66?" });
+  await until(() => host.querySelector('.q-found a[href*="rechner.html#"]'), "der Link zum Rechner fehlt");
+  const link = host.querySelector('.q-found a[href*="rechner.html#"]');
+  link.click();
+  assert.ok(document.querySelector(".p-panel"), "am Computer liegt das Fenster daneben und bleibt offen");
+  isPhone = true;
+  link.click();
+  assert.ok(document.querySelector(".p-panel") === null);
+});
+
+test("fehlt der Wert, hört auch ein Vorleseprogramm die Rückfrage", async () => {
+  const host = await open();
+  play.answers.push([{ type: "options", ids: ["antwort.rentenalter_66"] }]);
+  const node = await talk(host, "Ich möchte ein anderes Rentenalter ausprobieren.");
+  assert.match(node.querySelector("[role=status].nur-vorlesen").textContent, /Welchen Wert meinen Sie/);
 });
 
 test("ein fester Satz ist als solcher erkennbar", async () => {
