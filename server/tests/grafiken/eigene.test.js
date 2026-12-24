@@ -432,3 +432,23 @@ test("Eine freigegebene Fassung enthält je Reihe nur, was in der Schnittstelle 
         name,
       );
 });
+
+test("Was niemand freigeben könnte, sagt die Werkstatt vor dem Einreichen", async () => {
+  const { obstacle } = await import(`${J}teilen.js`);
+  const said = (kind, content) => obstacle((key, values = {}) => [key, ...Object.values(values)].join(" "), { kind, content });
+  assert.equal(await said("chart", chart()), null);
+  assert.equal(await said("chart", emptyChart()), "weitergeben.unfertig");
+  assert.equal(await said("chart", chart({ series: [fact("menschen/alt"), fact("satz/satz", "r2")] })), "weitergeben.unfertig");
+  assert.equal(await said("chart", chart({ series: [fact("gibtesnicht/alt")] })), "weitergeben.fehlt");
+  assert.equal(await said("deck", deck({ layout: "title" }, { layout: "chart", chart: chart() }, { layout: "text", points: [] })), null);
+  const half = deck(
+    { layout: "chart", chart: null },
+    { layout: "two_charts", charts: ["fakt:menschen", emptyChart()] },
+    { layout: "number", number: null },
+  );
+  assert.equal(await said("deck", half), "weitergeben.folien 1, 2, 3");
+  assert.equal(await said("deck", deck({ layout: "number", number: { series: fact("menschen/alt"), x: 1961 } })), "weitergeben.fehlt");
+  const long = { ...FUND, x: { from: 2025, to: 2060 }, series: Array.from({ length: 6 }, (_, index) => run("fund", `r${index + 1}`)) };
+  const slides = Array.from({ length: 60 }, () => ({ layout: "two_charts", charts: [long, long] }));
+  assert.equal(await said("deck", deck(...slides)), "weitergeben.zu_gross");
+});

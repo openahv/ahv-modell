@@ -204,6 +204,11 @@ weitergeben.titel: "Teilen und veröffentlichen"
 weitergeben.wer_liest: "Wer kann das lesen?"
 weitergeben.veroeffentlichen: "Veröffentlichen"
 weitergeben.leer: "Hier ist noch nichts zum Teilen."
+weitergeben.unfertig: "Diese Grafik ist noch nicht fertig. Veröffentlichen geht, sobald ein Bild dasteht."
+weitergeben.folie: "Auf Folie {nummer} fehlt noch etwas. Veröffentlichen geht, sobald sie fertig ist."
+weitergeben.folien: "Auf den Folien {nummern} fehlt noch etwas. Veröffentlichen geht, sobald sie fertig sind."
+weitergeben.fehlt: "Zu einer Reihe oder einem Jahr gibt es keine Zahl. Bitte wählen Sie neu, danach geht Veröffentlichen."
+weitergeben.zu_gross: "Dieser Vortrag enthält zu viele Zahlen auf einmal. Zeigen Sie weniger Jahre oder teilen Sie ihn auf."
 
 # --- Veröffentlicht ---
 oeffentlich_von.chart: "Grafik von {name}, nicht von OpenAHV"
