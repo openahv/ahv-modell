@@ -174,7 +174,7 @@ export const MISTAKES = [
   ...DATA,
   ...CHARTS,
   ...PAGES,
+  ...REPORTS,
   ...PROPOSALS,
   ...QUESTIONS,
-  ...REPORTS,
 ];

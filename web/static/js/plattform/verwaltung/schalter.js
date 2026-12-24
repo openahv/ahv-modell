@@ -23,7 +23,8 @@ export function status({ t }, host) {
     }
   };
   const jobName = (name) => wordOr(() => t(`lauf.${name}`), name);
-  const amountName = (name) => wordOr(() => t(`menge.${name}`), name);
+  const amountKey = (name) => (/^(?:chat|question)/.test(name) ? "ki" : name); // wie in den Mails, server/src/verwaltung/mails.js
+  const amountName = (name) => wordOr(() => t(`menge.${amountKey(name)}`), name);
   const load = () => patiently(place, () => call("GET", "/admin/status"), show);
   /** Führt eine Änderung aus, sagt es und zeigt den neuen Stand. */
   const saved = async (said) => {
@@ -54,7 +55,7 @@ export function status({ t }, host) {
     if (isMany && !isSilent) sentences.push(t("lage.viele", { zahl: late.length }));
     for (const { name, used, of } of limits) {
       if (used < NEARLY_FULL * of) continue;
-      const after = wordOr(() => t(`menge.${name}_folge`), "");
+      const after = wordOr(() => t(`menge.${amountKey(name)}_folge`), "");
       sentences.push(t("lage.menge", { name: amountName(name), verbraucht: used, von: of, folge: after }).trim());
     }
     if (waiting) sentences.push(t("lage.rechnen", { zahl: waiting }));

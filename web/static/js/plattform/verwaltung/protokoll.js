@@ -25,7 +25,7 @@ export function log({ t }, host) {
     }
     if (kind === "schalter") return wordOr(() => t(`schalter.${name}`), name);
     if (kind === "einstellung") return wordOr(() => t(`einstellung.${name}`), name);
-    if (kind === "menge") return wordOr(() => t(`menge.${name}`), name);
+    if (kind === "menge") return wordOr(() => t(`menge.${/^(?:chat|question)/.test(name) ? "ki" : name}`), name);
     return wordOr(() => t(`woran.${kind}`), object);
   }
   const row = (entry) =>
