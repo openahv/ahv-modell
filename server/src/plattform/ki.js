@@ -58,18 +58,23 @@ export function aiOf(providers) {
         signal?.throwIfAborted();
         if (!(await before({ provider, model }))) continue;
         const stop = new AbortController();
-        signal?.addEventListener("abort", () => stop.abort(), { once: true }); // auch wenn nie jemand ein Stück abholt
         const answer = { provider, model, usage: null, pieces: null };
         const used = (usage) => {
           answer.usage = usage;
         };
         const source = providers[provider]({ ...request, model, signal: stop.signal, used })[Symbol.asyncIterator]();
+        // Erst das Zeichen, dann das Ende: So hört der Anbieter auf zu zählen und räumt auch auf, wenn er gerade an einem Stück steht.
+        const end = () => {
+          stop.abort();
+          source.return?.().catch(() => {});
+        };
+        signal?.addEventListener("abort", end, { once: true }); // auch wenn nie jemand ein Stück abholt
         let first;
         try {
           first = await nextWord(source, patience, signal);
           if (first.done) throw new Error("Die Antwort ist leer");
         } catch (error) {
-          stop.abort();
+          end();
           signal?.throwIfAborted();
           problem = error;
           continue;
@@ -78,7 +83,7 @@ export function aiOf(providers) {
           try {
             for (let next = first; !next.done; next = await nextWord(source, silence, signal)) yield next.value;
           } finally {
-            stop.abort(); // auch wenn die Person das Fenster schliesst, sonst zählt der Anbieter weiter
+            end(); // auch wenn niemand mehr weiterliest
           }
         })();
         return answer;

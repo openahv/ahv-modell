@@ -6,8 +6,12 @@ import { test } from "node:test";
 import { listener } from "../../src/plattform/node.js";
 
 const pause = (time) => new Promise((resolve) => setTimeout(resolve, time));
+// Wartet, bis es stimmt, höchstens fünf Sekunden. Auf einem ausgelasteten Gerät dauert alles länger.
+async function until(check) {
+  for (let round = 0; round < 500 && !check(); round += 1) await pause(10);
+}
 
-/** Startet einen Server mit dieser Antwort. `ask()` schickt eine Anfrage und gibt Status, Kopf und Text, `leave()` geht nach kurzer Zeit weg. */
+/** Startet einen Server mit dieser Antwort. `ask()` schickt eine Anfrage und gibt Status, Kopf und Text, `leave()` geht weg, sobald `when()` stimmt. */
 async function serverWith(context, handle) {
   const host = { name: "" };
   const server = createServer((incoming, outgoing) => listener(host.name, handle)(incoming, outgoing));
@@ -32,12 +36,18 @@ async function serverWith(context, handle) {
           resolve({ status: response.statusCode, headers: response.headers, text });
         });
       }),
-    async leave(path, { after = 30, wait = 60 } = {}) {
+    async leave(path, when) {
+      let received = "";
       const client = open(path);
       client.on("error", () => {});
-      await pause(after);
+      client.on("response", (response) => {
+        response.on("error", () => {});
+        response.on("data", (piece) => {
+          received += piece;
+        });
+      });
+      await until(() => when(received));
       client.destroy();
-      await pause(wait);
     },
   };
 }
@@ -64,7 +74,7 @@ test("wer weggeht, bevor die Antwort beginnt, bricht die Arbeit ab, und eine sp�
   let cancelled = false;
   const server = await serverWith(context, async (request) => {
     signal = request.signal;
-    await pause(60);
+    await until(() => signal.aborted);
     return new Response(
       new ReadableStream({
         pull: (stream) => pause(5).then(() => stream.enqueue(new Uint8Array(10))),
@@ -74,7 +84,8 @@ test("wer weggeht, bevor die Antwort beginnt, bricht die Arbeit ab, und eine sp�
       }),
     );
   });
-  await server.leave("/", { after: 30, wait: 80 });
+  await server.leave("/", () => signal !== null);
+  await until(() => cancelled);
   assert.deepEqual([signal.aborted, cancelled, report.mock.callCount()], [true, true, 0]);
 });
 
@@ -98,11 +109,12 @@ test("wer mitten in der Antwort weggeht, hält den Strom an", async (context) =>
         }),
       ),
   );
-  await server.leave("/", { after: 40, wait: 40 });
+  await server.leave("/", (received) => received.includes("weiter weiter"));
+  await until(() => cancelled);
+  await pause(20); // ein Stück darf noch unterwegs gewesen sein
   const before = sent;
-  await pause(40);
+  await pause(60);
   assert.deepEqual([cancelled, sent, report.mock.callCount()], [true, before, 0]);
-  assert.ok(sent > 1, "es war schon etwas unterwegs");
 });
 
 test("ein Fehler fällt auf dem Laptop auf", async (context) => {

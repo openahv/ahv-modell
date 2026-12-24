@@ -19,6 +19,7 @@ import { seed } from "../../werkzeuge/beispiele.js";
 import { signIn } from "../hilfe/anmeldung.js";
 import { exampleOf } from "../hilfe/beispielwerte.js";
 import { readConfig } from "./einstellungen.js";
+import "../hilfe/speicherwacht.js";
 
 process.env.WRANGLER_SEND_METRICS = "false";
 const server = fileURLToPath(new URL("../../", import.meta.url));
