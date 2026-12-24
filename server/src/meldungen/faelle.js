@@ -5,6 +5,7 @@ import { beginningOf, FOR_ALL_TO_READ, minutesOf, URGENT, urgencyOf } from "../.
 import { displayNames } from "../konten/personen.js";
 import { clock, db } from "../plattform/index.js";
 import { shiftedByHolidays } from "../verwaltung/einstellungen.js";
+import { targetOf } from "./stelle.js";
 import { messagesOf } from "./zugang.js";
 
 /** So lange gilt ein Fall als offen bei jemandem. Danach darf ihn jede andere Person im Team nehmen. */
@@ -50,10 +51,11 @@ function reasonOf({ last_author: last, issue_closed: isIssueClosed }) {
   return last === null ? "new" : "open";
 }
 
-/** Alle Meldungen, die zum selben Fall gehören und noch offen sind. owner_id: Wem das Dokument gehört, um das es geht. */
+/** Alle Meldungen, die zum selben Fall gehören und noch offen sind. owner_id: Wem das Dokument gehört, um das es geht, auch
+ * wenn der Server es nicht bestätigt hat, zum Beispiel weil der Link zum Entwurf fehlte. Sonst sähe die Person, wer sie gemeldet hat. */
 export const openInCase = (row, most = MOST) =>
   db.all(
-    `SELECT *, (SELECT owner_id FROM document WHERE id = ticket.document_id) AS owner_id FROM ticket
+    `SELECT *, (SELECT owner_id FROM document d WHERE d.id = ticket.document_id OR d.code = substr(ticket.subject, instr(ticket.subject, ':') + 1, 6)) AS owner_id FROM ticket
      WHERE state IN ('new', 'in_progress') AND coalesce(case_key, id) = ? ORDER BY kind IN (SELECT value FROM json_each(?)) DESC, created_at, id LIMIT ?`,
     row.case_key ?? row.id,
     URGENT_KINDS,
@@ -78,7 +80,6 @@ const reportOf = (row, messages) => ({
   kind: row.kind,
   subject: row.subject,
   body: row.body,
-  evidence: row.evidence,
   context: JSON.parse(row.context),
   state: row.state,
   created_at: row.created_at,
@@ -137,6 +138,8 @@ export async function caseOf(kind, ref) {
       outcome_public: told.outcome_public === 1,
       // Ist die Person weg, um die es ging, darf hier nichts mehr über sie stehen, auch nichts Neues (W-41)
       may_publish: FOR_ALL_TO_READ.has(first.kind) && rows.every(({ person_gone }) => person_gone < 2),
+      target: await targetOf(first), // worum es geht, mit dem Stand von heute
+      evidence: JSON.parse(rows.find(({ evidence }) => evidence !== null)?.evidence ?? "null"), // die Kopie von damals
       reports: rows.map((one) => reportOf(one, talks.get(one.id))),
       alike: known.map(({ outcome_public, ...one }) => ({ ...one, outcome_public: outcome_public === 1 })),
     },

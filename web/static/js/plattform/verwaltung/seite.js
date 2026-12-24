@@ -2,19 +2,21 @@
 //
 //   #eingang            alles, was wartet          #eingang/M4XR7N      ein Fall
 //   #finden             eine Person suchen         #finden/KENNUNG      eine Person
+//   #einladen           Fachpersonen einladen, ab Stufe 2
 //   #protokoll          jede Handlung des Teams    #schalter            Läuft alles? Schalter, Dienst, Ferien
 //
 // Ein Teil ist eine Funktion (page, host) und gibt eine zurück, die zeigt, was hinter dem Schrägstrich steht.
 
-import { clear, el, startPage } from "../bausteine.js";
+import { clear, el, fromStage, startPage } from "../bausteine.js";
 import { loadData } from "../daten.js";
 import { textsOf } from "../texte.js";
 import { inbox } from "./eingang.js";
+import { invite } from "./einladen.js";
 import { finder } from "./finden.js";
 import { log } from "./protokoll.js";
 import { status } from "./schalter.js";
 
-const PARTS = { eingang: inbox, finden: finder, protokoll: log, schalter: status };
+const PARTS = { eingang: inbox, finden: finder, ...(fromStage(2) ? { einladen: invite } : {}), protokoll: log, schalter: status };
 const FIRST = "eingang";
 
 const start = await startPage("verwaltung", { needs: "team" });

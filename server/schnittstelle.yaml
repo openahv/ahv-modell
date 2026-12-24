@@ -1630,7 +1630,7 @@ paths:
     post:
       operationId: createTicket
       tags: [Meldungen]
-      summary: "Rückmeldung oder Meldung senden, mit und ohne Konto. Darin steht genau das, was die Person vor dem Senden gesehen hat. Mit demselben «client_key» entsteht nichts doppelt, und dieselbe Antwort kommt nochmals. Ist die Notbremse «tickets» gezogen, nimmt der Server nur noch, was eine Person, Daten oder die Sicherheit betrifft."
+      summary: "Rückmeldung oder Meldung senden, mit und ohne Konto. Darin steht genau das, was die Person vor dem Senden gesehen hat. Mit demselben «client_key» entsteht nichts doppelt, und dieselbe Antwort kommt nochmals. Ist die Notbremse «tickets» gezogen, nimmt der Server nur noch, was eine Person, Daten oder die Sicherheit betrifft. «appeal» ist ein Einspruch: nur mit Konto, nur gegen einen Entscheid des Teams, der die Person selbst betrifft, und höchstens sechs Monate danach (sonst 404 oder 409). subject ist dann die Fassung oder «person»."
       x-part: meldungen
       x-right: visitor
       x-stage: 1
@@ -1644,13 +1644,17 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [code, secret, due_at, with_account]
+                required: [code, secret, due_at, with_account, asks_code]
                 properties:
                   code: { type: string }
                   secret: { type: string }
                   due_at: { type: string }
                   with_account: { type: boolean, description: "ob die Meldung am Konto hängt. false auch dann, wenn die Anmeldung beim Schreiben abgelaufen ist" }
+                  asks_code: { type: boolean, description: "Ein Code ist unterwegs, um die Mail-Adresse zu bestätigen (confirmTicketEmail). Nur bei Drohung, privaten Angaben und falscher Identität mit Name und Adresse" }
+        "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
         "413": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/Error" }
@@ -1763,7 +1767,6 @@ paths:
       x-own: true
       x-stage: 1
       x-limit: code
-      x-switch: tickets
       parameters:
         - { $ref: "#/components/parameters/code" }
       requestBody:
@@ -3221,6 +3224,7 @@ components:
         github_issue: { type: [integer, "null"], description: "Nummer des öffentlichen Eintrags, an dem die Entwicklung arbeitet. Leer, sobald sie fertig ist" }
         fixed_version: { type: [string, "null"] }
         delete_on: { type: [string, "null"], description: "Tag, an dem Text und Verlauf verschwinden" }
+        asks_code: { type: boolean, description: "Die Mail-Adresse lässt sich noch mit dem Code aus der Mail bestätigen (confirmTicketEmail)" }
         created_at: { type: string }
         messages:
           type: array

@@ -294,6 +294,8 @@ test("einen Entwurf melden: Die Stelle nennt nur den Code, der geheime Schlüsse
   Object.assign(globalThis, { innerWidth: 1280, innerHeight: 800 });
   const page = await openPage("teilen", { hash: `#${token}`, files: { ...FILES, "plattform/modell": model } });
   await page.press("Diesen Vorschlag melden");
+  await page.see("Was ist es?");
+  page.fieldOf("Drohung").click();
   await page.fill("Was stimmt nicht?", "Das ist eine Drohung.");
   await page.press("Senden");
   await until(() => sent.length, "nichts gesendet");

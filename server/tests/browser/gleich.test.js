@@ -126,7 +126,7 @@ async function realServer() {
   return {
     own: await idOf("Q5KB9T"),
     foreign: await idOf("K7M2QX"),
-    mailCode: () => server.mail.box.at(-1)?.data.code,
+    mailCode: () => server.mail.box.at(-1)?.data.digits ?? server.mail.box.at(-1)?.data.code,
     async send(who, [method, path, body = null]) {
       if (who) cookies[who] ??= await signIn(who);
       const result = await server.call(method, path, body, { cookie: cookies[who] ?? null });

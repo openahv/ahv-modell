@@ -40,6 +40,7 @@ test("gespeichert ist genau, was in der Anfrage steht, und die Person liest es m
       github_issue: null,
       fixed_version: null,
       delete_on: null,
+      asks_code: false,
       created_at: "",
       messages: [],
     },
@@ -147,7 +148,6 @@ test("was nicht passt, lehnt der Server ab und nennt das Feld", async () => {
   const server = await newServer({ stage: 1 });
   const cases = [
     [{ body: "   " }, "body"],
-    [{ kind: "appeal" }, "kind"],
     [{ reporter_name: "Beispielperson A" }, "reporter_name"], // bei einer falschen Zahl braucht es keinen Namen
     [{ subject: "https://openahv.test/entwurf#geheim" }, "subject"],
     [{ subject: "seite:rechner#s=low" }, "subject"],
