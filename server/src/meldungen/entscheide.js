@@ -35,7 +35,7 @@ async function take(row, { over = false }, by) {
     // Vor dem Nehmen, solange noch dasteht, wer ihn bisher hatte
     [
       `INSERT INTO audit_log (at, actor_id, action, object, reason)
-       SELECT ?1, ?2, iif(theirs, 'ticket.take_over', 'ticket.take'), ?3, iif(theirs, 'war bei jemand anderem offen', '')
+       SELECT ?1, ?2, iif(theirs, 'ticket.take_over', 'ticket.take'), ?3, iif(theirs, 'war bei jemand anderem offen', 'zum Bearbeiten geöffnet')
        FROM (SELECT count(*) AS open, coalesce(max(handled_by = ?2 AND handled_at > ?4), 0) AS mine, coalesce(max(handled_by <> ?2 AND handled_at > ?4), 0) AS theirs
              FROM ticket WHERE state IN ('new', 'in_progress') AND coalesce(case_key, id) = ?5)
        WHERE open > 0 AND mine = 0 AND (theirs = 0 OR ?6 = 1)`,

@@ -642,7 +642,7 @@ test("einen Fall öffnen und übernehmen steht im Protokoll, nochmals laden nich
   assert.equal((await take(b)).status, 409);
   assert.equal((await take(b, true)).status, 200);
   const seen = [
-    { actor_id: "team", action: "ticket.take", object: `meldung:${code}`, reason: "" },
+    { actor_id: "team", action: "ticket.take", object: `meldung:${code}`, reason: "zum Bearbeiten geöffnet" },
     { actor_id: "team2", action: "ticket.take_over", object: `meldung:${code}`, reason: "war bei jemand anderem offen" },
   ];
   assert.deepEqual(await log(), seen, "abgewiesen steht nichts da");

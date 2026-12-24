@@ -375,7 +375,9 @@ function take(state, ticket, { over = false }, by) {
   for (const entry of tickets) Object.assign(entry, { handled_by: by.id, handled_at: now() });
   const object = `meldung:${ticket.code}`;
   if (holder === by.id) return null; // nur nochmals geladen
-  return holder ? { action: "ticket.take_over", object, reason: "war bei jemand anderem offen" } : { action: "ticket.take", object };
+  return holder
+    ? { action: "ticket.take_over", object, reason: "war bei jemand anderem offen" }
+    : { action: "ticket.take", object, reason: "zum Bearbeiten geöffnet" };
 }
 
 const isAbout = (ticket, by) => [ticket.about, ticket.document_owner].includes(by.id);
