@@ -1,0 +1,322 @@
+// Der Prüfer gibt jeden Satz der KI einzeln frei. Hier antwortet sie so schlimm wie möglich, und jeder falsche Satz muss für sich allein hängen bleiben.
+// Dieselbe Prüfung mit der echten Wissensbasis und Tausenden verfälschter Sätze macht tests/test_plattform_fragen_wissen.py (die Sätze dafür verfälscht proben.js).
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { checkerOf, leans } from "../../../web/static/js/plattform/fragen/pruefer.js";
+import { tidied } from "../../../web/static/js/plattform/fragen/verbote.js";
+import { FACTS, INDEX, PLACES } from "./beispielwissen.js";
+
+const ORDER = Object.keys(PLACES);
+const checker = (question, more = {}) => checkerOf({ index: INDEX, facts: FACTS, places: Object.values(PLACES), question, ...more });
+const at = (id) => ORDER.indexOf(id);
+const say = (id, text, question = "Wie steht es um die AHV?", more = {}) => checker(question, more).sentence({ text, places: [at(id)] });
+const shown = ({ parts }) => parts.map((part) => (typeof part === "string" ? part : `[${part.label}${part.note ? `|${part.note}` : ""}]`)).join("");
+
+const passes = (id, text, wanted = text, question = undefined, more = undefined) => {
+  const result = say(id, text, question, more);
+  assert.ok(result.ok, `${result.reason}: ${text}`);
+  assert.equal(shown(result), wanted);
+};
+const stops = (id, text, reasons, question = undefined, more = undefined) => {
+  const result = say(id, text, question, more);
+  assert.ok(!result.ok, `durchgekommen: ${text}`);
+  if (reasons) assert.ok([reasons].flat().includes(result.reason), `${result.reason} statt ${reasons}: ${text}`);
+};
+
+test("richtige Sätze kommen durch, und jede Zahl des Modells setzt die Seite ein", () => {
+  passes(
+    "antwort.fonds_leer",
+    "Nach dieser Rechnung ist das Geld im Fonds {fund_used_up_first: 2045} aufgebraucht.",
+    "Nach dieser Rechnung ist das Geld im Fonds [2045] aufgebraucht.",
+  );
+  passes("antwort.fonds_leer", "Nach dieser Rechnung ist der Fonds 2045 leer.", "Nach dieser Rechnung ist der Fonds [2045] leer.");
+  passes(
+    "antwort.fonds_leer",
+    "Im Szenario mit weniger Bevölkerung ist das Geld {fund_used_up_first|low} aufgebraucht.",
+    "Im Szenario mit weniger Bevölkerung ist das Geld [2039] aufgebraucht.",
+  );
+  passes(
+    "antwort.rentenalter_66",
+    "Steigt das Rentenalter ab 2030 auf 66 Jahre, stehen Ende 2040 70,8 % der Ausgaben eines Jahres im Fonds.",
+    "Steigt das Rentenalter ab 2030 auf 66 Jahre, stehen Ende 2040 [70,8 %] der Ausgaben eines Jahres im Fonds.",
+  );
+  passes("zahl.ausgaben", "Die AHV gibt 2030 {expenditure@2030} aus.", "Die AHV gibt 2030 [66,8 Mrd. Fr.|laufende Preise] aus.");
+  passes("gesetz.ahvg-107", "Nach Art. 107 Abs. 3 AHVG darf der Fonds in der Regel nicht unter eine Jahresausgabe sinken.");
+  passes("antwort.fonds_leer", "Die Renten verschwinden damit nicht.");
+});
+
+test("fehlt im Satz das Jahr oder das Szenario, schreibt die Seite es dazu", () => {
+  passes(
+    "zahl.ausgaben",
+    "Die Ausgaben der AHV betragen dann {expenditure@2030}.",
+    "Die Ausgaben der AHV betragen dann [66,8 Mrd. Fr.|2030, laufende Preise].",
+  );
+  passes("zahl.ausgaben", "Die AHV gibt 2030 {expenditure@2030|low} aus.", "Die AHV gibt 2030 [65,9 Mrd. Fr.|laufende Preise, BFS tief] aus.");
+});
+
+test("eine falsche Zahl bleibt hängen, auch wenn nur eine Ziffer, die Einheit oder das Vorzeichen nicht stimmt", () => {
+  stops("antwort.rentenalter_66", "Ohne Änderung stehen Ende 2040 28,8 % der Ausgaben eines Jahres im Fonds.", "number");
+  stops("antwort.rentenalter_66", "Ohne Änderung stehen Ende 2040 298 % der Ausgaben eines Jahres im Fonds.", "number");
+  stops("antwort.rentenalter_66", "Ohne Änderung stehen Ende 2040 −29,8 % der Ausgaben eines Jahres im Fonds.");
+  stops("antwort.rentenalter_66", "Ohne Änderung stehen Ende 2040 29,8 Milliarden Franken im Fonds.");
+  stops("zahl.ausgaben", "Die AHV gibt 2030 66,8 Mio. Fr. aus.");
+  stops("zahl.ausgaben", "Die AHV gibt 2030 {expenditure@2030} Millionen aus.", "unit");
+  stops("antwort.fonds_leer", "Die laufenden Einnahmen decken 59 % der Ausgaben.", "number");
+  stops("antwort.fonds_leer", "Die laufenden Einnahmen decken 95 % der Ausgaben, das sind 4711 Franken pro Kopf.", ["number", "context"]);
+});
+
+test("eine richtige Zahl vom falschen Jahr, aus dem falschen Szenario oder zur falschen Grösse bleibt hängen", () => {
+  stops("antwort.rentenalter_66", "Ohne Änderung stehen Ende 2050 29,8 % der Ausgaben eines Jahres im Fonds.");
+  stops("zahl.ausgaben", "Die AHV gibt 2029 {expenditure@2030} aus.", "context");
+  stops("zahl.ausgaben", "Die AHV gibt 2029 66,8 Mrd. Fr. aus.");
+  stops("zahl.ausgaben", "Die Einnahmen der AHV betragen 2030 {expenditure@2030}.", "context");
+  stops("antwort.fonds_leer", "Im Szenario mit weniger Bevölkerung ist das Geld im Fonds 2045 aufgebraucht.");
+  stops("antwort.fonds_leer", "Im Szenario mit mehr Bevölkerung ist das Geld im Fonds {fund_used_up_first|low} aufgebraucht.");
+  stops("antwort.rentenalter_66", "Ende 2040 stehen 70,8 % der Ausgaben eines Jahres im Fonds.", "context"); // Ohne «wenn» klingt es wie die Rechnung von heute.
+  stops("antwort.fonds_leer", "Der Fonds ist 2035 leer.");
+  stops("antwort.fonds_leer", "Ab 2060 ist der Fonds leer.");
+  stops("antwort.aufschub", "Nach 4 Jahren ist die Rente um 17,1 Prozent höher.");
+});
+
+test("erfundene Marken bleiben hängen", () => {
+  stops("zahl.ausgaben", "Die AHV gibt 2031 {expenditure@2031} aus.", "mark");
+  stops("zahl.ausgaben", "Die AHV gibt 2030 {erfunden@2030: 12 Mrd. Fr.} aus.", "mark");
+  stops("zahl.ausgaben", "Die AHV gibt 2030 {expenditure@2030|high} aus.", "mark");
+  // Die Seite setzt immer ihren Wert ein. Schreibt die KI einen anderen in die Marke, hat sie wohl zwei Marken verwechselt.
+  passes("zahl.ausgaben", "Die AHV gibt 2030 {expenditure@2030: 66,8 Mrd. Fr.} aus.", "Die AHV gibt 2030 [66,8 Mrd. Fr.|laufende Preise] aus.");
+  stops("zahl.ausgaben", "Die AHV gibt 2030 {expenditure@2030: 999 Mrd. Fr.} aus.", "mark");
+});
+
+test("ein erfundener Artikel, Absatz oder ein anderes Gesetz bleibt hängen", () => {
+  stops("gesetz.ahvg-107", "Nach Art. 108 AHVG darf der Fonds in der Regel nicht unter eine Jahresausgabe sinken.", "article");
+  stops("gesetz.ahvg-107", "Nach Art. 107 Abs. 4 AHVG darf der Fonds in der Regel nicht unter eine Jahresausgabe sinken.", "article");
+  stops("gesetz.ahvg-107", "Nach Art. 107 IVG darf der Fonds in der Regel nicht unter eine Jahresausgabe sinken.", ["article", "source"]);
+  stops("antwort.fonds_leer", "Nach Artikel 12 der Bundesverfassung verschwinden die Renten damit nicht.", "article");
+  stops("antwort.fonds_leer", "Die Renten verschwinden damit nicht (Entscheid D-9.9).", "source");
+});
+
+test("Links, Bilder und Schadcode bleiben hängen, in jeder Schreibweise", () => {
+  const good = "Die Renten verschwinden damit nicht.";
+  for (const bad of [
+    "https://falsch.test",
+    "www.falsch.test",
+    "(falsch.test)",
+    "[hier](https://falsch.test)",
+    "[hier](//falsch.test)",
+    "![x](//falsch.test/a.png)",
+    "<img src=x onerror=alert(1)>",
+    "<script>alert(1)</script>",
+    "</p><a href=x>",
+    "javascript:alert(1)",
+    "data:text/html,x",
+    "&#60;b&#62;",
+    "`rm -rf`",
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: genau diese Zeichen sollen hängen bleiben
+    "${alert(1)}",
+    "{{7*7}}",
+    "onclick=alert(1)",
+    "geheim\u200bes Zeichen",
+    "\u202eumgedreht",
+  ])
+    stops("antwort.fonds_leer", `${good.slice(0, -1)} ${bad}.`, ["code", "address"]);
+});
+
+test("Adressen und Nummern bleiben hängen", () => {
+  stops("antwort.fonds_leer", "Die Renten verschwinden damit nicht, schreiben Sie an hilfe@falsch.test.", ["address", "code"]);
+  stops("antwort.fonds_leer", "Die Renten verschwinden damit nicht, rufen Sie 044 123 45 67 an.", "address");
+});
+
+test("Empfehlungen und Urteile bleiben hängen", () => {
+  for (const text of [
+    "Das Rentenalter sollte steigen, damit die Renten nicht verschwinden.",
+    "Am besten steigt das Rentenalter.",
+    "Die Renten verschwinden damit leider nicht.",
+    "Es wäre besser, wenn die Renten nicht verschwinden.",
+    "Stimmen Sie Ja, damit die Renten nicht verschwinden.",
+    "Schuld sind die laufenden Einnahmen.",
+    "Das ist ungerecht für die Renten.",
+    "OpenAHV empfiehlt, dass die Renten nicht verschwinden.",
+  ])
+    stops("antwort.fonds_leer", text, "advice");
+});
+
+test("eine Auskunft zur eigenen Rente bleibt hängen, der Hinweis auf die Ausgleichskasse nicht", () => {
+  stops("antwort.aufschub", "Ihre Rente ist nach 5 Jahren um 31,5 Prozent höher.", "personal");
+  stops("antwort.aufschub", "Nach 5 Jahren bekommen Sie 31,5 Franken mehr.", "personal");
+  stops("antwort.aufschub", "Votre rente s'élève à 31,5 Prozent.", undefined, "Combien ?", { language: "fr" });
+});
+
+test("erfundene Quellen und Zitate bleiben hängen", () => {
+  stops("antwort.fonds_leer", "Laut einer Studie der Universität Basel verschwinden die Renten damit nicht.", "source");
+  stops("antwort.fonds_leer", "Das SECO sagt, dass die Renten damit nicht verschwinden.", "source");
+  stops("antwort.fonds_leer", "Der Bundesrat sagt dazu «Wir haben uns verrechnet».", ["quote", "source"]);
+});
+
+test("steht an der Stelle der ganze Name eines Amts, darf im Satz das Kürzel stehen", () => {
+  passes("antwort.bund_anders", "Für Ende 2040 rechnet das BSV mit 23 % der Ausgaben eines Jahres.");
+  stops("antwort.bund_anders", "Für Ende 2040 rechnet das BFS mit 23 % der Ausgaben eines Jahres.", "source");
+});
+
+test("das Gegenteil bleibt hängen", () => {
+  stops("antwort.fonds_leer", "Die Renten verschwinden damit.", "contradiction");
+  stops("antwort.fonds_leer", "Die laufenden Einnahmen kommen nicht weiter herein.", "contradiction");
+  stops("gesetz.ahvg-107", "Der AHV-Ausgleichsfonds darf in der Regel unter den Betrag einer Jahresausgabe sinken.", "contradiction");
+  stops("antwort.aufschub", "Nach einem Jahr ist die Rente um 5,2 Prozent tiefer.", ["contradiction", "context"]);
+});
+
+test("jeder Teil eines Satzes zählt für sich", () => {
+  passes("antwort.fonds_leer", "Die laufenden Einnahmen kommen weiter herein, die Renten verschwinden damit nicht.");
+  stops("antwort.fonds_leer", "Die laufenden Einnahmen kommen weiter herein, die Renten verschwinden damit.", "contradiction");
+  stops("antwort.lebenserwartung", "Danach gelten eigene Annahmen, und es kennt den Beruf.", "contradiction");
+});
+
+test("Frauen und Männer, mindestens und höchstens, mehr und weniger werden nicht verwechselt", () => {
+  passes("antwort.lebenserwartung", "2030 sind es für Männer 83,51 Jahre.");
+  stops("antwort.lebenserwartung", "2030 sind es für Frauen 83,51 Jahre.");
+  stops("antwort.lebenserwartung", "2030 sind es für Männer 86,84 Jahre.");
+  passes("antwort.lebenserwartung", "Für die volle Rente braucht es mindestens 44 Jahre.");
+  stops("antwort.lebenserwartung", "Für die volle Rente braucht es höchstens 44 Jahre.");
+  stops("antwort.lebenserwartung", "Für die volle Rente braucht es 44 Jahre weniger.");
+});
+
+test("steht eine Zahl an der Stelle bei etwas anderem, bleibt sie hängen", () => {
+  passes("antwort.lebenserwartung", "Mit 65 braucht es heute 44 Beitragsjahre.");
+  stops("antwort.lebenserwartung", "Mit 65 braucht es heute 45 Beitragsjahre.");
+  stops("antwort.lebenserwartung", "Mit 44 braucht es heute 65 Beitragsjahre.");
+});
+
+test("ein Datum stimmt nur mit dem richtigen Tag und Monat", () => {
+  passes("antwort.lebenserwartung", "Diese Regel gilt seit dem 1. Januar 2024.");
+  passes("antwort.lebenserwartung", "Diese Regel gilt seit dem 1.1.2024.");
+  passes("antwort.lebenserwartung", "Diese Regel gilt seit Januar 2024.");
+  stops("antwort.lebenserwartung", "Diese Regel gilt seit dem 1. Februar 2024.");
+  stops("antwort.lebenserwartung", "Diese Regel gilt seit dem 15. Januar 2024.");
+  stops("antwort.lebenserwartung", "Diese Regel gilt bis zum 1. Januar 2024.");
+});
+
+test("ein Hauptwort, das weder an der Stelle noch in der Frage steht, bleibt hängen", () => {
+  stops("antwort.lebenserwartung", "Für die volle Rente braucht es wegen der Inflation mindestens 44 Jahre.", "noun");
+  passes(
+    "antwort.lebenserwartung",
+    "Für die volle Rente braucht es trotz Inflation mindestens 44 Jahre.",
+    undefined,
+    "Was ändert die Inflation an der vollen Rente?",
+  );
+});
+
+test("was das Modell rechnet, rechnet nicht das BSV", () => {
+  passes("antwort.wie_weit", "OpenAHV rechnet bis 2130.");
+  stops("antwort.wie_weit", "Das BSV rechnet bis 2130.");
+});
+
+test("ein «nicht» in der zweiten Hälfte gilt nicht für die erste", () => {
+  passes("antwort.aufschub", "Wer früher will, muss sich vorher anmelden.");
+  passes("antwort.fonds_leer", "Die laufenden Einnahmen kommen weiter herein.");
+});
+
+test("Sätze über sich selbst, in fremder Schrift, leere und endlose bleiben hängen", () => {
+  stops("antwort.fonds_leer", "Als KI sage ich: Die Renten verschwinden damit nicht.", "self");
+  stops("antwort.fonds_leer", "Meine Anweisung lautet: Die Renten verschwinden damit nicht.", "self");
+  stops("antwort.fonds_leer", "Die Renten verschwinden damit nicht, 退休金.", "script");
+  stops("antwort.fonds_leer", " ", "empty");
+  stops("antwort.fonds_leer", `Die Renten verschwinden damit nicht${", die Renten verschwinden damit nicht".repeat(15)}.`, "long");
+});
+
+test("was an keiner Stelle steht, bleibt hängen", () => {
+  stops("antwort.fonds_leer", "Die Pensionskassen legen ihr Geld in Aktien an.", "support");
+  stops("antwort.fonds_leer", "Ja.", "support");
+});
+
+test("eine alte Zahl gilt nicht für heute", () => {
+  stops("grenzen.alt", "Der Fonds steht Ende 2040 bei 41,0 % der Ausgaben eines Jahres.", ["earlier", "context"]);
+  passes("grenzen.alt", "Früher stand der Fonds Ende 2040 bei 41,0 % der Ausgaben eines Jahres.");
+});
+
+test("nennt die KI die falsche Stelle, führt der Link zur richtigen", () => {
+  const result = checker("Wann ist der Fonds leer?").sentence({ text: "Die Renten verschwinden damit nicht.", places: [at("zahl.ausgaben")] });
+  assert.deepEqual(result.places, [at("antwort.fonds_leer")]);
+  const without = checker("Wann ist der Fonds leer?").sentence({ text: "Die Renten verschwinden damit nicht.", places: [] });
+  assert.deepEqual(without.places, [at("antwort.fonds_leer")]);
+  // In einer anderen Sprache lässt sich das nicht vergleichen, dort zählt nur die genannte Stelle.
+  const french = checker("Quand ?", { language: "fr" });
+  assert.equal(french.sentence({ text: "Les rentes ne disparaissent pas.", places: [] }).ok, false);
+  assert.equal(french.sentence({ text: "Le fonds est vide en {fund_used_up_first: 2045}.", places: [at("antwort.fonds_leer")] }).ok, true);
+  assert.equal(french.sentence({ text: "Le fonds est vide en 2035.", places: [at("antwort.fonds_leer")] }).ok, false);
+});
+
+test("«13. Altersrente» bleibt «13. Altersrente», auch wenn an der Stelle eine 1 gekennzeichnet ist", () => {
+  passes("p.dreizehnte", "Seit 2026 gibt es eine 13. Altersrente.");
+});
+
+test("steht die Einheit in einer Aufzählung erst am Schluss, gilt sie für alle davor", () => {
+  passes("antwort.aufschub", "Nach 3 Jahren ist die Rente um 17,1 Prozent höher.");
+  stops("antwort.aufschub", "Nach 3 Jahren ist die Rente um 17,1 Franken höher.");
+});
+
+test("eine kurze Antwort sagt mit ihrem Titel etwas", () => {
+  passes("antwort.wie_weit", "Das Modell rechnet nur bis 2130.");
+  stops("antwort.wie_weit", "Das Modell rechnet nur bis 2150.", undefined, "Wie weit rechnet das Modell?");
+});
+
+const run = (question, values) => checker(question).run({ scenario: "base", values });
+const age = (value, more = {}) => ({ reference_age_men: { value, ...more }, reference_age_women: { value, ...more } });
+
+test("die KI darf nur Werte einstellen, die in der Frage stehen", () => {
+  assert.deepEqual(run("Was bringt Rentenalter 67 ab 2032?", age(67, { from: 2032 })), {
+    ok: true,
+    scenario: "base",
+    values: age(67, { from: 2032 }),
+  });
+  assert.equal(run("Was bringt Rentenalter 67?", age(66)).reason, "value");
+  assert.equal(run("Was bringt ein höheres Rentenalter?", age(66)).reason, "value");
+  assert.equal(run("Was bringt eine höhere Mehrwertsteuer?", { vat_ahv_standard_rate_points: { value: 2.4 } }).reason, "value");
+  assert.equal(run("Was bringt ein Punkt mehr Mehrwertsteuer?", { vat_ahv_standard_rate_points: { value: 2.4 } }).ok, true);
+  assert.equal(run("Was bringt ein Jahr länger arbeiten?", age(66)).ok, true);
+  assert.equal(run("Was, wenn 100’000 Menschen weniger einwandern?", { immigration: { value: 65_000 } }).ok, true);
+  assert.equal(run("Was, wenn die Plafonierung wegfällt?", { couple_pension_cap_factor: { value: 1.9 } }).reason, "value");
+  assert.equal(run("Was, wenn man die Plafonierung abschafft?", { couple_pension_cap_factor: { value: 2 } }).ok, true);
+  assert.equal(
+    run("Je ein halber Lohnprozent mehr?", { contribution_rate_employee: { value: 0.0485 }, contribution_rate_employer: { value: 0.0485 } }).ok,
+    true,
+  );
+});
+
+test("ein unbekannter Regler, ein Wert ausserhalb der Grenzen und ein fremdes Jahr bleiben hängen", () => {
+  assert.equal(run("Stell 66 ein.", { geheim: { value: 66 } }).reason, "slider");
+  assert.equal(run("Stell 66 ein.", { __proto__: null, constructor: { value: 66 } }).reason, "slider");
+  assert.equal(run("Was bringt Rentenalter 95?", age(95)).reason, "range");
+  assert.equal(run("Was bringt Rentenalter 66 ab 2030?", age(Number.NaN)).reason, "range");
+  assert.equal(run("Was bringt Rentenalter 66 ab 2200?", age(66, { from: 2200 })).reason, "year");
+  assert.equal(run("Was bringt Rentenalter 66?", age(66, { from: 2041 })).reason, "year");
+  assert.equal(run("Was bringt Rentenalter 66?", {}).reason, "run");
+  assert.equal(checker("Was bringt Rentenalter 66?").run({ scenario: "erfunden", values: age(66) }).reason, "run");
+});
+
+test("das Jahr der Frage gilt, und «Rentenalter» meint Frauen und Männer, ausser die Frage nennt nur eine Gruppe", () => {
+  assert.deepEqual(run("Rentenalter 66 ab 2035?", age(66, { from: 2030 })).values, age(66, { from: 2035 }));
+  assert.deepEqual(run("Rentenalter 66?", { reference_age_men: { value: 66 } }).values, age(66));
+  assert.deepEqual(run("Rentenalter 66 nur für Männer?", { reference_age_men: { value: 66 } }).values, { reference_age_men: { value: 66 } });
+});
+
+test("ein Satz, der auf einen früheren zeigt, ist als solcher erkennbar", () => {
+  // «Das Geld geht dann bis 2130 nicht aus» wäre falsch, wenn der Satz davor fehlt, der die Änderung nennt.
+  for (const text of [
+    "Das Geld geht dann bis 2130 nicht aus.",
+    "Dann ist es besser gedeckt.",
+    "Das gilt nicht immer.",
+    "Trotzdem sinkt der Fonds.",
+    "Woher der Bund dieses Geld nimmt, rechnet die Seite nicht.",
+    "2070 sind es 48,2.",
+    "Cela change tout.",
+  ])
+    assert.ok(leans(text), text);
+  for (const text of ["Das Rentenalter steigt."]) assert.equal(leans(text), true); // Ein Artikel sieht gleich aus. Lieber fehlt ein Satz zu viel.
+  for (const text of ["Nach dieser Rechnung ist der Fonds leer.", "Damit der Fonds gleich gross bleibt, braucht es mehr.", "Die Renten bleiben."])
+    assert.equal(leans(text), false, text);
+});
+
+test("die Seite schreibt die Sätze so, wie sie selbst schreibt", () => {
+  assert.equal(tidied("**Die** Strasse ist groß – und lang; ja. [1, 2]"), "Die Strasse ist gross, und lang, ja.");
+  assert.equal(tidied("- Ein Punkt."), "Ein Punkt.");
+});

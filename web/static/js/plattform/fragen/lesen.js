@@ -125,6 +125,22 @@ const SHARES = [
   [3, /^(?:dreifach\w*|verdreifach\w*|dreimal|tripl\w+)$/],
 ];
 
+// Monate. Ein Tag wird zu einer Zahl: Der 8. März ist 308, der März allein 300.
+export const MONTHS = {
+  de: "januar februar märz april mai juni juli august september oktober november dezember".split(" "),
+  fr: "janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split(" "),
+  it: "gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre".split(" "),
+  en: "january february march april may june july august september october november december".split(" "),
+};
+// «8. März», «1er janvier», «März». Auf Englisch heisst «may» auch «darf», darum braucht der Monat dort einen Tag oder ein Jahr neben sich.
+const DATES = Object.fromEntries(
+  Object.entries(MONTHS).map(([language, months]) => {
+    const one = months.join("|");
+    const alone = language === "en" ? "(?= \\d{4})" : "";
+    return [language, new RegExp(`(?<![\\p{L}\\d.,])(?:(\\d{1,2})(?:\\.|er|st|nd|rd|th)? ?(${one})|(${one})${alone})(?!\\p{L})`, "gu")];
+  }),
+);
+
 const YEARS = [1850, 2300]; // vier Ziffern dazwischen sind ein Jahr, wenn keine Einheit folgt
 
 // Damit jedes Zeichen an seinem Platz bleibt, wird nur ersetzt, nie gekürzt.
@@ -139,24 +155,35 @@ const blank = (text, from, to) => text.slice(0, from) + " ".repeat(to - from) + 
 const unitAt = (rest) => UNITS.find(([, pattern]) => pattern.test(rest))?.[0] ?? "";
 
 // Eine Ziffernfolge mit Tausendern und Nachkommastellen. Auf Englisch trennt das Komma die Tausender.
-const digits = (language) =>
-  language === "en"
-    ? /(?<![\p{L}\d.,’'])(-\s?)?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(?!\d)/gu
-    : /(?<![\p{L}\d.,’'])(-\s?)?(\d{1,3}(?:[’' ]\d{3}(?!\d))+|\d+)(?:[.,](\d+))?(?!\d)/gu;
+const DIGITS_EN = /(?<![\p{L}\d.,’'])(-\s?)?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(?!\d)/gu;
+const DIGITS = /(?<![\p{L}\d.,’'])(-\s?)?(\d{1,3}(?:[’' ]\d{3}(?!\d))+|\d+)(?:[.,](\d+))?(?!\d)/gu;
 
 /**
  * Alle Zahlen eines Textes in ihrer Reihenfolge, auch ausgeschriebene.
  * @param {string} text
  * @param {"de" | "fr" | "it" | "en"} [language]
- * @returns {{ at: number, end: number, value: number, unit: string, kind: "year" | "number" | "word" | "share", negative: boolean }[]}
+ * @returns {{ at: number, end: number, value: number, unit: string, kind: "year" | "day" | "number" | "word" | "share", negative: boolean }[]}
+ *   Ein Datum gibt zwei: den Tag (kind «day», value 308 für den 8. März) und das Jahr
  */
 export function numbersIn(text, language = "de") {
-  // Von «1.1.2024» zählt das Jahr.
+  const found = [];
+  const day = (match, month, date) => {
+    found.push({
+      at: match.index,
+      end: match.index + match[0].trimEnd().length,
+      value: month * 100 + Number(date || 0),
+      unit: "",
+      kind: "day",
+      negative: false,
+    });
+    return " ".repeat(match[0].length);
+  };
+  const months = MONTHS[language] ?? MONTHS.de;
   const even = evenly(text)
     .toLowerCase()
-    .replace(/(?<![\d.])\d{1,2}\. ?\d{1,2}\. ?(?=\d{4}(?!\d))/g, (date) => " ".repeat(date.length));
-  const found = [];
-  for (const match of even.matchAll(digits(language))) {
+    .replace(/(?<![\d.])(\d{1,2})\. ?(\d{1,2})\. ?(?=\d{4}(?!\d))/g, (whole, date, month, index) => day({ 0: whole, index }, Number(month), date))
+    .replace(DATES[language] ?? DATES.de, (whole, date, month, only, index) => day({ 0: whole, index }, months.indexOf(month ?? only) + 1, date));
+  for (const match of even.matchAll(language === "en" ? DIGITS_EN : DIGITS)) {
     const [whole, minus = "", integer, decimals = ""] = match;
     const at = match.index;
     let end = at + whole.length;
@@ -252,6 +279,11 @@ export const quotesIn = (text) =>
 const ABBREVIATION =
   /(?:\b(?:Art|Abs|Bst|Ziff|Nr|S|Fr|Mrd|Mio|bzw|ca|vgl|inkl|usw|Dr|Prof|St|al|cpv|resp|approx)|\b[zdu]\. ?[a-zB]|\b\p{L}|(?<![\d.,])\d{1,2})\.$/u;
 
+// Nach einem Betrag oder einem Alter («44,8 Mrd. Fr.», «ab 62.») endet der Satz doch, wenn danach eines dieser Wörter gross dasteht.
+const AMOUNT = /(?:\b(?:Fr|Mio|Mrd)|\d)\.$/u;
+const STARTER =
+  /^\s+(?:Alle[rs]?|Als|Am|An|Auch|Auf|Aus|Beide|Beim?|Bis|Da(?:bei|durch|für|mit|nach|ran|rin|rum|von|zu|nn|s|sselbe)|De[mnrs]|Dies\p{L}*|Die|Dort|Eine?[mnrs]?|Ende|E[rs]|Fällt|Folgen|Für|Heute|Im|In|Jede[rs]?|Kein\p{L}*|Man|Mit|Nach|Nicht|Noch|Nur|Ob|Ohne|Seit|Sie|Sink\p{L}+|So|Steig\p{L}+|Trotzdem|Über|Um|Unter|Vo[mnr]|Wann|Was|Weil|Wenn|Wer|Wie|Wir|Wird|Wirklich|Wo|Zahlt|Zu[mr]?)\s/u;
+
 /** Teilt einen Text in Sätze. Zeilen trennen immer. */
 export function sentencesOf(text) {
   const sentences = [];
@@ -260,7 +292,7 @@ export function sentencesOf(text) {
     for (const match of line.matchAll(/[.!?…]+[»”")\]]*(?=\s+(?:[«„“"(]\s?)?[\p{Lu}\d{])/gu)) {
       const end = match.index + match[0].length;
       const sentence = line.slice(from, end);
-      if (match[0] === "." && ABBREVIATION.test(sentence)) continue;
+      if (match[0] === "." && ABBREVIATION.test(sentence) && !(AMOUNT.test(sentence) && STARTER.test(line.slice(end)))) continue;
       sentences.push(sentence.trim());
       from = end;
     }

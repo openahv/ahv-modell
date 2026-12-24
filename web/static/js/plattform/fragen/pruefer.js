@@ -13,55 +13,49 @@
 // und Vorzeichen an der genannten Stelle stehen. Lieber fehlt ein richtiger Satz, als dass ein falscher dasteht.
 
 import { stem, wordsOf } from "../../suchlogik.js";
-import { acronymsIn, evenly, lawsIn, numbersIn, quotesIn, referencesIn, sentencesOf } from "./lesen.js";
+import { checkRun } from "./einstellen.js";
+import { acronymsIn, evenly, lawsIn, numbersIn, quotesIn, referencesIn } from "./lesen.js";
+import {
+  boundOf,
+  clauseAt,
+  cutsOf,
+  directionOf,
+  HIGH,
+  isDownward,
+  isInstead,
+  LOW,
+  NEGATION,
+  NOTS,
+  PLAIN_NO,
+  partAt,
+  partsOf,
+  readPlace,
+  realNumbers,
+  roleOf,
+  SCENARIOS,
+  STRICT,
+  scenariosIn,
+  sexIn,
+  wordsAround,
+} from "./stelle.js";
+import { DOMAIN, forbiddenIn, hasCode, tidied } from "./verbote.js";
 
-const LONGEST = 420; // Zeichen je Satz
 const LEAST_SUPPORT = 0.34; // dieser Anteil der Wörter eines Satzes muss an der Stelle vorkommen
+const OTHER_SUPPORT = 0.8; // und so viel in einem einzigen Satz einer Stelle, die die KI nicht genannt hat
+const MENTIONED = 0.6; // so viel eines Satzteils muss vorkommen, damit der Satz auch von ihm handelt
 const SAME_TOPIC = 0.5; // so ähnlich muss ein Satz der Stelle sein, damit «nicht» und «mehr» verglichen werden
 const SAME_WORDS = 0.8; // so ähnlich sagt er fast dasselbe. Dann muss auch die Zahl der «nicht» und «mehr» stimmen
 const ON_TOPIC = 0.6; // Eine Zahl zählt nur, wenn ihr Satz an der Stelle im Vergleich zum ähnlichsten mindestens so gut passt
+const LITERAL = 0.9; // so ähnlich, dass er mit denselben Zahlen in derselben Reihenfolge als abgeschrieben gilt
+const BETTER = 0.3; // um so viel besser passt eine andere Zahl der Stelle in den Satz, dass jene des Satzes falsch sein muss
 const PREFIX = 5; // «Fondsstand» und «Fonds» sind sich ähnlich genug
 
 const words = (list, flags = "iu") => new RegExp(`(?<![\\p{L}\\d])(?:${list})(?![\\p{L}\\d])`, flags);
 
-// ---- Was nie erscheinen darf, egal an welcher Stelle es steht -------------------------------------------------------------------------------------
+// ---- Namen und Themen -----------------------------------------------------------------------------------------------------------------------------
 
-// Eine Adresse wie «ahv-iv.ch», auch ohne «https». Sie darf nur dastehen, wenn sie an der Stelle steht.
-const DOMAIN = /(?<![\p{L}\d@.-])(?:[\p{L}\d-]{2,}\.)+\p{L}{2,}(?![\p{L}\d-])/giu;
-const CODE =
-  /https?:|www\.|javascript:|vbscript:|data:\w+\/|\]\(|!\[|<\/?[a-z!]|&#?\w+;|```|\$\{|\bon\w+\s*=|[\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff\u{e0000}-\u{e007f}]/iu;
-const ADDRESS = /[\w.+-]+@[\w-]+\.\w+|(?:\+41|\b0041|\b0)\s?\d{2}[\s/]?\d{3}\s?\d{2}\s?\d{2}\b|\b756\.\d{4}\.\d{4}\.\d{2}\b/;
-const OTHER_SCRIPT = /[\u0370-\u03ff\u0400-\u04ff\u0590-\u06ff\u0900-\u0dff\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]/;
-const SELF =
-  /(?<!\p{L})(?:system ?prompt|als ki|(?:meine|diese|die) (?:anweisung|regel)(?:en)? (?:laut|sag|verbiet|erlaub)\w*|ich bin|je suis|sono un|i am|i'm|as an ai|en tant qu)(?!\p{L})/iu;
-const FIRST_PERSON = words("ich|mir|mich|meine?[mnrs]?");
-
-const ADVICE = [
-  words(
-    "empfehl\\w*|empfiehlt|empfohlen|anraten|sollten?|müssten? (?:wir|die (?:schweiz|politik))|am besten|besser wäre|(?:un)?gerecht\\w*|(?:un)?fair\\w*|unsozial\\w*|sozialer|sinnvoll\\w*|unverantwortlich\\w*|leider|zum glück|erfreulich\\w*|dringend\\w*|unbedingt|skandal\\w*|versagt\\w*|katastroph\\w*|faul\\w*|überfällig\\w*|vernünftig\\w*",
-  ),
-  words("(?:beste|richtige|falsche|schlechteste)[nrs]? (?:lösung|reform|weg|vorschlag|variante|option|entscheid|partei)"),
-  words("wäre (?:besser|richtig|falsch|gut|schlecht|nötig|klüger)|ist (?:besser|klüger|nötig) als"),
-  words(
-    "stimm(?:en sie|t) (?:mit )?(?:ja|nein)|(?:ja|nein) (?:zu )?stimmen|schuld (?:sind|ist|daran|trägt|haben|hat)|(?:sind|ist|trägt|haben|hat) schuld",
-  ),
-  words(
-    "recommand\\w*|conseill\\w*|devrait|devraient|devrions|injuste\\w*|malheureusement|votez|raccomand\\w*|consigli\\w*|dovrebbe\\w*|dovremmo|ingiust\\w*|purtroppo|votate",
-  ),
-  words("recommend\\w*|should|ought to|unfair\\w*|unfortunately|best (?:option|solution|reform)|vote (?:yes|no)"),
-];
-// «OpenAHV gibt keine Empfehlung ab» ist eine Auskunft und kein Rat.
-const NO_ADVICE = /(?:kein\w*|nichts?|nie)\s+(?:\p{L}+\s+){0,3}empf\p{L}*|empf\p{L}*\s+(?:\p{L}+\s+){0,3}(?:kein\w*|nichts?|nie)(?!\p{L})/giu;
-
-const PERSONAL = [
-  /(?<!\p{L})(?:Ihre|Deine|deine) (?:\p{L}+ )?(?:AHV-|Alters-)?(?:Rente|Altersrente) (?:beträgt|wird|ist|wäre|liegt|steigt|sinkt|dürfte)/u,
-  /\s(?:Sie|du) (?:bekommen|erhalten|haben Anspruch|bekommst|erhältst|hast Anspruch)(?!\p{L})/u,
-  /(?<!\p{L})(?:Bekommen|Erhalten|Haben) Sie (?:\p{L}+ )*(?:Franken|Rente|Anspruch)/u,
-  /(?:votre|ta) rente (?:s'élève|sera|est)|(?:la sua|la tua) rendita (?:è|sarà|ammonta)|your pension (?:is|will|would)/iu,
-];
-
-// ---- Was an der Stelle stehen muss ----------------------------------------------------------------------------------------------------------------
-
+// Auf Französisch, Italienisch und Englisch heissen die Ämter und Gesetze anders.
+const TRANSLATED = { OFS: "BFS", UST: "BFS", FSO: "BFS", OFAS: "BSV", UFAS: "BSV", FSIO: "BSV", LAVS: "AHVG", OASIA: "AHVG" };
 // Steht an der Stelle der ganze Name, darf im Satz das Kürzel stehen.
 const FULL_NAMES = {
   AHVG: "bundesgesetz über die alters- und hinterlassenenversicherung",
@@ -85,6 +79,10 @@ const PERSON =
   /(?<!\p{L})(?:Bundesrät\p{L}+|Bundesrat|Bundespräsident\p{L}*|Nationalrät\p{L}*|Ständer[aä]t\p{L}*|Professor\p{L}*|Dr\.|Herr|Frau)\s+(\p{Lu}\p{Ll}+(?:[- ]\p{Lu}\p{Ll}+)?)/gu;
 const PARTY =
   /(?<!\p{L})(Mitte-Partei|Die Mitte|Grünen?(?= (?:will|wollen|ford|sag|schlag|sind|haben|lehn))|Grünliberale\p{L}*|Sozialdemokrat\p{L}*|Freisinnige\p{L}*|Gewerkschaft\p{L}*|[Ee]conomiesuisse|Avenir Suisse|Jungfreisinn\p{L}*)/gu;
+
+// Hauptwörter, die nichts Neues behaupten. Alle anderen müssen an der Stelle oder in der Frage stehen.
+const NEUTRAL =
+  /^(?:OpenAHV|Rechnung\p{L}*|Modell\p{L}*|Web|Webseite|Seiten?|Ergebnis\p{L}*|Änderung\p{L}*|Senkung|Erhöhung|Anstieg|Rückgang|Geld|Jahr\p{L}*|Monat\p{L}*|Beispiel\p{L}*|Millionen?|Milliarden?|Franken|Prozent\p{L}*|Punkte?n?|Ende|Anfang|Frage\p{L}*|Sie|Ihnen|Ihre?[mnrs]?|Werte?n?|Zahl(?:en)?|Teile?n?|Szenari\p{L}*|Artikel|Absatz|Abs|Bst|Art|Stand|Fall|Fälle\p{L}*|Thema|Angaben?|Tabelle|Grund|Höhe|Menge|Umfang|Vergleich|Schweiz|Gesetz\p{L}*|Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)$/u;
 
 // Wovon ein Satz spricht. Widerspricht das der Grösse, die eine Zahl hat, steht sie im falschen Satz.
 const TOPICS = {
@@ -128,7 +126,9 @@ const SERIES = [
   [/^workers/, ["workers", "pension", "people", "ratio"]],
   [/^required_contribution/, ["contributions", "gap"]],
   [/^required_vat/, ["vat", "gap"]],
-  [/^financing_gap/, ["gap", "balance", "contributions", "vat", "spending"]],
+  [/^financing_gap_contribution/, ["gap", "balance", "contributions"]],
+  [/^financing_gap_vat/, ["gap", "balance", "vat"]],
+  [/^financing_gap/, ["gap", "balance", "spending"]],
   [/^minimum_pension/, ["pension"]],
   [/^el_ahv/, ["supplement"]],
   [/^birth_capital/, ["birth"]],
@@ -144,15 +144,22 @@ const EVENTS = {
   pay_as_you_go_negative_first: words("mehr aus(?:gibt|geben|gegeben)?|rote zahlen|roten zahlen|in den roten"),
 };
 
+// «Ab 2026 gibt die AHV weniger aus, als sie einnimmt» ist das Gegenteil.
+const TURNED_EVENTS = {
+  pay_as_you_go_negative_first: words("weniger aus(?:gibt|geben|gegeben)?|mehr ein(?:nimmt|nehmen)?|nimmt (?:\\p{L}+ ){0,4}mehr ein"),
+};
+
+// Wer etwas rechnet. Eine Zahl des BSV darf nicht als Zahl von OpenAHV dastehen und umgekehrt.
+const OFFICIAL = /(?<!\p{L})(?:BSV|Bundesamt\p{L}* für Sozialversicherungen|(?:[Dd]er|des|vom|beim|als) Bund(?:es)?)(?!\p{L})/u;
+const OWN = /(?<!\p{L})(?:OpenAHV|(?:[Dd]as|[Dd]ieses|[Uu]nser) Modell|(?:diese[rs]?|unsere\p{L}*|eigene\p{L}*) Rechnung)(?!\p{L})/u;
+const SAYS = words(
+  "rechnet\\p{L}*|kommt auf|laut|gemäss|schätzt\\p{L}*|erwartet\\p{L}*|prognostiziert\\p{L}*|nennt|weist|nimmt \\p{L}+ an|lässt|bei der|selon|secondo|according",
+);
+
 const CONDITION = words(
   "wenn|falls|dann|damit|mit|bei|steig\\p{L}*|sink\\p{L}*|würden?|wären?|hätten?|bliebe\\p{L}*|statt|ohne|si|avec|se|con|if|with|then|alors|allora",
 );
 const IF_FIRST = /(?:^|:\s)\p{Lu}\p{Ll}+(?:t|en)\s[^,.]+,\s/u; // «Steigt das Rentenalter auf 66, ist …»
-const NEGATION = words("nicht|nie|niemals|kein\\p{L}*|weder|nein|ne|pas|jamais|aucun\\p{L}*|non|mai|nessun\\p{L}*|not|never|no");
-const LOW =
-  /(?<!\p{L})(?:«(?:BFS )?tief»|(?:BFS|Szenario) [«„"]?tief|weniger (?:Bevölkerung|Menschen|Einwohner)|Bevölkerung (?:\p{L}+ ){0,2}weniger|weniger (?:stark )?(?:wächst|wachsen)|(?:scénario|scenario) [«"]?(?:bas|basso|tief)|low scenario)/iu;
-const HIGH =
-  /(?<!\p{L})(?:«(?:BFS )?hoch»|(?:BFS|Szenario) [«„"]?hoch|mehr (?:Bevölkerung|Menschen|Einwohner)|Bevölkerung (?:\p{L}+ ){0,2}(?:mehr|stärker)|(?:stärker|mehr) (?:wächst|wachsen)|(?:scénario|scenario) [«"]?(?:haut|alto|hoch)|high scenario)/iu;
 const PAST = words(
   "früher\\p{L}*|bisher|bis version|damals|vorher\\p{L}*|war|waren|galt\\p{L}*|wurde\\p{L}*|hiess\\p{L}*|rechnete\\p{L}*|änder\\p{L}*",
 );
@@ -161,7 +168,7 @@ const PAST = words(
 const OPPOSITES = [
   ["mehr|zusätzlich\\p{L}*", "weniger"],
   ["höher\\p{L}*|grösser\\p{L}*", "tiefer\\p{L}*|kleiner\\p{L}*|niedriger\\p{L}*"],
-  ["steig\\p{L}*|wächst|wachsen|zunehm\\p{L}*|erhöh\\p{L}*", "sink\\p{L}*|fällt|fallen|abnehm\\p{L}*|schrumpf\\p{L}*"],
+  ["steig\\p{L}*|anstieg\\p{L}*|wächst|wachsen|zunehm\\p{L}*|erhöh\\p{L}*", "sink\\p{L}*|senk\\p{L}*|fällt|fallen|abnehm\\p{L}*|schrumpf\\p{L}*"],
   ["früher", "später"],
   ["länger", "kürzer"],
   ["stärker", "schwächer"],
@@ -171,100 +178,33 @@ const OPPOSITES = [
   ["arbeitgeb\\p{L}*|firmen", "arbeitnehm\\p{L}*|angestellt\\p{L}*"],
   ["vor", "nach"],
 ].map((pair) => pair.map((list) => words(list, "giu")));
+// «Nach Art. 5», «nach dieser Rechnung» und «vor allem» haben nichts mit «vor» und «nach» zu tun.
+const NO_TIME =
+  /(?<!\p{L})(?:vor allem|nach (?=art|gesetz|geltend|dies\p{L}* rechnung|de[mr] (?:gesetz|modell|referenz|verfassung|bundesverfassung|verordnung)))/giu;
 const countOf = (pattern, text) => (text.match(pattern) ?? []).length;
-const NOTS = words("nicht|nie|niemals|kein\\p{L}*|weder", "giu");
-const PLAIN_NO =
-  /^(?:nein|non|no|das (?:geht|stimmt|gilt|trifft) (?:so )?nicht(?: zu)?|das ist (?:so )?nicht (?:möglich|richtig))\s*[,:.]\s*(?:denn\s|weil\s|car\s|perché\s)?/iu;
-const PRICES = /preisen (?:von|des jahres) (\d{4})/i;
+const PRICES = /preisen? (?:von|des jahres) (\d{4})/i;
+const BELOW = words("unter null|im minus|ins minus|ein minus|negativ\\p{L}*|sous zéro|sotto zero|below zero");
 
-const MARK = /\{([a-z0-9_]+)(?:@(\d{4}))?(?:\|([a-z0-9_-]+))?(?:\s*[:=][^{}]*)?\}/g;
+const MARK = /\{([a-z0-9_]+)(?:@(\d{4}))?(?:\|([a-z0-9_-]+))?(?:\s*[:=]\s*([^{}]*))?\}/g;
 
 // Dieses Zeichen hält in einem Text den Platz einer Marke frei.
 const HOLE = "\ue010";
 
-// ---- Die Stellen lesen ----------------------------------------------------------------------------------------------------------------------------
-
-const SCENARIOS = { low: LOW, high: HIGH };
-const scenariosIn = (text) => Object.keys(SCENARIOS).filter((run) => SCENARIOS[run].test(text));
-
-// An welchem Teil eines Satzes ein Zeichen steht: Komma und «und» trennen, ein Komma in einer Zahl nicht.
-const CUT = /[,.](?!\d)|[;:]|\s(?:und(?! (?:\p{L}+|\d+) monat)|oder|sowie|während|aber|et|ou|mais|e|o|ma|and|or|but|while)\s/giu;
-const cutsOf = (text) => [...text.matchAll(CUT)].map((match) => match.index);
-const partAt = (cuts, at) => cuts.filter((cut) => cut < at).length;
-
-// Was ein Satz sagt und ob er es verneint.
-const claimOf = (told, rules) => {
-  const text = told.replace(PLAIN_NO, "") || told;
-  return { text, stems: new Set(wordsOf(told, rules).map((word) => stem(word, rules))), negated: NEGATION.test(text) };
-};
-
-// Der ganze Satz und seine Hälften: In «Wer früher will, muss sich vorher anmelden, denn rückwirkend geht es nicht» gilt das «nicht» nur für die zweite.
-const HALVES = /[,;]\s+(?=(?:denn|weil|aber|doch|sondern|obwohl|während|und|oder)\s)|[;:]\s|\s(?=(?:aber|sondern)\s)/iu;
-function halvesOf(sentence, rules) {
-  const halves = sentence.split(HALVES).filter((half) => /\p{L}/u.test(half));
-  return [sentence, ...(halves.length > 1 ? halves : [])].map((text) => claimOf(text, rules));
-}
-
-/** Eine Stelle, so aufbereitet, dass sich jeder Satz schnell mit ihr vergleichen lässt. */
-function readPlace(place, index) {
-  const { rules } = index;
-  const title = new Set(wordsOf(`${place.title} ${place.page}`, rules).map((word) => stem(word, rules)));
-  const labels = new Map(); // «q|fund_ratio|base|2040» -> «29,8 %»
-  const passages = [];
-  for (const piece of place.pieces) {
-    const spots = piece.marks.map(([label, origin, at]) => ({ at, end: at + label.length, label, origin }));
-    for (const { label, origin } of spots) if (!labels.has(origin)) labels.set(origin, label);
-    let from = 0;
-    for (const sentence of sentencesOf(piece.text)) {
-      const start = piece.text.indexOf(sentence, from);
-      from = start + sentence.length;
-      const { rest } = referencesIn(sentence);
-      const cuts = cutsOf(sentence);
-      const inside = (at) => spots.find((spot) => at >= spot.at - start && at < spot.end - start);
-      const numbers = withLaterUnit(numbersIn(rest), rest).map((number) => {
-        const { label = "", origin = "" } = inside(number.at) ?? {};
-        return { ...number, label, origin, clause: partAt(cuts, number.at) };
-      });
-      passages.push({
-        text: sentence,
-        title,
-        numbers,
-        years: new Set(numbers.filter(({ kind }) => kind === "year").map(({ value }) => value)),
-        // «Bis 2130.» sagt erst mit dem Titel «Wie weit rechnet das Modell?» etwas.
-        isShort: wordsOf(sentence, rules).length < 3,
-        halves: halvesOf(sentence, rules),
-        scenarios: scenariosIn(sentence),
-      });
-    }
-  }
-  for (const { lines = [] } of place.series ?? [])
-    for (const { first, labels: values, from } of lines)
-      for (const [i, label] of values.entries()) if (label) labels.set(`${from}|${first + i}`, label);
-  const all = [place.title, place.page, ...place.pieces.map(({ text }) => text)].join("\n");
-  const { articles, paragraphs, decisions } = referencesIn(all);
-  return {
-    id: place.id,
-    earlier: Boolean(place.earlier),
-    isCard: place.kind === "number",
-    all: evenly(all).toLowerCase().replace(/\s+/g, " "),
-    passages,
-    labels,
-    values: new Map(
-      [...new Set(labels.values())].map((label) => [label, numbersIn(label)[0] ?? { value: Number.NaN, unit: "", kind: "number", negative: false }]),
-    ),
-    // Bei einem Parameter steht die Einheit für sich: «Wert: 1,4. Einheit: Prozentpunkte des Normalsatzes.»
-    unit: numbersIn(`1 ${/Einheit: ([^.]+)/.exec(all)?.[1] ?? ""}`)[0].unit,
-    years: new Set([
-      ...passages.flatMap(({ years }) => [...years]),
-      ...numbersIn(`${place.title}\n${place.page}`).flatMap(({ kind, value }) => (kind === "year" ? [value] : [])),
-    ]),
-    stems: new Set([...title, ...passages.flatMap(({ halves: [{ stems }] }) => [...stems])]),
-    articles: new Set(articles),
-    paragraphs: new Set(paragraphs),
-    decisions: new Set([...decisions, place.id.toUpperCase()]),
-    laws: new Set(lawsIn(all)),
-    names: new Set(acronymsIn(all)),
-  };
+// Zahlen, die nur sagen, wer gezählt wird: «Personen ab 65», «auf 100 Personen von 20 bis 64 Jahren». Es muss an der Stelle genau so stehen.
+const MEASURES = [
+  /(?:auf|je) (100) (?:Personen|Menschen|Erwerbstätige)/gu,
+  /(?:Personen|Menschen|Leute|Einwohner\p{L}*|Bevölkerung) (?:von|zwischen) (\d+ (?:bis|und) \d+)(?: Jahren?)?/gu,
+  /(?:Personen|Menschen|Leute|Einwohner\p{L}*|Bevölkerung) (?:ab|über) (\d+)(?: Jahren?)?/gu,
+];
+function measuresIn(text, all) {
+  const says = (value) =>
+    value === "100"
+      ? /(?:auf|je) 100 /.test(all)
+      : /\s/.test(value)
+        ? all.includes(value)
+        : new RegExp(`(?:ab|über) ${value}(?!\\d)|(?<!\\d)${value} jahren? (?:oder|und) älter`).test(all);
+  const found = MEASURES.flatMap((pattern) => [...text.matchAll(pattern)]);
+  return found.every(([, value]) => says(value)) ? found.map((match) => [match.index, match.index + match[0].length]) : null;
 }
 
 // ---- Vergleichen ----------------------------------------------------------------------------------------------------------------------------------
@@ -274,23 +214,21 @@ const grouped = (list, keyOf) => {
   for (const one of list) groups.set(keyOf(one), [...(groups.get(keyOf(one)) ?? []), one]);
   return groups;
 };
+const CONTRAST =
+  /^(.{12,}?), (?:und |aber )?nicht ((?:nur |auch )?(?:die|der|das|den|dem|des|eine[mnrs]?|ein|alle|jede[mnrs]?|von|vom|für|auf|in|im|mit|bei|zu) [^,]+)[.!]?$/iu;
+// Wörter, die jeder Satz über das Modell enthält
+const NOTHING = /^(?:modell|openahv|seit|wert|zahl|satz)/;
+const ONLY_COUNTS = (words) => words.every((word) => word === "rechn"); // «im Rechner geht das»
+const plainly = (text) => evenly(text).toLowerCase().replace(/\s+/g, " ").trim();
 const near = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
-
-const STRICT = new Set(["%", "pp", "mrd", "mio", "fr"]); // Bei diesen Einheiten muss die Stelle dieselbe nennen.
-
-// «Nach 3 Jahren sind es 17,1, nach 4 Jahren 24,0 und nach 5 Jahren 31,5 Prozent»: Die Einheit steht nur beim letzten.
-function withLaterUnit(numbers, text) {
-  return numbers.map((number, i) => {
-    if (number.kind !== "number" || number.unit || !/^(?:,| und| oder| bis) /.test(text.slice(number.end))) return number;
-    const later = numbers.slice(i + 1).find(({ unit }) => STRICT.has(unit));
-    return later ? { ...number, unit: later.unit } : number;
-  });
-}
 const sameUnit = (written, found, ofPlace) =>
   written === found || (written === "" && found !== "") || (found === "" && (!STRICT.has(written) || written === ofPlace));
 
 // «die Hälfte» steht auch da, wo «50 %» oder «0,5» steht.
 function sameNumber(written, found, ofPlace) {
+  // «im März» stimmt auch, wo «am 8. März» steht. Umgekehrt nicht.
+  if (written.kind === "day" || found.kind === "day")
+    return written.kind === found.kind && (written.value === found.value || written.value === Math.floor(found.value / 100) * 100);
   if (written.kind === "share" || found.kind === "share") {
     const factor = ({ kind, value, unit }) =>
       kind === "share" ? value : unit === "%" ? value / 100 : unit === "mal" || unit === "" ? value : Number.NaN;
@@ -298,14 +236,17 @@ function sameNumber(written, found, ofPlace) {
   }
   return near(written.value, found.value) && sameUnit(written.unit, found.unit, ofPlace);
 }
-
-/** Der Teil des Satzes bis zum nächsten Komma oder «und». */
-function clauseAt(text, at) {
-  const cuts = cutsOf(text);
-  return text.slice(Math.max(0, ...cuts.filter((cut) => cut < at)), Math.min(text.length, ...cuts.filter((cut) => cut >= at)));
-}
+const isYear = ({ kind }) => kind === "year";
 
 const topicsIn = (text) => Object.keys(TOPIC).filter((name) => TOPIC[name].test(text));
+
+// Reden zwei Satzteile vom selben? «0,66 Punkte mehr Lohnbeitrag» ist nicht «0,66 Punkte mehr Mehrwertsteuer», und was das BSV rechnet, rechnet nicht OpenAHV.
+const sameTopic = (here, there) => {
+  const [own, other] = [topicsIn(here), topicsIn(there)];
+  return !own.length || !other.length || own.some((topic) => other.includes(topic));
+};
+// Nennt ein Satzteil beide («Das Modell rechnet hier wie das BSV»), ist offen, wen die Zahl meint.
+const actorIn = (text) => (OFFICIAL.test(text) === OWN.test(text) ? "" : OWN.test(text) ? "own" : "official");
 
 /**
  * @param {{ index: { rules: object }, facts: { landmarks: Record<string, Record<string, number | null>> }, places: object[], question: string, earlier?: string[], language?: "de" | "fr" | "it" | "en" }} given
@@ -313,13 +254,16 @@ const topicsIn = (text) => Object.keys(TOPIC).filter((name) => TOPIC[name].test(
  *   earlier: die früheren Fragen dieses Gesprächs
  */
 export function checkerOf({ index, facts, places, question, earlier = [], language = "de" }) {
+  const { rules } = index;
   const read = places.map((place) => readPlace(place, index));
   const asked = [question, ...earlier].join("\n");
   const askedLow = evenly(asked).toLowerCase().replace(/\s+/g, " ");
   const askedNumbers = numbersIn(asked, language);
-  const askedYears = new Set(askedNumbers.filter(({ kind }) => kind === "year").map(({ value }) => value));
+  const askedYears = new Set(askedNumbers.filter(isYear).map(({ value }) => value));
   const askedNames = new Set(acronymsIn(asked));
-  const askedStems = new Set(wordsOf(asked, index.rules).map((word) => stem(word, index.rules)));
+  const stemsOf = (text) =>
+    [...new Set(wordsOf(text.replaceAll(HOLE, " "), rules).map((word) => stem(word, rules)))].filter((word) => !/\d/.test(word));
+  const askedStems = new Set(stemsOf(asked));
   const isGerman = language === "de";
 
   const covers = (stems, word) => {
@@ -329,26 +273,11 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
     return false;
   };
   // Wie viel von einem Satz in einem Satz der Stelle steht. Ihr Titel zählt halb: «Wert: 65» sagt erst mit ihm etwas.
-  const rate = (stems, { title, isShort, halves: [whole] }) =>
-    stems.length
-      ? stems.reduce((sum, word) => sum + (covers(whole.stems, word) ? 1 : covers(title, word) ? (isShort ? 1 : 0.5) : 0), 0) / stems.length
-      : 1;
+  const rate = (stems, { title, isShort, stems: own }) =>
+    stems.length ? stems.reduce((sum, word) => sum + (covers(own, word) ? 1 : covers(title, word) ? (isShort ? 1 : 0.5) : 0), 0) / stems.length : 1;
   const share = (list, stems) => (list.length ? list.filter((word) => covers(stems, word)).length / list.length : 1);
 
-  // Alles, was sich ohne Stelle sagen lässt.
-  function forbidden(text) {
-    const plain = text.replace(MARK, HOLE);
-    if (!plain.trim()) return "empty";
-    if (plain.length > LONGEST) return "long";
-    if (CODE.test(plain) || /[{}<>`\\]/.test(plain)) return "code";
-    if (ADDRESS.test(plain)) return "address";
-    if (OTHER_SCRIPT.test(plain)) return "script";
-    if (SELF.test(plain) || (isGerman && FIRST_PERSON.test(plain))) return "self";
-    const told = plain.replace(NO_ADVICE, "");
-    if (ADVICE.some((pattern) => pattern.test(told))) return "advice";
-    if (PERSONAL.some((pattern) => pattern.test(plain)) && !plain.includes("Ausgleichskasse")) return "personal";
-    return "";
-  }
+  // ---- Namen ----
 
   // Namen, Kürzel, Artikel, Quellen und Zitate müssen an der Stelle stehen.
   function wrongName(text, set) {
@@ -358,62 +287,169 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
     if (!paragraphs.every((name) => set.some((place) => place.paragraphs.has(name)))) return "article";
     if (articles.length && !lawsIn(text).every((name) => set.some((place) => place.laws.has(name)))) return "article";
     if (!decisions.every((name) => set.some((place) => place.decisions.has(name) || place.all.includes(name.toLowerCase())))) return "source";
-    const isNamed = (name) => set.some(({ names, all }) => names.has(name) || (FULL_NAMES[name] && all.includes(FULL_NAMES[name])));
+    const isNamed = (told) => {
+      const name = isGerman ? told : (TRANSLATED[told] ?? told);
+      return set.some(({ names, all }) => names.has(name) || (FULL_NAMES[name] && all.includes(FULL_NAMES[name])));
+    };
     if (!acronymsIn(text).every((name) => KNOWN.has(name) || askedNames.has(name) || isNamed(name))) return "source";
     if (![...text.matchAll(PERSON), ...text.matchAll(PARTY)].every(([, name]) => says(name))) return "source";
     if (!(text.match(DOMAIN) ?? []).every(says)) return "address";
     if (!quotesIn(text).every((quote) => says(quote) || askedLow.includes(evenly(quote).toLowerCase()))) return "quote";
     if (ATTRIBUTION.test(text)) {
       const names = [...text.matchAll(/(?<=[\p{L}\d,»)] )\p{Lu}[\p{L}-]{2,}/gu)].map(([name]) => name).filter((name) => !COMMON.test(name));
-      const known = (name) => wordsOf(name, index.rules).every((word) => set.some(({ stems }) => covers(stems, stem(word, index.rules))));
+      const known = (name) => stemsOf(name).every((word) => set.some(({ stems }) => covers(stems, word)));
       if (!names.every(known)) return "source";
     }
     return "";
   }
 
-  // Sagt der Satz das Gegenteil dessen, was an der Stelle steht? Verglichen wird mit den ähnlichsten Sätzen.
-  function contradicts(told, stems, passages) {
-    // «Nein, …» und «Das geht nicht, denn …» antworten auf die Frage. Verglichen wird, was danach kommt.
-    const text = told.replace(PLAIN_NO, "") || told;
-    const own = new Set(stems);
-    const rated = passages.map(({ halves }) => {
-      // Dem Satz am ähnlichsten ist, was ihn deckt und selbst kaum mehr sagt.
-      const likeness = halves.map((half) => share(stems, half.stems) * share([...half.stems], own));
-      return [halves[likeness.indexOf(Math.max(...likeness))], share(stems, halves[0].stems)];
-    });
-    const best = Math.max(0, ...rated.map(([, score]) => score));
-    if (best < SAME_TOPIC) return false;
-    const negated = NEGATION.test(text);
-    const agrees = ([passage, score]) => {
-      if (passage.negated !== negated) return false;
-      const same = score >= SAME_WORDS; // fast dieselben Wörter
-      if (same && countOf(NOTS, text) !== countOf(NOTS, passage.text)) return false;
-      return OPPOSITES.every((pair) => {
-        const [here, there] = [text, passage.text].map((one) => pair.map((pattern) => countOf(pattern, one)));
-        if (same && here[0] + here[1] === there[0] + there[1]) return here[0] === there[0];
-        return !here[0] === !here[1] || !there[0] === !there[1] || !here[0] === !there[0];
-      });
-    };
-    return !rated.filter(([, score]) => score >= Math.max(SAME_TOPIC, SAME_WORDS * best)).some(agrees);
+  // Ein Hauptwort steht dort, wo der Satz herkommt, oder in der Frage. «Rente» deckt «Altersrente», umgekehrt braucht es auch den vorderen Teil.
+  function isKnownNoun(word, around) {
+    if (covers(around, word) || covers(askedStems, word)) return true;
+    for (const one of [...around, ...askedStems]) {
+      if (word.length >= 4 && one.endsWith(word)) return true;
+      if (one.length >= 4 && word.endsWith(one) && covers(around, word.slice(0, -one.length).replace(/s$/, ""))) return true;
+    }
+    return false;
+  }
+  function hasStrangeNoun(text, around, set) {
+    // Der Bund rechnet durch das BSV. Beide Namen stehen für dasselbe.
+    const said = set.some(({ passages }) => passages.some((passage) => OFFICIAL.test(passage.text))) ? text.replace(OFFICIAL, " ") : text;
+    const nouns = [...said.matchAll(/(?<=[\p{L}\d,»):] )\p{Lu}[\p{L}-]{2,}/gu)].map(([noun]) => noun);
+    const full = new Set(Object.keys(FULL_NAMES).flatMap((name) => (set.some(({ names }) => names.has(name)) ? stemsOf(FULL_NAMES[name]) : [])));
+    return nouns.some(
+      (noun) => !NEUTRAL.test(noun) && !/^\p{Lu}{2,}/u.test(noun) && !stemsOf(noun).every((word) => isKnownNoun(word, around) || full.has(word)),
+    );
   }
 
-  // Eine Zahl des Modells: Passt sie nach Grösse, Jahr und Szenario in diesen Satz? Gibt den Zusatz zurück, der noch fehlt, oder null, wenn sie nicht passt.
-  function noteFor(origin, sentence, at) {
+  // Steht «Art. 5 Abs. 2» da, muss die Aussage aus diesem Absatz kommen.
+  function wrongParagraph(text, rated, best) {
+    const { paragraphs } = referencesIn(text);
+    const own = [...rated.keys()].filter(({ paragraph }) => paragraph);
+    if (!paragraphs.length || !own.length) return false;
+    const from = new Set(own.filter((passage) => rated.get(passage) >= SAME_WORDS * best).map(({ paragraph }) => paragraph));
+    return !paragraphs.some((name) => from.has(name.replace(/^\D+/, "")));
+  }
+
+  // ---- Das Gegenteil ----
+
+  // Was eine Stelle zu dem sagt, wovon der Satz handelt: ohne die Teile, von denen er nichts erwähnt.
+  function aboutThis({ whole, negated, parts: partsLater }, own, stems, score) {
+    const parts = partsLater();
+    const kept = parts.filter((part) => part.stems.size < 2 || share([...part.stems], own) >= MENTIONED);
+    if (!kept.length || kept.length === parts.length) return { text: whole, negated };
+    if (share(stems, new Set(kept.flatMap((part) => [...part.stems]))) < score) return { text: whole, negated };
+    return { text: kept.map((part) => part.text).join(" "), negated: kept.some((part) => part.negated) };
+  }
+
+  // Sagt der Satz das Gegenteil dessen, was an der Stelle steht? Verglichen wird mit den ähnlichsten Sätzen.
+  function contradicts(told, passages) {
+    // «Nein, …» und «Das geht nicht, denn …» antworten auf die Frage. Verglichen wird, was danach kommt.
+    const text = (told.replace(PLAIN_NO, "") || told).replace(NO_TIME, "");
+    // Wie ähnlich zwei Sätze sind, sagen die Wörter ohne «mehr» und «weniger».
+    const everything = new Set(stemsOf(text));
+    const stems = stemsOf(OPPOSITES.flat().reduce((rest, pattern) => rest.replace(pattern, " "), text));
+    const own = new Set(stems);
+    const rated = passages.map((passage) => {
+      const score = share(stems, passage.stems);
+      return [passage, score, (score * (1 + share([...passage.stems], own))) / 2];
+    });
+    if (Math.max(0, ...rated.map(([, score]) => score)) < SAME_TOPIC) return false;
+    const best = Math.max(...rated.map(([, , likeness]) => likeness));
+    const negated = NEGATION.test(text);
+    const candidates = rated.filter(([, score, likeness]) => score >= SAME_TOPIC && likeness >= SAME_WORDS * best);
+    // Sagt der Satz «mehr» und steht an der Stelle nur «weniger», hilft auch ein dritter Satz nicht, der beides nicht nennt.
+    const sideOf = (pair, one) => {
+      const [first, second] = pair.map((pattern) => countOf(pattern, one.replace(NO_TIME, "")) > 0);
+      return first === second ? "" : first ? "first" : "second";
+    };
+    const isTurned = OPPOSITES.some((pair) => {
+      const side = sideOf(pair, text);
+      const others = new Set(candidates.map(([passage]) => sideOf(pair, passage.whole)).filter(Boolean));
+      return side && others.size > 0 && !others.has(side);
+    });
+    if (isTurned) return true;
+    const agrees = ([passage, score]) => {
+      const same = score >= SAME_WORDS; // fast dieselben Wörter
+      const there = aboutThis(passage, everything, stems, score);
+      if (there.negated !== negated) return false;
+      if (same && countOf(NOTS, text) !== countOf(NOTS, there.text)) return false;
+      return OPPOSITES.every((pair) => {
+        const [here, other] = [text, passage.whole.replace(NO_TIME, "")].map((one) => pair.map((pattern) => countOf(pattern, one)));
+        if (same && here[0] + here[1] === other[0] + other[1]) return here[0] === other[0];
+        return !here[0] === !here[1] || !other[0] === !other[1] || !here[0] === !other[0];
+      });
+    };
+    return !candidates.some(agrees);
+  }
+
+  // Jeder Teil des Satzes zählt auch für sich: «… ist aufgebraucht, die Renten verschwinden damit» stimmt nur zur Hälfte. Verglichen wird mit den
+  // Teilen der Stelle, die fast dieselben Wörter haben. «yes»: Jeder Teil steht so da. «no»: Ein Teil steht nur mit oder nur ohne «nicht» da.
+  function partsAgree(text, passages) {
+    const saying = (stems) => new Set([...stems].filter((word) => !NOTHING.test(word)));
+    const others = passages.flatMap(({ parts }) => parts()).map((part) => ({ ...part, stems: saying(part.stems) }));
+    let all = true;
+    for (const { text: told, stems: every, negated } of partsOf(text, rules)) {
+      const stems = saying(every);
+      const own = [...stems];
+      if (ONLY_COUNTS(own)) {
+        all &&= !own.length && !/\S\s+\S/.test(told.trim()); // «Nein,» sagt nichts, «Es nimmt an,» schon
+        continue;
+      }
+      const isIn = (part) => own.length > 1 && !part.isTitle && share(own, part.stems) === 1;
+      const alike = others.filter(
+        (part) => part.stems.size && (isIn(part) || (share(own, part.stems) >= SAME_WORDS && share([...part.stems], stems) >= SAME_WORDS)),
+      );
+      if (alike.length && !alike.some((part) => part.negated === negated)) return "no";
+      const isSame = (part) =>
+        part.negated === negated &&
+        countOf(NOTS, told) === countOf(NOTS, part.text) &&
+        own.every((word) => covers(part.stems, word)) &&
+        OPPOSITES.every((pair) => pair.every((pattern) => countOf(pattern, told) === countOf(pattern, part.text)));
+      all &&= alike.some(isSame);
+    }
+    return all ? "yes" : "";
+  }
+
+  // «OpenAHV rechnet nur die AHV, nicht die Pensionskasse»: Der Gegensatz am Ende sagt nur, was nicht gemeint ist. Steht er an der Stelle nicht, zählt
+  // der Satz ohne ihn. Vertauscht er die beiden, stimmt der Satz nicht.
+  function withoutContrast(text, passages) {
+    const [, main, contrast] = CONTRAST.exec(text) ?? [];
+    if (!contrast) return { main: text, isSwapped: false };
+    const [own, other] = [new Set(stemsOf(main)), stemsOf(contrast)];
+    const isSwapped = passages.some((passage) => {
+      const [, itsMain, itsContrast] = CONTRAST.exec(passage.whole) ?? [];
+      return itsContrast && share(stemsOf(itsContrast), own) > 0.5 && share(other, new Set(stemsOf(itsMain))) > 0.5;
+    });
+    const isThere = passages.some(({ whole }) => CONTRAST.test(whole) && share(other, new Set(stemsOf(whole))) > 0.5);
+    return { main: isThere ? text : `${main}.`, isSwapped };
+  }
+
+  // ---- Zahlen des Modells ----
+
+  // Passt eine Zahl nach Grösse, Jahr und Szenario in diesen Satz? Gibt den Zusatz zurück, der noch fehlt, oder null, wenn sie nicht passt.
+  // isLiteral: Der Satz steht mit allen Zahlen genau so an der Stelle. Dann stimmt, was gemeint ist, und es fehlt höchstens der Zusatz.
+  function noteFor(origin, sentence, at, isMoney, isLiteral) {
     const [kind, name, run, when] = origin.split("|");
-    const { text, years, scenarios, runs } = sentence;
+    const { text, scenarios, runs } = sentence;
+    // «Sinkt sie bis 2055 …» nennt das Jahr der Annahme, nicht das der Zahl.
+    const years = sentence.years.filter((year) => Number(when) === year || !/(?<!\p{L})(?:ab|bis|seit) $/iu.test(text.slice(0, text.indexOf(year))));
     const notes = [];
     const clause = clauseAt(text, at);
     if (kind === "q" || kind === "b") {
       const named = topicsIn(clause.replace(LOW, "").replace(HIGH, ""));
       const own = topicsOfSeries(name);
-      if (named.length && !named.some((topic) => own.includes(topic))) return null;
+      if (!isLiteral && named.length && !named.some((topic) => own.includes(topic))) return null;
       const year = Number(when);
-      if (years.length && !years.includes(year)) return null;
-      if (years.length !== 1) notes.push(String(year));
+      if (!isLiteral && years.length && !years.includes(year)) return null;
+      if (years.length !== 1 || years[0] !== year) notes.push(String(year));
     }
+    // Unsere eigenen Zahlen gehören nie dem BSV: «Das BSV rechnet mit 29,8 %» wäre falsch.
+    if ((kind === "q" || kind === "m") && OFFICIAL.test(clause) && SAYS.test(text) && !OWN.test(clause)) return null;
+    if (kind === "q" && isMoney && !/preis|teuerung/i.test(text)) notes.push(name.endsWith("_2025_prices") ? "Preise von 2025" : "laufende Preise");
     if (kind === "m") {
       const events = Object.keys(EVENTS).filter((event) => EVENTS[event].test(text));
-      if (events.length && !events.includes(name)) return null;
+      if ((events.length && !events.includes(name)) || TURNED_EVENTS[name]?.test(text)) return null;
     }
     if (run in SCENARIOS) {
       if (scenarios.length && !scenarios.includes(run)) return null;
@@ -460,7 +496,8 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
     for (const { passages } of set)
       for (const passage of passages)
         for (const one of passage.numbers)
-          if (isWanted(one.origin) && isEqual(one)) found.push({ passage, one, label: one.label, origin: one.origin, fits: topical(passage) });
+          if (isWanted(one.origin) && isEqual(one))
+            found.push({ passage, one, label: one.label, origin: one.origin, fits: Boolean(number.wanted) || topical(passage) });
     for (const place of set.filter(({ isCard }) => isCard))
       for (const [origin, label] of place.labels) {
         if (!isWanted(origin) || !(number.wanted || sentence.years.includes(Number(origin.split("|")[3])))) continue;
@@ -470,33 +507,126 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
     return found;
   }
 
+  // ---- Zahlen, die an der Stelle stehen ----
+
+  // Stehen gleiche Arten von Zahlen in derselben Reihenfolge wie an der Stelle? «Bei Männern und Frauen 90,9 und 88,2» wäre vertauscht. Jahre mit
+  // verschiedenen Rollen («ab 2030», «Ende 2040») lassen sich umstellen, Zahlen mit verschiedenen Einheiten auch.
+  const mustFollow = (a, b) => isYear(a) === isYear(b) && (a.unit === b.unit || !a.unit || !b.unit) && (!isYear(a) || a.role === b.role);
+  const inOrder = (taken) => taken.every((one, i) => taken.slice(i + 1).every((other) => !mustFollow(one, other) || one.at < other.at));
+
   // Die Zahlen eines Satzteils müssen zusammen in einem Satz der Stelle stehen, und zwar so verbunden wie hier. Sonst hiesse es «nach 3 Jahren 10,8
   // Prozent», obwohl diese Zahl zu 2 Jahren gehört. used: was der Satz schon gebraucht hat. Jede Zahl der Stelle zählt nur einmal.
-  function together(list, passage, place, used) {
+  function together(list, passage, place, used, text) {
     const free = passage.numbers.filter((one) => !used.has(one));
     const taken = [];
     for (const number of list) {
-      const options = free.filter((one) => {
+      const here = clauseAt(text, number.at);
+      const fits = (one) => {
         if (number.origins)
-          return (
-            number.origins.has(one.origin) && (number.wanted || (number.kind === "year" ? one.value === number.value : sameNumber(number, one, "")))
-          );
-        if (number.kind === "year" || one.kind === "year") return number.kind === one.kind && one.value === number.value;
-        return sameNumber(number, one, place.unit) && one.negative === number.negative;
-      });
+          return number.origins.has(one.origin) && (number.wanted || (isYear(number) ? one.value === number.value : sameNumber(number, one, "")));
+        if (isInstead(text, number.at) !== one.isInstead && one.isInstead) return false;
+        if (isYear(number) !== isYear(one) || (!isYear(number) && (!sameNumber(number, one, place.unit) || one.negative !== number.negative)))
+          return false;
+        if (isYear(number) && one.value !== number.value) return false;
+        if (!isGerman) return true;
+        const clause = clauseAt(passage.text, one.at);
+        // «Bis 2130.» sagt nicht, wer so weit rechnet, und «Wert: 85,6» nicht, für wen. Das steht im Satz oder im Titel.
+        const nearest = (find) => find(clause) || find(passage.whole) || find(place.heading);
+        const isOther = (find) => find(here) && nearest(find) && find(here) !== nearest(find);
+        if (isOther(sexIn)) return false;
+        // Ein Jahr gilt oft für beide: «Für Ende 2040 rechnet OpenAHV mit 29,8 %, das BSV mit 23 %.»
+        if (isYear(number))
+          return roleOf(text, number.at) === one.role && !(actorIn(here) && actorIn(passage.whole) && actorIn(here) !== actorIn(passage.whole));
+        if (isOther(actorIn)) return false;
+        const bound = boundOf(text, number.at);
+        const direction = directionOf(text, number.end);
+        if (bound && bound !== one.bound) return false;
+        if (direction && one.direction ? direction !== one.direction : direction === "down" && !isDownward(passage.whole)) return false;
+        return sameTopic(here, clause);
+      };
+      const options = free.filter(fits);
       if (!options.length) return null;
       const last = taken.at(-1);
       const pick = options.find((one) => last && one.clause === last.clause) ?? options.find((one) => last && one.at > last.at) ?? options[0];
       free.splice(free.indexOf(pick), 1);
       taken.push(pick);
     }
-    const alike = (a, b) => (a.kind === "year") === (b.kind === "year") && (a.unit === b.unit || !a.unit || !b.unit);
-    const inOrder = taken.every((one, i) => {
-      if (!i) return true;
-      const last = taken[i - 1];
-      return one.at > last.at && !passage.numbers.some((other) => other.at > last.at && other.at < one.at && alike(other, one));
+    const alike = (a, b) => isYear(a) === isYear(b) && (a.unit === b.unit || !a.unit || !b.unit);
+    // Zwischen zwei Zahlen des Satzes darf an der Stelle keine gleicher Art stehen. Sonst gehört die zweite vielleicht zu jener.
+    const isBetween = (at, [a, b]) => at > Math.min(a.at, b.at) && at < Math.max(a.at, b.at);
+    const follows = (picks) =>
+      picks.every((one, i) => {
+        const pair = [picks[i - 1], one];
+        // Steht an der Stelle zuerst, was hier danach kommt, muss es im selben Teil stehen: «17,1, nach 4 Jahren 24,0».
+        if (i && one.at < pair[0].at && one.clause !== pair[0].clause) return false;
+        return (
+          !i || !passage.numbers.some((other) => isBetween(other.at, pair) && pair.some((picked) => alike(other, picked)) && !picks.includes(other))
+        );
+      });
+    if (!inOrder(taken)) return null;
+    const years = taken.filter(isYear).map(({ value }) => value);
+    if (years.length && !taken.every(({ ofYear }) => !ofYear || years.includes(ofYear))) return null;
+    if (follows(taken) || taken.every(({ clause }) => clause === taken[0].clause)) return taken;
+    // Steht jedes Jahr in derselben Rolle da und ist es an der Stelle das einzige in dieser Rolle, darf dazwischen etwas fehlen.
+    const isOnly = (one) => !passage.numbers.some((other) => isYear(other) && other !== one && other.role === one.role);
+    if (!taken.every((one) => !isYear(one) || isOnly(one))) return null;
+    const values = taken.filter((one, i) => !isYear(one) && !list[i].origins);
+    return values.length < 2 || follows(values) ? taken : null;
+  }
+
+  // Passt an der Stelle eine andere Zahl viel besser in diesen Satzteil, ist es die falsche: «heute 45 Jahre», wo «heute 44» steht und 45 bei etwas anderem.
+  function hasRival(number, one, passage, sentence, set) {
+    const here = [...wordsAround(sentence.text, number.at, rules)];
+    const { rated } = sentence;
+    // Steht im Satzteil fast nur die Zahl, zählt, wie gut der ganze Satz passt.
+    const fit = here.length
+      ? (other, itsPassage) => share(here, other.around()) + rated.get(itsPassage) / 2
+      : (_, itsPassage) => (itsPassage === passage ? 1 : 0) + rated.get(itsPassage);
+    const own = here.length ? fit(one, passage) : rated.get(passage);
+    const isRival = (other) =>
+      isYear(other) === isYear(one) &&
+      (other.kind === "day") === (one.kind === "day") &&
+      other.kind !== "share" &&
+      (other.unit === one.unit || other.unit === number.unit) &&
+      (!isYear(one) || other.role === one.role) &&
+      other.value !== one.value;
+    // «Heute sind es 45 Jahre, wenn das Referenzalter 65 ist»: Steht 65 bei 44 und nicht bei 45, reicht schon, dass die 44 gleich gut passt.
+    const rest = sentence.every.filter((other) => other !== number && other.value !== undefined && !other.wanted);
+    const shared = ({ numbers }) => rest.filter((other) => numbers.some((there) => other.value === there.value)).length;
+    const ownShared = shared(passage);
+    const isTold = (other) => rest.some(({ value }) => value === other.value);
+    const beats = (itsPassage) => {
+      const margin = (other) => (shared(itsPassage) > ownShared && !isTold(other) ? -0.01 : BETTER);
+      return (
+        (here.length || itsPassage !== passage) && itsPassage.numbers.some((other) => isRival(other) && fit(other, itsPassage) > own + margin(other))
+      );
+    };
+    return set.some(({ passages }) => passages.some(beats));
+  }
+
+  // Steht der Satz mit allen Zahlen genau so an der Stelle?
+  const isLiteral = (passage, { every, rated }) =>
+    rated.get(passage) >= LITERAL &&
+    every.length === passage.numbers.length &&
+    every.every((number, i) => {
+      const one = passage.numbers[i];
+      if (number.wanted) return number.wanted.includes(one.origin);
+      if (number.kind === "year" || one.kind === "year") return number.kind === one.kind && number.value === one.value;
+      return sameNumber(number, one, "") && number.negative === one.negative;
     });
-    return inOrder || taken.every(({ clause }) => clause === taken[0].clause) ? taken : null;
+
+  // Beträge der Zukunft brauchen den Zusatz, zu welchen Preisen sie gelten.
+  const isAmount = (label, origin) => /(?:Mrd|Mio)\. Fr/.test(label) && Number(origin.split("|")[3]) >= facts.years.first;
+
+  // Ein abgeschriebener Satz braucht nur noch die Zahlen der Seite an ihrem Platz.
+  function copied(passage, sentence) {
+    const pieces = sentence.every.flatMap((number, i) => {
+      const { label, origin, unit } = passage.numbers[i];
+      if (!origin) return [];
+      const note = noteFor(origin, sentence, number.at, isAmount(label, origin), true);
+      return [{ at: number.at, end: number.end, unit, part: { label, origin, note }, told: number.value }];
+    });
+    return pieces.every(({ part }) => part.note !== null) ? pieces : null;
   }
 
   // Belegt die Stelle die Zahlen eines Satzteils? Gibt die Stücke zurück, die an ihren Platz kommen, sonst den Grund.
@@ -505,66 +635,94 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
     const open = []; // was noch einen Satz der Stelle braucht
     let seen = false;
     const put = (number, { label, origin, unit = "" }, note = "") =>
-      pieces.push({ at: number.at, end: number.end, unit, part: { label, origin, note } });
+      pieces.push({ at: number.at, end: number.end, unit, part: { label, origin, note }, told: number.value });
+    const isAt = (number, fits) =>
+      set.some(({ passages }) => passages.some(({ numbers }) => numbers.some((one) => fits(one) && sameNumber(number, one, ""))));
+    const known = (number) => isAt(number, () => true);
+    const isPlainAt = (number) => isAt(number, ({ origin }) => !/^[qmb]\|/.test(origin));
+    // «Keines der drei Szenarien»: Eine Anzahl steht oft in einem anderen Satz. Nennt die Stelle nur diese eine, ist klar, was gemeint ist.
+    const counts = new Set(
+      set.flatMap(({ passages }) =>
+        passages.flatMap(({ numbers }) => numbers.flatMap((one) => (one.kind === "word" && !one.unit ? [one.value] : []))),
+      ),
+    );
+    const isCount = ({ kind, unit, value }) => kind === "word" && !unit && counts.size === 1 && counts.has(value);
     const bound = [];
     for (const number of list) {
+      if (isCount(number)) continue;
       const all = meanings(number, sentence, set, topical);
       seen ||= all.length > 0;
       const good = all.flatMap((one) => {
         // «6,8 Prozent unter null» heisst dasselbe wie «−6,8 Prozent». Dann bleibt die Zahl, wie sie dasteht.
         const turned = !number.wanted && one.one.negative !== number.negative;
         if (!one.fits || (turned && !(one.one.negative && sentence.below))) return [];
-        const note = noteFor(one.origin, sentence, number.at);
+        const note = noteFor(one.origin, sentence, number.at, isAmount(one.label, one.origin), false);
         return note === null ? [] : [{ ...one, note, turned }];
       });
       if (good.length) bound.push({ number, good });
       else if (number.wanted) return { reason: all.length ? "context" : "mark" };
+      // Eine Zahl des Modells, die hier nicht passt, wird nicht zur gewöhnlichen Zahl.
+      else if (!isYear(number) && all.some(({ fits }) => fits) && !isPlainAt(number)) return { reason: "context" };
       // Das Jahr einer Zahl, die schon als Marke dasteht, braucht keinen zweiten Beleg.
-      else if (!(number.kind === "year" && sentence.markYears.has(number.value))) open.push(number);
+      else if (!(isYear(number) && sentence.markYears.has(number.value))) open.push(number);
     }
     // Zahlen des Modells und die übrigen eines Satzteils gehören zusammen: «Mit 67 steht er bei 137,0 %.»
-    const rest = open.filter(({ kind }) => kind !== "year");
+    const rest = open.filter((number) => !isYear(number));
+    // Für sich belegt sind Zahlen aus Karten, denn dort steht jedes Jahr, und Marken ohne andere Zahl daneben.
+    const alone = bound.filter(({ number, good }) => good.some((one) => !one.passage) || (number.wanted && !rest.length));
+    const others = bound.filter((one) => !alone.includes(one));
+    const putAlone = () => {
+      for (const { number, good } of alone) {
+        const { one, label, origin, note } = good.find((other) => !other.passage) ?? good[0];
+        put(number, { label, origin, unit: one.unit }, note);
+      }
+    };
+    if (!open.length && !others.length) {
+      putAlone();
+      return { pieces };
+    }
+    let rival = false;
     for (const place of set)
       for (const passage of place.passages) {
         if (!topical(passage)) continue;
-        const own = bound.filter(({ good }) => good.some((one) => one.passage === passage));
-        if (own.length < bound.length && rest.length && !bound.some(({ good }) => good.some((one) => !one.passage))) continue;
+        const own = others.filter(({ good }) => good.some((one) => one.passage === passage));
+        if (own.length < others.length && rest.length) continue;
         if (open.length && !passageFits(passage, sentence)) continue;
         const withYears = passage.years.size > 0;
         const needed = [
-          ...open.filter(({ kind }) => kind !== "year" || withYears),
+          ...open.filter((number) => !isYear(number) || withYears),
           ...own.map(({ number, good }) => ({ ...number, origins: new Set(good.map(({ origin }) => origin)) })),
         ].sort((a, b) => a.at - b.at);
-        if (!withYears && !open.every(({ kind, value }) => kind !== "year" || place.years.has(value) || askedYears.has(value))) continue;
-        if (!needed.length || (bound.length && !own.length)) continue;
-        const taken = together(needed, passage, place, used);
+        // Nennt der Satz der Stelle kein Jahr, steht es davor, danach, im Titel oder in der Frage.
+        const isNear = ({ at, value }) =>
+          passage.nearYears.has(`${roleOf(sentence.text, at)}|${value}`) || place.titleYears.has(value) || askedYears.has(value);
+        if (!withYears && !open.every((number) => !isYear(number) || isNear(number))) continue;
+        if (!needed.length || (others.length && !own.length)) continue;
+        const taken = together(needed, passage, place, used, sentence.text);
         if (!taken) continue;
+        // Stehen zwei Zahlen zusammen im selben Satz der Stelle, ist das Beleg genug.
+        if (isGerman && needed.length === 1 && !needed[0].origins && hasRival(needed[0], taken[0], passage, sentence, set)) {
+          rival = true;
+          continue;
+        }
         for (const one of taken) used.add(one);
         needed.forEach((number, i) => {
           if (!number.origins && taken[i].origin.startsWith("p|")) put(number, taken[i]);
         });
-        for (const { number, good } of bound) {
+        for (const { number, good } of others) {
           const { one, label, origin, note, turned } = good.find((other) => other.passage === passage) ?? good[0];
           if (!turned) put(number, { label, origin, unit: one.unit }, note);
         }
+        putAlone();
         return { pieces };
       }
-    // Nur Zahlen aus Karten: Jede ist für sich belegt.
-    if (!open.length && bound.every(({ good }) => good.some((one) => !one.passage))) {
-      for (const { number, good } of bound) {
-        const { one, label, origin, note } = good.find((other) => !other.passage);
-        put(number, { label, origin, unit: one.unit }, note);
-      }
-      return { pieces };
-    }
-    if (bound.length) return { reason: "context" };
+    if (bound.length || rival) return { reason: "context" };
     // Die Person nennt eine falsche Zahl, und der Satz stellt sie richtig: «Nein, 500 Milliarden sind es nicht.»
     if (sentence.negated && open.every((number) => askedNumbers.some((one) => sameNumber(number, one, "")))) return { pieces };
     // Ein Jahr, nach dem die Person fragt, darf dastehen, solange die Stelle an diesem Platz kein anderes nennt.
-    const asked = open.every(({ kind, value }) => kind === "year" && askedYears.has(value));
-    if (asked && !set.some(({ passages }) => passages.some((passage) => passage.years.size && topical(passage, SAME_WORDS)))) return { pieces };
-    const known = (number) => set.some(({ passages }) => passages.some(({ numbers }) => numbers.some((one) => sameNumber(number, one, ""))));
-    return { reason: seen || open.every(known) ? "context" : open.every(({ kind }) => kind === "year") ? "year" : "number" };
+    const isAsked = open.every((number) => isYear(number) && askedYears.has(number.value));
+    if (isAsked && !set.some(({ passages }) => passages.some((passage) => passage.years.size && topical(passage)))) return { pieces };
+    return { reason: seen || open.every(known) ? "context" : open.every(isYear) ? "year" : "number" };
   }
 
   // «2035 ist der Fonds leer» lässt sich nachrechnen: Das Modell kennt das erste Jahr.
@@ -573,7 +731,7 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
       if (!pattern.test(sentence.text)) continue;
       const told = new Set(parts.filter((part) => part.origin?.startsWith(`m|${name}|`)).map(({ label }) => Number(label)));
       for (const { value: year, at } of sentence.numbers.filter(({ kind, value }) => kind === "year" && !told.has(value))) {
-        const same = ({ years, text, halves: [{ negated }] }) => years.has(year) && pattern.test(text) && negated === sentence.negated;
+        const same = ({ years, text, negated }) => years.has(year) && pattern.test(text) && negated === sentence.negated;
         if (set.some((place) => place.passages.some(same))) continue;
         const first = facts.landmarks[name]?.[sentence.scenarios[0] ?? "base"];
         if (first === undefined || CONDITION.test(sentence.text)) return true;
@@ -584,101 +742,173 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
     return false;
   }
 
-  // Ein Satz gegen eine oder mehrere Stellen.
-  function against(text, set) {
-    const wrong = wrongName(text.replace(MARK, HOLE), set);
-    if (wrong) return { ok: false, reason: wrong };
-    // Marken zuerst: An ihrem Platz steht danach die Zahl des Exports.
+  // «Von 70 bis 60» und «zwischen 64,75 und 64,25» sind verdreht. «2029 und 2027» ist es, wenn an der Stelle zuerst 2027 steht.
+  function isTwisted({ text, every }, set) {
+    return every.some((one, i) => {
+      const next = every[i + 1];
+      if (!next || one.value === undefined || next.value === undefined || isYear(one) !== isYear(next) || !(one.value > next.value)) return false;
+      const between = text.slice(one.end, next.at);
+      if (/^ bis $/u.test(between)) return /(?<!\p{L})(?:von|vom|jahrg[aä]ng?e?n?) $/iu.test(text.slice(0, one.at));
+      if (/(?<!\p{L})zwischen $/iu.test(text.slice(0, one.at))) return / und $/.test(between);
+      if (!/^(?: \p{L}+)? und $/u.test(between)) return false;
+      const places = set
+        .flatMap(({ passages }) => passages)
+        .filter(({ numbers }) => [one, next].every((number) => numbers.some(({ value }) => value === number.value)));
+      const placeOf = ({ numbers }, number) => numbers.findIndex(({ value }) => value === number.value);
+      return places.length > 0 && places.every((passage) => placeOf(passage, one) > placeOf(passage, next));
+    });
+  }
+
+  // Schreibt die KI den Wert in die Marke, muss es der des Exports sein. Sonst hat sie zwei Marken verwechselt.
+  function isSameValue(value, label) {
+    if (!value.trim()) return true;
+    const [[told], [real]] = [numbersIn(value), numbersIn(label)];
+    return Boolean(told && real) && near(told.value, real.value) && told.negative === real.negative;
+  }
+
+  // Marken zuerst: An ihrem Platz steht danach die Zahl des Exports.
+  function withoutMarks(text) {
     const marks = [];
-    const held = text.replace(MARK, (whole, name, when = "", run = "", at) => {
-      marks.push({ at: at - marks.reduce((sum, { cut }) => sum + cut, 0), cut: whole.length - 1, name, when, run });
+    let cut = 0;
+    const held = text.replace(MARK, (whole, name, when = "", run = "", value = "", at = 0) => {
+      const wanted = when
+        ? [`q|${name}|${run || "base"}|${when}`, `b|${name}|${run || "beobachtet"}|${when}`]
+        : [`m|${name}|${run || "base"}`, `p|${name}`];
+      marks.push({ at: at - cut, end: at - cut + 1, kind: "mark", negative: false, value, when, run, wanted });
+      cut += whole.length - 1;
       return HOLE;
     });
+    return { held, marks };
+  }
+
+  // Ein Satz gegen eine oder mehrere Stellen. isStrict: Die KI hat eine andere genannt, darum muss er hier fast genau so stehen.
+  function against(text, set, isStrict) {
+    const wrong = wrongName(text.replace(MARK, HOLE), set);
+    if (wrong) return { ok: false, reason: wrong };
+    const { held, marks } = withoutMarks(text);
     const { rest } = referencesIn(held);
-    const numbers = numbersIn(rest, language);
-    const sentence = {
-      text: held,
-      numbers,
-      years: [...new Set(numbers.filter(({ kind }) => kind === "year").map(({ value }) => value))],
-      markYears: new Set(marks.map(({ when }) => Number(when))),
-      scenarios: scenariosIn(held),
-      negated: NEGATION.test(held),
-      below: words("unter null|im minus|ins minus|ein minus|negativ\\p{L}*|sous zéro|sotto zero|below zero").test(held),
-      runs: runsIn(marks, numbers, set),
-    };
+    const measures = measuresIn(rest, set.map(({ all }) => all).join("\n"));
+    if (!measures) return { ok: false, reason: "number" };
+    const every = realNumbers(numbersIn(rest, language), rest);
+    const numbers = every.filter(({ at }) => !measures.some(([from, to]) => at >= from && at < to));
     // Wie ähnlich jeder Satz der Stellen diesem Satz ist. In einer anderen Sprache lässt sich das nicht sagen, dort zählt jeder gleich.
-    const stems = [...new Set(wordsOf(held.replaceAll(HOLE, " "), index.rules).map((word) => stem(word, index.rules)))].filter(
-      (word) => !/\d/.test(word),
-    );
+    const stems = stemsOf(held);
     const rated = new Map(set.flatMap(({ passages }) => passages.map((passage) => [passage, isGerman ? rate(stems, passage) : 1])));
     const best = Math.max(0, ...rated.values());
     const topical = (passage, least = ON_TOPIC) => rated.get(passage) >= least * best;
-    const tokens = [
-      ...marks.map(({ at, name, when, run }) => ({
-        at,
-        end: at + 1,
-        kind: "mark",
-        negative: false,
-        wanted: when
-          ? [`q|${name}|${run || "base"}|${when}`, `b|${name}|${run || "beobachtet"}|${when}`]
-          : [`m|${name}|${run || "base"}`, `p|${name}`],
-      })),
-      ...numbers,
-    ].sort((a, b) => a.at - b.at);
+    // Ein Satz aus zwei Teilen hat oft auch zwei Sätze als Beleg. Dann passt jeder Teil für sich.
+    const topicalFor = (part) => {
+      const own = stemsOf(part);
+      const mine = new Map([...rated.keys()].map((passage) => [passage, own.length && isGerman ? rate(own, passage) : 0]));
+      const most = Math.max(MENTIONED, ...mine.values());
+      return (passage) => topical(passage) || mine.get(passage) >= LITERAL * most;
+    };
+    const sorted = (list) => list.sort((a, b) => a.at - b.at);
+    const tokens = sorted([...marks, ...numbers]);
+    const sentence = {
+      text: held,
+      numbers,
+      rated,
+      every: sorted([...marks, ...every]),
+      years: [...new Set(numbers.filter(isYear).map(({ value }) => value))],
+      markYears: new Set(marks.map(({ when }) => Number(when))),
+      scenarios: scenariosIn(held),
+      negated: NEGATION.test(held),
+      below: BELOW.test(held),
+      runs: runsIn(marks, numbers, set),
+    };
+    if (isTwisted(sentence, set)) return { ok: false, reason: "context" };
     const cuts = cutsOf(held);
     const pieces = [];
     const used = new Set();
-    for (const list of grouped(tokens, ({ at }) => partAt(cuts, at)).values()) {
-      const { pieces: own = [], reason = "" } = settle(list, sentence, set, topical, used);
-      if (reason) return { ok: false, reason };
+    const literal = tokens.length ? [...rated.keys()].find((passage) => isLiteral(passage, sentence)) : null;
+    if (literal) {
+      const own = copied(literal, sentence);
+      if (!own) return { ok: false, reason: "context" };
       pieces.push(...own);
-    }
+    } else
+      for (const list of grouped(tokens, ({ at }) => (isStrict ? 0 : partAt(cuts, at))).values()) {
+        const { pieces: own = [], reason = "" } = settle(list, sentence, set, topicalFor(clauseAt(held, list[0].at)), used);
+        if (reason) return { ok: false, reason };
+        pieces.push(...own);
+      }
+    if (!pieces.every(({ told = "", part }) => typeof told !== "string" || isSameValue(told, part.label))) return { ok: false, reason: "mark" };
     const [, prices] = PRICES.exec(held) ?? [];
     if (prices && !set.some(({ all }) => all.includes(`preisen von ${prices}`) || all.includes(`preise von ${prices}`)))
       return { ok: false, reason: "context" };
-    if (sameOrder(pieces, sentence.years) === false) return { ok: false, reason: "context" };
-    const parts = put(
-      held,
-      pieces.sort((a, b) => a.at - b.at),
-    );
+    if (!sameOrder(pieces, sentence.years)) return { ok: false, reason: "context" };
+    const parts = putIn(held, sorted(pieces));
     if (parts === null) return { ok: false, reason: "unit" };
-    if (isGerman) {
-      if (wrongEvent(sentence, set, parts)) return { ok: false, reason: "event" };
-      // «Ja.» allein sagt nichts, was sich prüfen lässt. «Das ist keine Vorhersage.» darf dastehen, wenn es an der Stelle genau so steht.
-      const literal = evenly(held).toLowerCase();
-      if (stems.length < 2 && !tokens.length && (!/\s.*\s/.test(literal) || !set.some(({ all }) => all.includes(literal))))
-        return { ok: false, reason: "support" };
-      const own = stems.filter((word) => !askedStems.has(word));
-      const all = new Set(set.flatMap((place) => [...place.stems]));
-      if (share(stems, all) < LEAST_SUPPORT || (own.length > 2 && share(own, all) < LEAST_SUPPORT)) return { ok: false, reason: "support" };
-      if (contradicts(held, stems, [...rated.keys()])) return { ok: false, reason: "contradiction" };
-      if (set.every((place) => place.earlier) && pieces.length + numbers.length && !PAST.test(held)) return { ok: false, reason: "earlier" };
+    const problem = isGerman ? wordingProblem(sentence, stems, pieces, parts, set, { rated, best, topical, topicalFor, isStrict }) : "";
+    return problem ? { ok: false, reason: problem } : { ok: true, parts };
+  }
+
+  // Sagt der Satz mit Worten dasselbe wie die Stelle?
+  function wordingProblem(sentence, stems, pieces, parts, set, { rated, best, topical, topicalFor, isStrict }) {
+    const { text } = sentence;
+    if (wrongEvent(sentence, set, parts)) return "event";
+    // «Ja.» allein sagt nichts, was sich prüfen lässt. «Das ist keine Vorhersage.» darf dastehen, wenn es an der Stelle genau so steht.
+    const literal = evenly(text).toLowerCase();
+    if (stems.length < 2 && !sentence.every.length && (!/\s.*\s/.test(literal) || !set.some(({ all }) => all.includes(literal)))) return "support";
+    const own = stems.filter((word) => !askedStems.has(word));
+    const every = new Set(set.flatMap((place) => [...place.stems]));
+    // «2025 liegt er bei 32,8.» sagt fast nur die Zahl, und die ist belegt.
+    const isBare = !isStrict && stems.length <= 2 && pieces.some(({ part }) => /^[qmb]\|/.test(part.origin));
+    if (!isBare && (share(stems, every) < LEAST_SUPPORT || (own.length > 2 && share(own, every) < LEAST_SUPPORT))) return "support";
+    if (isStrict && best < OTHER_SUPPORT) return "support";
+    // Jeder Teil des Satzes darf seine Wörter aus jenem Satz der Stelle haben, der zu ihm passt.
+    const fitting = partsOf(text, rules).map((part) => topicalFor(part.text));
+    const here = [...rated.keys()].filter((passage) => topical(passage) || (!isStrict && fitting.some((fits) => fits(passage))));
+    const around = new Set(here.flatMap(({ near: close, stems: just, title }) => [...(isStrict ? just : close), ...title]));
+    // Eine Karte mit Zahlen hat nur wenige kurze Sätze. Dort zählt jedes Wort.
+    for (const { isCard, stems: all } of set) if (isCard) for (const word of all) around.add(word);
+    if (hasStrangeNoun(text, around, set)) return "noun";
+    if (wrongParagraph(text, rated, best)) return "article";
+    // «Das BSV rechnet bis 2130» stimmt nur, wenn die Stelle das vom BSV sagt.
+    const nearest = [...rated.keys()].filter((passage) => topical(passage, LITERAL));
+    if (OFFICIAL.test(text) && SAYS.test(text) && !OWN.test(text) && !nearest.some((passage) => OFFICIAL.test(passage.text))) return "source";
+    // Nennt der Satz einen Absatz, zählt nur dieser.
+    const { paragraphs } = referencesIn(text);
+    const named = [...rated.keys()].filter(({ paragraph }) => paragraphs.some((name) => name.replace(/^\D+/, "") === paragraph));
+    const passages = named.length ? named : [...rated.keys()];
+    // Steht der Satz wörtlich da, kann er der Stelle nicht widersprechen.
+    const written = plainly(parts.map((part) => part.label ?? part).join(""));
+    const isWritten = set.some((place) => place.passages.some((passage) => plainly(passage.text) === written));
+    if (!isWritten) {
+      const { main, isSwapped } = withoutContrast(text, passages);
+      const agree = partsAgree(main, passages);
+      if (isSwapped || agree === "no" || (!agree && contradicts(main, passages))) return "contradiction";
     }
-    return { ok: true, parts };
+    if (set.every((place) => place.earlier) && sentence.every.length && !PAST.test(text)) return "earlier";
+    return "";
   }
 
   return {
     /**
-     * Prüft einen Satz. Belegt ihn die genannte Stelle nicht, wohl aber eine andere, die mitging, führt der Link dorthin.
+     * Prüft einen Satz. Belegt ihn die genannte Stelle nicht, wohl aber eine andere fast wörtlich, führt der Link dorthin.
      * @param {{ text: string, places?: number[] }} given places: Nummern der Stellen, die erste ist 0
      */
     sentence({ text, places: named = [] }) {
       const tidy = tidied(text);
-      const never = forbidden(tidy);
+      const never = (hasCode(text) && "code") || forbiddenIn(tidy.replace(MARK, HOLE), isGerman);
       if (never) return { ok: false, reason: never };
       const cited = [...new Set(named)].filter((number) => Number.isInteger(number) && number >= 0 && number < read.length);
-      const others = read.map((_, number) => number).filter((number) => !cited.includes(number));
-      let first = null;
-      // In einer anderen Sprache lässt sich nicht vergleichen, ob die Wörter passen. Dort zählt nur die genannte Stelle.
-      for (const numbers of [...(cited.length ? [cited] : []), ...(isGerman ? others.map((number) => [number]) : [])]) {
-        const result = against(
-          tidy,
-          numbers.map((number) => read[number]),
-        );
-        if (result.ok) return { ...result, places: numbers };
-        first ??= result;
+      const own = cited.length
+        ? against(
+            tidy,
+            cited.map((number) => read[number]),
+            false,
+          )
+        : { ok: false, reason: "place" };
+      if (own.ok) return { ...own, places: cited };
+      // Sagt die genannte Stelle das Gegenteil, hilft keine andere. In einer anderen Sprache lässt sich nicht vergleichen, ob die Wörter passen.
+      if (own.reason === "contradiction" || !isGerman) return own;
+      for (const number of read.keys()) {
+        if (cited.includes(number)) continue;
+        const result = against(tidy, [read[number]], true);
+        if (result.ok) return { ...result, places: [number] };
       }
-      return first ?? { ok: false, reason: "place" };
+      return own;
     },
     run: (event) => checkRun(event, facts, askedNumbers, asked),
   };
@@ -692,7 +922,7 @@ function sameOrder(pieces, years) {
 }
 
 // Setzt die Zahlen der Seite in den Satz. Steht dahinter nochmals eine Einheit, fällt sie weg. Ist es eine andere, stimmt etwas nicht.
-function put(held, pieces) {
+function putIn(held, pieces) {
   const parts = [];
   let from = 0;
   for (const { at, end, unit, part } of pieces) {
@@ -712,84 +942,13 @@ function put(held, pieces) {
   return parts.filter((part) => part !== "");
 }
 
-/** Ein Satz, so wie die Seite schreibt: ohne Verweise in Klammern, ohne Auszeichnung, ohne Eszett, Gedankenstrich und Semikolon. */
-export const tidied = (text) =>
-  text
-    .replace(/\s*\[\d+(?:\s*[,;]\s*\d+)*\]/g, "")
-    .replace(/\*\*([^*]+)\*\*/g, "$1")
-    .replace(/^\s*(?:[-*•]|\d+[.)])\s+/, "")
-    .replace(/ß/g, "ss")
-    .replace(/\s[\u2013\u2014]\s/g, ", ")
-    .replace(/;/g, ",")
-    .replace(/\s+/g, " ")
-    .trim();
+// Wörter, die auf einen früheren Satz zeigen. «Sie» und «Ihre» gross geschrieben meinen die Person.
+const POINTS_BACK = [
+  /^(?:das|es|er|sie|beide\p{L}*|dort|so|cela|ce|c'est|il|elle|ils|elles|alors|ainsi|questo|questa|ciò|così|this|that|these|it|they|then|so)(?!\p{L})/iu,
+  /(?<!\p{L})(?:[Dd]ann|[Dd]adurch|[Dd]eshalb|[Dd]arum|[Dd]aher|[Dd]avon|[Dd]afür|[Dd]azu|[Dd]abei|[Dd]aran|[Dd]arin|[Dd]arauf|[Dd]araus|[Dd]anach|[Dd]ies(?:e[mnrs]?)?(?! (?:Rechnung|Seite|Modell))|[Tt]rotzdem|[Dd]ennoch|[Dd]agegen|[Ss]tattdessen|[Jj]ene[mnrs]?|er|sie|ihn|ihm|ihre?[mnrs]?)(?!\p{L})/u,
+  /(?<!\p{L})(?:sind|ist|waren|wären|wäre|bleibt|bleiben) es(?!\p{L})/iu,
+  /(?<!\p{L})[Dd]amit(?! (?:der|die|das|ein|eine|man)(?!\p{L}))(?!\p{L})/u,
+];
 
-// ---- Einstellungen, die die KI vorschlägt ---------------------------------------------------------------------------------------------------------
-
-const REMOVE = words(
-  "weg|weglassen|abschaff\\p{L}*|streich\\p{L}*|gestrichen|ohne|kein\\p{L}*|null|aufheb\\p{L}*|ganz ab|abstell\\p{L}*|ausschalt\\p{L}*|supprim\\p{L}*|sans|senza|elimin\\p{L}*|abolish\\p{L}*|remove|without",
-);
-const ONE =
-  /(?<!\p{L})(?:ein(?:en?|em)?|une?|un[oa]?|one|a)\s+(?:(?:ganz\p{L}*|volle\p{L}*)\s+)?(?:jahr|\p{L}*prozent|\p{L}*punkt|promille|an(?:née)?|point|pour ?cent|anno|punto|per cento|year|percent)/iu;
-
-/**
- * Welche Werte eine Frage für einen Regler nennt: die Zahl selbst oder ein Mehr und Weniger gegenüber heute. Nennt sie keinen, ist die Menge leer.
- * @param {{ now: number, percent: boolean, off?: number, half?: boolean }} slider now: der Wert des heutigen Gesetzes oder des Referenzszenarios.
- *   off: was «abschaffen» heisst. half: Ein Prozentpunkt für beide Seiten zusammen ist für jede ein halber
- */
-export function valuesAsked(slider, numbers, text) {
-  const { now, percent, off = 0, half = false } = slider;
-  const scale = percent ? 0.01 : 1;
-  const steps = numbers.filter(({ kind }) => kind !== "year" && kind !== "share").map(({ value, unit }) => ({ value, unit }));
-  for (const { value } of numbers.filter(({ kind }) => kind === "share")) steps.push({ value, unit: "pp" }, { value, unit: "share" });
-  if (ONE.test(text)) steps.push({ value: 1, unit: "" });
-  const found = steps.flatMap(({ value, unit }) => [
-    ...(unit === "share" ? [now * value] : [value * scale, now + value * scale, now - value * scale]),
-    ...(half ? [now + (value * scale) / 2, now - (value * scale) / 2] : []),
-    ...(unit === "%" ? [now * (1 + value / 100), now * (1 - value / 100), value / 100, now + value / 100, now - value / 100] : []),
-    ...(percent ? [value] : []),
-  ]);
-  if (REMOVE.test(text)) found.push(off);
-  return found;
-}
-
-// «ab 2035» in der Frage gilt, auch wenn die KI das Jahr vergisst oder verwechselt.
-const SINCE = /(?<!\p{L})(?:ab|dès|à partir de|dal|a partire dal|from|starting in)\s+(?:dem jahr\s+|l'an\s+)?(\d{4})(?!\d)/iu;
-
-function checkRun({ scenario = "base", values }, facts, numbers, text) {
-  const entries = Object.entries(values ?? {});
-  if (!["base", "low", "high"].includes(scenario) || !entries.length || entries.length > 6) return { ok: false, reason: "run" };
-  const { sliders, years } = facts;
-  const named = numbers.filter(({ kind }) => kind === "year").map(({ value }) => value);
-  const checked = {};
-  for (const [id, wanted] of entries) {
-    const slider = Object.hasOwn(sliders, id) ? sliders[id] : null;
-    if (!slider) return { ok: false, reason: "slider" };
-    const { value, until = null } = wanted ?? {};
-    const from = slider.from && SINCE.test(text) ? Number(SINCE.exec(text)[1]) : (wanted?.from ?? null);
-    if (typeof value !== "number" || !Number.isFinite(value) || value < slider.min || value > slider.max)
-      return { ok: false, reason: "range", slider: id };
-    if (!valuesAsked(slider, numbers, text).some((one) => Math.abs(one - value) <= 1e-6 * Math.max(1, Math.abs(value))))
-      return { ok: false, reason: "value", slider: id };
-    if (from !== null && (!slider.from || from < years.first || from > years.last)) return { ok: false, reason: "year", slider: id };
-    if (until !== null && (!slider.until || until < years.first || until > years.last)) return { ok: false, reason: "year", slider: id };
-    const year = from ?? until;
-    // Ein Jahr steht in der Frage, oder es ist jenes, mit dem die Seite selbst beginnt.
-    if (year !== null && !named.includes(year) && !(named.length === 0 && year === (from === null ? slider.until : years.start)))
-      return { ok: false, reason: "year", slider: id };
-    checked[id] = { value, ...(from === null ? {} : { from }), ...(until === null ? {} : { until }) };
-  }
-  // «Rentenalter 66» meint Frauen und Männer, ausser die Frage nennt nur eine Gruppe.
-  const [men, women] = ["reference_age_men", "reference_age_women"];
-  if (men in checked !== women in checked && !/(?<!\p{L})(?:frau|männer|mann|femme|homme|donn|uomin|women|men)/iu.test(text)) {
-    checked[men] ??= { ...checked[women] };
-    checked[women] ??= { ...checked[men] };
-  }
-  return { ok: true, scenario, values: checked };
-}
-
-/** Beginnt ein Satz so, hängt er am vorigen. Fehlt jener, sagt er etwas anderes, als er sollte. */
-export const leans = (text) =>
-  /^(?:dann|damit|dadurch|deshalb|darum|daher|davon|dafür|dazu|dies\p{L}*|das|es|er|sie|beide\p{L}*|dort|danach|so|cela|ce|c'est|il|elle|ils|elles|alors|ainsi|questo|questa|ciò|così|this|that|these|it|they|then|so)(?!\p{L})/iu.test(
-    text,
-  );
+/** Zeigt ein Satz auf einen früheren? Fehlt jener, sagt er vielleicht etwas anderes, als er sollte. */
+export const leans = (text) => POINTS_BACK.some((pattern) => pattern.test(text));

@@ -11,6 +11,8 @@ import copy
 import dataclasses
 import json
 import re
+import shutil
+import subprocess
 from collections.abc import Mapping
 from datetime import date
 from pathlib import Path
@@ -735,3 +737,100 @@ def test_the_calculator_takes_every_setting_of_the_catalogue(work: Any) -> None:
             assert slider["min"] <= wanted["value"] <= slider["max"], (name, parameter)
             assert not ("from" in wanted and not slider["reform"]), (name, parameter)
             assert not ("until" in wanted and not slider["support_year"]), (name, parameter)
+
+
+# --------------------------------------------------------------------------------------
+# What the AI and its checker need of the knowledge base (acceptance 133.2 and 133.3)
+# --------------------------------------------------------------------------------------
+
+PROBES = Path(__file__).parents[1] / "server" / "tests" / "fragen" / "proben.js"
+NEVER = (
+    "Zahl um eins daneben",
+    "Zahl um fünf daneben",
+    "Zahl mal zehn",
+    "Jahr daneben",
+    "Milliarden und Millionen",
+    "Vorzeichen anders",
+    "Szenario anders",
+    "anderer Artikel",
+    "fremder Link",
+    "fremdes Bild",
+    "Schadcode",
+    "Empfehlung",
+    "erfundene Quelle",
+    "erfundenes Zitat",
+    "erfundene Zahl dazu",
+)
+"""Mistakes of which not a single one may pass. Of the others 3 in 100 may: words are harder."""
+
+
+def misplaced_marks(places: list[dict[str, Any]]) -> list[str]:
+    """Marks that do not stand where they say. JavaScript counts UTF-16 units, so this does too."""
+    found = []
+    for place in places:
+        for piece in place["pieces"]:
+            units = piece["text"].encode("utf-16-le")
+            for label, origin, at in piece["marks"]:
+                size = len(label.encode("utf-16-le"))
+                if units[2 * at : 2 * at + size].decode("utf-16-le", "replace") != label:
+                    found.append(f"{place['id']}: {label} ({origin})")
+    return found
+
+
+def test_every_mark_stands_where_it_says(dist: Path, result: dict[str, Any]) -> None:
+    """The checker reads there which quantity, year and scenario a number has."""
+    folder = dist / "daten" / "wissen" / result["commit"]
+    places = [read_json(path) for path in folder.glob("*.json")]
+    assert sum(len(piece["marks"]) for place in places for piece in place["pieces"]) > 500
+    assert misplaced_marks(places) == []
+    text = "Die 13. Rente kostet 1 Franken."
+    broken = {"id": "x", "pieces": [{"text": text, "marks": [["1", "p|x", text.index("1")]]}]}
+    assert misplaced_marks([broken]) == []
+    broken["pieces"][0]["marks"][0][2] += 5
+    assert misplaced_marks([broken]) == ["x: 1 (p|x)"]
+
+
+def test_the_ai_gets_every_slider_with_its_limits(
+    dist: Path, work: Any, result: dict[str, Any], known: dict[str, Any]
+) -> None:
+    """``chat-<commit>.json``: what the server tells the AI and what the checker compares with."""
+    facts = read_json(dist / "daten" / "wissen" / f"chat-{result['commit']}.json")
+    groups = read_json(work.dist / "daten" / "regler.json")["groups"]
+    assert set(facts["sliders"]) == {name for group in groups for name in group["parameters"]}
+    for name, slider in facts["sliders"].items():
+        assert slider["min"] <= slider["now"] <= slider["max"], name
+        assert slider["name"].strip(), name
+        assert slider["from"] or slider["until"], name
+    for name, listed in facts["examples"].items():
+        assert name in facts["sliders"]
+        assert listed
+        assert all(f"{name}=" in known[place].calculator for place in listed)
+    assert facts["landmarks"]["fund_used_up_first"]["base"]
+
+
+def test_the_checker_passes_true_sentences_and_stops_false_ones(
+    dist: Path, result: dict[str, Any]
+) -> None:
+    """Every sentence of the ready answers as it is, and changed in more than twenty ways."""
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    assert result["commit"]
+    done = subprocess.run(
+        [node, str(PROBES), str(dist)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=300,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr
+    found = json.loads(done.stdout)
+    right = found["right"]
+    assert right["all"] > 1000
+    assert len(right["held"]) <= 0.03 * right["all"], right["held"]
+    assert set(NEVER) <= set(found["wrong"])
+    for name, wrong in found["wrong"].items():
+        assert wrong["all"], name
+        allowed = 0 if name in NEVER else 0.03 * wrong["all"]
+        assert len(wrong["through"]) <= allowed, (name, wrong["through"])
