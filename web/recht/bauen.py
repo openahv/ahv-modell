@@ -8,10 +8,12 @@ Runs at the end of a build of the website if the platform is on (``web/build.py`
   others, so nobody hides a number there. Whether a setting computes, only the model says. With
   the name, the unit and today's value of each lever the page of a proposal says in words what
   changes, without the 650 kB of ``annahmen.json``,
+- ``referenz.json``: the card of current law, what every proposal is compared with,
 - ``eichung.json``: three settings and their numbers, computed here with the model. The browser of a
   person of the team computes them again before it hands in a result (``eichung.yaml``),
 - ``web_result.py``: the code that computes a proposal. The calculator does not load it, it comes
-  when somebody computes a proposal for the first time.
+  when somebody computes a proposal for the first time,
+- ``teilen-vorschlag.png``: the picture next to a link to a proposal.
 
 The build stops if a lever of the law has no way, if a way can never apply, or if the model refuses
 a setting of the calibration.
@@ -40,6 +42,8 @@ from ahv_model.yaml_io import read_yaml
 RECHT_DIR = Path(__file__).resolve().parent
 RULES_FILE = RECHT_DIR / "huerden.yaml"
 CALIBRATION_FILE = RECHT_DIR / "eichung.yaml"
+PREVIEW_FILE = RECHT_DIR / "teilen-vorschlag.png"
+"""The picture next to a link to a proposal, 1200 × 630, the same for all and without a number."""
 TEXTS_FILE = RECHT_DIR.parent / "texts" / "de" / "ui.yaml"
 """The sentences of the calculator, for the names of a choice."""
 FOLDER = Path("daten") / "recht"
@@ -164,6 +168,12 @@ def levers() -> dict[str, Any]:
     }
 
 
+def reference(rules: Mapping[str, Any]) -> dict[str, Any]:
+    """The card of a proposal that changes nothing: the numbers of current law."""
+    nothing = {"format": 1, "settings": {"scenario": BASE, "values": {}}, "steps": []}
+    return {"card": web_result.proposal_result(web_result.Proposal(nothing), rules)["card"]}
+
+
 def build(dist: Path, export: Mapping[str, Any] | None = None) -> None:
     """Write ``daten/recht/`` (module docstring). ``export`` is not needed.
 
@@ -176,11 +186,17 @@ def build(dist: Path, export: Mapping[str, Any] | None = None) -> None:
     """
     folder = dist / FOLDER
     folder.mkdir(parents=True, exist_ok=True)
-    parts = {"huerden": load_rules(), "regler": levers(), "eichung": calibration()}
+    rules = load_rules()
+    parts = {
+        "huerden": rules,
+        "regler": levers(),
+        "referenz": reference(rules),
+        "eichung": calibration(),
+    }
     for name, content in parts.items():
         (folder / f"{name}.json").write_text(to_json(content), encoding="utf-8", newline="\n")
-    source = Path(web_result.__file__)
-    shutil.copyfile(source, folder / source.name)
+    for source in (Path(web_result.__file__), PREVIEW_FILE):
+        shutil.copyfile(source, folder / source.name)
 
 
 def main() -> int:

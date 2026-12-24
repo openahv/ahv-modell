@@ -2,7 +2,7 @@
 // Vorschau. Das Modell der Seite ist erfunden, seinen Commit wechselt newModel().
 
 import assert from "node:assert/strict";
-import { PROPOSALS } from "../../../web/static/js/plattform/beispiele.js";
+import { PROPOSALS, REFERENCE } from "../../../web/static/js/plattform/beispiele.js";
 import { basisOf, inputOf } from "../../src/oeffentlich/grundlage.js";
 import { db } from "../../src/plattform/index.js";
 import { advanceClock } from "../../src/plattform/uhr.js";
@@ -25,6 +25,17 @@ const LEVERS = {
 };
 const modelAt = (letter, version = "2.0.0") => ({ version, commit: letter.repeat(40), data_as_of: "2025-12-31" });
 
+/** Was der Bau der Seite dem Server mitgibt. */
+export const FILES = {
+  "daten/plattform/modell.json": JSON.stringify(modelAt("a")),
+  "daten/recht/regler.json": JSON.stringify({
+    levers: Object.fromEntries(Object.entries(LEVERS).map(([name, range]) => [name, { range }])),
+    assumptions: { neue_renten: { names: ["andere"] } },
+  }),
+  "daten/recht/referenz.json": JSON.stringify({ card: Object.fromEntries(Object.entries(REFERENCE.card).filter(([name]) => name !== "model")) }),
+  "daten/recht/eichung.json": JSON.stringify({ cases: [], numbers: NUMBERS }),
+};
+
 /** Der Inhalt eines Vorschlags aus der Vorschau, als frische Kopie. */
 export const contentOf = (code = "K7M2QX") => structuredClone(PROPOSALS.find((one) => one.code === code).content);
 
@@ -33,15 +44,7 @@ export const contentOf = (code = "K7M2QX") => structuredClone(PROPOSALS.find((on
  * @returns ein Server mit `member(id)`, `team(id)` und `newModel(letter, version)`
  */
 export async function start(options = {}) {
-  const files = {
-    "daten/plattform/modell.json": JSON.stringify(modelAt("a")),
-    "daten/recht/regler.json": JSON.stringify({
-      levers: Object.fromEntries(Object.entries(LEVERS).map(([name, range]) => [name, { range }])),
-      assumptions: { neue_renten: { names: ["andere"] } },
-    }),
-    "daten/recht/eichung.json": JSON.stringify({ cases: [], numbers: NUMBERS }),
-  };
-  const server = await newServer({ stage: 3, ...options, files: { ...files, ...options.files } });
+  const server = await newServer({ stage: 3, ...options, files: { ...FILES, ...options.files } });
   const known = {
     text: server.environment.files.text,
     model: modelAt("a"),

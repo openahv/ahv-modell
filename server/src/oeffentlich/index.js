@@ -7,15 +7,21 @@ import { sameNumbers, siteModel } from "../ergebnisse/staende.js";
 import { clock, db } from "../plattform/index.js";
 import { share, submit, withdraw } from "./einreichen.js";
 import { editionsOf } from "./fassungen.js";
+import { getPerson, getPublished, getShared, listPublished } from "./lesen.js";
 
 export { caseOf, cases } from "./faelle.js";
 export { mails } from "./mails.js";
+export { pages } from "./seiten.js";
 
 /** Aufrufe aus der Schnittstelle. Der Name ist die operationId, die Funktion bekommt { path, query, body, member, … }. */
 export const routes = {
   submitEdition: ({ path, body, member }) => submit(path.id, body, member),
   withdrawEdition: ({ path, member }) => withdraw(path.id, path.number, member),
   setShare: ({ path, body, member }) => share(path.id, body, member),
+  listPublished,
+  getPublished,
+  getShared,
+  getPerson,
 };
 
 const NEWS = { days: -90 }; // So lange steht ein Entscheid als Hinweis da, wenn ihn niemand wegklickt

@@ -14,9 +14,11 @@ function place(lot, id) {
   return (hash ^ (hash >>> 13)) >>> 0;
 }
 
-const authorView = ({ name, handle, headline, speaks_for, verification }) => ({
+const WORDING = "2027-01"; // der heutige Wortlaut der Einwilligung
+
+const authorView = ({ name, handle, headline, speaks_for, verification }, isOpen = true) => ({
   name,
-  handle,
+  handle: isOpen ? handle : "",
   headline,
   speaks_for,
   verification,
@@ -44,6 +46,9 @@ export function publicCard(state, { document, edition }) {
   };
 }
 
+// Ein Platz je Person. Wer für dieselbe Organisation spricht, teilt sich einen.
+const placeOf = ({ document, edition }) => (edition.author.speaks_for ? `organisation:${edition.author.speaks_for.toLowerCase()}` : document.owner);
+
 function publicView(document, edition) {
   const newest = publicEdition(document);
   return {
@@ -56,7 +61,7 @@ function publicView(document, edition) {
     newest: newest && newest.number !== edition.number ? newest.number : null,
     title: edition.title,
     summary: edition.summary,
-    author: authorView(edition.author),
+    author: authorView(edition.author, newest !== null && edition.number !== null),
     interests: edition.author.interests,
     content: edition.content,
     result: edition.result,
@@ -67,7 +72,8 @@ function publicView(document, edition) {
     published_at: edition.published_at,
     editions: document.editions
       .filter((entry) => entry.published_at)
-      .map(({ number, state, published_at, change_note }) => ({ number, state, published_at, change_note })),
+      .map(({ number, state, published_at, change_note }) => ({ number, state, published_at, change_note }))
+      .reverse(),
   };
 }
 
@@ -174,7 +180,7 @@ export const handlers = {
   submitEdition({ state, member, path, body }) {
     const document = ownDocument(state, member, path.id);
     if (body.revision !== document.revision) throw new Refusal("conflict");
-    if (!body.consent) throw new Refusal("consent_missing", { field: "consent" });
+    if (body.consent.text_version !== WORDING) throw new Refusal("consent_missing", { field: "consent" });
     const profile = state.profiles[member.id];
     if (profile.interests === null) throw new Refusal("interests_missing", { field: "interests" });
     if (!body.summary.trim()) throw new Refusal("invalid", { field: "summary" });
@@ -227,10 +233,16 @@ export const handlers = {
         speaks(edition.author)
       );
     });
-    found.sort((a, b) => place(lot, a.document.owner) - place(lot, b.document.owner));
+    const places = Map.groupBy(found, placeOf);
+    const order = [...places.keys()].sort((a, b) => place(lot, a) - place(lot, b));
+    const all = shown(state, query.kind);
     return list(
-      found.map((entry) => publicCard(state, entry)),
-      { lot, reference: REFERENCE.card },
+      order.map((name) => {
+        const [first] = places.get(name).sort((a, b) => place(lot, a.document.code) - place(lot, b.document.code));
+        const others = all.filter((other) => placeOf(other) === name && other.document !== first.document);
+        return { ...publicCard(state, first), more: others.map(({ document, edition }) => ({ code: document.code, title: edition.title })) };
+      }),
+      { lot, ...(query.kind === "proposal" ? { reference: REFERENCE.card } : {}) },
     );
   },
   getPublished({ state, path, query }) {
@@ -242,7 +254,7 @@ export const handlers = {
     const edition = query.edition ? published.find((entry) => entry.number === Number(query.edition)) : (publicEdition(document) ?? published.at(-1));
     if (!edition) throw new Refusal("not_found");
     if (edition.state === "hidden")
-      return { code: document.code, kind: document.kind, state: "hidden", state_since: edition.ended_at, rule: edition.reason_code ?? null };
+      return { code: document.code, kind: document.kind, state: "hidden", state_since: null, rule: edition.reason_code ?? null };
     if (edition.state === "withdrawn" && !query.edition)
       return { code: document.code, kind: document.kind, state: "withdrawn", state_since: edition.ended_at };
     return publicView(document, edition);
@@ -252,7 +264,8 @@ export const handlers = {
     const hidden = document && !publicEdition(document) && document.editions.some((edition) => edition.state === "hidden");
     if (!document || hidden) throw new Refusal("not_found");
     const profile = state.profiles[document.owner];
-    const author = { ...profile, name: profile.display_name, verification: "" };
+    const label = state.verifications.find((entry) => entry.member === document.owner && entry.status === "confirmed")?.public_label ?? "";
+    const author = { ...profile, name: profile.display_name, verification: label };
     return {
       ...publicView(document, {
         number: null,
@@ -265,6 +278,8 @@ export const handlers = {
         author,
       }),
       editions: [],
+      newest: null,
+      state_since: document.updated_at,
       interests: profile.interests ?? [],
     };
   },
@@ -272,6 +287,7 @@ export const handlers = {
     const [id, profile] = Object.entries(state.profiles).find(([, entry]) => entry.handle === path.handle) ?? [];
     const member = state.members.find((entry) => entry.id === id);
     if (!member?.verified || !profile.visible) throw new Refusal("not_found");
+    if (!shown(state).some(({ document }) => document.owner === id)) throw new Refusal("not_found");
     if (member.blocked) return { state: "hidden" };
     const verification = state.verifications.find((entry) => entry.member === id && entry.status === "confirmed").public_label;
     return {

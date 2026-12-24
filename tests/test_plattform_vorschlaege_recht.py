@@ -18,6 +18,7 @@ from typing import Any
 import pytest
 
 from ahv_model import paths, web_export, web_result
+from ahv_model.model import run
 from ahv_model.yaml_io import read_yaml
 
 RECHT_DIR = paths.REPO_ROOT / "web" / "recht"
@@ -111,12 +112,24 @@ def test_a_mistake_in_the_ways_stops_the_build(
 def test_the_build_writes_ways_calibration_and_code(tmp_path: Path) -> None:
     bauen.build(tmp_path, {})
     folder = tmp_path / "daten" / "recht"
-    names = ["eichung.json", "huerden.json", "regler.json", "web_result.py"]
+    names = [
+        "eichung.json",
+        "huerden.json",
+        "referenz.json",
+        "regler.json",
+        "teilen-vorschlag.png",
+        "web_result.py",
+    ]
     assert sorted(path.name for path in folder.iterdir()) == names
     assert (folder / "web_result.py").read_bytes() == Path(web_result.__file__).read_bytes()
     known = json.loads((folder / "eichung.json").read_text(encoding="utf-8"))
     assert known == {"cases": CASES, "numbers": web_result.calibration(CASES)}
     assert all(math.isfinite(number) for number in known["numbers"])
+    law = json.loads((folder / "referenz.json").read_text(encoding="utf-8"))["card"]
+    fund = run(web_export.resolved_settings("base", {})).yearly["fund_ratio"]
+    for year in (2050, 2070):
+        assert law["fund_months"][str(year)] == pytest.approx(fund.loc[year] * 0.12, rel=1e-12)
+    assert law["measures"] == law["legal_path"] == []
     ways = json.loads((folder / "huerden.json").read_text(encoding="utf-8"))
     assert "pruefen" not in json.dumps(ways), "eine Frage an die Fachperson steht auf der Seite"
     assert {lever: entry["wege"] for lever, entry in ways["regler"].items()} == {

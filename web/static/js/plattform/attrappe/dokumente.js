@@ -107,17 +107,20 @@ function cardOf(document) {
 
 /** Ein Dokument für die Person, der es gehört. */
 export function documentView(document) {
-  const first = document.editions.length === 0;
-  const waits = first || !sameNumbers(document) || publicEdition(document)?.title !== document.title;
-  const because = first
-    ? ["new"]
-    : [...(publicEdition(document)?.title === document.title ? [] : ["title"]), ...(sameNumbers(document) ? [] : ["numbers"])];
+  const isRefused = ({ state, published_at }) => state === "hidden" || state === "rejected" || (state === "withdrawn" && Boolean(published_at));
+  const last = publicEdition(document);
+  const because = [
+    ...(last && last.title !== document.title ? ["title"] : []),
+    ...(last && !sameNumbers(document) ? ["numbers"] : []),
+    ...(document.editions.some(isRefused) ? ["after_decision"] : last ? [] : ["new"]),
+  ];
+  const waits = because.length > 0;
   return {
     ...cardOf(document),
     draft: document.draft,
     revision: document.revision,
     share_token: document.share_token,
-    editions: document.editions.map(editionView),
+    editions: document.editions.map(editionView).reverse(),
     next_edition: { waits, because, answer_by: waits ? inDays(4) : null },
   };
 }

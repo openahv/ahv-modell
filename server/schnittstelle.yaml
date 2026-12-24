@@ -2962,6 +2962,7 @@ components:
             properties: { number: { type: integer }, state: { type: string }, published_at: { type: string }, change_note: { type: string } }
     PublicPerson:
       type: object
+      required: [state]
       properties:
         state: { type: string, enum: [public, hidden], description: "bei «hidden» fehlt alles andere" }
         author: { $ref: "#/components/schemas/PublicAuthor" }

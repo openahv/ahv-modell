@@ -105,7 +105,10 @@ const TOUR = [
   ["restoreDocument", { who: G, at: { id: "neues-dokument-beispiel-1" } }],
   ["setShare", { who: G, at: { id: OWN }, keep: "share" }],
   ["getShared", { body: (kept) => ({ token: kept.share.share_token }) }],
-  ["submitEdition", { who: G, at: { id: OWN }, body: { revision: 3, summary: "Kurz gesagt.", on_behalf: false } }],
+  [
+    "submitEdition",
+    { who: G, at: { id: OWN }, body: { revision: 3, summary: "Kurz gesagt.", on_behalf: false, consent: { text_version: "2027-01" } } },
+  ],
   ["listNotes", { who: G }],
   ["saveNote", { who: G, at: { id: "neue-notiz-beispiel-eins" }, body: { revision: 0 } }],
   ["deleteNote", { who: G, at: { id: "neue-notiz-beispiel-eins" } }],
