@@ -521,6 +521,16 @@ def test_the_data_of_a_chart_fits_the_interface(site: Path) -> None:
             assert len(series["x"]) == len(series["y"]) and series["sources"]
 
 
+def test_the_finished_sentences_are_short(site: Path) -> None:
+    """The form of a chart allows 240 characters. A description has more: marks are longer."""
+    limits = {"title": 90, "statement": 240, "reading": 260, "misreading": 330}
+    for name in NAMES:
+        data = data_of(site, name)
+        for key, longest in limits.items():
+            sentence = (data["content"] | data["about"])[key]
+            assert len(sentence) <= longest, f"{name}, {key}: {len(sentence)} Zeichen"
+
+
 def test_the_library_shows_every_chart_under_its_theme(site: Path, charts: dict[str, Any]) -> None:
     page = (site / "grafiken.html").read_text(encoding="utf-8")
     assert re.findall(r'<li class="gf-card" data-fakt="([^"]+)"', page).__len__() == len(NAMES)

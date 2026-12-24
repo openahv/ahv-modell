@@ -134,7 +134,7 @@ class Content(Strict):
     form: Literal["line", "step", "area", "stacked", "bar", "range"]
     title: Annotated[Text, StringConstraints(max_length=90)]
     statement: Annotated[Text, StringConstraints(max_length=340)]
-    """At most 280 characters once the marks are numbers, as in the interface."""
+    """Longer than it reads: a mark for a number counts with all its letters."""
     x: Span
     series: list[Key | Shown] = Field(min_length=1, max_length=6)
     marks: list[Mark] = Field(default_factory=list, max_length=6)
@@ -160,7 +160,6 @@ class About(Strict):
     measure: Text
     reading: Annotated[Text, StringConstraints(max_length=260)]
     misreading: Annotated[Text, StringConstraints(max_length=400)]
-    """Longer than it reads: a mark for a number counts with all its letters."""
     note: Annotated[str, StringConstraints(max_length=120)] = ""
     """One sentence on the data that must stand in the picture."""
     breaks: list[Break] = Field(default_factory=list)

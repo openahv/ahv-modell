@@ -24,9 +24,14 @@ globalThis.fetch = async (address) => {
   throw new TypeError("Failed to fetch");
 };
 
-// Die Suche: `known` sagt, was zu welcher Frage passt, `distant` die ganze Rangfolge, auch wenn nichts gut genug passt.
-const known = { lohnabzug: ["beitragssatz"], rente: ["rentenhoehe", "babyboomer"], tief: ["anderswo"] };
-const distant = { marsmenschen: ["gesetz", "babyboomer", "rentenhoehe", "beitragssatz", "anderswo"] };
+// Die Suche: ihre Rangfolge mit den Punkten, und die Fragen, bei denen ihr die beste Grafik gut genug passt.
+const RANKED = {
+  lohnabzug: { beitragssatz: 9 },
+  rente: { rentenhoehe: 9, babyboomer: 3, beitragssatz: 2.9 },
+  tief: { anderswo: 9 },
+  marsmenschen: { gesetz: 9, babyboomer: 3, rentenhoehe: 0.5, beitragssatz: 0.4, anderswo: 0.3 },
+};
+const FITS = ["lohnabzug", "rente", "tief"];
 const search = { loads: true, there: true, loaded: 0, asked: [], before: {} };
 globalThis.play = {
   knowledge: async () => {
@@ -37,11 +42,11 @@ globalThis.play = {
   async searchSite(text, page, { count, kinds }) {
     search.asked.push([text, page, count, kinds.join()]);
     await search.before[text];
-    return (known[text] ?? []).map((name) => ({ id: `grafiken.${name}`, kind: "chart" }));
+    return FITS.includes(text) ? [{ id: "irgendeine", kind: "chart" }] : [];
   },
   ranked(index, text) {
     assert.equal(index.places, 1520, "der Index von knowledge()");
-    return (distant[text] ?? []).map((name) => ({ place: { id: `grafiken.${name}`, kind: name === "gesetz" ? "law" : "chart" }, score: 1 }));
+    return Object.entries(RANKED[text] ?? {}).map(([name, score]) => ({ place: { id: name === "gesetz" ? "gesetz" : `grafiken.${name}` }, score }));
   },
 };
 const PLAYED = `data:text/javascript,${encodeURIComponent("export const { knowledge, ranked, searchSite } = globalThis.play;")}`;
@@ -132,7 +137,7 @@ test("eine Frage bringt die passenden Grafiken, die beste zuerst, und die Adress
   await type("lohnabzug");
   assert.deepEqual([shown(), status()], [["beitragssatz"], "Eine Grafik passt."]);
   assert.deepEqual(buttons(), ["Alle Grafiken zeigen"]);
-  assert.deepEqual(search.asked.at(-1), ["lohnabzug", "", 6, "chart"]);
+  assert.deepEqual(search.asked.at(-1), ["lohnabzug", "", 1, "chart"]);
   await type("");
   assert.deepEqual([shown(), status(), location.hash], [["beitragssatz", "rentenhoehe", "babyboomer"], "", ""]);
   assert.deepEqual(
@@ -151,7 +156,7 @@ test("passt nichts, zeigt sie die nächsten Fragen und nimmt einen Wunsch entgeg
   await until(() => status());
   assert.equal(status(), "Diese Fragen kommen Ihrer am nächsten.");
   assert.deepEqual(shown(), ["babyboomer", "rentenhoehe", "beitragssatz"], "höchstens drei, und nur Grafiken von hier");
-  assert.deepEqual(search.asked, [["marsmenschen", "", 6, "chart"]]);
+  assert.deepEqual(search.asked, [["marsmenschen", "", 1, "chart"]]);
   assert.deepEqual(buttons(), ["Alle Grafiken zeigen", "Meine Frage ist nicht dabei"]);
   press("Alle Grafiken zeigen");
   assert.ok(isFocused("h1"), "der Fokus fällt nicht ins Leere");
@@ -240,7 +245,7 @@ test("mit der Eingabetaste sucht es sofort, und auf dem Handy geht die Tastatur 
     input.focus();
     input.value = text;
     document.querySelector(".gf-search").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
-    await until(() => shown().length === known[text].length);
+    await until(() => status() !== "" && shown().length < 3);
     assert.equal(isFocused("#gf-search"), !touch);
   }
 });
