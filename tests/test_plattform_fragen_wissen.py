@@ -153,6 +153,17 @@ def test_a_single_problem_leaves_the_knowledge_base_as_it_was(
     assert sorted(p.name for p in (dist / "daten" / "wissen").rglob("*")) == before
 
 
+def test_a_mistake_stops_the_whole_build(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """``web/build.py`` prints its own kind of error in one line, any other one as a crash."""
+
+    def refuse(*_: Any) -> None:
+        raise bauen.KnowledgeError("etwas ist kaputt")
+
+    monkeypatch.setattr(bauen.Workshop, "of", refuse)
+    with pytest.raises(bauen.site_builder().BuildError, match="etwas ist kaputt"):
+        bauen.build(tmp_path)
+
+
 # --------------------------------------------------------------------------------------
 # Something is broken
 # --------------------------------------------------------------------------------------

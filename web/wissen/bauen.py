@@ -169,8 +169,7 @@ class Workshop:
         content = {name: read_yaml(WISSEN_DIR / f"{name}.yaml") for name in CONTENT}
         work = cls(dist, builder, data, stellen.read_pages(dist), site, content)
         work.calculate_runs()
-        if export is None:  # a website built at another time, maybe with another model
-            work.compare_model()
+        work.compare_model()
         return work
 
     def calculate_runs(self) -> None:
@@ -190,8 +189,9 @@ class Workshop:
     def compare_model(self) -> None:
         """Check that the model calculates today what the pages show (acceptance 133.11).
 
-        Otherwise an answer would compare a run of the website with one of another state. All
-        examples count: a change of the model may leave the base run as it was.
+        ``web/build.py --seiten`` keeps the numbers of an earlier build. If the model has changed
+        since, an answer would compare a run of the website with one of another state. All examples
+        count: a change of the model may leave the base run as it was.
         """
         own = self.content["antworten"]["runs"]
         for name, values in {web_export.BASE: {}, **self.settings}.items():
@@ -819,8 +819,7 @@ def build(
         Folder of the built website.
     export : dict[str, Any], optional
         The data the pages were filled from (``Site.data`` of ``web/build.py``). Without it, the
-        files in ``daten/`` are read, which hold the same, and the model must calculate the
-        examples of the website once more with the same result.
+        files in ``daten/`` are read, which hold the same.
     asked : Mapping, optional
         Everyday questions and words of places another part of the build made, for the search:
         ``{"grafiken.wer-bezahlt-die-ahv": {"questions": […], "words": […]}}``. The id is the
@@ -833,10 +832,14 @@ def build(
 
     Raises
     ------
-    KnowledgeError
-        If a link is dead, an answer contradicts the export or the pages are of another state.
+    BuildError
+        Of ``web/build.py``, if a link is dead, an answer contradicts the export or the pages are
+        of another state than the model.
     """
-    return publish(Workshop.of(dist, export), asked)
+    try:
+        return publish(Workshop.of(dist, export), asked)
+    except KnowledgeError as error:
+        raise site_builder().BuildError(str(error)) from error
 
 
 def main() -> int:
@@ -851,7 +854,7 @@ def main() -> int:
         return 1
     try:
         result = build(arguments.dist)
-    except KnowledgeError as error:
+    except site_builder().BuildError as error:
         print(f"Fehler: {error}", file=sys.stderr)
         return 1
     print(
