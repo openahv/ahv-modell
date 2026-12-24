@@ -232,7 +232,7 @@ test("«Rückgängig» nimmt nur zurück, was die Karte verstellt hat", async ()
 test("steht der Rechner auf einem anderen Szenario, rechnet die Karte mit demselben", async () => {
   location.hash = "#s=low";
   const card = await open(AGE_66, { page: "rechner" });
-  assert.equal(card.querySelector(".q-table"), null, "für «tief» hat der Bau nichts gerechnet, also steht hier auch nichts aus der Referenz");
+  assert.ok(card.querySelector(".q-table") === null, "für «tief» hat der Bau nichts gerechnet, also steht hier auch nichts aus der Referenz");
   button(card, "Übernehmen").click();
   assert.equal(new URLSearchParams(location.hash.slice(1)).get("s"), "low");
 });
