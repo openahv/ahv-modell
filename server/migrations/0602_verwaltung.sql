@@ -9,6 +9,10 @@ CREATE TABLE audit_log (
   object             TEXT NOT NULL,                                   -- «vorschlag:K7M2QX/1», «konto:<member.id>», «meldung:<code>». Nie ein Name
   reason             TEXT NOT NULL DEFAULT ''                         -- Kennung der Regel oder ein Satz ohne Namen
 ) STRICT;
+CREATE INDEX audit_log_action ON audit_log (action, object, at);
+-- «INSERT OR REPLACE» löscht die alte Zeile, ohne dass eine der Regeln unten greift
+CREATE TRIGGER audit_log_no_replace BEFORE INSERT ON audit_log WHEN EXISTS (SELECT 1 FROM audit_log WHERE id = NEW.id)
+BEGIN SELECT RAISE(ABORT, 'audit_log: unveränderlich'); END;
 CREATE TRIGGER audit_log_no_update BEFORE UPDATE ON audit_log
 BEGIN SELECT RAISE(ABORT, 'audit_log: unveränderlich'); END;
 CREATE TRIGGER audit_log_no_early_delete BEFORE DELETE ON audit_log
@@ -17,7 +21,7 @@ BEGIN SELECT RAISE(ABORT, 'audit_log: erst nach drei Jahren'); END;
 
 -- Werte, die kein Ja oder Nein sind: Ferien, Dienst, Vertretung, neue Personen pro Woche, Tagesmenge und Anbieter der KI.
 CREATE TABLE setting (
-  name               TEXT PRIMARY KEY CHECK (name IN ('away_until', 'on_duty', 'deputy', 'new_publishers_per_week', 'chat_per_day', 'chat_provider')),
+  name               TEXT PRIMARY KEY CHECK (name IN ('away_from', 'away_until', 'on_duty', 'deputy', 'new_publishers_per_week', 'chat_per_day', 'chat_provider')),
   value              TEXT NOT NULL,
   changed_at         TEXT NOT NULL,
   changed_by         TEXT NOT NULL,

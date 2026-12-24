@@ -400,6 +400,7 @@ blocks("Einspruch entscheidet dieselbe Person", report("m1", "appeal", { not_by:
   NOW,
 ]);
 blocks("Meldung zweimal gesendet", report("m1", "feedback"), report("m2", "feedback", { client_key: "m1" }));
+blocks("Meldung mit einer Stufe des Alarms, die es nicht gibt", report("m1", "threat", { alarms: 3 }));
 blocks("Meldung zu einer Person in der öffentlichen Liste", report("m1", "insult"), ["UPDATE ticket SET outcome_public = 1"]);
 blocks("eigenes Profil wieder verbergen oder zeigen", [
   "UPDATE profile SET hidden_at = ?, hidden_by = 'p1', hidden_rule = 'regel' WHERE member_id = 'p1'",
@@ -419,6 +420,9 @@ const LOG = [
   "INSERT INTO audit_log (at, actor_id, action, object) VALUES (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), 't1', 'edition.approve', 'vorschlag:K7M2QX/1')",
 ];
 blocks("Protokoll ändern", LOG, ["UPDATE audit_log SET reason = 'x'"]);
+blocks("Protokoll ersetzen", LOG, [
+  "INSERT OR REPLACE INTO audit_log (id, at, actor_id, action, object) SELECT id, at, 'x', action, object FROM audit_log LIMIT 1",
+]);
 blocks("Protokoll vor drei Jahren löschen", LOG, ["DELETE FROM audit_log"]);
 
 // Was gehen muss, und was danach gilt

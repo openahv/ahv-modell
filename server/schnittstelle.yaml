@@ -108,6 +108,14 @@ x-limits:
   ticket_read:
     text: 60 Abrufe je Anschluss in 10 Minuten.
     rules: [{ per: connection, max: 60, seconds: 600 }]
+  alarm:
+    text: Eine Mail je Person im Team und Stunde zu dringenden Fällen, zwei in sechs Stunden. Das sind höchstens acht am Tag. So bleibt von den 10 Nachrichten in «notice» auch nach einem Ansturm am Abend noch Platz.
+    counted_by: part
+    rules: [{ per: member, max: 1, seconds: 3600 }, { per: member, max: 2, seconds: 21600 }]
+  issues:
+    text: Der Server fragt GitHub höchstens einmal am Tag, welche Einträge noch offen sind. Geht es schief, versucht er es in der nächsten Stunde nochmals.
+    counted_by: part
+    rules: [{ per: all, max: 1, seconds: 72000 }]
   question:
     text: Die KI hält an, bevor die Gratismenge des Anbieters aufgebraucht ist, dazu gilt die Tagesmenge aus der Verwaltung für alle zusammen, höchstens 120. Nach 5 Prozent je Browser eine Rechenaufgabe, nach 25 je Anschluss ist Schluss.
     counted_by: part
@@ -1585,12 +1593,11 @@ paths:
     post:
       operationId: createTicket
       tags: [Meldungen]
-      summary: "Rückmeldung oder Meldung senden, mit und ohne Konto. «context» enthält genau das, was die Person vor dem Senden gesehen hat. Mit demselben «client_key» entsteht nichts doppelt."
+      summary: "Rückmeldung oder Meldung senden, mit und ohne Konto. Darin steht genau das, was die Person vor dem Senden gesehen hat. Mit demselben «client_key» entsteht nichts doppelt, und dieselbe Antwort kommt nochmals. Ist die Notbremse «tickets» gezogen, nimmt der Server nur noch, was eine Person, Daten oder die Sicherheit betrifft."
       x-part: meldungen
       x-right: visitor
       x-stage: 1
       x-limit: ticket
-      x-switch: tickets
       x-max-bytes: 120000
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/TicketNew" } } } }
       responses:
@@ -1600,8 +1607,12 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [code, secret, due_at]
-                properties: { code: { type: string }, secret: { type: string }, due_at: { type: string } }
+                required: [code, secret, due_at, with_account]
+                properties:
+                  code: { type: string }
+                  secret: { type: string }
+                  due_at: { type: string }
+                  with_account: { type: boolean, description: "ob die Meldung am Konto hängt. false auch dann, wenn die Anmeldung beim Schreiben abgelaufen ist" }
         "403": { $ref: "#/components/responses/Error" }
         "413": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
@@ -1676,13 +1687,12 @@ paths:
     post:
       operationId: answerTicket
       tags: [Meldungen]
-      summary: "Eine Nachricht anhängen."
+      summary: "Eine Nachricht anhängen. Ist die Meldung erledigt, öffnet das sie wieder. Dasselbe zweimal gesendet steht nur einmal da."
       x-part: meldungen
       x-right: visitor
       x-own: true
       x-stage: 1
       x-limit: ticket
-      x-switch: tickets
       parameters:
         - { $ref: "#/components/parameters/code" }
       requestBody:
@@ -1693,7 +1703,10 @@ paths:
               type: object
               additionalProperties: false
               required: [body]
-              properties: { secret: { type: string, maxLength: 80 }, body: { type: string, minLength: 1, maxLength: 4000 } }
+              properties:
+                secret: { type: string, maxLength: 80 }
+                body: { type: string, minLength: 1, maxLength: 4000 }
+                task: { type: string, maxLength: 1500, description: "Lösung der Rechenaufgabe, falls verlangt" }
       responses:
         "201": { description: "Angehängt", content: { application/json: { schema: { $ref: "#/components/schemas/Ticket" } } } }
         "403": { $ref: "#/components/responses/Error" }
@@ -1738,7 +1751,7 @@ paths:
     post:
       operationId: withdrawTicket
       tags: [Meldungen]
-      summary: "Die eigene Meldung zurückziehen und löschen. Rechtsfälle bleiben bis zum Löschtag."
+      summary: "Die eigene Meldung zurückziehen und löschen. Rechtsfälle bleiben, solange sie offen sind, und nach dem Verbergen bis zum Löschtag. Dann kommt conflict."
       x-part: meldungen
       x-right: visitor
       x-own: true
@@ -1762,10 +1775,12 @@ paths:
     get:
       operationId: getInbox
       tags: [Verwaltung]
-      summary: "Alles, was wartet, als eine Liste von Fällen in der Reihenfolge der Fristen, mit geschätzten Minuten."
+      summary: "Alles, was wartet, als eine Liste von Fällen, Dringendes zuerst, danach in der Reihenfolge der Fristen, mit geschätzten Minuten."
       x-part: verwaltung
       x-right: team
       x-stage: 1
+      parameters:
+        - { $ref: "#/components/parameters/cursor" }
       responses:
         "200":
           description: "Liste"
@@ -1777,9 +1792,12 @@ paths:
                 properties:
                   items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/Case" } }
                   next: { type: [string, "null"] }
-                  minutes: { type: integer }
+                  now: { type: string, description: "Zeit auf dem Server. So stimmt «noch 3 Stunden» auch auf einem Gerät, dessen Uhr falsch geht" }
+                  total: { type: integer, description: "alle Fälle, auch wenn hier nur die fünfzig dringendsten stehen" }
+                  minutes: { type: integer, description: "geschätzt, für alle zusammen" }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
   /admin/verifications/{id}:
     get:
@@ -2068,13 +2086,16 @@ paths:
     get:
       operationId: getTicketCase
       tags: [Verwaltung]
-      summary: "Eine Meldung mit Verlauf, Beleg und gleichen Meldungen. Kontaktangaben zeigt sie erst auf Wunsch, und das steht im Protokoll."
+      summary: "Eine Meldung mit Verlauf, Beleg und allen Meldungen desselben Falls. Kontaktangaben zeigt sie erst auf Wunsch und mit einem Grund, und beides steht im Protokoll."
       x-part: verwaltung
       x-right: team
       x-stage: 1
       parameters:
         - { $ref: "#/components/parameters/code" }
-        - { name: contact, in: query, schema: { type: integer, enum: [0, 1] } }
+        - name: contact
+          in: query
+          description: "wozu jemand die Kontaktangaben dieser Meldung braucht: Rückfrage, Identität klären, Rechtsfall, Auskunft oder Löschen"
+          schema: { type: string, enum: [question, identity, law, data] }
       responses:
         "200": { description: "Fall", content: { application/json: { schema: { $ref: "#/components/schemas/Case" } } } }
         "401": { $ref: "#/components/responses/Error" }
@@ -2085,7 +2106,7 @@ paths:
     post:
       operationId: handleTicket
       tags: [Verwaltung]
-      summary: "Antworten, zurückfragen, abschliessen, «Was wurde daraus?» schreiben. Über einen Einspruch entscheidet eine andere Person."
+      summary: "Antworten, zurückfragen, abschliessen, «Was wurde daraus?» schreiben. Gilt für alle Meldungen des Falls oder nur für die genannten. Über einen Einspruch entscheidet eine andere Person."
       x-part: verwaltung
       x-right: team
       x-stage: 1
@@ -2105,7 +2126,7 @@ paths:
     post:
       operationId: linkIssue
       tags: [Verwaltung]
-      summary: "Eintrag auf GitHub vermerken, den ein Mensch dort angelegt hat."
+      summary: "Eintrag auf GitHub vermerken, den ein Mensch dort angelegt hat. Der Fall wartet dann, bis er dort geschlossen ist."
       x-part: verwaltung
       x-right: team
       x-stage: 1
@@ -2115,12 +2136,23 @@ paths:
         required: true
         content:
           application/json:
-            schema: { type: object, additionalProperties: false, required: [number], properties: { number: { type: integer, minimum: 1 } } }
+            schema:
+              type: object
+              additionalProperties: false
+              required: [number, seen]
+              properties:
+                number: { type: integer, minimum: 1 }
+                seen: { type: string, maxLength: 60, description: "Stand aus details.seen, wie bei TicketDecision" }
+                codes: { type: array, minItems: 1, maxItems: 50, items: { type: string, maxLength: 6 }, description: "nur diese Meldungen des Falls, wie bei TicketDecision" }
+                message: { type: string, maxLength: 4000, description: "Satz an die Person, geht im selben Schritt hinaus" }
+                outcome: { type: string, maxLength: 600 }
+                outcome_public: { type: boolean, description: "gleich in die Liste «Bekannt, noch nicht behoben»" }
       responses:
         "204": { description: "Vermerkt" }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
         "413": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
@@ -2217,9 +2249,10 @@ paths:
                       type: object
                       properties:
                         at: { type: string }
-                        actor: { type: string }
+                        actor: { type: string, description: "Name der Person im Team. Leer heisst: von selbst" }
                         action: { type: string }
                         object: { type: string }
+                        about: { type: [string, "null"], description: "Name zum Konto in «object», bei Dienst und Vertretung die eingetragene Person. Gespeichert ist er nicht, der Server liest ihn beim Anzeigen nach" }
                         reason: { type: string }
                   next: { type: [string, "null"] }
         "401": { $ref: "#/components/responses/Error" }
@@ -2253,7 +2286,7 @@ components:
       name: name
       in: path
       required: true
-      schema: { type: string, enum: [away_until, on_duty, deputy, new_publishers_per_week, chat_per_day, chat_provider] }
+      schema: { type: string, enum: [away_from, away_until, on_duty, deputy, new_publishers_per_week, chat_per_day, chat_provider] }
     cursor: { name: cursor, in: query, schema: { type: string, maxLength: 200 } }
   responses:
     Error: { description: Fehler, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
@@ -2840,29 +2873,66 @@ components:
         subject:
           type: string
           maxLength: 200
-          description: "«seite:rechner», «vorschlag:K7M2QX/2», «person:beispiel-a». Nie ein geheimer Link. Bei Personen merkt sich der Server nur die zufällige Kennung"
+          pattern: "^([a-z]+(:[A-Za-z0-9._/-]+)?)?$"
+          description: "«seite:rechner», «grafik:wer-bezahlt-die-ahv», «vorschlag:K7M2QX/2», «person:beispiel-a». Leer, wenn die Person die Stelle entfernt hat. Nie ein geheimer Link. Bei Personen merkt sich der Server nur die zufällige Kennung"
         share_token:
           type: string
           maxLength: 80
           description: "nur bei «entwurf:…»: der geheime Link, den die Person offen hat. Ohne gültigen Link kopiert der Server nichts, die Antwort ist dieselbe"
         body: { type: string, minLength: 1, maxLength: 4000 }
-        context: { type: object, description: "page, spot, setting, model_version, device, chat. Was die Person entfernt hat, fehlt" }
-        wants_reply: { type: boolean }
+        context: { $ref: "#/components/schemas/TicketContext" }
+        with_account:
+          type: boolean
+          description: "Mit dem eigenen Konto verbinden. Fehlt es, weiss die Meldung nichts vom Konto, auch wenn jemand angemeldet ist"
+        wants_reply: { type: boolean, description: "Fehlt es, gilt ja" }
         reporter_name: { type: [string, "null"], maxLength: 80 }
         reply_email: { type: [string, "null"], format: email, maxLength: 254 }
         task: { type: string, maxLength: 1500, description: "Lösung der Rechenaufgabe, falls verlangt" }
+    TicketContext:
+      type: object
+      additionalProperties: false
+      description: "Was an einer Meldung hängt. Jede Angabe steht vor dem Senden als eigene Zeile da. Was die Person entfernt hat, fehlt"
+      required: []
+      properties:
+        page: { type: string, maxLength: 120, description: "auf welcher Seite die Person gerade war" }
+        setting: { $ref: "#/components/schemas/Settings" }
+        model_version: { type: string, maxLength: 80, description: "Version und Commit des Modells" }
+        device: { type: string, maxLength: 200, description: "Browser, System und Grösse des Fensters in Worten, nur bei Anzeige und Bedienung" }
+        chat:
+          type: object
+          additionalProperties: false
+          required: [question, answer]
+          description: "nur diese eine Frage an die KI, nie der Verlauf"
+          properties:
+            question: { type: string, maxLength: 500 }
+            answer: { type: string, maxLength: 8000 }
+            citations:
+              type: array
+              maxItems: 10
+              items:
+                type: object
+                additionalProperties: false
+                properties: { title: { type: string, maxLength: 200 }, address: { type: string, maxLength: 300 } }
+            runs: { type: array, maxItems: 3, items: { $ref: "#/components/schemas/Settings" } }
+            model: { type: string, maxLength: 120, description: "welches KI-Modell geantwortet hat" }
+            knowledge: { type: string, maxLength: 60, description: "Commit der Wissensbasis" }
     Ticket:
       type: object
       properties:
         code: { type: string }
         kind: { $ref: "#/components/schemas/TicketKind" }
         subject: { type: string }
-        body: { type: [string, "null"] }
-        context: { type: object }
+        body: { type: [string, "null"], description: "null, sobald der Text gelöscht ist" }
+        context: { $ref: "#/components/schemas/TicketContext" }
         state: { type: string, enum: [new, in_progress, waiting, closed] }
         due_at: { type: string }
+        wants_reply: { type: boolean }
+        new_answer: { type: boolean, description: "Das Team hat geschrieben, seit die Person zuletzt gelesen hat" }
         result: { type: [string, "null"], enum: [fixed, explained, as_intended, hidden, kept, no_action, null] }
         outcome: { type: string }
+        github_issue: { type: [integer, "null"], description: "Nummer des öffentlichen Eintrags, an dem die Entwicklung arbeitet. Leer, sobald sie fertig ist" }
+        fixed_version: { type: [string, "null"] }
+        delete_on: { type: [string, "null"], description: "Tag, an dem Text und Verlauf verschwinden" }
         created_at: { type: string }
         messages:
           type: array
@@ -2873,12 +2943,12 @@ components:
       type: object
       properties:
         code: { type: string }
-        spot: { type: string }
+        spot: { type: string, description: "«seite:rechner», «grafik:wer-bezahlt-die-ahv». Leer, wenn die Person die Stelle nicht mitgeschickt hat" }
         outcome: { type: string }
         result: { type: string, enum: [known, fixed, explained, as_intended] }
         month: { type: string }
         version: { type: [string, "null"] }
-        decision: { type: [string, "null"], description: "Nummer des Entscheids im Repo" }
+        decision: { type: [string, "null"], description: "Nummer des Entscheids, falls der Text einen nennt, zum Beispiel C-1.4" }
     Case:
       type: object
       description: "Ein Fall im Eingang. Gleiche Meldungen sind ein Fall."
@@ -2940,8 +3010,22 @@ components:
       additionalProperties: false
       required: [do]
       properties:
-        do: { type: string, enum: [take, answer, ask, close, merge] }
-        message: { type: string, maxLength: 4000 }
+        do:
+          type: string
+          enum: [take, answer, ask, close, merge, outcome]
+          description: "take: Ich habe den Fall offen. answer: schreiben, der Fall bleibt offen. ask: zurückfragen, ohne Antwort schliesst er nach 14 Tagen. close: abschliessen. merge: gehört zu einem anderen Fall. outcome: nur die Zeile in «Was wurde daraus?» ändern oder wegnehmen, auch wenn der Fall zu ist"
+        over: { type: boolean, description: "bei take: übernehmen, obwohl ihn gerade jemand anderes offen hat" }
+        seen:
+          type: string
+          maxLength: 60
+          description: "Stand aus details.seen, Pflicht ausser bei take und outcome. Der Entscheid gilt nur für Meldungen, die seither gleich geblieben sind. Bleibt keine übrig, kommt conflict. So schliesst das Team nie etwas, das es nicht gelesen hat"
+        codes:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items: { type: string, maxLength: 6 }
+          description: "nur diese Meldungen des Falls. Fehlt es, alle, die der Fall zeigt, höchstens fünfzig. Von den weiteren kommen nur jene mit, die Wort für Wort dasselbe sagen. Den Rest liest das Team zuerst"
+        message: { type: string, maxLength: 4000, description: "Satz an die Person. Pflicht, wenn eine der Meldungen eine Antwort wünscht" }
         result: { type: string, enum: [fixed, explained, as_intended, hidden, kept, no_action] }
         outcome: { type: string, maxLength: 600 }
         outcome_public: { type: boolean }
@@ -2953,23 +3037,38 @@ components:
       properties:
         id: { type: string }
         name: { type: string }
-        handle: { type: string }
+        handle: { type: [string, "null"], description: "Adresse des Profils. Leer, solange niemand die Person bestätigt hat" }
         status: { type: string, enum: [active, blocked] }
         verification: { type: [string, "null"] }
-        documents_public: { type: integer }
-        cases: { type: integer }
     Status:
       type: object
       properties:
         switches: { type: object, additionalProperties: { type: boolean } }
         settings: { type: object, additionalProperties: { type: string } }
+        team:
+          type: array
+          description: "Wer im Team ist, für Dienst und Vertretung"
+          items:
+            type: object
+            properties: { id: { type: string }, name: { type: string }, status: { type: string, enum: [active, blocked] }, you: { type: boolean } }
+        providers:
+          type: array
+          description: "KI-Dienste, die gemessen und erlaubt sind. Nur diese lassen sich wählen"
+          items:
+            type: object
+            properties: { id: { type: string }, name: { type: string }, model: { type: string }, country: { type: string } }
         jobs:
           type: array
           items:
             type: object
-            properties: { name: { type: string }, last_ok_at: { type: [string, "null"] }, last_error_at: { type: [string, "null"] } }
+            properties:
+              name: { type: string }
+              state: { type: string, enum: [ok, failed, overdue, new], description: "overdue: länger ausgeblieben, als der Takt erlaubt. new: noch nie gelaufen, aber auch noch nicht fällig" }
+              last_ok_at: { type: [string, "null"] }
+              last_error_at: { type: [string, "null"] }
+              last_error: { type: string }
         limits:
           type: array
-          description: "Kontingente mit Anteil. Ab 80 Prozent geht eine Mail an den Dienst"
+          description: "Mengen für alle zusammen. Ab 80 Prozent geht eine Mail ans Team"
           items: { type: object, properties: { name: { type: string }, used: { type: number }, of: { type: number } } }
         waiting_results: { type: integer, description: "Fassungen, die mit dem neuen Modell noch nicht gerechnet sind" }

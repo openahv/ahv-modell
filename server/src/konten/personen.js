@@ -62,4 +62,18 @@ export const isTeam = async (memberId) => (await db.value("SELECT 1 FROM member 
 /** Kennungen aller, die gerade im Team arbeiten, für eine Mail an das ganze Team. */
 export const teamIds = async () => (await db.all("SELECT id FROM member WHERE role = 'team' AND status = 'active' ORDER BY id")).map(({ id }) => id);
 
+/** Alle im Team mit Namen, auch wer gerade gesperrt ist. Für die Verwaltung. */
+export const teamMembers = () =>
+  db.all(
+    "SELECT m.id, p.display_name AS name, m.status FROM member m JOIN profile p ON p.member_id = m.id WHERE m.role = 'team' ORDER BY p.display_name, m.id",
+  );
+
+/** Namen zu Kennungen, nur fürs Anzeigen in der Verwaltung. Wer kein Konto mehr hat, fehlt. @returns {Promise<Map<string, string>>} */
+export const displayNames = async (ids) =>
+  new Map(
+    (await db.all("SELECT member_id, display_name FROM profile WHERE member_id IN (SELECT value FROM json_each(?))", JSON.stringify([...ids]))).map(
+      (row) => [row.member_id, row.display_name],
+    ),
+  );
+
 export { decidePerson } from "./entscheide.js";

@@ -1,47 +1,135 @@
-// VORLÄUFIG (134): drei Wege ohne Bilder und ohne «Meine Meldungen».
+// Das Fenster «Hilfe», auf jeder Seite hinter demselben Knopf: fragen, etwas melden, Rückmeldung geben, eigene Meldungen lesen.
+//
+//   openHelp()                                            der Eingang mit allen Wegen
+//   openHelp("ask", "seite:rechner")                      nur die Fragen (Ansicht von 133)
+//   openHelp("report", "grafik:wer-bezahlt-die-ahv")      etwas stimmt nicht, die Stelle steht schon da
+//   openHelp("report", "ki:antwort", { chat })            eine Antwort der KI melden. chat: Form chat in TicketContext der Schnittstelle
+//   openHelp("feedback", "ki:antwort", { chat, text })    ans Team weitergeben, was die KI nicht wusste
+//
+// Welche Stellen es gibt, steht in stellen.js. Nie steht dort ein geheimer Link.
 
-import { call } from "../api.js";
-import { clear, el, field, onSubmit, openPanel, ready } from "../bausteine.js";
+import { closePanel, copyText, el, icon, openPanel, ready } from "../bausteine.js";
 import { showQuestions } from "../fragen/ansicht.js";
+import { isRemembered } from "../sitzung.js";
+import { textsOf } from "../texte.js";
+import { formatDay } from "../zahlen.js";
+import { ticketForm } from "./formular.js";
+import { beginningOf } from "./arten.js";
+import { addressOf, drafts, forget, remember, remembered, statesOf } from "./gemerkt.js";
 
-const newKey = () => crypto.randomUUID().replaceAll("-", "");
+const root = () => document.body.dataset.root ?? "";
+// Der Stil kommt mit dem Fenster. «Meine Meldungen» und «Was wurde daraus?» haben ihn schon.
+if (!document.head.querySelector('link[href$="css/plattform/hilfe.css"]'))
+  document.head.append(el("link", { rel: "stylesheet", href: `${root()}css/plattform/hilfe.css` }));
+
+/** Ein Weg im Eingang: Zeichen, Name und ein Satz dazu. target: eine Funktion oder eine Adresse. */
+export function wayTo(sign, title, text, target, end = icon("right")) {
+  const inside = [icon(sign, 22), el("span", {}, el("strong", {}, title), el("small", {}, text)), end];
+  return el(
+    "li",
+    {},
+    typeof target === "string"
+      ? el("a", { class: "h-way", href: target }, inside)
+      : el("button", { type: "button", class: "h-way", onclick: target }, inside),
+  );
+}
+
+/** Sagt neben «Meine Meldungen», ob es neue Antworten gibt. Fragt den Server nur, wenn sich dieses Gerät etwas gemerkt hat. */
+async function showNews(t, place) {
+  if (!remembered().length) return;
+  const states = await statesOf().catch(() => new Map());
+  const news = [...states.values()].filter((entry) => entry.new_answer).length;
+  if (news) place.replaceChildren(el("span", { class: "h-news" }, news === 1 ? t("hilfe.neue_antwort") : t("hilfe.neue_antworten", { zahl: news })));
+}
+
+function start(t, spot) {
+  const questions = el("div", {});
+  const news = el("span", {}, icon("right"));
+  const known = remembered().length > 0 || isRemembered();
+  const [begun] = drafts().filter(({ what }) => what === "report" || what === "feedback");
+  openPanel(t("hilfe.titel"), [
+    questions,
+    el("p", { class: "h-or" }, t("hilfe.oder")),
+    el(
+      "ul",
+      { class: "h-ways", "aria-label": t("hilfe.wege") },
+      begun ? wayTo("pen", t("hilfe.weiter"), `«${beginningOf(begun.body)}»`, () => write(t, begun.what, begun.spot, { chat: begun.chat })) : null,
+      wayTo("warning", t("hilfe.melden"), t("hilfe.melden_satz"), () => write(t, "report", spot)),
+      wayTo("speech", t("hilfe.rueckmeldung"), t("hilfe.rueckmeldung_satz"), () => write(t, "feedback", spot)),
+      known ? wayTo("inbox", t("hilfe.meine"), t("hilfe.meine_satz"), `${root()}meldung`, news) : null,
+    ),
+    el("p", { class: "p-hint" }, `${t("hilfe.mensch")} `, el("a", { href: `${root()}meldungen` }, t("hilfe.daraus"))),
+    el(
+      "p",
+      { class: "h-pension" },
+      el("strong", {}, t("hilfe.rente_titel")),
+      ` ${t("hilfe.rente")} `,
+      el("a", { href: "https://www.ahv-iv.ch/", rel: "noopener noreferrer", target: "_blank" }, t("hilfe.rente_link")),
+    ),
+  ]);
+  showNews(t, news);
+  return questions;
+}
+
+function write(t, what, spot, more = {}) {
+  const form = ticketForm(t, { what, spot, ...more, onSent: (sent) => done(t, sent) });
+  openPanel(t(what === "report" ? "hilfe.melden" : "rueckmeldung.titel"), form, { back: () => openHelp("start", spot) });
+}
+
+/** Die Quittung. Auch die Seite «Meine Meldungen» zeigt sie. */
+export function receipt(t, sent) {
+  const { code, secret, kind, due_at: due, wants_reply: wants, mail, account, isSignedOut } = sent;
+  const link = new URL(addressOf(sent), location.origin).href;
+  const entry = { code, secret, kind, at: new Date().toISOString() };
+  const isKept = remember(entry);
+  const keep = el("input", { type: "checkbox", checked: "", onchange: ({ target }) => (target.checked ? remember(entry) : forget(code)) });
+  const step = (label, text, isDone = false) => el("li", { class: isDone ? "h-done" : null }, label, text ? el("small", {}, text) : null);
+  return [
+    el("p", { class: "h-thanks" }, icon("check", 22), el("strong", {}, t("gesendet.danke"))),
+    el("p", {}, `${t("gesendet.kennung")} `, el("strong", { class: "h-code" }, code)),
+    wants
+      ? el(
+          "ol",
+          { class: "h-steps" },
+          step(t("gesendet.eins"), null, true),
+          step(t("gesendet.zwei"), t("gesendet.zwei_frist", { datum: formatDay(due) })),
+          step(t("gesendet.drei"), t("gesendet.drei_satz")),
+        )
+      : el("p", {}, t("gesendet.gelesen")),
+    el("h3", { class: "h-label" }, t(wants ? "gesendet.link" : "gesendet.link_ohne")),
+    el(
+      "div",
+      { class: "h-link" },
+      el("a", { href: addressOf(sent) }, link.replace(/^https?:\/\//, "")),
+      el("button", { type: "button", class: "knopf-leise p-small", onclick: () => copyText(link) }, t("gesendet.kopieren")),
+    ),
+    el("p", { class: "p-hint" }, t("gesendet.link_satz"), mail ? ` ${t("gesendet.link_mail")}` : "", account ? ` ${t("gesendet.link_konto")}` : ""),
+    isSignedOut ? el("p", { class: "hinweis wichtig" }, t("gesendet.ohne_konto")) : null,
+    isKept
+      ? el("label", { class: "p-check h-keep" }, keep, el("span", {}, t("gesendet.merken"), el("small", {}, t("gesendet.merken_satz"))))
+      : el("p", { class: "hinweis wichtig" }, t("gesendet.merken_geht_nicht")),
+  ];
+}
+
+const done = (t, sent) =>
+  openPanel(t("gesendet.titel"), [
+    receipt(t, sent),
+    el("div", { class: "p-buttons" }, el("button", { type: "button", class: "knopf", onclick: closePanel }, t("gesendet.fertig"))),
+  ]);
 
 /**
- * Öffnet das Fenster «Hilfe» am rechten Rand.
- * @param {"start" | "ask" | "report" | "feedback"} [what] ask: die KI fragen. report: etwas stimmt nicht. feedback: Idee, Lob oder Kritik
- * @param {string} [spot] worum es geht, zum Beispiel «grafik:wer-bezahlt-die-ahv» oder «vorschlag:K7M2QX/2». Nie ein geheimer Link
+ * Öffnet das Fenster «Hilfe» am rechten Rand. Es gibt immer nur eines, der Fokus kehrt beim Schliessen an seinen Ort zurück.
+ * @param {"start" | "ask" | "report" | "feedback"} [what] ask: fragen. report: etwas stimmt nicht. feedback: Idee, Lob oder Kritik
+ * @param {string} [spot] worum es geht, zum Beispiel «grafik:wer-bezahlt-die-ahv». Ohne Angabe die Seite, die gerade offen ist
+ * @param {{ chat?: object, text?: string }} [more] chat: die eine Frage an die KI mit ihrer Antwort. text: steht schon im Feld
  */
-export async function openHelp(what = "start", spot = "") {
-  const t = await ready();
-  const back = () => openHelp("start", spot);
+export async function openHelp(what = "start", spot = "", more = {}) {
+  const [t] = await Promise.all([textsOf("hilfe"), ready()]);
+  if (what === "report" || what === "feedback") return write(t, what, spot, more);
+  let host;
   if (what === "ask") {
-    const host = el("div", {});
-    openPanel(t("hilfe.fragen"), host, { back });
-    await showQuestions(host, { page: document.body.dataset.page ?? "", spot });
-    return;
-  }
-  if (what === "report" || what === "feedback") {
-    const body = el("textarea", { maxlength: 4000, required: true });
-    const key = newKey(); // bleibt gleich, wenn man nochmals sendet. So entsteht nie eine zweite Meldung
-    const form = el(
-      "form",
-      {},
-      field(t("hilfe.was"), body, { name: "body" }),
-      el("div", { class: "p-buttons" }, el("button", { type: "submit", class: "knopf" }, t("hilfe.senden"))),
-    );
-    onSubmit(form, async () => {
-      const ticket = await call("POST", "/tickets", {
-        client_key: key,
-        kind: what === "report" ? "broken" : "feedback",
-        subject: spot,
-        body: body.value,
-        context: { page: document.body.dataset.page ?? "" },
-      });
-      clear(form).append(el("p", {}, t("hilfe.danke", { kennung: ticket.code })));
-    });
-    openPanel(t(what === "report" ? "hilfe.melden" : "hilfe.rueckmeldung"), form, { back });
-    return;
-  }
-  const way = (name, target) => el("li", {}, el("button", { type: "button", class: "p-link", onclick: () => openHelp(target, spot) }, t(name)));
-  openPanel(t("hilfe.titel"), el("ul", {}, way("hilfe.fragen", "ask"), way("hilfe.melden", "report"), way("hilfe.rueckmeldung", "feedback")));
+    host = el("div", {});
+    openPanel(t("hilfe.fragen"), host, { back: () => openHelp("start", spot) });
+  } else host = start(t, spot);
+  await showQuestions(host, { page: document.body.dataset.page ?? "", spot });
 }
