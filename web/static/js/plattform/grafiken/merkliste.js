@@ -1,95 +1,153 @@
-// Die Merkliste: Grafiken und Vorschläge, die jemand später braucht, zum Beispiel für Folien. Sie liegt im Browser, dafür braucht es kein Konto. Wer
-// angemeldet ist, findet sie auf jedem Gerät. Ein Eintrag ist ein Verweis: «fakt:<name>», «grafik:<code>» oder «vorschlag:<code>».
+// Die Merkliste: Grafiken und Vorschläge, die jemand später braucht, zum Beispiel für Folien. Ein Eintrag ist ein Verweis: «fakt:<name>», «grafik:<code>»
+// oder «vorschlag:<code>».
+//
+// Ohne Konto liegt sie in diesem Browser, und keine Anfrage geht hinaus. Wer sich anmeldet, nimmt sie mit ins Konto und findet sie auf jedem Gerät. Im
+// Browser steht sie dann nicht mehr. So bleibt nach dem Abmelden auch auf einem fremden Gerät nichts zurück.
 
 import { call } from "../api.js";
-import { announce, el, fromStage, icon } from "../bausteine.js";
+import { announce, el, errorText, fromStage, icon } from "../bausteine.js";
 import { onSessionChange, session } from "../sitzung.js";
 
 const PLACE = "openahv.merkliste";
-const MOST = 200; // wie in der Schnittstelle
-const REF = /^(?:fakt:[a-z0-9]+(?:-[a-z0-9]+)*|(?:grafik|vorschlag):[2-9A-HJKMNP-TV-Z]{6}(?:\/[1-9]\d{0,3})?)$/;
+const MOST = 200; // wie in der Schnittstelle, die Form auch (ShelfRef)
+const REF = /^(?:fakt:[a-z0-9]+(?:-[a-z0-9]+)*|(?:grafik|vorschlag):[2-9A-HJKMNP-TV-Z]{6}(?:\/[1-9][0-9]{0,3})?)$/;
 
 const listeners = new Set();
-let items = null;
+let shown = null; // was gerade gilt
+let stored = []; // was sicher im Konto steht
 let owner = null; // Kennung der angemeldeten Person, sobald ihre Liste geladen ist
+let waiting = 0; // so viele Änderungen sind zum Server unterwegs
+let queue = Promise.resolve();
 
 /** Nur Verweise, die es geben kann, jeder einmal. Aus einer Adresse oder dem Speicher kommt sonst irgendetwas herein. */
 export const cleaned = (list) =>
   [...new Set(Array.isArray(list) ? list.filter((ref) => typeof ref === "string" && REF.test(ref)) : [])].slice(0, MOST);
 
+let locked = null; // Ist der Speicher des Browsers gesperrt, gilt die Liste nur in diesem Fenster
 function fromBrowser() {
+  if (locked) return locked;
   try {
     return cleaned(JSON.parse(localStorage.getItem(PLACE) ?? "[]"));
   } catch {
-    return []; // Der Speicher ist gesperrt oder unlesbar. Die Liste gilt dann nur in diesem Fenster
+    return [];
   }
 }
-function toBrowser() {
+function toBrowser(list) {
   try {
-    if (items.length) localStorage.setItem(PLACE, JSON.stringify(items));
+    if (list.length) localStorage.setItem(PLACE, JSON.stringify(list));
     else localStorage.removeItem(PLACE);
   } catch {
-    // siehe oben
+    locked = list;
   }
 }
 
-/** Die ganze Liste, die neusten zuletzt. */
+/** Die ganze Liste, das Neuste zuletzt. */
 export function shelfItems() {
-  items ??= fromBrowser();
-  return [...items];
+  shown ??= fromBrowser();
+  return [...shown];
 }
 export const isOnShelf = (ref) => shelfItems().includes(ref);
 
-const tell = () => {
-  for (const listener of listeners) listener(shelfItems());
-};
-
-/** Ruft `listener(items)` bei jeder Änderung auf, auch wenn sie aus einem anderen Fenster kommt. */
+/** Ruft `listener(liste)` bei jeder Änderung auf, auch wenn sie aus einem anderen Fenster kommt. Gibt eine Funktion zurück, die das beendet. */
 export function onShelfChange(listener) {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
-
-/** Ersetzt die Liste. */
-export function setShelf(next) {
-  items = cleaned(next);
-  toBrowser();
-  tell();
-  if (owner !== null) call("PUT", "/shelf", { items }).catch(() => {}); // Im Browser steht sie schon. Beim nächsten Öffnen wird abgeglichen
+function show(list) {
+  const same = shown?.join() === list.join();
+  shown = list;
+  if (!same) for (const listener of listeners) listener([...list]);
 }
-export const toggleShelf = (ref) => setShelf(isOnShelf(ref) ? shelfItems().filter((one) => one !== ref) : [...shelfItems(), ref]);
 
-globalThis.addEventListener?.("storage", (event) => {
-  if (event.key !== PLACE) return;
-  items = null;
-  tell();
-});
+// ---- Konto ----------------------------------------------------------------------------------------------------------------------------------------------
 
-/** Führt die Liste des Kontos und jene des Browsers zusammen. Wegnehmen tut das nie etwas. */
-async function meet(member) {
-  if (!member || !fromStage(2)) {
-    owner = null;
-    return;
-  }
-  const { items: stored } = await call("GET", "/shelf");
-  const together = cleaned([...stored, ...shelfItems()]);
-  owner = member.id;
-  if (together.length !== stored.length) return setShelf(together);
-  items = together;
-  toBrowser();
-  tell();
+const read = async () => cleaned((await call("GET", "/shelf")).items);
+
+// Legt die Liste des Browsers zu jener des Kontos. Wegnehmen tut das nie etwas.
+async function moveIn(meeting) {
+  const before = await read();
+  const together = cleaned([...before, ...fromBrowser()]);
+  if (together.length > before.length) await call("PUT", "/shelf", { items: together });
+  if (meeting !== current) return; // inzwischen hat sich jemand abgemeldet
+  toBrowser(fromBrowser().filter((ref) => !together.includes(ref)));
+  owner = meeting.id;
+  stored = together;
+  show(together);
 }
-let met = null;
-/** Gleicht mit dem Konto ab, falls jemand angemeldet ist. Ohne Konto geschieht nichts, und es geht keine Anfrage hinaus. */
-export function startShelf() {
-  met ??= session()
+
+let current = { id: null, done: Promise.resolve() };
+function meet(member) {
+  const id = member && fromStage(2) ? member.id : null;
+  if (id === current.id) return current.done;
+  const meeting = { id, done: Promise.resolve() };
+  current = meeting;
+  owner = null;
+  show(fromBrowser());
+  if (id !== null)
+    meeting.done = moveIn(meeting).catch(() => {
+      meeting.id = null; // Der Server schweigt oder das Konto ist gesperrt. Es gilt die Liste des Browsers, das nächste Mal klappt es vielleicht
+    });
+  return meeting.done;
+}
+onSessionChange(meet);
+
+let started = null;
+/** Holt die Liste des Kontos, falls jemand angemeldet ist. Ohne Konto geschieht nichts, und es geht keine Anfrage hinaus. */
+export async function startShelf() {
+  started ??= session()
     .then(meet)
     .catch(() => {}); // Ohne Server bleibt die Liste des Browsers
-  return met;
+  await started;
+  await current.done;
 }
-onSessionChange((member) => {
-  meet(member).catch(() => {});
-});
+
+// Kommt die Seite wieder nach vorn, kann sich in einem anderen Fenster oder auf einem anderen Gerät etwas geändert haben.
+async function lookAgain() {
+  if (owner === null) return show(fromBrowser());
+  const who = owner;
+  const list = await read();
+  if (who !== owner || waiting) return;
+  stored = list;
+  show(list);
+}
+const again = () => lookAgain().catch(() => {});
+globalThis.addEventListener?.("storage", (event) => event.key === PLACE && owner === null && again());
+globalThis.addEventListener?.("pageshow", (event) => event.persisted && again());
+globalThis.document?.addEventListener("visibilitychange", () => document.visibilityState === "visible" && again());
+
+// ---- Ändern --------------------------------------------------------------------------------------------------------------------------------------------
+
+async function save(edit, who) {
+  try {
+    const next = cleaned(edit(await read()));
+    await call("PUT", "/shelf", { items: next });
+    stored = next;
+  } finally {
+    waiting -= 1;
+    if (who === owner && !waiting) show(stored);
+  }
+}
+
+/**
+ * Ändert die Liste: `edit(liste)` bekommt den neusten Stand und gibt den neuen zurück. So geht nichts verloren, wenn jemand in mehreren Fenstern merkt.
+ * @param {(list: string[]) => string[]} edit
+ * @returns {Promise<void>} Speichert der Server es nicht, wirft es ApiError, und es gilt wieder, was vorher galt
+ */
+export async function changeShelf(edit) {
+  await startShelf();
+  if (owner === null) {
+    const next = cleaned(edit(fromBrowser()));
+    toBrowser(next);
+    show(next);
+    return;
+  }
+  const who = owner;
+  show(cleaned(edit(shelfItems()))); // gleich sichtbar, gespeichert der Reihe nach
+  waiting += 1;
+  const mine = queue.then(() => save(edit, who));
+  queue = mine.catch(() => {});
+  await mine;
+}
 
 /** Knopf «Merken» mit Stern. Er sagt, wovon er spricht, denn auf einer Seite stehen viele davon. */
 export function shelfButton(ref, title, t) {
@@ -97,13 +155,18 @@ export function shelfButton(ref, title, t) {
   const button = el("button", { type: "button", class: "gf-shelf-button" }, icon("star", 16), text);
   const paint = () => {
     const on = isOnShelf(ref);
-    button.setAttribute("aria-pressed", String(on));
-    button.setAttribute("aria-label", t("merken.fuer", { titel: title }));
     text.textContent = t(on ? "merken.gemerkt" : "merken.merken");
+    button.setAttribute("aria-pressed", String(on));
+    button.setAttribute("aria-label", t("merken.fuer", { wort: text.textContent, titel: title }));
   };
-  button.addEventListener("click", () => {
-    toggleShelf(ref);
-    announce(t(isOnShelf(ref) ? "merken.dazu" : "merken.weg"));
+  button.addEventListener("click", async () => {
+    const on = !isOnShelf(ref);
+    try {
+      await changeShelf((list) => [...list.filter((one) => one !== ref), ...(on ? [ref] : [])]);
+      announce(t(on ? "merken.dazu" : "merken.weg"));
+    } catch (error) {
+      announce(errorText(error));
+    }
   });
   onShelfChange(paint);
   startShelf();

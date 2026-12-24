@@ -17,6 +17,7 @@ const note = (more = {}) => ({ anchor: "entscheid:C-1.4", body: "Neu", model: { 
 const save = (more, id = NEW) => ["PUT", `/notes/${id}`, note(more)];
 const erase = ["DELETE", `/notes/${NEW}`];
 const EARLY = "since=2000-01-01T00:00:00.000Z";
+const shelf = (items) => ["PUT", "/shelf", { items }];
 
 // [Name, wer, Schritte davor, Anfrage]. EIGEN und FREMD stehen für die Kennung eines eigenen und eines fremden Dokuments.
 const CASES = [
@@ -74,6 +75,23 @@ const CASES = [
     ["GET", `/notes?${EARLY}`],
   ],
   ["Gelöschtes neu anlegen", G, [save(), erase], save()],
+  ["Merkliste", G, [], ["GET", "/shelf"]],
+  ["Merkliste, noch leer", A, [], ["GET", "/shelf"]],
+  ["Merkliste als Besuch", "", [], ["GET", "/shelf"]],
+  ["Merkliste gesperrt", "beispiel-j", [], ["GET", "/shelf"]],
+  ["Merkliste ersetzen", G, [], shelf(["fakt:babyboomer", "vorschlag:K7M2QX/2"])],
+  ["Merkliste nach dem Ersetzen", G, [shelf(["fakt:babyboomer", "vorschlag:K7M2QX/2"])], ["GET", "/shelf"]],
+  [
+    "Merkliste umgeordnet und mit einem Eintrag zweimal",
+    G,
+    [shelf(["fakt:a", "fakt:b", "fakt:c"]), shelf(["fakt:c", "fakt:a", "fakt:c"])],
+    ["GET", "/shelf"],
+  ],
+  ["Merkliste geleert", G, [shelf([])], ["GET", "/shelf"]],
+  ["Merkliste einer anderen Person", A, [[G, shelf(["fakt:babyboomer"])]], ["GET", "/shelf"]],
+  ["Merkliste mit etwas, das kein Verweis ist", G, [], shelf(["https://beispiel.test"])],
+  ["Merkliste zu lang", G, [], shelf(Array.from({ length: 201 }, (_, index) => `fakt:a${index}`))],
+  ["Merkliste ohne Inhalt", G, [], ["PUT", "/shelf", {}]],
   ["angemeldet", A, [], ["GET", "/session"]],
   ["angemeldet als Team", "beispiel-team", [], ["GET", "/session"]],
   ["angemeldet, aber gesperrt", "beispiel-j", [], ["GET", "/session"]],

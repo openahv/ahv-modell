@@ -1,1 +1,235 @@
-// VORLÄUFIG: Die Bibliothek steht schon in der Seite. Suche, Merkliste und nahe Fragen kommen hier dazu.
+// Die Bibliothek der Grafiken: suchen in eigenen Worten, merken, eine Auswahl weitergeben. Alle Karten stehen schon in der Seite, nach Themen geordnet. Ohne
+// dieses Skript bleibt genau das.
+//
+// Die Adresse sagt, was gezeigt wird, und lässt sich darum weitergeben: #suche=lohnabzug oder #gemerkt=beitragssatz,babyboomer. Was nach dem # steht, geht an
+// keinen Server.
+
+import { announce, clear, copyText, el, errorText, icon, ready, switcher } from "../bausteine.js";
+import { textsOf } from "../texte.js";
+import { changeShelf, isOnShelf, onShelfChange, shelfButton, shelfItems } from "./merkliste.js";
+
+const PATIENCE = 250; // Millisekunden nach dem letzten Buchstaben
+const SLOW = 500; // Dauert eine Suche länger, steht da, dass sie läuft
+const BEST = 6;
+const NEAR = 3;
+
+const heading = document.querySelector("main h1");
+const list = document.querySelector("[data-liste]");
+const cards = new Map([...list.querySelectorAll("[data-fakt]")].map((card) => [card.dataset.fakt, card]));
+const themes = [...list.querySelectorAll(".gf-theme")].map((section) => ({
+  section,
+  own: [...section.querySelectorAll("[data-fakt]")],
+  jump: document.querySelector(`.gf-themes a[href="#${section.id}"]`).parentElement,
+}));
+const searchLogic = () => import("../../suchlogik.js");
+
+/** Lädt die Suche nicht, zählen die Wörter der Frage, die auf einer Karte oder in ihren Stichwörtern stehen. Gezeigt wird, was am meisten davon enthält. */
+function byWords(text, fold) {
+  const words = [...new Set(fold(text).match(/[a-z0-9]{3,}/g))];
+  const points = [...cards].map(([name, card]) => {
+    const all = fold(`${card.textContent} ${card.dataset.woerter}`);
+    return [name, words.filter((word) => all.includes(word)).length];
+  });
+  const most = Math.max(...points.map(([, count]) => count));
+  return most ? points.filter(([, count]) => count === most).map(([name]) => name) : [];
+}
+
+/**
+ * Die Grafiken zu einer Frage, die beste zuerst. Die Suche der ganzen Seite versteht ganze Fragen, Alltagswörter und Tippfehler.
+ * @returns {Promise<{ names: string[], how: "fits" | "near" | "words" }>} near: Nichts passt, diese kommen der Frage am nächsten. words: siehe byWords()
+ */
+async function find(text) {
+  const { fold, knowledge, searchSite } = await searchLogic();
+  const loaded = await Promise.resolve(knowledge?.()).then(Boolean, () => false);
+  if (!loaded) return { names: byWords(text, fold).slice(0, BEST), how: "words" };
+  const ask = async (options) => {
+    const hits = await searchSite(text, "", { kinds: ["chart"], ...options });
+    return hits.map((hit) => hit.id.replace("grafiken.", "")).filter((name) => cards.has(name));
+  };
+  const names = await ask({ count: BEST });
+  return names.length ? { names, how: "fits" } : { names: await ask({ count: NEAR, weak: true }), how: "near" };
+}
+
+async function start() {
+  const [t] = await Promise.all([textsOf("grafiken"), ready()]);
+  const state = { text: "", kind: "", picked: null }; // picked: Namen aus einem Link oder von der Merkliste
+  let round = 0; // Kommt eine ältere Suche nach einer neueren an, gilt sie nicht mehr
+  heading.tabIndex = -1;
+
+  const input = el("input", { type: "search", id: "gf-search", placeholder: t("bibliothek.beispiel"), autocomplete: "off", enterkeyhint: "search" });
+  const status = el("p", { class: "gf-status", role: "status" });
+  const hits = el("ul", { class: "gf-cards" });
+  const found = el("section", { class: "gf-hits", hidden: true }, el("h2", { class: "nur-vorlesen" }, t("bibliothek.treffer")), hits);
+  const more = el("p", { class: "gf-more" });
+  list.before(found, more);
+
+  const link = (text, onclick) => el("button", { type: "button", class: "p-link", onclick }, text);
+  const refs = (names) => names.map((name) => `fakt:${name}`);
+  const right = (card) => !state.kind || card.dataset.arten.split(" ").includes(state.kind);
+
+  // ---- Zeigen ------------------------------------------------------------------------------------------------------------------------------------------------
+
+  function inWords(how, count) {
+    if (how === "picked") return count === 1 ? t("bibliothek.auswahl_1") : t("bibliothek.auswahl", { zahl: count });
+    if (how === "words") return t("bibliothek.ohne_suche");
+    if (!count) return t("bibliothek.nichts");
+    if (how === "near") return t("bibliothek.nahe");
+    return count === 1 ? t("bibliothek.gefunden_1") : t("bibliothek.gefunden", { zahl: count });
+  }
+
+  /** Alle Karten zurück an ihren Platz. Ein Thema ohne passende Karte verschwindet samt seinem Sprung. */
+  function putBack() {
+    for (const { section, own, jump } of themes) {
+      section.querySelector("ul").append(...own);
+      for (const card of own) card.hidden = !right(card);
+      section.hidden = !own.some(right);
+      jump.hidden = section.hidden;
+    }
+  }
+
+  async function show() {
+    round += 1;
+    const mine = round;
+    const slow = setTimeout(() => {
+      status.textContent = t("bibliothek.sucht");
+    }, SLOW);
+    const all = { names: null, how: "all" };
+    const result = state.picked ? { names: state.picked, how: "picked" } : state.text ? await find(state.text) : all;
+    clearTimeout(slow);
+    if (mine !== round) return;
+    putBack();
+    const everything = result.names === null;
+    const chosen = (result.names ?? []).map((name) => cards.get(name)).filter(right);
+    hits.append(...chosen);
+    found.hidden = !chosen.length;
+    list.hidden = !everything;
+    document.querySelector(".gf-themes").hidden = !everything;
+    status.textContent = everything ? "" : inWords(result.how, chosen.length);
+    clear(more);
+    if (everything) return;
+    more.append(link(t("bibliothek.alle_zeigen"), backToAll));
+    if (result.how === "picked" && refs(state.picked).some((ref) => !isOnShelf(ref))) more.append(link(t("bibliothek.alle_merken"), keepAll));
+    if (result.how === "near" || (!chosen.length && !state.picked)) more.append(link(t("bibliothek.wunsch"), wish));
+  }
+
+  function backToAll() {
+    history.replaceState(null, "", location.pathname);
+    Object.assign(state, { text: "", picked: null });
+    input.value = "";
+    show();
+    heading.focus();
+  }
+  async function wish() {
+    const { openHelp } = await import("../hilfe/fenster.js");
+    await openHelp("feedback", "seite:grafiken");
+  }
+
+  // ---- Suchen und wählen ---------------------------------------------------------------------------------------------------------------------------------
+
+  let timer = null;
+  function search() {
+    clearTimeout(timer);
+    const text = input.value.trim();
+    if (text === state.text && !state.picked) return;
+    Object.assign(state, { text, picked: null });
+    history.replaceState(null, "", text ? `#${new URLSearchParams({ suche: text })}` : location.pathname);
+    show();
+  }
+  input.addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = setTimeout(search, PATIENCE);
+  });
+  // Wer ins Feld geht, sucht gleich. Bis die Frage getippt ist, sind die Wörter der Suche da.
+  input.addEventListener(
+    "focus",
+    () =>
+      searchLogic()
+        .then(({ knowledge }) => knowledge?.())
+        .catch(() => {}),
+    { once: true },
+  );
+  const form = el(
+    "form",
+    { class: "gf-search", role: "search" },
+    el("label", { for: input.id }, t("bibliothek.suchen")),
+    el("div", {}, icon("search"), input),
+  );
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    search();
+    if (matchMedia("(pointer: coarse)").matches) input.blur(); // sonst verdeckt die Tastatur des Handys die Treffer
+  });
+
+  // Der Umschalter steht nur da, wenn er etwas ändert.
+  const kinds = ["fact", "federal", "computed"].filter((kind) => {
+    const count = [...cards.values()].filter((card) => card.dataset.arten.split(" ").includes(kind)).length;
+    return count > 0 && count < cards.size;
+  });
+  const choose = (kind) => {
+    state.kind = kind;
+    show();
+  };
+  const choice = [["", t("bibliothek.jede_art")], ...kinds.map((kind) => [kind, t(`etikett.${kind}`)])];
+  const kindSwitch = kinds.length > 1 ? switcher(choice, "", choose, t("bibliothek.art")) : null;
+  document.querySelector("[data-suche]").append(...[form, kindSwitch, status].filter(Boolean));
+
+  // ---- Merkliste --------------------------------------------------------------------------------------------------------------------------------------------
+
+  const change = (edit) =>
+    changeShelf(edit).then(
+      () => true,
+      (error) => announce(errorText(error)) ?? false,
+    );
+  for (const [name, card] of cards) card.querySelector(".gf-card-foot").append(shelfButton(`fakt:${name}`, card.querySelector("h3").textContent, t));
+
+  async function keepAll(event) {
+    const button = event.currentTarget;
+    const wanted = refs(state.picked);
+    if (!(await change((items) => [...items, ...wanted]))) return;
+    announce(t("bibliothek.alle_gemerkt"));
+    button.remove();
+    heading.focus({ preventScroll: true }); // der Knopf ist weg, der Fokus braucht einen neuen Ort
+  }
+
+  const kept = () => [...cards.keys()].filter((name) => isOnShelf(`fakt:${name}`));
+  const inOrder = () => shelfItems().flatMap((ref) => (ref.startsWith("fakt:") && cards.has(ref.slice(5)) ? [ref.slice(5)] : []));
+  const button = (text, onclick) => el("button", { type: "button", class: "knopf-leise p-small", onclick }, text);
+  const count = el("p", {});
+  const look = el("a", { class: "knopf-leise p-small" }, t("merkliste.ansehen"));
+  const copy = button(t("merkliste.link"), () => copyText(new URL(look.getAttribute("href"), location.href).href, t("merkliste.link_kopiert")));
+  const empty = button(t("merkliste.leeren"), async () => {
+    const before = shelfItems();
+    const mine = refs(kept());
+    if (!(await change((items) => items.filter((ref) => !mine.includes(ref))))) return;
+    announce(t("merkliste.geleert"), { label: t("merkliste.zurueck"), run: () => change((items) => [...before, ...items]) });
+  });
+  const bar = document.querySelector("[data-merkliste]");
+  bar.append(count, el("div", {}, look, copy, empty));
+  function paintBar() {
+    const names = inOrder();
+    if (!names.length && bar.contains(document.activeElement)) heading.focus({ preventScroll: true });
+    bar.hidden = !names.length;
+    count.textContent = names.length === 1 ? t("merkliste.zahl_1") : t("merkliste.zahl", { zahl: names.length });
+    look.setAttribute("href", `#gemerkt=${names.join(",")}`);
+  }
+  onShelfChange(paintBar);
+  paintBar();
+
+  // ---- Adresse -----------------------------------------------------------------------------------------------------------------------------------------------
+
+  function fromAddress() {
+    const values = new URLSearchParams(location.hash.slice(1));
+    const text = (values.get("suche") ?? "").trim();
+    const names = [...new Set((values.get("gemerkt") ?? "").split(","))].filter((name) => cards.has(name));
+    const picked = names.length ? names : null;
+    if (text === state.text && String(picked) === String(state.picked)) return false; // zum Beispiel ein Sprung zu einem Thema
+    Object.assign(state, { text, picked });
+    input.value = text;
+    show();
+    return true;
+  }
+  addEventListener("hashchange", () => fromAddress() && scrollTo({ top: 0 }));
+  fromAddress();
+}
+
+start().catch((error) => console.error(error)); // Die Liste nach Themen bleibt auch dann da

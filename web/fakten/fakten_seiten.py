@@ -221,18 +221,17 @@ class View:
 
     def places(self, source: str) -> list[str]:
         """Where the newest value of every quantity of a source stands."""
-        found: dict[tuple[str, str], str] = {}
+        newest: dict[str, tuple[float, str]] = {}
         for series in self.chart.series.values():
             for key, column in series.inputs.items():
-                own = [year for year, place in column.places.items() if place[0] == source]
-                if not own:
-                    continue
                 label = label_of(series.text.inputs[key])
-                year = max(own)
-                found[(label, source)] = self.t(
-                    "herkunft.stelle", was=label, jahr=f"{int(year)}", ort=column.places[year][1]
-                )
-        return list(found.values())
+                for year, (origin, place) in column.places.items():
+                    if origin == source and year >= newest.get(label, (0, ""))[0]:
+                        newest[label] = (year, place)
+        return [
+            self.t("herkunft.stelle", was=label, jahr=f"{int(year)}", ort=place)
+            for label, (year, place) in newest.items()
+        ]
 
     def permission(self) -> str:
         """What a reader may do with the numbers, each permission once and in its own words."""
@@ -348,8 +347,11 @@ class View:
         """The chart as a card of the library."""
         kinds = " ".join(kind for kind, _ in self.drawn["badges"])
         answer = first_sentence(self.drawn["content"]["statement"])
+        about = self.chart.fact.about
+        words = escape(" ".join((*about.questions, *about.words)))  # if the search does not load
         return (
-            f'<li class="gf-card" data-fakt="{self.name}" data-arten="{kinds}">'
+            f'<li class="gf-card" data-fakt="{self.name}" data-arten="{kinds}"'
+            f' data-woerter="{words}">'
             f'<h3><a href="/grafiken/{self.name}">{escape(self.title, quote=False)}</a></h3>'
             f'<div class="gf-mini">{self.drawn["card"]}</div>'
             f"<p>{escape(answer, quote=False)}</p>"
@@ -376,5 +378,6 @@ def library(views: list[View], t: Texts) -> str:
         f"<h1>{t('bibliothek.titel')}</h1>\n"
         f'<p class="vorspann">{t("bibliothek.einleitung")}</p>\n'
         f'<div data-suche></div>\n<nav class="gf-themes" aria-label="{t("bibliothek.themen")}">'
-        f"<ul>{links}</ul></nav>\n<div data-liste>\n{sections}</div>\n<div data-merkliste></div>\n"
+        f"<ul>{links}</ul></nav>\n<div data-liste>\n{sections}</div>\n"
+        '<div class="gf-shelf" data-merkliste hidden></div>\n'
     )

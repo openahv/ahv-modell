@@ -346,7 +346,7 @@ def test_the_build_writes_five_files_and_one_page_per_chart(site: Path) -> None:
 
 
 @pytest.mark.parametrize("name", NAMES)
-def test_a_page_works_without_its_script(site: Path, name: str) -> None:
+def test_a_page_works_without_its_script(site: Path, charts: dict[str, Any], name: str) -> None:
     """Picture, answer, reading aid, table, places in the originals and permission stand in it."""
     page, data = page_of(site, name), data_of(site, name)
     text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", page)).replace("\u00a0", " ")
@@ -360,7 +360,21 @@ def test_a_page_works_without_its_script(site: Path, name: str) -> None:
         assert sentence.replace("\u00a0", " ") in text.replace("&amp;", "&"), sentence
     drawing = page.split("data-bild>", 1)[1].split("</figure>", 1)[0]
     assert drawing.count("<svg") == 2, "eine breite und eine schmale Fassung"
-    assert "Zelle " in text or "Würfel " in text or "Zeile «" in text, "keine Fundstelle"
+    sources = daten.load_source_texts()
+    chart = charts[name]
+    for key in chart.fact.about.sources:
+        permission = sources.permissions[sources.texts[key].permission]
+        assert f"«{permission.wording}»" in text and f'href="{permission.link}"' in page
+        assert f'href="{sources.texts[key].link}"' in page
+    newest: dict[tuple[str, str], tuple[float, str]] = {}
+    for series in chart.series.values():
+        for key, column in series.inputs.items():
+            for year, (source, place) in column.places.items():
+                spot = (series.text.inputs[key].quantity, source)
+                newest[spot] = max(newest.get(spot, (0, "")), (year, place))
+    assert {source for _, source in newest} == set(chart.fact.about.sources)
+    for _, place in newest.values():
+        assert place in text.replace("&amp;", "&"), f"diese Fundstelle fehlt: {place}"
     assert "Was man damit darf" in text and "Zweite Fundstelle" in text
     assert "ein Mensch hat noch nicht gegengelesen" in text
     assert not re.search(r"\sstyle=|\son[a-z]+=|javascript:", page)
@@ -423,11 +437,13 @@ def test_the_data_of_a_chart_fits_the_interface(site: Path) -> None:
             assert len(series["x"]) == len(series["y"]) and series["sources"]
 
 
-def test_the_library_shows_every_chart_under_its_theme(site: Path) -> None:
+def test_the_library_shows_every_chart_under_its_theme(site: Path, charts: dict[str, Any]) -> None:
     page = (site / "grafiken.html").read_text(encoding="utf-8")
     assert re.findall(r'<li class="gf-card" data-fakt="([^"]+)"', page).__len__() == len(NAMES)
     for name in NAMES:
         assert f'<h3><a href="/grafiken/{name}">' in page
+        words = re.search(rf'data-fakt="{name}"[^>]* data-woerter="([^"]+)"', page)
+        assert words is not None and charts[name].fact.about.words[0] in words[1]
     themes = re.findall(r'href="#thema-([^"]+)"', page)
     assert themes == re.findall(r'<section class="gf-theme" id="thema-([^"]+)"', page)
 

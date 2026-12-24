@@ -1255,7 +1255,7 @@ paths:
               schema:
                 type: object
                 required: [items]
-                properties: { items: { type: array, maxItems: 200, items: { type: string, maxLength: 120 } } }
+                properties: { items: { type: array, maxItems: 200, items: { $ref: "#/components/schemas/ShelfRef" } } }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
@@ -1276,7 +1276,7 @@ paths:
               type: object
               additionalProperties: false
               required: [items]
-              properties: { items: { type: array, maxItems: 200, items: { type: string, maxLength: 120 } } }
+              properties: { items: { type: array, maxItems: 200, items: { $ref: "#/components/schemas/ShelfRef" } } }
       responses:
         "204": { description: "Gespeichert" }
         "401": { $ref: "#/components/responses/Error" }
@@ -2505,6 +2505,11 @@ components:
         years: { type: object, properties: { from: { type: integer }, to: { type: integer } } }
         yearly: { type: object, additionalProperties: { type: array, items: { type: [number, "null"] } } }
         landmarks: { type: object, additionalProperties: { type: [integer, "null"] } }
+    ShelfRef:
+      type: string
+      maxLength: 120
+      description: "Ein Verweis auf der Merkliste: «fakt:<name>», «grafik:<code>» oder «vorschlag:<code>», bei den letzten beiden auch mit der Nummer einer Fassung"
+      pattern: "^(?:fakt:[a-z0-9]+(?:-[a-z0-9]+)*|(?:grafik|vorschlag):[2-9A-HJKMNP-TV-Z]{6}(?:/[1-9][0-9]{0,3})?)$"
     ChartValues:
       type: object
       description: "Stand einer Grafik oder von Folien: die gezeigten Werte je Reihe beim Freigeben. Ändert das BFS später eine Zahl, bleibt die Fassung, wie sie war."
