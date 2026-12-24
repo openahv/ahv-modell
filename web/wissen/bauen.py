@@ -433,16 +433,9 @@ def law_places(work: Workshop) -> list[Place]:
                     page=f"Gesetz, {'gilt ab' if 'from' in law else 'Stand'} {law['stand']}"
                     f", verglichen am {day_in_words(law['compared'])}",
                     checked=str(law["checked"]),
-                    exceptions=[f"gesetz.{other}" for other in entry.get("exceptions", [])],
+                    alone=entry.get("alone", False),
                 )
             )
-    known = {place.id for place in places}
-    work.problems += [
-        f"aussen.yaml, {place.id}: die Ausnahme «{other}» gibt es nicht"
-        for place in places
-        for other in place.exceptions
-        if other not in known
-    ]
     return places
 
 
@@ -944,11 +937,42 @@ EVENTS = ("fund_used_up_first", "pay_as_you_go_negative_first")
 def amounts_around(work: Workshop, change: Mapping[str, Any]) -> tuple[int, int]:
     """An amount before and after the day it changes, from the model if the model has it."""
     if "parameter" not in change:
-        return change["old"], change["new"]
+        old, new = (change[key] for key in ("old", "new"))
+        return (sum(old), sum(new)) if isinstance(old, list) else (old, new)
     values = work.data["parameters"][change["parameter"]]["values"][web_export.BASE]
     year = change["since"].year
     old, new = (values[work.site.year_index(one)] for one in (year - 1, year))
     return round(old), round(new)
+
+
+def amount_changes(work: Workshop) -> list[dict[str, Any]]:
+    """Every amount of a law before and after the day it changes, with its multiples."""
+    return [
+        {"since": str(one["since"]), "old": old * by, "new": new * by}
+        for one in work.content["aussen"]["amounts"]
+        for old, new in [amounts_around(work, one)]
+        for by in one.get("times", [1])
+    ]
+
+
+def undated_amounts(work: Workshop, places: Iterable[Place]) -> list[str]:
+    """Sentences written for everybody that name such an amount and no year.
+
+    «Eine volle Rente liegt zwischen 1’260 Franken und dem Doppelten» is wrong from one day to the
+    next, and nobody notices. With a year it stays right.
+    """
+    changing = {str(c[key]) for c in amount_changes(work) for key in ("old", "new")}
+    return [
+        f"{place.id}: Der Betrag {amount} ändert sich, der Satz nennt kein Jahr: {sentence}"
+        for place in places
+        if place.kind in ("answer", "term", "office", "number", "uncertain")
+        for piece in place.pieces
+        if not piece.since and not piece.until
+        for sentence in re.split(r"(?<=[.!?])\s+(?=[«A-ZÄÖÜ])", piece.text)
+        if not re.search(r"\b20\d\d\b", sentence)
+        for amount in sorted(numbers_in(sentence) & changing)
+        if re.search(r"Franken|Fr\.", sentence)
+    ]
 
 
 def chat_facts(work: Workshop, places: Iterable[Place]) -> dict[str, Any]:
@@ -1004,12 +1028,7 @@ def chat_facts(work: Workshop, places: Iterable[Place]) -> dict[str, Any]:
             event: {run: work.data["runs"][run]["landmarks"][event] for run in model["official"]}
             for event in EVENTS
         },
-        "changes": [
-            {"since": str(one["since"]), "old": old * by, "new": new * by}
-            for one in work.content["aussen"]["amounts"]
-            for old, new in [amounts_around(work, one)]
-            for by in one.get("times", [1])
-        ],
+        "changes": amount_changes(work),
         "megabytes": math.ceil(size / 1e6),
     }
 
@@ -1024,7 +1043,7 @@ def file_of(place: Place, known: Mapping[str, Place]) -> dict[str, Any]:
         "page": place.page,
         "earlier": place.earlier,
         **({"checked": place.checked} if place.checked else {}),
-        **({"exceptions": place.exceptions} if place.exceptions else {}),
+        **({"alone": True} if place.alone else {}),
         "pieces": [
             {
                 "text": piece.text,
@@ -1077,7 +1096,9 @@ def gather(work: Workshop) -> list[Place]:
     places += number_places(work, known)
     places += law_places(work) + office_places(work)
     known = {place.id: place for place in places}
-    return [*places, *answer_places(work, known, work.content["antworten"]["answers"])]
+    places += answer_places(work, known, work.content["antworten"]["answers"])
+    work.problems += undated_amounts(work, places)
+    return places
 
 
 def publish(

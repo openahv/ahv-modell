@@ -31,6 +31,8 @@ const editor = at("G/bearbeiten.js", "werkstatt");
 const decks = at("G/folien.js", "werkstatt");
 const show = at("G/vorfuehren.js", "werkstatt");
 const seen = at("G/veroeffentlicht.js", "werkstatt");
+const sharing = at("G/teilen.js", "eigene");
+const links = at("src/grafiken/seiten.js", "oeffentlich");
 
 export const CHARTS = [
   // ---- Regeln gegen Täuschung
@@ -402,4 +404,11 @@ export const CHARTS = [
     "if (state.text) more.append",
     'if (result.how === "near" || nothing) more.append',
   ),
+  // ---- Teilen und veröffentlichen
+  sharing("Zu viele Zahlen fallen erst beim Freigeben auf", "JSON.stringify(series).length > LARGEST", "false"),
+  sharing("Eine unfertige Folie lässt sich einreichen", "if (gaps.length)", "if (false)"),
+  seen("Eine Fassung ohne Zahlen nimmt jene von heute", 'view.state === "shared_draft"', "!view.result"),
+  seen("Zurückgezogenes trägt keinen Vermerk", 'view.state === "withdrawn" ? band', "false ? band"),
+  links("Unter /folien steht auch eine Grafik", "!== kind) return null", "=== null) return null"),
+  links("Der Link nennt die Person nicht", "${noun} von ${name}: ${title}", "${title}"),
 ];

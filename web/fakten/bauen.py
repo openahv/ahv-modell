@@ -59,6 +59,8 @@ from fakten_daten import (  # noqa: E402
 from ahv_model.yaml_io import read_yaml  # noqa: E402
 
 DRAW_SCRIPT = FAKTEN_DIR / "zeichnen.mjs"
+PREVIEW_FILES = (FAKTEN_DIR / "teilen-grafik.png", FAKTEN_DIR / "teilen-vortrag.png")
+"""The pictures next to a link to someone's own chart or slides, 1200 × 630, the same for all."""
 TEXTS_DIR = WEB_DIR / "texts"
 FOLDER = "grafiken"
 
@@ -351,6 +353,8 @@ def build(
     groups = {chart.fact.group: texts[f"thema.{chart.fact.group}"] for chart in charts.values()}
     offered = fakten_eigene.offered(charts, groups)
     write(data / "reihen.json", json.dumps(offered, ensure_ascii=False))
+    for picture in PREVIEW_FILES:
+        shutil.copyfile(picture, data / picture.name)
     return {
         f"{FOLDER}.{name}": {
             "questions": list(chart.fact.about.questions),

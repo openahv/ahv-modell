@@ -283,31 +283,33 @@ test("mit «Zurück» aus dem Speicher geholt: Die Seite schaut nochmals nach", 
   assert.deepEqual(asked, [], "ohne Konto fragt niemand den Server");
 });
 
-test("eine Formel, die breiter ist als ihr Platz, ist mit der Tastatur erreichbar, die anderen nicht", async () => {
+test("eine Formel oder Tabelle, die breiter ist als ihr Platz, ist mit der Tastatur erreichbar, die anderen nicht", async () => {
   document.body.innerHTML = bodyWith(
-    '<h1>Methode</h1><p><span class="gleichung"><math></math></span><span class="gleichung"><math></math></span></p>',
+    '<h1>Methode</h1><p><span class="gleichung"><math></math></span><span class="gleichung"><math></math></span></p><div class="tabellenrahmen"><table></table></div>',
   );
   const [wide, narrow] = document.querySelectorAll(".gleichung math");
+  const table = document.querySelector(".tabellenrahmen");
   let width = 900;
   for (const [node, needs] of [
     [wide, 700],
     [narrow, 200],
+    [table, 600],
   ]) {
     Object.defineProperty(node, "scrollWidth", { get: () => Math.max(needs, width) });
     Object.defineProperty(node, "clientWidth", { get: () => width });
   }
   await openPage();
   assert.deepEqual(
-    [wide, narrow].map((node) => node.getAttribute("tabindex")),
-    [null, null],
+    [wide, narrow, table].map((node) => node.getAttribute("tabindex")),
+    [null, null, null],
   );
   width = 320; // das Fenster wird schmal
   window.dispatchEvent(new window.Event("resize"));
   assert.deepEqual(
-    [wide, narrow].map((node) => node.getAttribute("tabindex")),
-    ["0", null],
+    [wide, narrow, table].map((node) => node.getAttribute("tabindex")),
+    ["0", null, "0"],
   );
   width = 900;
   window.dispatchEvent(new window.Event("resize"));
-  assert.equal(wide.getAttribute("tabindex"), null);
+  assert.equal(wide.getAttribute("tabindex") ?? table.getAttribute("tabindex"), null);
 });
