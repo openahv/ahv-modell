@@ -12,7 +12,6 @@ import {
   COLOURS,
   QUIET,
   boundaryOf,
-  inkOn,
   isMeasured,
   kindsOf,
   piecesOf,
@@ -21,7 +20,7 @@ import {
   valueText,
   yearText,
 } from "../../../web/static/js/plattform/grafiken/reihen.js";
-import { fillNumbers, lookupIn } from "../../../web/static/js/plattform/grafiken/saetze.js";
+import { fillNumbers, lookupIn, originLine } from "../../../web/static/js/plattform/grafiken/saetze.js";
 import { evenText, textWidth, wrapText } from "../../../web/static/js/plattform/grafiken/schrift.js";
 import { headingsOf, rowsOf, tableFile } from "../../../web/static/js/plattform/grafiken/tabelle.js";
 import { badgesOf, boundaryTexts, buildPicture, SHAPES } from "../../../web/static/js/plattform/grafiken/tafel.js";
@@ -228,6 +227,104 @@ test("Gemessenes ist durchgezogen, alles andere gestrichelt", () => {
   );
 });
 
+test("was ein Amt selbst nur geschätzt hat, ist gestrichelt, liegt auf hellem Grund und trägt die Worte dazu", () => {
+  const guess = { from: 1960, to: 1980, kind: "estimated", short: "1960 bis 1980 geschätzt" };
+  const of = (breaks, more = {}) => chart("line", 1950, 2025, [invented(span(1950, 2025), span(0, 75), { breaks, ...more })]);
+  const pathsOf = ({ content, values }) => {
+    const { shapes, scale } = buildPlot(content, values, box);
+    const lines = all(shapes, "path").map(({ attributes }) => ({
+      dashed: Boolean(attributes["stroke-dasharray"]),
+      years: attributes.d.match(/[\d.]+(?=,)/g).map((x) => Math.round(1950 + ((Number(x) - scale.x(1950)) / (scale.x(2025) - scale.x(1950))) * 75)),
+    }));
+    return { lines, shapes, scale };
+  };
+  const { lines, shapes, scale } = pathsOf(of([guess]));
+  // Auch das Stück zwischen dem letzten geschätzten und dem ersten gezählten Jahr ist gestrichelt.
+  assert.deepEqual(
+    lines.map(({ dashed, years }) => [dashed, years[0], years.at(-1)]),
+    [
+      [false, 1950, 1959],
+      [true, 1959, 1981],
+      [false, 1981, 2025],
+    ],
+  );
+  const ground = all(shapes, "rect").find(({ attributes }) => Math.abs(attributes.x - scale.x(1960)) < 1);
+  assert.ok(Math.abs(ground.attributes.x + ground.attributes.width - scale.x(1980)) < 1, "der helle Grund reicht genau über diese Jahre");
+  assert.ok(shownTexts(shapes).some((text) => text.children.join("") === "1960 bis 1980 geschätzt"));
+  // Ohne ein paar Worte dafür sagt es nur die Seite, und die Linie bleibt, wie sie ist.
+  assert.deepEqual(
+    pathsOf(of([{ ...guess, short: "" }])).lines.map(({ dashed }) => dashed),
+    [false],
+  );
+  // Schätzung links und Szenario rechts: beide Köpfe haben Platz, oder einer fehlt. Sie überdecken sich nie.
+  for (const width of [300, 420, 760]) {
+    const both = of([guess], { measured_to: 1990 });
+    assert.deepEqual(overlaps(buildPlot(both.content, both.values, { ...box, width }).shapes), [], `${width}`);
+  }
+});
+
+test("jede gestapelte Fläche führt mit einer Linie zu ihrem Namen, auch eine, die vor dem rechten Rand endet", () => {
+  const years = span(1950, 2025);
+  const of = (label, value) => invented(years, years.map(value), { label, unit: "Prozent" });
+  const { content, values } = chart("stacked", 1950, 2025, [
+    of("Gross", () => 70),
+    of("Klein", () => 2),
+    of("Winzig", () => 1),
+    of("Früher", (year) => (year < 2008 ? 12 : 0)),
+  ]);
+  const { shapes, scale, legend } = buildPlot(content, values, { ...box, width: 900, height: 320 });
+  const at = (text) => shownTexts(shapes).find((one) => one.children.join("").startsWith(text))?.attributes;
+  const lines = all(shapes, "line").map(({ attributes }) => attributes);
+  let floor = 0;
+  for (const [name, value] of [
+    ["Gross", 70],
+    ["Klein", 2],
+    ["Winzig", 1],
+  ]) {
+    const middle = scale.y(floor + value / 2);
+    const line = lines.find(({ x1, y1 }) => Math.abs(x1 - scale.right) < 0.5 && Math.abs(y1 - middle) < 0.5);
+    assert.ok(line, `${name}: keine Linie von der Mitte der Fläche`);
+    assert.ok(Math.abs(line.y2 - at(name).y) < 8 && line.x2 < at(name).x, `${name}: die Linie endet nicht beim Namen`);
+    floor += value;
+  }
+  // «Früher» liegt am rechten Rand bei null. Der Name steht darum über der Fläche, die Linie reicht in sie hinein.
+  assert.ok(at("Früher").y < scale.top && !at("Früher 0"), "der Name steht über dem Stapel, ohne Wert");
+  const down = lines.find(({ x1, x2, y1 }) => x1 === x2 && y1 < scale.top && x1 > at("Früher").x);
+  assert.ok(down.y2 > scale.y(85) && down.y2 < scale.y(73), "die Linie endet in der Fläche");
+  assert.deepEqual(legend, []);
+});
+
+test("der Wert des letzten Balkens steht rechts neben ihm und nie über dem Balken davor", () => {
+  const { content, values } = chart(
+    "bar",
+    1964,
+    2025,
+    [
+      invented(
+        span(1964, 2025),
+        span(1964, 2025).map((year) => (year === 2025 ? 3 : 6)),
+        { unit: "Prozent" },
+      ),
+    ],
+    {
+      marks: [{ x: 2025 }],
+    },
+  );
+  const { shapes, scale, lost } = buildPlot(content, values, { ...box, width: 760 });
+  const text = shownTexts(shapes).find((one) => one.children.join("").startsWith("2025: "));
+  assert.deepEqual(lost, []);
+  assert.ok(boxOf(text).x > scale.x(2025) + scale.band * 0.4, "der Wert steht neben dem Balken");
+  assert.ok(Math.abs(text.attributes.y - scale.y(3)) < 12, "auf der Höhe des Balkens");
+});
+
+test("was nach dem letzten gemessenen Jahr kommt, ist nie ein Fakt, auch wenn die Reihe es behauptet", () => {
+  const { content, values } = chart("line", 2000, 2020, [invented(span(2000, 2020), span(0, 20), { measured_to: 2010, kind: "fact" })]);
+  assert.deepEqual(
+    badgesOf(content, values, t).map(([, text]) => text),
+    ["Fakt bis 2010", "Rechnung ab 2011"],
+  );
+});
+
 test("das Etikett entsteht aus den Daten und sagt, ab wann etwas Szenario oder Rechnung ist", () => {
   const years = span(2020, 2030);
   const both = chart("line", 2020, 2030, [invented(years, years, { measured_to: 2025, kind: "federal" })]);
@@ -255,6 +352,27 @@ test("die Achse hat runde Werte, Monate zählen in Zwölfern", () => {
         if (value !== null && content.form !== "stacked") assert.ok(scale.y(value) >= scale.top - 0.01, "ein Wert liegt über dem Bild");
   }
   assert.deepEqual(yearsFor(1948, 2025, 700, 13.5), [1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020]);
+});
+
+test("eine Vergleichslinie ist grau und dünner, und sie trägt ihren Namen und ihren Wert wie die anderen", () => {
+  const { content, values } = chart(
+    "line",
+    2000,
+    2020,
+    [invented(span(2000, 2020), span(0, 20)), invented(span(2000, 2020), span(20, 40), { label: "Zum Vergleich", entry: { role: "quiet" } })],
+    { marks: [{ x: 2020 }] },
+  );
+  const { shapes, scale, series } = buildPlot(content, values, box);
+  assert.deepEqual(
+    series.map((one) => one.colour),
+    [COLOURS[0], QUIET],
+  );
+  const widths = Object.fromEntries(all(shapes, "path").map(({ attributes }) => [attributes.stroke, attributes["stroke-width"]]));
+  assert.ok(widths[QUIET] < widths[COLOURS[0]]);
+  const beside = shownTexts(shapes)
+    .filter((text) => text.attributes.x > scale.right)
+    .map((text) => text.children.join(""));
+  assert.deepEqual(beside.sort(), ["Beispielreihe 20,0", "Zum Vergleich 40,0"]);
 });
 
 test("eine Reihe behält ihre Farbe, wenn eine andere wegfällt", () => {
@@ -323,12 +441,20 @@ test("die Angaben in der Bilddatei nennen Quelle, Tag und Recht, und bei einer f
   const own = toFile(buildPicture(cardOf(invention, { as_of: "24.12.2026 und 3.12.2026" }), t).svg);
   assert.match(own, /<dc:creator>OpenAHV<\/dc:creator>/);
   assert.match(own, /<dc:date>2026-12-24<\/dc:date>/);
-  assert.match(own, /<dc:rights>Grafik von OpenAHV, frei verwendbar/);
+  assert.match(own, /<dc:rights>Grafik von OpenAHV, einem unabhängigen Projekt und keiner Stelle des Bundes\. Frei verwendbar/);
   assert.match(own, /cc:license rdf:resource="https:\/\/creativecommons\.org\/licenses\/by\/4\.0\/"/);
   const foreign = toFile(buildPicture(cardOf(invention, { author: "Beispielperson A", as_of: null }), t).svg);
   assert.match(foreign, /<dc:creator>Beispielperson A<\/dc:creator>/);
   assert.match(foreign, /<dc:rights>Auswahl und Titel stammen von Beispielperson A, nicht von OpenAHV<\/dc:rights>/);
-  assert.doesNotMatch(foreign, /cc:license|dc:date|CC BY|frei verwendbar|abgerufen/);
+  assert.doesNotMatch(foreign, /cc:license|dc:date|CC BY|[Ff]rei verwendbar|abgerufen/);
+});
+
+test("ein Amt steht beim ersten Mal mit ganzem Namen da, danach mit der Abkürzung", () => {
+  assert.equal(originLine(["BFS, Tabelle A, statistik.test/1."], t), "Quelle: Bundesamt für Statistik (BFS), Tabelle A, statistik.test/1.");
+  assert.equal(
+    originLine(["BFS, Tabelle A, Daten vom BSV, a.test/1.", "BFS, Tabelle B, b.test/2.", "BSV, Tabelle C, bsv.test/3."], t),
+    "Quellen: Bundesamt für Statistik (BFS), Tabelle A, Daten vom Bundesamt für Sozialversicherungen (BSV), a.test/1. BFS, Tabelle B, b.test/2. BSV, Tabelle C, bsv.test/3.",
+  );
 });
 
 test("in jedem Bild stehen Etikett, Titel, Satz, Lesehilfe, Quelle, Stand, Erlaubnis und Adresse", () => {
@@ -345,6 +471,7 @@ test("in jedem Bild stehen Etikett, Titel, Satz, Lesehilfe, Quelle, Stand, Erlau
         "beispiel.test/1",
         "3.12.2026",
         "CC BY 4.0",
+        "ein unabhängiges Projekt, keine Stelle des Bundes",
         "openahv.test/grafiken/beispiel",
       ])
         assert.ok(text.includes(part), `${form}: «${part}» fehlt im Bild`);
@@ -366,6 +493,24 @@ test("eine Grafik von jemand anderem sagt das im Bild und trägt das Zeichen von
   assert.ok(markup.includes("Deutung von Beispielperson A"));
   const shown = shownTexts(buildPicture(cardOf(invention, { author: "Beispielperson A" }), t).svg.children).map((item) => item.children.join(""));
   assert.ok(!shown.includes("OpenAHV"), "das Zeichen steht sonst oben rechts");
+});
+
+test("auch ein sehr langer Name überdeckt unten im Bild nichts", () => {
+  const author = "Beispielperson mit einem sehr langen Namen, der kaum auf eine Zeile passt, und Doppelname-Zusatz";
+  for (const form of Object.keys(SHAPES)) {
+    const { svg, width } = buildPicture(cardOf(chart("line", 2000, 2010, [invented(span(2000, 2010), span(0, 10))]), { author }), t, form);
+    const outside = svg.children.filter((item) => item !== all(svg.children, "g").at(-1));
+    const found = shownTexts(outside);
+    assert.deepEqual(overlaps(outside), [], form);
+    assert.ok(
+      found
+        .map((text) => text.children.join(""))
+        .join(" ")
+        .includes(`Auswahl und Titel stammen von ${author}, nicht von OpenAHV`),
+      form,
+    );
+    for (const one of found.map(boxOf)) assert.ok(one.x + one.w <= width, `${form}: «${one.text}» läuft hinaus`);
+  }
 });
 
 test("fremder Text bleibt Text, auch in der Datei", () => {
@@ -466,10 +611,13 @@ test("liegen zwei Reihen in einem Punkt aufeinander, steht ihr Wert nur einmal d
   const other = chart("line", 2000, 2010, [invented(span(2000, 2010), span(0, 10)), invented([2010], [4], { label: "Andere" })], {
     marks: [{ x: 2010 }],
   });
-  const count = ({ content, values }) =>
-    shownTexts(buildPlot(content, values, { ...box, width: 320 }).shapes).filter((text) => text.children.join("").startsWith("2010:")).length;
-  assert.equal(count(same) <= 1, true);
-  assert.ok(count(other) >= count(same));
+  for (const width of [320, 760]) {
+    const told = ({ content, values }) => shownTexts(buildPlot(content, values, { ...box, width }).shapes).map((text) => text.children.join(""));
+    const ending = (texts_, value) => texts_.filter((text) => text.endsWith(value)).length;
+    assert.equal(told(same).filter((text) => text.startsWith("2010:")).length <= 1, true, told(same).join(" | "));
+    assert.ok(ending(told(same), "10,0") >= 1, `${width}: ${told(same).join(" | ")}`);
+    assert.ok(ending(told(other), "10,0") >= 1 && ending(told(other), "4,0") >= 1, `${width}: ${told(other).join(" | ")}`);
+  }
 });
 
 test("ein Wert steht nie bei der falschen Linie", () => {
@@ -511,19 +659,15 @@ const contrast = (a, b) => {
   return (high + 0.05) / (low + 0.05);
 };
 
-test("Farben: auf Weiss gut sichtbar, gestapelte Nachbarn auch in Grau verschieden, Schrift darauf lesbar, jede auf der Seite bekannt", () => {
+test("Farben: auf Weiss gut sichtbar, gestapelte Nachbarn auch in Grau verschieden, jede auf der Seite bekannt", () => {
   const css = readFileSync(new URL("static/css/plattform/grafiken.css", web), "utf8");
   for (const colour of [...COLOURS, ...AREAS, QUIET]) {
     assert.ok(contrast(colour, "#ffffff") >= 3, `${colour} ist auf Weiss zu blass`);
     assert.ok(css.includes(`.gf-c-${colour.slice(1)} { background: ${colour}; }`), `${colour} fehlt in grafiken.css`);
   }
-  assert.ok(contrast(AREAS[0], AREAS[1]) >= 1.3);
-  for (const [index, colour] of AREAS.entries()) {
-    assert.ok(contrast(colour, inkOn(colour)) >= 4.5, `Schrift auf ${colour}`);
-    if (index === 0) continue;
-    // Fehlt eine Fläche in einem Jahr, liegt auch die übernächste daneben.
-    for (const next of AREAS.slice(index + 1, index + 3)) assert.ok(contrast(colour, next) >= 1.3, `${colour} und ${next} sind in Grau gleich`);
-  }
+  // Fehlt eine Fläche in einem Jahr, liegt auch die übernächste daneben.
+  for (const [index, colour] of AREAS.entries())
+    for (const next of AREAS.slice(index + 1, index + 3)) assert.ok(contrast(colour, next) >= 1.45, `${colour} und ${next} sind in Grau fast gleich`);
 });
 
 test("jede Reihe ist auch ohne Farbe erkennbar: am Rand ihr Name, oder am Rand und in der Legende dasselbe Zeichen", () => {

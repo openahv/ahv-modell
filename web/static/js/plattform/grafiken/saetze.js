@@ -33,7 +33,16 @@ export function fillNumbers(sentence, lookup) {
   return filled.replace(UNITS, `$1${NBSP}`);
 }
 
-// ---- Von wann die Zahlen sind ---------------------------------------------------------------------------------------------------------------------------
+// ---- Woher und von wann die Zahlen sind -----------------------------------------------------------------------------------------------------------------
+
+const OFFICES = ["BFS", "BSV"];
+
+/** Die Quellen in einer Zeile. Beim ersten Mal steht der ganze Name des Amts da, danach genügt die Abkürzung. */
+export function originLine(sources, t) {
+  let text = sources.join(" ");
+  for (const office of OFFICES) text = text.replace(new RegExp(`\\b${office}\\b`), t(`amt.${office}`));
+  return t(sources.length > 1 ? "bild.quellen" : "bild.quelle", { quellen: text });
+}
 
 const DAY = /(\d{1,2})\.(\d{1,2})\.(\d{4})/g;
 

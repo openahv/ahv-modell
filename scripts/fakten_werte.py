@@ -419,29 +419,40 @@ def loehne(registry: SourceRegistry, root: Path) -> pd.DataFrame:
 
 
 def geburtenziffer(registry: SourceRegistry, root: Path) -> pd.DataFrame:
-    """Children per woman since 1900.
+    """Children per woman since 1900, and how many it takes to replace a generation.
 
-    The series of the BFS begins in 1876, our tables in 1900. The charts say «as few as never since
-    1876», so the script stops if one of the years left out were lower than every later one.
+    The series of the BFS begins in 1876, our tables in 1900. The chart says «as few as never since
+    1876» and «always more than three before», so the script stops if that is not true.
     """
     source = "bfs_geburtenziffer_seit_1876"
-    tall = Tall(
-        "births_per_woman",
-        "Zusammengefasste Geburtenziffer",
-        "Kinder je Frau",
-        source,
-        heading=("B2", "Durchschnittliche Kinderzahl je Frau"),
-    )
+    columns = [
+        Tall(
+            "births_per_woman",
+            "Zusammengefasste Geburtenziffer",
+            "Kinder je Frau",
+            source,
+            heading=("B2", "Durchschnittliche Kinderzahl je Frau"),
+        ),
+        Tall(
+            "births_to_replace",
+            "Kinder je Frau, die es für den Ersatz der Elterngeneration braucht",
+            "Kinder je Frau",
+            source,
+            column="C",
+            heading=("C2", "Ersatz der Elterngeneration"),
+        ),
+    ]
     years = range(1876, LAST + 1)
     rows = [
         entry
         for sheet, where in workbook_sheets(registry, root, source, ["su-d-01.04.01.02.10"])
+        for tall in columns
         for entry in read_tall(sheet, tall, where, years)
     ]
     table = complete(rows, years, source)
     left_out = table["year"] < 1900
-    if table.loc[left_out, "value"].min() <= table.loc[~left_out, "value"].min():
-        raise LayoutError(f"{source}: der tiefste Wert liegt vor 1900 und fehlte in der Tabelle")
+    if table.loc[left_out & (table["quantity"] == "births_per_woman"), "value"].min() <= 3:
+        raise LayoutError(f"{source}: vor 1900 waren es in einem Jahr drei Kinder oder weniger")
     return table.loc[~left_out]
 
 

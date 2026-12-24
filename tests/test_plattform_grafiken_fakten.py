@@ -70,11 +70,12 @@ def test_the_tables_have_the_format_of_the_reference_values() -> None:
 
 @cache
 def original(source: str) -> Any:
-    """The original file of a source, opened once."""
+    """The original file of a source, opened once. Only files of the BSV may be missing (Q-1.6)."""
     file = REGISTRY[source].file
     assert file is not None
     path = paths.REPO_ROOT / file
     if not path.is_file():
+        assert file.startswith("data/raw-local/"), f"das Original «{source}» gehört ins Repo"
         pytest.skip(f"das Original «{source}» liegt nicht auf diesem Rechner")
     if path.suffix == ".px":
         return read_px(path)
@@ -140,13 +141,11 @@ def test_first_last_and_random_values_equal_the_original(table: str) -> None:
 @pytest.mark.parametrize("table", [t for t in TABLES if t != "bevoelkerung_szenarien"])
 def test_the_script_still_writes_the_same_table(table: str) -> None:
     """The tables come from the script and from nowhere else."""
-    try:
-        text = werte.table_text(table, REGISTRY, paths.REPO_ROOT)
-    except werte.LayoutError as error:
-        if "liegt nicht" in str(error) or "fehlt" in str(error):
-            pytest.skip(str(error))
-        raise
-    assert (FAKTEN / "werte" / f"{table}.csv").read_bytes().decode("utf-8") == text
+    path = FAKTEN / "werte" / f"{table}.csv"
+    for source in sorted(set(load_reference(path)["source_id"])):
+        original(source)  # skips the test if the file lies on another computer only
+    text = werte.table_text(table, REGISTRY, paths.REPO_ROOT)
+    assert path.read_bytes().decode("utf-8") == text
 
 
 def test_the_special_entries_of_the_fund_are_as_the_text_says() -> None:
@@ -239,7 +238,10 @@ BROKEN: dict[str, tuple[Change, str]] = {
         lambda d: d["about"].update(misreading="Es waren 2,68 Kinder."),
         "getippte Zahlen ohne Angabe unter «typed»: 2,68",
     ),
-    "unused explanation": (lambda d: d.update(typed={**d["typed"], "17": "?"}), "in keinem Satz"),
+    "unused explanation": (
+        lambda d: d.update(typed={**d.get("typed", {}), "17": "?"}),
+        "in keinem Satz",
+    ),
     "field": (lambda d: d["about"].update(misreding="x"), "misreding"),
     "table": (
         lambda d: d["series"]["ziffer"]["from"]["kinder"].update(table="gibt_es_nicht"),
@@ -359,6 +361,21 @@ def test_the_build_writes_five_files_and_one_page_per_chart(site: Path) -> None:
     assert written == expected
 
 
+OFFICES = {
+    "BFS": "Bundesamt für Statistik (BFS)",
+    "BSV": "Bundesamt für Sozialversicherungen (BSV)",
+}
+
+
+def offices_shortened(text: str, data: dict[str, Any]) -> str:
+    """The text with short names; every office of a source must stand there once with its whole."""
+    for short, whole in OFFICES.items():
+        if re.search(rf"\b{short}\b", " ".join(data["sources"])):
+            assert text.count(whole) == 1, f"«{whole}» steht {text.count(whole)}-mal da"
+        text = text.replace(whole, short)
+    return text
+
+
 @pytest.mark.parametrize("name", NAMES)
 def test_a_page_works_without_its_script(site: Path, charts: dict[str, Any], name: str) -> None:
     """Picture, answer, reading aid, table, places in the originals and permission stand in it."""
@@ -372,6 +389,7 @@ def test_a_page_works_without_its_script(site: Path, charts: dict[str, Any], nam
         *(entry["text"] for entry in about["breaks"]),
     ):
         assert sentence.replace("\u00a0", " ") in text.replace("&amp;", "&"), sentence
+    offices_shortened(text, data)
     assert f'<body data-page="grafiken/{name}"' in page
     drawing = page.split("data-bild>", 1)[1].split("</figure>", 1)[0]
     assert drawing.count("<svg") == 2, "eine breite und eine schmale Fassung"
@@ -408,7 +426,7 @@ def test_every_picture_says_everything_by_itself(site: Path, name: str) -> None:
         picture = (site / "grafiken" / f"{name}{ending}").read_text(encoding="utf-8")
         shown = re.sub(r"<(title|desc|metadata)\b.*?</\1>", " ", picture, flags=re.S)
         words = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", shown).replace("\u00a0", " "))
-        words = words.replace("&amp;", "&").replace("&#39;", "'")
+        words = offices_shortened(words.replace("&amp;", "&").replace("&#39;", "'"), data)
         for sentence in (
             data["content"]["title"],
             data["content"]["statement"],
@@ -419,6 +437,7 @@ def test_every_picture_says_everything_by_itself(site: Path, name: str) -> None:
             assert sentence.replace("\u00a0", " ") in words, f"{ending}: {sentence}"
         assert "Fakt" in words and f"Daten abgerufen am {data['as_of']}." in words
         assert "CC BY 4.0" in words and f"openahv.pages.dev/grafiken/{name}" in words
+        assert "ein unabhängiges Projekt, keine Stelle des Bundes" in words
         assert not re.search(r"<script|<image|<foreignObject|href=|\sstyle=", picture)
 
 

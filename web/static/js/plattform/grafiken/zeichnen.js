@@ -14,8 +14,8 @@ import { textsOf } from "../texte.js";
 import { describe } from "./aufbau.js";
 import { cardPlot, pagePlot } from "./flaeche.js";
 import { shape, toFile, toNode } from "./knoten.js";
-import { kindsOf, valueAt, valueText, yearText } from "./reihen.js";
-import { allDays, dateLine, fillNumbers, lookupIn } from "./saetze.js";
+import { isGuessed, isMeasured, kindAfter, kindsOf, valueAt, valueText, yearText } from "./reihen.js";
+import { allDays, dateLine, fillNumbers, lookupIn, originLine } from "./saetze.js";
 import { rowsOf, tableFile } from "./tabelle.js";
 import { badgesOf, buildPicture } from "./tafel.js";
 
@@ -100,15 +100,20 @@ function readout(figure, card, plot, t, onSpot) {
     if (form !== "stacked" && form !== "bar")
       for (const [one, value] of found)
         pointer.append(toNode(shape("circle", { cx: at, cy: scale.y(value), r: 5, fill: one.colour, stroke: "#ffffff", "stroke-width": 2 })));
-    const parts = found.map(([one, value]) =>
+    // Was nicht gemessen ist, sagt es beim Ablesen: einmal beim Jahr, oder je Reihe, wenn es nur für einzelne gilt.
+    const states = found.map(([one]) => stateOf(one, year));
+    const shared = states.every((state) => state === states[0]) ? states[0] : null;
+    const word = (state) => (state && !shared ? ` (${t(`danach.${state}`)})` : "");
+    const parts = found.map(([one, value], index) =>
       el(
         "span",
         {},
         shown.length > 1 ? el("i", { class: `gf-dot gf-c-${one.colour.slice(1)}` }) : null,
-        `${one.label}: ${valueText(one, value, { words: true })}`,
+        `${one.label}: ${valueText(one, value, { words: true })}${word(states[index])}`,
       ),
     );
     const read = parts.length ? parts : [t("ablesen.keine_zahl")];
+    if (shared) read.push(el("span", { class: "gf-state" }, t(`danach.${shared}`)));
     line.append(el("b", {}, yearText(year)), ...read.flatMap((part) => [" ", part])); // der Abstand ist für das Vorlesen
   };
 
@@ -142,6 +147,9 @@ function readout(figure, card, plot, t, onSpot) {
   show(null);
   return line;
 }
+
+/** Was ein Wert ist, wenn ihn niemand gemessen hat: Szenario des Bundes, gerechnet oder vom Amt geschätzt. Sonst null. */
+const stateOf = (one, year) => (isMeasured(one, year) ? (isGuessed(one, year) ? "estimated" : null) : kindAfter(one));
 
 /** Die Stelle in der Schreibweise der Notizen: «jahr:fund_ratio@2045» für eine Reihe des Modells, sonst «fakt:<name>@2025». */
 const spotOf = (content, year) => {
@@ -235,7 +243,6 @@ export async function drawChart(host, content, values, options = {}) {
   const plot = el("div", { class: "gf-plot" });
   const table = el("details", { class: "gf-numbers" }, el("summary", {}, t("seite.tabelle")));
   table.addEventListener("toggle", () => table.open && table.childElementCount === 1 && table.append(tableOf(card, t)));
-  const origin = t(card.sources.length > 1 ? "bild.quellen" : "bild.quelle", { quellen: card.sources.join(" ") });
   clear(host).append(
     el(
       "figure",
@@ -250,7 +257,7 @@ export async function drawChart(host, content, values, options = {}) {
       ),
       plot,
       card.author ? el("p", { class: "gf-source gf-foreign" }, t("bild.nicht_von_uns", { name: card.author })) : null,
-      el("p", { class: "gf-source" }, [origin, dateLine(card, t), card.note].filter(Boolean).join(" ")),
+      el("p", { class: "gf-source" }, [originLine(card.sources, t), dateLine(card, t), card.note].filter(Boolean).join(" ")),
       table,
     ),
   );

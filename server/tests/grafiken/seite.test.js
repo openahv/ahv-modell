@@ -185,6 +185,23 @@ test("Jahr für Jahr mit den Tasten ablesen, und eine Lücke heisst Lücke", asy
   assert.deepEqual(press("Tab")[1], false, "mit Tab kommt man weiter");
 });
 
+test("beim Ablesen steht dabei, was niemand gemessen hat", async () => {
+  const read = async (first, second, key) => {
+    const series = { s1: { ...FACT.values.series.s1, ...first }, s2: { ...FACT.values.series.s2, ...second } };
+    await drawChart(host(), FACT.content, { series });
+    document.querySelector(".gf-plot svg").dispatchEvent(new window.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    return texts(".gf-read-off")[0].replace(/\s+/g, " ").trim();
+  };
+  assert.equal(await read({}, {}, "End"), "2020 Beispiele: 20,0 % Andere: 40,0 %");
+  const scenario = { measured_to: 2015, kind: "federal" };
+  assert.equal(await read(scenario, scenario, "End"), "2020 Beispiele: 20,0 % Andere: 40,0 % Szenario des Bundes");
+  assert.equal(await read(scenario, scenario, "Home"), "2000 Beispiele: 10,0 % Andere: 30,0 %");
+  assert.equal(await read({}, { measured_to: 2015, kind: "computed" }, "End"), "2020 Beispiele: 20,0 % Andere: 40,0 % (gerechnet)");
+  const guessed = { breaks: [{ from: 2000, to: 2004, kind: "estimated", short: "bis 2004 geschätzt" }] };
+  assert.equal(await read(guessed, guessed, "Home"), "2000 Beispiele: 10,0 % Andere: 30,0 % geschätzt");
+  assert.equal(await read({ ...scenario, kind: "fact" }, scenario, "End"), "2020 Beispiele: 20,0 % (gerechnet) Andere: 40,0 % (Szenario des Bundes)");
+});
+
 test("auf dem Handy heisst es tippen", async () => {
   coarse = true;
   await drawChart(host(), FACT.content, FACT.values);

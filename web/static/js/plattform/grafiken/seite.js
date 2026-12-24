@@ -4,6 +4,7 @@
 import { announce, clear, copyText, el, icon, ready } from "../bausteine.js";
 import { textsOf } from "../texte.js";
 import { shelfButton } from "./merkliste.js";
+import { originLine } from "./saetze.js";
 import { aroundOf, chartFile, livePlot, loadFact, saveFile } from "./zeichnen.js";
 
 const ICONS = { wide: "image", square: "image", cite: "pen", link: "link", embed: "share" };
@@ -30,11 +31,7 @@ async function start() {
       button.removeAttribute("aria-disabled");
     }
   }
-  const cite = [
-    fact.content.statement,
-    `${t("bild.quelle", { quellen: fact.sources.join(" ") })}`,
-    t("nehmen.zitat_grafik", { adresse: address, datum: fact.as_of }),
-  ];
+  const cite = [fact.content.statement, originLine(fact.sources, t), t("nehmen.zitat_grafik", { adresse: address, datum: fact.as_of })];
   const actions = {
     wide: (button) => picture(button, "wide"),
     square: (button) => picture(button, "square"),

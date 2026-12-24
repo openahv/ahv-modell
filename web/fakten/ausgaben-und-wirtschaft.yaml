@@ -17,16 +17,19 @@ series:
       ausgaben: {table: ahv_finanzen, quantity: expenditure}
       bip: {table: bip, quantity: gdp}
 typed:
+  "19": aus dem Namen Covid-19
   "100": Franken Wirtschaftsleistung, als Bezugsgrösse
 about:
   measure: Ausgaben der AHV in Prozent des Bruttoinlandprodukts, Schweiz, 1948 bis 2025
   reading: "{anteil@2025} Prozent heisst: Auf 100 Franken Wirtschaftsleistung kommen {anteil@2025|0} Franken Ausgaben der AHV."
   misreading: >-
-    Der stabile Anteil seit 1995 sagt nichts über die Zukunft, denn die Babyboomer gehen erst jetzt in Rente. Der steile Anstieg bis 1975
-    kam vor allem von höheren Renten.
+    Der stabile Anteil seit 1995 sagt nichts über die Zukunft, denn die grössten Jahrgänge der Babyboomer gehen erst noch in Rente. Der
+    steile Anstieg bis 1975 kam vor allem von höheren Renten. Die Mindestrente stieg von 1969 bis 1975 von
+    {mindest-und-hoechstrente/minimum@1969} auf {mindest-und-hoechstrente/minimum@1975} Franken.
   note: 2024 und 2025 werden noch revidiert.
   breaks:
     - {from: 1948, to: 1994, kind: estimated, text: "Das Bruttoinlandprodukt vor 1995 hat das BFS zurückgerechnet."}
+    - {from: 2020, to: 2020, kind: event, short: "2020: Covid-19", text: "2020 sank die Wirtschaftsleistung in der Pandemie. Darum stieg der Anteil der AHV."}
     - {from: 2024, to: 2025, kind: preliminary, text: "Das Bruttoinlandprodukt für 2024 und 2025 wird noch revidiert."}
   sources: [bfs_ahv_finanzen, bfs_bip_lange_serie]
   words: [

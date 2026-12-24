@@ -3,10 +3,10 @@ rank: 1
 content:
   form: line
   title: Wie viele Personen zahlen für eine Altersrente ein?
-  statement: "1960 kamen {verhaeltnis@1960} Beitragszahlende auf eine Altersrente, im Jahr 2000 waren es {verhaeltnis@2000} und 2025 sind es {verhaeltnis@2025}."
+  statement: "1981 kamen {verhaeltnis@1981} Beitragszahlende auf eine Altersrente, im Jahr 2000 waren es {verhaeltnis@2000} und 2025 sind es {verhaeltnis@2025}."
   x: {from: 1948, to: 2025}
   series: [verhaeltnis]
-  marks: [{x: 1960}, {x: 2000}, {x: 2025}]
+  marks: [{x: 1981}, {x: 2000}, {x: 2025}]
 series:
   verhaeltnis:
     label: Beitragszahlende je Altersrente
@@ -21,13 +21,13 @@ about:
   reading: "{verhaeltnis@2025} heisst: Auf zehn Altersrenten kommen {verhaeltnis@2025*10|0} Personen, die Beiträge zahlen."
   misreading: >-
     Der Vergleich mit 1948 ({verhaeltnis@1948}) übertreibt. Die AHV war neu, und erst wenige hatten Anspruch. Die Zahl sagt auch nichts über
-    den Betrag: Die Löhne sind gestiegen, und {wer-bezahlt-die-ahv/ohne_beitraege@2025|0} Prozent der Einnahmen sind keine Beiträge.
-  note: Bis 1980 geschätzt. Punkte ohne Linie sind einzelne Jahre.
+    den Betrag: Die Löhne sind gestiegen, und 2025 waren {wer-bezahlt-die-ahv/ohne_beitraege@2025|0} Prozent der Einnahmen keine Beiträge.
+  note: Punkte ohne Linie sind einzelne Jahre.
   breaks:
     - {from: 1948, to: 1959, kind: missing, text: "Vor 1960 gibt es nur für 1948, 1950 und 1955 eine Zahl. Darum stehen dort einzelne Punkte."}
-    - {from: 1960, to: 1980, kind: estimated, text: "Von 1960 bis 1980 hat das Bundesamt die Beitragszahlenden geschätzt."}
+    - {from: 1960, to: 1980, kind: estimated, short: "1960 bis 1980 geschätzt", text: "Von 1960 bis 1980 hat das Bundesamt die Beitragszahlenden geschätzt."}
     - {from: 1961, to: 1961, kind: odd, text: "1961 ist die Zahl der Renten in der Quelle auffällig tief, darum die Spitze. Den Grund nennt sie nicht."}
-    - {from: 1970, to: 1974, kind: missing, short: "1970 bis 1974 ohne Zahl", text: "Für 1970 bis 1974 fehlt die Zahl der Renten."}
+    - {from: 1970, to: 1974, kind: missing, short: "ohne Zahl", text: "Für 1970 bis 1974 fehlt die Zahl der Renten."}
     - {from: 2023, to: 2025, kind: preliminary, text: "Die Beitragszahlenden der letzten Jahre steigen in späteren Ausgaben meist noch etwas, weil Meldungen nachkommen."}
   sources: [bsv_svs_2026_rahmendaten, bsv_svs_2026_ahv_beziehende]
   words: [

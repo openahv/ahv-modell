@@ -3,7 +3,7 @@ rank: 3
 content:
   form: line
   title: Wie viele Jahre lebt man nach 65 noch?
-  statement: "1948 hatte ein Mann von 65 im Schnitt noch {maenner@1948} Jahre vor sich, 2025 sind es {maenner@2025}. Bei Frauen stieg die Zahl von {frauen@1948} auf {frauen@2025}."
+  statement: "1948 konnte ein Mann von 65 im Schnitt mit {maenner@1948} weiteren Jahren rechnen, 2025 mit {maenner@2025}. Bei Frauen stieg die Zahl von {frauen@1948} auf {frauen@2025}."
   x: {from: 1948, to: 2025}
   series: [frauen, maenner]
   marks: [{x: 1948}, {x: 2025}]
@@ -25,10 +25,10 @@ typed:
   "65": Alter
 about:
   measure: Weitere Lebensjahre im Alter 65, Schweiz, 1948 bis 2025
-  reading: "{frauen@2025} heisst: Eine Frau von 65 lebt im Schnitt noch {frauen@2025} Jahre, wenn in jedem Alter so viele Menschen sterben wie in diesem Jahr."
+  reading: "{frauen@2025} heisst: Eine Frau von 65 lebt im Schnitt noch so viele Jahre, wenn das Sterberisiko in jedem Alter so bleibt wie 2025."
   misreading: >-
-    Das ist keine Vorhersage für Menschen, die heute 65 sind. Sie leben voraussichtlich länger, weil die Sterblichkeit weiter sinkt. Und
-    der Schnitt sagt wenig über die einzelne Person.
+    Das ist keine Vorhersage für Menschen, die heute 65 sind. Sinkt das Sterberisiko weiter wie bisher, leben sie im Schnitt länger. Und der
+    Schnitt sagt wenig über die einzelne Person.
   breaks:
     - {from: 1948, to: 1980, kind: changed, text: "Bis 1980 stammen die Werte aus den Sterbetafeln des BFS, ab 1981 aus seiner jährlichen Tabelle. Wo es beide gibt, passen sie zusammen."}
     - {from: 2020, to: 2020, kind: event, short: "Covid-19", text: "2020 ging der Wert wegen Covid-19 zurück."}

@@ -2,8 +2,8 @@ group: was-zahle-ich-ein
 rank: 6
 content:
   form: step
-  title: Wie viel vom Lohn geht an die AHV?
-  statement: "1948 waren es {satz@1948} Prozent des Lohns, seit 2020 sind es {satz@2020} Prozent. Die eine Hälfte zahlen die Angestellten, die andere die Betriebe."
+  title: Wie hoch ist der AHV-Beitrag auf dem Lohn?
+  statement: "Seit 2020 sind es {satz@2020} Prozent, 1948 waren es {satz@1948}. Die eine Hälfte geht den Angestellten vom Lohn ab, die andere zahlt der Betrieb dazu."
   x: {from: 1948, to: 2026}
   series: [satz]
   marks: [{x: 1948}, {x: 1969}, {x: 1973}, {x: 1975.5}, {x: 2020}]
@@ -20,13 +20,13 @@ typed:
   "5,3": "Hälfte des Satzes für AHV, IV und EO zusammen (10,6 Prozent), BSV, Entwicklung der Beitragssätze, S. 2, Zeile «2021»"
 about:
   measure: Beitragssatz der AHV für Angestellte, beide Hälften zusammen, in Prozent des Lohns, 1948 bis 2026
-  reading: "{satz@2020} Prozent heisst: Von 100 Franken Lohn gehen {satz@2020|2} Franken an die AHV."
+  reading: "{satz@2020} Prozent heisst: Auf 100 Franken Lohn kommen {satz@2020|2} Franken Beitrag. {satz@2020/2|2} gehen vom Lohn weg, {satz@2020/2|2} zahlt der Betrieb dazu."
   misreading: >-
-    Auf der Lohnabrechnung steht nur die eigene Hälfte, also {satz@2020/2|2} Prozent. Oft sind dort die Beiträge für IV und EO mitgezählt,
-    dann sind es 5,3 Prozent.
+    Auf der Lohnabrechnung stehen oft 5,3 Prozent. Dann sind die Beiträge an die Invalidenversicherung (IV) und den Erwerbsersatz (EO)
+    mitgezählt. Für Selbständige gilt ein etwas tieferer Satz.
   breaks:
     - {from: 1975, to: 1975, kind: event, text: "Der höhere Satz von 1975 galt ab Juli."}
-    - {from: 1948, to: 2026, kind: odd, text: "Für Selbständige gilt ein etwas tieferer Satz. Er ist hier nicht gezeigt."}
+    - {from: 1948, to: 2026, kind: odd, text: "Der tiefere Satz für Selbständige ist hier nicht gezeigt."}
   sources: [bsv_beitragssaetze_seit_1948]
   words: [
     Lohnabzug, Lohnabzüge, Lohnprozente, Abzug, Abzüge, Beitrag, Beiträge, Beitragssatz, Lohnbeitrag, Lohnabrechnung, Lohnausweis, Lohnzettel,

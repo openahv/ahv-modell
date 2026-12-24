@@ -9,7 +9,7 @@ page only adds what needs a browser: reading off a year, pictures as PNG and cop
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from datetime import date
 from html import escape
@@ -183,12 +183,22 @@ class View:
             parts.append(f'<div class="gf-{width}">{legend}{drawing["svg"]}</div>')
         return "".join(parts)
 
+    def spelled_out(self, names: Iterable[str]) -> Iterator[str]:
+        """Write the whole name of an office where it comes up for the first time."""
+        new = ["BFS", "BSV"]
+        for name in names:
+            for office in [one for one in new if re.search(rf"\b{one}\b", name)]:
+                name = re.sub(rf"\b{office}\b", self.t(f"amt.{office}"), name, count=1)
+                new.remove(office)
+            yield name
+
     def source_line(self) -> str:
         """The sources under the picture, each with its link."""
         named = [self.sources.texts[key] for key in self.chart.fact.about.sources]
+        names = self.spelled_out(one.name for one in named)
         links = ". ".join(
-            f'<a href="{escape(one.link)}" rel="noopener">{escape(kept(one.name), quote=False)}</a>'
-            for one in named
+            f'<a href="{escape(one.link)}" rel="noopener">{escape(kept(name), quote=False)}</a>'
+            for one, name in zip(named, names, strict=True)
         )
         key = "bild.quellen" if len(named) > 1 else "bild.quelle"
         line = self.t(key, quellen="\0").replace("\0", links)

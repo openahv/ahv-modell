@@ -30,7 +30,7 @@ permissions:
 
 sources:
   bfs_ahv_finanzen:
-    name: BFS, Finanzen der AHV (T 13.04.01.01), Daten des BSV
+    name: BFS, Finanzen der AHV (T 13.04.01.01), Daten vom BSV
     link: https://statistik.admin.ch/de/asset/36530134
     permission: bfs
   bfs_bip_lange_serie:

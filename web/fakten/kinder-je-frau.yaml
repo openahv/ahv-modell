@@ -3,10 +3,10 @@ rank: 4
 content:
   form: line
   title: Wie viele Kinder bekommt eine Frau im Schnitt?
-  statement: "1964 waren es {ziffer@1964} Kinder. 2025 sind es {ziffer@2025}, so wenige wie nie seit Beginn der Statistik im Jahr 1876."
-  x: {from: 1948, to: 2025}
-  series: [ziffer]
-  marks: [{x: 1964}, {x: 2025}]
+  statement: "1964 waren es {ziffer@1964} Kinder, 2025 sind es {ziffer@2025}. So wenige waren es seit Beginn der Statistik 1876 noch nie."
+  x: {from: 1900, to: 2025}
+  series: [ziffer, {series: ersatz, role: quiet}]
+  marks: [{x: 1964, of: ziffer}, {x: 2025}]
 series:
   ziffer:
     label: Kinder je Frau
@@ -14,17 +14,21 @@ series:
     decimals: 2
     value: kinder
     from: {kinder: {table: geburtenziffer, quantity: births_per_woman}}
-    guide: {y: 2.1, text: "Bei 2,1 Kindern bliebe die Bevölkerung ohne Zuwanderung gleich gross"}
-typed:
-  "2,1": "Kinder je Frau, bei denen eine Generation die vorige ersetzt, BFS su-d-01.04.01.02.10, Spalte C (2025: 2,07)"
+  ersatz:
+    label: So viele bräuchte es für gleich grosse Generationen
+    short: So viele bräuchte es
+    unit: Kinder
+    decimals: 2
+    value: kinder
+    from: {kinder: {table: geburtenziffer, quantity: births_to_replace}}
 about:
-  measure: Zusammengefasste Geburtenziffer, Kinder je Frau, Schweiz, 1948 bis 2025
-  reading: "{ziffer@2025} heisst: So viele Kinder bekäme eine Frau in ihrem Leben, wenn Geburten in jedem Alter so häufig blieben wie in diesem Jahr."
+  measure: Zusammengefasste Geburtenziffer, Kinder je Frau, Schweiz, 1900 bis 2025 (vorher waren es immer mehr als drei)
+  reading: "{ziffer@2025} heisst: So viele Kinder bekäme eine Frau in ihrem Leben, wenn die Geburten in jedem Alter so häufig blieben wie 2025. «So viele bräuchte es» heisst: damit jede Generation gleich gross ist wie die ihrer Eltern."
   misreading: >-
     Die Zahl eines Jahres ist auch dann tief, wenn Frauen ihre Kinder später bekommen. Wie viele Kinder ein Jahrgang am Ende hat, zeigt sich
-    erst Jahre danach.
+    erst Jahre danach. Ob die Bevölkerung wächst, hängt auch von der Zuwanderung ab.
   breaks:
-    - {from: 1948, to: 1970, kind: changed, text: "Bis 1970 stammen die Zahlen aus dem Buch «Deux siècles d'histoire démographique suisse», danach aus der Statistik des BFS."}
+    - {from: 1900, to: 1970, kind: changed, text: "Bis 1970 stammen die Zahlen aus dem Buch «Deux siècles d'histoire démographique suisse», danach aus der Statistik des BFS."}
   sources: [bfs_geburtenziffer_seit_1876]
   words: [
     Geburtenrate, Geburtenziffer, Geburten, Geburtenrückgang, Babys, Kinderzahl, Kinder pro Frau, Kinderkriegen, Fertilität, Fruchtbarkeit, Nachwuchs,
@@ -44,7 +48,8 @@ about:
   see_also: [babyboomer, erwerbsalter-je-person-ab-65, lebenserwartung-mit-65]
 holds:
   - {lowest: ziffer, in: 2025}
-  - {highest: ziffer, in: 1964, from: 1948}
+  - {highest: ziffer, in: 1964, from: 1922}
+  - {below: ziffer, than: ersatz, from: 1972}
 checks:
   - {of: ziffer, year: 1960, value: 2.44, within: 0.3, source: "Eurostat, demo_find"}
   - {of: ziffer, year: 1970, value: 2.10, within: 0.3, source: "Eurostat, demo_find"}

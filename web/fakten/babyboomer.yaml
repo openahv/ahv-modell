@@ -3,7 +3,7 @@ rank: 5
 content:
   form: line
   title: Wann gehen die Babyboomer in Rente?
-  statement: "Seit 2020 leben in der Schweiz mehr 65-Jährige als 20-Jährige. Ende 2025 waren es {alt@2025} gegen {jung@2025}. Laut Szenario des Bundes steigt die Zahl der 65-Jährigen bis 2029 auf rund {alt@2029/1000|0}’000."
+  statement: "Laut Szenario des Bundes steigt die Zahl der 65-Jährigen bis 2029 auf rund {alt@2029/1000|0}’000. Dann erreicht der geburtenstarke Jahrgang 1964 das Rentenalter. Ende 2025 waren es {alt@2025} Personen gegen {jung@2025} im Alter 20."
   x: {from: 1948, to: 2055}
   series: [alt, jung]
   marks: [{x: 2025}, {x: 2029, of: alt}]
@@ -35,10 +35,10 @@ typed:
   "65": Alter
 about:
   measure: Personen im Alter 65 und im Alter 20, Schweiz, am Jahresende, gemessen bis 2025, danach Referenzszenario des BFS
-  reading: "Wer 65 ist, kommt in die Rente. Wer 20 ist, beginnt meist Beiträge zu zahlen. Wer 1964 zur Welt kam, ist ab 2029 im Rentenalter."
+  reading: "65 ist das Rentenalter, für Frauen ab Jahrgang 1964. Wer 20 ist, muss spätestens ab dem nächsten Jahr Beiträge zahlen, auch ohne Lohn."
   misreading: >-
-    Viele gehen früher oder später in Rente, und Zuwanderung bringt weitere Zahlende. Nach 2040 steigt die Zahl der 65-Jährigen im Szenario
-    wieder, 2055 sind es rund {alt@2055/1000|0}’000. Die Welle ist also nicht das Ende der Alterung.
+    Viele gehen früher oder später in Rente. Zugewanderte zahlen ein und bekommen später selbst Renten. Nach 2040 steigt die Zahl der
+    65-Jährigen im Szenario wieder, 2055 sind es rund {alt@2055/1000|0}’000. Die Alterung hört also nicht mit den Babyboomern auf.
   breaks:
     - {from: 2026, to: 2055, kind: changed, text: "Ab 2026 folgt das Referenzszenario des BFS von 2025. Es rechnet mit bestimmten Annahmen zu Geburten, Lebenserwartung und Zuwanderung."}
     - {from: 1948, to: 1980, kind: estimated, text: "Bis 1980 sind es Schätzungen des BFS auf der Grundlage der Volkszählungen."}

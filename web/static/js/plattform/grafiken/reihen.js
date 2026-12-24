@@ -9,11 +9,8 @@ import { formatNumber, NBSP } from "../../format.js";
 
 /** Farben in fester Reihenfolge, geprüft auf Kontrast und für Farbenblinde. Eine Reihe behält ihre Farbe, auch wenn andere wegfallen. */
 export const COLOURS = ["#1b64be", "#c2410c", "#0a8f78", "#8a4fbf", "#b8860b", "#1d2430"];
-/** Dieselben Farben für gestapelte Flächen, abwechselnd heller und dunkler. So unterscheiden sich Nachbarn auch in einer schwarzweissen Zeitung. */
-export const AREAS = ["#1b64be", "#dd7426", "#006e4b", "#9558cb", "#bb8a12", "#1d2430"];
-const LIGHT = ["#dd7426", "#bb8a12"];
-/** Schrift auf einer solchen Fläche. */
-export const inkOn = (colour) => (LIGHT.includes(colour) ? "#1d2430" : "#ffffff");
+/** Dieselben Farben für gestapelte Flächen, in drei Helligkeiten. So unterscheiden sich Nachbarn auch in einer schwarzweissen Zeitung. */
+export const AREAS = ["#3075cf", "#de7527", "#006540", "#9352cc", "#bb8a12", "#1d2430"];
 export const QUIET = "#6b7685";
 
 const isNumber = (value) => typeof value === "number" && Number.isFinite(value);
@@ -107,12 +104,19 @@ export function kindsOf(content, values) {
     found.set(kind, { kind, from: Math.min(span.from, year), to: Math.max(span.to, year) });
   };
   for (const series of seriesOf(content, values))
-    for (const [year] of series.points) note(isMeasured(series, year) ? "fact" : (series.kind ?? "computed"), Math.floor(year));
+    for (const [year] of series.points) note(isMeasured(series, year) ? "fact" : kindAfter(series), Math.floor(year));
   return ["fact", "federal", "computed"].filter((kind) => found.has(kind)).map((kind) => found.get(kind));
 }
 
+/** Was nach dem letzten gemessenen Jahr kommt: ein Szenario des Bundes oder eine Rechnung. Als Fakt gilt es nie, auch wenn die Reihe das behauptet. */
+export const kindAfter = (series) => (series.kind === "federal" ? "federal" : "computed");
+
 /** Gemessen ist ein Wert nur, wenn die Reihe es sagt. Fehlt die Angabe, gilt er als gerechnet und wird gestrichelt. */
 export const isMeasured = (series, year) => isNumber(series.measured_to) && year <= series.measured_to;
+
+/** Die Jahre einer Reihe, die das Amt selbst nur geschätzt hat, sofern ein paar Worte dazu in der Zeichnung stehen. */
+export const guessesOf = (series) => (series.breaks ?? []).filter((entry) => entry.kind === "estimated" && entry.short);
+export const isGuessed = (series, year) => guessesOf(series).some(({ from, to }) => year >= from && year <= to);
 
 /** Das Jahr, bis zu dem alle gezeigten Reihen gemessen sind, wenn danach noch etwas kommt. Sonst null. Links davon liegt nie etwas Gerechnetes. */
 export function boundaryOf(series) {

@@ -3,7 +3,7 @@ rank: 7
 content:
   form: stacked
   title: Wer bezahlt die AHV?
-  statement: "2025 kamen {beitraege@2025} Prozent der Einnahmen aus Beiträgen von Versicherten und Betrieben, {bund@2025} Prozent vom Bund und {mwst@2025} Prozent aus der Mehrwertsteuer."
+  statement: "2025 kamen {beitraege@2025} Prozent aus Beiträgen von Versicherten und Betrieben, {bund@2025} Prozent vom Bund und {mwst@2025} Prozent aus der Mehrwertsteuer. Der Anlageertrag des Fonds zählt hier nicht mit."
   x: {from: 1948, to: 2025}
   series: [beitraege, bund, mwst, kantone, uebrige]
 series:
@@ -64,10 +64,10 @@ typed:
   "100": Prozent, das Ganze
 about:
   measure: Einnahmen der AHV nach Herkunft in Prozent, ohne den Anlageertrag des Fonds, 1948 bis 2025
-  reading: Alle Flächen zusammen ergeben in jedem Jahr 100 Prozent. Je dicker eine Fläche, desto grösser ist ihr Anteil in diesem Jahr.
+  reading: Alle Flächen zusammen ergeben in jedem Jahr 100 Prozent. Je dicker eine Fläche, desto grösser ihr Anteil. Die Zahlen sind gerundet.
   misreading: >-
-    Auch das Geld des Bundes stammt aus Steuern, zum Teil aus jenen auf Tabak und Alkohol. Der Anlageertrag des Fonds fehlt hier, weil er von
-    Jahr zu Jahr stark schwankt.
+    Auch das Geld des Bundes stammt aus Steuern, zum Teil aus jenen auf Tabak und Alkohol. Der Anlageertrag des Fonds fehlt, weil er von Jahr
+    zu Jahr stark schwankt.
   breaks:
     - {from: 1999, to: 1999, kind: event, text: "Seit 1999 fliesst ein Teil der Mehrwertsteuer in die AHV."}
     - {from: 2000, to: 2000, kind: event, text: "Seit 2000 kommt die Abgabe der Spielbanken dazu."}

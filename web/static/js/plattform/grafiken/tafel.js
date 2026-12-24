@@ -4,13 +4,13 @@
 import { buildPlot, describe, INK, label } from "./aufbau.js";
 import { shape } from "./knoten.js";
 import { kindsOf } from "./reihen.js";
-import { dateLine, isoDay } from "./saetze.js";
+import { dateLine, isoDay, originLine } from "./saetze.js";
 import { evenText, FONTS, textWidth, wrapText } from "./schrift.js";
 
 /** Zwei Formen: quer für Folien und Artikel, quadratisch für das Handy. Masse in Pixel des Bildes. */
 export const SHAPES = {
-  wide: { width: 1600, height: 900, margin: 70, title: 43, statement: 26, text: 19, small: 15.5, plot: 21, columns: 2 },
-  square: { width: 1080, height: 1080, margin: 50, title: 36, statement: 23, text: 17.5, small: 14, plot: 18.5, columns: 1 },
+  wide: { width: 1600, height: 900, margin: 70, title: 43, statement: 26, text: 19, small: 17, plot: 21, columns: 2 },
+  square: { width: 1080, height: 1080, margin: 50, title: 36, statement: 23, text: 17.5, small: 15.5, plot: 18.5, columns: 1 },
 };
 
 /** Farben der vier Etiketten, dieselben wie in plattform.css (Entscheid W-17). */
@@ -35,18 +35,29 @@ export function badgesOf(content, values, t, author = "") {
 
 const lines = (list, x, y, size, look = {}) => list.map((text, index) => label(x, y + index * size * ROW, text, size, look));
 
-function drawBadges(badges, x, y, size) {
-  let at = x;
-  return badges.map(([kind, text]) => {
+/** Kürzt einen Text, bis er passt. Nur für das Etikett mit einem sehr langen Namen. Ganz steht der Name unten im Bild. */
+function shortened(text, size, width) {
+  let cut = text;
+  while (textWidth(cut, size, "strong") > width) cut = `${cut.replace(/…$/, "").slice(0, -1).trimEnd()}…`;
+  return cut;
+}
+
+/** Die Etiketten nebeneinander, und was nicht passt, auf der nächsten Zeile. */
+function drawBadges(badges, x, y, size, width) {
+  let [at, top] = [x, y];
+  const shapes = badges.map(([kind, whole]) => {
     const [ground, edge, ink] = BADGES[kind];
+    const text = shortened(whole, size, width - size * 1.5);
     const w = textWidth(text, size, "strong") + size * 1.5;
+    if (at > x && at + w > x + width) [at, top] = [x, top + size * 2.2];
     const node = [
-      shape("rect", { x: at, y, width: w, height: size * 1.75, rx: size * 0.87, fill: ground, stroke: edge }),
-      label(at + w / 2, y + size * 1.23, text, size, { strong: true, colour: ink, anchor: "middle" }),
+      shape("rect", { x: at, y: top, width: w, height: size * 1.75, rx: size * 0.87, fill: ground, stroke: edge }),
+      label(at + w / 2, top + size * 1.23, text, size, { strong: true, colour: ink, anchor: "middle" }),
     ];
     at += w + size * 0.6;
     return node;
   });
+  return { shapes, height: top - y };
 }
 
 /** Das Zeichen von OpenAHV mit Namen, rechtsbündig. */
@@ -145,9 +156,10 @@ export function buildPicture(card, t, form = "wide") {
 
   // Kopf, von oben nach unten
   let y = margin * 0.62;
-  shapes.push(drawBadges(badgesOf(card.content, card.values, t, card.author), margin, y, look.text));
+  const badges = drawBadges(badgesOf(card.content, card.values, t, card.author), margin, y, look.text, inner);
+  shapes.push(badges.shapes);
   if (!card.author) shapes.push(drawMark(width - margin, y + look.text * 1.3, look.text * 1.25));
-  y += look.text * 1.75 + look.title * 1.15;
+  y += badges.height + look.text * 1.75 + look.title * 1.15;
   const title = evenText(card.content.title, inner, look.title, "title", { always: true });
   shapes.push(title.map((text, index) => label(margin, y + index * look.title * 1.18, text, look.title, { face: "title", colour: INK.ink })));
   y += (title.length - 1) * look.title * 1.18 + look.statement * 1.75;
@@ -160,18 +172,15 @@ export function buildPicture(card, t, form = "wide") {
 
   // Fuss, von unten nach oben
   let foot = height - margin * 0.5;
-  const address = card.author ? t("bild.nicht_von_uns", { name: card.author }) : t("bild.erlaubnis");
-  shapes.push(
-    label(margin, foot, address, look.small),
-    label(width - margin, foot, card.address, look.small, { anchor: "end", strong: true, colour: INK.ink }),
-  );
-  const origin = wrapText(
-    [t(card.sources.length > 1 ? "bild.quellen" : "bild.quelle", { quellen: card.sources.join(" ") }), dateLine(card, t), card.note]
-      .filter(Boolean)
-      .join(" "),
-    inner,
+  shapes.push(label(width - margin, foot, card.address, look.small, { anchor: "end", strong: true, colour: INK.ink }));
+  const maker = wrapText(
+    card.author ? t("bild.nicht_von_uns", { name: card.author }) : t("bild.erlaubnis"),
+    inner - textWidth(card.address, look.small, "strong") - look.small * 2,
     look.small,
   );
+  foot -= (maker.length - 1) * look.small * ROW;
+  shapes.push(lines(maker, margin, foot, look.small));
+  const origin = wrapText([originLine(card.sources, t), dateLine(card, t), card.note].filter(Boolean).join(" "), inner, look.small);
   foot -= origin.length * look.small * ROW;
   shapes.push(lines(origin, margin, foot, look.small));
   foot -= look.small * 1.6;

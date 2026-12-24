@@ -24,8 +24,8 @@ about:
   measure: Wohnbevölkerung von 20 bis 64, geteilt durch jene ab 65, Schweiz, am Jahresende, 1948 bis 2025
   reading: "{verhaeltnis@2025} heisst: Auf zehn Personen ab 65 kommen {verhaeltnis@2025*10|0} Personen von 20 bis 64."
   misreading: >-
-    Das ist nicht die Zahl der Zahlenden. Viele unter 65 arbeiten nicht oder Teilzeit, manche arbeiten nach 65 weiter, und auch
-    Grenzgängerinnen und Grenzgänger zahlen ein.
+    Das ist nicht die Zahl der Zahlenden. Auch Grenzgängerinnen und Grenzgänger zahlen ein, und manche arbeiten nach 65 weiter. Wie viel
+    jemand zahlt, hängt vom Lohn ab.
   breaks:
     - {from: 1948, to: 1980, kind: estimated, text: "Bis 1980 sind es Schätzungen des BFS auf der Grundlage der Volkszählungen."}
     - {from: 2011, to: 2025, kind: changed, text: "Seit 2011 zählt das BFS mit einer neuen Statistik (STATPOP statt ESPOP)."}
