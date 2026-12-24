@@ -257,7 +257,7 @@ export function readPlace(place, { rules }) {
     id: place.id,
     heading: `${place.title} ${place.page}`,
     earlier: Boolean(place.earlier),
-    exceptions: place.exceptions ?? [],
+    alone: Boolean(place.alone),
     isCard: place.kind === "number",
     all: evenly(all).toLowerCase().replace(/\s+/g, " "),
     passages,

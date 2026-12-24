@@ -18,15 +18,15 @@ help.addEventListener("click", async () => {
   openHelp();
 });
 
-// Breite Formeln der Methode lassen sich seitlich schieben. Mit der Tastatur geht das nur, wenn sie erreichbar sind. Die anderen bleiben aus dem Weg.
-const formulas = document.querySelectorAll(".gleichung math");
+// Breite Formeln und Tabellen lassen sich seitlich schieben. Mit der Tastatur geht das nur, wenn sie erreichbar sind. Die anderen bleiben aus dem Weg.
+const slidable = document.querySelectorAll(".gleichung math, .tabellenrahmen");
 const reachWide = () => {
-  for (const formula of formulas) {
-    if (formula.scrollWidth > formula.clientWidth) formula.setAttribute("tabindex", "0");
-    else formula.removeAttribute("tabindex");
+  for (const node of slidable) {
+    if (node.scrollWidth > node.clientWidth) node.setAttribute("tabindex", "0");
+    else node.removeAttribute("tabindex");
   }
 };
-if (formulas.length > 0) {
+if (slidable.length > 0) {
   reachWide();
   addEventListener("resize", reachWide);
 }

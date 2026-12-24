@@ -21,11 +21,13 @@ const longDay = (time) =>
 const addressOf = (code, number) => `${location.origin}/vorschlag/${code}${number ? `/${number}` : ""}`;
 const spotOf = (doc) => `vorschlag:${doc.code}${doc.edition ? `/${doc.edition}` : ""}`;
 
-async function report(spot) {
+async function report(doc) {
   const { openHelp } = await import("../hilfe/fenster.js"); // lädt erst, wenn es jemand braucht
-  openHelp("report", spot);
+  // Einen Entwurf findet das Team nur mit dem geheimen Schlüssel. Er geht als eigene Angabe mit und steht nie in der Stelle, denn die bleibt gespeichert.
+  if (doc.state === "shared_draft") openHelp("report", `entwurf:${doc.code}`, { shareToken: doc.share_token });
+  else openHelp("report", spotOf(doc));
 }
-const reportLink = (ctx, spot) => el("button", { type: "button", class: "p-link v-screen", onclick: () => report(spot) }, ctx.t("vorschlag.melden"));
+const reportLink = (ctx, doc) => el("button", { type: "button", class: "p-link v-screen", onclick: () => report(doc) }, ctx.t("vorschlag.melden"));
 
 const section = (title, ...body) => el("section", { class: "v-section" }, el("h2", {}, title), body);
 const table = (caption, head, rows) =>
@@ -92,7 +94,9 @@ function details(ctx, result) {
   );
   const pays = section(
     t("last.titel"),
-    result?.who_pays ? whoPays(result.who_pays, { sum: true, large: true }) : el("p", {}, t("vorschlag.nicht_gerechnet")),
+    result?.who_pays
+      ? el("div", { class: "v-slide" }, whoPays(result.who_pays, { sum: true, large: true }))
+      : el("p", {}, t("vorschlag.nicht_gerechnet")),
     el("p", {}, t("last.weitergabe")),
     el("p", {}, t("last.rentenalter")),
   );
@@ -158,7 +162,7 @@ function measureCard(ctx, content, { title, ids, effect }) {
   );
 }
 
-const PRINT_LINES = 50; // so viele Zeilen Massnahmen haben mit dem Rest auf zwei Seiten Platz
+const PRINT_LINES = 42; // so viele Zeilen Massnahmen haben mit dem Rest auf zwei Seiten Platz
 
 function changes(ctx, content, result) {
   const { t, known } = ctx;
@@ -173,7 +177,7 @@ function changes(ctx, content, result) {
   const own = settingWords(ctx.t2, known, ctx.uncertain, content.settings.values).filter(({ measure }) => !measure);
   // Passen die Massnahmen nicht auf zwei Seiten, fallen sie im Druck ganz weg, nie nur ein Teil.
   const lines = [...content.steps.map((step) => step.levers), ...(rest.length ? [rest] : [])].reduce((sum, ids) => sum + 4 + ids.length, 0);
-  const tooLong = lines > PRINT_LINES;
+  const tooLong = lines + (own.length ? own.length + 5 : 0) > PRINT_LINES; // eigene Annahmen stehen mit Titel und Satz auch da
   return [
     tooLong ? el("p", { class: "nur-druck" }, t("druck.massnahmen", { zahl: cards.length })) : null,
     el(
@@ -205,7 +209,9 @@ function changes(ctx, content, result) {
           el(
             "ul",
             {},
-            own.map(({ name, next }) => el("li", {}, el("strong", {}, `${name}: `), next)),
+            own.map(({ name, next, now }) =>
+              el("li", {}, el("strong", {}, `${name}: `), next, now === null ? null : t("annahmen.statt", { heute: now })),
+            ),
           ),
           ANSWER_YEARS.map((year) => el("p", {}, t("annahmen.mit", { jahr: year, satz: monthsText(t, fundMonths(result, year, "own")) }))),
         )
@@ -214,6 +220,13 @@ function changes(ctx, content, result) {
 }
 
 // ---- Begründung, Stellungnahme, Person ------------------------------------------------------------------------------------------------------
+
+/** Womit die Person anders rechnet als der Bund: «Einwanderungen pro Jahr: 130’000 statt 165’000.» */
+const ownWords = ({ t2, known, uncertain }, content) =>
+  settingWords(t2, known, uncertain, content.settings.values)
+    .filter(({ measure }) => !measure)
+    .map(({ name, next, now }) => (now === null ? `${name}: ${next}.` : t2("regler.statt", { name, neu: next, heute: now })))
+    .join(" ") || null;
 
 function reasoning(ctx, doc) {
   const { t, known, t2, uncertain } = ctx;
@@ -230,7 +243,8 @@ function reasoning(ctx, doc) {
       view: "picture",
       title: "",
       author: doc.author.name,
-      report: () => report(spotOf(doc)),
+      report: () => report(doc),
+      describeOwn: () => ownWords(ctx, doc.content),
       describe,
       level: 3,
     });
@@ -456,7 +470,7 @@ function comparison(ctx, doc) {
       ANSWER_YEARS.map((year) => el("p", {}, t("heute.fonds", { jahr: year, satz: monthsText(t, fundMonths(result, year)) }))),
       result?.who_pays
         ? [
-            whoPays(result.who_pays, { sum: true, scale }),
+            el("div", { class: "v-slide" }, whoPays(result.who_pays, { sum: true, scale })),
             PERIODS.map((period) => el("p", { class: "klein" }, `${t(`traeger.${period}`)}: ${payersText(t, result.who_pays[period])}`)),
           ]
         : el("p", {}, t("vorschlag.nicht_gerechnet")),
@@ -544,7 +558,7 @@ export function proposalView(ctx, doc) {
     statement(ctx, doc),
     person(ctx, doc),
     isDraft ? null : cite(ctx, doc),
-    el("p", { class: "v-screen" }, reportLink(ctx, spotOf(doc))),
+    el("p", { class: "v-screen" }, reportLink(ctx, doc)),
     el(
       "div",
       { class: "nur-druck" },

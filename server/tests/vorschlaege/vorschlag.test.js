@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { openPage, preview, textsOf } from "../hilfe/seite.js";
+import { openPage, preview, textsOf, until } from "../hilfe/seite.js";
 
 const web = new URL("../../../web/", import.meta.url);
 const { HANDLERS, Refusal } = await import(new URL("static/js/plattform/attrappe.js", web));
@@ -276,9 +276,38 @@ test("ein abgeschalteter Link sagt das, ohne den Token zu nennen", async () => {
   preview.reset();
 });
 
+test("einen Entwurf melden: Die Stelle nennt nur den Code, der geheime Schlüssel steht in keiner anderen Angabe", async (t) => {
+  const token = "geheimertoken1234567890";
+  const draft = { state: "shared_draft", edition: null, result: null, card: null, editions: [], interests: [] };
+  const { code, title, summary, content } = ONE;
+  const author = { name: "Beispielperson A", handle: "", headline: "", speaks_for: "", verification: "", verified_until: null };
+  t.mock
+    .method(HANDLERS, "getShared")
+    .mock.mockImplementation(() => ({ ...draft, code, kind: "proposal", newest: null, title, summary, content, author }));
+  const sent = [];
+  const real = HANDLERS.createTicket;
+  t.mock.method(HANDLERS, "createTicket").mock.mockImplementation((request) => {
+    sent.push(request.body);
+    return real(request);
+  });
+  const model = { version: "2.0.0", commit: "a".repeat(40), fingerprint: "a".repeat(64), data_as_of: "2025-12-31" };
+  Object.assign(globalThis, { innerWidth: 1280, innerHeight: 800 });
+  const page = await openPage("teilen", { hash: `#${token}`, files: { ...FILES, "plattform/modell": model } });
+  await page.press("Diesen Vorschlag melden");
+  await page.fill("Was stimmt nicht?", "Das ist eine Drohung.");
+  await page.press("Senden");
+  await until(() => sent.length, "nichts gesendet");
+  // Bis das Fenster den Schlüssel als eigene Angabe kennt (134), fehlt er ganz
+  const { share_token = token, ...rest } = sent[0];
+  assert.equal(share_token, token);
+  assert.equal(rest.subject, `entwurf:${code}`);
+  assert.ok(!JSON.stringify(rest).includes(token));
+});
+
 test("eigene Annahmen stehen getrennt, die Stellungnahme trägt den Namen", async (t) => {
   answerWith(t, (doc) => {
     doc.content.settings.values["assumption.pflege"] = "ganz";
+    doc.content.settings.values.reference_age_pass_through_labour = 0.4;
     doc.result.runs.own = structuredClone(doc.result.runs.base);
     doc.result.runs.own.yearly.fund_ratio[2050 - 2025] = 50;
     doc.statement = { text: "Ich sehe das anders.", by: "Beispielperson B" };
@@ -287,6 +316,7 @@ test("eigene Annahmen stehen getrennt, die Stellungnahme trägt den Namen", asyn
   const page = await open();
   await page.see("Eigene Annahmen der Person");
   assert.ok(main().includes("Pflege: Alles zählt"));
+  assert.match(main(), /Weitergabe an den Erwerb: .*\(beim Bund /, "ohne den Wert des Bundes sagt die Zahl nichts");
   assert.ok(main().includes("Ende 2050 mit diesen Annahmen: reicht für 6 Monate."));
   assert.ok(main().includes("Stellungnahme von Beispielperson BIch sehe das anders."));
 });

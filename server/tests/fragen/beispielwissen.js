@@ -123,6 +123,8 @@ export const PLACES = {
     ],
   }),
 };
+// Dieser Artikel ist mit dem ganzen Gesetz verglichen und darf allein dastehen.
+PLACES["gesetz.ahvg-107"].alone = true;
 
 const slider = (name, min, max, step, now, more = {}) => ({ name, min, max, step, now, percent: false, from: true, until: null, ...more });
 export const FACTS = {

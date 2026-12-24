@@ -1010,7 +1010,7 @@ answers:
       - Wie viel AHV zahle ich als Selbständiger?
     text: >-
       8,1 Prozent ihres Einkommens. Für kleinere Einkommen ist der Satz tiefer. Unter 61’500 Franken im Jahr sinkt er
-      ab 2027 in Stufen bis auf 4,35 Prozent. Unter 10’300 Franken gilt meistens der Mindestbeitrag. Dazu kommen
+      ab 2027 in Stufen bis auf 4,35 Prozent. Unter 10’300 Franken gilt ab 2027 meistens der Mindestbeitrag. Dazu kommen
       Beiträge für IV und EO. Angestellte zahlen 4,35 Prozent, und ihre Arbeitgebenden zahlen gleich viel dazu.
     read: [gesetz.ahvg-8, gesetz.ahvv-21, gesetz.anpassung-2027-2, gesetz.ahvg-5]
 
@@ -1157,8 +1157,9 @@ answers:
     text: >-
       Wer in der Schweiz wohnt, bekam Ende 2025 im Mittel rund [[calc 1.563 0 q minimum_pension base 2025]] Franken
       Altersrente im Monat. Bei den 65-Jährigen waren es rund [[calc 1.591 0 q minimum_pension base 2025]] Franken
-      für Männer und rund [[calc 1.457 0 q minimum_pension base 2025]] für Frauen. Eine volle Rente liegt zwischen
-      [[q minimum_pension base 2025]] und dem Doppelten. Wie hoch Ihre eigene Rente wird, sagt Ihnen Ihre
+      für Männer und rund [[calc 1.457 0 q minimum_pension base 2025]] für Frauen. Eine volle Rente beträgt
+      2026 mindestens [[q minimum_pension base 2026]] und ab 2027 mindestens [[q minimum_pension base 2027]],
+      höchstens das Doppelte. Wie hoch Ihre eigene Rente wird, sagt Ihnen Ihre
       Ausgleichskasse.
     read: [c-3.5, c-3.11, p.minimum_pension]
 
@@ -1375,10 +1376,10 @@ answers:
       - Lohnt sich der Aufschub der Rente für die AHV?
       - Späterer Rentenbezug
     text: >-
-      Wer die Rente später bezieht, bekommt dafür einen Zuschlag. Das geht höchstens fünf Jahre lang. Der Zuschlag
-      ist so berechnet, dass es die AHV über die ganze Rente im Mittel gleich viel kostet. Das Modell nimmt an, dass
+      Wer die Rente um mindestens ein Jahr aufschiebt, bekommt dafür einen Zuschlag. Das geht höchstens fünf Jahre
+      lang, und man muss es spätestens ein Jahr nach dem Referenzalter anmelden. Der Zuschlag ist so berechnet, dass es die AHV über die ganze Rente im Mittel gleich viel kostet. Das Modell nimmt an, dass
       ein gleich grosser Teil der Menschen aufschiebt wie heute.
-    read: [c-1.5, d-5.3, c-1.2]
+    read: [c-1.5, d-5.3, c-1.2, amt.rentenbezug]
 
   teilrente:
     question: Kann man nur einen Teil der Rente beziehen?
@@ -1720,9 +1721,9 @@ answers:
       - Bekommen alle Rentner ab Januar mehr Geld?
     text: >-
       Die Renten steigen am 1. Januar 2027 um 1,587 Prozent. Das sind knapp sechzehn Franken auf tausend Franken
-      Rente. Die kleinste volle Rente steigt von [[p minimum_pension base 2025 0]] auf
+      Rente. Die kleinste volle Rente steigt 2027 von [[p minimum_pension base 2025 0]] auf
       [[p minimum_pension base 2027 0]] Franken im Monat, die höchste von [[calc 2 0 p minimum_pension base 2025]] auf
-      [[calc 2 0 p minimum_pension base 2027]] Franken. Ein Ehepaar bekommt zusammen höchstens
+      [[calc 2 0 p minimum_pension base 2027]] Franken. Ein Ehepaar bekommt ab 2027 zusammen höchstens
       [[calc 3 0 p minimum_pension base 2027]] statt [[calc 3 0 p minimum_pension base 2025]] Franken.
     read: [gesetz.anpassung-2027-3, p.minimum_pension, gesetz.ahvg-35]
     until: 2027-12-31
@@ -1925,8 +1926,8 @@ answers:
       - Wie wirkt ein kleines Pensum auf die Rente?
     text: >-
       Meistens schon, denn die Rente richtet sich nach dem durchschnittlichen Einkommen. Beitragsjahre fehlen Ihnen
-      dadurch in der Regel nicht. Dafür müssen Ihre Beiträge im Jahr den Mindestbeitrag erreichen, das entspricht
-      einem Jahreslohn von 5’000 Franken. Für jedes Jahr mit Kindern unter 16 Jahren rechnet die AHV zudem ein
+      dadurch in der Regel nicht. Dafür müssen Ihre Beiträge im Jahr den Mindestbeitrag erreichen. Das
+      entspricht 2026 einem Jahreslohn von 5’000 Franken und ab 2027 etwas mehr. Für jedes Jahr mit Kindern unter 16 Jahren rechnet die AHV zudem ein
       zusätzliches Einkommen an, und in der Ehe werden die Einkommen geteilt. Das gleicht einen Teil aus. Wie viel es
       bei Ihnen ausmacht, rechnet Ihre Ausgleichskasse.
     read: [gesetz.ahvg-29quater, amt.beitraege-ohne-arbeit, gesetz.ahvg-29sexies, gesetz.ahvg-29quinquies]
@@ -2177,8 +2178,8 @@ answers:
       Die Renten steigen am 1. Januar 2027 um 1,587 Prozent, die kleinste volle Rente auf
       [[p minimum_pension base 2027 0]] Franken im Monat. Das Rentenalter der Frauen steigt weiter an. Für Jahrgang
       1962 gelten 64 Jahre und sechs Monate, für Jahrgang 1963 sind es 64 Jahre und neun Monate, und ab Jahrgang
-      1964 gilt 65. Wer nicht arbeitet und selbst Beiträge zahlen muss, zahlt für die AHV mindestens 444 Franken im
-      Jahr. Der Lohnbeitrag bleibt gleich.
+      1964 gilt 65. Wer nicht arbeitet und selbst Beiträge zahlen muss, zahlt ab 2027 für die AHV mindestens 444
+      Franken im Jahr. Der Lohnbeitrag bleibt gleich.
     read: [gesetz.anpassung-2027-3, gesetz.anpassung-2027-2, c-1.1, gesetz.ahvg-5]
     until: 2027-12-31
 

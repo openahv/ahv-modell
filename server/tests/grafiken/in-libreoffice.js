@@ -1,14 +1,16 @@
-// Öffnet die zehn Testvorträge in LibreOffice und macht aus jedem ein PDF. Eine kaputte Datei gäbe keines, und eine fehlende Folie eine Seite zu wenig.
-// Nicht Teil von «npm test», denn LibreOffice ist nicht überall da. Aufruf: node --disable-warning=ExperimentalWarning tests/grafiken/in-libreoffice.js
+// Öffnet alle Testvorträge in LibreOffice und macht aus jedem ein PDF. Eine kaputte Datei gäbe keines, und eine fehlende Folie eine Seite zu wenig.
+// Nicht Teil von «npm test», denn LibreOffice ist nicht überall da. Wie man es startet, steht in web/fakten/README.md, «PowerPoint-Dateien prüfen».
 
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { openPage } from "../hilfe/seite.js";
 import { DECKS, deckOf, load } from "./vortraege.js";
 import { FILES } from "./zahlen.js";
 
+const PROGRAM = process.argv[2] ?? "soffice";
 const J = "../../../web/static/js/plattform/";
 await openPage("grafik", { files: FILES });
 const { composeDeck } = await import(`${J}grafiken/folienbau.js`);
@@ -27,9 +29,10 @@ try {
     writeFileSync(join(folder, `${name}.pptx`), Buffer.from(await file.arrayBuffer()));
   }
   const files = Object.keys(DECKS).map((name) => join(folder, `${name}.pptx`));
-  execFileSync("soffice", ["--headless", `-env:UserInstallation=file://${folder}/profil`, "--convert-to", "pdf", "--outdir", folder, ...files], {
+  const profile = pathToFileURL(join(folder, "profil")).href; // ein eigenes, sonst stört ein offenes LibreOffice
+  execFileSync(PROGRAM, ["--headless", `-env:UserInstallation=${profile}`, "--convert-to", "pdf", "--outdir", folder, ...files], {
     stdio: "inherit",
-  }); // prettier-ignore
+  });
   for (const [name, count] of Object.entries(wanted)) {
     let found = 0;
     try {
@@ -40,6 +43,10 @@ try {
     if (found !== count) wrong += 1;
     console.log(`${found === count ? "gut  " : "FALSCH"} ${name}: ${found} von ${count} Seiten`);
   }
+} catch (error) {
+  if (error.code !== "ENOENT") throw error;
+  wrong += 1;
+  console.error(`LibreOffice ist unter «${PROGRAM}» nicht zu finden. Geben Sie den ganzen Pfad zum Programm an.`);
 } finally {
   rmSync(folder, { recursive: true, force: true });
 }

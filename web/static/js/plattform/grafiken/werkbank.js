@@ -127,7 +127,7 @@ function compare(t, draft) {
 }
 
 /** Der Kopf eines offenen Dokuments: zurück zur Liste, Titel, ob alles gespeichert ist, zurück und vor. */
-function showBar(t, draft, { actions, onUndo, onRedo }) {
+function showBar(t, draft, { actions, onUndo, onRedo, onShare }) {
   const title = el("input", {
     type: "text",
     class: "gw-title",
@@ -148,6 +148,7 @@ function showBar(t, draft, { actions, onUndo, onRedo }) {
     el("button", { type: "button", class: "a-icon", title: label, "aria-label": label, onclick: run }, icon(name, 19));
   const undo = button("back", t("kopf.zurueck"), onUndo);
   const redo = button("forward", t("kopf.vor"), onRedo);
+  const share = el("button", { type: "button", class: "knopf-leise p-small", onclick: onShare }, icon("share", 18), t("weitergeben.knopf"));
   const saved = el("button", { type: "button", class: "a-saved" }, el("i", {}), el("span", {}));
   saved.addEventListener("click", () => {
     announce(savedWords(t, draft.state).sentence);
@@ -161,7 +162,7 @@ function showBar(t, draft, { actions, onUndo, onRedo }) {
     saved,
     undo,
     redo,
-    el("div", { class: "gw-actions" }, actions),
+    el("div", { class: "gw-actions" }, actions, share),
   );
   const drawBar = () => {
     const { readOnly, gone } = draft.state;
@@ -228,7 +229,8 @@ export async function startBench({ kind, member, place, empty, show }) {
     const situation = el("div", { class: "a-situation", role: "status", hidden: true });
     const host = el("div", {});
     const actions = el("div", { class: "p-buttons" });
-    const bar = showBar(t, draft, { actions, onUndo: () => draft.undo(), onRedo: () => draft.redo() });
+    const onShare = async () => (await import("./teilen.js")).openSharing(t, draft);
+    const bar = showBar(t, draft, { actions, onUndo: () => draft.undo(), onRedo: () => draft.redo(), onShare });
     clear(place).append(bar.node, situation, host);
     let last = draft.content;
     let lastTitle = draft.title;
