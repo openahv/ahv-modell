@@ -587,6 +587,35 @@ def render(page: Page, frame: Frame, fill: Callable[[str], str] | None) -> str:
     return content
 
 
+IMPORT = re.compile(r'(?m)^(?:import|export)\b(?:[^"\';]*?\bfrom)?\s*"(\.[^"]+)"')
+"""A script that another one always needs. Those behind ``import(…)`` load only when used."""
+
+
+def with_preloads(finished: str, dist: Path, scripts: tuple[str, ...]) -> str:
+    """Name every script a page needs in its head.
+
+    Without it the browser finds them one after the other, each a round trip later than the one
+    before. On a slow phone that was half of the time until something stands on the page.
+    """
+    waiting = [dist / "js" / FOLDER / f"{name}.js" for name in scripts]
+    seen = {path.resolve() for path in waiting}
+    found: list[Path] = []
+    while waiting:
+        script = waiting.pop(0)
+        for name in IMPORT.findall(script.read_text(encoding="utf-8")):
+            path = (script.parent / name).resolve()
+            if path not in seen:
+                seen.add(path)
+                found.append(path)
+                waiting.append(path)
+    root = dist.resolve()
+    links = "".join(
+        f'<link rel="modulepreload" href="/{path.relative_to(root).as_posix()}">\n'
+        for path in found
+    )
+    return finished.replace("</head>\n", f"{links}</head>\n", 1)
+
+
 def check_files(dist: Path, page: str, styles: tuple[str, ...], scripts: tuple[str, ...]) -> None:
     """Stop the build if a page names a style sheet or a script that is not there."""
     names = [f"css/{FOLDER}/{name}.css" for name in styles]
@@ -653,7 +682,8 @@ def build(
             raise PlatformError(f"{page.name}: diese Adresse {what}")
         check_files(dist, page.name, page.styles, page.scripts)
         content = in_frame(around, page, render(page, frame, fill))
-        write(target, dress(content, frame, page.styles, page.scripts))
+        finished = dress(content, frame, page.styles, page.scripts)
+        write(target, with_preloads(finished, dist, page.scripts))
     lines = "".join(f"  {name}: {value}\n" for name, value in HEADERS.items())
     write(dist / "_headers", f"/*\n{lines}")
     if state.mode == "vorschau":  # no server: the web server itself shows the frame for every code

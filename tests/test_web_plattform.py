@@ -647,6 +647,28 @@ def catalogue() -> dict[str, dict[str, str]]:
     return {path.stem: read_yaml(path) for path in sorted(TEXTS.glob("*.yaml"))}
 
 
+def test_a_page_names_the_scripts_it_always_needs(tmp_path: Path) -> None:
+    """Then the browser fetches them at once, and what loads later on purpose stays out."""
+    files = {
+        "plattform/a/seite.js": 'import { x } from "./b.js";\nimport "../../kern.js";\n'
+        'const late = () => import("./spaeter.js");\n',
+        "plattform/a/b.js": 'import {\n  one,\n  two,\n} from "../c.js";\nexport const x = 1;\n',
+        "plattform/c.js": 'export { one } from "./a/b.js"; // a ring does no harm\n',
+        "kern.js": 'const text = "import { no } from nowhere";\n',
+        "plattform/a/spaeter.js": "",
+    }
+    for name, source in files.items():
+        path = tmp_path / "js" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(source, encoding="utf-8")
+    page = plattform.with_preloads("<head>\n</head>\n", tmp_path, ("a/seite",))
+    assert re.findall(r'modulepreload" href="([^"]+)"', page) == [
+        "/js/plattform/a/b.js",
+        "/js/kern.js",
+        "/js/plattform/c.js",
+    ]
+
+
 def test_every_text_is_used_and_every_used_text_exists() -> None:
     """A missing sentence would break a page, an unused one would grow old unseen."""
     texts = {key for entries in catalogue().values() for key in entries}

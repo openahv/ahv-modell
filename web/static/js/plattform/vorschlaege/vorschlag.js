@@ -1,11 +1,9 @@
 // Die Seite eines Vorschlags (/vorschlag/K7M2QX und …/2). Zuerst vier Antworten, dann die Tiefe. geteilt.js zeigt damit auch den Entwurf hinter einem
 // geheimen Link. Weiss rechnet OpenAHV, sandfarben schreibt die Person. Gerechnet wird hier nichts.
 
-import { showReasoning } from "../arbeitsplatz/bild.js";
 import { call } from "../api.js";
 import { byline, copyText, el, patiently, payerScale, startPage, whoPays } from "../bausteine.js";
 import { loadData } from "../daten.js";
-import { interestInWords } from "../konten/interessen.js";
 import { textsOf } from "../texte.js";
 import { formatDay, monthsOf, PAYERS, PERIODS } from "../zahlen.js";
 import { formatNumber, formatSigned } from "../../format.js";
@@ -225,14 +223,19 @@ function reasoning(ctx, doc) {
       .filter(({ measure }) => measure)
       .map(({ name, next }) => `${name}: ${next}`)
       .join(". ") || null;
-  showReasoning(host, doc.content, doc.result ?? null, {
-    view: "picture",
-    title: "",
-    author: doc.author.name,
-    report: () => report(spotOf(doc)),
-    describe,
-    level: 3,
-  }).then(
+  // Die Begründung ist der schwerste Teil und steht weit unten. Sie kommt, sobald die vier Antworten da sind.
+  const draw = async () => {
+    const { showReasoning } = await import("../arbeitsplatz/bild.js");
+    await showReasoning(host, doc.content, doc.result ?? null, {
+      view: "picture",
+      title: "",
+      author: doc.author.name,
+      report: () => report(spotOf(doc)),
+      describe,
+      level: 3,
+    });
+  };
+  draw().then(
     () => host.removeAttribute("aria-busy"),
     (error) => {
       host.removeAttribute("aria-busy");
@@ -259,7 +262,16 @@ const statement = (ctx, { statement: given }) =>
       )
     : null;
 
-const interestLine = (ctx, entry) => el("li", {}, el("strong", {}, `${ctx.konten(`gruppe.${entry.group}`)}: `), interestInWords(ctx.konten, entry));
+function interestList(ctx, interests) {
+  const list = el("ul", {});
+  // Die Worte dazu gehören dem Konto und kommen nach, denn das steht weit unten
+  import("../konten/interessen.js").then(({ interestInWords }) => {
+    list.append(
+      ...interests.map((entry) => el("li", {}, el("strong", {}, `${ctx.konten(`gruppe.${entry.group}`)}: `), interestInWords(ctx.konten, entry))),
+    );
+  }, console.error);
+  return list;
+}
 
 const person = (ctx, doc) =>
   el(
@@ -272,11 +284,7 @@ const person = (ctx, doc) =>
     !doc.interests
       ? el("p", {}, ctx.t("vonwem.offen"))
       : doc.interests.length
-        ? el(
-            "ul",
-            {},
-            doc.interests.map((entry) => interestLine(ctx, entry)),
-          )
+        ? interestList(ctx, doc.interests)
         : el("p", {}, ctx.t("vonwem.keine")),
   );
 
@@ -539,6 +547,7 @@ export function proposalView(ctx, doc) {
     el(
       "div",
       { class: "nur-druck" },
+      el("p", {}, el("strong", {}, t("teilen.beschreibung", { name: doc.author.name }))), // auch wenn nur die letzte Seite weiterwandert
       el("p", {}, t("druck.mehr", { adresse: isDraft ? "" : url })),
       el(
         "p",
@@ -578,20 +587,26 @@ function closed(t, doc) {
   return note(t("fehler.not_found"));
 }
 
-async function show({ t, place }) {
-  const [, code, number] = /\/vorschlag\/([^/]+)(?:\/(\d+))?\/?$/.exec(location.pathname) ?? [];
-  await patiently(
+const [, code, number] = /\/vorschlag\/([^/]+)(?:\/(\d+))?\/?$/.exec(location.pathname) ?? [];
+const ask = () => call("GET", `/public/documents/${encodeURIComponent(code)}${number ? `?edition=${number}` : ""}`);
+
+function show({ t, place }, first) {
+  let asked = first;
+  return patiently(
     place,
     async () => {
       if (!code) return { doc: { state: "missing" } };
-      let doc;
+      const [mine, context] = [asked ?? ask(), contextFor(t)];
+      asked = null; // beim nächsten Versuch neu fragen
+      context.catch(() => {}); // Bei Gelöschtem und Verborgenem braucht es sie nicht
       try {
-        doc = await call("GET", `/public/documents/${encodeURIComponent(code)}${number ? `?edition=${number}` : ""}`);
+        const doc = await mine;
+        return { doc, ctx: doc.content ? await context : null };
       } catch (error) {
         if (error.code === "gone") return { doc: { state: "gone", ...error.current } };
+        if (error.code === "not_found") return { doc: { state: "missing" } }; // nochmals versuchen hilft nicht
         throw error;
       }
-      return { doc, ctx: doc.content ? await contextFor(t) : null };
     },
     ({ doc, ctx }) => (doc.content ? proposalView(ctx, doc) : closed(t, doc)),
   );
@@ -599,6 +614,9 @@ async function show({ t, place }) {
 
 // Nur auf der Seite eines Vorschlags selbst. geteilt.js nimmt von hier die Ansicht.
 if (document.body.dataset.page === "vorschlag") {
+  // Die Anfrage geht sofort hinaus und nicht erst, wenn alle Sätze da sind. Auf einem langsamen Handy ist das eine halbe Sekunde.
+  const first = code ? ask() : null;
+  first?.catch(() => {}); // Was daran nicht stimmt, sagt show()
   const page = await startPage("vorschlag");
-  if (page) show(page);
+  if (page) show(page, first);
 }

@@ -53,7 +53,7 @@ test("die Seite zeigt Stand, Formular und frühere Fassungen, nichts ist angekre
   const page = await open();
   await page.see("Alle können Ihren Vorschlag lesen, seit");
   await page.see("So sehen es andere");
-  await page.see("Fassung 1: Öffentlich.");
+  await page.see("Fassung 1: Öffentlich,");
   await page.see(CONSENT);
   await page.see(KONTEN["einwilligung.publish_mehr"]);
   await page.see("Was ist neu?");
@@ -66,7 +66,7 @@ test("nur der Text ist neu: Die Fassung erscheint sofort", async () => {
   await fill(page);
   await page.press("Veröffentlichen");
   await page.see("Fassung 2 ist erschienen.");
-  await page.see("Fassung 2: Öffentlich.");
+  await page.see("Fassung 2: Öffentlich,");
   assert.equal((await editions())[0].change_note, "Mehr erklärt.");
   assert.equal((await editions())[0].state, "public");
 });
@@ -80,7 +80,7 @@ test("ein neuer Titel wartet, mit Grund und Frist, und die alte Fassung bleibt �
   await page.press("Einreichen");
   await page.see("Fassung 2 wartet auf das Team. Bis dahin bleibt die bisherige Fassung öffentlich.");
   await page.see("Die wartende Fassung sehen nur Sie und das Team.");
-  await page.see("Fassung 2: Wartet auf das Team.");
+  await page.see("Fassung 2: Wartet auf das Team,");
 });
 
 test("ein neuer Vorschlag wartet, ohne das Feld «Was ist neu?»", async () => {
@@ -244,14 +244,14 @@ test("wartende Fassung zurücknehmen, mit Rückfrage", async () => {
   const page = await changed(newTitle);
   await fill(page);
   await page.press("Einreichen");
-  await page.see("Fassung 2: Wartet auf das Team.");
+  await page.see("Fassung 2: Wartet auf das Team,");
   await page.press("Fassung 2 zurücknehmen");
   await page.see(WORDS["fassung.nehmen_text"]);
   await page.press("Abbrechen");
   assert.equal((await editions())[0].state, "waiting");
   await page.press("Fassung 2 zurücknehmen");
   await page.press("Zurücknehmen");
-  await page.see("Fassung 2: Zurückgenommen, nie erschienen.");
+  await page.see("Fassung 2: Zurückgenommen, nie erschienen,");
   assert.deepEqual(
     (await editions()).map(({ state }) => state),
     ["withdrawn", "public"],
@@ -266,7 +266,7 @@ test("Erschienenes zurückziehen: Die Rückfrage sagt, was es bedeutet", async (
   await page.press("Vorschlag zurückziehen");
   await page.see(WORDS["ziehen.text"]);
   await page.press("Zurückziehen");
-  await page.see("Fassung 1: Zurückgezogen.");
+  await page.see("Fassung 1: Zurückgezogen,");
   await page.see(WORDS["liest.zurueckgezogen"]);
   assert.equal((await editions())[0].state, "withdrawn");
 });
@@ -315,7 +315,7 @@ test("verborgen: Der Link zeigt nichts, und es steht da", async (t) => {
   tweak(t, (doc) => ({ ...doc, status: "hidden", share_token: "abc", editions: [{ ...doc.editions[0], state: "hidden" }] }));
   const page = await open();
   await page.see("Zurzeit kann das niemand ausser Ihnen und dem Team lesen. Der geheime Link zeigt zurzeit nichts.");
-  await page.see("Fassung 1: Verborgen.");
+  await page.see("Fassung 1: Verborgen,");
 });
 
 test("ohne Bestätigung: kein Formular und kein Link, aber der Weg zum Konto", async () => {
