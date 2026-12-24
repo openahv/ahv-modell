@@ -7,6 +7,7 @@ import { compareLists } from "../../src/kern/loeschliste.js";
 import { caseOf } from "../../src/konten/faelle.js";
 import { decidePerson } from "../../src/konten/personen.js";
 import { clock, db, random, secondDb } from "../../src/plattform/index.js";
+import { advanceClock } from "../../src/plattform/uhr.js";
 import { addMember, signIn } from "../hilfe/anmeldung.js";
 import { invitationTo, lastMail, newAccount } from "../hilfe/konto.js";
 import { newServer } from "../hilfe/server.js";
@@ -133,7 +134,7 @@ async function rich({ codes = false } = {}) {
   const document = await publish(id, NAME, "K7M2QX");
   const legal = ticket({ kind: "threat", about_id: id, document_id: document, evidence: `Drohung von ${NAME}` });
   const own = ticket({ member_id: id, reporter_name: NAME, reply_email: MAIL });
-  const quiet = ticket({ reply_email: MAIL.toUpperCase(), body: "Ohne Anmeldung geschrieben", kind: "broken" });
+  const quiet = ticket({ reply_email: MAIL.toUpperCase(), body: `Ohne Anmeldung geschrieben, ${NAME}`, kind: "broken" });
   await db.batch([
     ["INSERT INTO shelf (member_id, ref, position, added_at) VALUES (?, 'vorschlag:K7M2QX', 1, ?)", id, clock.now()],
     legal.step,
@@ -184,20 +185,29 @@ test("nach dem Löschen steht in keiner Tabelle mehr Name oder Adresse, ausser i
     ["audit_log", "zweite: stop_list"],
     "die Kennung nur noch hier",
   );
-  assert.equal(
-    await db.value("SELECT body FROM ticket WHERE id = ?", quiet),
-    "Ohne Anmeldung geschrieben",
-    "ein Fehler auf der Seite bleibt ein Fehler",
+  assert.deepEqual(
+    { ...(await db.one("SELECT kind, body, reply_email FROM ticket WHERE id = ?", quiet)) },
+    { kind: "broken", body: null, reply_email: null },
+    "auch was ohne Anmeldung, aber mit derselben Adresse kam, ist leer",
   );
   assert.deepEqual({ ...(await db.one("SELECT code, number FROM tombstone")) }, { code: "K7M2QX", number: 1 });
   assert.equal(lastMail(server, MAIL).template, "account_deleted");
   assert.equal(code(await call("GET", "/profile")), "not_signed_in");
 });
 
+test("auch wer im Team war, hinterlässt nichts, nicht einmal die Domain der eigenen Firma", async () => {
+  const server = await newServer({ stage: 1 });
+  const { browser } = await newAccount(server, MAIL, { role: "team", app: true, domain: "quittenbaum-beratung.test" });
+  assert.ok(hits(await everything(), /quittenbaum-beratung/i).length);
+  assert.equal((await browser.call("DELETE", "/account")).status, 204);
+  assert.deepEqual(hits(await everything(), /quittenbaum/i), []);
+});
+
 test("das Konto lässt sich danach neu eröffnen, und nichts von früher ist da", async () => {
   const { server, call } = await rich();
   await call("DELETE", "/account");
   await server.settle();
+  advanceClock({ minutes: 61 }); // rich() hat schon drei Mails an diese Adresse ausgelöst
   const { browser } = await newAccount(server, MAIL);
   const { body } = await browser.call("GET", "/profile");
   assert.deepEqual([body.display_name, body.about, body.handle], ["Neue Person", "", null]);

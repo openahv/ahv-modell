@@ -6,7 +6,7 @@
 import { ApiError, call, newId } from "../api.js";
 import { announce, clear, el, field, fromStage, onSubmit, showError } from "../bausteine.js";
 import { searchSite } from "../fragen/suchlogik.js";
-import { hasAhvNumber, withoutAhvNumbers } from "./angaben.js";
+import { hasAhvNumber, isAboutOwnData, withoutAhvNumbers } from "./angaben.js";
 import { attachmentRow, attachmentsFor, pageHere } from "./anhang.js";
 import { draftFor, keepDraft } from "./gemerkt.js";
 
@@ -46,7 +46,8 @@ export function ticketForm(t, { what, spot = "", chat = null, text = "", onSent 
   const from = () => begunAt ?? pageHere();
   const removed = new Set(draft?.removed); // wer eine Zeile entfernt hat, findet sie beim nächsten Öffnen nicht wieder darin
   let key = draft?.key ?? newId();
-  let kind = isFeedback ? "feedback" : (kinds.find((one) => one.kind === draft?.kind)?.kind ?? kinds[0].kind);
+  let kind = isFeedback ? "feedback" : kinds[0].kind;
+  if (kinds.some((one) => one.kind === draft?.kind)) kind = draft.kind;
   let rows = [];
   let loading = null; // solange die Zeilen zu dem laden, was gewählt ist
 
@@ -54,9 +55,12 @@ export function ticketForm(t, { what, spot = "", chat = null, text = "", onSent 
   const body = el("textarea", { maxlength: LONGEST, "aria-required": "true" });
   body.value = draft?.body ?? text;
   const wish = el("input", { type: "checkbox", checked: draft?.wish ? "" : null });
+  const wishRow = isFeedback
+    ? el("label", { class: "p-check" }, wish, el("span", {}, t("rueckmeldung.antwort"), el("small", {}, t("rueckmeldung.antwort_satz"))))
+    : null;
   const mail = el("input", { type: "email", autocomplete: "email", maxlength: 254 });
   mail.value = draft?.mail ?? "";
-  const wantsReply = () => !isFeedback || wish.checked;
+  const wantsReply = () => kind !== "feedback" || wish.checked;
 
   const choice = ({ kind: value, word = value, more = false }) =>
     el(
@@ -77,6 +81,14 @@ export function ticketForm(t, { what, spot = "", chat = null, text = "", onSent 
     el("p", {}, t("senden.ahv")),
     el("button", { type: "button", class: "knopf-leise p-small", onclick: dropNumber }, t("senden.ahv_weg")),
   );
+  // Wer seine Daten löschen möchte, schreibt oft eine Rückmeldung. Dort wartete der Wunsch vierzehn Tage statt einen
+  const ownWords = el("p", {});
+  const ownSwitch = el("button", {
+    type: "button",
+    class: "knopf-leise p-small",
+    onclick: () => change(kind === "feedback" ? "data_request" : "feedback"),
+  });
+  const own = el("div", { class: "hinweis", role: "status" }, ownWords, ownSwitch);
   const hits = el("div", { class: "h-hits", hidden: true });
   const list = el("ul", { class: "h-attached" });
   const nothing = el("p", { class: "p-hint" });
@@ -117,9 +129,17 @@ export function ticketForm(t, { what, spot = "", chat = null, text = "", onSent 
   function showAll() {
     showRows();
     mailBox.hidden = !wantsReply() || withAccount();
-    if (isFeedback) deadline.textContent = t(wish.checked ? "senden.frist_zwei" : "senden.frist_keine");
+    showOwn();
+    if (kind === "feedback") deadline.textContent = t(wish.checked ? "senden.frist_zwei" : "senden.frist_keine");
     else deadline.textContent = t(FAST.has(kind) ? "senden.frist_tag" : "senden.frist_woche");
     if (!isFeedback) hint.textContent = t(`melden.text_${kind}`);
+  }
+  function showOwn() {
+    const isChosen = isFeedback && kind !== "feedback";
+    own.hidden = !isChosen && !(isFeedback && isAboutOwnData(body.value));
+    ownWords.textContent = t(isChosen ? "rueckmeldung.eigene_ja" : "rueckmeldung.eigene");
+    ownSwitch.textContent = t(isChosen ? "rueckmeldung.eigene_zurueck" : "rueckmeldung.eigene_knopf");
+    if (wishRow) wishRow.hidden = isChosen;
   }
   let latest = 0;
   async function choose(value) {
@@ -176,6 +196,7 @@ export function ticketForm(t, { what, spot = "", chat = null, text = "", onSent 
 
   body.addEventListener("input", () => {
     checkNumber();
+    showOwn();
     keep();
     clearTimeout(timer);
     timer = setTimeout(suggest, PAUSE);
@@ -193,10 +214,9 @@ export function ticketForm(t, { what, spot = "", chat = null, text = "", onSent 
     isFeedback ? null : el("fieldset", { class: "h-choices" }, el("legend", { class: "h-label" }, t("melden.was")), kinds.map(choice)),
     bodyField,
     number,
+    isFeedback ? own : null,
     hits,
-    isFeedback
-      ? el("label", { class: "p-check" }, wish, el("span", {}, t("rueckmeldung.antwort"), el("small", {}, t("rueckmeldung.antwort_satz"))))
-      : null,
+    wishRow,
     mailBox,
     heading,
     list,

@@ -103,7 +103,7 @@ test("hat das Team sie schon offen und die Person mehr als den Text geändert, i
   assert.deepEqual(
     rows.map((row) => ({ ...row })),
     [
-      { kind: "wrong_number", subject: "seite:rechner", body: "Ich komme an fremde Daten.", reply_email: null },
+      { kind: "wrong_number", subject: "zahl:fonds", body: "Ich komme an fremde Daten.", reply_email: null },
       { kind: "security", subject: "", body: "Ich komme an fremde Daten.", reply_email: "person@beispiel.test" },
     ],
   );

@@ -68,6 +68,7 @@ const IN_LIST = 90; // Zeichen
 /** Der Anfang eines Textes, für eine Zeile im Eingang. */
 export const beginningOf = (text) => (text.length > IN_LIST ? `${text.slice(0, IN_LIST).trimEnd()}…` : text);
 
+const ONE_NUMBER = /^(?:wert|zahl):/;
 /** So sieht ein kopierter Text gleich aus wie sein Vorbild. */
 const sameWords = (text) => text.toLowerCase().replace(/\s+/g, " ").trim();
 
@@ -85,5 +86,9 @@ export function caseOf({ kind: name, subject, body, context, wants_reply: wantsR
   if (!FOR_ALL_TO_READ.has(name)) return null;
   // Bei einer Antwort der KI zählt die Frage. Hat jemand die Stelle entfernt, zählt der Text
   if (context.chat) return { group: name, words: sameWords(context.chat.question) };
-  return subject && !subject.startsWith("ki") ? { group: `${name} ${subject}` } : { group: name, words: sameWords(body) };
+  if (subject.startsWith("ki")) return { group: name, words: sameWords(body) };
+  // An einer Seite oder einer Grafik kann vieles falsch sein, an einer einzelnen Zahl nur diese. Eine Störung beschreiben alle anders, und drei am selben
+  // Tag sollen das Team wecken
+  if (subject && (name === "broken" || ONE_NUMBER.test(subject))) return { group: `${name} ${subject}` };
+  return { group: subject ? `${name} ${subject}` : name, words: sameWords(body) };
 }

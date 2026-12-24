@@ -11,7 +11,7 @@ import { reply } from "../rahmen/antwort.js";
 import { ApiError } from "../rahmen/fehler.js";
 import { completeSignIn, useAppCode } from "./anmelden.js";
 import * as library from "./bibliothek.js";
-import { askForMail, checkCode, cleanMail, MOST_WRONG, newRecoveryCodes, renewCodes, sendCode, useCode } from "./codes.js";
+import { askForMail, checkCode, cleanMail, hint, MOST_WRONG, newRecoveryCodes, renewCodes, sendCode, useCode } from "./codes.js";
 import { event } from "./ereignisse.js";
 import { contactOf } from "./personen.js";
 import { checkPassword } from "./regeln.js";
@@ -203,19 +203,16 @@ async function newPassword({ password, member, origin, header }) {
 async function askNewMail({ email, member, connection, later }) {
   if (!library.mailWorks(email)) throw new ApiError("invalid", { field: "email" }); // Das hängt nur an der Form der Adresse und verrät niemanden
   await count("new_address", { member: member.id });
-  await askForMail(
-    { purpose: "change_email", email, connection, later },
-    {
-      async send() {
-        const owner = await db.value("SELECT id FROM auth_user WHERE email = ?", email);
-        if (owner === member.id) return false;
-        if (owner) await mail.send({ to: email, template: "account_exists" });
-        else await sendCode({ purpose: "change_email", email, memberId: member.id });
-        return true;
-      },
-      renew: () => renewCodes("change_email", email),
-    },
-  );
+  await askForMail({ purpose: "change_email", email, connection, later }, async () => {
+    const owner = await db.value("SELECT id FROM auth_user WHERE email = ?", email);
+    if (owner === member.id) return null;
+    if (owner) return hint(email, "account_exists");
+    return {
+      kind: "other",
+      send: () => sendCode({ purpose: "change_email", email, memberId: member.id }),
+      renew: () => renewCodes(email, member.id),
+    };
+  });
 }
 
 async function takeNewMail({ email, code, member, connection, header }) {

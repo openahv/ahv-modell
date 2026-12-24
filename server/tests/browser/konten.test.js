@@ -80,7 +80,7 @@ test("wer mitten im Eröffnen neu lädt, macht am selben Ort weiter", async () =
   page = await openPage("konto-erstellen", { keep: true });
   await page.see("eine Mail an neu@beispiel.test geschickt");
   await page.press("Nochmals schicken");
-  await page.see("Eine neue Mail ist unterwegs");
+  await page.see("Nehmen Sie den Code aus der neusten Mail");
   await page.fill("Code aus der Mail", CODE);
   await page.press("Weiter");
   await page.see("So melden Sie sich an");
@@ -437,7 +437,7 @@ test("ein angefangener Weg zeigt, wohin der Code ging, und lässt sich wiederhol
   await send("person@beispiel-hochschule.ch");
   page.hides("persn@");
   await page.press("Nochmals schicken");
-  await page.says("Eine neue Mail ist unterwegs");
+  await page.says("Nehmen Sie den Code aus der neusten Mail");
   await page.fill("Code aus der Mail", CODE);
   await page.press("Weiter");
   await page.see("Jemand aus unserem Team vergleicht Ihre Angaben");

@@ -72,7 +72,7 @@ CREATE TABLE recovery_code (
 -- Eine begonnene Registrierung legt noch kein Konto an. Kommt der Code nie, ist die Adresse nach spätestens zwei Stunden weg.
 CREATE TABLE mail_code (
   id                 TEXT PRIMARY KEY,                       -- beim Eröffnen kennt sie nur der Browser, der begonnen hat
-  purpose            TEXT NOT NULL CHECK (purpose IN ('signup', 'unlock', 'recovery', 'change_email')),
+  purpose            TEXT NOT NULL CHECK (purpose IN ('signup', 'unlock', 'recovery', 'change_email', 'access')), -- «access»: Es ging keine Mail mehr hinaus, darum gilt dieser Code für jeden Weg zurück ins Konto
   email              TEXT NOT NULL COLLATE NOCASE,
   member_id          TEXT REFERENCES member (id) ON DELETE CASCADE, -- beim Eröffnen leer, bis der Code ein Konto ergeben hat
   code_hash          TEXT NOT NULL,                          -- Prüfwert mit unserem Geheimnis. Sechs Ziffern liessen sich sonst durchprobieren

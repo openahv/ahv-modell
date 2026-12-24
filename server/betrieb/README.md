@@ -16,7 +16,8 @@ npm run befehl -- stand --wo echt                     # läuft alles?
 ```
 
 Ohne `--wo` gilt ein Befehl nur für diesen Laptop. `--wo test` ist die Testumgebung, `--wo echt` die echte Seite. Jeder Befehl, der etwas ändert,
-steht nachher im Protokoll der Verwaltung, mit «befehl» statt eines Namens.
+steht nachher im Protokoll der Verwaltung, mit «befehl» statt eines Namens. Den Grund bei `konto-sperren`, `konto-entsperren`, `konto-abmelden` und
+`konto-zuruecksetzen` liest auch die Person, denn er steht wörtlich in ihrer Mail. Bitte ohne Namen und mit höchstens 400 Zeichen.
 
 | Was ist los? | Befehl |
 |---|---|
