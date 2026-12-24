@@ -13,6 +13,7 @@ import { loadData } from "../daten.js";
 const EVERYDAY_WEIGHT = 0.8;
 const TYPO_WEIGHT = 0.9;
 const LONG_WORD = 8; // ab so vielen Buchstaben darf ein Wort zwei Tippfehler haben
+export const LONGEST = 500; // so viele Zeichen einer Frage zählen, mehr nimmt auch das Feld nicht an
 const ASKING_WEIGHT = 0.8; // «wann», «wie viel» und andere Wörter, die sagen, was für eine Frage es ist
 const SAME_PAGE = 1.15; // Stellen der Seite, auf der jemand fragt, zählen etwas mehr
 const LIKE_TITLE = 4; // Hochzahl: Lautet eine Frage wie der Titel, zählt die Stelle doppelt, ist sie nur ähnlich, kaum mehr als sonst
@@ -94,15 +95,29 @@ export function nearlySame(a, b) {
   return row[b.length] <= allowed;
 }
 
+// Die Wörter der Seite nach ihrem ersten Buchstaben. Ein Tippfehler trifft ihn fast nie, darum reicht es, dort zu vergleichen.
+const byLetter = new WeakMap();
+function wordsWith(letter, terms) {
+  if (!byLetter.has(terms)) {
+    const groups = {};
+    for (const word of Object.keys(terms)) {
+      groups[word[0]] ??= [];
+      groups[word[0]].push(word);
+    }
+    byLetter.set(terms, groups);
+  }
+  return byLetter.get(terms)[letter] ?? [];
+}
+
 // Welche Wörter der Seite ein getipptes Wort meint: Grundform -> Gewicht. Es selbst oder, wenn es nirgends steht, ähnliche
 // Wörter, dazu die Teile eines zusammengesetzten Wortes.
 function meant(index, typed) {
   const { rules, terms } = index;
-  const known = (word) => word in terms;
+  const known = (word) => Object.hasOwn(terms, word); // «constructor» hat jedes Objekt, auf der Seite steht es nicht
   const form = stem(typed, rules);
   const found = new Map(known(form) ? [[form, 1]] : []);
   if (!found.size && form.length >= rules.stem && !/[0-9]/.test(form)) {
-    const near = Object.keys(terms).filter((one) => one[0] === form[0] && nearlySame(one, form));
+    const near = wordsWith(form[0], terms).filter((one) => nearlySame(one, form));
     // Je weniger ähnliche Wörter es gibt, desto sicherer ist eines davon gemeint.
     for (const one of near) found.set(one, TYPO_WEIGHT / Math.sqrt(near.length));
   }
@@ -114,11 +129,12 @@ function meant(index, typed) {
 // Die Alltagswörter (suchwoerter.yaml), die in einer Frage stehen.
 function everydayIn({ rules, words }, text) {
   const folded = ` ${fold(text)} `;
+  const isLetter = (place) => /[a-z0-9]/.test(folded[place]);
   return Object.keys(words).filter((everyday) => {
-    const at = folded.indexOf(everyday);
-    if (at < 1 || /[a-z0-9]/.test(folded[at - 1])) return false;
-    // Ein kurzes Wort muss ganz dastehen: «EL» steht nicht am Anfang von «Eltern».
-    return everyday.length >= rules.stem || !/[a-z0-9]/.test(folded[at + everyday.length]);
+    for (let at = folded.indexOf(everyday); at > 0; at = folded.indexOf(everyday, at + 1))
+      // Ein kurzes Wort muss ganz dastehen: «EL» steht nicht am Anfang von «Eltern».
+      if (!isLetter(at - 1) && (everyday.length >= rules.stem || !isLetter(at + everyday.length))) return true;
+    return false;
   });
 }
 
@@ -178,7 +194,7 @@ export function ranked(index, text, page = "") {
   for (const [word, weight] of weights) addTo(subject, index.terms[word], weight);
   const scores = new Map(subject);
   for (const word of new Set(askingWordsOf(text, index.rules).map((one) => stem(one, index.rules))))
-    if (word in index.asking) addTo(scores, index.asking[word], ASKING_WEIGHT);
+    if (Object.hasOwn(index.asking, word)) addTo(scores, index.asking[word], ASKING_WEIGHT);
   const here = page.replace(/\.html$/, "");
   const dated = yearsOf(text, index.rules).length > 0;
   const [asked, askedTerm] = [false, true].map((isTerm) => formsOf(text, isTerm, index.rules));
@@ -207,6 +223,10 @@ function bestPossible(index, text) {
   }, 0);
 }
 
+// Der heutige Tag in der Schweiz, «2026-12-24», und ob eine Antwort dann noch gilt.
+const dayHere = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Zurich" }).format(new Date());
+const isOver = ({ until }, day) => Boolean(until) && until < day;
+
 // Begriffe stehen alle auf derselben Seite. Antworten und Karten mit Zahlen gehen gleich hier auf, auch wenn zwei zur selben Stelle führen.
 const SHARED_LINK = ["term", "answer", "number"];
 
@@ -214,7 +234,8 @@ const SHARED_LINK = ["term", "answer", "number"];
 // kommt nur einmal vor. Passt nichts, ist die Liste leer. earlier: Die Stelle zeigt, was früher galt. kinds: nur diese
 // Arten, zum Beispiel ["chart"]. weak: auch, was nur entfernt passt. Wer es zeigt, sagt es dazu.
 // Stimmt eine Antwort nur bis zu einem Tag, zum Beispiel vor einer Abstimmung, fehlt sie danach. today: heute, für Tests.
-export function hitsFor(index, text, page = "", { count = 3, kinds = null, weak = false, today = new Date().toISOString().slice(0, 10) } = {}) {
+export function hitsFor(index, question, page = "", { count = 3, kinds = null, weak = false, today = dayHere() } = {}) {
+  const text = question.slice(0, LONGEST);
   const found = [];
   const seen = new Set();
   const about = wordsOf(text, index.rules).length > 0;
@@ -224,7 +245,7 @@ export function hitsFor(index, text, page = "", { count = 3, kinds = null, weak 
     if (about ? !subject : !weak || score < LEAST_ASKING) continue;
     if (!found.length && subject < (weak ? WEAK_MATCH : LEAST_MATCH) * best) continue;
     if (kinds && !kinds.includes(place.kind)) continue;
-    if (place.until && place.until < today) continue;
+    if (isOver(place, today)) continue;
     if (seen.has(place.link) && !SHARED_LINK.includes(place.kind)) continue;
     seen.add(place.link);
     const { id, kind, page: where, title, text: sentence, link, earlier = false } = place;
@@ -248,8 +269,16 @@ export async function knowledge() {
   return loadData(`wissen/index-${commit}`);
 }
 
-// Der ganze Text einer Stelle: { id, title, link, pieces, … }, bei einer fertigen Antwort auch parts und read.
+// Was der Index über eine Stelle weiss. Null, wenn es sie nicht gibt oder wenn ihre Antwort nicht mehr gilt. Ein alter Link kann beides nennen.
+export async function entryOf(id) {
+  const { places } = await knowledge();
+  const place = places.find((one) => one.id === id);
+  return place && !isOver(place, dayHere()) ? place : null;
+}
+
+// Der ganze Text einer Stelle aus dem Index: { id, title, link, pieces, … }, bei einer fertigen Antwort auch parts und read.
 export async function placeOf(id) {
+  if (!(await entryOf(id))) throw new Error(`Die Stelle «${id}» gibt es nicht`);
   const { commit } = await knowledge();
   return loadData(`wissen/${commit}/${id}`);
 }

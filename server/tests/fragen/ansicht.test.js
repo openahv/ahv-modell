@@ -8,7 +8,7 @@ import { Window } from "happy-dom";
 import { parse } from "yaml";
 
 const window = new Window({ url: "https://openahv.test/methode/einfach.html" });
-for (const name of ["document", "location", "Node", "CSS", "HTMLElement", "KeyboardEvent", "Event", "addEventListener"])
+for (const name of ["document", "location", "history", "Node", "CSS", "HTMLElement", "KeyboardEvent", "Event", "addEventListener"])
   Object.defineProperty(globalThis, name, { value: window[name], configurable: true });
 Object.assign(document.body.dataset, { root: "../", page: "methode", plattform: "an", stufe: "2" });
 
@@ -41,6 +41,8 @@ const FILES = {
       place("zahl.ausgaben", "number", "Ausgaben der AHV"),
       place("gesetz.ahvg-34", "law", "Art. 34 AHVG", { link: LAW }),
       place("antwort.verloren", "answer", "Eine Antwort, deren Datei fehlt"),
+      place("antwort.termin", "answer", "Wann stimmt die Schweiz ab?", { until: "2027-02-27" }),
+      place("antwort.langsam", "answer", "Eine Antwort, die lange braucht"),
     ],
     terms: {
       fonds: [0, 100, 3, 40],
@@ -50,6 +52,8 @@ const FILES = {
       ausgaben: [3, 10, 1, 100],
       artikel: [5, 100],
       verloren: [0, 40, 6, 100],
+      schweiz: [0, 40, 7, 100],
+      langsam: [8, 100],
     },
     asking: { wann: [0, 5] },
   },
@@ -57,6 +61,8 @@ const FILES = {
   "daten/wissen/abc1234/antwort.rente.json": answer("antwort.rente", "Wie hoch ist die Rente?", {
     read: [{ id: "gesetz.ahvg-34", title: "Art. 34 AHVG", page: "Gesetz", link: LAW }],
   }),
+  "daten/wissen/abc1234/antwort.termin.json": answer("antwort.termin", "Wann stimmt die Schweiz ab?"),
+  "daten/wissen/abc1234/antwort.langsam.json": answer("antwort.langsam", "Eine Antwort, die lange braucht"),
   "daten/wissen/abc1234/zahl.ausgaben.json": {
     id: "zahl.ausgaben",
     kind: "number",
@@ -66,15 +72,17 @@ const FILES = {
     years: [2025, 2027],
     series: [
       {
-        title: "zu Preisen von 2025",
+        title: "Zu Preisen von 2025",
+        basis: "zu Preisen von 2025",
         lines: [line("q|real|base", 2025, "50", "51", "52"), line("q|real|low", 2025, "50", "49", "48"), line("q|real|high", 2025, "50", "55", "60")],
       },
       {
-        title: "laufende Preise",
+        title: "Laufende Preise",
+        basis: "laufende Preise",
         lines: [
           line("q|x|base", 2025, "50", "53", "56"),
-          line("q|x|low", 2025),
-          line("q|x|high", 2025),
+          line("q|x|low", 2025, "50", "52", "54"),
+          line("q|x|high", 2025, "50", "58", "64"),
           line("b|x|beobachtet", 2018, "44", null, "46"),
         ],
       },
@@ -95,6 +103,7 @@ globalThis.fetch = async (address) => {
 
 const { showQuestions } = await import("../../../web/static/js/plattform/fragen/ansicht.js");
 const { showHits } = await import("../../../web/static/js/plattform/fragen/suche.js");
+const { placeOf } = await import("../../../web/static/js/plattform/fragen/suchlogik.js");
 const { el } = await import("../../../web/static/js/plattform/bausteine.js");
 
 await new Promise((resolve) => setTimeout(resolve, 20));
@@ -162,9 +171,30 @@ test("ein Klick auf eine andere Antwort öffnet sie und nimmt den Fokus mit", as
   await until(() => host.querySelector(".q-answer h3")?.textContent === title);
   assert.ok(document.activeElement === host.querySelector(".q-answer h3"));
   assert.equal(host.querySelectorAll(".suche-treffer li").length, 2, "die übrigen Treffer bleiben stehen");
-  await view.ask("Fonds Rente", "antwort.gibt_es_nicht");
-  assert.match(host.querySelector("[role=alert]").textContent, /lädt gerade nicht/);
-  assert.equal(host.querySelectorAll(".suche-treffer li").length, 3);
+});
+
+test("nennt ein Link etwas, das es hier nicht gibt, sucht die Ansicht einfach und holt keine fremde Adresse", async () => {
+  const { host, view } = await open();
+  for (const strange of ["antwort.gibt_es_nicht", "d-2.1", "../../../../api/v1/session?x="]) {
+    asked = [];
+    await view.ask("Fonds Rente", strange);
+    missing(host, "[role=alert]");
+    assert.equal(host.querySelectorAll(".q-answer").length, 1, strange);
+    assert.deepEqual(asked, []);
+    if (strange !== "d-2.1") await assert.rejects(placeOf(strange), /gibt es nicht/, "auch wer die Stelle direkt holt");
+  }
+  assert.deepEqual(asked, []);
+});
+
+test("eine Antwort mit Ablaufdatum gilt bis zum Ende des Tages in der Schweiz, danach öffnet sie auch kein Link", async (context) => {
+  const { host, view } = await open();
+  const title = () => host.querySelector(".q-answer h3").textContent;
+  context.mock.timers.enable({ apis: ["Date"], now: new Date("2027-02-27T22:59:00Z") });
+  await view.ask("Schweiz", "antwort.termin");
+  assert.equal(title(), "Wann stimmt die Schweiz ab?");
+  context.mock.timers.setTime(Date.parse("2027-02-27T23:01:00Z"));
+  await view.ask("Schweiz", "antwort.termin");
+  assert.equal(title(), "Wann ist der Fonds leer?");
 });
 
 test("eine Karte mit Zahlen zeigt das Jahr aus der Frage, jede Zahl mit ihrer Herkunft", async () => {
@@ -176,34 +206,46 @@ test("eine Karte mit Zahlen zeigt das Jahr aus der Frage, jede Zahl mit ihrer He
   const origins = () => [...host.querySelectorAll("button.zahl")].map((button) => button.dataset.woher);
   await view.ask("Ausgaben 2026");
   assert.deepEqual(shown(), ["2026: 51", "2026: 53"]);
-  assert.deepEqual(origins(), ["q|real|base|2026", "q|x|base|2026", "q|real|low|2026", "q|real|high|2026"]);
-  assert.match(host.querySelector(".q-answer").textContent, /weniger wächst.* 49, .*mehr wächst.* 55/);
+  // Die Spanne steht gleich unter den Werten ihrer Reihe, denn zu anderen Preisen ist sie eine andere.
+  const both = ["base", "low", "high"];
+  assert.deepEqual(origins(), [...both.map((run) => `q|real|${run}|2026`), ...both.map((run) => `q|x|${run}|2026`)]);
+  assert.match(
+    host.querySelector(".q-answer").textContent,
+    /Zu Preisen von 2025.*weniger wächst.* 49, .*mehr wächst.* 55Laufende Preise.* 52, .* 58Rechnung OpenAHV/,
+  );
   await view.ask("Ausgaben");
   assert.deepEqual(shown(), ["2025: 50", "2027: 52"]);
   assert.match(host.querySelector(".q-answer").textContent, /Ein anderes Jahr/);
   await view.ask("Ausgaben 2018");
   assert.deepEqual(shown(), ["2018: 44"]);
   assert.deepEqual(origins(), ["b|x|beobachtet|2018"]);
-  assert.match(host.querySelector(".q-answer").textContent, /Amtliche Zahlen/);
+  assert.match(host.querySelector(".q-answer").textContent, /Laufende Preise201844/);
+  const origin = () => [...host.querySelectorAll(".q-answer > .klein")].map((line) => line.textContent);
+  assert.deepEqual(origin(), [texts("fragen")["fragen.amtlich"]]);
+  await view.ask("Ausgaben 2018 und 2027");
+  assert.deepEqual(shown(), ["2027: 52", "2018: 44", "2027: 56"]);
+  assert.match(host.querySelector(".q-answer").textContent, /2018: Amtliche Zahlen\. 2027: Rechnung OpenAHV/);
   await view.ask("Ausgaben 2019");
   assert.deepEqual(shown(), ["2025: 50", "2027: 52"], "für 2019 fehlt der Wert");
 });
 
-test("auch in der Trefferliste steht die Zahl des Jahres", async () => {
+test("auch in der Trefferliste steht die Zahl des Jahres, und zu welchen Preisen", async () => {
   const [hits, status] = [el("div", {}), el("p", {})];
   await showHits(hits, status, "Ausgaben 2027");
-  const [first] = hits.querySelectorAll("a");
-  assert.equal(first.querySelector(".suche-zeile").textContent, "2027: 52");
-  assert.equal(first.getAttribute("href"), "../fragen.html#frage=Ausgaben+2027&stelle=zahl.ausgaben");
+  const line = () => hits.querySelector("a .suche-zeile").textContent;
+  assert.equal(line(), "2027: 52, zu Preisen von 2025");
+  assert.equal(hits.querySelector("a").getAttribute("href"), "../fragen.html#frage=Ausgaben+2027&stelle=zahl.ausgaben");
+  await showHits(hits, status, "Ausgaben 2018 und 2027");
+  assert.equal(line(), "2018: 44, 2027: 56, laufende Preise", "die Reihe, die beide Jahre kennt");
 });
 
 test("eine langsame alte Suche überschreibt nie eine neue", async () => {
   const { host, view } = await open();
-  waits["daten/wissen/abc1234/antwort.leer.json"] = 60;
-  const old = view.ask("Fonds leer");
+  waits["daten/wissen/abc1234/antwort.langsam.json"] = 60; // Kein anderer Test holt sie, sonst läge sie schon bereit
+  const old = view.ask("langsam");
   await view.ask("Rente");
   await old;
-  delete waits["daten/wissen/abc1234/antwort.leer.json"];
+  assert.ok(asked.includes("daten/wissen/abc1234/antwort.langsam.json"));
   assert.equal(host.querySelector(".q-answer h3").textContent, "Wie hoch ist die Rente?");
 });
 
@@ -245,6 +287,31 @@ test("was nicht mehr gilt, trägt einen Vermerk", async () => {
   const { host, view } = await open();
   await view.ask("alt");
   assert.match(host.querySelector(".q-earlier").textContent, /Früherer Stand/);
+});
+
+test("Wörter, die jedes Objekt in JavaScript kennt, und endlose Texte bringen die Suche nicht durcheinander", async () => {
+  const { host, view } = await open();
+  await view.ask("Fonds leer constructor");
+  assert.equal(host.querySelector(".q-answer h3").textContent, "Wann ist der Fonds leer?");
+  const [hits, status] = [el("div", {}), el("p", {})];
+  const long = `Fonds leer ${"x".repeat(10_000)}`;
+  await showHits(hits, status, long);
+  const link = hits.querySelector("a").getAttribute("href");
+  assert.equal(new URLSearchParams(link.split("#")[1]).get("frage"), long.slice(0, 500));
+  await view.ask(long);
+  assert.equal(host.querySelector("input").value.length, 500);
+});
+
+test("ging die Herkunft einer Zahl ohne Netz nicht auf, hilft ein zweiter Klick", async (context) => {
+  context.mock.method(console, "error", () => {});
+  const { host, view } = await open();
+  await view.ask("Fonds leer");
+  for (const lost of [/./, null]) {
+    [broken, asked] = [lost, []];
+    host.querySelector("button.zahl").click();
+    await until(() => asked.includes("daten/laeufe.json"));
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
 });
 
 test("eine Frage wird nie zu HTML", async () => {
@@ -294,5 +361,13 @@ test("die Seite «Fragen»: das Feld steht über den häufigen Fragen, und eine 
   location.hash = "#frage=Fonds+Rente&stelle=antwort.leer";
   window.dispatchEvent(new window.Event("hashchange"));
   await until(() => page.querySelector(".q-answer h3").textContent === "Wann ist der Fonds leer?");
+  // Fragt jemand hier weiter, verschwindet die alte Frage aus der Adresse. Sonst täte derselbe Treffer im Fenster «Suchen» nichts mehr.
+  page.querySelector(".q-answer a").dispatchEvent(new window.Event("click", { bubbles: true, cancelable: true }));
+  assert.match(location.hash, /antwort\.leer/, "nach einem Link führt «Zurück» wieder zu dieser Antwort");
+  page.querySelector(".suche-treffer button").click();
+  assert.equal(location.hash, "");
+  location.hash = "#frage=Fonds+Rente";
+  input.dispatchEvent(new window.Event("input", { bubbles: true }));
+  assert.equal(location.hash, "");
   document.body.dataset.stufe = "2";
 });

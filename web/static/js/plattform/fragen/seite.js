@@ -34,6 +34,11 @@ document
   );
 
 const view = await showQuestions(host, { page: "fragen", ...asked() });
+// Fragt jemand hier weiter, passt die Adresse nicht mehr dazu. Bliebe sie stehen, täte derselbe Treffer im Fenster «Suchen» danach nichts. Folgt jemand
+// einem Link, bleibt sie: So zeigt «Zurück» dieselbe Antwort nochmals.
+const forget = () => location.hash && history.replaceState(null, "", location.pathname + location.search);
+host.addEventListener("input", forget);
+host.addEventListener("click", (event) => event.target.closest(".q-samples button, .suche-treffer button") && forget());
 addEventListener("hashchange", () => {
   const { question, place } = asked();
   if (question) view.ask(question, place);

@@ -28,6 +28,7 @@ HTML). The name of the file is its address: ``anmelden.md`` becomes ``/anmelden`
     script: konten/anmelden      scripts in static/js/plattform/, separated by spaces
     style: konten                style sheets in static/css/plattform/, separated by spaces
     ersetzt: ja                  only if the website already has a page with this address
+    suche: nein                  neither a search engine nor our own search leads there
     nur: vorschau                only for a page that never reaches the real site
     ---
 
@@ -185,6 +186,8 @@ class Page:
     preview_only: bool
     replaces: bool
     body: str
+    found: bool = True
+    """Whether a search may lead there. Pages one only reaches by a link of ours say no."""
 
 
 def read_mapping(path: Path) -> dict[str, Any]:
@@ -224,9 +227,11 @@ def read_page(path: Path) -> Page:
         raise PlatformError(f"{path.name}: «{wrong[0]}» ist keine Zeile der Form «angabe: Wert»")
     fields = dict(lines)
     known = {"title", "description", "stufe", "menue_ab", "bereich", "script", "style"}
-    known |= {"ersetzt", "nur"}
-    if unknown := set(fields) - known:
+    only = {"ersetzt": "ja", "suche": "nein", "nur": "vorschau"}
+    if unknown := set(fields) - known - set(only):
         raise PlatformError(f"{path.name}: unbekannte Angabe {', '.join(sorted(unknown))}")
+    if wrong := [key for key, word in only.items() if fields.get(key, word) != word]:
+        raise PlatformError(f"{path.name}: «{wrong[0]}» kennt nur «{only[wrong[0]]}»")
     if missing := {"title", "description", "stufe"} - set(fields):
         raise PlatformError(f"{path.name}: es fehlt {', '.join(sorted(missing))}")
     menu = fields.get("menue_ab", "nie")
@@ -249,6 +254,7 @@ def read_page(path: Path) -> Page:
         preview_only=fields.get("nur") == "vorschau",
         replaces=fields.get("ersetzt") == "ja",
         body=body,
+        found=fields.get("suche") != "nein" and "nur" not in fields,
     )
 
 
@@ -529,12 +535,13 @@ def in_frame(finished: str, page: Page, content: str) -> str:
     Its links start at the top of the site, because ``/vorschlag/K7M2QX`` shows the same file.
     """
     title, description = html.escape(page.title), html.escape(page.description)
+    robots = "" if page.found else '\n<meta name="robots" content="noindex">'
     finished = RELATIVE.sub(r'\1="/\2"', finished)
     for pattern, new, what in (
         (r"<title>[^<]*</title>", f"<title>{title} · OpenAHV</title>", "der Titel"),
         (
             r'<meta name="description" content="[^"]*">',
-            f'<meta name="description" content="{description}">',
+            f'<meta name="description" content="{description}">{robots}',
             "die Beschreibung",
         ),
         (BODY.pattern, f'<body data-page="{page.name}" data-root="/">', "der Anfang des Inhalts"),

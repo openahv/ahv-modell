@@ -282,6 +282,8 @@ def test_stage_and_preview_decide_which_pages_exist(dist: Path, own_pages: Path)
         ("title: A\ndescription: B\nstufe: zwei", "stufe und menue_ab"),
         ("title: A\ndescription: B\nstufe: 1\nscript: muster", "data-platz"),
         ("title: A\ndescription: B\nstufe: 1\nmenue_ab: 1", "das Menü hat nur"),
+        ("title: A\ndescription: B\nstufe: 1\nsuche: ja", "«suche» kennt nur «nein»"),
+        ("title: A\ndescription: B\nstufe: 1\nnur: vorschua", "«nur» kennt nur «vorschau»"),
         ("title: A\ndescription: B\nstufe: 1\nbereich: grafikn", "das Menü hat nur"),
     ],
 )
@@ -290,6 +292,19 @@ def test_a_wrong_head_stops_the_build(dist: Path, own_pages: Path, head: str, pr
     (own_pages / "seite.md").write_text(f"---\n{head}\n---\n\n# A\n", encoding="utf-8")
     with pytest.raises(PlatformError, match=problem):
         plattform.build(dist, State("an", 1))
+
+
+def test_no_search_leads_to_a_page_that_says_so(dist: Path, own_pages: Path) -> None:
+    """A page one only reaches by a link of ours, and every page for the preview."""
+    write_page(own_pages, "eins")
+    write_page(own_pages, "passwort", "suche: nein")
+    write_page(own_pages, "nur", "nur: vorschau")
+    plattform.build(dist, State("vorschau", 1))
+    marked = [
+        name for name in ("eins", "passwort", "nur", "index") if "noindex" in read(dist, name)
+    ]
+    assert marked == ["passwort", "nur"]
+    assert read(dist, "nur").count('<meta name="robots" content="noindex">') == 1
 
 
 def test_a_page_replaces_an_old_one_only_if_it_says_so(dist: Path, own_pages: Path) -> None:
