@@ -10,6 +10,7 @@ import { textsOf } from "../texte.js";
 const PAUSE = 250; // Millisekunden ohne Taste, bis die Suche läuft
 const SHORTEST = 3; // ab so vielen Zeichen sucht sie beim Tippen
 const HITS = 5;
+const WEAK_HITS = 3; // so viele entfernte Treffer, wenn nichts genau passt
 
 const root = () => document.body.dataset.root ?? "";
 
@@ -24,6 +25,23 @@ export function hitContent(t, hit) {
     hit.earlier ? el("span", { class: "q-earlier" }, t("fragen.frueher")) : null,
     el("span", { class: "suche-zeile" }, hit.sentence),
   ];
+}
+
+/**
+ * Die Treffer zu einer Frage. Passt nichts genau, sind es ein paar entfernte, und die Ansicht sagt es dazu.
+ * @returns {Promise<{ hits: object[], exact: boolean }>}
+ */
+export async function findHits(text, page, count) {
+  const hits = await searchSite(text, page, { count });
+  if (hits.length) return { hits, exact: true };
+  return { hits: await searchSite(text, page, { count: WEAK_HITS, weak: true }), exact: false };
+}
+
+/** Der Satz über den Treffern. Ein Vorleseprogramm liest ihn vor. */
+export function summary(t, { hits, exact }) {
+  if (!hits.length) return t("fragen.nichts");
+  if (!exact) return t("fragen.entfernt");
+  return hits.length === 1 ? t("fragen.ein_treffer") : t("fragen.treffer", { zahl: hits.length });
 }
 
 // Eine Zahl aus dem Modell. Ein Klick zeigt, woher sie stammt. Das macht kern.js, sobald die Seite die Läufe des Modells geladen hat. Die Seiten der Plattform laden sie erst hier.
@@ -48,12 +66,16 @@ function answerCard(t, place) {
     { class: "p-card q-answer" },
     el("h3", { tabindex: -1 }, place.title),
     el("p", {}, text),
-    place.calculator ? el("p", {}, el("a", { class: "knopf-leise p-small", href: root() + place.calculator }, icon("sliders"), t("fragen.im_rechner"))) : null,
+    place.calculator
+      ? el("p", {}, el("a", { class: "knopf-leise p-small", href: root() + place.calculator }, icon("sliders"), t("fragen.im_rechner")))
+      : null,
     el("p", { class: "q-label" }, t("fragen.weiterlesen")),
     el(
       "ul",
       {},
-      place.read.map(({ title, page, link }) => el("li", {}, el("a", { href: root() + link }, title), page === title ? null : el("span", { class: "q-where" }, page))),
+      place.read.map(({ title, page, link }) =>
+        el("li", {}, el("a", { href: root() + link }, title), page === title ? null : el("span", { class: "q-where" }, page)),
+      ),
     ),
     el(
       "div",
@@ -121,16 +143,17 @@ export async function showQuestions(host, { page = "", question = "" } = {}) {
       if (mine === latest) trouble();
       return;
     }
-    const hits = await searchSite(text, page, { count: HITS });
-    const open = hits[0]?.kind === "answer" ? await placeOf(hits[0].id).catch(() => null) : null;
+    const result = await findHits(text, page, HITS);
+    const { hits, exact } = result;
+    const open = exact && hits[0].kind === "answer" ? await placeOf(hits[0].id).catch(() => null) : null;
     if (mine !== latest) return;
-    if (!hits.length) return show(t("fragen.nichts"), nothing());
     const rest = open ? hits.slice(1) : hits;
     show(
-      hits.length === 1 ? t("fragen.ein_treffer") : t("fragen.treffer", { zahl: hits.length }),
+      summary(t, result),
       ...(open ? [answerCard(t, open)] : []),
       ...(open && rest.length ? [el("h3", {}, t("fragen.auch"))] : []),
       ...(rest.length ? [el("div", { class: "suche-treffer" }, el("ul", {}, rest.map(line)))] : []),
+      ...(exact ? [] : [nothing()]),
     );
   };
   const ask = (text) => {

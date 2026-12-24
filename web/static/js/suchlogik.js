@@ -77,6 +77,8 @@ const SAME_PAGE = 1.15; // Stellen der Seite, auf der jemand fragt, zählen etwa
 // Wie gut der beste Treffer zur ganzen Frage passen muss, von 0 bis 1. Darunter ist er Zufall: Die Seite sagt dann lieber,
 // dass sie nichts gefunden hat.
 const LEAST_MATCH = 0.33;
+const WEAK_MATCH = 0.1; // darunter hat eine Stelle mit der Frage gar nichts zu tun
+const LEAST_ASKING = 20; // so viele Punkte braucht eine Stelle für «Wie viel bekomme ich?», eine Frage ohne Wort zum Thema
 
 // Alle Wörter eines Textes, klein und ohne Umlautpunkte (all_words() in suchindex.py).
 function allWords(text) {
@@ -110,8 +112,7 @@ export function partsOf(word, rules, known) {
   for (let place = rules.stem; place <= word.length - rules.stem; place += 1) {
     const [first, second] = [word.slice(0, place), word.slice(place)];
     if (!known(second)) continue;
-    const forms = [first, stem(first, rules), first.endsWith("s") ? first.slice(0, -1) : first];
-    const form = forms.find((one) => one.length >= rules.stem && known(one));
+    const form = [first, stem(first, rules)].find((one) => one.length >= rules.stem && known(one));
     if (form) return [form, second];
   }
   return null;
@@ -221,13 +222,16 @@ const SHARED_LINK = ["term", "answer"];
 
 // Die Treffer für eine Frage, höchstens `count`: [{ id, kind, page, title, sentence, link, earlier }]. Jede andere Adresse
 // kommt nur einmal vor. Passt nichts, ist die Liste leer. earlier: Die Stelle zeigt, was früher galt. kinds: nur diese
-// Arten, zum Beispiel ["chart"].
-export function hitsFor(index, text, page = "", { count = 3, kinds = null } = {}) {
+// Arten, zum Beispiel ["chart"]. weak: auch, was nur entfernt passt. Wer es zeigt, sagt es dazu.
+export function hitsFor(index, text, page = "", { count = 3, kinds = null, weak = false } = {}) {
   const found = [];
   const seen = new Set();
+  const about = wordsOf(text, index.rules).length > 0;
   const best = bestPossible(index, text);
-  for (const { place, subject } of ranked(index, text, page)) {
-    if (!found.length && subject < LEAST_MATCH * best) continue;
+  for (const { place, score, subject } of ranked(index, text, page)) {
+    // «wann» allein macht noch keinen Treffer. Sagt eine Frage gar nicht, worum es geht, ist alles nur geraten.
+    if (about ? !subject : !weak || score < LEAST_ASKING) continue;
+    if (!found.length && subject < (weak ? WEAK_MATCH : LEAST_MATCH) * best) continue;
     if (kinds && !kinds.includes(place.kind)) continue;
     if (seen.has(place.link) && !SHARED_LINK.includes(place.kind)) continue;
     seen.add(place.link);

@@ -52,6 +52,9 @@ BUILD_FILE = WEB_DIR / "build.py"
 CONTENT = ("antworten", "alltag", "begriffe", "faelle", "zahlen")
 """The files with words next to this script, without their ending."""
 
+METHOD_PAGE = "methode/index.html"
+"""A page that a build without the numbers of the method report leaves out."""
+
 EXAMPLE = "beispiel-"
 """Start of the name of a prepared example, which a token may name like a run."""
 
@@ -144,6 +147,11 @@ class Workshop:
     @classmethod
     def of(cls, dist: Path, export: dict[str, Any] | None) -> Workshop:
         """Read the built website; ``export`` is the data its pages were filled from."""
+        if not (dist / METHOD_PAGE).is_file():
+            raise KnowledgeError(
+                "Die Seiten «Methode» fehlen, viele Antworten führen dorthin. Zuerst "
+                "«uv run ahv build-docs», dann «uv run python web/build.py»."
+            )
         builder = site_builder()
         data = dict(export if export is not None else export_of(dist))
         examples = {

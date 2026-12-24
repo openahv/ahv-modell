@@ -334,6 +334,21 @@ places:
       - Arbeitslosigkeit ab 60
       - höheres Rentenalter Erwerbsquote
       - früher aufhören Anteil
+      - "Ich bin 61 und habe die Stelle verloren, wer soll mich mit einem höheren Alter noch nehmen?"
+      - "Mit 63 schickt einen die Firma doch sowieso heim, ist das mitgerechnet?"
+      - "Auf dem Bau hält keiner bis 67 durch, tut die Rechnung so, als ob alle weitermachen?"
+      - "Wenn Leute statt beim Job dann bei der IV landen, sieht man diese Kosten?"
+      - Bleiben wirklich alle länger im Beruf?
+      - "Rechnet ihr damit, dass manche vorher aufgeben?"
+      - "Kann ich den Anteil der Leute verstellen, die tatsächlich weiterschaffen?"
+      - Arbeiten bei einem höheren Rentenalter wirklich alle länger?
+      - Hören manche schon vor dem Rentenalter auf zu arbeiten?
+      - "Kann ich selbst einstellen, wie viele länger im Beruf bleiben?"
+      - "Ist eingerechnet, was ein höheres Rentenalter die Invalidenversicherung kostet?"
+      - "Geht das Modell davon aus, dass ein Teil früher aussteigt?"
+      - länger arbeiten Annahme
+      - vorzeitig aufhören Modell
+      - Folgekosten höheres Rentenalter
     words: [Job, Pensionsalter, arbeitslos, Stelle, Arbeitsmarkt, Senioren]
   antwort.ahv21:
     questions:
@@ -365,6 +380,22 @@ places:
       - "Wenn ich Jahrgang 1965 bin, was hat die Reform für mich verändert?"
       - AHV 21 Änderungen
       - Zuschlag Frauen Übergangsjahrgänge
+      - "Ich bin eine Frau mit Jahrgang 1965, was wurde für mich anders?"
+      - "Damals an der Urne ging es doch um die Frauen, was kam dabei heraus?"
+      - "Meine Schwester sagt, sie bekomme einen Bonus, weil sie 1962 geboren ist, stimmt das?"
+      - "Seit 2024 ist der Einkauf teurer, hat das mit der Altersvorsorge zu tun?"
+      - Müssen Frauen jetzt ein Jahr länger arbeiten?
+      - Gibt es eine Entschädigung für die Übergangsjahrgänge?
+      - Ist die letzte grosse Änderung schon in euren Zahlen drin?
+      - Wie viel Geld hat dieses Paket eigentlich eingespart?
+      - Bis wann müssen Frauen nun länger arbeiten?
+      - Welche Frauen erhalten einen Rentenzuschlag?
+      - Wurde für die AHV die Mehrwertsteuer angehoben?
+      - Ist die Erhöhung des Frauenrentenalters in der Rechnung berücksichtigt?
+      - "Sagt die Seite, wie viel die letzte Reform allein einspart?"
+      - Zuschlag Übergangsjahrgänge Frauen
+      - Frauenrentenalter Erhöhung
+      - AHV 21 Sparwirkung
     words: [Abstimmung, MWST-Erhöhung, Übergangsgeneration, Volksentscheid, Flexibilisierung, Rentenvorbezug, Kompensationsmassnahmen, Revision]
   antwort.ahv_2030:
     questions:
@@ -384,6 +415,22 @@ places:
       - Pläne Bundesrat Rente
       - nächste Rentenabstimmung
       - Reform Mehrwertsteuer AHV
+      - "Ich habe gehört, in Bern werde schon wieder etwas Neues ausgeheckt, was genau?"
+      - "Als Mutter frage ich mich, ob die Gutschriften für meine Kinder umgekrempelt werden sollen?"
+      - Kommt demnächst noch eine Steuererhöhung beim Einkaufen auf uns zu?
+      - Sind die neuen Vorschläge der Regierung in euren Kurven schon berücksichtigt?
+      - Was liegt seit Mai 2026 auf dem Tisch?
+      - Welche nächste Revision wird gerade vorbereitet?
+      - Soll der Konsum höher besteuert werden?
+      - Rechnet OpenAHV den Vorentwurf mit ein?
+      - Soll die Mehrwertsteuer für die nächste Reform erneut steigen?
+      - Werden Erziehungsgutschriften künftig anders angerechnet?
+      - Ist der neue Vorentwurf in den Zahlen schon enthalten?
+      - Rechnet die Seite auch mit geplanten Gesetzen?
+      - Wann wurde der Vorentwurf für die nächste Reform vorgelegt?
+      - nächste AHV Reform
+      - Vorentwurf Bundesrat AHV
+      - Erziehungsgutschriften Änderung geplant
     words: [Regierung, Vernehmlassung, Revision, Abstimmungsvorlage, Pläne, Altersvorsorge]
   antwort.aktualitaet:
     questions:
@@ -414,6 +461,22 @@ places:
       - "Ich möchte wissen, bis zu welchem Tag die Quellen berücksichtigt sind."
       - "Wenn neue amtliche Zahlen erscheinen, übernehmt ihr die dann?"
       - letzte Aktualisierung
+      - Ist das hier nicht längst veraltetes Zeug von vor Jahren?
+      - "Ich schreibe nächste Woche einen Vortrag, von wann ist euer Stand?"
+      - "Das Bundesamt hat doch neue Daten publiziert, sind die schon bei euch?"
+      - "Bevor ich das weiterschicke: wann wurde zuletzt etwas aufgefrischt?"
+      - Welches Datum haben die Quellen?
+      - Wie oft gibt es ein Update?
+      - Bis wann wurden Angaben abgeholt?
+      - "Wo sehe ich, was sich seit der letzten Version getan hat?"
+      - Von wann ist der Datenstand dieser Seite?
+      - Wie oft wird das Modell mit neuen Daten versorgt?
+      - Wann kommt jeweils ein neues Basisjahr hinzu?
+      - "Wo sehe ich, was sich zwischen den Versionen geändert hat?"
+      - Bis wann wurden die Quellen abgerufen?
+      - Datenstand Modell
+      - jährliche Aktualisierung
+      - Version Stand Quellen
     words: [taufrisch, Stichtag, Aktualisierung, veraltet, Nachführung, Redaktionsschluss, Release, Turnus]
   antwort.alterung:
     questions:
@@ -440,6 +503,22 @@ places:
       - "Ich will wissen, wie stark die Zahl der Seniorinnen und Senioren wächst."
       - "Wenn man 2040 anschaut, wie viele sind dann über 65?"
       - Anzahl über 65
+      - "Ich habe das Gefühl, es gibt nur noch Rentner, wie viele sind es wirklich?"
+      - "Wenn ich 2040 pensioniert werde, mit wie vielen muss ich den Topf teilen?"
+      - "Die Schweiz wird doch zu einem Altersheim, oder?"
+      - "Unser Dorf ist voller Seniorinnen, wie sieht das im ganzen Land aus?"
+      - Wie gross ist die Zahl der Pensionsalter-Bevölkerung heute?
+      - Nimmt der Anteil der Betagten stark zu?
+      - Kommen künftig mehr alte Leute auf die Jungen?
+      - "Was wird aus den 1,81 Millionen bis 2040?"
+      - Wie stark nimmt die Zahl der älteren Menschen in der Schweiz zu?
+      - Wie viele Seniorinnen und Senioren wird es künftig geben?
+      - Wie verändert sich das Verhältnis zwischen Alt und Erwerbsalter?
+      - Wird die Schweizer Bevölkerung immer älter?
+      - Wie viele Leute im Rentenalter leben heute im Land?
+      - Anzahl Senioren Schweiz
+      - Alterung der Bevölkerung
+      - Prognose über 65
     words: [Betagte, Demografie, Bevölkerung, Altersquotient, Rentnerschwemme, Überalterung]
   antwort.amtlich:
     questions:
@@ -468,6 +547,22 @@ places:
       - "Ich möchte wissen, ob eine Behörde hinter diesen Berechnungen steht."
       - "Wenn ich offizielle Zahlen brauche, bin ich hier richtig?"
       - amtliche Zahlen AHV
+      - Kann ich das meinem Chef als offizielle Zahl vom Staat vorlegen?
+      - Seid ihr eine Behörde oder sowas?
+      - "Ich dachte, diese Seite gehöre zum Bund, stimmt das?"
+      - "Wenn mein Lehrer nur Regierungsquellen akzeptiert, darf ich das nehmen?"
+      - Wer gibt die verbindlichen Werte heraus?
+      - Handelt es sich um eine staatliche Berechnung?
+      - Stützt ihr euch auf Daten der Verwaltung?
+      - Hat das BSV diese Ergebnisse abgesegnet?
+      - Stammen diese Berechnungen vom Bund selbst?
+      - Wer veröffentlicht die offiziellen AHV-Zahlen?
+      - Auf welchen Daten baut OpenAHV auf?
+      - "Zeigt die Seite, wo sie von den offiziellen Zahlen abweicht?"
+      - Ist OpenAHV eine staatliche Quelle?
+      - offizielle AHV Prognose
+      - amtliche Zahlen Herausgeber
+      - OpenAHV offiziell
     words: [offiziell, verbindlich, Eidgenossenschaft, Staatlich, Amtsstelle, rechtsgültig, Gütesiegel, Regierungsseite]
   antwort.andere_quellen:
     questions:
@@ -499,6 +594,22 @@ places:
       - "Wenn man Geld von anderswo nimmt, kann ich das hier rechnen?"
       - Nationalbankgewinne AHV
       - neue Finanzierungsquellen
+      - "Die Nationalbank macht doch Milliarden, warum gibt man die nicht den Alten?"
+      - "Was wäre, wenn man eine Abgabe auf Börsengeschäfte dafür einführt, kann ich das testen?"
+      - "Ich finde, Erbschaften sollten etwas beisteuern, wo stelle ich das ein?"
+      - Gäbe es nicht noch ganz andere Töpfe zum Anzapfen?
+      - Welche Finanzierung lässt sich verstellen?
+      - Gibt es einen Schieber für neue Steuern?
+      - "Wie prüfe ich, ob eine eigene Idee genug Geld bringt?"
+      - Kann man zusätzliches Kapital von ausserhalb einbauen?
+      - Kann ich Gewinne der Nationalbank für die AHV einsetzen?
+      - Gibt es einen Regler für eine neue Steuer?
+      - Welche Einnahmen lassen sich im Rechner verändern?
+      - "Wie prüfe ich, ob eine neue Geldquelle genug bringen würde?"
+      - Könnte man die AHV auch anders finanzieren als heute?
+      - Nationalbankgewinne für AHV
+      - neue Finanzierungsidee
+      - zusätzliche Geldquellen Regler
     words: [Erbschaftssteuer, Finanztransaktionssteuer, Zusatzfinanzierung, Goldreserven, Kapitalgewinnsteuer, Geldtopf, Digitalsteuer, Gegenfinanzierung]
   antwort.annahme_einwanderung:
     questions:
@@ -530,6 +641,22 @@ places:
       - "Wenn das Modell die Zukunft rechnet, wie viele ziehen dann jährlich zu und weg?"
       - Annahme Zuwanderung
       - Einwanderung pro Jahr Modell
+      - "Alle sagen, die Schweiz werde überrannt, mit wie viel Zuzug plant ihr denn?"
+      - "Ist eingerechnet, dass viele nach ein paar Jahren wieder gehen?"
+      - "Glaubt ihr, dass auch 2055 noch so viele kommen wie heute?"
+      - "Meine Befürchtung ist, ihr setzt viel zu viele Neuankömmlinge ein, wie viele sind es?"
+      - Wie hoch ist die angesetzte Migration pro Jahr?
+      - Welche Werte gelten für Zuzüge und Wegzüge?
+      - Wer liefert diese Schätzung zu den Leuten aus dem Ausland?
+      - Bleibt der Zustrom nach 2055 unverändert?
+      - Wie viele Zuzüge pro Jahr sind in der Rechnung angenommen?
+      - Wie viele Leute wandern laut Modell jedes Jahr aus?
+      - Von wem stammen die Annahmen zur Migration?
+      - Verändert sich die Wanderung nach der Mitte des Jahrhunderts noch?
+      - Wird mit gleichbleibend hoher Zuwanderung gerechnet?
+      - Annahme Einwanderung Zahl
+      - Auswanderung pro Jahr
+      - Wanderung mittleres Szenario
     words: [Migration, Zuzug, Nettozuwanderung, Wanderungssaldo, Immigranten, Ausländerzuzug, Bevölkerungsszenario, Emigration]
   antwort.annahme_geburten:
     questions:
@@ -561,6 +688,20 @@ places:
       - "Wenn Paare weniger Nachwuchs haben, was setzt das Modell dafür an?"
       - Geburtenrate Annahme
       - Kinder pro Frau
+      - "Niemand in meinem Freundeskreis will Nachwuchs, habt ihr das bedacht?"
+      - "Geht ihr davon aus, dass Familien wieder grösser werden?"
+      - "Früher hatte man drei Geschwister, was setzt ihr heute an?"
+      - "Wir erwarten unser zweites Baby, liegen wir damit über eurem Schnitt?"
+      - Wie hoch ist die angenommene Geburtenrate?
+      - Welche Fruchtbarkeit steckt in der Rechnung?
+      - Von wem stammt die Schätzung zum Nachwuchs?
+      - Steigt die Babyzahl bis 2055 noch an?
+      - Welche Geburtenrate ist in der Rechnung hinterlegt?
+      - "Geht man davon aus, dass die Geburtenrate tief bleibt?"
+      - Von welchem Amt stammt die Annahme zu den Geburten?
+      - Wie fruchtbar ist die Schweiz in den künftigen Jahren laut Modell?
+      - "Erwartet das Modell, dass wieder mehr Babys kommen?"
+      - Fertilität im Modell
     words: [Geburtenrate, Fertilität, Babys, Nachwuchs, Geburtenziffer, Reproduktion, Neugeborene, Mutter]
   antwort.annahme_lebenserwartung:
     questions:
@@ -592,6 +733,22 @@ places:
       - "Wenn jemand 2030 geboren wird, wie viele Jahre gibt ihm das Modell?"
       - Lebenserwartung Annahme
       - Männer Frauen 2055
+      - "Die Kinder von heute werden doch alle 100, ist das eingerechnet?"
+      - "Meine Grossmutter ist 97 geworden, rechnet ihr überhaupt mit so alten Leuten?"
+      - "Als Mann sterbe ich doch früher, wie alt soll ich laut euch werden?"
+      - "Irgendwann ist beim Älterwerden Schluss, oder geht es bei euch immer weiter?"
+      - Wie alt werden Neugeborene im Schnitt?
+      - Welche Sterblichkeit setzt ihr für 2055 ein?
+      - Leben Frauen in der Prognose länger?
+      - Bis wann soll die Lebensdauer noch zunehmen?
+      - Wie alt werden Männer und Frauen laut den Annahmen?
+      - "Wird angenommen, dass die Menschen immer älter werden?"
+      - Leben Frauen in der Rechnung länger als Männer?
+      - Welches Alter erreicht ein Neugeborenes im Modell?
+      - Woher kommt die Annahme zur Sterblichkeit?
+      - Lebenserwartung Männer Frauen
+      - Annahme Lebensdauer BFS
+      - Lebenserwartung langfristig
     words: [Sterblichkeit, Langlebigkeit, Lebensdauer, Sterbealter, Mortalität, Demografie, uralt, Sterbetafel]
   antwort.annahmen:
     questions:
@@ -623,6 +780,21 @@ places:
       - "Wenn ich eine Voraussetzung nicht glaube, welche stecken drin und kann ich sie ändern?"
       - Annahmen Modell
       - Annahmen und Quellen
+      - "Zahlen kann man doch so hindrehen, wie man will, was habt ihr vorausgesetzt?"
+      - "Ich möchte wissen, worauf das Ganze beruht, bevor ich es glaube?"
+      - "Wenn mir eure Vorgaben nicht passen, darf ich andere nehmen?"
+      - "Irgendwo müsst ihr ja raten, wo genau?"
+      - Welche Grundlagen fliessen in die Rechnung ein?
+      - Wo sind die Eingabewerte samt Herkunft aufgelistet?
+      - Von wem stammen die Vorgaben nach 2040?
+      - Was sind die wichtigsten Stellschrauben?
+      - Worauf stützt sich die Berechnung im Wesentlichen?
+      - Kann ich die zugrunde gelegten Werte selbst verändern?
+      - Wo sind alle Annahmen mit Quellen aufgelistet?
+      - Welche Grössen bestimmen das Ergebnis am meisten?
+      - Ab wann trifft das Modell eigene Annahmen?
+      - Grundlagen der Berechnung
+      - Parameter selbst ändern
     words: [Parameter, Prämissen, Grundlagen, Stellschrauben, Inputgrössen, Hypothesen, voraussetzen, Eckwerte]
   antwort.anzahl_renten:
     questions:
@@ -653,6 +825,22 @@ places:
       - "Wenn man Inland und Ausland zusammenzählt, wie viele Bezüger sind es?"
       - Anzahl AHV-Rentner
       - Altersrenten 2025
+      - "Jeder zweite in meiner Strasse ist pensioniert, wie viele kassieren landesweit?"
+      - "Ich dachte, ins Ausland gehe fast nichts, wie viele Bezüger sitzen dort?"
+      - "Wir sind bald auch dabei, zu wie vielen gehören wir dann?"
+      - "Sind das nicht Millionen, die jeden Monat Geld von der Kasse erhalten?"
+      - Wie gross ist die Zahl der Bezügerinnen und Bezüger?
+      - Welche Menge an Altersrenten wird überwiesen?
+      - Gehen an Männer im Ausland mehr Zahlungen als an Frauen?
+      - "Im Inland, welcher Stand galt Ende 2025?"
+      - Wie viele Altersrenten werden in der Schweiz ausbezahlt?
+      - Wie gross ist der Kreis der Rentenbezüger?
+      - Bekommen auch viele Personen im Ausland eine Altersrente?
+      - Wie viele Renten gehen insgesamt an Pensionierte im Inland?
+      - Wie viele Leute beziehen heute eine Altersrente?
+      - Anzahl AHV Renten
+      - Rentenbezüger Schweiz
+      - Bestand Altersrenten
     words: [Rentner, Bezüger, Pensionäre, Senioren, Rentenbestand, Ruhestand, Leistungsempfänger, Betagte]
   antwort.arbeitsjahre:
     questions:
@@ -672,6 +860,21 @@ places:
       - volle Rente Beitragsdauer
       - früh angefangen Pension
       - Rentenalter nach Arbeitsjahren
+      - "Ich habe mit 16 die Lehre begonnen, darf ich nach 44 Jahren Chrampfen aufhören?"
+      - "Wer früh anfängt, sollte doch früher raus, könnt ihr das abbilden?"
+      - "Mein Vater meint, mit voller Beitragsdauer sei man automatisch pensionsberechtigt, stimmt das?"
+      - "Als Maurerin seit dem Teenageralter frage ich mich, ob ihr ein Modell mit Dienstjahren testen könnt?"
+      - "Gibt es ein Pensionsalter, das sich nach der Dauer im Job richtet?"
+      - Hängt der Ruhestand im Rechner nur vom Geburtsjahr ab?
+      - Wofür zählen die 44 Jahre eigentlich?
+      - Kann man die nötige Zahl an Einzahljahren verstellen?
+      - Kann ich nach vielen Arbeitsjahren einfach früher aufhören?
+      - Hängt das Rentenalter von der Dauer des Arbeitslebens ab?
+      - Was bedeuten die 44 Jahre im Gesetz eigentlich?
+      - Lässt sich die nötige Beitragsdauer im Rechner anpassen?
+      - Kann das Modell ein Rentenalter nach Lebensarbeitszeit simulieren?
+      - Lebensarbeitszeit statt Rentenalter
+      - früh angefangen früher Rente
     words: [Lebensarbeitszeit, Pension, Lehre, Büezer, Frühpensionierung, Dienstjahre]
   antwort.aufschub:
     questions:
@@ -703,6 +906,21 @@ places:
       - Die Aufschieber profitieren doch auf Kosten der anderen.
       - Rentenaufschub AHV
       - Rente später beziehen
+      - "Ich fühle mich fit und will erst mit 68 kassieren, gibt es dafür mehr?"
+      - "Wer wartet, schenkt der Kasse doch Geld, oder?"
+      - "Mein Nachbar schiebt das Ganze hinaus, weil er noch gut verdient, schadet das der AHV?"
+      - "Wenn plötzlich alle erst mit 70 beziehen, habt ihr das berücksichtigt?"
+      - Lohnt sich Zuwarten mit einem Zuschlag?
+      - Wie lange kann man den Bezug aufschieben?
+      - Kostet ein späterer Start die Versicherung etwas?
+      - "Nehmt ihr an, dass künftig mehr Leute hinauszögern?"
+      - Lohnt sich ein Rentenaufschub mit einem Zuschlag?
+      - Wie lange darf ich den Bezug hinausschieben?
+      - "Kostet es die AHV mehr, wenn viele später beziehen?"
+      - "Werde ich belohnt, wenn ich mit der Rente warte?"
+      - "Rechnet das Modell mit mehr Leuten, die aufschieben?"
+      - maximaler Rentenaufschub
+      - späterer Bezug Kosten
     words: [Rentenaufschub, hinauszögern, Bonus, zuwarten, Aufschubzuschlag, versicherungsmathematisch, aufschiebbar, kostenneutral]
   antwort.ausgaben:
     questions:
@@ -732,6 +950,21 @@ places:
       - "Wenn man bis 2030 schaut, wie viele Milliarden gehen dann raus?"
       - AHV Kosten jährlich
       - Milliarden pro Jahr
+      - "Ich höre immer von Milliarden, was zahlt die Kasse wirklich in zwölf Monaten?"
+      - "Wird das in zehn, fünfzehn Jahren nicht doppelt so teuer?"
+      - "Wenn ich die grossen Zahlen sehe, ist da nicht viel bloss Inflation?"
+      - "Mein Götti behauptet, es koste 100 Milliarden, hat er recht?"
+      - Wie hoch waren die Kosten 2025?
+      - Welche Summe fliesst 2030 hinaus?
+      - Was kommt 2040 an Aufwand zusammen?
+      - "Ohne Teuerung gerechnet, welcher Betrag bleibt 2040?"
+      - Wie teuer ist die AHV heute?
+      - Wie hoch werden die Ausgaben in Zukunft sein?
+      - Wie viele Milliarden zahlt die AHV jährlich aus?
+      - Wie viel vom künftigen Ausgabenwachstum ist bloss Teuerung?
+      - Wie entwickeln sich die Kosten ohne Preisanstieg?
+      - AHV Ausgaben Milliarden
+      - Ausgaben Prognose künftig
     words: [Budget, Aufwand, verschlingen, Auslagen, Kostenpunkt, Franken, Volumen]
   antwort.ausgaben_steigen:
     questions:
@@ -760,6 +993,22 @@ places:
       - "Wenn jedes Jahr mehr ausbezahlt wird, was ist die Ursache?"
       - Gründe steigende Ausgaben
       - Kostenwachstum AHV
+      - "Früher reichte es doch auch, weshalb wird alles immer teurer?"
+      - "Liegt es daran, dass wir Alten einfach nicht sterben wollen?"
+      - "Ich bekomme kaum mehr Rente, wieso zahlt die Kasse trotzdem jedes Jahr mehr hinaus?"
+      - Ist der zusätzliche Dezemberbatzen schuld?
+      - Was treibt die Kosten nach oben?
+      - Aus welchen Gründen wächst der Aufwand?
+      - Spielen Teuerung und Gehälter dabei mit?
+      - Welche Rolle hat die längere Lebensdauer?
+      - Weshalb kostet die AHV jedes Jahr mehr?
+      - Treibt das längere Leben die Kosten in die Höhe?
+      - Spielt die zusätzliche Monatsrente beim Kostenwachstum eine Rolle?
+      - Was sind die Gründe für das Ausgabenwachstum?
+      - "Wird die AHV teurer, weil auch die Löhne steigen?"
+      - Ursachen Kostenanstieg
+      - warum AHV teurer
+      - Ausgabenwachstum Gründe
     words: [explodieren, Überalterung, Wachstum, Krise, Grund, Kostenanstieg, Verteuerung, Alterswelle]
   antwort.ausland_vergleich:
     questions:
@@ -791,6 +1040,21 @@ places:
       - "Wenn ich internationale Zahlen suche, finde ich die auf dieser Seite?"
       - Ländervergleich Rente
       - AHV international
+      - "In Österreich sollen die Pensionen viel höher sein, zeigt ihr das?"
+      - "Anderswo arbeiten sie bis 67, wo stehen wir da?"
+      - "Ich überlege auszuwandern, finde ich hier die Systeme anderer Staaten?"
+      - Machen es die Nordländer nicht viel besser als wir?
+      - Gibt es eine internationale Gegenüberstellung?
+      - Wie schneidet die Schweiz weltweit ab?
+      - Kommen fremde Werte irgendwo vor?
+      - Kann ich Deutschland neben uns legen?
+      - "Steht hier, wie andere Staaten ihre Renten regeln?"
+      - Gibt es einen Ländervergleich der Altersvorsorge?
+      - Wozu werden ausländische Zahlen auf der Seite verwendet?
+      - "Kann ich sehen, ob die Schweiz besser dasteht als Nachbarländer?"
+      - Beschränkt sich die Seite auf die Schweizer AHV?
+      - Vergleich andere Länder
+      - ausländische Zahlen
     words: [international, Nachbarstaaten, Deutschland, OECD, Ranking, Ländervergleich, Rentensystem, Benchmarking]
   antwort.auslandschweizer:
     questions:
@@ -822,6 +1086,22 @@ places:
       - "Wenn jemand als Schweizerin in Thailand wohnt, ist die Rente in der Rechnung?"
       - Auslandschweizer AHV
       - auswandern Rentenanspruch
+      - "Ich lebe seit Jahren in Spanien, bin ich in eurer Rechnung mitgemeint?"
+      - "Wer wegzieht, verliert doch seine Rente, oder?"
+      - "Unsere Tochter arbeitet in Kanada, taucht ihr späterer Anspruch bei euch auf?"
+      - "Macht es für die Zahlen einen Unterschied, welchen Pass jemand im Ausland hat?"
+      - Sind Expats mitgerechnet?
+      - Behält man das Geld nach dem Auswandern?
+      - Werden Zahlungen über die Grenze erfasst?
+      - Kommen Eidgenossen in Übersee vor?
+      - "Verliere ich meine AHV-Rente, wenn ich auswandere?"
+      - Sind Renten an Personen im Ausland in der Rechnung enthalten?
+      - Unterscheidet das Modell Renten nach Nationalität?
+      - Bekommt man die Rente auch mit Wohnsitz in einem anderen Land?
+      - Werden Ausgewanderte mitgerechnet?
+      - Rente nach Auswanderung
+      - Auslandschweizer AHV Anspruch
+      - Renten im Ausland mitgezählt
     words: [Rentenexport, Wegzug, Expats, Diaspora, Exilschweizer, Nationalität, Wohnsitz, Emigranten]
   antwort.automatisierung:
     questions:
@@ -853,6 +1133,22 @@ places:
       - "Wenn viele Stellen durch Computer wegfallen, wie rechnet das Modell dann?"
       - KI Arbeitsplätze AHV
       - Roboter Renten
+      - "Mein Bürojob macht bald ein Computer, wer zahlt dann noch ein?"
+      - "Wenn Maschinen alles erledigen, bricht doch die Altersvorsorge zusammen?"
+      - Ist künstliche Intelligenz in euren Kurven irgendwie eingepreist?
+      - "Angenommen, die Hälfte der Kassierer verschwindet, kann ich das durchspielen?"
+      - Was passiert bei massivem Stellenabbau durch Technik?
+      - Berücksichtigt ihr die Digitalisierung?
+      - Woher kommt die Zahl der Beschäftigten?
+      - Darf man eine andere Entwicklung der Gehälter einstellen?
+      - Berücksichtigt die Rechnung Jobverluste durch künstliche Intelligenz?
+      - Woher kommt die angenommene Zahl der Erwerbstätigen?
+      - "Wie kann ich ausprobieren, was schwächeres Lohnwachstum bewirkt?"
+      - Hat die Digitalisierung eine eigene Annahme im Modell?
+      - "Was passiert, wenn Maschinen die Arbeit übernehmen?"
+      - Roboter und AHV
+      - KI Arbeitsplätze Rente
+      - Digitalisierung Folgen AHV
     words: [Digitalisierung, Maschinen, Jobverlust, Algorithmen, Robotersteuer, Technologiewandel, Rationalisierung, Produktivität]
   antwort.babyboomer:
     questions:
@@ -884,6 +1180,22 @@ places:
       - "Wenn die vielen Nachkriegskinder aufhören zu arbeiten, was folgt daraus?"
       - Babyboomer AHV
       - Pensionierungswelle Folgen
+      - "Ich bin 1962 geboren und wir sind so viele, reisst das ein Loch?"
+      - "Sobald die starken Jahrgänge gestorben sind, ist doch alles wieder gut?"
+      - "Alle meine Kollegen hören gleichzeitig auf, was macht das mit der Kasse?"
+      - "Die Nachkriegsgeneration ist schuld, stimmt dieses Bild?"
+      - Wie verschiebt sich das Verhältnis von Alt zu Jung?
+      - Geht die Welle irgendwann vorbei?
+      - Wann wirkt der grosse Pensionierungsschub?
+      - Warum steigt der Wert auch nach 2040 weiter?
+      - "Was passiert, wenn die grossen Jahrgänge in Rente gehen?"
+      - Ist das Altersproblem nach den geburtenstarken Jahrgängen vorbei?
+      - Entspannt sich die Lage später wieder von selbst?
+      - Warum altert die Gesellschaft auch nach den Babyboomern weiter?
+      - Wie viele Ältere kommen auf Menschen im Erwerbsalter?
+      - Babyboomer Rentenwelle
+      - geburtenstarke Jahrgänge
+      - Altersverhältnis langfristig
     words: [Altersquotient, Überalterung, Nachkriegsgeneration, Demografie, Alterswelle, Erwerbsfähige, Babyboom-Generation, Altersstruktur]
   antwort.beitragsjahre:
     questions:
@@ -912,6 +1224,20 @@ places:
       - "Ich will wissen, ab welcher Beitragsdauer es keine Teilrente mehr gibt."
       - Vierzig Jahre Arbeit reichen doch für die ganze Rente.
       - volle Rente Beitragsjahre
+      - "Ich war drei Jahre auf Weltreise, fehlt mir jetzt etwas für die ganze Rente?"
+      - "Wenn ich erst mit 30 in die Schweiz kam, kriege ich trotzdem alles?"
+      - Reichen nicht einfach 40 Jahre Arbeit?
+      - "Was wäre, wenn man künftig 45 Jahre lang einzahlen müsste?"
+      - Wie lange muss man für den vollen Anspruch zahlen?
+      - "Fehlende Jahre, was bewirken sie?"
+      - Bekommt man mit weniger Jahren eine gekürzte Leistung?
+      - Hilft eine längere Einzahldauer dem Fonds?
+      - Wann erhält man nur eine Teilrente?
+      - "Was brächte es, die nötige Beitragsdauer zu verlängern?"
+      - "Wie lange muss ich einzahlen, um nichts zu verlieren?"
+      - Würden 45 Beitragsjahre dem Fonds viel helfen?
+      - volle Rente Beitragsdauer
+      - 45 Beitragsjahre Wirkung
     words: [Beitragslücke, Beitragsdauer, lückenlos, Studium, Fehljahre, Jugendjahre, Einzahldauer]
   antwort.beitragssatz:
     questions:
@@ -941,6 +1267,22 @@ places:
       - "Wenn ich 6000 Franken verdiene, welcher Satz geht an die AHV?"
       - AHV Beitragssatz
       - Lohnabzug AHV Prozent
+      - "Auf meiner Lohnabrechnung steht ein Abzug fürs Alter, wie gross ist der?"
+      - "Ich dachte, der Chef zahle gar nichts, ist das so?"
+      - "Von 5000 Franken brutto sehe ich viel weniger, wie viele Prozent schnappt sich die erste Säule?"
+      - "Als Lehrling frage ich mich, was mir da jeden Monat weggenommen wird?"
+      - Wie hoch ist der Prozentsatz für Angestellte?
+      - Was legt der Arbeitgeber obendrauf?
+      - Teilen sich Firma und Büezer die Abgabe hälftig?
+      - Welcher Anteil des Salärs fliesst in die Kasse?
+      - Wie viel wird mir vom Lohn für die AHV abgezogen?
+      - Bezahlt mein Chef gleich viel wie ich?
+      - Wie hoch ist der AHV-Abzug für Angestellte?
+      - Teilen sich Firma und Personal die Beiträge?
+      - Was zahlt der Arbeitgeber für die AHV dazu?
+      - AHV Abzug Lohn
+      - Beitragssatz Angestellte
+      - Arbeitgeberanteil AHV
     words: [Lohnprozente, Sozialabzug, Netto, Brutto, Arbeitgeberanteil, Gehalt, Monatslohn, Sozialabgabe]
   antwort.berufe:
     questions:
@@ -960,6 +1302,22 @@ places:
       - arm früher sterben
       - Rentenalter Bauarbeiter unfair
       - Lebenserwartung Einkommen Bildung
+      - "Ein Dachdecker ist doch früher tot als ein Beamter, seht ihr das in den Daten?"
+      - "Mein Mann schuftet im Schichtbetrieb, wird er seine Rente überhaupt lange geniessen?"
+      - "Reiche leben länger, stimmt das laut eurem Modell?"
+      - "Wen erwischt es härter, wenn alle länger ran müssen, die Pflegerin oder den Banker?"
+      - Unterscheidet ihr nach Job beim Sterbealter?
+      - Spielt die Bildung für die Lebensdauer eine Rolle?
+      - Gibt es Werte je Einkommensklasse?
+      - Macht körperliche Arbeit einen Unterschied?
+      - Trifft ein höheres Rentenalter Bauarbeiter härter?
+      - Unterscheidet das Modell die Lebensdauer nach Einkommen?
+      - "Berücksichtigt die Rechnung, welche Ausbildung jemand hat?"
+      - "Mit welcher Lebenserwartung wird gerechnet, unabhängig vom Beruf?"
+      - Kennt das Modell Unterschiede zwischen Berufsgruppen?
+      - schwere Arbeit Lebenserwartung
+      - Beruf und Rentenalter
+      - Lebensdauer nach Einkommen
     words: [Bauarbeiter, Handwerker, arm, reich, sterben, unfair]
   antwort.betroffene_jahrgaenge:
     questions:
@@ -991,6 +1349,22 @@ places:
       - "Wenn das Referenzalter 2030 angehoben wird, für wen gilt das?"
       - Rentenalter welche Jahrgänge
       - betroffen höheres Rentenalter
+      - "Ich werde nächstes Jahr 64, muss ich plötzlich noch länger?"
+      - "Wer schon pensioniert ist, wird doch nicht zurück an die Arbeit geschickt?"
+      - "Unsere Kinder mit Jahrgang 2000 trifft es sicher, oder?"
+      - "Falls morgen etwas beschlossen wird, ab welchem Geburtsjahr gilt das?"
+      - Wen betrifft eine Erhöhung der Altersgrenze?
+      - Bleibt für heutige Bezüger alles gleich?
+      - Gilt die neue Schwelle auch für alle Jüngeren?
+      - Welcher Stichtag entscheidet im Rechner?
+      - Ab welchem Jahrgang gilt ein neues Rentenalter?
+      - "Muss ich länger arbeiten, wenn ich schon pensioniert bin?"
+      - Sind nur die Jüngeren von einer Erhöhung betroffen?
+      - Kann man mir das erreichte Rentenalter nachträglich verschieben?
+      - Wie setzt das Modell eine Erhöhung nach Geburtsjahr um?
+      - betroffene Jahrgänge Erhöhung
+      - Rentenalter für Junge
+      - Besitzstand Pensionierte Referenzalter
     words: [Geburtsjahr, Anhebung, Altersgrenze, Besitzstand, Übergangsfrist, Kohorte, Rückwirkung, Nachgeborene]
   antwort.bevoelkerung_quelle:
     questions:
@@ -1021,6 +1395,22 @@ places:
       - "Wenn ihr 2070 eine Einwohnerzahl nennt, woher kommt die?"
       - Quelle Bevölkerungsszenarien
       - BFS Bevölkerungsdaten
+      - Die Einwohnerzahl habt ihr doch nicht selber erfunden?
+      - "Wer hat eigentlich gezählt, wie viele wir sind?"
+      - "Stimmt es, dass ihr die Zukunft der Demografie selbst ausrechnet?"
+      - "Ich traue Schätzungen nicht, was davon ist echt gemessen?"
+      - Woher kommen die Daten zu den Leuten?
+      - Welche Behörde liefert die Statistik zur Demografie?
+      - Ab welchem Jahr sind es eigene Setzungen?
+      - Bis wann gelten die amtlichen Vorgaben zur Wanderung?
+      - Rechnet das Modell die künftige Einwohnerzahl selbst?
+      - Bis wann beruhen die Einwohnerdaten auf Messungen?
+      - Welches Amt liefert die Daten zur Bevölkerung?
+      - Ab wann gelten eigene Annahmen für die Bevölkerung?
+      - Sind die Zahlen zur Einwohnerschaft gemessen oder geschätzt?
+      - Quelle Bevölkerungsdaten
+      - Bevölkerungsprognose Herkunft
+      - gemessene Einwohnerzahlen
     words: [Einwohner, Demografie, Projektion, Volkszählung, STATPOP, Datenherkunft, Hochrechnung, Wohnbevölkerung]
   antwort.bund:
     questions:
@@ -1050,6 +1440,21 @@ places:
       - "Wenn die Renten teurer werden, muss dann auch Bern mehr zahlen?"
       - Bundesbeitrag AHV
       - Anteil Bund Gesetz
+      - Zahlt der Staat da auch mit oder nur wir über den Lohn?
+      - "Ich glaubte, aus den Steuern komme nichts in die Altersvorsorge, stimmt das?"
+      - Reisst dieser Posten nicht bald ein Loch ins Staatsbudget?
+      - "Wenn die Kosten wachsen, muss Bern dann automatisch mehr überweisen?"
+      - Welchen Anteil übernimmt die Eidgenossenschaft?
+      - Wie viele Milliarden waren es 2025?
+      - Wo ist der Prozentsatz gesetzlich geregelt?
+      - Was steuert die öffentliche Hand 2040 bei?
+      - Wie stark beteiligt sich der Staat an der AHV?
+      - Steigt der Bundesbeitrag automatisch mit den Ausgaben?
+      - In welchem Gesetzesartikel steht der Anteil des Bundes?
+      - "Rechnet die Seite aus, was die AHV für die Schuldenbremse bedeutet?"
+      - Wie viele Milliarden überweist der Bund künftig?
+      - Bundesbeitrag AHV Höhe
+      - Bundeshaushalt AHV Kosten
     words: [Zuschuss, Subvention, AHVG, Zustupf, Beitrag, Staatskasse, Bundesgelder]
   antwort.bund_anders:
     questions:
@@ -1078,6 +1483,22 @@ places:
       - "Ich will verstehen, woher der Unterschied zur Berechnung des Bundes kommt."
       - "Wenn ihr die gleichen Annahmen nehmt, weshalb kommt nicht dasselbe heraus?"
       - Unterschied Bund OpenAHV
+      - "Bei mir in der Zeitung stand eine andere Zahl als hier, wer hat nun recht?"
+      - "Habt ihr euch etwa verrechnet, weil der Fonds bei euch dicker aussieht?"
+      - Ist eure Version absichtlich rosiger als die offizielle?
+      - "Wenn ihr die gleichen Annahmen nehmt, müsste doch dasselbe herauskommen?"
+      - Weshalb weichen eure Resultate vom BSV ab?
+      - Wo liegt der Unterschied zur amtlichen Prognose?
+      - Wie summieren sich kleine Abweichungen?
+      - Rechnet ihr Einnahmen auf eigene Faust?
+      - Weshalb weichen die Ergebnisse von jenen des Bundesamts ab?
+      - Warum ist der Fonds hier höher als beim Bundesamt für Sozialversicherungen?
+      - Übernimmt OpenAHV die Annahmen des Bundes?
+      - Summieren sich kleine Differenzen beim Fonds?
+      - Stimmen die Resultate mit der offiziellen Rechnung überein?
+      - Abweichung BSV Rechnung
+      - Unterschied zum Bund
+      - Vergleich offizielle Ergebnisse
     words: [optimistischer, Widerspruch, Unterschied, Diskrepanz, Gegensatz, Schönrechnen, Amt, Bundesrechnung]
   antwort.bund_mehr:
     questions:
@@ -1097,6 +1518,21 @@ places:
       - Staat zahlt mehr
       - Bundesanteil 25 Prozent
       - AHV mit Steuern finanzieren
+      - Kann nicht einfach der Staat das Loch stopfen?
+      - "Angenommen, Bern übernähme ein Viertel, wäre die Sache erledigt?"
+      - "Ich würde lieber über Steuern bezahlen als länger chrampfen, geht das auf?"
+      - Woher soll denn das zusätzliche Geld aus der Bundeskasse kommen?
+      - Was bringt ein höherer Staatsbeitrag?
+      - Reicht es mit 25 Prozent Anteil?
+      - Wie voll wäre der Fonds 2040 bei grösserer Beteiligung der Eidgenossenschaft?
+      - Hält das Ganze dann bis 2130?
+      - Würde ein höherer Bundesanteil die AHV retten?
+      - "Was passiert, wenn der Staat mehr Geld zuschiesst?"
+      - "Reicht das Geld langfristig, wenn der Bund mehr übernimmt?"
+      - "Sagt die Seite, wie der Bund einen höheren Beitrag finanzieren würde?"
+      - Kann man die Lücke mit Bundesgeld stopfen?
+      - höherer Bundesbeitrag Wirkung
+      - Bundesanteil erhöhen
     words: [Staat, Bundeskasse, Steuergelder, Zuschuss, Subvention, Bern]
   antwort.bund_verrechnet:
     questions:
@@ -1126,6 +1562,22 @@ places:
       - "Ich will wissen, ob euer Modell denselben Irrtum gemacht hätte."
       - "Wenn das Bundesamt seine Zahlen korrigieren musste, was habt ihr geprüft?"
       - Rechenfehler AHV Bund
+      - "Da gab es doch diesen Rechenfehler in Bern, was war da?"
+      - "Die haben uns mit falschen Zahlen Angst gemacht, oder?"
+      - Seid ihr vom gleichen Irrtum betroffen?
+      - "Ich traue den Beamten nicht mehr, wie weit lagen sie daneben?"
+      - Wurde die offizielle Prognose 2024 korrigiert?
+      - Um wie viele Milliarden ging die Panne?
+      - Hätte OpenAHV damals besser gelegen?
+      - Übernehmt ihr das Programm der Verwaltung?
+      - Gab es einen Rechenfehler bei den offiziellen AHV-Prognosen?
+      - Wurden die erwarteten Ausgaben nachträglich nach unten korrigiert?
+      - Hätte OpenAHV denselben Fehler gemacht?
+      - Benutzt OpenAHV das Programm des Bundes?
+      - Waren die früheren Zahlen des Bundes zu pessimistisch?
+      - Prognosefehler Bund AHV
+      - berichtigte Ausgabenprognose
+      - Rechenpanne BSV
     words: [Panne, Irrtum, Skandal, Prognosefehler, Finanzperspektiven, Berechnungsfehler, Revision, Bundesverwaltung]
   antwort.code:
     questions:
@@ -1155,6 +1607,20 @@ places:
       - "Wenn jemand programmieren kann, wo findet er eure Dateien?"
       - GitHub Repo AHV
       - Quellcode Modell
+      - "Ich bin Programmierer und will selber nachschauen, ob ihr schummelt, wo?"
+      - Kann ich die Berechnung auf meinem eigenen Computer laufen lassen?
+      - Gibt es das Ganze auf GitHub?
+      - Wo liegen die Quelldateien?
+      - Sind Parameter und Daten einsehbar?
+      - Lässt sich alles selbst reproduzieren?
+      - Kann man das Repository herunterladen?
+      - Ist das Programm hinter der Seite öffentlich?
+      - Kann ich die Resultate selbst nachrechnen?
+      - Liegen die Daten und Parameter offen?
+      - Gibt es ein GitHub-Verzeichnis zum Modell?
+      - "Darf man sich anschauen, wie programmiert wurde?"
+      - GitHub OpenAHV
+      - Berechnungen nachprüfen
     words: [transparent, Skript, Programmcode, Entwickler, Git, Open-Source, Dateien, Formeln]
   antwort.datenschutz:
     questions:
@@ -1184,6 +1650,22 @@ places:
       - "Wenn ich eine Variante sichere, landet die auf eurem Server?"
       - Datenschutz Cookies
       - Tracking Seite
+      - "Sieht jemand, was ich hier eintippe und ausprobiere?"
+      - "Ich will nicht getrackt werden, sammelt ihr etwas?"
+      - Landen meine Einstellungen irgendwo auf einem Server von euch?
+      - Muss ich hier wieder so ein Keks-Fenster wegklicken?
+      - Werden Besucher gezählt?
+      - Wo bleiben gespeicherte Varianten?
+      - Wie steht es um meine Privatsphäre?
+      - Gibt es Cookies beim Rechnen?
+      - Setzt die Seite Cookies?
+      - Werden meine Eingaben im Rechner an einen Server geschickt?
+      - Werde ich beim Besuch gezählt oder verfolgt?
+      - Wo liegen meine gespeicherten Varianten?
+      - Sammelt OpenAHV persönliche Daten?
+      - Cookies Besucherzählung
+      - Datenschutz Rechner
+      - Eingaben gesendet
     words: [Überwachung, sammeln, anonym, schnüffeln, Server]
   antwort.defizit_ab:
     questions:
@@ -1215,6 +1697,22 @@ places:
       - "Wenn die Einnahmen nicht mehr genügen, ab wann ist das so?"
       - AHV Defizit Jahr
       - rote Zahlen ab
+      - "Es heisst doch, die Kasse mache noch Gewinn, wie lange?"
+      - "Ich habe gelesen, schon jetzt komme weniger rein als rausgeht, stimmt das?"
+      - "Wann beginnt es, ans Ersparte zu gehen?"
+      - "Unsere Haushaltskasse kippt irgendwann ins Minus, wann passiert das bei der Altersvorsorge?"
+      - Ab welchem Jahr entsteht ein Verlust?
+      - War 2025 noch ein Überschuss da?
+      - Seit wann reichen die Beiträge samt Steuern nicht mehr?
+      - Wer deckt die Differenz?
+      - Seit wann reichen die Einnahmen nicht mehr für die Renten?
+      - Schreibt die AHV bereits ein Minus?
+      - "Woher kommt das Geld, wenn die Einnahmen nicht genügen?"
+      - Hat die AHV zuletzt noch einen Überschuss erzielt?
+      - Wann kippt die Rechnung ins Defizit?
+      - AHV Defizit Beginn
+      - erstes Verlustjahr
+      - Ausgaben über Einnahmen
     words: [Minus, Verlust, Fehlbetrag, Umlageergebnis, Loch, defizitär, Unterdeckung, Kipppunkt]
   antwort.dreizehnte:
     questions:
@@ -1244,6 +1742,22 @@ places:
       - "Wenn es den dreizehnten Zustupf nicht gäbe, wie viel Geld wäre dann noch da?"
       - 13. AHV Kosten
       - dreizehnte Rente Dezember
+      - "Im Dezember kommt jetzt doppelt Geld, was verschlingt das?"
+      - "Ohne dieses Geschenk wäre die Kasse doch kerngesund, oder?"
+      - "Ich habe damals Ja gestimmt, was habe ich damit ausgelöst?"
+      - "Als Junger will ich wissen, wie viel der Zustupf an die Pensionierten vom Ersparten wegfrisst?"
+      - Wie teuer ist der zusätzliche Monat?
+      - Wann wird er ausbezahlt?
+      - "Wie voll wäre der Fonds, wenn man diesen Zuschlag wegliesse?"
+      - Welche Summe fällt 2026 an?
+      - Wann wird die zusätzliche Monatsrente ausbezahlt?
+      - Wie teuer ist der Zustupf im Dezember?
+      - Wie viel mehr wäre ohne den Zusatzmonat im Fonds?
+      - Belastet die neue Zusatzrente den Fonds stark?
+      - In welchem Monat kommt die 13. Rente?
+      - Kosten Zusatzrente Dezember
+      - 13. Rente Auszahlung
+      - AHV ohne 13. Rente
     words: [Weihnachtsgeld, Zusatzrente, Preisschild, Zulage, Gratifikation, Mehrausgabe, Belastung]
   antwort.dreizehnte_finanzierung:
     questions:
@@ -1272,6 +1786,21 @@ places:
       - "Ich will wissen, was nach der Abstimmung zur Finanzierung des 13. Monatsbetrags gilt."
       - "Wenn die Mehrwertsteuervorlage abgelehnt wurde, wer trägt dann die Kosten?"
       - Abstimmung Mehrwertsteuer 13. AHV
+      - Woher nimmt man das Geld für den Extrabatzen im Dezember?
+      - Wurde dafür nicht längst eine Steuer beschlossen?
+      - Muss ich als Angestellte jetzt mehr vom Lohn abgeben für den dreizehnten Monat?
+      - Zahlt da der Staat etwas dran?
+      - Wie ist der Zusatz finanziert?
+      - Was geschah an der Abstimmung im November 2026 zur Mehrwertsteuer?
+      - Geht das aufs Ersparte im Fonds?
+      - Ist eine höhere Konsumabgabe in der Rechnung drin?
+      - Wurde eine Steuererhöhung für die Zusatzrente angenommen?
+      - Muss der Bund bei der 13. Rente mitzahlen?
+      - Ist die Zusatzrente eigentlich gegenfinanziert?
+      - Geht die neue Monatsrente zulasten des Fonds?
+      - 13. Rente Finanzierung
+      - Abstimmung Mehrwertsteuer abgelehnt
+      - Gegenfinanzierung Zusatzrente
     words: [Volksabstimmung, Ständemehr, verworfen, Vorlage, Referendum, Volksentscheid, Deckung]
   antwort.durchschnittsrente:
     questions:
@@ -1303,6 +1832,22 @@ places:
       - "Wenn jemand 2025 neu pensioniert wurde, was kam üblicherweise heraus?"
       - Durchschnittsrente AHV
       - mittlere Altersrente Betrag
+      - Was kriegt ein normaler Mensch so pro Monat?
+      - "Meine Eltern bekommen wenig, liegen sie unter dem Schnitt?"
+      - Bekommen Männer mehr als Frauen?
+      - "Ich dachte, alle erhielten ungefähr gleich viel, ist dem so?"
+      - Welchen Betrag erhalten Neupensionierte im Mittel?
+      - Wie gross ist das typische Altersgeld?
+      - Um welchen Faktor liegt es über dem Minimum?
+      - Kann man hier den persönlichen Anspruch ermitteln?
+      - Wie viel bekommt man typischerweise als Rente?
+      - Erhalten Männer im Mittel mehr Rente als Frauen?
+      - Liegen neue Renten meist über dem Minimum?
+      - An welcher Grösse misst das Modell die Renten?
+      - Was bekommt ein Neurentner ungefähr?
+      - mittlere AHV Rente
+      - Neurenten Männer Frauen
+      - übliche Rentenhöhe
     words: [Rentenhöhe, monatlich, Medianrente, Auszahlung, Neurentner, Skala, Rentenberechnung, Portemonnaie]
   antwort.ehepaare:
     questions:
@@ -1332,6 +1877,21 @@ places:
       - "Wenn beide eine volle Rente hätten, weshalb gibt es dann nicht das Doppelte?"
       - Ehepaarplafond 150 Prozent
       - Ehepaarrente Kürzung
+      - "Wir haben geheiratet und jetzt fehlt uns Geld, warum?"
+      - "Lohnt sich eine Scheidung auf dem Papier, um mehr zu kriegen?"
+      - "Mein Mann und ich haben beide voll gearbeitet, weshalb wird trotzdem gekürzt?"
+      - Ist die Heiratsstrafe in der Altersvorsorge ein Märchen?
+      - Was bedeutet Plafonierung?
+      - Wie viel dürfen Verheiratete zusammen höchstens beziehen?
+      - "Den Deckel für Paare abschaffen, was hiesse das für den Fonds?"
+      - Gilt für Konkubinate dieselbe Grenze von 150 Prozent?
+      - Was bedeutet Plafonierung bei Verheirateten?
+      - Werden die Renten von Ehepaaren gekürzt?
+      - Wie hoch ist die Rente für ein Paar höchstens?
+      - "Was würde es kosten, den Deckel für Ehepaare abzuschaffen?"
+      - Ist man als verheiratetes Paar bei der AHV benachteiligt?
+      - Ehepaarrente Plafond
+      - Plafonierung aufheben Kosten
     words: [Heirat, Konkubinat, Paar, Benachteiligung, Ehemann, Zivilstand]
   antwort.einnahmen:
     questions:
@@ -1361,6 +1921,22 @@ places:
       - "Wenn man die Finanzierung aufschlüsselt, welche Töpfe gibt es?"
       - AHV Finanzierung
       - Einnahmequellen AHV
+      - "Wer füllt eigentlich die Kasse, aus der meine Oma bezahlt wird?"
+      - "Ich meinte, das komme alles aus meinem Lohnabzug, gibt es noch mehr?"
+      - Schiesst mein Kanton auch etwas zu?
+      - Zahlen wir beim Einkaufen an die Renten mit?
+      - Aus welchen Quellen wird die Altersvorsorge gespeist?
+      - Wie gross ist der Beitragsanteil von Firmen und Angestellten?
+      - Was liefert die Eidgenossenschaft?
+      - Bringt das angelegte Vermögen zusätzlich Ertrag?
+      - Wer finanziert die AHV?
+      - Welches ist die wichtigste Einnahmequelle?
+      - Zahlen Kantone oder Gemeinden etwas an die AHV?
+      - Trägt auch die Mehrwertsteuer zur Finanzierung bei?
+      - Bringt das angelegte Vermögen zusätzliches Geld?
+      - AHV Finanzierung Quellen
+      - Einnahmen nach Herkunft
+      - Kantonsbeiträge AHV
     words: [Quellen, füttern, Finanzierung, Topf, Geldgeber, Zuflüsse, Zahler, Kässeli]
   antwort.einstellung_teilen:
     questions:
@@ -1390,6 +1966,22 @@ places:
       - "Nach dem Schliessen ist sicher alles weg, was ich eingestellt habe."
       - Einstellung speichern Link
       - Variante teilen
+      - "Ich habe lange an den Reglern geschraubt, wie bewahre ich das auf?"
+      - "Meine Kollegin soll genau meine Version sehen, wie schicke ich sie ihr?"
+      - "Ist alles weg, wenn ich den Tab zumache?"
+      - "Für die Sitzung morgen brauche ich einen Link zu meinem Vorschlag, geht das?"
+      - Wo wird meine Variante gesichert?
+      - Lässt sich das Ergebnis weiterleiten?
+      - Kann man Szenarien mit Namen ablegen?
+      - Steckt die Konfiguration in der URL?
+      - Kann ich meine Berechnung jemandem per Link schicken?
+      - "Bleiben meine Varianten erhalten, wenn ich das Fenster schliesse?"
+      - Wo steckt meine Einstellung in der Adresse?
+      - Wie zeige ich anderen mein Szenario?
+      - Gehen gespeicherte Varianten beim Schliessen verloren?
+      - Link zur Einstellung
+      - Variante speichern Browser
+      - Szenario weitergeben
     words: [verschicken, sichern, Lesezeichen, Adresszeile, Favoriten, Freunde, versenden]
   antwort.empfehlung:
     questions:
@@ -1419,6 +2011,22 @@ places:
       - "Wenn ihr entscheiden müsstet, was würdet ihr tun?"
       - beste Reform AHV
       - Empfehlung OpenAHV
+      - "Sagt mir einfach, was ich ankreuzen soll?"
+      - Welchen Weg würdet ihr persönlich gehen?
+      - "Ich blicke nicht durch, welche Lösung ist die vernünftigste?"
+      - "Ihr habt doch sicher eine heimliche Meinung, oder?"
+      - Was ratet ihr der Politik?
+      - Gibt es eine bevorzugte Massnahme?
+      - Nehmt ihr Stellung für eine Seite?
+      - "Wer entscheidet, ob eine Änderung gut ist?"
+      - Was rät OpenAHV der Politik?
+      - "Sagt mir die Seite, wie ich abstimmen soll?"
+      - Bewertet die Seite die verschiedenen Vorschläge?
+      - Werden bei Änderungen beide Seiten der Rechnung gezeigt?
+      - "Wer entscheidet, welche Lösung gut ist?"
+      - beste AHV Lösung
+      - Empfehlung zur Abstimmung
+      - Reformvorschläge Bewertung
     words: [Ratschlag, fair, Parole, Haltung, Favorit, Urteil]
   antwort.entscheide:
     questions:
@@ -1450,6 +2058,22 @@ places:
       - "Wenn mich eine Methode wundert, wo steht die Erklärung dazu?"
       - Katalog Entscheide
       - Begründung Methode
+      - "Warum habt ihr das so gebaut und nicht anders, kann man das nachlesen?"
+      - "Ich sehe eine Zahl und zweifle, wie finde ich die Begründung?"
+      - Habt ihr auch Alternativen geprüft und abgelehnt?
+      - "Als Ökonomin will ich eure methodischen Weichenstellungen sehen, wo sind sie?"
+      - Wo ist die Argumentation dokumentiert?
+      - Gibt es ein Verzeichnis der Festlegungen?
+      - Was zeigt der Knopf «Woher?»?
+      - Welche Belege stützen die Methode?
+      - Wo sind die Gründe für die Rechenmethode dokumentiert?
+      - "Kann ich nachlesen, welche Alternativen verworfen wurden?"
+      - Was bedeutet der Knopf «Woher?» bei einer Zahl?
+      - Gibt es zu jeder Regel im Modell eine Quelle?
+      - "Wie finde ich heraus, weshalb eine Zahl so berechnet wird?"
+      - Katalog der Entscheide
+      - Methodik Begründung
+      - Woher Knopf Zahl
     words: [Dokumentation, Begründung, Methodik, Transparenz, Nachvollziehbarkeit, Rechtfertigung, Methodenwahl, nachlesen]
   antwort.ergaenzungsleistungen:
     questions:
@@ -1479,6 +2103,21 @@ places:
       - "Wenn jemand im Alter EL bezieht, zahlt das die AHV?"
       - EL oder AHV
       - Ergänzungsleistungen Finanzierung
+      - "Meine Mutter kommt mit ihrer Rente nicht durch und bekommt einen Zuschuss, ist das AHV-Geld?"
+      - "Wenn mehr Leute Hilfe brauchen, leert das doch den Fonds, oder?"
+      - "Wir zahlen Steuern für arme Rentner, läuft das über dieselbe Kasse?"
+      - Sind die EL in euren Kurven drin?
+      - Wer finanziert die Zusatzhilfe fürs Existenzminimum?
+      - Zählt die Unterstützung bei knappem Budget zur ersten Säule?
+      - Zahlen Kantone diese Gelder mit?
+      - Verändern solche Leistungen den Ausgleichsfonds?
+      - Belasten Zusatzleistungen für Bedürftige den AHV-Fonds?
+      - "Was bekommt man, wenn die Rente nicht reicht, und von wem?"
+      - Sind die Ergänzungsleistungen in der AHV-Rechnung enthalten?
+      - Werden Ergänzungsleistungen mit Steuergeld finanziert?
+      - EL Finanzierung
+      - Ergänzungsleistungen Teil AHV
+      - EL aus Steuern
     words: [bedürftig, Sozialhilfe, Existenzminimum, Unterstützung, Fürsorge, Armut, Mietzuschuss]
   antwort.farben:
     questions:
@@ -1510,6 +2149,21 @@ places:
       - Die bunten Streifen erklären sich überhaupt nicht von selbst.
       - Legende Grafik
       - Farbband Bedeutung
+      - Warum ist die Grafik oben plötzlich orange?
+      - "Ich sehe blaue und gestreifte Streifen, was wollt ihr damit sagen?"
+      - "Ist der rötliche Teil eine Warnung, dass es schlimm wird?"
+      - "Da läuft eine Linie aus Strichen und Punkten mit, wessen ist die?"
+      - Was heisst das Band über dem Diagramm?
+      - Wofür stehen die Pünktchen bei den alten Jahren?
+      - "Wie erkenne ich, wessen Annahmen gerade gelten?"
+      - Welche Jahre sind gemessen und nicht geschätzt?
+      - Was zeigt das blaue Band über der Grafik?
+      - Wofür steht der orange Bereich?
+      - Wie unterscheide ich amtliche Zahlen von Berechnungen?
+      - Warum ist ein Teil des Bandes gestreift?
+      - Legende Grafik Farben
+      - Linie mit Punkten
+      - Herkunft Annahmen Band
     words: [Legende, Diagramm, Schaubild, Schraffur, Markierung, Chart, Farbcode, Visualisierung]
   antwort.fehler_korrigiert:
     questions:
@@ -1541,6 +2195,22 @@ places:
       - "Wenn früher etwas nicht stimmte, wo ist das dokumentiert?"
       - Änderungen Version
       - korrigierte Fehler
+      - "Letzte Woche stand hier eine andere Zahl, habt ihr etwas geflickt?"
+      - "Jeder macht Patzer, gebt ihr eure auch zu?"
+      - Wurde schon einmal ein Schnitzer behoben?
+      - "Ich will wissen, ob sich Ergebnisse nachträglich verschoben haben?"
+      - Wo ist das Änderungsprotokoll?
+      - Gibt es Berichtigungen seit dem Start?
+      - "Was ist mit bekannten Mängeln, die ihr stehen lasst?"
+      - Wie stark haben Updates die Resultate bewegt?
+      - Wurde schon einmal etwas am Modell berichtigt?
+      - Wie stark haben Korrekturen die Ergebnisse verschoben?
+      - "Gibt es bekannte Punkte, die absichtlich nicht geändert werden?"
+      - "Wird offengelegt, was in früheren Versionen falsch war?"
+      - Wo sehe ich die Befunde früherer Prüfungen?
+      - Korrekturen Versionen
+      - Änderungsprotokoll Fehler
+      - bekannte offene Punkte
     words: [Berichtigung, Changelog, Irrtum, Korrektur, Erratum, Fehlerliste, Bug, Audit]
   antwort.fehler_melden:
     questions:
@@ -1570,6 +2240,22 @@ places:
       - "Wenn mir etwas komisch vorkommt, wo gebe ich Rückmeldung?"
       - Fehler melden
       - Kontakt Hilfe
+      - "Da ist etwas falsch auf eurer Seite, wem sage ich das?"
+      - "Ich habe einen Tippfehler entdeckt, wie gebe ich Bescheid?"
+      - "Meine Grafik spinnt, an wen wende ich mich?"
+      - "Kann man euch widersprechen, wenn man eine Annahme für daneben hält?"
+      - Gibt es ein Kontaktformular für Bugs?
+      - Nehmt ihr Rückmeldungen über GitHub an?
+      - Welcher Knopf führt zur Reklamation?
+      - Wo stelle ich eine Frage zum Projekt?
+      - "Mir ist eine falsche Zahl aufgefallen, was tun?"
+      - Wie kann ich eine Frage an das Projekt stellen?
+      - Wo kann ich Kritik oder Einwände anbringen?
+      - "Gibt es eine Möglichkeit, über GitHub etwas zu melden?"
+      - "Was klicke ich an, wenn etwas nicht stimmt?"
+      - Fehlermeldung einreichen
+      - Kontakt Projekt Fragen
+      - Etwas stimmt nicht
     words: [Bug, Mail, Support, Meldung, Hinweis, Beschwerde, Adresse, Ansprechperson]
   antwort.fonds_2040:
     questions:
@@ -1599,6 +2285,22 @@ places:
       - "Wenn die Bevölkerung weniger wächst, wie viel liegt 2040 noch drin?"
       - AHV-Fonds 2040
       - Fondsstand Ende 2040
+      - "Wenn ich 2040 in Pension gehe, ist dann noch etwas in der Kasse?"
+      - "Bis in fünfzehn Jahren ist das Ersparte doch komplett verputzt, oder?"
+      - Wie dick ist das Polster dann noch?
+      - "Falls wir weniger werden, sieht es 2040 schon düster aus?"
+      - Welches Vermögen bleibt Ende 2040?
+      - Reichen die Reserven in jenem Jahr für ein paar Monate?
+      - Was passiert mit dem Stand bei starkem Bevölkerungswachstum?
+      - Sind es dann mehr als 22 Milliarden?
+      - Wie viel Reserve bleibt der AHV in rund fünfzehn Jahren?
+      - Wie hängt der künftige Fondsstand vom Bevölkerungswachstum ab?
+      - Ist der Fonds bei schwachem Wachstum bis 2040 schon im Minus?
+      - Was wären die Reserven 2040 in heutigen Franken?
+      - Wie sieht der Fonds 2040 bei starkem Wachstum aus?
+      - Fondsstand 2040
+      - Reserve 2040 Szenarien
+      - AHV Vermögen künftig
     words: [Restbetrag, Kontostand, Rücklage, Stand, Vorrat, Bestand, Batzen, Ersparnisse]
   antwort.fonds_2100:
     questions:
@@ -1630,6 +2332,21 @@ places:
       - "Wenn meine Enkel alt sind, wie steht die Kasse dann?"
       - AHV 2070
       - AHV 2100 Fonds
+      - "Meine Enkelin ist eben geboren, gibt es für sie noch eine AHV?"
+      - "In hundert Jahren ist doch eh alles pleite, was sagt ihr?"
+      - Wie tief steckt die Kasse um 2070 im Loch?
+      - Kann man so weit voraus überhaupt etwas Ernsthaftes wissen?
+      - Wo steht das Ganze am Ende des Jahrhunderts?
+      - Welche Lücke sammelt sich langfristig an?
+      - Ist der Wert für 2100 eine Vorhersage?
+      - Was geschieht in ferner Zukunft ohne Reform?
+      - Wie sieht die Zukunft der AHV in sehr langer Sicht aus?
+      - Wie gross wird die Lücke bis Ende des Jahrhunderts ohne Reform?
+      - Sind Zahlen für das Jahr 2100 eine Vorhersage?
+      - Werden Zinsen auf die Lücke mitgerechnet?
+      - "Was droht kommenden Generationen, wenn nichts geändert wird?"
+      - AHV Jahr 2100
+      - langfristige Finanzlücke
     words: [Langfristprognose, Schulden, Enkel, Jahrhundert, Fernperspektive, Verschuldung, Zukunftsaussichten, Schuldenberg]
   antwort.fonds_heute:
     questions:
@@ -1659,6 +2376,21 @@ places:
       - "Wenn man den Stand Ende 2025 nimmt, wie viele Milliarden waren da?"
       - AHV Vermögen heute
       - Fonds 2025 Stand
+      - "Es heisst immer, die Kasse sei leer, liegt da überhaupt noch etwas?"
+      - Hat man unser Geld nicht längst verbraucht?
+      - Wie viel davon könnte man morgen wirklich für Renten brauchen?
+      - "Wir haben doch riesige Reserven, wie riesig?"
+      - Welches Vermögen war Ende 2025 vorhanden?
+      - Was steckt aktuell im Ausgleichsfonds?
+      - Zählt das Darlehen an die IV mit?
+      - Für wie viele Jahresausgaben reicht der Vorrat?
+      - Wie gross sind die Reserven der AHV zurzeit?
+      - Kann man mit dem ganzen Fondsvermögen Renten bezahlen?
+      - Steckt ein Teil des AHV-Vermögens in einem Darlehen?
+      - Wie viele Jahresausgaben deckt das Vermögen derzeit?
+      - Hat die AHV aktuell genug auf der hohen Kante?
+      - Fondsstand heute
+      - AHV Reserven jetzt
     words: [Erspartes, Guthaben, Kapital, Geldberg, Vorrat, Batzen, Bestand, Sparbuch]
   antwort.fonds_leer:
     questions:
@@ -1687,6 +2419,21 @@ places:
       - "Ich will wissen, bis wann die Reserve hält, wenn das Gesetz gleich bleibt."
       - "Wenn nichts passiert, ab welchem Jahr steht der Fonds auf null?"
       - Fonds leer Jahr
+      - "Ich bin 45, gibt es noch etwas, wenn ich alt bin?"
+      - "Vor 2040 ist doch Schluss mit dem Ersparten, oder?"
+      - "Kommt der Tag, an dem die Kasse blank dasteht?"
+      - Bekomme ich dann gar nichts mehr ausbezahlt?
+      - In welchem Jahr gehen die Reserven zu Ende?
+      - Wie lange hält das Polster noch?
+      - Was deckt man nach 2045 aus laufenden Beiträgen?
+      - Kann es bei hoher Zuwanderung auch nie so weit kommen?
+      - In welchem Jahr ist das Ersparte der AHV aufgebraucht?
+      - "Bekomme ich noch eine Rente, wenn die Reserven weg sind?"
+      - Wann geht der AHV das Geld aus bei schwachem Wachstum?
+      - "Kann es sein, dass der Fonds gar nie aufgebraucht wird?"
+      - Ist das genannte Jahr eine sichere Prognose?
+      - Fonds aufgebraucht Jahr
+      - Reserven erschöpft
     words: [Reserve, Ruin, Zeitpunkt, Ablaufdatum, Jahreszahl, Kollaps, insolvent, Schluss]
   antwort.fonds_minus:
     questions:
@@ -1716,6 +2463,22 @@ places:
       - "Wenn das Vermögen weg ist, wie kann die Kurve weiter sinken?"
       - negativer Fonds
       - Fonds unter null
+      - "Weniger als nichts Geld haben, wie soll das gehen?"
+      - Ist die Linie unter dem Nullstrich ein Fehler in eurer Grafik?
+      - Pumpt sich die Kasse dann bei der Bank etwas?
+      - Lässt die Politik das wirklich so weit kommen?
+      - Was bedeutet ein negativer Stand?
+      - Darf der Ausgleichsfonds überhaupt ins Minus?
+      - Sind in der roten Zahl die Zinsen dabei?
+      - Welche Untergrenze schreibt das Gesetz vor?
+      - Was bedeutet eine negative Zahl beim Fonds?
+      - Darf die AHV überhaupt ins Minus rutschen?
+      - "Muss die Politik handeln, bevor das Geld ausgeht?"
+      - Zeigt die Kurve unter null echte Schulden samt Zinsen?
+      - Ist ein Fonds im Minus gesetzlich vorgesehen?
+      - Linie unter null
+      - negativer Fondsstand
+      - aufgelaufene Lücke Zins
     words: [überziehen, verschuldet, Loch, Nulllinie, Schuldenberg, Negativsaldo, Dispo, Miese]
   antwort.fonds_stufen:
     questions:
@@ -1745,6 +2508,22 @@ places:
       - "Wenn die Kurve stufig aussieht, was steckt dahinter?"
       - Stufen Grafik Fonds
       - Zickzack Linie
+      - "Die Kurve sieht aus wie eine Treppe, ist das ein Darstellungsfehler?"
+      - Warum geht es nicht schön gleichmässig abwärts?
+      - "Jedes zweite Jahr ein grösserer Absatz, was steckt dahinter?"
+      - "Ich sehe Zacken im Verlauf, wirtschaftet man manchmal schlechter?"
+      - Wieso ruckelt die Linie?
+      - Hat das mit den Rentenerhöhungen zu tun?
+      - Weshalb sinkt das Vermögen ungleich schnell?
+      - In welchem Rhythmus wachsen die Ausgaben sprunghaft?
+      - Weshalb sieht die Fondskurve so treppenartig aus?
+      - Warum sinkt der Fonds nicht jedes Jahr gleich stark?
+      - Was hat die Rentenanpassung mit den Zacken in der Grafik zu tun?
+      - Wieso steigen die Ausgaben in manchen Jahren sprunghaft?
+      - Ist der gezackte Verlauf ein Fehler der Grafik?
+      - Stufen in der Grafik
+      - Zickzack Fondslinie
+      - ungleichmässiger Fondsverlauf
     words: [eckig, Sprünge, holprig, Knick, Säge, stufenweise, Ausschläge, Muster]
   antwort.freiwillig_laenger:
     questions:
@@ -1776,6 +2555,21 @@ places:
       - "Wenn mehr Leute mit 67 noch im Beruf sind, was bewirkt das?"
       - arbeiten nach 65
       - Freibetrag Rentner AHV
+      - "Ich bin 67 und jobbe noch, muss ich weiter einzahlen?"
+      - "Rentner, die weiterschaffen, retten doch die Kasse, oder?"
+      - "Wir nehmen den Jungen die Stellen weg und bringen nichts ein, stimmt das?"
+      - Ab welchem Verdienst wird im Ruhestand etwas abgezogen?
+      - Was bedeutet Erwerb nach 65 für die Einnahmen?
+      - Wie hoch ist der Freibetrag?
+      - Kann man die Zahl der arbeitenden Senioren verstellen?
+      - "Woher wisst ihr, wie viele im Alter noch tätig sind?"
+      - Muss ich nach der Pensionierung noch AHV-Beiträge zahlen?
+      - Wie hoch ist der Freibetrag für arbeitende Rentner?
+      - Hilft Weiterarbeiten im Alter der AHV-Kasse?
+      - Gibt es einen Regler für Erwerbstätige über 65?
+      - Kann man den Freibetrag im Rechner verändern?
+      - Freibetrag Rentenalter
+      - Beiträge als Rentner
     words: [Hinzuverdienst, Nebenverdienst, erwerbstätig, beitragsfrei, Alterserwerbstätigkeit, Senioren, jobben, Erwerbsquote]
   antwort.frueher_aufhoeren:
     questions:
@@ -1802,6 +2596,22 @@ places:
       - "Wenn ich die Rente zwei Jahre vorziehe, wie stark wird sie gekürzt?"
       - AHV Vorbezug
       - Frühpensionierung ab 63
+      - "Ich bin 62 und mag nicht mehr, darf ich jetzt schon beziehen?"
+      - "Mit 58 aufhören und gleich Geld kriegen, geht das?"
+      - "Lohnt es sich bei meiner Gesundheit, den Bezug vorzuziehen?"
+      - Wird die Kürzung mit 65 wieder aufgehoben?
+      - Ab welchem Alter ist ein Vorbezug erlaubt?
+      - Wie viel verliere ich pro Jahr?
+      - Wer rechnet mir meinen Fall durch?
+      - Kann man sich vorzeitig pensionieren lassen?
+      - Ab welchem Alter kann man die Rente vorbeziehen?
+      - Wie viel weniger bekomme ich beim Vorbezug?
+      - Bleibt die Kürzung das ganze Leben bestehen?
+      - "Sagt mir die Seite, ob sich Frühpensionierung für mich lohnt?"
+      - Wer berechnet mir meine gekürzte Rente?
+      - Rentenvorbezug Kürzung
+      - Frühpensionierung AHV
+      - mit 63 in Rente
     words: [Abschlag, Einbusse, lebenslang, Frührente, aufhören, Vorruhestand]
   antwort.fruehere_prognosen:
     questions:
@@ -1821,6 +2631,22 @@ places:
       - alte Voraussagen Fonds
       - Treffsicherheit AHV Prognosen
       - AHV nie bankrott
+      - "Vor 20 Jahren hiess es doch auch schon, die AHV sei bald leer?"
+      - "Die Schwarzmalerei lag immer daneben, weshalb sollte ich euch glauben?"
+      - "Seit ich denken kann, droht die Pleite, wieso kam sie nie?"
+      - Wird bewusst Angst gemacht mit zu düsteren Zahlen?
+      - Wie gut trafen alte Vorhersagen zu?
+      - Was hat die Kasse früher gerettet?
+      - Standen die Reserven jeweils höher als erwartet?
+      - Kommt es diesmal wieder besser?
+      - Lagen die Vorhersagen zur AHV in der Vergangenheit daneben?
+      - Waren frühere Berechnungen zu schwarzmalerisch?
+      - Weshalb stand der Fonds besser da als erwartet?
+      - "Können wir darauf hoffen, dass es wieder gut kommt?"
+      - Welchen Einfluss hatten neue Gesetze auf alte Prognosen?
+      - alte Prognosen AHV
+      - Schwarzmalerei Vergangenheit
+      - Fonds besser als vorhergesagt
     words: [pleite, Panikmache, Schwarzmalerei, falsch, Vorhersage, trauen]
   antwort.geburten:
     questions:
@@ -1850,6 +2676,21 @@ places:
       - "Wenn die Geburtenzahl sinkt, wann merkt das die Kasse?"
       - Geburtenrückgang AHV
       - weniger Kinder Folgen
+      - "Meine Generation bekommt kaum noch Babys, merkt man das bald in der Kasse?"
+      - "Sinkt die Geburtenzahl weiter, ist die Rente futsch, oder?"
+      - Ab wann fehlen uns die nicht geborenen Zahler?
+      - "Stellt euch vor, es wären nur noch 1,2 Kinder je Frau, was dann?"
+      - Wie wirkt ein Babyknick?
+      - Weshalb ändert sich bis 2040 fast nichts?
+      - Welche Folgen hat weniger Nachwuchs um 2070?
+      - Wird die Lücke durch Kinderlosigkeit grösser?
+      - Wie schadet ein Geburtenrückgang der AHV langfristig?
+      - Warum merkt man sinkende Geburtenzahlen erst spät?
+      - Ändert eine tiefere Geburtenrate etwas bis 2040?
+      - "Wird die Lücke grösser, wenn Familien kleiner werden?"
+      - Was bewirkt ein Babyknick bei den Beiträgen?
+      - weniger Kinder AHV
+      - sinkende Geburtenrate
     words: [Familien, kinderlos, Fertilität, Jugend, Nachkommen, Eltern, Kinderzahl]
   antwort.geschichte:
     questions:
@@ -1881,6 +2722,20 @@ places:
       - "Früher lief die AHV doch viel besser, erzählt das mal."
       - Geschichte der AHV
       - AHV seit 1948
+      - Wann hat das mit der Altersrente in der Schweiz eigentlich angefangen?
+      - "Für die Schule brauche ich die Entstehung, findet man die hier?"
+      - "Meine Urgrossmutter bekam noch nichts, erzählt ihr davon?"
+      - Welche Revisionen gab es seit damals?
+      - Kann ich alte Volksabstimmungen nachlesen?
+      - "Wo steht, seit wann amtliche Werte vorliegen?"
+      - "Kann ich hier nachlesen, wie die AHV entstanden ist?"
+      - Werden alte Reformen auf der Seite erklärt?
+      - Ab welchem Jahr zeigen die Grafiken amtliche Werte?
+      - "Wo steht, seit wann es welche Daten gibt?"
+      - Gibt es Zahlen aus früheren Jahrzehnten zu sehen?
+      - AHV Entstehung
+      - historische Zahlen
+      - frühere Reformen
     words: [Gründung, Entstehung, Chronik, Zeittafel, historisch, Vergangenheit, Einführungsjahr, Meilensteine]
   antwort.gesichert:
     questions:
@@ -1912,6 +2767,22 @@ places:
       - "Wenn man die Renten sichern will, was muss erfüllt sein?"
       - AHV gesichert Kriterien
       - Reicht das? Massstab
+      - "Ab welchem Punkt kann ich aufhören, mir Sorgen zu machen?"
+      - "Reicht es nicht, wenn einfach nie ganz Ebbe in der Kasse ist?"
+      - "Die Politik sagt «gerettet», was müsste dafür wirklich gelten?"
+      - "Woran sehe ich, ob mein Vorschlag genügt?"
+      - Wann gilt die Finanzierung als solide?
+      - Welche Massstäbe verwendet ihr?
+      - Was verlangt Artikel 107?
+      - Wofür ist das Feld «Reicht das?» da?
+      - "Was heisst es eigentlich, dass die AHV gesichert ist?"
+      - "Genügt es, wenn der Fonds nicht leer wird?"
+      - Welche Mindestreserve verlangt das Gesetz?
+      - "Wo sehe ich, ob meine Einstellung ausreicht?"
+      - Welche Massstäbe gelten für eine solide AHV?
+      - Kriterien sichere AHV
+      - Reicht das Anzeige
+      - Artikel 107 AHVG
     words: [gerettet, nachhaltig, solvent, Deckungsgrad, Mindestreserve, Sanierung, Zielvorgabe, Kriterium]
   antwort.grenzgaenger:
     questions:
@@ -1943,6 +2814,22 @@ places:
       - "Wenn jemand in Frankreich wohnt und hier arbeitet, rechnet ihr die Person mit?"
       - Grenzgänger AHV
       - Grenzgänger Beiträge Renten
+      - "Die Leute, die täglich aus Frankreich kommen, zahlen die bei uns ein?"
+      - Kriegen Pendler aus dem Ausland später auch eine Rente?
+      - "Ich glaube, die nehmen nur und geben nichts, sind sie mitgerechnet?"
+      - "Was wäre, wenn keine zusätzlichen Arbeitskräfte mehr über die Grenze kämen?"
+      - Sind Einpendler im Modell berücksichtigt?
+      - Wie entwickelt sich ihre Anzahl?
+      - Fliessen deren Lohnabzüge in die Kasse?
+      - Bis wann folgt ihr hier den BFS-Szenarien?
+      - Zahlen Pendler aus dem Ausland in die AHV ein?
+      - Bekommen Grenzpendler später eine Rente?
+      - "Was wäre, wenn die Zahl der Grenzgänger nicht mehr wächst?"
+      - Wie entwickelt sich die Zahl der Grenzpendler im Modell?
+      - Helfen Arbeitskräfte von jenseits der Grenze der AHV?
+      - Grenzgänger Beiträge
+      - Grenzpendler Rente
+      - Grenzgängerzahl Annahme
     words: [Pendler, Frontaliers, Tessin, Nachbarland, Grenzregion, Arbeitskräfte, G-Ausweis, Personenfreizügigkeit]
   antwort.gruppen:
     questions:
@@ -1973,6 +2860,20 @@ places:
       - "Ich möchte wissen, wen eine höhere Abgabe am stärksten belastet."
       - "Wenn man nach Einkommen aufschlüsselt, wer bezahlt für wen?"
       - Umverteilung AHV
+      - "Ich verdiene gut, lege ich da nicht massiv drauf?"
+      - "Ausländer beziehen doch mehr, als sie einzahlen, oder?"
+      - "Wir Jungen werden abgezockt, seht ihr das in den Daten?"
+      - Trifft eine Steuererhöhung die Büezerin härter als den Millionär?
+      - Wer profitiert unter dem Strich?
+      - Gibt es eine Generationenbilanz?
+      - Kann man Gewinner und Verlierer je Einkommen sehen?
+      - Rechnet ihr nach Nationalität getrennt?
+      - "Kann man sehen, ob Ausländer mehr einzahlen als beziehen?"
+      - "Zeigt die Seite, ob die Jungen draufzahlen?"
+      - Wird die Umverteilung zwischen Arm und Reich berechnet?
+      - Wen belastet ein höherer Lohnabzug besonders?
+      - Kennt das Modell die Einkommensverteilung?
+      - Generationenbilanz Modell
     words: [Umverteilung, Nettozahler, Generationenbilanz, Gerechtigkeit, Profiteure, Verlierer, Verteilungswirkung, Gesellschaftsschichten]
   antwort.gutschriften:
     questions:
@@ -2004,6 +2905,21 @@ places:
       - "Wenn wir verheiratet sind, wer erhält die Gutschrift für die Kinder?"
       - Erziehungsgutschrift AHV
       - Betreuungsgutschrift Höhe
+      - "Ich war zehn Jahre Hausfrau, fehlt mir das jetzt bei der Rente?"
+      - "Kinder grossziehen ist doch für die Altersvorsorge wertlos, oder?"
+      - "Daheim pflege ich meinen Vater, wird mir das angerechnet?"
+      - "Wir teilen uns die Betreuung, wer kriegt die Gutschrift?"
+      - Gibt es einen Bonus für Eltern?
+      - Wie viel mehr bringt das pro Monat?
+      - Bis zu welchem Alter des Nachwuchses gilt es?
+      - Welches fiktive Einkommen wird dafür angerechnet?
+      - Bekommt man für die Kinderbetreuung mehr Rente?
+      - Was sind Erziehungsgutschriften wert?
+      - Wird die Gutschrift zwischen Ehepartnern aufgeteilt?
+      - Zählt auch die Pflege von Angehörigen für die Rente?
+      - Bis zu welchem Alter der Kinder gibt es eine Gutschrift?
+      - Betreuungsgutschriften Angehörige
+      - Rente Mütter Väter
     words: [Erziehungsgutschrift, Betreuungsgutschrift, Hausfrau, Mutter, Elternzeit, Familienarbeit, Splitting, Anrechnung]
   antwort.herunterladen:
     questions:
@@ -2033,6 +2949,20 @@ places:
       - Man kann die Zahlen wohl nur am Bildschirm ablesen.
       - CSV Download
       - Daten exportieren
+      - "Ich möchte die Werte in Excel weiterbearbeiten, wie komme ich daran?"
+      - "Für meine Masterarbeit brauche ich die Jahrestabelle, wo ist sie?"
+      - Kann man das als Datei speichern?
+      - Muss ich die Punkte wirklich von der Kurve abschreiben?
+      - Gibt es einen CSV-Export?
+      - Wo bekomme ich die Rohdaten eines Laufs?
+      - Lässt sich eine Tabelle zum Diagramm anzeigen?
+      - Was passiert beim Klick auf eine unterstrichene Zahl?
+      - Gibt es die Daten als CSV?
+      - Wie komme ich zur Tabelle mit allen Jahren?
+      - Kann ich die Werte hinter einer Grafik exportieren?
+      - Kann ich die Ergebnisse in Excel weiterbearbeiten?
+      - CSV Datei Download
+      - Jahrestabelle herunterladen
     words: [Liste, abspeichern, Spreadsheet, Datei, kopieren, sichern, Dokument]
   antwort.hohe_einkommen:
     questions:
@@ -2064,6 +2994,22 @@ places:
       - "Wenn jemand eine Million verdient, zahlt er auf alles Beiträge?"
       - hohe Löhne AHV
       - Beitragsdeckel Gutverdiener
+      - "Die Topverdiener sollen doch mehr abdrücken, was brächte das?"
+      - "Ein Manager mit Millionengehalt zahlt ja nur bis zu einer Grenze, stimmt's?"
+      - Kann ich eine Reichenabgabe im Rechner ausprobieren?
+      - "Bekommt, wer viel einzahlt, auch eine riesige Rente?"
+      - Lässt sich eine Zusatzabgabe für Gutverdienende berechnen?
+      - Kennt ihr die Verteilung der Saläre?
+      - Ist der Beitrag nach oben gedeckelt?
+      - Warum fehlt ein Regler für Spitzengehälter?
+      - Zahlen Gutverdienende auf den ganzen Lohn AHV-Beiträge?
+      - Gibt es bei den Beiträgen eine Obergrenze?
+      - Bekommen Spitzenverdiener auch eine höhere Rente?
+      - Kann das Modell Zusatzabgaben auf Topeinkommen berechnen?
+      - "Ist die Rente nach oben begrenzt, die Abgabe aber nicht?"
+      - Beiträge hohe Löhne
+      - Beitragsdeckel AHV
+      - Gutverdiener Maximalrente
     words: [Topverdiener, Millionäre, Manager, Spitzensalär, Plafonierung, Solidaritätsbeitrag, Beitragsbemessungsgrenze, Boni]
   antwort.invalidenversicherung:
     questions:
@@ -2093,6 +3039,21 @@ places:
       - "Wenn die IV nicht zurückzahlen kann, was bedeutet das für den Fonds?"
       - IV Schuld AHV
       - Darlehen Invalidenversicherung
+      - Wieso steckt Geld von uns Alten bei den Invaliden?
+      - Kommt dieses Darlehen je zurück?
+      - "Ich wusste nicht, dass die eine Kasse der anderen etwas pumpt, weshalb?"
+      - Verschenkt man da Milliarden ohne Zins?
+      - Wie hoch ist der Kredit an die IV?
+      - Wann wird getilgt?
+      - Was nehmt ihr für die Zukunft dieser Schuld an?
+      - Zahlt der Schuldner etwas für das Ausleihen?
+      - Wie viel hat die AHV der IV ausgeliehen?
+      - Wann zahlt die Invalidenversicherung ihr Darlehen zurück?
+      - Bekommt die AHV Zins für das geliehene Geld?
+      - Geht das Modell von einer Rückzahlung der IV aus?
+      - Unter welcher Bedingung fliesst das Geld zurück?
+      - IV Schulden AHV
+      - IV Rückzahlung
     words: [Behinderte, Kredit, gepumpt, Rückzahlung, Zinsen, Ausleihe, Verschuldung]
   antwort.ki_gebaut:
     questions:
@@ -2122,6 +3083,22 @@ places:
       - "Wenn eine Maschine den Code schreibt, wie wird er kontrolliert?"
       - KI erstellt
       - Claude Prüfung Mensch
+      - Stammt das alles von einem Chatbot?
+      - "Kann ich Zahlen trauen, die ein Computerprogramm selbst zusammengeschrieben hat?"
+      - Hat da überhaupt ein Mensch drübergeschaut?
+      - Welche künstliche Intelligenz steckt dahinter?
+      - Wurde mit Claude gearbeitet?
+      - Wie werden Änderungen kontrolliert?
+      - Haben Experten das schon begutachtet?
+      - Gibt es automatische Tests vor einer Freigabe?
+      - Wurde das Modell mit künstlicher Intelligenz programmiert?
+      - Welches KI-System steckt hinter der Entwicklung?
+      - Prüft auch ein Mensch die Änderungen?
+      - Haben Experten das Ganze schon begutachtet?
+      - Wie werden Änderungen am Modell kontrolliert?
+      - mit Claude gebaut
+      - KI Qualitätskontrolle
+      - Fachprüfung ausstehend
     words: [Anthropic, Algorithmus, automatisch, Tests, Software, Bot, Sprachmodell, GPT]
   antwort.kopplung:
     questions:
@@ -2153,6 +3130,20 @@ places:
       - "Wenn die Menschen ein Jahr länger leben, kann die Altersgrenze mitgehen?"
       - Kopplung Lebenserwartung
       - automatisches Rentenalter
+      - "Wenn wir älter werden, sollten wir auch länger arbeiten, kann man das automatisch machen?"
+      - "Skandinavien passt die Altersgrenze von selbst an, geht das bei euch?"
+      - "Ich möchte pro gewonnenes Lebensjahr ein paar Monate draufschlagen, wie?"
+      - Steigt mein Pensionsalter künftig ohne Abstimmung mit?
+      - Gibt es eine Indexierung nach Lebensdauer?
+      - Lassen sich beide Grössen gleichzeitig verstellen?
+      - Wie bilde ich eine stufenweise Anhebung nach?
+      - Kennt der Rechner eine selbsttätige Regel dafür?
+      - Kann das Rentenalter automatisch mit der Lebensdauer steigen?
+      - Gibt es im Rechner einen Automatismus für das Rentenalter?
+      - Wie simuliere ich ein schrittweise steigendes Rentenalter?
+      - Lässt sich Lebenserwartung und Referenzalter gemeinsam verändern?
+      - Kann ich eine Rentenalter-Automatik nachbilden?
+      - Referenzalter stufenweise erhöhen
     words: [Automatismus, Indexierung, Anpassungsmechanismus, Bindung, gleitend, Lebensarbeitszeit, Regelbindung, dynamisch]
   antwort.krise:
     questions:
@@ -2184,6 +3175,21 @@ places:
       - "Wenn die Wirtschaft jahrelang lahmt, was zeigt der Rechner?"
       - Wirtschaftskrise AHV
       - Arbeitslosigkeit Renten
+      - "Bei der nächsten Rezession ist unser Altersgeld doch weg, oder?"
+      - "Ich habe 2020 erlebt, habt ihr eine neue Seuche einkalkuliert?"
+      - "Wenn halb so viele Jobs da sind, was dann?"
+      - "Die schöne glatte Linie tut so, als ginge alles immer gut, stimmt das?"
+      - Wie wirkt ein Konjunktureinbruch?
+      - Sind Schocks in der Simulation enthalten?
+      - Gibt es einen Schieber für Arbeitslose?
+      - Was bewirken tiefere Saläre oder magere Erträge?
+      - Sind Rezessionen in der Prognose berücksichtigt?
+      - Ist eine neue Pandemie eingerechnet?
+      - Wie stark schwanken Löhne und Rendite in der Zufallssimulation?
+      - Kann ich hohe Arbeitslosigkeit im Rechner einstellen?
+      - Hält die AHV einen Konjunktureinbruch aus?
+      - Rezession im Modell
+      - Arbeitslosigkeit Regler
     words: [Rezession, Crash, Börse, Konjunktur, Stresstest, Monte-Carlo, Volatilität, Pandemie]
   antwort.laenger_leben:
     questions:
@@ -2213,6 +3219,22 @@ places:
       - Die Leute leben ewig und die Kasse macht das nicht mit.
       - länger leben AHV
       - Langlebigkeit Fonds
+      - "Meine ganze Familie wird uralt, geht das auf Dauer auf?"
+      - "Die Medizin macht solche Fortschritte, frisst das die Kasse früher leer?"
+      - "Werden wir alle 95, was passiert mit dem Fonds?"
+      - "Ist es ein Problem für die Finanzen, dass Pensionierte so lange fit bleiben?"
+      - Wie stark drückt eine höhere Lebensdauer?
+      - Welches Jahr ergibt sich im Szenario «hoch»?
+      - Kostet jedes zusätzliche Lebensjahr viel Geld?
+      - Wann wäre das Polster dann weg?
+      - Belastet eine steigende Lebenserwartung die AHV?
+      - "Um wie viel früher ist das Geld weg, wenn wir älter werden?"
+      - "Was passiert, wenn Rentner länger Rente beziehen?"
+      - Wie wirkt das hohe Szenario zur Lebensdauer?
+      - Ist ein langes Leben ein Problem für die Kasse?
+      - steigende Lebenserwartung Folgen
+      - Langlebigkeit AHV
+      - längere Rentenbezugsdauer
     words: [Medizin, Hundertjährige, Sterblichkeit, Bezugsdauer, Methusalem]
   antwort.laufende_renten:
     questions:
@@ -2232,6 +3254,21 @@ places:
       - AHV Rente sinkt
       - weniger Rente bekommen
       - bestehende Renten kürzen
+      - "Ich bin 78, kann man mir nachträglich etwas wegnehmen?"
+      - "Wenn die Kasse leer ist, wird doch bei den Alten gekürzt?"
+      - "Meine Eltern haben Angst, dass nächstes Jahr weniger kommt, zu Recht?"
+      - Sind bereits zugesprochene Beträge sicher?
+      - Darf der Staat die Auszahlung senken?
+      - Rechnet ihr mit einer Kürzung für heutige Bezüger?
+      - Kann die Minimalrente in eurer Rechnung sinken?
+      - Wer entscheidet über eine Gesetzesänderung dazu?
+      - Kann meine bereits bezogene Rente sinken?
+      - Sind Rentner vor Kürzungen geschützt?
+      - Kann eine Rente tiefer ausfallen als im Vorjahr?
+      - Woran orientieren sich laufende Renten?
+      - Wer könnte eine Rentenkürzung beschliessen?
+      - bestehende Renten sicher
+      - Gesetzesänderung laufende Renten
     words: [Pensionierte, Rentner, sicher, sinken, wegnehmen, Garantie]
   antwort.loehne:
     questions:
@@ -2263,6 +3300,22 @@ places:
       - "Wenn die Gehälter stagnieren, was geschieht mit dem Fonds?"
       - Lohnwachstum AHV
       - Reallöhne Wirkung
+      - "Seit Jahren gibt es kaum mehr Lohn, was heisst das für die Kasse?"
+      - "Höhere Gehälter bringen nichts, weil dann auch die Renten steigen, oder?"
+      - "Falls wir alle plötzlich mehr verdienen, wäre die AHV saniert?"
+      - "Unsere Firma streicht die Erhöhung, merkt das der Fonds?"
+      - Wie empfindlich reagiert das Ergebnis auf die Salärentwicklung?
+      - Wann wäre das Geld bei 1 Prozent Reallohnplus aufgebraucht?
+      - Was passiert bei Stillstand der Einkommen?
+      - Folgen die Renten dem Verdienst vollständig?
+      - Wie wichtig ist das Lohnwachstum für die AHV?
+      - Hilft ein kräftiger Lohnanstieg dem Fonds?
+      - "Warum profitiert die AHV von höheren Löhnen, obwohl die Renten mitwachsen?"
+      - Was passiert bei stagnierenden Reallöhnen?
+      - Folgen die Renten den Löhnen ganz oder nur teilweise?
+      - Reallohnwachstum AHV
+      - Lohnstagnation Folgen
+      - Löhne und Fonds
     words: [Gehälter, Saläre, Zahltag, Mischindex, Verdienst, Reallohn, Lohnstagnation, Lohnsumme]
   antwort.lohnbeitraege:
     questions:
@@ -2292,6 +3345,21 @@ places:
       - "Wenn Angestellte und Firmen ab 2030 mehr einzahlen, wie sieht es dann aus?"
       - höhere Lohnbeiträge
       - Lohnprozente erhöhen Wirkung
+      - "Und wenn mir einfach etwas mehr vom Salär abgezogen wird, hilft das?"
+      - "Ich würde ein paar Franken mehr im Monat zahlen, reicht das?"
+      - "Ein höherer Abzug verpufft doch sowieso, stimmt's?"
+      - "Wie viel zusätzliche Prozente braucht es, um bis 2050 über die Runden zu kommen?"
+      - "Was bewirken 4,6 statt 4,35 Prozent?"
+      - Welchen Effekt hat eine Erhöhung der Abgabe auf Arbeit?
+      - Lässt sich die Lücke über Firmen und Angestellte schliessen?
+      - Welchen Fondsstand hätten wir damit 2040?
+      - "Reicht ein höherer Lohnabzug, um die AHV zu stützen?"
+      - "Wie viel müsste der Abzug steigen, damit die Reserve stimmt?"
+      - Was bewirkt ein Viertelprozent mehr für beide Seiten?
+      - "Wie steht der Fonds, wenn Arbeitgeber und Angestellte mehr zahlen?"
+      - Lässt sich das Loch über die Löhne stopfen?
+      - höhere AHV Beiträge
+      - nötiger Beitragszuschlag
     words: [abzwacken, raufsetzen, Büezer, sanieren, Sozialabgaben, Gehalt, Netto, Mehreinnahmen]
   antwort.mehr_arbeit:
     questions:
@@ -2323,6 +3391,22 @@ places:
       - "Wenn viele ihr Pensum aufstocken, bringt das zusätzliche Beiträge?"
       - mehr Erwerbstätige AHV
       - höheres Arbeitspensum
+      - "Wenn alle Mütter wieder voll arbeiten, ist das Problem gelöst?"
+      - "Arbeitslose in Jobs bringen und die Kasse stimmt, oder?"
+      - "Ich finde, die Leute sollten höhere Pensen haben, kann ich das testen?"
+      - Würde mehr Fleiss das Loch stopfen?
+      - Was bringt eine höhere Erwerbsquote?
+      - Gibt es einen Regler für Beschäftigung?
+      - Woher stammen die Annahmen zum Pensum?
+      - Fliessen dann mehr Beiträge?
+      - Würde eine höhere Erwerbsquote die Lücke schliessen?
+      - Kann ich höhere Pensen im Rechner einstellen?
+      - Woher stammt die Annahme zu den Arbeitspensen?
+      - Bringt mehr Beschäftigung der AHV zusätzliches Geld?
+      - "Hilft es der Kasse, wenn alle mehr arbeiten?"
+      - Erwerbsquote erhöhen
+      - höhere Arbeitspensen
+      - mehr Beschäftigte Beiträge
     words: [Erwerbsquote, Beschäftigung, Erwerbstätigkeit, Vollzeit, Arbeitsmarktbeteiligung, Jobs, Arbeitsvolumen, Fachkräfte]
   antwort.mehr_kinder:
     questions:
@@ -2342,6 +3426,21 @@ places:
       - Babyboom Wirkung Fonds
       - Kinder retten AHV
       - "Fruchtbarkeit 2,1 Szenario"
+      - "Wir sollten einfach wieder grosse Familien haben, dann läuft es, oder?"
+      - "Ich habe vier Kinder, sichern die meine Rente?"
+      - Was nützt ein Babyboom bis 2045?
+      - Ab wann würde sich viel Nachwuchs auszahlen?
+      - Lässt sich das Problem mit mehr Geburten lösen?
+      - "Wie sieht es bei 2,1 je Frau aus?"
+      - Hilft eine Familienförderung der Kasse auf lange Sicht?
+      - Weshalb wirkt das erst so spät?
+      - Löst ein Babyboom das AHV-Problem?
+      - Warum hilft eine höhere Geburtenrate kurzfristig nicht?
+      - Lohnt sich Familienförderung für die AHV auf lange Sicht?
+      - "Wann beginnen neugeborene Kinder, Beiträge zu zahlen?"
+      - "Ändern viele Geburten etwas am Jahr, in dem der Fonds leer ist?"
+      - Babyboom Rettung
+      - Geburtenrate langfristige Wirkung
     words: [Geburtenrate, Babys, Nachwuchs, Babyboom, Familie, Fruchtbarkeit]
   antwort.mehrere_aenderungen:
     questions:
@@ -2373,6 +3472,20 @@ places:
       - Man kann sicher immer nur eine Sache aufs Mal ausprobieren.
       - Änderungen kombinieren
       - Reformpaket rechnen
+      - "Ich will ein bisschen länger arbeiten und ein bisschen mehr Steuer mischen, geht das?"
+      - Kann man ein ganzes Paket schnüren?
+      - Muss ich mich für eine einzige Massnahme entscheiden?
+      - "Zwei Ideen zusammen ergeben doch einfach die Summe, oder?"
+      - Lassen sich verschiedene Hebel kombinieren?
+      - Wie sehe ich den Beitrag jeder einzelnen Stellschraube?
+      - Gibt es eine Anzeige für das Zusammenspiel?
+      - Wo verstelle ich mehrere Karten aufs Mal?
+      - Lassen sich verschiedene Reformen kombinieren?
+      - "Sehe ich, was jede Massnahme für sich beiträgt?"
+      - Beeinflussen sich zwei Änderungen gegenseitig?
+      - "Gibt es eine Grenze, wie viele Karten ich anpassen darf?"
+      - Wo wird das Zusammenwirken meiner Einstellungen gezeigt?
+      - Wirkung einzeln anzeigen
     words: [kombinieren, Paket, Kompromiss, Wechselwirkung, Interaktionseffekt, Bündel, Mix, Szenario]
   antwort.mehrwertsteuer:
     questions:
@@ -2402,6 +3515,22 @@ places:
       - "Wenn der Normalsatz ab 2030 höher ist, reicht das dann?"
       - Mehrwertsteuer erhöhen AHV
       - MWST-Punkt Wirkung
+      - "Wenn der Einkauf im Laden etwas teurer wird, rettet das die Renten?"
+      - "Ich hätte lieber eine Konsumsteuer als Lohnabzüge, was holt die heraus?"
+      - "Ein einziges Prozent bringt doch kaum etwas, oder?"
+      - "Zahlen so auch die Pensionierten mit, und wie viel kommt dabei zusammen?"
+      - Was bewirkt ein Punkt MWST zusätzlich?
+      - Wie hoch müsste der Aufschlag sein bis 2050?
+      - Steigen die reduzierten Sätze mit?
+      - Welchen Fondsstand ergibt das 2040?
+      - Hilft eine Erhöhung der Mehrwertsteuer der AHV?
+      - Werden auch die reduzierten Steuersätze angehoben?
+      - Wie viele zusätzliche Steuerpunkte braucht es für eine volle Reserve?
+      - Was genau ist mit einem Mehrwertsteuerpunkt gemeint?
+      - Wie steht der Fonds mit einem höheren Normalsatz?
+      - MWST Erhöhung Wirkung
+      - ein Mehrwertsteuerprozent mehr
+      - Konsumsteuer für Renten
     words: [Aufschlag, raufsetzen, sanieren, Einkauf, Verbrauchssteuer, Preise, Mehreinnahmen, Teuer]
   antwort.meine_rente:
     questions:
@@ -2431,6 +3560,22 @@ places:
       - "Ihr sagt mir sicher genau, was ich einmal bekomme."
       - meine AHV berechnen
       - persönliche Rentenberechnung
+      - "Ich bin 52, verdiene 70’000, was kriege ich später?"
+      - "Könnt ihr mir meinen Betrag ausrechnen, wenn ich Teilzeit gearbeitet habe?"
+      - "Werde ich von der AHV im Alter leben können, mit welcher Summe?"
+      - "Wo tippe ich meine Daten ein, um meinen Anspruch zu sehen?"
+      - Wie viel bekomme ich persönlich?
+      - Gibt es eine individuelle Berechnung?
+      - Wer sagt mir meine künftigen Bezüge?
+      - Rechnet das Modell mit einzelnen Menschen?
+      - Kann ich hier meine persönliche Rente ausrechnen?
+      - "Wer sagt mir, was ich im Alter bekomme?"
+      - Rechnet das Modell mit Einzelpersonen oder Durchschnitten?
+      - Gibt es hier einen Rentenrechner für mich?
+      - An wen wende ich mich für meine Rentenhöhe?
+      - eigene Rente berechnen
+      - persönliche Rentenschätzung
+      - Ausgleichskasse Rentenhöhe
     words: [individuell, Lohnhöhe, Auskunft, Schätzung, Prognose, Eigenbetrag, Kontoauszug, Beratung]
   antwort.minimalrente:
     questions:
@@ -2460,6 +3605,22 @@ places:
       - "Wenn jemand immer wenig verdient hat, was bekommt er wenigstens?"
       - Minimalrente Maximalrente
       - Höchstrente AHV Betrag
+      - "Ich habe immer wenig verdient, was ist mir mindestens sicher?"
+      - "Mein Chef verdient ein Vermögen, bekommt er zehnmal mehr als ich?"
+      - Kann man von unter 1000 Franken im Monat ausgehen?
+      - Liegt das Maximum wirklich nur beim Doppelten?
+      - Wie viel gibt es als Untergrenze?
+      - Welcher Höchstbetrag gilt 2025?
+      - Steigt der Mindestbetrag bis 2030?
+      - Was ist die volle Rente am unteren Ende in Franken?
+      - Wie viel bekommt man mindestens von der AHV?
+      - Was ist die Maximalrente im Verhältnis zur Mindestrente?
+      - Wird die kleinste Rente bis 2030 steigen?
+      - Wie viel ist pro Monat höchstens möglich?
+      - Welchen Betrag erhält man bei voller Beitragsdauer mindestens?
+      - Minimalrente Monat
+      - Maximalrente AHV
+      - Mindestrente Höchstrente
     words: [Obergrenze, Untergrenze, Vollrente, Maximum, Minimum, Bandbreite, Höchstbetrag, Mindestbetrag]
   antwort.mischindex_wirkung:
     questions:
@@ -2488,6 +3649,20 @@ places:
       - "Ich will sehen, was ein Gewicht von einem Viertel statt der Hälfte ausmacht."
       - "Wenn man die Anpassung ab 2030 bremst, wie steht der Fonds dann da?"
       - Rentenanpassung bremsen
+      - "Man könnte die Erhöhungen ja etwas bremsen, was spart das?"
+      - "Wenn mein Altersgeld vor allem der Teuerung folgt, was gewinnt die Kasse?"
+      - "Ich habe gehört, der Mischindex sei zu grosszügig, kann man ihn drehen?"
+      - Merkt man so eine kleine Schraube überhaupt?
+      - Was bringt eine schwächere Anpassung an die Saläre?
+      - Wie voll wäre der Fonds bei nur einem Viertel Lohngewicht?
+      - Wirkt die Änderung mit den Jahren stärker?
+      - "Welcher Stand ergibt sich 2040 statt 29,8 Prozent?"
+      - "Spart man viel, wenn Löhne bei der Anpassung weniger zählen?"
+      - Warum wird die Wirkung einer schwächeren Anpassung mit der Zeit grösser?
+      - Wie hilft ein kleineres Lohngewicht bei den Renten dem Fonds?
+      - Kann man durch langsamere Rentenerhöhungen sparen?
+      - Lohngewicht Rentenanpassung
+      - Rentenanstieg bremsen
     words: [Sparmassnahme, Abbau, Lohnanteil, Indexierung, Kürzung]
   antwort.mitmachen:
     questions:
@@ -2519,6 +3694,20 @@ places:
       - Da lasst ihr sicher niemanden von aussen ran.
       - mithelfen OpenAHV
       - Vorschlag einreichen GitHub
+      - "Ich bin Mathematiker und würde gern etwas beitragen, wie?"
+      - Dürfen auch Aussenstehende an eurem Modell schrauben?
+      - "Habt ihr Bedarf an Fachleuten, die gegenlesen?"
+      - Wohin schicke ich meinen Verbesserungsvorschlag?
+      - Kann man sich am Projekt beteiligen?
+      - Ist Mitarbeit willkommen?
+      - Wie läuft die Prüfung eines Beitrags auf GitHub?
+      - "Braucht es eine Anmeldung in einem Verein, um zu helfen?"
+      - Kann ich Verbesserungen am Modell vorschlagen?
+      - Sind externe Experten eingeladen mitzuwirken?
+      - Wo landen Änderungsvorschläge?
+      - Werden Beiträge von aussen geprüft?
+      - Wie beteilige ich mich am Projekt?
+      - Fachleute willkommen
     words: [mitarbeiten, beteiligen, Freiwillige, Contributor, Pull-Request, Mitwirkung, Ehrenamt, Repository]
   antwort.mwst_anteil:
     questions:
@@ -2548,6 +3737,21 @@ places:
       - "Wenn ich einkaufe, wie viel davon landet bei der AHV?"
       - MWST Anteil AHV
       - Mehrwertsteuerprozent für Renten
+      - "Beim Kaffee zahle ich Steuer, wie viel davon landet bei den Rentnern?"
+      - "Ich dachte, die ganze Konsumsteuer gehe in die Bundeskasse, stimmt das?"
+      - Ist bei Lebensmitteln auch ein AHV-Zuschlag drin?
+      - "Von den gut acht Prozent an der Ladenkasse, was ist fürs Alter?"
+      - Welche Punkte sind für die erste Säule reserviert?
+      - Was brachte das 2025 ein?
+      - Um wie viel ist der Normalsatz deswegen höher?
+      - Gibt es für die tieferen Sätze ebenfalls eine Erhöhung?
+      - Fliesst ein Teil meiner Konsumsteuer in die AHV?
+      - Um wie viel ist der Normalsatz wegen der AHV höher?
+      - Wie viel Geld bringt die Mehrwertsteuer der AHV heute?
+      - Sind auch die ermässigten Sätze für die AHV angehoben?
+      - Bezahlt man beim Einkaufen an die AHV mit?
+      - Steuerpunkte für AHV
+      - Mehrwertsteuerprozent heute
     words: [Ladenkasse, abzweigen, Zuschlag, Verbrauchssteuer, Umsatzsteuer, Konsum, Quittung, Preisaufschlag]
   antwort.nichts_tun:
     questions:
@@ -2579,6 +3783,22 @@ places:
       - "Wenn niemand handelt, bekommen wir dann noch eine Rente?"
       - AHV ohne Reform
       - Fonds aufgebraucht wann
+      - Und wenn die in Bern einfach weiter streiten und nichts passiert?
+      - "Ich wette, es löst sich von selbst, oder etwa nicht?"
+      - "Was blüht uns, wenn jede Reform an der Urne scheitert?"
+      - "Stehe ich 2050 ohne Geld da, falls alle wegschauen?"
+      - Wie entwickelt sich die Kasse ohne Eingriff?
+      - Welche Folgen hat Abwarten?
+      - Wird die Lücke mit den Jahrzehnten grösser?
+      - Ab wann schrumpft das Polster beim heutigen Gesetz?
+      - Was geschieht ohne jede Reform?
+      - Fehlt dann Geld für einen Teil der Renten?
+      - Wird die Lücke ohne Eingreifen immer grösser?
+      - "Schrumpft die Reserve, wenn alles bleibt wie heute?"
+      - Würde die Politik wirklich tatenlos zusehen?
+      - ohne Reform Folgen
+      - nichts unternehmen AHV
+      - Status quo Zukunft
     words: [pleite, bankrott, Status-quo, Untätigkeit, Reformstau, Konkurs, abwarten, Insolvenz]
   antwort.nur_ahv:
     questions:
@@ -2607,6 +3827,21 @@ places:
       - "Wenn eine AHV-Änderung andere Sozialversicherungen belastet, seht ihr das?"
       - Ihr zeigt doch sicher alle drei Säulen.
       - nur erste Säule
+      - "Ich habe noch Geld beim BVG, ist das hier mitgezählt?"
+      - Sind alle drei Säulen in euren Kurven?
+      - "Meine IV-Rente, taucht die irgendwo auf?"
+      - "Wenn man bei der einen spart und die Sozialhilfe mehr zahlt, sieht man das?"
+      - Geht es hier nur um die erste Säule?
+      - Wird die berufliche Vorsorge berechnet?
+      - Was von der Invalidenkasse steckt drin?
+      - Deckt OpenAHV auch Folgekosten anderswo ab?
+      - Ist die zweite Säule in den Zahlen enthalten?
+      - Kann ich hier etwas über die Invalidenversicherung berechnen?
+      - Beschränkt sich das Modell auf die erste Säule?
+      - "Wird gezeigt, welche Folgekosten bei anderen Sozialwerken entstehen?"
+      - Was steckt von der IV in der Rechnung?
+      - Pensionskasse im Modell
+      - zweite dritte Säule
     words: [Freizügigkeit, privat, Umwandlungssatz, Firmenkasse]
   antwort.ohne_hoeheres_rentenalter:
     questions:
@@ -2626,6 +3861,22 @@ places:
       - Rentenalter 65 behalten
       - Lohnprozente statt Rentenalter
       - nötige Mehrwertsteuer AHV 2050
+      - "Ich will auf keinen Fall länger chrampfen, gibt es einen anderen Ausweg?"
+      - "Alle sagen, an 67 führe nichts vorbei, ist das wahr?"
+      - Kann man das Loch allein mit Geld stopfen?
+      - "Als Pflegerin halte ich nicht länger durch, was wären die Alternativen?"
+      - Lässt sich die Kasse bei gleicher Altersgrenze sanieren?
+      - Wie viel mehr Steuer bräuchte es stattdessen?
+      - Welcher Lohnabzug würde genügen?
+      - Wären auch Einsparungen eine Möglichkeit?
+      - "Kann man die AHV sanieren, ohne länger zu arbeiten?"
+      - Welche Alternativen gibt es zum späteren Rentenbeginn?
+      - Genügen höhere Abzüge oder Steuern allein?
+      - Sind auch Einsparungen ein möglicher Weg?
+      - Muss das Rentenalter zwingend steigen?
+      - Alternativen Rentenalter erhöhen
+      - sanieren ohne länger arbeiten
+      - Steuern statt Rentenalter
     words: [Alternative, Lohnprozente, Abgaben, Pensionsalter, sanieren, Ruhestand]
   antwort.ohne_zuwanderung:
     questions:
@@ -2645,6 +3896,22 @@ places:
       - Migration AHV Finanzen
       - null Zuwanderung Fonds
       - Ausländer Beiträge AHV
+      - "Wenn niemand mehr einreisen darf, bekomme ich dann noch meine Rente?"
+      - "Ohne Ausländer ginge es der Kasse doch besser, oder?"
+      - "Stellt euch vor, die Grenzen gehen ganz zu, was passiert?"
+      - "Brauchen wir wirklich Leute von aussen, um die Alten zu bezahlen?"
+      - Wie lange hält der Fonds bei null Zuzug?
+      - Ist ein Einwanderungsstopp realistisch gerechnet oder ein Extremfall?
+      - Wann wäre das Ersparte dann weg?
+      - Bleibt dabei die Auswanderung gleich?
+      - "Was passiert, wenn niemand mehr in die Schweiz einwandert?"
+      - Würde ein Zuwanderungsstopp die AHV belasten?
+      - Wie viel früher wäre der Fonds bei null Einwanderung leer?
+      - Ist ein Szenario ganz ohne Zuzug realistisch?
+      - Bleibt beim Nullszenario die Auswanderung bestehen?
+      - Zuwanderungsstopp Folgen
+      - keine Einwanderung AHV
+      - Nullzuwanderung Szenario
     words: [Migration, Ausländer, Zuzüger, Grenzen, Einwanderungsstopp, Zugewanderte]
   antwort.persoenliche_fragen:
     questions:
@@ -2664,6 +3931,21 @@ places:
       - AHV Anmeldung Pensionierung
       - Beitragslücken prüfen
       - persönliche Rentenberatung
+      - "Ich habe Post wegen fehlender Beiträge, wer hilft mir?"
+      - "Nächstes Jahr werde ich 65, wo muss ich mich anmelden?"
+      - "Meine Frau ist gestorben, an wen wende ich mich wegen meines Anspruchs?"
+      - Könnt ihr mein Konto anschauen?
+      - Welche Stelle berät Einzelpersonen?
+      - "Wie erfahre ich, ob bei mir Jahre fehlen?"
+      - Wer ist für meinen Fall zuständig?
+      - Gibt diese Seite private Beratung?
+      - Wer hilft mir bei Fragen zu meinen Beitragslücken?
+      - "Wo erfahre ich, wie ich die Rente anmelde?"
+      - "Kann mir diese Seite sagen, worauf ich Anspruch habe?"
+      - An welche Stelle wende ich mich persönlich?
+      - "Wer prüft, ob mir Jahre fehlen?"
+      - Rente anmelden wo
+      - persönliche AHV Beratung
     words: [Beratung, Kontoauszug, Pensionierung, Kontakt, Beitragslücken, Rentenvorausberechnung]
   antwort.pflege:
     questions:
@@ -2695,6 +3977,20 @@ places:
       - "Wenn meine Eltern ins Heim müssen, trägt die AHV die Rechnung?"
       - Pflege AHV
       - Heimkosten im Alter
+      - "Mein Vater muss ins Heim, übernimmt das die Altersrente-Kasse?"
+      - "Ich brauche Hilfe beim Anziehen, gibt es dafür Geld?"
+      - Werden wegen all der Pflegebedürftigen nicht die Renten knapp?
+      - "Wer springt ein, wenn das Ersparte fürs Heim aufgebraucht ist?"
+      - Deckt die erste Säule Betreuungskosten?
+      - Kommt die AHV für die Spitex auf?
+      - Gibt es Unterstützung im hohen Alter von den Kantonen?
+      - Kommt die AHV für das Altersheim auf?
+      - "Wer hilft, wenn ich Heimkosten nicht bezahlen kann?"
+      - "Gibt es Unterstützung, wenn man im Alltag Hilfe braucht?"
+      - Sind Pflegeheimkosten eine Leistung der AHV?
+      - Heimkosten AHV
+      - Hilflosenentschädigung im Alter
+      - Pflegebedürftig Unterstützung
     words: [Altersheim, Spitex, Pflegefinanzierung, Betreuung, Pflegebedürftigkeit, Langzeitpflege, Demenz, Heimplatz]
   antwort.preise:
     questions:
@@ -2726,6 +4022,21 @@ places:
       - "Wenn da eine Zahl für 2040 steht, ist das in heutiger Kaufkraft?"
       - laufende oder reale Preise
       - Teuerung herausgerechnet
+      - "In zwanzig Jahren ist ein Franken weniger wert, habt ihr das beachtet?"
+      - Sind die riesigen Milliarden für 2040 nur aufgeblähtes Geld?
+      - Kann ich die künftigen Zahlen mit meinem heutigen Portemonnaie vergleichen?
+      - Was bedeutet «zu Preisen von 2025»?
+      - Ist die Inflation herausgerechnet?
+      - Welche Werte sind nominal?
+      - Zeigt ihr reale Grössen?
+      - Woran erkenne ich laufende Beträge?
+      - Was bedeutet der Zusatz «zu Preisen von 2025»?
+      - Ist bei den Franken die Inflation herausgerechnet?
+      - Was sind laufende Preise?
+      - Kann ich künftige Beträge mit heutiger Kaufkraft vergleichen?
+      - Sind alle Beträge auf dieselbe Weise angegeben?
+      - reale oder nominale Beträge
+      - teuerungsbereinigt Bedeutung
     words: [inflationsbereinigt, nominal, real, Kaufkraft, Geldwert, Preisbasis, Deflator, Franken-Wert]
   antwort.quellen:
     questions:
@@ -2755,6 +4066,22 @@ places:
       - "Wenn ich auf eine unterstrichene Zahl klicke, was zeigt sie mir?"
       - Datenquellen AHV
       - Herkunft Zahlen
+      - Habt ihr das einfach aus dem Internet zusammengesucht?
+      - "Ich will selber nachprüfen, woher eine Angabe kommt?"
+      - Welche Ämter liefern euch die Daten?
+      - "Wer garantiert, dass nichts erfunden ist?"
+      - Aus welchem Material speist sich das Modell?
+      - Wie finde ich den Nachweis zu einem Wert?
+      - Sind die Herkunftsangaben öffentlich?
+      - Zeigt ein Klick den Rechenweg?
+      - Welche Ämter liefern die Daten?
+      - "Wie prüfe ich, woher eine einzelne Zahl stammt?"
+      - Sind die verwendeten Daten öffentlich zugänglich?
+      - Sehe ich zu einer Zahl auch den Rechenweg?
+      - Beruhen die Angaben auf offiziellen Statistiken?
+      - Datenquellen BFS BSV
+      - Herkunft einzelner Zahlen
+      - Rechenweg anzeigen
     words: [Nachweis, Herkunft, Ursprung, Referenzen, Ämter]
   antwort.rechner_bedienen:
     questions:
@@ -2784,6 +4111,20 @@ places:
       - Das Ding ist sicher viel zu kompliziert für Laien.
       - Rechner Anleitung
       - selbst rechnen
+      - "Ich bin neu hier und kein Computerprofi, wo fange ich an?"
+      - Gibt es ein Beispiel zum Draufklicken?
+      - Was soll die graue Linie neben der blauen?
+      - Kann ich selber Politiker spielen und etwas verstellen?
+      - Wie probiere ich eine eigene Reform aus?
+      - Wo ändere ich einen Wert?
+      - Zeigt sich die Wirkung sofort?
+      - Welche Schritte braucht es zum Simulieren?
+      - Muss ich nach einer Änderung auf Berechnen warten?
+      - Gibt es fertige Beispiele zum Anklicken?
+      - Wo finde ich den Rechner zum Ausprobieren?
+      - Selbst rechnen Anleitung
+      - Rechner Bedienung
+      - Beispiele anklicken
     words: [Tool, durchspielen, Knopf, verstellen, anklicken]
   antwort.rechner_dauer:
     questions:
@@ -2814,6 +4155,19 @@ places:
       - "Ich will wissen, ob mein Browser die Rechnung selbst macht."
       - "Wenn ich einen Wert ändere, wann sehe ich die neue Kurve?"
       - Rechendauer Modell
+      - "Muss ich minutenlang warten, bis etwas erscheint?"
+      - "Mein altes Handy ist lahm, schafft es das?"
+      - Warum hängt es beim ersten Öffnen?
+      - "Schickt ihr meine Anfrage an einen fernen Server, sodass es dauert?"
+      - Braucht die Simulation viel Zeit?
+      - Läuft alles direkt im Browser?
+      - Sind hundert Jahre in einer Sekunde durch?
+      - Warum lädt die Seite beim ersten Mal länger?
+      - Rechnet mein Gerät selbst oder ein Server?
+      - Wie schnell erscheinen neue Ergebnisse?
+      - Muss das Modell zuerst heruntergeladen werden?
+      - Ist der Rechner langsam?
+      - Berechnung im Browser
     words: [Ladezeit, Rechenzeit, Performance, Geschwindigkeit, warten, lokal, Datenschutz, clientseitig]
   antwort.regler_grenzen:
     questions:
@@ -2833,6 +4187,22 @@ places:
       - Grafik bleibt stehen
       - Rechner Grenzen Werte
       - Einstellung geht nicht
+      - "Ich will das Alter auf 80 schieben, wieso blockiert es?"
+      - "Meine Karte hüpft plötzlich zurück, ist die Seite kaputt?"
+      - Verbietet ihr mir bestimmte Ideen?
+      - "Der Schieber klemmt am Ende, was soll das?"
+      - Weshalb gibt es Höchst- und Mindestwerte?
+      - Was passiert bei unverträglichen Eingaben?
+      - Wie weit darf man eine Grösse verändern?
+      - "Wo steht, welcher Stand heute gilt?"
+      - Wieso springt eine Karte auf den alten Wert zurück?
+      - Weshalb sind nicht beliebige Werte erlaubt?
+      - "Was passiert, wenn sich meine Eingaben widersprechen?"
+      - "Wo steht, was bei einem Regler heute gilt?"
+      - Warum verändert sich die Grafik bei meiner Eingabe nicht?
+      - Regler Maximum
+      - Karte springt zurück
+      - Eingabe ungültig Grafik
     words: [Schieberegler, Maximum, Limit, kaputt, Eingabe, blockiert]
   antwort.reicht_zum_leben:
     questions:
@@ -2852,6 +4222,22 @@ places:
       - Ergänzungsleistungen im Alter
       - Rente zu klein
       - Altersarmut Schweiz
+      - "Ich habe keine Pensionskasse, komme ich nur mit der ersten Säule durch?"
+      - "Von 1260 Franken kann doch niemand wohnen und essen, oder?"
+      - "Was mache ich, wenn das Geld im Alter nicht bis Ende Monat hält?"
+      - Sind viele Rentnerinnen auf Zusatzhilfe angewiesen?
+      - Deckt die Altersrente die Existenz?
+      - Wer unterstützt bei zu kleinem Einkommen?
+      - Wie viele beziehen Ergänzungsleistungen?
+      - Beurteilt ihr die Höhe als ausreichend?
+      - Kann man von der AHV leben?
+      - "Was tun, wenn die Rente nicht ausreicht?"
+      - Wie viele Menschen beziehen Ergänzungsleistungen?
+      - "Bewertet die Seite, ob die Renten hoch genug sind?"
+      - Gibt es Hilfe bei einer kleinen Rente?
+      - Rente zu tief
+      - Existenzsicherung im Alter
+      - Anzahl EL Bezüger
     words: [Altersarmut, Existenzminimum, Pensionskasse, Miete, Grundbedarf, Säule]
   antwort.rendite:
     questions:
@@ -2881,6 +4267,21 @@ places:
       - "Wenn die Aktienmärkte einbrechen, zeigt die Grafik das?"
       - Börsencrash AHV-Fonds
       - Rendite compenswiss
+      - "Wenn die Aktien abstürzen, ist dann unser Altersgeld verzockt?"
+      - "Die spekulieren mit den Renten an der Börse, ist das nicht gefährlich?"
+      - "Was, wenn es jahrelang keine Zinsen und Gewinne gibt?"
+      - "Ein Crash wie 2008, sieht man so etwas in der Linie?"
+      - Wie ist das Vermögen angelegt?
+      - Welchen Ertrag nehmt ihr an?
+      - Wann wäre der Fonds bei Nullrendite leer?
+      - Wo finde ich die Schwankungen im Rechner?
+      - Was passiert mit dem AHV-Geld bei einem Börsencrash?
+      - Wie ist das Vermögen der AHV angelegt?
+      - Mit welcher Anlagerendite rechnet das Modell?
+      - Wer verwaltet das Geld des Fonds?
+      - "Wie stark schadet es, wenn die Anlagen nichts mehr einbringen?"
+      - compenswiss Anlagen
+      - Rendite null Folgen
     words: [Aktien, Crash, Anlage, Kurssturz, Finanzkrise, Performance]
   antwort.renten_ausland:
     questions:
@@ -2911,6 +4312,22 @@ places:
       - "Wenn Renten ins Ausland überwiesen werden, wie gross sind sie im Schnitt?"
       - Renten ins Ausland
       - Anzahl Auslandrenten
+      - Fliesst nicht die Hälfte des Geldes in fremde Länder?
+      - "Ich sehe in Portugal viele Schweizer Bezüger, wie viele Zahlungen verlassen das Land?"
+      - Kosten die Leute draussen gleich viel wie die hier?
+      - Werden Überweisungen nach ennet der Grenze mitgerechnet?
+      - Wie gross ist die Zahl der Bezüger im Ausland?
+      - Sind die exportierten Beträge kleiner?
+      - Bekommen dort mehr Männer oder Frauen etwas?
+      - Welchen Stand gab es Ende 2025 ausserhalb der Schweiz?
+      - Fallen die Auslandrenten finanziell stark ins Gewicht?
+      - Sind Renten ins Ausland kleiner als jene im Inland?
+      - Wie viele Männer und Frauen im Ausland erhalten eine Altersrente?
+      - Werden exportierte Renten mitberechnet?
+      - Fliesst viel AHV-Geld über die Grenze?
+      - Auslandrenten Anzahl
+      - Rentenexport AHV
+      - Höhe Renten Ausland
     words: [Rentenexport, Auslandrenten, Überweisungen, exportiert, Teilrenten, Auslandzahlungen, Rückwanderer, Abfluss]
   antwort.renten_einfrieren:
     questions:
@@ -2942,6 +4359,21 @@ places:
       - "Wenn die Renten stehen bleiben, wie viel sind sie im Vergleich zum Lohn noch wert?"
       - Rentenstopp AHV
       - reine Preisindexierung
+      - Und wenn die Pensionierten einfach ein paar Jahre keine Lohnerhöhung mehr mitbekommen?
+      - "Man könnte den Betrag doch einfrieren, spart das genug?"
+      - "Ich fürchte, meine Rente bleibt stehen, während alles teurer wird, kann man das testen?"
+      - Würde ein Stopp der Anpassungen an die Gehälter reichen?
+      - Was bringt eine reine Teuerungsindexierung?
+      - Hält der Fonds dann bis 2130?
+      - Verliert das Altersgeld so an Wert gegenüber den Verdiensten?
+      - Darf man den Inflationsausgleich im Rechner abschalten?
+      - "Was bringt es, die Renten nur noch der Teuerung anzupassen?"
+      - Verlieren Renten an Wert gegenüber den Löhnen?
+      - Kann man den Teuerungsausgleich im Rechner abschalten?
+      - Würde ein reiner Preisindex die AHV retten?
+      - "Was, wenn die Löhne bei der Rentenanpassung nicht mehr zählen?"
+      - nur Teuerungsausgleich Renten
+      - Renten einfrieren Wirkung
     words: [Nullrunde, Indexierung, Preisindex, Mischindex, Stillstand, Ersatzquote, Rentenniveau, deckeln]
   antwort.renten_kuerzen:
     questions:
@@ -2973,6 +4405,20 @@ places:
       - "Wenn man nur auf der Ausgabenseite ansetzt, schliesst sich dann das Loch?"
       - Renten kürzen Wirkung
       - Ausgaben senken AHV
+      - "Statt immer mehr Geld zu verlangen, könnte man nicht sparen?"
+      - "Wie viel müsste man den Alten wegnehmen, damit es aufgeht?"
+      - Lässt sich die Kasse allein über den Rotstift retten?
+      - "Ich finde die Leistungen zu teuer, welche Posten kann ich drehen?"
+      - Was bewirken tiefere Ausgaben?
+      - Um wie viele Milliarden müsste gekürzt werden?
+      - Kann man den Zusatzmonat im Rechner wieder streichen?
+      - Empfehlt ihr Abstriche?
+      - Kann man die AHV auch durch Sparen sanieren?
+      - Wie viel müsste bei den Ausgaben gekürzt werden?
+      - Welche Leistungen kann ich im Rechner reduzieren?
+      - Lässt sich die 13. Rente im Rechner verändern?
+      - Ist Sparen eine Empfehlung der Seite?
+      - Einsparungen nötig
     words: [Kürzung, Sparen, Abbau, Leistungsabbau, Sparpaket, Sanierung, ausgabenseitig, Rotstift]
   antwort.renten_weg:
     questions:
@@ -3002,6 +4448,22 @@ places:
       - "Wenn das Vermögen aufgezehrt ist, stoppen dann die Zahlungen?"
       - Fonds leer Renten
       - AHV verschwindet
+      - "Wenn das Ersparte aufgebraucht ist, kriege ich dann keinen Rappen mehr?"
+      - "Ab 2045 ist doch die AHV tot, oder?"
+      - "Meine Mutter hat Angst, plötzlich ohne Einkommen dazustehen, muss sie?"
+      - Geht die Kasse in Konkurs wie eine Firma?
+      - Werden die Zahlungen bei leerem Topf eingestellt?
+      - Wie viel lässt sich dann noch decken?
+      - Woraus fliesst das Altersgeld hauptsächlich?
+      - Was bräuchte es für die restlichen 5 Prozent?
+      - "Stehe ich ohne Rente da, wenn die Reserven aufgebraucht sind?"
+      - Wie viel können die laufenden Einnahmen allein decken?
+      - "Ist die AHV am Ende, wenn nichts mehr im Fonds liegt?"
+      - "Was braucht es, um den ungedeckten Rest zu zahlen?"
+      - Werden Renten vor allem aus aktuellen Beiträgen bezahlt?
+      - Rente trotz leerem Fonds
+      - AHV bankrott Renten
+      - Deckung laufende Einnahmen
     words: [zusammenbrechen, gestrichen, Auszahlung, futsch, Nullrunde, Sorge, Altersgeld, leerausgehen]
   antwort.rentenalter_66:
     questions:
@@ -3031,6 +4493,22 @@ places:
       - "Wenn wir später in Pension gehen, ist das Geld dann noch lange genug da?"
       - Rentenalter erhöhen Wirkung
       - Rentenalter 66 Fonds
+      - "Ein einziges Jahr länger arbeiten, lohnt sich das überhaupt?"
+      - "Ich bin 1970 geboren, was brächte es, wenn wir bis 66 müssten?"
+      - Wäre mit einem Zusatzjahr alles erledigt?
+      - Sinken dafür nicht bloss die Kosten hier und steigen anderswo?
+      - Was bewirkt eine spätere Pensionierung?
+      - Wie voll wäre der Fonds 2040 mit 66?
+      - Kann ich auch eine andere Altersgrenze eingeben?
+      - Hilft ein Aufschub der Schwelle bis 2130?
+      - "Lohnt es sich, ein Jahr länger zu arbeiten, für die AHV?"
+      - Wäre mit 66 der Fonds je wieder leer?
+      - Erreicht der Fonds mit 66 den gesetzlichen Richtwert?
+      - Wie viel entlastet ein um ein Jahr höheres Alter?
+      - Genügt Rentenalter 66 allein?
+      - Rentenalter 66 Wirkung
+      - ein Jahr länger arbeiten
+      - Referenzalter anheben
     words: [anheben, hinaufsetzen, Lebensarbeitszeit, Entlastung, verschieben, hinausschieben]
   antwort.rentenalter_67:
     questions:
@@ -3061,7 +4539,41 @@ places:
       - "Ich möchte durchspielen, dass man erst zwei Jahre später pensioniert wird."
       - "Wenn die Altersgrenze bei 67 liegt, was ändert sich beim Fonds?"
       - Rentenalter 67
+      - "Die Nachbarländer gehen auf 67, was hätten wir davon?"
+      - "Zwei Jahre mehr im Büro, ist die Kasse dann gerettet?"
+      - "Ich müsste bis 67 ran, wie viel holt das gegenüber 66 zusätzlich heraus?"
+      - Arbeiten dann wirklich alle so lange?
+      - Was nützt eine Anhebung um zwei Jahre?
+      - Welchen Fondsstand ergibt das 2040?
+      - Reicht das Geld damit bis 2130?
+      - Sind Folgekosten bei anderen Versicherungen dabei?
+      - Wie viel mehr bringt 67 gegenüber 66?
+      - Würde das Geld mit Pensionierung ab 67 langfristig reichen?
+      - Arbeiten im Modell dann wirklich alle zwei Jahre länger?
+      - Sind bei 67 auch die Kosten für andere Sozialwerke berücksichtigt?
+      - "Wie steht der Fonds, wenn man erst zwei Jahre später in Rente geht?"
+      - Referenzalter 67 Folgen
+      - Pension mit 67
+      - Vergleich 66 und 67
     words: [Anhebung, Altersgrenze, Lebensarbeitszeit, siebenundsechzig, Ruhestandsalter, Erhöhungsschritt, Pensionsalter, länger-arbeiten]
+  antwort.rentenalter_70:
+    questions:
+      - "Bis 70 krampfen, was würde das eigentlich bringen?"
+      - "Ich bin 20, muss ich arbeiten, bis ich siebzig bin, und hilft es wenigstens?"
+      - Wie schnell könnte man so eine Schwelle überhaupt einführen?
+      - "Mit 70 ist doch keiner mehr fit, rechnet ihr trotzdem alle als berufstätig?"
+      - Was bewirkt eine sehr späte Pensionierung?
+      - "Ende 2050, wie dick wäre dann das Polster?"
+      - Um wie viel stärker wirkt es als 67?
+      - Steigt das Alter dabei in Vierteljahresschritten?
+      - Wie lange würde eine Erhöhung auf 70 dauern?
+      - In welchen Schritten stiege das Alter bis 70?
+      - Füllt Arbeiten bis 70 die Reserven wieder auf?
+      - "Ist es realistisch, dass so viele Ältere arbeiten?"
+      - Wie gross ist der Unterschied zwischen 67 und 70 langfristig?
+      - Pension ab 70
+      - Erhöhung auf 70 Schritte
+      - Fonds mit Alter 70
   antwort.rentenalter_heute:
     questions:
       - Mit wie vielen Jahren darf man aktuell in Pension?
@@ -3090,6 +4602,22 @@ places:
       - "Wenn man ein Mann ist, ab wann läuft die Altersrente?"
       - Rentenalter Schweiz heute
       - Referenzalter Frauen Männer
+      - "Ich bin Jahrgang 1962 und eine Frau, wann darf ich aufhören?"
+      - Gilt für Männer und Frauen inzwischen dasselbe?
+      - Ist man nicht immer noch als Frau mit 64 fertig?
+      - Mit wie vielen Jahren geht man zurzeit in Pension?
+      - Wo liegt die aktuelle Altersgrenze?
+      - Wie heisst die offizielle Schwelle für den Ruhestand?
+      - Ab welchem Geburtsjahr sind es volle 65?
+      - Welche Übergangswerte gibt es für 1961 bis 1963?
+      - Ab wann werden Frauen heute pensioniert?
+      - Haben Männer und Frauen dasselbe Referenzalter?
+      - Welche Frauenjahrgänge dürfen noch etwas früher in Rente?
+      - Was gilt für Frauen mit Jahrgang 1962?
+      - Mit wie vielen Jahren wird man ordentlich pensioniert?
+      - Referenzalter Frauen Jahrgang
+      - aktuelles Pensionsalter
+      - Rentenalter Männer
     words: [Ruhestand, Übergangsjahrgänge, Altersgrenze, Berufsleben, Pensionierung, Altersrücktritt, Stichalter]
   antwort.rentenerhoehung:
     questions:
@@ -3119,6 +4647,22 @@ places:
       - "Wenn alles teurer wird, wann zieht die Rente nach?"
       - Rentenanpassung 2029
       - AHV-Erhöhung Termin
+      - "Alles wird teurer, wann gibt es endlich mehr Geld im Alter?"
+      - "Meine Oma fragt, ob sie nächstes Jahr mehr bekommt?"
+      - Kommt der Aufschlag nicht jeden Januar?
+      - "Was passiert, wenn die Inflation plötzlich durch die Decke geht?"
+      - In welchem Rhythmus wird angepasst?
+      - Wie hoch ist das Minimum 2027?
+      - Wonach richtet sich die Aufbesserung?
+      - Ist 2029 der nächste Schritt?
+      - Weshalb steigt die AHV nur jedes zweite Jahr?
+      - Gibt es bei hoher Inflation früher mehr Rente?
+      - Nach welcher Formel werden die Renten angepasst?
+      - Wie hoch ist die Minimalrente ab 2027?
+      - Wer beschliesst die Anpassung der Renten?
+      - Rentenanpassung Rhythmus
+      - Mischindex Löhne Preise
+      - nächste Rentenerhöhung
     words: [aufbessern, Lohnerhöhung, Anpassung, Kaufkraft, Mischindex, Zuschlag, Indexierung]
   antwort.richtwert:
     questions:
@@ -3148,6 +4692,21 @@ places:
       - Ein Polster braucht die AHV doch gar nicht.
       - Ich will die gesetzliche Mindestgrösse des Vermögens kennen.
       - "Wenn die Reserve unter hundert Prozent sinkt, was geschieht dann?"
+      - Wie viel Erspartes sollte die Kasse eigentlich auf der hohen Kante haben?
+      - Reicht nicht schon ein kleiner Notgroschen?
+      - Ab wann ist das Polster zu dünn?
+      - "Schreibt jemand vor, wie viel da liegen muss?"
+      - Welche Mindestreserve verlangt das Gesetz?
+      - Wann wird die Schwelle unterschritten?
+      - Entspricht die Vorgabe einer ganzen Jahresausgabe?
+      - "Was passiert, sobald man darunter fällt?"
+      - Wie viel Reserve verlangt das Gesetz von der AHV?
+      - Wann fällt der Fonds unter die vorgeschriebene Höhe?
+      - "Was geschieht, wenn die Mindestreserve unterschritten wird?"
+      - Rechnet das Modell mit einer Reaktion der Politik?
+      - Gibt es eine Sollgrösse für das AHV-Vermögen?
+      - Fonds eine Jahresausgabe
+      - Sollwert Ausgleichsfonds
     words: [Reserve, Polster, Rücklage, Mindestbestand, Deckungsgrad, Zielgrösse, Liquidität, Sollwert]
   antwort.rueckwirkungen:
     questions:
@@ -3177,7 +4736,41 @@ places:
       - "Wenn die Beiträge steigen, sinken dann bei euch die Gehälter?"
       - Rückwirkungen Reformen
       - dynamische Effekte Modell
+      - "Wenn die Abzüge steigen, ziehen doch Firmen weg, ist das bedacht?"
+      - "Höhere Steuern bremsen die Konjunktur, rechnet ihr das ein?"
+      - "Bei mehr Belastung bekommt man vielleicht weniger Kinder, seht ihr so etwas?"
+      - "Tut das Modell so, als reagiere niemand auf eine Reform?"
+      - Gibt es ökonomische Zweitrundeneffekte?
+      - Ändern sich die Löhne durch eine Massnahme?
+      - Welche Verhaltensanpassung nehmt ihr beim Pensionsalter an?
+      - Wirkt eine Änderung auf den Zuzug?
+      - "Berücksichtigt das Modell, dass höhere Abgaben die Löhne drücken könnten?"
+      - "Ändert sich die Zuwanderung, wenn ich eine Reform einstelle?"
+      - Sind volkswirtschaftliche Nebenwirkungen eingerechnet?
+      - Reagieren die Geburten im Modell auf höhere Beiträge?
+      - Werden Verhaltensänderungen der Menschen simuliert?
+      - Rückwirkungen auf Wirtschaft
+      - Nebenwirkungen Reformen
+      - Verhaltenseffekte Modell
     words: [Nebenwirkungen, Arbeitsplätze, Verhalten, Zweitrundeneffekte, Volkswirtschaft, Jobs]
+  antwort.schatten:
+    questions:
+      - Was soll dieser blasse Nebel um die Kurve?
+      - "Heisst der Bereich, dass es zu 100 Prozent darin landet?"
+      - Weshalb hört das Helle nach 2033 auf?
+      - "Ich sehe plötzlich einen Fächer, was zeigt er?"
+      - Wofür steht die schattierte Zone?
+      - Ist das eine Wahrscheinlichkeit?
+      - Wie weit lagen alte Schätzungen daneben?
+      - Kann man die Streuung der Zufallsläufe einblenden?
+      - Was zeigt der helle Bereich in der Grafik?
+      - Wie blende ich die Unsicherheit ein?
+      - Was bedeuten die Flächen des Fächers?
+      - Ist der Schatten eine Wahrscheinlichkeit?
+      - Wie weit lagen ältere Prognosen höchstens daneben?
+      - Schatten um Linie
+      - Fächer Monte-Carlo
+      - Unsicherheitsbereich Grafik
   antwort.schlimmster_fall:
     questions:
       - Was passiert im schlechtesten Fall mit der AHV?
@@ -3196,6 +4789,21 @@ places:
       - Unsicherheit Prognose AHV
       - schlechteste Annahmen Rente
       - Fächer Bandbreite Rechner
+      - "Wenn alles schiefgeht, wann stehen wir ohne Reserven da?"
+      - "Malt ihr nicht zu rosig, was wäre das Horrorszenario?"
+      - Könnte das Geld schon in zehn Jahren weg sein?
+      - "Ich plane lieber pessimistisch, mit welchem Jahr soll ich rechnen?"
+      - "Was passiert, falls es ganz düster kommt?"
+      - Wie übel kann es werden?
+      - Welches Ergebnis gibt eine vorsichtige Rechnung?
+      - Sieht man die Bandbreite des Zufalls irgendwo?
+      - Wie schlimm kann es für die AHV werden?
+      - "Was, wenn alle unsicheren Annahmen ungünstig ausfallen?"
+      - Wann wäre der Fonds bei pessimistischer Rechnung leer?
+      - "Weiss man, was schlimmstenfalls passiert?"
+      - "Wo sehe ich, wie stark der Zufall wirken kann?"
+      - pessimistisches Szenario
+      - vorsichtige Annahmen Ergebnis
     words: [Worst Case, pessimistisch, Szenario, Risiko, Bandbreite, Krise]
   antwort.schulden:
     questions:
@@ -3215,6 +4823,21 @@ places:
       - IV Schuld AHV
       - AHV im Minus
       - AHV Geld leihen
+      - Steckt die Altersvorsorge schon tief in den Miesen?
+      - "Ich habe gehört, sie lebe auf Pump, stimmt das?"
+      - Muss die Kasse irgendwann einen Kredit aufnehmen?
+      - Schuldet ihr jemand etwas?
+      - Ab wann müsste man Geld borgen?
+      - Ist die AHV heute verschuldet?
+      - Wie hoch ist das Guthaben bei der IV?
+      - Was geschieht nach 2043 ohne Änderung?
+      - Wer schuldet hier eigentlich wem Geld?
+      - Wann müsste die AHV selbst Geld borgen?
+      - "Braucht es künftig Kredite, um Renten zu zahlen?"
+      - Steht die AHV derzeit in der Kreide?
+      - AHV verschuldet
+      - AHV Kredit aufnehmen
+      - Schulden AHV künftig
     words: [Kredit, verschuldet, Minus, Vermögen, Pump, Defizit]
   antwort.schule:
     questions:
@@ -3234,6 +4857,22 @@ places:
       - Quellenangabe OpenAHV
       - Schulmaterial Altersvorsorge
       - Seite zitieren Vortrag
+      - "Ich bin Lehrerin, darf ich eure Kurven auf ein Arbeitsblatt kopieren?"
+      - "Für meinen Vortrag an der Berufsschule, ist das erlaubt?"
+      - Gibt es fertige Lektionen für die Klasse?
+      - Womit sollen meine Lernenden anfangen?
+      - Kann man das Material didaktisch nutzen?
+      - Wie gebe ich die Herkunft richtig an?
+      - Wo finde ich eine leicht verständliche Einführung?
+      - Braucht es für den Unterricht eine Bewilligung?
+      - Dürfen Lehrpersonen die Grafiken im Unterricht zeigen?
+      - Gibt es Schulmaterial zur AHV?
+      - Welcher Text eignet sich als Einstieg für Lernende?
+      - Wie zitiere ich die Seite in einer Schularbeit?
+      - Kann ich die Inhalte für einen Vortrag nutzen?
+      - Unterrichtsmaterial AHV
+      - Seite für Schulklasse
+      - Quellenangabe Schularbeit
     words: [Lehrer, Vortrag, zitieren, Lizenz, Urheberrecht, Klasse]
   antwort.selbststaendige:
     questions:
@@ -3265,6 +4904,21 @@ places:
       - "Wenn die Beiträge der Selbstständigen stagnieren, was nimmt das Modell an?"
       - Selbstständige Modell
       - Beiträge Selbstständigerwerbende Entwicklung
+      - "Ich habe meine eigene kleine Firma, komme ich in eurer Rechnung vor?"
+      - "Als Freischaffende frage ich mich, ob mein Beitrag mitgezählt wird?"
+      - Zahlen Gewerbler nicht immer weniger ein?
+      - Wie behandelt ihr Leute ohne Chef?
+      - Wachsen deren Abgaben gleich wie die übrigen?
+      - Was brachten Unternehmer auf eigene Rechnung 2025 ein?
+      - Ist diese Annahme unsicher?
+      - Lässt sich dafür ein anderer Wert einsetzen?
+      - Zahlen Selbstständigerwerbende auch in die Rechnung ein?
+      - Wie entwickeln sich die Beiträge der Selbstständigen?
+      - Ist die Annahme zu ihren Beiträgen unsicher?
+      - Kann ich für Selbstständige einen anderen Wert wählen?
+      - Sind die Abgaben von Nichterwerbstätigen zuletzt gewachsen?
+      - Selbstständige Beiträge Modell
+      - Beitragsentwicklung Selbstständige
     words: [Freelancer, Gewerbler, Einzelfirma, Selbstständigerwerbende, Freischaffende, Unternehmer, Plattformarbeit, NE-Beiträge]
   antwort.spielbanken:
     questions:
@@ -3295,6 +4949,21 @@ places:
       - "Wenn ich im Casino verliere, hat die AHV etwas davon?"
       - Spielbankenabgabe AHV
       - Tabaksteuer Renten
+      - "Wenn ich im Casino verliere, finanziere ich dann die Renten?"
+      - Geht die Zigarettensteuer nicht an die Alten?
+      - Wird beim Schnapskaufen fürs Alter gespart?
+      - "Ich dachte, Lotto und Laster zahlten die halbe AHV, stimmt das?"
+      - Gibt es eine Spielbankenabgabe zugunsten der Kasse?
+      - Welche Rolle spielt der Alkohol bei den Einnahmen?
+      - Sind das grosse oder kleine Beträge?
+      - Weist das Modell Tabakgelder separat aus?
+      - Gehen Abgaben der Casinos an die AHV?
+      - Finanzieren Tabaksteuern die AHV?
+      - Kommt Geld aus der Alkoholsteuer in die Rechnung?
+      - Welche kleinen Einnahmequellen hat die AHV?
+      - Hilft das Glücksspiel bei den Renten mit?
+      - Tabaksteuer AHV
+      - Alkoholsteuer Renten
     words: [Casino, Zigaretten, Schnaps, Roulette, Spielbankenabgabe, Genussmittel, Lotterie, Fiskalabgaben]
   antwort.sprachen:
     questions:
@@ -3325,6 +4994,19 @@ places:
       - "Alles nur auf Deutsch, das kann ja nicht sein."
       - Sprache ändern
       - English version
+      - "Meine Kollegin aus Genf versteht kein Deutsch, was kann sie lesen?"
+      - Is there an English version of all this?
+      - Kommt irgendwann eine Fassung auf Italienisch?
+      - Kann ich die Sprache umstellen?
+      - Gibt es einen Text auf Englisch?
+      - Wann folgt «la version française»?
+      - Wo finde ich die Kurzfassung des Methodenberichts?
+      - Kann ich die Seite auf Französisch lesen?
+      - Gibt es eine englische Zusammenfassung?
+      - Kommt noch eine italienische Version?
+      - In welcher Sprache ist das Angebot verfügbar?
+      - englische Kurzfassung
+      - französische Version
     words: [Übersetzung, Romandie, Welsch, français, italiano, Mehrsprachigkeit, Landessprachen, Sprachwahl]
   antwort.szenarien:
     questions:
@@ -3353,6 +5035,21 @@ places:
       - "Ich will verstehen, wofür die Varianten des Bundesamts für Statistik stehen."
       - "Wenn ich auf «hoch» umschalte, was ändert sich an der Bevölkerung?"
       - Szenarien tief hoch
+      - Was bedeuten diese drei Varianten beim Auswählen?
+      - Ist «hoch» die gute Nachricht und «tief» die schlechte?
+      - Welche davon trifft wohl am ehesten ein?
+      - "Ich verstehe nicht, was mit Referenz gemeint ist?"
+      - Wie unterscheiden sich die BFS-Annahmen zur Demografie?
+      - Sind das Prognosen?
+      - Hinter dem mittleren Fall steht welche Überlegung?
+      - Heisst mehr Zuzug und längeres Leben automatisch besser?
+      - Ist das hohe Szenario das günstigste für die AHV?
+      - Wofür steht das Referenzszenario?
+      - Was wird bei «hoch» alles angenommen?
+      - Von wem stammen die drei Bevölkerungsszenarien?
+      - Szenarien Bedeutung
+      - tief Referenz hoch
+      - Bevölkerungsszenarien BFS
     words: [Bevölkerungsszenario, Variante, Statistikamt, optimistisch, pessimistisch, Mittelwert, Begriff]
   antwort.teilrente:
     questions:
@@ -3372,6 +5069,22 @@ places:
       - halbe Rente beziehen
       - Teilbezug seit 2024
       - schrittweise in Pension
+      - "Ich möchte mein Pensum halbieren und schon etwas beziehen, geht das?"
+      - Darf man nur 40 Prozent abholen und den Rest später?
+      - "Früher hiess es alles oder nichts, ist das immer noch so?"
+      - "Schrittweise in den Ruhestand, wird das bei euch abgebildet?"
+      - Gibt es den gestaffelten Bezug?
+      - Seit wann ist ein Teilbezug möglich?
+      - Wie zählt die Statistik solche Fälle?
+      - Rechnet das Modell anteilige Zahlungen separat?
+      - Kann ich nur die halbe Rente vorbeziehen?
+      - Seit wann ist ein teilweiser Rentenbezug möglich?
+      - Wird der Teilbezug im Modell separat berechnet?
+      - Wie zählt die Statistik eine nur teilweise bezogene Rente?
+      - Ist ein gleitender Übergang in die Pension möglich?
+      - Rente teilweise beziehen
+      - Teilbezug AHV
+      - gleitende Pensionierung
     words: [Teilpensionierung, halbe, schrittweise, Teilzeit, gleitend, Pensum]
   antwort.teilzeit:
     questions:
@@ -3403,6 +5116,21 @@ places:
       - "Wenn zwei Leute je fünfzig Prozent arbeiten, wie zählt ihr das?"
       - Teilzeitarbeit Modell
       - Vollzeitäquivalente
+      - "Ich arbeite nur 60 Prozent, schade ich damit der Kasse?"
+      - "Alle wollen heute weniger schaffen, ruiniert das die Renten?"
+      - "Zwei Leute mit halbem Pensum, ist das gleich viel wert wie einer mit ganzem?"
+      - "Wenn mein Partner reduziert, kommt das in euren Zahlen vor?"
+      - Wie berücksichtigt ihr kleine Pensen?
+      - Werden Stellen auf 100 Prozent umgerechnet?
+      - Kann man den Trend zu kürzeren Wochen verstellen?
+      - Woher stammen die Angaben zu den Beschäftigungsgraden?
+      - Wie werden Teilzeitpensen im Modell gezählt?
+      - Bringt Teilzeitarbeit weniger Geld in die AHV?
+      - Was sind Vollzeitstellen in der Rechnung?
+      - Kann ich den Anteil der Teilzeit verstellen?
+      - "Sagt die Seite, ob Teilzeit der AHV schadet?"
+      - Teilzeit Beiträge
+      - Pensum und AHV
     words: [Beschäftigungsgrad, Vollzeitäquivalente, FTE, Jobsharing, Teilpensum, Minijob, Arbeitszeitreduktion, Köpfe]
   antwort.teuerung:
     questions:
@@ -3433,6 +5161,22 @@ places:
       - Ich möchte eine höhere Teuerungsrate einstellen.
       - "Wenn die Preise stark anziehen, was passiert mit Beiträgen und Renten?"
       - Teuerungsannahme
+      - "Wenn das Brot immer mehr kostet, geht dann die Altersvorsorge kaputt?"
+      - "Inflation frisst doch alle Reserven auf, oder?"
+      - "Was, falls die Preise jahrelang um 2 Prozent klettern?"
+      - "Steigt mein Altersgeld mit, wenn alles aufschlägt?"
+      - Welche Wirkung hat die Inflation?
+      - Mit welcher Preissteigerung rechnet ihr nach 2040?
+      - Schadet ein höherer Preisauftrieb dem Fonds?
+      - Verschieben sich Beiträge und Leistungen gemeinsam?
+      - Ist hohe Inflation schlecht für die AHV?
+      - Mit welcher Inflation rechnet das Modell?
+      - Steigen die Beiträge ebenfalls mit den Preisen?
+      - Was passiert mit dem Fonds bei stärker steigenden Preisen?
+      - Welche Preisentwicklung wird langfristig angenommen?
+      - Inflation und AHV
+      - Teuerungsannahme Modell
+      - steigende Preise Fonds
     words: [Inflation, Kaufkraft, Geldentwertung, LIK, Lebenshaltungskosten, Preisschub, Konsumentenpreisindex, Deflation]
   antwort.tieferes_rentenalter:
     questions:
@@ -3462,6 +5206,21 @@ places:
       - "Ich will ausrechnen, was eine frühere Pensionierung für alle die AHV kostet."
       - "Wenn wir das Referenzalter herabsetzen, wie viel mehr geht dann raus?"
       - Rentenalter 62
+      - "In Frankreich hören die früher auf, könnten wir uns 64 leisten?"
+      - "Ich wünschte mir Pension mit 62 für alle, was würde das anrichten?"
+      - Darf man im Rechner auch nach unten gehen?
+      - "Wie viel früher wäre die Kasse leer, wenn man uns eher ziehen lässt?"
+      - Was bewirkt eine Senkung der Altersgrenze?
+      - Welches Jahr ergibt sich bei 64?
+      - Kann man 60 ausprobieren?
+      - Hören dann viele auch wirklich eher mit dem Job auf?
+      - "Was wäre, wenn man früher pensioniert würde?"
+      - Wann wäre der Fonds bei Rentenalter 64 leer?
+      - Kann der Rechner auch ein Alter von 60 abbilden?
+      - Ist eine Senkung des Rentenalters finanzierbar?
+      - Welche Rentenalter lassen sich einstellen?
+      - Pension mit 64
+      - früheres Referenzalter Kosten
     words: [Absenkung, Frühpensionierung, Altersgrenze, Ruhestandsalter, Mehrkosten, Arbeitsausstieg, herabsetzen, Pensionsalter]
   antwort.umlageverfahren:
     questions:
@@ -3492,6 +5251,20 @@ places:
       - "Wenn ich Beiträge zahle, wohin fliessen sie?"
       - "Ich will das Prinzip verstehen, nach dem Jung für Alt aufkommt."
       - Umlageverfahren erklärt
+      - "Wird mein Geld für mich auf die Seite gelegt, bis ich alt bin?"
+      - "Ich habe 40 Jahre eingezahlt, wo liegt jetzt mein Konto?"
+      - "Die AHV ist doch wie ein Sparheft, oder?"
+      - Was passiert mit den Abzügen von diesem Monat?
+      - Wer finanziert die heutigen Pensionierten?
+      - Nach welchem Prinzip läuft das System?
+      - Wann springt die Reserve ein?
+      - Spare ich mit meinen Beiträgen für meine eigene Rente an?
+      - Wer bezahlt die Renten der heutigen Pensionierten?
+      - Was passiert mit meinem einbezahlten Geld?
+      - Gibt es bei der AHV ein persönliches Konto mit Erspartem?
+      - "Woher kommt der Rest, wenn die Beiträge nicht reichen?"
+      - Umlageprinzip einfach erklärt
+      - angespart oder weitergereicht
     words: [Generationenvertrag, Kapitaldeckung, Pensionskasse, Umlageprinzip, Sparkonto, Solidaritätsprinzip, Guthaben, Durchlauf]
   antwort.varianten_vergleichen:
     questions:
@@ -3511,6 +5284,22 @@ places:
       - Einstellungen nebeneinander
       - Kurven gegenüberstellen
       - eigene Geschichte erstellen
+      - "Ich habe drei Ideen und will sehen, welche Kurve besser ist, wie?"
+      - "Für eine Diskussion im Verein möchte ich Vorschläge nebeneinanderlegen, geht das?"
+      - Kann man daraus eine kleine Präsentation machen?
+      - "Muss ich mir die Resultate auf Papier notieren, um sie gegenüberzustellen?"
+      - Wie stelle ich Szenarien einander gegenüber?
+      - Wo speichere ich Entwürfe unter Namen?
+      - Was macht die Seite «Vorstellen»?
+      - Zeigt ein Diagramm mehrere Einstellungen gleichzeitig?
+      - Kann ich zwei Reformen nebeneinander sehen?
+      - Wie bringe ich mehrere Szenarien in dieselbe Grafik?
+      - Wozu dient die Seite «Vorstellen»?
+      - Kann ich aus meinen Varianten eine Präsentation machen?
+      - "Muss ich Varianten benennen, um sie gegenüberzustellen?"
+      - Szenarien nebeneinander
+      - Varianten Vergleich Grafik
+      - Seite Vorstellen
     words: [Szenario, sichern, gegenüberstellen, Kurven, Präsentation, abspeichern]
   antwort.vergleich_massnahmen:
     questions:
@@ -3542,6 +5331,21 @@ places:
       - "Wenn man nur eine Sache ändern dürfte, welche füllt den Fonds am meisten?"
       - Massnahmen Vergleich
       - wirksamste Änderung
+      - "Wo holt man am meisten heraus, ohne alles umzukrempeln?"
+      - Ist länger arbeiten nicht klar wirksamer als jede Steuer?
+      - Was ist der stärkste Hebel?
+      - "Angenommen, ich darf nur eines wählen, womit kommt am meisten Geld?"
+      - Wie schneiden die Massnahmen im Vergleich ab?
+      - Schlägt ein MWST-Punkt das Pensionsalter 66?
+      - Welcher Fondsstand ergibt sich je Option 2040?
+      - Hängt die Rangfolge von der Dosis ab?
+      - "Was hilft mehr, Rentenalter oder Steuern?"
+      - Wie schneiden höhere Abzüge im Vergleich zur Mehrwertsteuer ab?
+      - Welche Massnahme füllt den Fonds am stärksten?
+      - Kommt es auf den Umfang einer Änderung an?
+      - Wie stehen die gängigen Vorschläge nebeneinander da?
+      - Massnahmen im Vergleich
+      - Rentenalter oder Mehrwertsteuer
     words: [Hebel, Wirksamkeit, Reformoptionen, Varianten, Rangliste, Effizienz, Gegenüberstellung, Sanierungsvorschlag]
   antwort.verhaeltnis:
     questions:
@@ -3568,6 +5372,22 @@ places:
       - "Wenn immer weniger einzahlen, was bedeutet das?"
       - Erwerbstätige pro Rentner
       - Verhältnis Einzahler Bezüger
+      - "Wie viele Leute müssen schuften, damit einer pensioniert sein kann?"
+      - "Früher trugen fünf Junge einen Alten, was ist heute?"
+      - Werde ich später fast allein von einem Berufstätigen getragen?
+      - Zählen die Pendler aus dem Ausland bei den Zahlern mit?
+      - "Einzahlende und Beziehende, in welchem Verhältnis stehen sie?"
+      - Sinkt die Quote bis 2040?
+      - "Was folgt, wenn weniger Schultern tragen?"
+      - Welcher Wert galt 2025?
+      - Wie viele Berufstätige finanzieren eine Rente?
+      - Wird das Verhältnis von Zahlenden zu Rentnern schlechter?
+      - "Was folgt, wenn weniger Leute für eine Rente einzahlen?"
+      - Zählen bei diesem Verhältnis auch Grenzpendler mit?
+      - Muss künftig jede erwerbstätige Person mehr bezahlen?
+      - Beitragszahler pro Rentner
+      - Verhältnis Erwerbstätige Rentner
+      - immer weniger Einzahlende
     words: [Generationen, Arbeitskräfte, Erwerbsquote, Zahlerzahl, Rentnerquote, Solidarität]
   antwort.vertrauen:
     questions:
@@ -3597,6 +5417,22 @@ places:
       - "Wenn ich mich darauf verlasse, worauf muss ich achten?"
       - Vertrauenswürdigkeit Modell
       - Prüfung durch Fachleute
+      - "Das ist doch alles Kaffeesatzleserei, oder?"
+      - Warum sollte ich einer unbekannten Webseite glauben?
+      - Hat irgendein Professor das kontrolliert?
+      - Wo liegt ihr selber daneben und gebt es zu?
+      - Wie verlässlich ist diese Rechnung?
+      - Wurde sie mit amtlichen Werten abgeglichen?
+      - Wer hat die Prüfung bisher gemacht?
+      - Sind verfehlte Ziele offengelegt?
+      - Haben Fachleute die Berechnungen kontrolliert?
+      - Wie zuverlässig ist OpenAHV?
+      - Wurde das Modell mit den Bundeszahlen abgeglichen?
+      - Werden Schwächen offen ausgewiesen?
+      - Wer hat das Modell bisher überprüft?
+      - Modell Zuverlässigkeit
+      - unabhängige Prüfung Experten
+      - Glaubwürdigkeit OpenAHV
     words: [glaubwürdig, Gutachten, Validierung, Fachleute, Schwächen]
   antwort.verwaltungskosten:
     questions:
@@ -3627,6 +5463,21 @@ places:
       - "Ich will wissen, welchen Anteil der Ausgaben die Administration ausmacht."
       - "Wenn die AHV ihr Vermögen anlegt, was fällt dafür an Spesen an?"
       - Kosten Bürokratie
+      - Versickert nicht ein Haufen Geld bei den Beamten und Büros?
+      - "Ich wette, ein Zehntel geht für Papierkram drauf, stimmt das?"
+      - Was kassieren die Anleger für das Betreuen des Vermögens?
+      - "Könnte man das Loch stopfen, indem man den Apparat verschlankt?"
+      - Wie hoch sind die Betriebskosten?
+      - Unter welchem Posten führt ihr den Aufwand der Administration?
+      - Ist es etwa ein Prozent?
+      - Welcher Anteil des Kapitals geht jährlich an Gebühren weg?
+      - Wie viel Geld versickert in der Bürokratie?
+      - Was kostet die Bewirtschaftung des Fondsvermögens?
+      - Unter welchem Posten laufen die Verwaltungsausgaben?
+      - Ist die AHV teuer im Betrieb?
+      - Sind Hilfsmittel im selben Ausgabenposten?
+      - Kosten Fondsverwaltung
+      - übrige Ausgaben AHV
     words: [Bürokratie, Administration, Spesen, Overhead, Verwaltungsaufwand, Gebühren, Betriebskosten, Apparat]
   antwort.verwenden:
     questions:
@@ -3655,6 +5506,21 @@ places:
       - "Wenn ich die Daten in einer Zeitung abdrucke, was gilt?"
       - Das ist sicher alles urheberrechtlich gesperrt.
       - Zitieren Quellenangabe
+      - "Ich führe einen Blog, darf ich eure Bilder einbauen?"
+      - "Muss ich um Erlaubnis fragen, bevor ich eine Kurve in meinen Flyer setze?"
+      - Gilt da ein Copyright?
+      - "Für ein Referat im Gemeinderat, wie zitiere ich richtig?"
+      - Unter welcher Lizenz steht das Material?
+      - Welche Angaben gehören zum Quellenvermerk?
+      - Ist kommerzielle Nutzung mit CC BY 4.0 möglich?
+      - Wo finde ich Version und Stand?
+      - Unter welcher Lizenz stehen die Inhalte?
+      - Darf ich eine Grafik in meinem Artikel abdrucken?
+      - Was muss ich beim Zitieren angeben?
+      - Wo finde ich Version und Datenstand?
+      - Braucht es eine Quellenangabe bei der Weiterverwendung?
+      - Grafiken zitieren
+      - Nutzungsrechte Inhalte
     words: [Copyright, Nutzungsrecht, Plagiat, Quellennachweis, weitergeben, Präsentation, gratis, Verlag]
   antwort.viele_frueher:
     questions:
@@ -3685,6 +5551,22 @@ places:
       - "Wenn immer mehr vor 65 aufhören zu arbeiten, was folgt daraus?"
       - Frühpensionierung Folgen AHV
       - Vorbezug Kürzung
+      - "Alle um mich herum hören mit 62 auf, ruiniert das die Kasse?"
+      - "Frühpensionierte liegen uns doch auf der Tasche, oder?"
+      - "Wenn die halbe Belegschaft vorzeitig geht, wer zahlt dann ein?"
+      - "Ist die Kürzung beim Vorbezug streng genug, dass es aufgeht?"
+      - Was kostet ein Ansturm auf den frühen Ruhestand?
+      - Verliert die Versicherung Geld durch Vorbezüge?
+      - Welche Folgen hat das für die Beiträge?
+      - Wie viele vorzeitige Abgänge nehmt ihr an?
+      - Schadet eine Welle von Frühpensionierungen der AHV?
+      - Kostet ein Vorbezug die AHV unter dem Strich etwas?
+      - "Fehlen Beiträge, wenn Leute früh aufhören zu arbeiten?"
+      - Gleicht die Rentenkürzung den längeren Bezug aus?
+      - Woher nimmt das Modell die Zahl der Vorbezüge?
+      - viele Frühpensionierungen
+      - Vorbezug Kosten AHV
+      - früher Ausstieg Beiträge
     words: [Frühpensionierung, Vorbezug, Frührentner, Kürzungssatz, vorzeitig, Frühruhestand, versicherungsmathematisch, Rentenabzug]
   antwort.vierzehnte:
     questions:
@@ -3704,6 +5586,22 @@ places:
       - 14 Renten pro Jahr
       - Rentenausbau Fonds leer
       - noch ein Rentenzuschlag
+      - "Nach dem dreizehnten Monat noch einer, was wäre dann?"
+      - "Meine Tante findet, zwei Zusatzzahlungen lägen drin, stimmt das?"
+      - "Ich fürchte, als Nächstes kommt noch mehr obendrauf, wie teuer wäre es?"
+      - "Gäbe es zum Sommer ein Feriengeld für Rentner, wann wäre die Kasse leer?"
+      - Was bewirkt eine weitere Monatsrente?
+      - Wie tief fiele der Fonds bis 2040?
+      - Kann man das im Rechner ausprobieren?
+      - Höchstens wie viele Extrarenten lässt der Rechner zu?
+      - Wäre eine weitere zusätzliche Monatsrente tragbar?
+      - Wann wäre der Fonds mit einer 14. Rente leer?
+      - Wie viele Zusatzrenten kann man im Rechner einstellen?
+      - Was passiert bei nochmals einem Monat mehr Rente?
+      - Wie stark würde eine 14. Rente die Reserven belasten?
+      - 14. Rente Folgen
+      - weitere Zusatzrente
+      - zwei Extrarenten Rechner
     words: [Rentenausbau, Zusatzrente, bezahlbar, teuer, Zustupf, Aufstockung]
   antwort.warum_2130:
     questions:
@@ -3735,6 +5633,22 @@ places:
       - "Wenn die amtlichen Annahmen 2055 enden, warum rechnet ihr weiter?"
       - Zeithorizont 2130
       - Begründung langer Zeitraum
+      - "Wen interessiert denn ein Jahr, das keiner von uns erlebt?"
+      - "Ist das nicht Science-Fiction, hundert Jahre vorauszuschauen?"
+      - Weshalb hört ihr nicht bei 2050 auf wie alle anderen?
+      - "Ich finde den Horizont absurd lang, was ist der Sinn?"
+      - Wozu so weit in die Ferne rechnen?
+      - Was passiert mit den heutigen Ansprüchen bis dann?
+      - Wann enden die offiziellen Vorgaben?
+      - Wird es gegen Ende immer wackliger?
+      - Wieso geht die Rechnung so weit in die Zukunft?
+      - Bis wann reichen die offiziellen Annahmen?
+      - Wann beziehen die heutigen Rentner keine Rente mehr?
+      - Sind Werte für das nächste Jahrhundert verlässlich?
+      - Weshalb endet die Rechnung nicht schon früher?
+      - Zeithorizont Begründung
+      - Endjahr 2130 warum
+      - lange Frist Sinn
     words: [Zeithorizont, Kaffeesatz, Weitsicht, Projektionszeitraum, Jahrhundert, Unsicherheitsfortpflanzung, Langzeitbetrachtung, Generationenwechsel]
   antwort.was_braucht_es:
     questions:
@@ -3764,6 +5678,21 @@ places:
       - "Wenn der Fonds 2050 wieder eine Jahresausgabe halten soll, was ist zu tun?"
       - AHV sanieren
       - nötige Massnahmen 2050
+      - "Was müssten wir tun, damit ich mir keine Sorgen mehr machen muss?"
+      - "Ein paar kleine Korrekturen genügen doch, oder wie gross ist der Brocken?"
+      - "Wenn ihr das Sagen hättet, wie viel Zusatz bräuchte es?"
+      - "Meine Frage als Stimmbürgerin: welche Grössenordnung hat die Sanierung?"
+      - Wie schliesst man die Lücke?
+      - Welche Erhöhung der Steuer würde bis 2050 reichen?
+      - Um wie viel müsste der Lohnabzug steigen?
+      - Geht es auch über die Ausgaben?
+      - Wie könnte man die Finanzierung der AHV sichern?
+      - "Wie viel mehr Steuern wären nötig, um die Reserve zu halten?"
+      - "Gibt es mehrere Wege, die Lücke zu schliessen?"
+      - Schlägt OpenAHV eine bestimmte Lösung vor?
+      - "Wo sehe ich, was eine einzelne Änderung bringt?"
+      - nötiger Handlungsbedarf
+      - Geld soll reichen
     words: [Lösung, Rettung, Sanierung, Reformbedarf, Ausgleich, Korrektur, Gleichgewicht, Rezept]
   antwort.was_ist_ahv:
     questions:
@@ -3791,6 +5720,20 @@ places:
       - "Wenn von AHV die Rede ist, worum geht es eigentlich?"
       - Die AHV ist doch dasselbe wie die Pensionskasse.
       - erste Säule Schweiz
+      - "Ich bin frisch in die Schweiz gezogen, was ist das für ein Abzug und wofür?"
+      - Ist das nicht dasselbe wie die Pensionskasse?
+      - Kriegen auch Waisen etwas davon?
+      - "Meine Tochter fragt, wer Opa sein Geld schickt, wie erkläre ich das?"
+      - Wofür steht die erste Säule?
+      - Welche Leistungen gibt es aus dieser Versicherung?
+      - Wie wird das Ganze bezahlt?
+      - Was geschieht mit einem Überschuss?
+      - Wofür steht die erste Säule der Vorsorge?
+      - Bekommen auch Hinterbliebene und Kinder Geld?
+      - Wer bezahlt hauptsächlich für die Altersvorsorge?
+      - Was geschieht mit Überschüssen eines Jahres?
+      - Welche Renten zahlt die staatliche Altersvorsorge?
+      - Leistungen der AHV
     words: [Grundlagen, Hinterlassene, Sozialversicherung, Umlageverfahren, Vorsorgewerk, Sozialwerk, Basiswissen, Staatsrente]
   antwort.was_ist_openahv:
     questions:
@@ -3821,6 +5764,19 @@ places:
       - Das ist sicher nur eine Werbeseite für irgendetwas.
       - OpenAHV erklärt
       - offenes Rechenmodell
+      - Wo bin ich hier eigentlich gelandet?
+      - "Ist das ein Spielzeug, um Rentenpolitik auszuprobieren?"
+      - "Kann mir diese Website erklären, wohin die Milliarden gehen?"
+      - Was macht euer Werkzeug?
+      - Wozu dient das Projekt?
+      - Welchen Zeitraum deckt das Rechenmodell ab?
+      - Lässt sich jede Angabe zurückverfolgen?
+      - Darf ich darin selber etwas durchspielen?
+      - Was kann ich auf dieser Website machen?
+      - Kann man jede Zahl bis zur Quelle verfolgen?
+      - Gibt es ein offenes Modell zu den AHV-Finanzen?
+      - Wozu dient dieses Projekt?
+      - AHV Simulator
     words: [Plattform, Tool, Simulator, Webseite, Open-Source, Projektbeschrieb, Finanzperspektiven, Transparenz]
   antwort.welche_gesetze:
     questions:
@@ -3849,6 +5805,20 @@ places:
       - "Ich will wissen, auf welcher Rechtslage die Ausgangslinie beruht."
       - "Wenn das Parlament gerade etwas berät, steckt das in den Zahlen?"
       - eingerechnete Reformen
+      - Ist der neueste Stand der Gesetzgebung bei euch drin?
+      - Wurde die Steuererhöhung vom November mitgezählt?
+      - Habt ihr die Individualbesteuerung schon berücksichtigt?
+      - "Ich nehme an, ihr rechnet mit Plänen, die noch gar nicht gelten, richtig?"
+      - Welche Vorlagen sind enthalten?
+      - Auf welchem Recht beruht die Ausgangslage?
+      - Fehlt die Neuregelung für Hinterbliebene?
+      - Kann ich eine eigene Änderung eingeben?
+      - Ist die 13. Rente in der Rechnung enthalten?
+      - Welche beschlossenen oder geplanten Änderungen fehlen noch?
+      - Ist die Individualbesteuerung berücksichtigt?
+      - Wie wurde über die höhere Mehrwertsteuer abgestimmt?
+      - Auf welchem Rechtsstand beruht die Berechnung?
+      - Individualbesteuerung AHV
     words: [Vorlagen, Rechtsstand, Hinterlassene, Beschlüsse, geplant]
   antwort.wer:
     questions:
@@ -3876,6 +5846,21 @@ places:
       - "Wenn ein Verband das bezahlt, will ich das wissen."
       - Herausgeber OpenAHV
       - wer steht dahinter
+      - Wem gehört diese Seite und was wollen die von mir?
+      - "Steckt da eine Versicherung oder Bank dahinter, die etwas verkaufen will?"
+      - Ist das Stimmungsmache von irgendeinem Lager?
+      - Seid ihr Teil der Verwaltung?
+      - Welche Organisation ist Herausgeberin?
+      - Wie unabhängig ist das Projekt?
+      - Gibt es Verbindungen zu Verbänden?
+      - Verfolgt ihr ein Reformziel?
+      - Steckt eine Firma oder ein Verband dahinter?
+      - Ist OpenAHV eine Behörde?
+      - Wer gibt diese Seite heraus?
+      - Ist das Projekt unabhängig?
+      - Herausgeberin OpenAHV
+      - Unabhängigkeit Projekt
+      - politische Bindung Seite
     words: [unabhängig, Betreiber, Urheber, Interessen, Organisation, Team, Gründer, Parteifarbe]
   antwort.wer_zahlt_beitraege:
     questions:
@@ -3907,6 +5892,22 @@ places:
       - "Wenn ich selbstständig bin, gilt für mich derselbe Satz?"
       - AHV Beitragspflicht
       - AHV ab welchem Alter
+      - "Ich studiere ohne Job, muss ich trotzdem etwas abliefern?"
+      - "Mein Sohn ist 16 in der Lehre, wird ihm schon etwas abgezogen?"
+      - Bin ich als Arbeitslose davon befreit?
+      - "Als Hausmann ohne Einkommen, schulde ich der Kasse etwas?"
+      - Ab welchem Alter beginnt die Pflicht?
+      - Wie ist es bei Selbständigen geregelt?
+      - Wer ist alles abgabepflichtig?
+      - Legt die Firma den gleichen Betrag dazu?
+      - Ab welchem Alter beginnt die Beitragspflicht?
+      - Muss ich als Student ohne Job AHV bezahlen?
+      - Werden bei Arbeitslosigkeit Beiträge abgezogen?
+      - Zahlen Selbstständige gleich viel wie Angestellte?
+      - "Bin ich beitragspflichtig, wenn ich nicht arbeite?"
+      - Beitragspflicht Beginn
+      - Nichterwerbstätige AHV Beiträge
+      - Arbeitslose Taggeld AHV
     words: [Beitragspflicht, Lehrling, Lohnabzug, Arbeitgeberanteil, Studierende, abgabepflichtig, Volljährigkeit, Versicherungspflicht]
   antwort.wie_rechnet:
     questions:
@@ -3936,6 +5937,22 @@ places:
       - "Wenn das Modell ein neues Jahr berechnet, in welcher Reihenfolge geht es vor?"
       - Methodik Modell
       - Berechnung Ablauf
+      - "Was passiert eigentlich im Inneren, wenn ich einen Regler schiebe?"
+      - "Ich stelle mir eine grosse Excel-Tabelle vor, wie geht ihr vor?"
+      - Könnt ihr mir die Methode in einfachen Schritten erklären?
+      - Wie kommt ihr von den Menschen zum Geld?
+      - Welcher Ablauf wiederholt sich jedes Jahr?
+      - Nach welcher Formel entsteht der neue Fonds?
+      - In welcher Reihenfolge wird kalkuliert?
+      - Fliesst der Ertrag der Anlagen mit ein?
+      - In welcher Reihenfolge wird gerechnet?
+      - Wie ergibt sich der Fondsstand von Jahr zu Jahr?
+      - Welche Bausteine hat das Modell?
+      - Womit beginnt die Berechnung eines Jahres?
+      - Fliesst der Anlageertrag in den neuen Fonds ein?
+      - Rechenlogik Modell
+      - Berechnung Schritt für Schritt
+      - Formel neuer Fonds
     words: [Mechanik, Simulation, Algorithmus, Berechnungsweg, Kreislauf, Bausteine, Schema, Verfahren]
   antwort.wie_sicher:
     questions:
@@ -3964,6 +5981,21 @@ places:
       - "Ich will wissen, in wie vielen Zufallsläufen der Fonds bis 2050 leer ist."
       - "Wenn man den Zufall mitrechnet, wie oft geht es schief?"
       - Monte-Carlo Wahrscheinlichkeit
+      - "Morgen kann alles anders sein, was taugen eure Kurven?"
+      - "Wie gross ist die Chance, dass die Kasse bis 2050 leer ist?"
+      - Würfelt ihr die Zukunft etwa aus?
+      - "Meine Kollegin sagt, das sei auf den Franken genau, stimmt das?"
+      - Welche Unsicherheit haben die Ergebnisse?
+      - "Simuliert ihr mehrfach mit Zufall, und wie oft?"
+      - Sind neue Gesetze oder Grosskrisen berücksichtigt?
+      - Ist das Aufbrauchen wahrscheinlich?
+      - "Wie wahrscheinlich ist es, dass der Fonds leer wird?"
+      - Wie oft wird jedes Szenario mit Zufall durchgerechnet?
+      - Kann man die Zukunft der AHV überhaupt voraussagen?
+      - Sind grosse Krisen in der Zufallsrechnung enthalten?
+      - Wie gross ist die Unsicherheit bis 2050?
+      - Zufallsläufe Modell
+      - Unsicherheit der Prognose
     words: [Kaffeesatz, Krisen, Pandemie, Zufall, Risiko, Fehlerspanne]
   antwort.wie_viel_fehlt:
     questions:
@@ -3993,6 +6025,22 @@ places:
       - "Wenn 2030 die Rechnung nicht aufgeht, um welchen Betrag?"
       - AHV Loch Milliarden
       - Fehlbetrag 2040
+      - "Wie gross ist denn nun das Loch, über das alle reden?"
+      - Fehlen da 100 Milliarden im Jahr?
+      - Was müsste 2040 zusätzlich hereinkommen?
+      - "Ich will nur eine Zahl, um wie viel klemmt es 2030?"
+      - "Jährliches Defizit, in welcher Grössenordnung?"
+      - Welche Abzugserhöhung würde genügen?
+      - Braucht es beide Massnahmen zusammen oder eine allein?
+      - Sind die Beträge teuerungsbereinigt?
+      - Wie gross ist das jährliche Loch in der AHV?
+      - "Um wie viel müssten die Abzüge steigen, damit ein Jahr aufgeht?"
+      - Wie viel Mehrwertsteuer würde die Lücke decken?
+      - Wie hoch ist das Minus in künftigen Jahren in Franken?
+      - "Braucht es beides, mehr Lohnbeitrag und mehr Steuer?"
+      - jährliche Finanzlücke
+      - Fehlbetrag AHV Franken
+      - Defizit Höhe
     words: [Minus, Lücke, Manko, Saldo, draufzahlen, Unterdeckung, Finanzloch, Zusatzbedarf]
   antwort.wie_weit:
     questions:
@@ -4022,6 +6070,21 @@ places:
       - "Wenn ich das Jahr 2080 ansehen möchte, reicht euer Modell so weit?"
       - Prognosehorizont
       - Berechnung bis Jahr
+      - "Könnt ihr mir sagen, wie es aussieht, wenn meine Urenkel alt sind?"
+      - Schaut ihr nur zehn Jahre voraus?
+      - Wie will man für das nächste Jahrhundert etwas wissen?
+      - Bis zu welchem Jahr reichen die Kurven?
+      - Welcher Horizont wird abgedeckt?
+      - Ab wann gelten eigene Setzungen für die Bevölkerung?
+      - Ist das Ganze eine Prognose?
+      - Auf BFS und BSV stützt ihr euch bis wann?
+      - Bis zu welchem Jahr gehen die Berechnungen?
+      - Ab wann stammen die Annahmen nicht mehr vom Bund?
+      - Kann man so weit voraus überhaupt etwas vorhersagen?
+      - Welche Annahmen werden nach 2040 selbst getroffen?
+      - Was soll die lange Rechnung eigentlich zeigen?
+      - Rechnung bis wann
+      - eigene Annahmen ab
     words: [Horizont, Fernzukunft, Jahrzehnte, Reichweite, Enkel, Grenze, Zeithorizont]
   antwort.wirtschaftswachstum:
     questions:
@@ -4052,6 +6115,22 @@ places:
       - "Ich will wissen, welche Rolle das Bruttoinlandprodukt spielt."
       - "Wenn die Wirtschaft zulegt, was genau setzt ihr dafür an?"
       - Wachstum im Modell
+      - "Geht ihr davon aus, dass es der Wirtschaft ewig gut geht?"
+      - "Ich merke nichts von mehr Lohn, was setzt ihr an?"
+      - Steckt ein BIP-Wachstum in den Zahlen?
+      - Seid ihr zu optimistisch bei den Gehältern?
+      - Wie stark steigen die Reallöhne 2030?
+      - Von wem kommt diese Annahme?
+      - Bleibt der Wert nach 2040 gleich?
+      - Welche Konjunkturgrösse ist massgebend?
+      - Rechnet das Modell mit dem Bruttoinlandprodukt?
+      - Welches reale Lohnplus wird angenommen?
+      - Woher kommt die Annahme zum Lohnanstieg?
+      - Bleibt das Lohnwachstum langfristig gleich?
+      - Ist das Wirtschaftswachstum eine eigene Grösse im Modell?
+      - BIP im Modell
+      - Reallöhne Annahme
+      - Lohnwachstum langfristig
     words: [Volkswirtschaft, Konjunktur, Ökonomie, Sozialprodukt, Produktivität, Boom, Aufschwung, Wertschöpfung]
   antwort.witwen:
     questions:
@@ -4081,6 +6160,20 @@ places:
       - "Ich möchte wissen, ob die hängige Reform für Hinterbliebene schon berücksichtigt ist."
       - "Wenn ein Vater verwitwet ist, welche Regel nimmt das Modell an?"
       - Witwerrente Urteil Modell
+      - "Mein Mann ist gestorben, sind Leute wie ich in eurer Rechnung?"
+      - "Bekommen Männer überhaupt etwas, wenn die Frau stirbt?"
+      - Gibt es für Halbwaisen Geld in euren Zahlen?
+      - Wurde da nicht kürzlich von Strassburg aus etwas geändert?
+      - Welche Übergangsregel gilt für Väter?
+      - Ist die laufende Parlamentsvorlage schon drin?
+      - Zählen Renten für Nachkommen mit?
+      - Sind Hinterlassenenrenten im Modell berücksichtigt?
+      - Was gilt derzeit für Witwer?
+      - Ist die geplante Reform der Witwenrenten eingerechnet?
+      - Welchen Einfluss hat das Urteil aus Strassburg auf die Rechnung?
+      - Werden Waisen- und Kinderrenten mitgezählt?
+      - Witwerrente Übergangsregel
+      - Kinderrenten Modell
     words: [Hinterlassenenleistungen, Waisen, Hinterbliebene, EGMR, Strassburg, verwitwet, Todesfall, Verwitwetenrente]
   antwort.witwen_kosten:
     questions:
@@ -4112,6 +6205,22 @@ places:
       - "Wenn ich die Kosten für verwitwete Personen suche, wo stehen sie?"
       - Witwenrente Kosten
       - Ausgaben Hinterlassene
+      - Geben wir nicht Unsummen für Hinterbliebene aus?
+      - "Ich will wissen, was eine Streichung für kinderlose Verwitwete sparen würde?"
+      - Wo verstecken sich diese Zahlungen in den Grafiken?
+      - "Ist das der grosse Brocken, bei dem man kürzen könnte?"
+      - Wie viel Geld geht jährlich an Verwitwete?
+      - Kann man den Posten einzeln herunterladen?
+      - Welche Tabelle zeigt Hinterlassenenrenten je Jahr?
+      - Berät Bern über eine Neuordnung?
+      - Wie viel Geld geht an Witwen und Witwer?
+      - Wo finde ich die Ausgaben für Hinterlassene pro Jahr?
+      - Wie viel spart eine Kürzung der Witwenrenten?
+      - Gibt es eine eigene Grafik für die Witwenrenten?
+      - Wird gerade über eine Änderung bei Hinterlassenen beraten?
+      - Kosten Hinterlassenenrenten
+      - Witwenrenten Jahrestabelle
+      - Einsparung Witwenrente
     words: [Hinterlassenenleistungen, Hinterbliebene, Verwitwete, Todesfallleistungen, Excel, Ausgabenposten, Kostenblock, Export]
   antwort.wo_ungenau:
     questions:
@@ -4143,6 +6252,20 @@ places:
       - "Wenn ich vorsichtig sein muss, bei welchen Zahlen?"
       - Schwächen Modell
       - Genauigkeit Rückrechnung
+      - Wo schwächelt eure Rechnerei?
+      - "Gebt doch zu, dass ihr manchmal danebenhaut, wo?"
+      - Hättet ihr früher die Kosten richtig getroffen?
+      - Ab welchem Jahr sollte ich vorsichtig sein?
+      - Welche bekannten Schwächen gibt es?
+      - Wie weit weicht der Fonds vom Bund ab?
+      - Was ergab der Test an vergangenen Jahren?
+      - Warum wird es nach 2040 unschärfer?
+      - Welche Schwächen hat die Berechnung?
+      - Überschätzt das Modell die Ausgaben?
+      - Ab wann weicht der Fonds deutlich vom Bund ab?
+      - Wo werden die festgelegten Ziele nicht erreicht?
+      - Test Vergangenheit Genauigkeit
+      - Schwelle Abweichung Fonds
     words: [Schwächen, Verlässlichkeit, Fehlerquote, Abweichung, Backtesting, Validierung, Toleranz, Zuverlässigkeit]
   antwort.wozu_fonds:
     questions:
@@ -4174,6 +6297,21 @@ places:
       - "Wenn ein Jahr schlecht läuft, woraus wird dann bezahlt?"
       - AHV-Fonds Zweck
       - compenswiss Ausgleichsfonds
+      - "Wenn doch alles gleich weiterfliesst, weshalb liegt dann Geld herum?"
+      - Könnte man diesen Schatz nicht einfach an die Rentner verteilen?
+      - Ist das unser Sparschwein fürs Alter?
+      - Was bringt ein Puffer?
+      - Welche Aufgabe hat die Reserve?
+      - Wann wächst das Vermögen?
+      - Wer legt das Geld an?
+      - In welche Anlagen wird investiert?
+      - Weshalb hat die AHV überhaupt ein Vermögen?
+      - Was passiert mit Überschüssen der AHV?
+      - Worin wird das AHV-Geld investiert?
+      - Wer legt das Vermögen an?
+      - Wie dient die Reserve als Puffer?
+      - Puffer schlechte Jahre
+      - compenswiss Aufgabe
     words: [Puffer, Reserve, Pufferfunktion, Vermögensanlage, Überschüsse, Börse, Rücklage, Portfolio]
   antwort.zeitraum:
     questions:
@@ -4205,6 +6343,22 @@ places:
       - "Die Grafik ist so gestaucht, dass man nichts ablesen kann."
       - Zeitraum wählen
       - einzelnes Jahr ablesen
+      - "Mich interessiert nur mein Pensionsjahr, wie lese ich den Wert ab?"
+      - "Die Kurve ist so zusammengedrückt, kann ich hineinzoomen?"
+      - "Wo sehe ich, was genau 2037 passiert?"
+      - Muss ich mit dem Lineal schätzen?
+      - Wie wähle ich eine Zeitspanne?
+      - "Was geschieht, wenn ich mit der Maus auf die Linie zeige?"
+      - Gibt es die Zahlen auch tabellarisch?
+      - Kann man den Ausschnitt auf 2015 bis 2050 begrenzen?
+      - Kann ich nur bestimmte Jahre anzeigen?
+      - Wie lese ich den genauen Wert eines Jahres ab?
+      - Lässt sich der Ausschnitt der Grafik ändern?
+      - Gibt es zu den Kurven eine Tabelle?
+      - "Was passiert, wenn ich mit der Maus auf die Linie zeige?"
+      - Zeitraum auswählen
+      - Werte pro Jahr ablesen
+      - Grafik Ausschnitt ändern
     words: [Zoom, Zeitspanne, Mauszeiger, Schaubild, Diagramm, Export, Tooltip, Ausschnitt]
   antwort.zuruecksetzen:
     questions:
@@ -4224,6 +6378,20 @@ places:
       - Ausgangswerte wiederherstellen
       - Änderungen rückgängig
       - alles auf Anfang
+      - "Ich habe alles verstellt und finde nicht mehr zurück, was nun?"
+      - Kann ich wieder beim heutigen Recht anfangen?
+      - Gibt es einen Knopf für den Neustart?
+      - Gehen meine gesicherten Varianten dabei verloren?
+      - Wie lösche ich die Einstellungen?
+      - Wo ist die Ausgangslage wiederherzustellen?
+      - "Muss man die Seite neu laden, um von vorne zu beginnen?"
+      - Was macht «Alles zurücksetzen»?
+      - "Ich habe mich verklickt, wie komme ich zur Ausgangslage?"
+      - Gehen beim Zurücksetzen meine gespeicherten Varianten verloren?
+      - Wie stelle ich wieder das geltende Recht ein?
+      - Was gilt nach dem Zurücksetzen?
+      - Ausgangslage wiederherstellen
+      - Alles zurücksetzen Knopf
     words: [Reset, rückgängig, Standardwerte, löschen, neu starten, Ausgangslage]
   antwort.zuwanderung:
     questions:
@@ -4253,6 +6421,22 @@ places:
       - "Wenn nur noch 120000 Personen im Jahr kommen, was passiert?"
       - Zuwanderung AHV Wirkung
       - weniger Einwanderung Fonds
+      - "Die Zugezogenen belasten doch später auch die Kasse, rechnet sich das?"
+      - Retten uns die Leute aus dem Ausland die Renten?
+      - "Was wäre, wenn nur noch 120’000 pro Jahr kämen?"
+      - "Ich frage mich, ob weniger Zuzug meine Altersvorsorge gefährdet?"
+      - Welchen Einfluss hat die Migration?
+      - Wie stark wirkt sie verglichen mit anderen Annahmen?
+      - Zahlen Neuankömmlinge Beiträge?
+      - Ist ihr künftiger Anspruch mitberechnet?
+      - Hilft die Einwanderung den AHV-Finanzen?
+      - Welche Annahme hat den grössten Einfluss auf den Fonds?
+      - "Bekommen Zugewanderte später auch Renten, und ist das eingerechnet?"
+      - "Was passiert, wenn weniger Menschen zuziehen?"
+      - Wie stark wirkt eine tiefere Einwanderung bis 2040?
+      - Einfluss Migration AHV
+      - weniger Einwanderung Folgen
+      - Zuwanderer Beiträge Renten
     words: [Zuzug, Zugezogene, Personenfreizügigkeit, Expats, Einbürgerung, Fachkräfte, Bevölkerungswachstum]
   b-1.1:
     questions:
@@ -7828,6 +10012,20 @@ places:
       - "Ich will die Kurve sehen, die das Altern der Gesellschaft als Kennzahl zeigt."
       - "Wenn man Ältere durch Erwerbsalter teilt, was kommt heraus?"
       - Altersquotient Schweiz
+      - Kommen auf jeden Berufstätigen bald zwei Rentner?
+      - Zählt ihr da auch Studenten und Hausfrauen bei den Jüngeren mit?
+      - "Früher gab es viel mehr Junge als Alte, wie ist es jetzt?"
+      - Was ist der Altersquotient?
+      - Wie viele Senioren stehen 100 Personen im Erwerbsalter gegenüber?
+      - Welches Mass zeigt die Überalterung?
+      - Wird die Gesellschaft älter?
+      - Was misst der Altersquotient?
+      - "Wie erkennt man, wie alt eine Bevölkerung ist?"
+      - Zählen beim Altersverhältnis auch Nichterwerbstätige mit?
+      - Geht es hier um Köpfe oder um Beitragszahler und Bezüger?
+      - Welche Kennzahl setzt Ältere ins Verhältnis zum Erwerbsalter?
+      - Altersquotient Bedeutung
+      - Verhältnis Alt Jung
     words: [Demografie, Ratio, Alterslast, Generationen, Pensionierte, Überalterung]
   zahl.anlageergebnis:
     questions:
@@ -7855,6 +10053,22 @@ places:
       - "Wenn der Fonds leer ist, fallen dann Schuldzinsen an?"
       - Anlageertrag AHV
       - Kapitalertrag pro Jahr
+      - Verdient die Kasse mit ihrem Ersparten etwas dazu?
+      - "Wenn kein Geld mehr da ist, warum steht hier ein Minus?"
+      - "Wir zahlen wohl noch Gebühren an Banken, ist das abgezogen?"
+      - Bringt das Darlehen an die IV auch etwas ein?
+      - Wie viel Gewinn werfen die Anlagen ab?
+      - Welcher Ertrag entsteht pro Jahr aus dem Vermögen?
+      - Was sind die Zinsen auf den Reserven?
+      - Ab wann fallen Schuldzinsen an?
+      - Wie viel verdient die AHV mit ihrem angelegten Geld?
+      - Sind die Kosten der Geldanlage schon abgezogen?
+      - Warum kann der Ertrag negativ werden?
+      - Gehört der Zins der IV zum Ertrag?
+      - "Was passiert beim Ertrag, wenn nichts mehr angelegt ist?"
+      - Kapitalertrag AHV
+      - Schuldzins Fonds
+      - Anlagegewinn pro Jahr
     words: [Performance, Rendite, Gewinn, Börse, Dividenden, Verlust]
   zahl.ausgaben:
     questions:
@@ -7882,6 +10096,21 @@ places:
       - "Wenn man Renten, Hilflosenentschädigung und Übriges zusammenzählt, was ergibt das?"
       - AHV Ausgaben Verlauf
       - Aufwand AHV Grafik
+      - Was haut die erste Säule in zwölf Monaten alles raus?
+      - "Ich dachte, es würden nur Altersrenten bezahlt, was gehört sonst dazu?"
+      - Ist der dreizehnte Monat in diesem Betrag drin?
+      - Wie teuer ist uns das Ganze jährlich?
+      - Welche Kosten entstehen der Kasse?
+      - Insgesamt fliesst welche Summe hinaus?
+      - Zählt die Hilflosenentschädigung mit?
+      - "Gesamthaft gefragt, welcher Aufwand fällt an?"
+      - Was zählt alles zu den Kosten der AHV?
+      - Wofür gibt die AHV ihr Geld aus?
+      - Sind die Hilflosenentschädigungen in den Ausgaben enthalten?
+      - Gehört die 13. Rente zu den Ausgaben?
+      - Besteht der Aufwand nur aus Renten?
+      - Ausgabenposten AHV
+      - Bestandteile der Ausgaben
     words: [Aufwand, Auszahlungen, Budget, teuer, Rentenzahlungen, Kostenwachstum]
   zahl.beitraege:
     questions:
@@ -7909,6 +10138,21 @@ places:
       - "Wenn alle Lohnprozente zusammengezählt werden, welche Summe ergibt das?"
       - Beitragseinnahmen AHV
       - Lohnbeiträge in Franken
+      - Was kommt von all unseren Lohnabzügen zusammen?
+      - Zahlen auch Leute ohne Job in diesen Topf?
+      - Wie viel schaufeln Büezer und Chefs gemeinsam hinein?
+      - "Ich bin selbständig, steckt mein Geld in diesem Wert?"
+      - Welche Summe stammt aus den Einkommen?
+      - Über die Saläre nimmt die Versicherung wie viel ein?
+      - Sind die Anteile der Arbeitgeber dabei?
+      - "Jährliche Abgaben auf Arbeit, in welcher Höhe?"
+      - Wessen Lohnabgaben fliessen an die AHV?
+      - Sind in den Beiträgen auch jene von Nichterwerbstätigen?
+      - Wie viel kommt jährlich aus Löhnen und Einkommen zusammen?
+      - Zählen Abgaben der Selbstständigen zu dieser Grösse?
+      - Was bringen Angestellte und Firmen gemeinsam in die Kasse?
+      - Lohnabgaben Summe
+      - Einzahlungen Versicherte
     words: [Sozialabzüge, Prämien, Chefs, Büezer, Gehälter, Einzahlungen]
   zahl.bevoelkerung:
     questions:
@@ -7935,6 +10179,20 @@ places:
       - Ich will die Einwohnerzahl über die Jahrzehnte verfolgen.
       - "Wenn man in die Zukunft schaut, wie viele wohnen dann hier?"
       - Bevölkerung Prognose
+      - Sind wir bald eine 10-Millionen-Schweiz?
+      - Wie voll wird unser Land noch?
+      - "Zählen Leute mit, die nur kurz hier sind?"
+      - "Ich habe gehört, wir würden weniger, stimmt das?"
+      - Momentan leben hier wie viele Leute?
+      - Welche Bevölkerungszahl gilt Ende Jahr?
+      - Was ist die ständige Wohnbevölkerung?
+      - Wächst die Nation bis 2070?
+      - Wie gross ist die Einwohnerzahl Ende Jahr?
+      - Wer zählt zur ständigen Wohnbevölkerung in dieser Zahl?
+      - Wie entwickelt sich die Bevölkerung des Landes?
+      - Wird die Schweiz künftig mehr Einwohner haben?
+      - Wohnbevölkerung Entwicklung
+      - Bevölkerungswachstum Verlauf
     words: [Demografie, Population, Volk, Landesbewohner, Zuwachs, Wohnbevölkerung]
   zahl.bevoelkerung_20_64:
     questions:
@@ -7962,6 +10220,22 @@ places:
       - "Wenn man Kinder und Pensionierte weglässt, wie viele bleiben?"
       - Erwerbsalter Bevölkerung
       - 20 bis 64 Jährige
+      - "Wie viele sind überhaupt im Alter, um zu arbeiten?"
+      - Gehen uns die Jungen aus?
+      - Sind in dieser Gruppe auch jene ohne Stelle mitgezählt?
+      - "Ich bin 30, wie viele gehören zu meiner Sorte Zahler?"
+      - Welche Zahl haben die Erwachsenen im Erwerbsalter?
+      - Schrumpft die mittlere Altersschicht?
+      - Wen umfasst diese Spanne?
+      - Werden es künftig mehr oder weniger Leute unter 65?
+      - Wie viele Personen sind im Erwerbsalter?
+      - Zählen auch Nichtarbeitende zu dieser Altersgruppe?
+      - Wie viele Erwachsene sind noch nicht im Rentenalter?
+      - Wie verändert sich die Zahl der Menschen im arbeitsfähigen Alter?
+      - Wie gross ist die mittlere Altersgruppe?
+      - Bevölkerung im Erwerbsalter
+      - Altersgruppe 20 bis 64
+      - arbeitsfähige Bevölkerung
     words: [Erwerbsbevölkerung, Arbeitskräfte, Nachwuchs, Fachkräftemangel, Erwachsene, Potenzial]
   zahl.bevoelkerung_65:
     questions:
@@ -7989,6 +10263,21 @@ places:
       - "Wenn man nur die ab 65 zählt, wie sieht die Linie aus?"
       - Bevölkerung 65+
       - Seniorenzahl Verlauf
+      - Wie viele Pensionäre wohnen im Land?
+      - Gibt es bald an jeder Ecke nur noch Senioren?
+      - "Meine Generation wird gerade 65, wie gross wird die Gruppe?"
+      - Zählen die Rentner in Thailand hier mit?
+      - Welche Anzahl älterer Leute lebt in der Schweiz?
+      - Wächst der Anteil im Ruhestandsalter?
+      - Wer fällt in diese Kategorie?
+      - Was ist der Bestand der Betagten Ende Jahr?
+      - Wie gross ist die Gruppe im Pensionsalter?
+      - Wie viele ältere Einwohner hat das Land?
+      - Wie entwickelt sich die Zahl der Seniorinnen und Senioren über die Jahre?
+      - Sind hier nur in der Schweiz wohnhafte Ältere gezählt?
+      - Wie viele Personen haben das Rentenalter erreicht und wohnen hier?
+      - Bevölkerung 65 plus
+      - Zahl ältere Einwohner
     words: [Betagte, Ruheständler, Seniorinnen, Alterung, Boomer]
   zahl.bundesbeitrag:
     questions:
@@ -8016,6 +10305,22 @@ places:
       - "Wenn die Ausgaben wachsen, wie wächst der Beitrag des Bundes in Zahlen?"
       - Bundesbeitrag Verlauf
       - Bund Zahlungen AHV
+      - Was legt der Staat jedes Jahr obendrauf?
+      - Kommen meine Steuern auch bei den Renten an?
+      - Wird Bern künftig viel mehr überweisen müssen?
+      - "Ich dachte, das sei ein fixer Frankenbetrag, stimmt das?"
+      - Wie viel schiesst die Eidgenossenschaft zu?
+      - Welche Summe stammt aus der Bundeskasse?
+      - Richtet sich die Zahlung nach den Ausgaben?
+      - "Öffentliche Unterstützung der ersten Säule, in welcher Höhe?"
+      - Wie viel Geld überweist der Bund jedes Jahr an die AHV?
+      - Richtet sich der Staatsbeitrag nach den Ausgaben?
+      - Wie entwickelt sich die Zahlung aus der Bundeskasse?
+      - Wächst der Zuschuss des Bundes über die Jahre?
+      - Was trägt der Staat jährlich in Franken bei?
+      - Bundesbeitrag pro Jahr
+      - Zuschuss Bund Verlauf
+      - Staatsgeld AHV
     words: [Subvention, Zuschuss, Eidgenossenschaft, Staatsgeld, Bundeskasse, Zustupf]
   zahl.einnahmen:
     questions:
@@ -8043,6 +10348,21 @@ places:
       - "Wenn man den Kapitalertrag weglässt, was bleibt an Zuflüssen?"
       - AHV Einnahmen Verlauf
       - laufende Einnahmen
+      - "Was kommt jedes Jahr frisch in die Kasse, ohne Börsengewinne?"
+      - "Reicht das laufende Geld eigentlich, wie viel ist es?"
+      - Sind die Zinsen vom Ersparten hier mitgezählt?
+      - "Ich will alles Eingehende in einer Summe sehen, gibt es das?"
+      - Wie viel nimmt die Versicherung ein?
+      - Welche Mittel fliessen insgesamt zu?
+      - "Abzüge, Staatsgeld und Steuer ergeben zusammen wie viel?"
+      - Aus dem laufenden Betrieb kommt welcher Ertrag?
+      - Was nimmt die AHV in einem Jahr ein?
+      - Ist der Anlagegewinn in den Einnahmen enthalten?
+      - Woraus setzen sich die laufenden Einnahmen zusammen?
+      - Wie entwickeln sich die Einnahmen ohne Zinsen?
+      - Gehören Bundesgeld und Mehrwertsteuer zum Total?
+      - Gesamteinnahmen AHV
+      - Einnahmen ohne Zinsertrag
     words: [Erlöse, Einkünfte, Zuflüsse, Finanzierung, Quellen, Eingänge]
   zahl.ergaenzungsleistungen:
     questions:
@@ -8070,6 +10390,21 @@ places:
       - "Wenn man die EL Jahr für Jahr betrachtet, wie viel Steuergeld ist das?"
       - EL Kosten Alter
       - Ergänzungsleistungen Franken
+      - "Was kostet es uns, Rentnern mit zu wenig Geld auszuhelfen?"
+      - Belastet die Armutshilfe im Alter den Fonds?
+      - "Ich beziehe EL, kommt das aus der AHV?"
+      - Wachsen diese Zuschüsse für die Kantone stark?
+      - Wie viel wird für die Existenzsicherung ausgegeben?
+      - Welche Summe tragen Bund und Kantone zusätzlich?
+      - "Falls die Rente zu klein ist, welches Geld fliesst dann?"
+      - Sind das Steuergelder?
+      - Wie viel geben Bund und Kantone für Ergänzungsleistungen aus?
+      - Was kosten die Zusatzleistungen zur AHV pro Jahr?
+      - Wie entwickelt sich die Summe der Ergänzungsleistungen?
+      - Läuft dieser Betrag über den AHV-Fonds?
+      - Wie teuer sind Hilfen für Rentner mit zu wenig Einkommen?
+      - EL Kosten Verlauf
+      - EL Ausgaben Kantone
     words: [Altersarmut, Zuschüsse, Sozialleistung, Existenzsicherung, Bedürftige]
   zahl.erwerbstaetige_je_rente:
     questions:
@@ -8097,6 +10432,21 @@ places:
       - "Wenn ich das Verhältnis 2060 nachschauen will, wo ist die Kurve?"
       - Beitragszahler je Rente
       - Erwerbstätige Rentenquote
+      - Wie viele Arbeitende tragen meine Oma?
+      - Sind Pendler von ennet der Grenze auf der Zahlerseite dabei?
+      - "Ich frage mich, auf wie viele Schultern meine Rente später verteilt ist?"
+      - Welches Verhältnis besteht zwischen Einzahlern und Bezügern?
+      - Was ergibt die Quote pro ausbezahlte Altersleistung?
+      - Nimmt die Zahl der Beitragszahler je Rentner ab?
+      - Zählen Bezüger im Ausland mit?
+      - Wie viele Einzahlende stehen hinter jeder Altersrente?
+      - Wie entwickelt sich das Verhältnis von Arbeitenden zu Renten über die Jahre?
+      - "Welche Kennzahl zeigt, wie viele Schultern eine Rente tragen?"
+      - Sind die Grenzpendler bei dieser Quote mitgezählt?
+      - Sinkt die Zahl der Beitragszahler je Rente?
+      - Quote Erwerbstätige Rente
+      - Einzahler je Rente
+      - Verlauf Stützungsverhältnis
     words: [Generationenvertrag, Ratio, Jobinhaber, Pendler, Finanzierer, Umlage]
   zahl.finanzierungsluecke:
     questions:
@@ -8124,6 +10474,22 @@ places:
       - "Wenn die Einnahmen reichen, steht dann die Lücke auf null?"
       - Finanzierungslücke AHV
       - jährliche Lücke Verlauf
+      - Wie gross ist das Loch in diesem Jahr?
+      - "Was müsste man aufbringen, damit es genau aufgeht?"
+      - "Steht hier null, ist dann alles im Lot?"
+      - "Ich will das Minus auch als Steuerprozente sehen, geht das?"
+      - Jährlich fehlt welcher Betrag?
+      - Welche Deckungslücke entsteht?
+      - In welchen Formen lässt sich der Fehlbetrag ausdrücken?
+      - Um wie viel müsste man stattdessen die Leistungen senken?
+      - Wie lässt sich das jährliche Loch in verschiedenen Einheiten ausdrücken?
+      - "Wie viel tiefer müssten die Ausgaben sein, um ein Jahr auszugleichen?"
+      - "Was steht da, wenn die Einnahmen genügen?"
+      - Muss man alle vier Massnahmen zugleich ergreifen?
+      - Wie gross ist der Fehlbetrag in jedem Jahr?
+      - Finanzierungslücke Verlauf
+      - Lücke vier Formen
+      - jährlicher Fehlbetrag
     words: [Manko, Sanierung, Fehlbetrag, Unterdeckung, Kürzung, Reformbedarf]
   zahl.fonds_angelegt:
     questions:
@@ -8151,6 +10517,22 @@ places:
       - "Wenn man Forderungen und laufendes Geld abzieht, was ist noch angelegt?"
       - angelegtes Vermögen AHV
       - investierter Fonds
+      - Wie viel vom Ersparten arbeitet wirklich an der Börse?
+      - Ist alles Geld greifbar oder steckt ein Teil fest?
+      - Zählt das verliehene Geld an die IV zu den Anlagen?
+      - "Ich möchte wissen, was tatsächlich investiert ist?"
+      - Welches Kapital bringt Ertrag?
+      - Von den Reserven ist welcher Teil investiert?
+      - Was bleibt ohne Darlehen und Betriebsmittel?
+      - Wo liegt der Unterschied zum ganzen Vermögen?
+      - Wie viel vom Fonds ist tatsächlich investiert?
+      - Gehört das IV-Darlehen zum angelegten Vermögen?
+      - Weshalb ist das investierte Geld kleiner als der ganze Fonds?
+      - Ist auch die Betriebskasse angelegt?
+      - Wie viel Kapital kann Erträge abwerfen?
+      - investiertes Fondsvermögen
+      - Anlagevermögen AHV
+      - liquide Mittel Fonds
     words: [Aktien, Obligationen, Portfolio, Investments, Wertpapiere, Börse]
   zahl.fonds_franken:
     questions:
@@ -8177,6 +10559,22 @@ places:
       - Ich will den Kontostand des Fonds Jahr für Jahr sehen.
       - "Wenn man den amtlich ausgewiesenen Betrag nimmt, wie viel ist es?"
       - AHV Vermögen Franken
+      - Wie viele Milliarden liegen auf der hohen Kante?
+      - Was besitzt die erste Säule am Jahresende?
+      - Rechnet der Bund sein Polster auch so?
+      - "Ich will das Guthaben als Geldbetrag, nicht in Prozent?"
+      - Welchen Stand haben die Reserven?
+      - Ist die Forderung an die Invalidenkasse eingeschlossen?
+      - Bis 2040 entwickelt sich das Ersparte wohin?
+      - Wann wird die Summe negativ?
+      - Wie viele Franken besitzt die AHV am Jahresende?
+      - Ist das Darlehen an die IV in diesem Vermögen mitgezählt?
+      - Weist der Bund das Vermögen auf die gleiche Weise aus?
+      - Wie entwickelt sich der Fonds in Milliarden?
+      - Wie hoch ist das Gesamtvermögen der AHV über die Jahre?
+      - Fondsvermögen Franken
+      - AHV Vermögen Verlauf
+      - Fonds mit IV Forderung
     words: [Reichtum, Guthaben, Sparschwein, Polster, Bilanz, Pleite]
   zahl.fonds_ohne_iv:
     questions:
@@ -8204,6 +10602,21 @@ places:
       - "Wenn die IV nie zurückzahlt, wie viel ist dann noch da?"
       - Fonds ohne IV
       - verfügbares AHV-Geld
+      - "Wie viel Geld ist wirklich da, wenn die IV nie zurückzahlt?"
+      - Ist der schöne Kontostand nicht geschönt durch ein Guthaben?
+      - Wann ist tatsächlich kein Rappen mehr verfügbar?
+      - "Ich möchte die verliehenen Milliarden abziehen, was bleibt?"
+      - Welches Vermögen steht effektiv zur Verfügung?
+      - Was ergibt die Reserve ohne das Darlehen?
+      - Ab welchem Punkt gilt das Geld als aufgebraucht?
+      - Woran erkennt man die echte Liquidität der Kasse?
+      - "Wie viel Geld ist wirklich verfügbar, ohne das Darlehen?"
+      - "Was bleibt vom Fonds, wenn man die IV-Schuld abzieht?"
+      - Warum wird das geliehene Geld hier nicht mitgezählt?
+      - Kann diese Grösse ins Minus fallen?
+      - Fonds ohne IV Darlehen
+      - verfügbares Fondsgeld
+      - Fonds bereinigt
     words: [bankrott, Kredit, Rückzahlung, netto, Zahlungsunfähigkeit, Reserve]
   zahl.fonds_prozent:
     questions:
@@ -8231,6 +10644,22 @@ places:
       - "Wenn der Wert unter null fällt, wie gross ist dann der Rückstand?"
       - Fonds Prozent Jahresausgabe
       - Deckungsgrad AHV-Fonds
+      - Für wie viele Monate Renten reicht das Polster?
+      - "Was heisst es, wenn dort 100 steht?"
+      - "Ich sehe minus 100, fehlt dann ein ganzes Jahr?"
+      - Ist die Kasse noch gut gepolstert?
+      - Wie hoch ist der Ausgleichsfonds relativ zum Jahresaufwand?
+      - Welche Reservequote wird erreicht?
+      - Wann sinkt der Deckungsgrad unter die gesetzliche Marke?
+      - "Rücklagen im Verhältnis zu den Kosten, wie viel ist das?"
+      - Was heisst ein Fondsstand von 100 Prozent?
+      - Wie wird die Grösse der Reserve gemessen?
+      - Wie lange könnte der Fonds die Ausgaben ungefähr decken?
+      - Was bedeutet ein negativer Prozentwert?
+      - Mit welchen Ausgaben wird der Fonds verglichen?
+      - Fondsquote Bedeutung
+      - Fonds in Jahresausgaben
+      - Reserve in Prozent
     words: [Quote, Puffer, Reserve, Schwankungsreserve, Kennzahl, Sicherheitspolster]
   zahl.kapital_pro_geburt:
     questions:
@@ -8258,6 +10687,22 @@ places:
       - "Wenn man beim Geburtstermin etwas investiert, entlastet das die AHV?"
       - Kapital pro Geburt
       - Baby-Rentenkonto
+      - "Was, wenn jedes Baby ein Startguthaben fürs Alter bekäme?"
+      - Kriegt mein Neugeborenes heute schon Geld vom Staat angelegt?
+      - Warum steht bei diesem Sparplan überall eine Null?
+      - "Ich finde, man sollte bei der Geburt etwas anlegen, kann ich das testen?"
+      - Wie funktioniert ein Vermögensstock für Säuglinge?
+      - Gibt es so ein Gesetz bereits?
+      - Welcher Teil der späteren Altersleistung käme daraus?
+      - Lässt sich die Idee im Rechner aktivieren?
+      - "Gibt es die Idee, für jedes Neugeborene Geld anzulegen?"
+      - Könnte ein Startkapital bei der Geburt später die Rente mitfinanzieren?
+      - Ist der Geburtentopf für die AHV-Rente geltendes Recht?
+      - Wie probiere ich ein Babykapital im Rechner aus?
+      - Warum steht beim Geburtenkapital überall null?
+      - Startkapital für Babys
+      - Geld bei Geburt Rente
+      - Kapitaltopf Kinder
     words: [Säugling, Nachwuchs, Babygeld, Sparkonto, Vorschlag, Kapitaldeckung]
   zahl.mehrwertsteuer:
     questions:
@@ -8284,6 +10729,21 @@ places:
       - Ich will den Verlauf des Steuerertrags für die AHV bis 2050 sehen.
       - "Wenn die Leute einkaufen, wie viele Milliarden ergibt das für die AHV je Jahr?"
       - Mehrwertsteuereinnahmen Verlauf
+      - Was trägt unser Einkaufen an die Renten bei?
+      - Wie viele Milliarden holt die Konsumsteuer für die Alten?
+      - "Ich zahle an der Kasse mit, was kommt da jährlich zusammen?"
+      - Ist dieser Zustupf bedeutend?
+      - Welchen Betrag liefert die MWST der ersten Säule?
+      - Der Verbrauch spült wie viel in die Altersvorsorge?
+      - Entwickelt sich dieser Steuerertrag nach oben?
+      - Kommt ein Teil der Finanzierung aus dem Konsum?
+      - Wie viele Franken liefert die Konsumsteuer der AHV jährlich?
+      - Wie entwickelt sich der Steuerertrag zugunsten der AHV?
+      - Was bringt das Mehrwertsteuerprozent der AHV jedes Jahr ein?
+      - Wächst der Beitrag aus der Mehrwertsteuer über die Zeit?
+      - Wie gross ist der Steueranteil an den AHV-Einnahmen in Franken?
+      - Steuereinnahmen pro Jahr
+      - Mehrwertsteuer Franken Verlauf
     words: [Umsatzsteuer, Verbrauchssteuer, Konsum, Fiskus, Ertrag]
   zahl.minimalrente:
     questions:
@@ -8311,6 +10771,21 @@ places:
       - "Wenn ich 2040 nur das Minimum bekomme, wie viel wäre das?"
       - Mindestrente Verlauf
       - kleinste Rente Grafik
+      - Wie wenig kann man nach einem vollen Arbeitsleben bekommen?
+      - "Ich habe stets einen Tieflohn gehabt, was ist mein Boden?"
+      - Gibt es höchstens das Doppelte davon?
+      - Wird dieser Sockel mit den Jahren angehoben?
+      - Welcher Mindestbetrag gilt monatlich?
+      - Bei lückenlosen Beiträgen gilt welche unterste Altersleistung?
+      - Was zahlt die Kasse mindestens in Franken?
+      - Woran bemisst sich das Maximum?
+      - Wie hoch ist die tiefste Vollrente pro Monat?
+      - Wie entwickelt sich die Mindestrente über die Jahre?
+      - Wie kommt man von der kleinsten zur grössten Rente?
+      - Ist die höchste Vollrente doppelt so viel wie die tiefste?
+      - Welchen Monatsbetrag bekommt man mindestens bei voller Rente?
+      - kleinste Vollrente
+      - Monatsbetrag Minimum
     words: [Pension, Untergrenze, Obergrenze, monatlich, Betrag, Auszahlung]
   zahl.noetige_lohnprozente:
     questions:
@@ -8338,6 +10813,22 @@ places:
       - "Wenn man das Defizit allein über den Lohn stopft, wie viele Punkte wären das 2045?"
       - Lohnprozente nötig
       - Beitragsbedarf je Jahr
+      - "Wie viel mehr müsste man mir vom Salär abziehen, damit es aufgeht?"
+      - Zahle ich die ganze Erhöhung allein oder mit dem Chef zusammen?
+      - "Warum steht da ein Minus, ist zu viel Geld vorhanden?"
+      - "Ich möchte den Fehlbetrag in Abzugsprozenten sehen, wo?"
+      - Welcher Zuschlag auf die Löhne deckt das Jahr?
+      - Um wie viele Punkte müsste der Beitrag steigen?
+      - "Was wäre nötig, um die Ausgaben voll zu decken?"
+      - Ändert sich dieser Bedarf von Jahr zu Jahr?
+      - Wie viel zusätzlicher Lohnabzug wäre in einem bestimmten Jahr nötig?
+      - Sind die zusätzlichen Prozente für Arbeitgeber und Angestellte zusammen gemeint?
+      - Was heisst ein negativer Wert bei den nötigen Lohnprozenten?
+      - Wie entwickelt sich der Bedarf an Lohnbeitrag über die Jahre?
+      - "Um wie viele Punkte müssten die Beiträge steigen, damit ein Jahr aufgeht?"
+      - Zusatzbedarf Lohnbeitrag
+      - nötige Lohnprozente jährlich
+      - Beitragslücke in Prozentpunkten
     words: [Salär, Gehalt, Aufschlag, Sanierung, Beitragssatz, Portemonnaie]
   zahl.noetige_mwst:
     questions:
@@ -8365,6 +10856,21 @@ places:
       - "Wenn man das Defizit 2045 nur über den Konsum deckt, wie viele Punkte sind das?"
       - MWST-Punkte nötig
       - Steuerbedarf je Jahr
+      - "Wie viel teurer müsste das Einkaufen werden, damit die Renten bezahlt sind?"
+      - "Könnte die Konsumsteuer allein das Loch füllen, und wie hoch?"
+      - "Ich sehe eine negative Zahl, heisst das Entwarnung?"
+      - Was bräuchte es an der Ladenkasse zusätzlich?
+      - Welcher MWST-Aufschlag deckt den Jahresbedarf?
+      - Um wie viele Prozentpunkte fehlt es steuerlich?
+      - Für 2040 wäre welche Erhöhung nötig?
+      - Ab welchem Jahr braucht es einen Zusatz?
+      - Wie viele Steuerpunkte würden ein einzelnes Jahr ausgleichen?
+      - Was bedeutet eine negative Zahl beim Mehrwertsteuerbedarf?
+      - Wie verändert sich der Steuerbedarf der AHV im Zeitverlauf?
+      - "Um wie viel müsste die Konsumsteuer höher sein, damit es aufgeht?"
+      - Ab wann bräuchte es zusätzliche Mehrwertsteuer?
+      - Zusatzbedarf Mehrwertsteuer
+      - nötige MWST Punkte
     words: [Verbrauchssteuer, Aufschlag, Sanierung, Teuerer, Konsum, Zuschlag]
   zahl.solidaritaetsfonds:
     questions:
@@ -8392,6 +10898,21 @@ places:
       - "Wenn bei jeder Geburt in eine gemeinsame Kasse eingezahlt wird, wer profitiert?"
       - Solidaritätsfonds Idee
       - Geburtstopf Ergänzungsleistungen
+      - "Was wäre, wenn bei jeder Geburt Geld für arme Rentner zurückgelegt würde?"
+      - Hilft dieser Topf eigentlich der AHV-Kasse?
+      - Warum zeigt die Anzeige hier nichts an?
+      - "Ich suche eine Idee, die Kantone bei den EL entlastet, habt ihr eine?"
+      - Wie funktioniert das gemeinsame Sparkässeli?
+      - Gilt so eine Regel schon heute?
+      - Wer würde davon profitieren?
+      - Lässt sich das Gedankenspiel im Rechner einschalten?
+      - Gibt es einen Vorschlag für einen Topf zugunsten der Ergänzungsleistungen?
+      - Würde ein solcher Gemeinschaftstopf die AHV entlasten?
+      - Wer profitiert vom Solidaritätsfonds?
+      - Ist der Solidaritätsfonds heute Gesetz?
+      - Kann man die Idee im Rechner testen und wann wird sie sichtbar?
+      - Topf für Ergänzungsleistungen
+      - Entlastung Kantone Geburtentopf
     words: [Gemeinschaftskasse, Vorschlag, Umverteilung, Babys, Sozialfonds, Entlastung]
   zahl.umlage_franken:
     questions:
@@ -8419,6 +10940,22 @@ places:
       - "Wenn man Anlageerträge ausklammert, wie viele Franken fehlen oder bleiben übrig?"
       - Umlageergebnis Franken
       - Saldo ohne Kapitalertrag
+      - "Geht die Rechnung dieses Jahr auf, ohne ans Ersparte zu gehen?"
+      - "Wir geben mehr aus als wir haben, um wie viele Franken?"
+      - Schönen Börsengewinne dieses Ergebnis?
+      - "Ich suche das nackte Plus oder Minus der Kasse, wo?"
+      - Wie hoch ist der jährliche Saldo?
+      - Was bleibt nach Abzug aller Kosten von den laufenden Mitteln?
+      - Woher kommt das Geld bei einem Fehlbetrag?
+      - Wann dreht der Überschuss ins Negative?
+      - Was ist das Umlageergebnis?
+      - Wie viele Franken bleiben übrig oder fehlen ohne Zinsen?
+      - Was bedeutet ein negatives Betriebsergebnis für den Fonds?
+      - Ist der Anlageertrag in diesem Saldo eingerechnet?
+      - Schliesst ein Jahr mit Plus oder Minus ab?
+      - Saldo Einnahmen Ausgaben
+      - Umlagesaldo Franken
+      - Betriebsergebnis ohne Zinsen
     words: [Miese, Saldo, Manko, Betriebsergebnis, Loch, Bilanz]
   zahl.umlage_prozent:
     questions:
@@ -8445,4 +10982,20 @@ places:
       - "Ich will sehen, welcher Anteil der Auszahlungen ohne laufende Deckung ist."
       - "Wenn man das Minus durch die Ausgaben teilt, wie hoch ist die Quote?"
       - Umlagesaldo Quote
+      - Wie viel von jedem ausgegebenen Hunderter ist nicht gedeckt?
+      - "Stimmt es, dass schon ein grosser Teil auf Kosten der Reserven läuft?"
+      - "Sind wir nur ein bisschen oder stark im Minus, gemessen am Ganzen?"
+      - "Ich verstehe Milliarden schlecht, gibt es den Fehlbetrag als Anteil?"
+      - Welche Quote hat der jährliche Saldo?
+      - Was bedeutet minus 5 bei diesem Wert?
+      - Relativ zum Aufwand ist das Defizit wie gross?
+      - Zählen die Kapitalerträge hier mit?
+      - Welcher Anteil der Ausgaben ist nicht durch laufendes Geld gedeckt?
+      - Wie gross ist das Minus im Verhältnis zu den Kosten?
+      - Wie viel Prozent fehlen ohne den Anlageertrag?
+      - Wie entwickelt sich der relative Fehlbetrag über die Jahre?
+      - Wie gut decken die Einnahmen eines Jahres dessen Ausgaben?
+      - Umlageergebnis Prozent
+      - Deckungslücke relativ
+      - ungedeckter Anteil Ausgaben
     words: [Deckungsquote, Unterdeckung, Anteil, Überschuss, Saldo, relativ]

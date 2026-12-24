@@ -138,6 +138,7 @@ def test_the_comparison_would_notice_a_difference(tmp_path: Path) -> None:
     ("typed", "meant"),
     [
         ("Rentnerinnen", "Rentner"),
+        ("Rentnerin", "Rentner"),
         ("Pensionierung", "pensionieren"),
         ("Validierungen", "validiert"),
         ("Beiträge", "Beitrags"),
@@ -191,6 +192,10 @@ PLACES = [
     place("grafiken.fonds", "chart", "grafiken/fonds.html", "Der Fonds", "Verlauf des Fonds."),
     place("p.reference_age", "parameter", "annahmen.html#p-x", "Referenzalter", "65 Jahre."),
     place("begriff.lik", "term", "begriffe.html", "LIK", "Landesindex der Konsumentenpreise."),
+    place("antwort.wann", "answer", "ueber.html", "Wann kommt die Erhöhung?", "Im Januar."),
+    place(
+        "antwort.warum", "answer", "ueber.html", "Warum kommt die Erhöhung?", "Alles wird teurer."
+    ),
     place("alt", "page", "aenderungen.html", "Sterblichkeit", "Früher 3.", earlier=True),
     place("neu", "page", "grenzen.html", "Sterblichkeit", "Heute 4."),
 ]
@@ -202,7 +207,7 @@ ASKED = {
 
 @pytest.fixture(scope="module")
 def index() -> dict[str, Any]:
-    """The index of a website of nine places."""
+    """The index of a small website."""
     return {
         "commit": "abc1234",
         "rules": suchindex.rules(),
@@ -250,10 +255,10 @@ def test_a_question_finds_its_place(tmp_path: Path, index: dict[str, Any]) -> No
 def test_the_small_words_say_what_kind_of_question_it_is(
     tmp_path: Path, index: dict[str, Any]
 ) -> None:
-    """«Wie viel bekomme ich?» has no word about its subject and still finds its answer."""
-    mine, who = ask(tmp_path, index, "Wie viel bekomme ich?", "Wer zahlt meine Rente?")
-    assert mine[0] == "antwort.rente"
-    assert who[0] == "antwort.bund"
+    """Both answers speak of the same subject; only «wann» and «warum» tell them apart."""
+    when, why = ask(tmp_path, index, "Wann ist die Erhöhung?", "Die Erhöhung, warum?")
+    assert when == ["antwort.wann", "antwort.warum"]
+    assert why == ["antwort.warum", "antwort.wann"]
 
 
 def test_nonsense_finds_nothing(tmp_path: Path, index: dict[str, Any]) -> None:
@@ -261,6 +266,20 @@ def test_nonsense_finds_nothing(tmp_path: Path, index: dict[str, Any]) -> None:
     assert ask(
         tmp_path, index, "", "   ", "Pizza bestellen", "Wie backe ich einen Kuchen für den Fonds?"
     ) == [[], [], [], []]
+
+
+def test_a_distant_hit_comes_only_if_somebody_asks_for_it(
+    tmp_path: Path, index: dict[str, Any]
+) -> None:
+    """The help shows it with a sentence of warning, a report being written never does."""
+    weak = {"weak": True}
+    questions = ["Kuchen für den Fonds", "Wann und warum?", "Pizza bestellen"]
+    near = ask(tmp_path, index, *questions)
+    distant = ask(tmp_path, index, *((question, "", weak) for question in questions))
+    assert near == [[], [], []]
+    assert "antwort.leer" in distant[0]
+    assert distant[1] == []
+    assert distant[2] == []
 
 
 def test_an_address_stands_once_and_an_answer_always(tmp_path: Path, index: dict[str, Any]) -> None:
@@ -271,11 +290,16 @@ def test_an_address_stands_once_and_an_answer_always(tmp_path: Path, index: dict
 
 
 def test_the_library_of_charts_asks_only_for_charts(tmp_path: Path, index: dict[str, Any]) -> None:
-    charts, two = ask(
-        tmp_path, index, ("Fonds", "", {"kinds": ["chart"]}), ("Fonds", "", {"count": 2})
+    charts, all_kinds, first = ask(
+        tmp_path,
+        index,
+        ("Fonds", "", {"kinds": ["chart"]}),
+        "Fonds",
+        ("Fonds", "", {"count": 1}),
     )
     assert charts == ["grafiken.fonds"]
-    assert len(two) == 2
+    assert len(all_kinds) > 1
+    assert first == all_kinds[:1]
 
 
 def test_what_was_before_comes_after_what_is_now(tmp_path: Path, index: dict[str, Any]) -> None:

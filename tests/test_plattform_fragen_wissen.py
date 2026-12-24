@@ -33,6 +33,10 @@ def dist(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """The whole website, built once for this module (takes up to a minute)."""
     folder = tmp_path_factory.mktemp("dist")
     bauen.site_builder().build(folder)
+    if not (folder / bauen.METHOD_PAGE).is_file():
+        with pytest.raises(bauen.KnowledgeError, match="build-docs"):
+            bauen.Workshop.of(folder, None)
+        pytest.skip("die Seiten «Methode» fehlen, zuerst «uv run ahv build-docs»")
     return folder
 
 
@@ -253,7 +257,77 @@ def test_a_fixed_sentence_names_a_real_place(work: Any, known: dict[str, Any]) -
 # What people ask
 # --------------------------------------------------------------------------------------
 
-QUESTIONS: dict[str, str] = {}
+QUESTIONS = {
+    "wann ist die ahv pleite": "antwort.fonds_leer",
+    "Wie lange reicht das gelt noch": "antwort.fonds_leer",
+    "Wann ist das Erspartte aufgebraucht?": "antwort.fonds_leer",
+    "Gibt es die AHV noch wenn ich alt bin?": "antwort.renten_weg",
+    "Was passiert, wenn man einfach gar nichts macht?": "antwort.nichts_tun",
+    "Wie viel Geld liegt momentan im AHV-Topf?": "antwort.fonds_heute",
+    "wie viel schulden hat die ahv": "antwort.schulden",
+    "schulden iv bei ahv": "antwort.invalidenversicherung",
+    "Ab wann gibt die AHV mehr aus als sie einnimmt?": "antwort.defizit_ab",
+    "Finanzierungslücke 2040 in Franken": "zahl.finanzierungsluecke",
+    "Wie viel mehr Mehrwertsteuer bräuchte es, damit die Rechnung aufgeht?": "antwort.was_braucht_es",
+    "Mehrwertsteur AHV Erhöhung": "antwort.mehrwertsteuer",
+    "Lohnabzüge erhöhen Effekt": "antwort.lohnbeitraege",
+    "Was bringt es, wenn alle bis 67 arbeiten?": "antwort.rentenalter_67",
+    "Rentenlater an Lebenserwartung koppeln": "antwort.kopplung",
+    "Ab welchem Jahrgang müsste man länger arbeiten?": "antwort.betroffene_jahrgaenge",
+    "Geht es auch ohne höheres Rentenalter?": "antwort.ohne_hoeheres_rentenalter",
+    "was wäre wenn man nach 44 jahren arbeit aufhören darf": "antwort.arbeitsjahre",
+    "habt ihr bedacht dass leute auf dem bau früher sterben": "antwort.berufe",
+    "Was kostet uns die dreizehnte Rente?": "antwort.dreizehnte",
+    "Wer bezahlt am Ende die zusätzliche Monatsrente?": "antwort.dreizehnte_finanzierung",
+    "Wie viele Leute arbeiten heute für einen einzigen Rentner?": "antwort.verhaeltnis",
+    "Babyboomer Pensionierungswelle": "antwort.babyboomer",
+    "Was passiert, wenn wir alle immer älter werden?": "antwort.laenger_leben",
+    "Wie stark hängt die AHV von der Zuwanderung ab?": "antwort.zuwanderung",
+    "Was passiert mit der AHV, wenn keine Ausländer mehr kommen?": "antwort.ohne_zuwanderung",
+    "Nehmen Ausländer mehr aus der AHV raus, als sie einzahlen?": "antwort.gruppen",
+    "würden mehr babys die ahv retten": "antwort.mehr_kinder",
+    "Was ändert sich an den Finanzen, wenn weniger Kinder geboren werden?": "antwort.geburten",
+    "Würde es etwas ändern, wenn die Löhne stärker steigen?": "antwort.loehne",
+    "Was macht die Teuerung mit den Renten und der Kasse?": "antwort.teuerung",
+    "verspekuliert die ahv unser geld an der börse": "antwort.rendite",
+    "Was, wenn wieder eine Krise wie Corona kommt?": "antwort.krise",
+    "Was würde es bringen, wenn man die Renten einfriert?": "antwort.renten_einfrieren",
+    "Warum steigt die AHV nur alle zwei Jahre?": "antwort.rentenerhoehung",
+    "Wie viel steuert der Bund aus der Staatskasse bei?": "antwort.bund",
+    "Fliesst Geld vom Glücksspiel und vom Schnaps in die Altersvorsorge?": "antwort.spielbanken",
+    "Könnte die Nationalbank mit ihren Gewinnen das Loch stopfen?": "antwort.andere_quellen",
+    "Wie viel wird mir vom Lohn für die AHV abgezogen": "antwort.beitragssatz",
+    "Sparen die Jungen für sich selber oder geht das Geld direkt an die Alten?": "antwort.umlageverfahren",
+    "Was ist der Unterschied zwischen der AHV und der Pensionskasse?": "antwort.nur_ahv",
+    "Durchschnittsrente Schweiz": "antwort.durchschnittsrente",
+    "Was kostet es, wenn Ehepaare zwei volle Renten bekommen?": "antwort.ehepaare",
+    "Wie viel spart die AHV, wenn man die Witwenrenten kürzt?": "antwort.witwen_kosten",
+    "Renten ins Ausland": "antwort.renten_ausland",
+    "Frauen Rentenalter 65 Ersparnis": "antwort.ahv21",
+    "AHV 2030 Reform": "antwort.ahv_2030",
+    "Welche Abstimmungen sind in den Zahlen schon drin?": "antwort.welche_gesetze",
+    "Schon vor 30 Jahren hiess es, die AHV gehe bankrott, warum ist das nie passiert?": "antwort.fruehere_prognosen",
+    "Wie fest kann man sich auf diese Kurven verlassen?": "antwort.vertrauen",
+    "Wo sind eure Zahlen am unsichersten?": "antwort.wo_ungenau",
+    "Wie könnt ihr heute wissen, was 2130 ist?": "antwort.wie_weit",
+    "Warum habt ihr andere Zahlen als der Bund?": "antwort.bund_anders",
+    "Der Bund hat sich doch beim letzten Mal verrechnet, habt ihr den Fehler übernommen?": "antwort.bund_verrechnet",
+    "Woher haben die eigentlich diese Zahlen?": "antwort.quellen",
+    "Wie alt sind eure Zahlen und wann wurden sie das lezte Mal nachgeführt?": "antwort.aktualitaet",
+    "wie rechnet ihr das eigentlich aus": "antwort.wie_rechnet",
+    "Wurde das alles mit KI gemacht?": "antwort.ki_gebaut",
+    "Ist das Ganze von einer Partei gesteuret?": "antwort.wer",
+    "Ist der Quellcode vom Modell öffentlich?": "antwort.code",
+    "Darf ich eure Grafiken für meinen Schulvortrag verwenden?": "antwort.verwenden",
+    "daten excel download": "antwort.herunterladen",
+    "Kann ich Rentenalter und Mehrwertsteuer gleichzeitig ändern?": "antwort.mehrere_aenderungen",
+    "Wie stelle ich alles wieder auf Anfang?": "antwort.zuruecksetzen",
+    "Wie speichere ich mein Ergebnis, damit ich es meinem Bruder schicken kann?": "antwort.einstellung_teilen",
+    "Seite auf franzöisch": "antwort.sprachen",
+    "Was heisst Umlageergebniss?": "begriff.umlageergebnis",
+    "Schrift grösser machen": "ueber.barrierefreiheit",
+    "Sind das heutige Franken oder mit Teuerung?": "antwort.preise",
+}
 """Question -> the place that answers it. Written by people who did not know the website."""
 
 
@@ -269,6 +343,8 @@ def test_everyday_questions_find_their_answer(
     index = json.loads(path.read_text(encoding="utf-8"))
     script = 'answer(data.asked.map((q) => logic.hitsFor(data.index, q, "").map((h) => h.id)));'
     found = run_node(tmp_path, script, {"index": index, "asked": list(QUESTIONS)})
-    missed = [q for (q, place), hits in zip(QUESTIONS.items(), found, strict=True) if place not in hits]
+    missed = [
+        q for (q, place), hits in zip(QUESTIONS.items(), found, strict=True) if place not in hits
+    ]
     assert len(QUESTIONS) >= 60
     assert len(missed) <= len(QUESTIONS) / 20, missed

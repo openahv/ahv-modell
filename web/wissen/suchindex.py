@@ -130,14 +130,14 @@ def asking_words(text: str) -> tuple[str, ...]:
 
 
 def parts(word: str, known: Mapping[str, Any]) -> tuple[str, str] | None:
-    """The two known words a stem is made of, or ``None``; «s» may join them."""
+    """The two known words a stem is made of, or ``None``: «rent» and «alt» for «rentenalt»."""
     if len(word) < MIN_COMPOUND or word.isdigit():
         return None
     for place in range(MIN_STEM, len(word) - MIN_STEM + 1):
         first, second = word[:place], word[place:]
         if second not in known:
             continue
-        for form in (first, stem(first), first[:-1] if first.endswith("s") else first):
+        for form in (first, stem(first)):
             if len(form) >= MIN_STEM and form in known:
                 return form, second
     return None
