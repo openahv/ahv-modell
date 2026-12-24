@@ -14,7 +14,22 @@ export const MOST = {
   assumptions: 40,
   open: 30,
   tests: 6,
+  evidenceIds: 30, // Belege an einer Stelle
   settings: 20_000,
+};
+
+/** Wie viele Zeichen in jedes Feld passen, das die Person schreibt. */
+export const LENGTH = {
+  summary: 400,
+  turning_point: 2000,
+  goal: { text: 1000, why: 4000 },
+  steps: { title: 160, why: 4000, affected: 2000 },
+  alternatives: { text: 400, why_not: 2000 },
+  evidence: { short: 200, at: 200, says: 2000, because: 1000, url: 500 },
+  side_effects: { text: 2000 },
+  objections: { text: 2000, answer: 2000 },
+  assumptions: { comment: 1000 },
+  open: { text: 1000 },
 };
 
 /** Der Anfangsbuchstabe der Kennung je Art von Teil. */

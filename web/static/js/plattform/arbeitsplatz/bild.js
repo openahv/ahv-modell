@@ -36,45 +36,107 @@ function showPicture(ctx) {
 
 const VIEWS = { picture: showPicture, text: showText };
 
+/** Alles, was nur beim Schreiben nötig ist. Wer nur liest, lädt davon nichts. */
+async function writing({ draft, root, redraw, follow, show, shown, t }) {
+  const [{ adaptKeepingFocus }, { startWriting }, { toolsFor }, choices, { showQuestions }] = await Promise.all([
+    import("./abgleich.js"),
+    import("./schreiben.js"),
+    import("./werkzeug.js"),
+    import("./wahl.js"),
+    import("./fragen.js"),
+  ]);
+  const ask = (name) => {
+    shown.question = name;
+    redraw();
+    root.querySelector(".r-question [tabindex]")?.focus({ preventScroll: true });
+    root.scrollIntoView?.({ block: "nearest" });
+  };
+  const special = {
+    evidence: (owner) => choices.chooseEvidence(write, t, draft.content, owner),
+    goal(what) {
+      const tests = { fund: [choices.fundTest()], never: [choices.neverTest()] }[what];
+      if (tests) write.change((now) => Object.assign(now.goal, { tests }));
+      else choices.chooseGoal(write, draft.content);
+    },
+    number: () => choices.chooseNumber(write, t, draft.content, shown.result),
+    cases() {
+      shown.isAllCases = true;
+      redraw();
+    },
+    question: ask,
+    later(name) {
+      shown.later.add(name);
+      root.querySelector(".r-question .knopf").click();
+    },
+    view: (name) => show(name),
+  };
+  const write = await startWriting({ draft, root, follow, special });
+  return { ...toolsFor(write, t), adapt: adaptKeepingFocus, core: write, showQuestions };
+}
+
 /**
  * Zeigt die Begründung eines Vorschlags. Am Arbeitsplatz, auf der Seite eines Vorschlags und auf einer Folie ist es dasselbe Bild.
  * @param {HTMLElement} host
  * @param {object} content Inhalt eines Vorschlags, Form ProposalContent
  * @param {object | null} result Form Result. Null, solange nichts gerechnet ist
- * @param {{ view?: "picture" | "text", title?: string, author?: string, report?: ((spot: string) => void) | null,
+ * @param {{ view?: "picture" | "questions" | "text", title?: string, author?: string, report?: ((spot: string) => void) | null,
  *   describe?: ((step: object) => string | null) | null, choice?: boolean, level?: number }} [options]
  *   report: Knopf «Stimmt etwas nicht?» an jeder Stelle, bekommt die Stelle, zum Beispiel «m1», «g48213» oder «goal»
  *   describe: die Einstellungen einer Massnahme in Worten, zum Beispiel «66 ab 2030, jedes Jahr drei Monate mehr»
  *   choice: der Umschalter zwischen den Ansichten. Auf einer Folie fehlt er
+ *   edit: ein offenes Dokument aus speichern.js. Dann ist jeder Satz im Bild ein Feld, und die Ansicht folgt dem Dokument von selbst
  *   level: die Stufe der Überschriften, damit sie unter die der Seite passen
- * @returns {Promise<{ view: string, show: (view: string) => void, update: (content: object, result: object | null) => void }>}
+ * @returns {Promise<{ view: string, show: (view: string) => void, update: (content: object, result: object | null) => void, undo: () => void,
+ *   redo: () => void, goTo: (place: string) => void, stop: () => void }>} undo, redo und goTo nur mit `edit`
  */
 export async function showReasoning(
   host,
   content,
   result,
-  { view = "picture", title = "", author = "", report = null, describe = null, choice = true, level = 3 } = {},
+  { view = "picture", title = "", author = "", report = null, describe = null, choice = true, level = 3, edit = null } = {},
 ) {
   const [t, uncertain] = await Promise.all([textsOf("begruendung"), loadData("unsicher").catch(() => null), ready()]);
   const place = el("div", {});
-  const shown = { content, result, view: view in VIEWS ? view : "picture" };
+  const views = { ...VIEWS };
+  const shown = { content, result, view, isAllCases: false, question: "goal", later: new Set() };
+  let write = null;
   const draw = () => {
+    if (edit) shown.content = edit.content;
     const values = readResult(shown.content, shown.result);
-    const ctx = { t, uncertain, report, describe, level, author: author || t("text.person"), content: shown.content, result: shown.result, values };
-    clear(place).append(...[VIEWS[shown.view](ctx)].flat());
-    place.className = `r-view-${shown.view}`;
+    const ctx = { ...shown, t, uncertain, report, describe, level, author: author || t("text.person"), values };
+    if (shown.view !== "text") ctx.write = write;
+    const nodes = [views[shown.view](ctx)].flat();
+    const className = `r-view-${shown.view}`;
+    if (write && place.className === className) write.adapt(place, el("div", { class: className }, nodes));
+    else clear(place).append(...nodes);
+    place.className = className;
+    drawn = shown.content;
   };
-  const views = Object.keys(VIEWS);
+  let drawn = null; // der Inhalt, den das Bild gerade zeigt. Null: Seither hat jemand getippt
   const show = (next) => {
-    shown.view = next;
+    shown.view = next in views ? next : "picture";
     choices?.querySelectorAll("button").forEach((button, index) => {
-      button.setAttribute("aria-pressed", String(views[index] === next));
+      button.setAttribute("aria-pressed", String(names[index] === shown.view));
     });
     draw();
   };
+  const follow = () => {
+    if (drawn !== edit.content) draw();
+  };
+  if (edit) {
+    write = await writing({ draft: edit, root: place, redraw: draw, follow, show, shown, t });
+    views.questions = write.showQuestions;
+  }
+  const names = ["picture", "questions", "text"].filter((name) => name in views);
+  if (!names.includes(view)) shown.view = "picture";
+  // Wer gerade tippt, sieht seinen Text schon. Alles andere ändert sich, sobald etwas Neues da ist.
+  const stop = edit?.subscribe(() => {
+    if (write.core.isTyping) drawn = null;
+    else follow();
+  });
   const choices = choice
     ? switcher(
-        views.map((name) => [name, t(`ansicht.${name}`)]),
+        names.map((name) => [name, t(`ansicht.${name}`)]),
         shown.view,
         show,
         t("ansicht.name"),
@@ -97,6 +159,13 @@ export async function showReasoning(
     update(next, nextResult) {
       Object.assign(shown, { content: next, result: nextResult });
       draw();
+    },
+    undo: () => write?.core.undo(),
+    redo: () => write?.core.redo(),
+    goTo: (spot) => write?.core.goTo(spot),
+    stop() {
+      stop?.();
+      write?.core.stop();
     },
   };
 }

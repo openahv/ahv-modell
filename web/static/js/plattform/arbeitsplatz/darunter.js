@@ -2,7 +2,7 @@
 
 import { el } from "../bausteine.js";
 import { bar, mark, rangeScale, sized } from "./balken.js";
-import { assumptionWords, certainty, evidenceList, gap, inMonths, paragraph, reportButton, swatch, words, wordsOf } from "./teile.js";
+import { assumptionWords, certainty, evidenceList, gap, inMonths, reportButton, swatch, words } from "./teile.js";
 
 const FIRST_CASES = 6; // so viele Annahmen stehen sofort da, die stärksten zuerst
 
@@ -46,8 +46,10 @@ function caseRow(ctx, one, x) {
           )
         : el("span", { class: "r-none" }, t("lesen.nicht_gerechnet")),
     ),
-    certainty(t, judged?.certainty),
-    judged?.comment ? el("p", { class: "r-said" }, wordsOf(ctx, judged.comment)) : null,
+    ctx.write ? ctx.write.judgeTool(one.ref, name, judged?.certainty ?? null) : certainty(t, judged?.certainty),
+    judged?.comment || (ctx.write && judged?.certainty)
+      ? el("div", { class: "r-said" }, words(ctx, judged.comment, "frage.because", `${one.ref}.comment`))
+      : null,
   );
 }
 
@@ -56,7 +58,7 @@ function casesPart(ctx) {
   const { cases, target, year } = values;
   const judgedOnes = new Map(content.assumptions.map((one) => [one.ref, one]));
   const isJudged = ({ ref }) => Boolean(judgedOnes.get(ref)?.certainty || judgedOnes.get(ref)?.comment);
-  const first = cases.filter((one, index) => index < FIRST_CASES || isJudged(one));
+  const first = cases.filter((one, index) => index < FIRST_CASES || isJudged(one) || ctx.isAllCases);
   const others = cases.filter((one) => !first.includes(one));
   const known = cases.filter((one) => one.isKnown);
   const place = rangeScale(Math.min(...known.map((one) => one.low)), Math.max(...known.map((one) => one.high)));
@@ -80,19 +82,21 @@ function casesPart(ctx) {
           })
         : null,
       " ",
-      el(
-        "button",
-        {
-          type: "button",
-          class: "p-link",
-          onclick: () => {
-            list.append(...others.map((one) => caseRow(ctx, one, place)));
-            more.remove();
-            list.lastElementChild.querySelector("summary").focus();
-          },
-        },
-        t("anders.alle"),
-      ),
+      ctx.write
+        ? ctx.write.button("cases", t("anders.alle"))
+        : el(
+            "button",
+            {
+              type: "button",
+              class: "p-link",
+              onclick: () => {
+                list.append(...others.map((one) => caseRow(ctx, one, place)));
+                more.remove();
+                list.lastElementChild.querySelector("summary").focus();
+              },
+            },
+            t("anders.alle"),
+          ),
     );
   return el(
     "div",
@@ -126,7 +130,9 @@ function casesPart(ctx) {
       { class: "r-voice", dataset: { spot: "turning_point" } },
       el("b", {}, t("frage.turning_point")),
       " ",
-      content.turning_point ? paragraph(ctx, content.turning_point) : el("p", { class: "r-gap" }, t("luecke.nichts")),
+      content.turning_point || ctx.write
+        ? words(ctx, content.turning_point, "frage.turning_point_mehr", "turning_point")
+        : el("p", { class: "r-gap" }, t("luecke.nichts")),
     ),
   );
 }
@@ -163,15 +169,17 @@ export function below(ctx) {
                 "li",
                 { dataset: { spot: one.id } },
                 place(one.step) < 0
-                  ? words(ctx, one.text, "frage.side_effects")
-                  : withStep(place(one.step), words(ctx, one.text, "frage.side_effects")),
-                one.evidence.length ? evidenceList(ctx, one.evidence) : el("p", { class: "p-hint" }, t("luecke.beleg")),
+                  ? words(ctx, one.text, "frage.side_effects", `${one.id}.text`)
+                  : withStep(place(one.step), words(ctx, one.text, "frage.side_effects", `${one.id}.text`)),
+                one.evidence.length || ctx.write ? evidenceList(ctx, one.evidence, one.id) : el("p", { class: "p-hint" }, t("luecke.beleg")),
                 el("p", { class: "p-hint" }, t(one.in_model ? "folge.im_modell" : "folge.nicht_im_modell")),
+                ctx.write?.effectTools(one, content.steps),
                 reportButton(ctx, one.id, one.text.slice(0, 60)),
               ),
             ),
           )
-        : gap(ctx, "frage.side_effects"),
+        : (ctx.write?.fresh("side_effects", null, t("frage.side_effects")) ?? gap(ctx, "frage.side_effects")),
+      content.side_effects.length ? ctx.write?.more("side_effects") : null,
     ),
     el(
       "div",
@@ -182,10 +190,17 @@ export function below(ctx) {
             "ul",
             { class: "r-list" },
             content.open.map((one) =>
-              el("li", { dataset: { spot: one.id } }, words(ctx, one.text, "frage.open"), reportButton(ctx, one.id, one.text.slice(0, 60))),
+              el(
+                "li",
+                { dataset: { spot: one.id } },
+                words(ctx, one.text, "frage.open", `${one.id}.text`),
+                ctx.write?.removeTool(one.id, one.text),
+                reportButton(ctx, one.id, one.text.slice(0, 60)),
+              ),
             ),
           )
-        : gap(ctx, "frage.open"),
+        : (ctx.write?.fresh("open", null, t("frage.open")) ?? gap(ctx, "frage.open")),
+      content.open.length ? ctx.write?.more("open") : null,
       others.length
         ? [
             el(title, {}, t("teil.belege")),

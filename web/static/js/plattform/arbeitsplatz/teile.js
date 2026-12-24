@@ -29,11 +29,20 @@ export const certainty = (t, level) =>
   );
 
 /** Ein Text der Person, mit den Zahlen des Modells darin. Eine Zahl sieht anders aus als ein Wort, damit klar ist, von wem sie stammt. */
-export const wordsOf = ({ t, result }, text) =>
+export const wordsOf = ({ t, result, write }, text) =>
   splitMarks(text).map((part) => {
     if ("text" in part) return part.text;
     const value = markText(part, result, t("lesen.nie"));
-    return el("span", { class: `r-number${value === null ? " r-missing" : ""}`, title: t("lesen.zahl") }, value ?? t("lesen.nicht_gerechnet"));
+    return el(
+      "span",
+      {
+        class: `r-number${value === null ? " r-missing" : ""}`,
+        title: t("lesen.zahl"),
+        contenteditable: write ? "false" : null,
+        dataset: write ? { mark: part.mark } : {},
+      },
+      value ?? t("lesen.nicht_gerechnet"),
+    );
   });
 
 /** Wohin ein Beleg führt, oder null. Eine Adresse von aussen gilt nur mit https. */
@@ -124,8 +133,11 @@ export function paragraph(ctx, text) {
   return [words, button];
 }
 
-/** Ein Text der Person oder die Lücke mit der Frage davor. */
-export const words = (ctx, text, question) => (text ? paragraph(ctx, text) : gap(ctx, question));
+/** Ein Text der Person oder die Lücke mit der Frage davor. Beim Schreiben ein Feld. @param {string} place wo der Text steht, zum Beispiel «m1.why» */
+export function words(ctx, text, question, place, more) {
+  if (ctx.write) return ctx.write.field(place, ctx.t(question), wordsOf(ctx, text), more);
+  return text ? paragraph(ctx, text) : gap(ctx, question);
+}
 export const gap = ({ t }, question) => el("p", { class: "r-gap" }, `${t(question)} ${t("luecke.nichts")}`);
 
 /** Der leise Knopf «Stimmt etwas nicht?» an einer Stelle. */
@@ -138,9 +150,7 @@ export const reportButton = ({ t, report }, spot, name) =>
     el("span", {}, t("melden.knopf")),
   );
 
-function evidenceNode(ctx, id, among) {
-  const one = ctx.content.evidence.find((entry) => entry.id === id);
-  if (!one) return null; // gelöscht, der Verweis blieb stehen
+function evidenceNode(ctx, one, among) {
   const { t } = ctx;
   return el(
     "details",
@@ -164,4 +174,9 @@ function evidenceNode(ctx, id, among) {
     ),
   );
 }
-export const evidenceList = (ctx, ids) => ids.map((id) => evidenceNode(ctx, id, ids.length));
+/** Die Belege an einer Stelle. @param {string | null} owner die Stelle, zum Beispiel «m1» oder «goal» */
+export function evidenceList(ctx, ids, owner = null) {
+  const known = ids.map((id) => ctx.content.evidence.find((entry) => entry.id === id)).filter(Boolean); // gelöscht, der Verweis blieb stehen
+  if (ctx.write) return ctx.write.evidence(ctx, known, owner);
+  return known.map((one) => evidenceNode(ctx, one, known.length));
+}

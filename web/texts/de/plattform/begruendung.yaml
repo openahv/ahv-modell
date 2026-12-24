@@ -3,6 +3,7 @@
 
 ansicht.name: "Ansicht"
 ansicht.picture: "Bild"
+ansicht.questions: "Fragen"
 ansicht.text: "Text"
 
 # --- Die Teile ---
@@ -34,9 +35,12 @@ frage.why_not: "Warum nicht?"
 frage.evidence: "Worauf stützt sich das?"
 frage.affected: "Wen trifft es besonders?"
 frage.objections: "Was würde jemand sagen, der dagegen ist?"
+frage.answer: "Was sagen Sie dazu?"
+frage.because: "Warum so sicher oder unsicher?"
 frage.side_effects: "Wer oder was ist ausserhalb der AHV betroffen?"
 frage.open: "Was weiss man noch nicht?"
 frage.turning_point: "Was würde mich umstimmen?"
+frage.turning_point_mehr: "Bei welcher Nachricht würden Sie den Vorschlag ändern?"
 luecke.nichts: "Dazu steht nichts."
 luecke.antwort: "Noch ohne Antwort."
 luecke.beleg: "Ohne Beleg."

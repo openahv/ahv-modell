@@ -23,20 +23,29 @@ const wide = (node) => {
   return node;
 };
 
-function objectionNode(ctx, one) {
-  const { t } = ctx;
-  return el(
+function answerNode(ctx, { id, answer }) {
+  const { t, write } = ctx;
+  if (!write && !answer) return el("p", { class: "r-gap" }, t("luecke.antwort"));
+  const text = write ? words(ctx, answer, "frage.answer", `${id}.answer`) : paragraph(ctx, answer);
+  return el("div", { class: "r-answer" }, el("span", { class: "nur-vorlesen" }, `${t("einwand.antwort")}: `), el("div", {}, text));
+}
+
+const objectionNode = (ctx, one) =>
+  el(
     "div",
     { class: "r-objection", dataset: { spot: one.id } },
-    one.main ? el("span", { class: "r-tag" }, t("einwand.staerkster")) : null,
-    words(ctx, one.text, "frage.objections"),
-    evidenceList(ctx, one.evidence),
-    one.answer
-      ? el("div", { class: "r-answer" }, el("span", { class: "nur-vorlesen" }, `${t("einwand.antwort")}: `), paragraph(ctx, one.answer))
-      : null,
-    one.answer ? null : el("p", { class: "r-gap" }, t("luecke.antwort")),
+    one.main ? el("span", { class: "r-tag" }, ctx.t("einwand.staerkster")) : null,
+    words(ctx, one.text, "frage.objections", `${one.id}.text`),
+    evidenceList(ctx, one.evidence, one.id),
+    answerNode(ctx, one),
+    ctx.write?.objectionTools(one),
     reportButton(ctx, one.id, one.text.slice(0, 60)),
   );
+
+/** Die Einwände gegen eine Massnahme oder, ohne `step`, gegen den ganzen Vorschlag. */
+function objections(ctx, list, step = null) {
+  if (list.length) return [list.map((one) => objectionNode(ctx, one)), ctx.write?.more("objections", step)];
+  return ctx.write ? ctx.write.fresh("objections", step, ctx.t("frage.objections"), "r-objection") : gap(ctx, "frage.objections");
 }
 
 function alternativesNode(ctx, step) {
@@ -59,8 +68,11 @@ function alternativesNode(ctx, step) {
         el(
           "li",
           { dataset: { spot: one.id } },
-          el("p", {}, wordsOf(ctx, one.text || t("wege.ohne_name")), " ", el("b", { class: "r-chip" }, months(one.id))),
-          one.why_not ? paragraph(ctx, one.why_not) : gap(ctx, "frage.why_not"),
+          ctx.write
+            ? [words(ctx, one.text, "wege.ohne_name", `${one.id}.text`), el("b", { class: "r-chip" }, months(one.id))]
+            : el("p", {}, wordsOf(ctx, one.text || t("wege.ohne_name")), " ", el("b", { class: "r-chip" }, months(one.id))),
+          words(ctx, one.why_not, "frage.why_not", `${one.id}.why_not`),
+          ctx.write?.removeTool(one.id, one.text),
         ),
       ),
     ),
@@ -99,14 +111,19 @@ function stepRow(ctx, step, index, part) {
         "div",
         { class: "r-measure" },
         swatch(index),
-        el(`h${ctx.level + 1}`, { id: `r-${step.id}` }, wordsOf(ctx, title)),
+        el(
+          `h${ctx.level + 1}`,
+          { id: `r-${step.id}` },
+          ctx.write ? words(ctx, step.title, "luecke.titel", `${step.id}.title`, { single: true }) : wordsOf(ctx, title),
+        ),
         settings ? el("p", { class: "p-hint" }, settings) : null,
+        ctx.write?.stepTools(step, index, content.steps.length),
       ),
       el(
         "div",
         { class: "r-pieces" },
-        words(ctx, step.why, "frage.why"),
-        step.evidence.length ? evidenceList(ctx, step.evidence) : gap(ctx, "frage.evidence"),
+        words(ctx, step.why, "frage.why", `${step.id}.why`),
+        step.evidence.length || ctx.write ? evidenceList(ctx, step.evidence, step.id) : gap(ctx, "frage.evidence"),
         alternativesNode(ctx, step),
         legalNode(ctx, part.legal),
         reportButton(ctx, step.id, title),
@@ -117,14 +134,9 @@ function stepRow(ctx, step, index, part) {
       "div",
       { class: "r-model" },
       payersCell(ctx, part.whoPays, colorOf(index)),
-      el("div", { class: "r-affected" }, words(ctx, step.affected, "frage.affected")),
+      el("div", { class: "r-affected" }, words(ctx, step.affected, "frage.affected", `${step.id}.affected`)),
     ),
-    el(
-      "div",
-      {},
-      el("b", { class: "r-label" }, t("teil.dagegen")),
-      against.length ? against.map((one) => objectionNode(ctx, one)) : gap(ctx, "frage.objections"),
-    ),
+    el("div", {}, el("b", { class: "r-label" }, t("teil.dagegen")), objections(ctx, against, step.id)),
   );
 }
 
@@ -174,6 +186,7 @@ export function sheet(ctx) {
     content.steps.length
       ? content.steps.map((step, index) => stepRow(ctx, step, index, named.get(step.id)))
       : row("r-short", null, el("div", { class: "r-all" }, el("p", { class: "r-gap" }, t("luecke.massnahmen")))),
+    ctx.write ? row("r-short", null, el("div", { class: "r-all" }, ctx.write.more("steps"))) : null,
     other
       ? row(
           "r-short",
@@ -210,18 +223,12 @@ export function sheet(ctx) {
         ),
       ),
     ),
-    general.length
+    general.length || ctx.write
       ? row(
           "r-short r-general",
           null,
           el("div", {}, el("b", {}, t("teil.dagegen")), el("p", { class: "p-hint" }, t("zeile.ganzer"))),
-          wide(
-            el(
-              "div",
-              {},
-              general.map((one) => objectionNode(ctx, one)),
-            ),
-          ),
+          wide(el("div", {}, objections(ctx, general))),
         )
       : null,
   );
@@ -234,19 +241,20 @@ function front(ctx) {
   return el(
     "div",
     { class: "r-front" },
-    el("div", { dataset: { spot: "summary" } }, el(title, {}, t("teil.kurz")), words(ctx, content.summary, "frage.summary")),
+    el("div", { dataset: { spot: "summary" } }, el(title, {}, t("teil.kurz")), words(ctx, content.summary, "frage.summary", "summary")),
     el(
       "div",
       { dataset: { spot: "goal" } },
       el(title, {}, t("teil.ziel")),
-      goal.text ? el("div", { class: "r-large" }, paragraph(ctx, goal.text)) : gap(ctx, "frage.goal"),
+      goal.text || ctx.write ? el("div", { class: "r-large" }, words(ctx, goal.text, "frage.goal", "goal.text")) : gap(ctx, "frage.goal"),
       el(
         "p",
         { class: "r-line" },
         values.tests.map((test) => testInWords(t, test)).map((text) => text && el("span", { class: "r-chip" }, text)),
+        ctx.write?.goalTools(goal),
       ),
-      goal.why || goal.text ? words(ctx, goal.why, "frage.goal_why") : null,
-      evidenceList(ctx, goal.evidence),
+      goal.why || goal.text ? words(ctx, goal.why, "frage.goal_why", "goal.why") : null,
+      evidenceList(ctx, goal.evidence, "goal"),
       reportButton(ctx, "goal", t("teil.ziel")),
     ),
   );

@@ -131,6 +131,14 @@ const perMark = {
 };
 const inBillions = (value) => formatNumber(value / 1000, 1);
 
+// Den Stand des Fonds und die Eckjahre enthalten schon die ganzen Läufe. So zeigt eine frisch eingefügte Zahl ihren Wert, bevor das Modell nachgerechnet hat.
+function fromRuns({ kind, what, run, year }, result) {
+  const whole = { alles: result?.runs?.base, ohne: result?.without?.base }[run];
+  if (!whole) return undefined;
+  if (kind === "m") return whole.landmarks[what];
+  return kind === "q" && what === "fund_ratio" ? (ratioIn(whole, year) ?? undefined) : undefined;
+}
+
 /**
  * Der Text einer Zahl des Modells mitten im Satz, ohne Einheit. Die schreibt die Person dazu: der Fonds in Monaten, Renten in Franken, das übrige Geld in
  * Milliarden, was noch fehlt, in Punkten.
@@ -139,8 +147,9 @@ const inBillions = (value) => formatNumber(value / 1000, 1);
  * @param {string} never Wort für ein Jahr, das nie kommt
  * @returns {string | null} null, wenn das Modell dafür keine Zahl hat
  */
-export function markText({ mark, kind, what, run }, result, never) {
-  const value = result?.placeholders?.[mark];
+export function markText({ mark, kind, what, run, year }, result, never) {
+  const known = result?.placeholders ?? {};
+  const value = mark in known ? known[mark] : fromRuns({ kind, what, run, year }, result);
   if (value === undefined) return null;
   if (value === null) {
     // Bei einem Jahr heisst «keines»: Es kommt nie. Rechnet das Modell die Massnahme allein aber gar nicht, weiss das niemand.

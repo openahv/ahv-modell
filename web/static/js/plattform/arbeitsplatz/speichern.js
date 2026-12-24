@@ -139,20 +139,22 @@ class Draft {
   /**
    * Ändert Titel oder Inhalt. `edit` bekommt eine Kopie { title, draft } und darf sie verändern.
    * @param {(now: { title: string, draft: object }) => void} edit
-   * @param {{ key?: string | null, gap?: number }} [more] Änderungen mit demselben key, die höchstens gap Millisekunden auseinanderliegen, sind für «Zurück»
-   *   eine einzige. So nimmt es nicht Buchstabe für Buchstabe zurück. Beim Ziehen eines Reglers: ein eigener key je Zug und gap: Infinity
+   * @param {{ key?: string | null, gap?: number, longest?: number }} [more] Änderungen mit demselben key, die höchstens gap Millisekunden auseinanderliegen, sind für «Zurück»
+   *   eine einzige. So nimmt es nicht Buchstabe für Buchstabe zurück. Wer lange ohne Pause schreibt, hat nach `longest` trotzdem einen neuen Schritt.
+   *   Beim Ziehen eines Reglers: ein eigener key je Zug, gap und longest: Infinity
    * @returns {boolean} false, wenn sich nichts geändert hat
    */
-  change(edit, { key = null, gap = 2000 } = {}) {
+  change(edit, { key = null, gap = 2000, longest = 15_000 } = {}) {
     if (this.state.readOnly) return false;
     const next = structuredClone(this.#mine);
     edit(next);
     if (same(next, this.#mine)) return false;
     const last = this.#undo.at(-1);
     const now = Date.now();
-    const goesOn = key !== null && last?.key === key && last.open && now - last.at <= gap && !this.#redo.length;
+    const goesOn = key !== null && last?.key === key && last.open && now - last.at <= gap && now - last.since <= longest && !this.#redo.length;
     if (goesOn) Object.assign(last, { after: next, at: now });
-    else this.#undo.push({ key, at: now, open: true, before: this.#mine, after: next });
+    else this.#undo.push({ key, since: now, at: now, open: true, before: this.#mine, after: next });
+    if (goesOn && same(last.before, next)) this.#undo.pop(); // etwas dazugenommen und gleich wieder weggelegt: Da gibt es nichts zurückzunehmen
     if (this.#undo.length > MOST_STEPS) this.#undo.shift();
     this.#redo = [];
     this.#set(next);

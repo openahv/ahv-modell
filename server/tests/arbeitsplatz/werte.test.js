@@ -179,7 +179,9 @@ test("eine Zahl im Satz: gerundet, in der Einheit, die danebensteht, und nie ein
     ["13", "2’046", "71,2", "91,2"],
   );
   assert.deepEqual(show("[[m fund_used_up_first alles]]", { "m fund_used_up_first alles": null }), ["nie"]);
-  assert.deepEqual(show("[[m fund_used_up_first alles]]", {}), [null], "noch nicht gerechnet");
+  assert.deepEqual(show("[[m fund_used_up_first m1]] [[q expenditure_2025_prices alles 2050]]", {}), [null, " ", null], "noch nicht gerechnet");
+  // Eben eingefügt: Was schon im ganzen Lauf steht, braucht keine neue Rechnung
+  assert.deepEqual(show("[[m fund_used_up_first ohne]] [[q fund_ratio alles 2050]] [[q fund_ratio ohne 2050]]", {}), ["2045", " ", "13", " ", "−2"]);
   assert.deepEqual(show("[[need vat_points m1 2050]]", { "need vat_points m1 2050": null }), [null]);
   const alone = (computed) => {
     computed.effects[0].by_year = { 2050: null, 2070: null };
