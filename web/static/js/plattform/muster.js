@@ -26,7 +26,7 @@ import { can, session } from "./sitzung.js";
 import { showCards } from "./vorschlaege/karten.js";
 
 const page = await startPage("muster");
-const { t, host } = page;
+const { t, place } = page;
 const part = (title, ...content) => el("section", {}, el("h2", {}, title), content);
 const button = (text, run, kind = "knopf-leise") => el("button", { type: "button", class: kind, onclick: run }, text);
 const [person] = PEOPLE;
@@ -50,7 +50,7 @@ const cards = el("div", {});
 const reasoning = el("div", {});
 const who = el("p", {});
 
-host.querySelector("[data-platz]").append(
+place.append(
   part(t("muster.wer"), who),
   part(
     t("muster.knoepfe"),

@@ -6,7 +6,7 @@ const PAGE = 50;
 const CURSOR = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z~./;
 
 export function seed(state, { MODEL }) {
-  const note = (document, anchor, anchor_label, body) => ({
+  const note = (minute, document, anchor, anchor_label, body) => ({
     owner: "beispiel-g",
     id: newId(),
     document,
@@ -17,13 +17,13 @@ export function seed(state, { MODEL }) {
     seen: null,
     model: { version: MODEL.version, commit: MODEL.commit },
     revision: 1,
-    updated_at: "2027-05-18T09:00:00.000Z",
+    updated_at: `2027-02-01T09:0${minute}:00.000Z`,
   });
   const own = "dokument-q5kb9t-beispiel";
   state.notes = [
-    note(own, "regler:reference_age_men", "Referenzalter Männer", "Mit 67 ginge es auch ohne Mehrwertsteuer. Nochmals prüfen."),
-    note(own, "jahr:fund_ratio@2045", "Fonds, 2045", "Ohne Änderung ist hier das Geld aufgebraucht."),
-    note(null, "entscheid:C-1.4", "Entscheid C-1.4", "Warum der Satz bei der Kürzung neutral ist, muss ich nachlesen."),
+    note(1, own, "regler:reference_age_men", "Referenzalter Männer", "Mit 67 ginge es auch ohne Mehrwertsteuer. Nochmals prüfen."),
+    note(2, own, "jahr:fund_ratio@2045", "Fonds, 2045", "Ohne Änderung ist hier das Geld aufgebraucht."),
+    note(3, null, "entscheid:C-1.4", "Entscheid C-1.4", "Warum der Satz bei der Kürzung neutral ist, muss ich nachlesen."),
   ];
   state.goneNotes = [];
 }
@@ -42,12 +42,12 @@ export const handlers = {
   listNotes({ state, member, query: { document, since, cursor } }) {
     if (cursor !== undefined && !CURSOR.test(cursor)) throw new Refusal("invalid", { field: "cursor" });
     const mine = (note) => note.owner === member.id && (document === undefined || note.document === document);
-    const later = (note) => (since === undefined || note.updated_at > since) && (cursor === undefined || placeOf(note) > cursor);
+    const later = (note) => (since === undefined || note.updated_at >= since) && (cursor === undefined || placeOf(note) > cursor);
     const found = state.notes.filter((note) => mine(note) && later(note)).sort(byPlace);
     const items = found.slice(0, PAGE);
-    const answer = { items: items.map(view), next: found.length > PAGE ? placeOf(items.at(-1)) : null };
+    const answer = { items: items.map(view), next: found.length > PAGE ? placeOf(items.at(-1)) : null, as_of: now() };
     if (since === undefined) return answer;
-    return { ...answer, deleted: state.goneNotes.filter((note) => mine(note) && note.at > since).map((note) => note.id) };
+    return { ...answer, deleted: state.goneNotes.filter((note) => mine(note) && note.at >= since).map((note) => note.id) };
   },
   saveNote({ state, member, path, body }) {
     const known = state.notes.find((note) => note.id === path.id);

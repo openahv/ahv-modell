@@ -2,7 +2,7 @@
 -- Sie darf nie zusammen mit der Hauptdatenbank zurückgespielt werden. Sonst käme wieder, was Menschen gelöscht und das Team verborgen hat.
 -- Nur zufällige Kennungen, kein Name und keine Mail. Einträge fallen nach 60 Tagen weg, denn die älteste Sicherung ist 30 Tage alt.
 --
--- Eintragen: nur über merkeWeg() und vergissWeg() aus src/kern/loeschliste.js. Beim Löschen zuerst hier, dann in der Hauptdatenbank. Bei allem
+-- Eintragen: nur über rememberGone() und forgetGone() aus src/kern/loeschliste.js. Beim Löschen zuerst hier, dann in der Hauptdatenbank. Bei allem
 -- anderen gleich danach. Jede Nacht vergleicht eine Aufgabe beide und trägt nach, was in der Hauptdatenbank noch zu sehen ist. Einen gelöschten
 -- privaten Entwurf sieht sie dort nicht mehr. Darum zählt bei «erased» die Reihenfolge: ohne Eintrag hier kein Löschen dort.
 -- Zurückspielen: 1. Riegel zu. 2. Zurückspielen. 3. Alle Sitzungen, geheimen Links und Einladungen löschen. 4. Diese Liste anwenden. 5. Stichprobe. 6. Riegel auf.

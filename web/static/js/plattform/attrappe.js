@@ -132,9 +132,11 @@ function find(method, address) {
     .filter(({ parts }) => parts.length === wanted.length && parts.every((part, index) => part.startsWith("{") || part === wanted[index]))
     .sort((a, b) => a.call.path.split("{").length - b.call.path.split("{").length)[0];
   if (!fitting) throw new Refusal("not_found");
-  const params = {};
-  for (const [index, part] of fitting.parts.entries()) if (part.startsWith("{")) params[part.slice(1, -1)] = decodeURIComponent(wanted[index]);
-  return { call: fitting.call, path: params, query: Object.fromEntries(new URLSearchParams(query)) };
+  const raw = {};
+  for (const [index, part] of fitting.parts.entries()) if (part.startsWith("{")) raw[part.slice(1, -1)] = wanted[index];
+  const search = new URLSearchParams(query);
+  const twice = [...search.keys()].find((name, index, all) => all.indexOf(name) !== index);
+  return { call: fitting.call, raw, query: Object.fromEntries(search), twice };
 }
 
 function check(call, member, stage) {
@@ -154,8 +156,22 @@ function check(call, member, stage) {
   if (call.fresh && !setsUp && !(step === "full" && freshUntil > now())) throw new Refusal("fresh_factor_needed");
 }
 
-function checkInput(call, path, query, body) {
-  for (const [name, form] of Object.entries(call.params)) if (problemsOf(form, asWanted(form, path[name])).length) throw new Refusal("not_found");
+function readPath(call, raw) {
+  const path = {};
+  for (const [name, form] of Object.entries(call.params)) {
+    try {
+      path[name] = decodeURIComponent(raw[name]);
+    } catch {
+      throw new Refusal("not_found"); // ein kaputtes %-Zeichen
+    }
+    const value = asWanted(form, path[name]);
+    if (value === "" || foreignIn(value) !== null || problemsOf(form, value).length) throw new Refusal("not_found");
+  }
+  return path;
+}
+
+function checkInput(call, { query, twice }, body) {
+  if (twice) throw new Refusal("invalid", { field: twice });
   for (const [name, value] of Object.entries(query))
     if (!call.query[name] || problemsOf(call.query[name].form, asWanted(call.query[name].form, value)).length)
       throw new Refusal("invalid", { field: name });
@@ -164,8 +180,9 @@ function checkInput(call, path, query, body) {
     if (body !== null) throw new Refusal("invalid");
     return;
   }
+  if (new TextEncoder().encode(JSON.stringify(body)).length > call.maxBytes) throw new Refusal("too_large");
   const field = foreignIn(body) ?? problemsOf(call.body, body)[0]?.field ?? null;
-  if (field !== null) throw new Refusal("invalid", { field });
+  if (field !== null) throw new Refusal("invalid", { field: field || null });
 }
 const asWanted = (form, text) => ([form.type].flat().includes("integer") && /^-?\d+$/.test(text) ? Number(text) : text);
 
@@ -184,18 +201,21 @@ export async function answer(method, address, body = null, stage = Number(global
   let call = null;
   try {
     const found = find(method, address);
-    const { path, query } = found;
     call = found.call;
     const all = current();
     const member = all.members.find((entry) => entry.id === all.who) ?? null;
     check(call, member, stage);
     const input = body === null ? null : JSON.parse(JSON.stringify(body)); // wie über das Netz: was JSON nicht kennt, fällt weg
-    checkInput(call, path, query, input);
-    const result = (await HANDLERS[call.id]({ state: all, member, path, query, body: input })) ?? null;
-    keep();
+    const path = readPath(call, found.raw);
+    checkInput(call, found, input);
+    const result = (await HANDLERS[call.id]({ state: all, member, path, query: found.query, body: input })) ?? null;
     const status = Number(Object.keys(call.answers).find((entry) => entry.startsWith("2")));
-    if (result?.events) return { status, body: null, events: result.events };
-    checkOutput(call, status, result);
+    if (result?.events) {
+      keep();
+      return { status, body: null, events: result.events };
+    }
+    checkOutput(call, status, result); // vor dem Merken, sonst bliebe eine falsche Antwort im Fenster
+    keep();
     return { status, body: structuredClone(result) };
   } catch (error) {
     if (!(error instanceof Refusal)) throw error;

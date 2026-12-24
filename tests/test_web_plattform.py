@@ -39,6 +39,7 @@ TEXTS = WEB_DIR / "texts" / "de" / "plattform"
 SCRIPTS = WEB_DIR / "static" / "js" / "plattform"
 SERVER = paths.REPO_ROOT / "server"
 MODES = ("vorschau", "an")
+MODEL = {"version": "1.2.3", "commit": "a" * 40}
 
 
 def frame_page(root: str, page: str) -> str:
@@ -70,6 +71,9 @@ def dist(tmp_path: Path) -> Path:
         path.write_text(frame_page(root, path.stem), encoding="utf-8", newline="\n")
     (folder / "js").mkdir()
     (folder / "js" / "seite.js").write_text("// alt\n", encoding="utf-8")
+    (folder / "daten").mkdir()
+    for name, content in {"stand": MODEL, "laeufe": {"model": {"base_year": 2025}}}.items():
+        (folder / "daten" / f"{name}.json").write_text(json.dumps(content), encoding="utf-8")
     return folder
 
 
@@ -144,15 +148,14 @@ def test_the_server_inside_the_browser_is_only_in_the_preview(dist: Path) -> Non
     preview = set(contents(dist))
     plattform.build(dist, State("an", 3))
     real = set(contents(dist))
+    samples = [page for page in plattform.all_pages("de") if page.preview_only]
+    assert {page.name for page in samples} >= {"muster", "muster-notizen"}
+    expected = {"_redirects", "js/plattform/attrappe.js", "js/plattform/vorschau.js"}
+    for page in samples:
+        expected |= {f"{page.name}.html", f"daten/plattform/texte-{page.name}.json"}
+        expected |= {f"js/plattform/{name}.js" for name in page.scripts}
     only = {name for name in preview - real if not name.startswith("js/plattform/attrappe/")}
-    assert only == {
-        "_redirects",
-        "daten/plattform/texte-muster.json",
-        "js/plattform/attrappe.js",
-        "js/plattform/muster.js",
-        "js/plattform/vorschau.js",
-        "muster.html",
-    }
+    assert only == expected
     assert real <= preview
 
 
@@ -202,6 +205,9 @@ def test_stage_and_preview_decide_which_pages_exist(
         ("title: A\nstufe: 1", "es fehlt description"),
         ("title: A\ndescription: B\nstufe: 1\nscript: gibt/es/nicht", "gibt es nicht"),
         ("title: A\ndescription: B\nstufe: 1\nstyle: fehlt", "gibt es nicht"),
+        ("title: A\ndescription: B\nstufe: 1\nscript:", "«script:» ist keine Zeile"),
+        ("title: A\ndescription: B\nstufe: zwei", "stufe und menue_ab"),
+        ("title: A\ndescription: B\nstufe: 1\nscript: muster", "data-platz"),
     ],
 )
 def test_a_wrong_head_stops_the_build(
@@ -345,14 +351,21 @@ def test_no_script_writes_html_or_styles_into_the_page() -> None:
 
 
 def test_only_one_file_talks_to_the_server() -> None:
-    """Every request goes through ``api.js``, texts come from the site itself."""
-    allowed = {"api.js", "texte.js"}
+    """Every request goes through ``api.js``. Two files read texts and model state of the site."""
+    allowed = {"api.js", "texte.js", "modell.js"}
     for path in SCRIPTS.rglob("*.js"):
         if path.name not in allowed:
             assert not re.search(
                 r"\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource",
                 path.read_text(encoding="utf-8"),
             ), path.name
+
+
+def test_the_platform_knows_which_model_the_site_shows(dist: Path) -> None:
+    """``modell.js`` and the server read ``daten/plattform/modell.json`` (form ``Model``)."""
+    plattform.build(dist, State("an", 1))
+    written = json.loads((dist / "daten/plattform/modell.json").read_text(encoding="utf-8"))
+    assert written == {**MODEL, "data_as_of": "2025-12-31"}
 
 
 def test_the_build_writes_texts_as_the_scripts_expect_them(dist: Path) -> None:

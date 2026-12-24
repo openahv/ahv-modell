@@ -1,6 +1,7 @@
 // Der einzige Weg zum Server. Jeder Baustein ruft call() auf, keiner fetch().
 //
 //   const profile = await call("GET", "/profile");
+//   const notes = await callAll("/notes");                 alle Seiten einer Liste
 //   await call("PUT", `/notes/${id}`, note);
 //   for await (const event of stream("/chat", question)) …
 //
@@ -11,6 +12,13 @@
 // er eine Rechenaufgabe, löst der Browser sie.
 //
 // In der Vorschau (plattform: vorschau) antwortet attrappe.js. Dann geht nichts ins Netz.
+
+const LETTERS = "abcdefghijklmnopqrstuvwxyz234567";
+/**
+ * Zufällige Kennung für etwas Neues, zum Beispiel eine Notiz. Einmal erzeugen und bei jedem Versuch dieselbe senden. Kommt die Antwort nicht an,
+ * legt der zweite Versuch so nie etwas doppelt an.
+ */
+export const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(26)), (value) => LETTERS[value % 32]).join("");
 
 const PREFIX = "/api/v1";
 const PATIENCE = 15_000; // Millisekunden
@@ -40,9 +48,10 @@ function errorFrom(status, body) {
   return new ApiError("offline", { status });
 }
 
-async function askPreview(method, path, body) {
+async function askPreview(method, path, body, { signal }) {
   const { answer } = await import("./attrappe.js");
   const { status, body: content } = await answer(method, path, body);
+  signal?.throwIfAborted();
   if (status >= 400) throw errorFrom(status, content);
   return content;
 }
@@ -123,6 +132,22 @@ export async function call(method, path, body = null, { signal = null, patience 
     if (!more) throw error;
     return ask(method, path, more.body, { signal, patience });
   }
+}
+
+/**
+ * Holt eine ganze Liste, auch wenn sie mehrere Seiten hat.
+ * @param {string} path zum Beispiel «/notes»
+ * @returns {Promise<object[]>}
+ */
+export async function callAll(path, more = {}) {
+  const items = [];
+  let cursor = null;
+  do {
+    const answer = await call("GET", cursor ? `${path}${path.includes("?") ? "&" : "?"}cursor=${encodeURIComponent(cursor)}` : path, null, more);
+    items.push(...answer.items);
+    cursor = answer.next;
+  } while (cursor);
+  return items;
 }
 
 /**

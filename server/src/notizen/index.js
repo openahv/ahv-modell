@@ -4,9 +4,9 @@
 // Zwei Geräte: Wer speichert, nennt den Stand, den er kennt (revision). Gilt inzwischen ein anderer, kommt dieser zurück (409), und nichts wird
 // überschrieben. Löschen: zuerst in die Löschliste, danach bleibt nur eine leere Zeile mit der Kennung. So erfahren andere Geräte über «since» davon.
 
-import { draftOf } from "../dokumente/arbeitsfassung.js";
+import { ownerOf } from "../dokumente/arbeitsfassung.js";
 import { rememberGone } from "../kern/loeschliste.js";
-import { clock, db } from "../plattform/index.js";
+import { clock, db, task } from "../plattform/index.js";
 import { reply } from "../rahmen/antwort.js";
 import { ApiError } from "../rahmen/fehler.js";
 
@@ -46,7 +46,7 @@ async function check(note, known, member) {
   if (note.seen !== null && sizeOf(toJson(note.seen)) > MAX_SEEN) throw new ApiError("invalid", { field: "seen" });
   if (note.document === null || note.document === known?.document) return;
   // Ein fremder Vorschlag gibt dieselbe Antwort wie einer, den es nicht gibt.
-  if ((await draftOf(note.document))?.ownerId !== member.id) throw new ApiError("invalid", { field: "document" });
+  if ((await ownerOf(note.document)) !== member.id) throw new ApiError("invalid", { field: "document" });
 }
 
 const values = (note, now) => [
@@ -87,9 +87,11 @@ export const routes = {
   // Die älteste Änderung zuerst. Ändert sich beim Blättern eine Notiz, rückt sie ans Ende und geht nicht verloren.
   async listNotes({ query, member }) {
     const { document = null, since = null, cursor = null } = query;
+    // Vor dem Lesen, sonst ginge eine Änderung verloren, die genau dazwischen kommt. Lieber kommt eine Notiz zweimal.
+    const as_of = clock.now();
     const [time, id] = cursor === null ? ["", ""] : readCursor(cursor);
     const rows = await db.all(
-      `SELECT * FROM note WHERE owner_id = ? AND deleted_at IS NULL AND (? IS NULL OR document_id = ?) AND (? IS NULL OR updated_at > ?)
+      `SELECT * FROM note WHERE owner_id = ? AND deleted_at IS NULL AND (? IS NULL OR document_id = ?) AND (? IS NULL OR updated_at >= ?)
          AND (updated_at, id) > (?, ?) ORDER BY updated_at, id LIMIT ?`,
       member.id,
       document,
@@ -101,10 +103,10 @@ export const routes = {
       PAGE + 1,
     );
     const items = rows.slice(0, PAGE);
-    const answer = { items: items.map(view), next: rows.length > PAGE ? cursorOf(items.at(-1)) : null };
+    const answer = { items: items.map(view), next: rows.length > PAGE ? cursorOf(items.at(-1)) : null, as_of };
     if (since === null) return answer;
     const gone = await db.all(
-      "SELECT id FROM note WHERE owner_id = ? AND deleted_at > ? AND (? IS NULL OR document_id = ?) ORDER BY deleted_at, id",
+      "SELECT id FROM note WHERE owner_id = ? AND deleted_at >= ? AND (? IS NULL OR document_id = ?) ORDER BY deleted_at, id",
       member.id,
       since,
       document,
@@ -140,6 +142,10 @@ export const routes = {
     );
   },
 };
+
+// So lange erfahren andere Geräte vom Löschen. Danach verschwindet auch die leere Zeile.
+const KEEP_GONE = { days: -30 };
+task("notizen", "night", () => db.run("DELETE FROM note WHERE deleted_at < ?", clock.plus(KEEP_GONE)));
 
 /** Alle eigenen Notizen, für «Meine Daten». */
 export const exportFor = async (memberId) => ({

@@ -206,7 +206,12 @@ test("eine falsche Eingabe lehnt er ab wie der Server und nennt das Feld", async
   const attempts = [
     ["PUT", "/profile", { display_name: "Beispielperson G", revision: 1, role: "team" }, 422, "role"],
     ["PUT", "/profile", { display_name: "B", revision: 1 }, 422, "display_name"],
-    ["PUT", "/profile", null, 422, ""],
+    ["PUT", "/profile", null, 422, null],
+    ["PUT", "/profile", { display_name: "Beispielperson G", revision: 1, about: "x".repeat(200_000) }, 413, null],
+    ["GET", "/notes?document=a&document=b", null, 422, "document"],
+    ["DELETE", "/notes/%E0%A4%A", null, 404, null],
+    ["DELETE", `/notes/${"a".repeat(20)}%00`, null, 404, null],
+    ["DELETE", "/notes/", null, 404, null],
     ["GET", "/public/documents", null, 422, "kind"],
     ["GET", "/public/documents?kind=proposal&farbe=blau", null, 422, "farbe"],
     ["GET", "/public/documents/klein1", null, 404, null],

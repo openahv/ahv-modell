@@ -1,6 +1,9 @@
 // Gemeinsame Teile der Oberfläche. Was es hier gibt, baut kein Baustein nochmals. Alles ist mit der Tastatur bedienbar und wird vorgelesen.
 //
-//   const page = await startPage("konten", { needs: "member" });   Beginn jeder Seite: Texte, Sitzung, Platz auf der Seite
+//   Jede Seite beginnt gleich, ganz am Ende des Skripts, damit alles darüber schon da ist:
+//     const page = await startPage("konten", { needs: "member" });
+//     if (page) show(page);                                    page = { t, member, place }
+//
 //   openDialog(titel, inhalt)          Fenster in der Mitte        openPanel(titel, inhalt)     Fenster rechts
 //   announce(text)                     kurze Meldung unten         askYesNo(titel, text)        Frage mit Ja und Abbrechen
 //   switcher(auswahl, wert, tun, name) Umschalter                  field(name, eingabe)         Feld mit Beschriftung und Fehler
@@ -319,9 +322,12 @@ export function showError(form, error, text = errorText(error)) {
 
 // ---- Warten, leer, Fehler -----------------------------------------------------------------------------------------------------------------------
 
+const rounds = new WeakMap();
+
 /**
  * Lädt etwas und zeigt es. Bis dahin steht «Wird geladen», nach drei Sekunden ein Satz, bei einem Fehler der Grund mit «Nochmals versuchen».
- * @param {HTMLElement} host Platz auf der Seite, wird geleert
+ * Lädt derselbe Platz inzwischen etwas Neueres, zählt die alte Antwort nicht mehr.
+ * @param {HTMLElement} host Platz auf der Seite, wird geleert. Nie page.place selbst, wenn dort noch anderes steht
  * @param {() => Promise<T>} load
  * @param {(data: T) => unknown} show gibt Knoten oder null zurück. Null heisst leer
  * @param {{ empty?: unknown, patience?: number }} [more]
@@ -329,6 +335,8 @@ export function showError(form, error, text = errorText(error)) {
  */
 export async function patiently(host, load, show, { empty = null, patience = 3000 } = {}) {
   await ready();
+  const round = (rounds.get(host) ?? 0) + 1;
+  rounds.set(host, round);
   const status = el("p", { class: "p-wait", role: "status" }, say("laden.laeuft"));
   clear(host).append(status);
   host.setAttribute("aria-busy", "true");
@@ -339,10 +347,12 @@ export async function patiently(host, load, show, { empty = null, patience = 300
   try {
     content = show(await load()) ?? empty ?? el("p", { class: "p-empty" }, say("laden.leer"));
   } catch (error) {
+    // Ein Fehler im Code soll in der Konsole und in Tests auffallen. Die Person liest trotzdem einen Satz und wartet nicht ewig.
+    if (error.name !== "ApiError") console.error(error);
     content = el(
       "div",
       { class: "hinweis", role: "alert" },
-      el("p", {}, errorText(error)),
+      el("p", {}, error.name === "ApiError" ? errorText(error) : say("fehler.unavailable")),
       el(
         "button",
         { type: "button", class: "knopf-leise p-small", onclick: () => patiently(host, load, show, { empty, patience }) },
@@ -351,20 +361,23 @@ export async function patiently(host, load, show, { empty = null, patience = 300
     );
   } finally {
     clearTimeout(slow);
-    host.removeAttribute("aria-busy");
   }
+  if (rounds.get(host) !== round) return;
+  host.removeAttribute("aria-busy");
   clear(host).append(...[content].flat());
 }
 
 /**
- * Beginn jeder Seite der Plattform.
+ * Beginn jeder Seite der Plattform. Auf der Seite steht `<div data-platz></div>` dort, wo das Skript zeichnet. Titel und Einleitung stehen darüber
+ * schon in der Datei, damit sie sofort da sind.
  * @param {string} part Name der Textdatei, zum Beispiel «konten»
  * @param {{ needs?: "member" | "team" | null }} [more] needs: Ohne Konto steht statt der Seite eine Aufforderung mit Link zum Anmelden
- * @returns {Promise<null | { t: (key: string, values?: object) => string, member: object | null, host: HTMLElement }>}
+ * @returns {Promise<null | { t: (key: string, values?: object) => string, member: object | null, place: HTMLElement }>}
  *   null: Die Person ist nicht angemeldet oder darf das nicht. Die Seite sagt es schon, der Aufrufer hört auf
  */
 export async function startPage(part, { needs = null } = {}) {
-  const host = document.getElementById("inhalt");
+  const place = document.querySelector("[data-platz]");
+  if (!place) throw new Error("Auf der Seite fehlt <div data-platz></div>");
   const [t] = await Promise.all([textsOf(part), ready()]);
   let member = null;
   let problem = null;
@@ -373,9 +386,8 @@ export async function startPage(part, { needs = null } = {}) {
   } catch (error) {
     problem = errorText(error);
   }
-  if (!needs || (member && (needs === "member" || member.role === needs))) return { t, member, host };
+  if (!needs || (member && (needs === "member" || member.role === needs))) return { t, member, place };
   const back = encodeURIComponent(location.pathname + location.hash);
-  const place = host.querySelector("[data-platz]") ?? host;
   clear(place).append(
     problem || member
       ? el("p", { class: "hinweis", role: "alert" }, problem ?? say("fehler.not_allowed"))

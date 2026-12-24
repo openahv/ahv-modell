@@ -1,0 +1,141 @@
+// Dieselben Anfragen an den nachgestellten Server im Browser und an den echten. Beide müssen gleich antworten, sonst baut jemand gegen etwas, das es
+// nicht gibt. Jeder Baustein ergänzt hier seine Fälle, sobald sein Serverteil steht.
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { answer, preview } from "../../../web/static/js/plattform/attrappe.js";
+import { db } from "../../src/plattform/index.js";
+import { advanceClock } from "../../src/plattform/uhr.js";
+import { seed } from "../../werkzeuge/beispiele.js";
+import { signIn } from "../hilfe/anmeldung.js";
+import { newServer } from "../hilfe/server.js";
+
+const G = "beispiel-g";
+const A = "beispiel-a";
+const NEW = "neue-notiz-beispiel-1";
+const note = (more = {}) => ({ anchor: "entscheid:C-1.4", body: "Neu", model: { version: "1.1.0", commit: "a".repeat(40) }, revision: 0, ...more });
+const save = (more, id = NEW) => ["PUT", `/notes/${id}`, note(more)];
+const erase = ["DELETE", `/notes/${NEW}`];
+const EARLY = "since=2000-01-01T00:00:00.000Z";
+
+// [Name, wer, Schritte davor, Anfrage]. EIGEN und FREMD stehen für die Kennung eines eigenen und eines fremden Dokuments.
+const CASES = [
+  ["Liste", G, [], ["GET", "/notes"]],
+  ["Liste als Besuch", "", [], ["GET", "/notes"]],
+  ["Liste gesperrt", "beispiel-j", [], ["GET", "/notes"]],
+  ["Liste ohne «deleted», wenn niemand fragt", G, [save(), erase], ["GET", "/notes"]],
+  ["Liste zu unbekanntem Vorschlag", G, [], ["GET", `/notes?document=gibt-es-nicht&${EARLY}`]],
+  ["Liste zum eigenen Vorschlag", G, [], ["GET", "/notes?document=EIGEN"]],
+  ["Liste mit leerem Vorschlag", G, [], ["GET", "/notes?document="]],
+  ["«since» ist keine Zeit", G, [], ["GET", "/notes?since=gestern"]],
+  ["«cursor» ist Unsinn", G, [], ["GET", "/notes?cursor=unsinn"]],
+  ["unbekannte Angabe", G, [], ["GET", "/notes?farbe=blau"]],
+  ["doppelte Angabe", G, [], ["GET", `/notes?${EARLY}&${EARLY}`]],
+  ["mehr als fünfzig", G, Array.from({ length: 52 }, (_, index) => save({}, `viele-notizen-beispiel-${index}`)), ["GET", "/notes"]],
+  ["falsche Methode", G, [], ["POST", "/notes", {}]],
+  ["neu", G, [], save()],
+  ["nochmals neu mit derselben Kennung", G, [save()], save()],
+  ["ändern", G, [save()], save({ body: "Geändert", revision: 1 })],
+  ["ändern mit altem Stand", G, [save(), save({ body: "Geändert", revision: 1 })], save({ body: "Alt", revision: 1 })],
+  ["ändern, was es nicht gibt", G, [], save({ revision: 5 })],
+  ["ändern, ohne den Vorschlag zu nennen", G, [save({ document: "EIGEN" })], save({ revision: 1 })],
+  ["Kennung zu kurz", G, [], save({}, "kurz")],
+  ["Kennung zu lang", G, [], save({}, "x".repeat(41))],
+  ["Kennung mit kaputtem Prozent", G, [], ["DELETE", "/notes/%E0%A4%A"]],
+  ["Kennung mit NUL", G, [], ["DELETE", `/notes/${"a".repeat(20)}%00`]],
+  ["Kennung leer", G, [], ["DELETE", "/notes/"]],
+  ["unbekanntes Feld", G, [], save({ owner_id: "x" })],
+  ["kein Inhalt", G, [], ["PUT", `/notes/${NEW}`, null]],
+  ["Inhalt ist eine Liste", G, [], ["PUT", `/notes/${NEW}`, []]],
+  ["Text leer", G, [], save({ body: "" })],
+  ["Text zu lang", G, [], save({ body: "x".repeat(4001) })],
+  ["Text mit NUL", G, [], save({ body: "a\0b" })],
+  ["zu gross", G, [], save({ anchor_detail: { text: "x".repeat(40_000) } })],
+  ["Modell mit weiterem Feld", G, [], save({ model: { version: "1", commit: "a", data_as_of: "2025-12-31" } })],
+  ["«seen» zu lang", G, [], save({ seen: { text: "x".repeat(500) } })],
+  ["fremder Vorschlag", G, [], save({ document: "FREMD" })],
+  ["Vorschlag gibt es nicht", G, [], save({ document: "gibt-es-nicht" })],
+  ["löschen", G, [save()], erase],
+  ["löschen mit Inhalt", G, [save()], [...erase, {}]],
+  ["nochmals löschen", G, [save(), erase], erase],
+  ["Fremdes löschen", A, [[G, save()]], erase],
+  ["Fremdes ändern", A, [[G, save()]], save({ revision: 1 })],
+  ["Kennung von jemand anderem", A, [[G, save()]], save()],
+  ["Gelöschtes mit «since»", G, [save(), erase], ["GET", `/notes?${EARLY}`]],
+  [
+    "Gelöschtes anderer",
+    A,
+    [
+      [G, save()],
+      [G, erase],
+    ],
+    ["GET", `/notes?${EARLY}`],
+  ],
+  ["Gelöschtes neu anlegen", G, [save(), erase], save()],
+  ["angemeldet", A, [], ["GET", "/session"]],
+  ["angemeldet als Team", "beispiel-team", [], ["GET", "/session"]],
+  ["angemeldet, aber gesperrt", "beispiel-j", [], ["GET", "/session"]],
+  ["nicht angemeldet", "", [], ["GET", "/session"]],
+];
+
+async function realServer() {
+  const server = await newServer({ now: "2027-06-01T08:00:00.000Z", pause: false });
+  await seed();
+  const idOf = (code) => db.value("SELECT id FROM document WHERE code = ?", code);
+  const cookies = {};
+  return {
+    own: await idOf("Q5KB9T"),
+    foreign: await idOf("K7M2QX"),
+    async send(who, [method, path, body = null]) {
+      if (who) cookies[who] ??= await signIn(who);
+      const result = await server.call(method, path, body, { cookie: cookies[who] ?? null });
+      advanceClock({ seconds: 1 });
+      return result;
+    },
+  };
+}
+function fakeServer() {
+  preview.reset();
+  return {
+    own: "dokument-q5kb9t-beispiel",
+    foreign: "dokument-k7m2qx-beispiel",
+    async send(who, [method, path, body = null]) {
+      preview.be(who, { freshUntil: "2999-01-01T00:00:00.000Z" });
+      await new Promise((resolve) => setTimeout(resolve, 2)); // damit zwei Änderungen nie dieselbe Zeit tragen
+      return answer(method, path, body);
+    },
+  };
+}
+
+// Zeiten, zufällige Kennungen und Merkzeichen sind verschieden. Ihre Form und ihr Dasein müssen gleich sein.
+const MOVING = { id: (value) => (value.startsWith("beispiel-") || value === NEW ? value : "KENNUNG"), next: (value) => value && "MERKZEICHEN" };
+function comparable(value, name = "") {
+  if (Array.isArray(value)) return value.map((entry) => comparable(entry));
+  if (value && typeof value === "object")
+    return Object.fromEntries(
+      Object.keys(value)
+        .sort()
+        .map((key) => [key, comparable(value[key], key)]),
+    );
+  if (typeof value === "string" && /^\d{4}-\d\d-\d\dT/.test(value)) return "ZEIT";
+  return typeof value === "string" && MOVING[name] ? MOVING[name](value) : value;
+}
+
+test("beide Server antworten auf dieselbe Anfrage gleich", async () => {
+  const different = [];
+  for (const [name, who, before, request] of CASES) {
+    const results = [];
+    for (const make of [fakeServer, realServer]) {
+      const server = await make();
+      const fill = (step) => JSON.parse(JSON.stringify(step).replaceAll("EIGEN", server.own).replaceAll("FREMD", server.foreign));
+      for (const step of before) {
+        const [person, what] = Array.isArray(step[1]) ? step : [who, step];
+        await server.send(person, fill(what));
+      }
+      const { status, body } = await server.send(who, fill(request));
+      results.push(JSON.stringify(comparable({ status, body })).replaceAll(server.own, "EIGEN").replaceAll(server.foreign, "FREMD"));
+    }
+    if (results[0] !== results[1]) different.push(`${name}\n  nachgestellt ${results[0].slice(0, 500)}\n  echt         ${results[1].slice(0, 500)}`);
+  }
+  assert.equal(different.length, 0, `\n${different.join("\n")}`);
+});

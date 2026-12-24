@@ -30,6 +30,13 @@ HTML). The name of the file is its address: ``anmelden.md`` becomes ``/anmelden`
     nur: vorschau                only for a page that never reaches the real site
     ---
 
+    # Anmelden
+
+    <div data-platz></div>
+
+The script draws into ``<div data-platz></div>``. Title and introduction stand in the file, so they
+are there at once. ``muster-notizen.md`` is a small example of a whole page.
+
 The sentences of the scripts stand in ``web/texts/<language>/plattform/<part>.yaml``.
 """
 
@@ -57,15 +64,10 @@ TEXTS_DIR = WEB_DIR / "texts"
 SITE_FILE = WEB_DIR / "site.yaml"
 
 MODES = ("aus", "vorschau", "an")
+STAGES = ("1", "2", "3")
 FOLDER = "plattform"
-PREVIEW_ONLY = (
-    "js/plattform/attrappe",
-    "js/plattform/attrappe.js",
-    "js/plattform/muster.js",
-    "js/plattform/vorschau.js",
-    "daten/plattform/texte-muster.json",
-)
-"""Files of the server inside the browser and of the sample page. They are only in the preview."""
+PREVIEW_ONLY = ("js/plattform/attrappe", "js/plattform/attrappe.js", "js/plattform/vorschau.js")
+"""Files of the server inside the browser. They are only in the preview."""
 
 FRAME_PAGE = "grenzen.html"
 """A finished page of the website whose frame (head, menu, foot) the pages of the platform take."""
@@ -124,7 +126,7 @@ def read_state(config: Mapping[str, Any], environment: Mapping[str, str] = os.en
     if mode not in MODES:
         raise PlatformError(f"plattform: «{mode}» gibt es nicht, nur {', '.join(MODES)}")
     stage = environment.get("OPENAHV_STUFE") or str(config.get("plattform_stufe", 1))
-    if stage not in ("1", "2", "3"):
+    if stage not in STAGES:
         raise PlatformError(f"plattform_stufe: «{stage}» gibt es nicht, nur 1, 2 oder 3")
     return State(mode, int(stage))
 
@@ -135,13 +137,20 @@ def read_page(path: Path) -> Page:
     head, mark, body = source.removeprefix("---\n").partition("\n---\n")
     if not source.startswith("---\n") or not mark:
         raise PlatformError(f"{path.name}: Seite ohne Kopf («---» in der ersten Zeile)")
-    fields = dict(line.split(": ", 1) for line in head.splitlines() if line.strip())
+    lines = [line.split(": ", 1) for line in head.splitlines() if line.strip()]
+    if wrong := [line[0] for line in lines if len(line) != 2]:
+        raise PlatformError(f"{path.name}: «{wrong[0]}» ist keine Zeile der Form «angabe: Wert»")
+    fields = dict(lines)
     known = {"title", "description", "stufe", "menue_ab", "script", "style", "ersetzt", "nur"}
     if unknown := set(fields) - known:
         raise PlatformError(f"{path.name}: unbekannte Angabe {', '.join(sorted(unknown))}")
     if missing := {"title", "description", "stufe"} - set(fields):
         raise PlatformError(f"{path.name}: es fehlt {', '.join(sorted(missing))}")
     menu = fields.get("menue_ab", "nie")
+    if fields["stufe"] not in STAGES or menu not in (*STAGES, "nie"):
+        raise PlatformError(
+            f"{path.name}: stufe und menue_ab sind 1, 2 oder 3, menue_ab auch «nie»"
+        )
     return Page(
         name=path.stem,
         title=fields["title"],
@@ -156,17 +165,15 @@ def read_page(path: Path) -> Page:
     )
 
 
-def pages_of(language: str, state: State) -> list[Page]:
-    """The pages that this build shows, in the order of their names."""
-    if state.mode == "aus":
-        return []
+def all_pages(language: str) -> list[Page]:
+    """Every page there is, in the order of their names."""
     folder = TEXTS_DIR / language / FOLDER / "seiten"
-    pages = [read_page(path) for path in sorted(folder.glob("*.md"))]
-    return [
-        page
-        for page in pages
-        if page.stage <= state.stage and (state.mode == "vorschau" or not page.preview_only)
-    ]
+    return [read_page(path) for path in sorted(folder.glob("*.md"))]
+
+
+def is_shown(page: Page, state: State) -> bool:
+    """Whether this build shows a page."""
+    return page.stage <= state.stage and (state.mode == "vorschau" or not page.preview_only)
 
 
 def originals(dist: Path) -> Path:
@@ -193,14 +200,34 @@ def copy_static(dist: Path) -> None:
         shutil.copytree(STATIC_DIR / name / FOLDER, dist / name / FOLDER, dirs_exist_ok=True)
 
 
-def drop_preview(dist: Path) -> None:
-    """Without the preview its server and its sample page stay out of the website."""
-    for name in PREVIEW_ONLY:
-        target = dist / name
+def drop_preview(dist: Path, pages: list[Page]) -> None:
+    """The real site carries neither the emulated server nor anything of a sample page."""
+    kept = {name for page in pages if not page.preview_only for name in page.scripts}
+    samples = [page for page in pages if page.preview_only]
+    names = [f"js/{FOLDER}/{x}.js" for page in samples for x in page.scripts if x not in kept]
+    names += [f"daten/{FOLDER}/texte-{page.name}.json" for page in samples]
+    for target in (dist / name for name in (*PREVIEW_ONLY, *names)):
         if target.is_dir():
             shutil.rmtree(target)
         else:
             target.unlink(missing_ok=True)
+
+
+def write_model(dist: Path) -> None:
+    """``daten/plattform/modell.json``: the model this website shows (form ``Model``).
+
+    Every note, draft and result names it. Browser and server read the same file.
+    """
+    stand = json.loads((dist / "daten" / "stand.json").read_text(encoding="utf-8"))
+    runs = json.loads((dist / "daten" / "laeufe.json").read_text(encoding="utf-8"))
+    model = {
+        "version": stand["version"],
+        "commit": stand["commit"],
+        "data_as_of": f"{runs['model']['base_year']}-12-31",
+    }
+    target = dist / "daten" / FOLDER / "modell.json"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(model), encoding="utf-8", newline="\n")
 
 
 def write_texts(dist: Path, language: str) -> None:
@@ -306,6 +333,8 @@ def in_frame(frame: str, page: Page, state: State, content: str) -> str:
 def render(page: Page, fill: Callable[[str], str] | None) -> str:
     """The body of a page as HTML. ``fill`` puts the numbers of the model in (``[[q …]]``)."""
     content = MarkdownIt("commonmark", {"html": True}).enable("table").render(page.body)
+    if page.scripts and content.count("data-platz") != 1:
+        raise PlatformError(f"{page.name}: genau ein <div data-platz></div> für das Skript fehlt")
     content = fill(content) if fill else re.sub(r"\[\[[^\]]*\]\]", "…", content)
     if " style=" in content:
         raise PlatformError(
@@ -345,10 +374,12 @@ def build(
     if state.mode == "aus":
         return []
     copy_static(dist)
+    write_model(dist)
     write_texts(dist, language)
+    everything = all_pages(language)
     if state.mode != "vorschau":
-        drop_preview(dist)
-    pages = pages_of(language, state)
+        drop_preview(dist, everything)
+    pages = [page for page in everything if is_shown(page, state)]
     frame = (dist / FRAME_PAGE).read_text(encoding="utf-8")
     for page in pages:
         target = dist / f"{page.name}.html"
