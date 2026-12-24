@@ -1,6 +1,9 @@
-// Nachgestellt: Entwürfe und ihre früheren Stände. Gehört dem Baustein «dokumente» (130).
+// Nachgestellt: Entwürfe und ihre früheren Stände. Gehört dem Baustein «dokumente» (130). Dieselben Regeln wie in server/src/dokumente/.
 
+import { emptyProposal, problemInProposal } from "../arbeitsplatz/inhalt.js";
 import { inDays, list, newCode, now, Refusal } from "../attrappe.js";
+import { FORMS } from "./aufrufe.js";
+import { problemsOf } from "./formen.js";
 
 const START = "2027-02-01T09:00:00.000Z";
 
@@ -36,20 +39,7 @@ export function seed(state, { MODEL, PEOPLE, PROPOSALS }) {
     code: "M4XQ8T",
     kind: "proposal",
     title: "Erste Idee, noch nichts gerechnet",
-    draft: {
-      format: 1,
-      settings: { scenario: "base", values: {} },
-      model: MODEL,
-      summary: "",
-      goal: { text: "", tests: [], why: "", evidence: [] },
-      steps: [],
-      evidence: [],
-      side_effects: [],
-      objections: [],
-      assumptions: [],
-      open: [],
-      turning_point: "",
-    },
+    draft: emptyProposal(MODEL),
     revision: 1,
     updated_at: START,
     deleted_at: null,
@@ -90,6 +80,16 @@ export function editionView(edition) {
 
 const sameNumbers = (document) => JSON.stringify(document.draft.settings) === JSON.stringify(publicEdition(document)?.content.settings);
 
+// Wie die Sicht own_document der Datenbank: Verborgen geht allem vor, danach zählt die neuste Fassung, falls sie wartet oder abgelehnt ist.
+function statusOf({ editions: all, share_token, deleted_at }) {
+  const editions = deleted_at ? [] : all;
+  if (editions.some(({ state }) => state === "hidden")) return "hidden";
+  if (["waiting", "rejected"].includes(editions.at(-1)?.state)) return editions.at(-1).state;
+  if (editions.some(({ state }) => state === "public")) return "public";
+  if (editions.some(({ state, published_at }) => state === "withdrawn" && published_at)) return "withdrawn";
+  return share_token ? "link" : "private";
+}
+
 function cardOf(document) {
   const newest = document.editions.at(-1);
   return {
@@ -97,7 +97,7 @@ function cardOf(document) {
     code: document.code,
     kind: document.kind,
     title: document.title,
-    status: newest?.state ?? (document.share_token ? "link" : "private"),
+    status: statusOf(document),
     public_edition: publicEdition(document)?.number ?? null,
     changed_since_edition: newest ? JSON.stringify([document.title, document.draft]) !== JSON.stringify([newest.title, newest.content]) : false,
     updated_at: document.updated_at,
@@ -122,49 +122,92 @@ export function documentView(document) {
   };
 }
 
+const MOST_LETTERS = 200_000;
+const MOST_DOCUMENTS = 200;
+const MOST_NAMED = 20;
+const MOST_STATES = 40;
+const TEN_MINUTES = 600_000;
+
+function check(kind, content) {
+  if ([...JSON.stringify(content)].length > MOST_LETTERS) throw new Refusal("too_large", { field: "draft" });
+  const field = kind === "proposal" ? problemInProposal(content, problemsOf, FORMS.ProposalContent) : null;
+  if (field) throw new Refusal("invalid", { field: `draft.${field}` });
+}
+
+// Legt Stände in den Verlauf, der neuste zuerst. Ist er voll, fällt der älteste ohne Namen weg. Der Server nimmt zuerst Zwischenstände desselben Tages.
+function keepStates(document, ...states) {
+  const known = new Set(document.snapshots.map(({ revision }) => revision));
+  document.snapshots.unshift(...states.filter(({ revision }) => !known.has(revision)));
+  while (document.snapshots.length > MOST_STATES) {
+    const oldest = document.snapshots.findLastIndex(({ name }) => name === "");
+    if (oldest < 0) break;
+    document.snapshots.splice(oldest, 1);
+  }
+}
+const stateOf = ({ revision, updated_at, draft }, name = "") => ({ revision, name, created_at: updated_at, content: draft });
+const isDue = ({ snapshots }) => !snapshots.length || Date.parse(now()) - Date.parse(snapshots[0].created_at) >= TEN_MINUTES;
+
+const placeOf = (document) => `${document.deleted_at ?? document.updated_at}~${document.id}`;
+const newestFirst = (a, b) => (placeOf(a) < placeOf(b) ? 1 : -1);
+const isCursor = (text) => /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z~./.test(text);
+
 export const handlers = {
-  listDocuments: ({ state, member, query }) =>
-    list(
+  listDocuments({ state, member, query: { kind, trash, cursor } }) {
+    if (cursor !== undefined && !isCursor(cursor)) throw new Refusal("invalid", { field: "cursor" });
+    const mine = (entry) => entry.owner === member.id && (!kind || entry.kind === kind) && (trash === "1") === (entry.deleted_at !== null);
+    return list(
       state.documents
-        .filter(
-          (entry) => entry.owner === member.id && (!query.kind || entry.kind === query.kind) && (query.trash === "1") === (entry.deleted_at !== null),
-        )
-        .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+        .filter((entry) => mine(entry) && (cursor === undefined || placeOf(entry) < cursor))
+        .sort(newestFirst)
         .map(cardOf),
-    ),
+    );
+  },
   createDocument({ state, member, body }) {
+    check(body.kind, body.draft);
     // Dieselbe Kennung zweimal heisst: Die erste Antwort kam nicht an. Dann gilt das Dokument von vorhin.
-    let document = state.documents.find((entry) => entry.id === body.id && entry.owner === member.id);
-    if (!document) {
-      document = {
-        ...body,
-        owner: member.id,
-        code: newCode(),
-        revision: 1,
-        updated_at: now(),
-        deleted_at: null,
-        share_token: null,
-        snapshots: [],
-        editions: [],
-      };
-      state.documents.push(document);
-    }
+    const known = state.documents.find((entry) => entry.id === body.id);
+    if (known && known.owner !== member.id) throw new Refusal("conflict");
+    if (known) return documentView(known.deleted_at ? { ...known, editions: [] } : known);
+    if (state.documents.filter((entry) => entry.owner === member.id).length >= MOST_DOCUMENTS) throw new Refusal("too_large", { field: "documents" });
+    const document = {
+      ...body,
+      owner: member.id,
+      code: newCode(),
+      revision: 1,
+      updated_at: now(),
+      deleted_at: null,
+      share_token: null,
+      snapshots: [],
+      editions: [],
+    };
+    state.documents.push(document);
     return documentView(document);
   },
   getDocument: ({ state, member, path }) => documentView(ownDocument(state, member, path.id)),
   saveDocument({ state, member, path, body }) {
     const document = ownDocument(state, member, path.id);
-    if (body.revision !== document.revision) throw new Refusal("conflict", { body: documentView(document) });
-    document.snapshots.unshift({ revision: document.revision, name: "", created_at: document.updated_at, content: document.draft });
-    Object.assign(document, { title: body.title, draft: body.draft, revision: document.revision + 1, updated_at: now() });
+    check(document.kind, body.draft);
+    if (body.aside) check(document.kind, body.aside);
+    const beside = document.snapshots.find(({ revision }) => revision === document.revision - 1)?.content;
+    const isThere =
+      JSON.stringify([document.title, document.draft]) === JSON.stringify([body.title, body.draft]) &&
+      (!body.aside || JSON.stringify(beside) === JSON.stringify(body.aside));
+    if (!isThere && body.revision !== document.revision) throw new Refusal("conflict", { body: documentView(document) });
+    if (!isThere) {
+      const aside = body.aside && { revision: document.revision + 1, name: "", created_at: now(), content: body.aside };
+      if (aside) keepStates(document, aside, stateOf(document));
+      else if (isDue(document)) keepStates(document, stateOf(document));
+      Object.assign(document, { title: body.title, draft: body.draft, revision: document.revision + (aside ? 2 : 1), updated_at: now() });
+    }
     return { revision: document.revision, updated_at: document.updated_at };
   },
+  // Alles Öffentliche und der geheime Link sind sofort weg. Im Papierkorb bleiben die Fassungen nur stehen, damit ihre Adresse «gelöscht am» sagt.
   trashDocument({ state, member, path }) {
-    ownDocument(state, member, path.id).deleted_at = now();
+    Object.assign(ownDocument(state, member, path.id), { deleted_at: now(), share_token: null });
   },
   restoreDocument({ state, member, path }) {
     const document = ownDocument(state, member, path.id, { trashed: true });
-    document.deleted_at = null;
+    if (document.deleted_at) Object.assign(document, { deleted_at: null, editions: [] });
     return documentView(document);
   },
   listSnapshots: ({ state, member, path }) => list(ownDocument(state, member, path.id).snapshots.map(({ content: _content, ...rest }) => rest)),
@@ -174,8 +217,14 @@ export const handlers = {
     return snapshot.content;
   },
   nameSnapshot({ state, member, path, body }) {
-    const snapshot = ownDocument(state, member, path.id).snapshots.find((entry) => entry.revision === Number(path.revision));
-    if (!snapshot) throw new Refusal("not_found");
-    snapshot.name = body.name;
+    const document = ownDocument(state, member, path.id);
+    const revision = Number(path.revision);
+    const name = body.name.trim();
+    const others = document.snapshots.filter((entry) => entry.revision !== revision);
+    const known = document.snapshots.find((entry) => entry.revision === revision);
+    if (!known && revision !== document.revision) throw new Refusal("not_found");
+    if (name && others.filter((entry) => entry.name !== "").length >= MOST_NAMED) throw new Refusal("invalid", { field: "name" });
+    if (known) known.name = name;
+    else keepStates(document, stateOf(document, name));
   },
 };

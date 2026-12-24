@@ -1,0 +1,100 @@
+// Absichtliche Fehler beim Speichern im Browser: Gerät, Konto, zwei Geräte, Zurück. Aufbau wie in fehler.js.
+
+const mistakesIn = (file, test) => (name, from, to, only) => ({
+  name: `Speichern: ${name}`,
+  file: `../web/static/js/plattform/${file}.js`,
+  from,
+  to,
+  tests: [`tests/${test}.test.js`],
+  only,
+});
+const merging = mistakesIn("arbeitsplatz/zusammenfuehren", "dokumente/zusammenfuehren");
+const saving = mistakesIn("arbeitsplatz/speichern", "dokumente/speichern");
+const device = mistakesIn("arbeitsplatz/geraet", "dokumente/geraet");
+const session = mistakesIn("sitzung", "dokumente/geraet");
+const leaving = mistakesIn("rahmen", "browser/rahmen");
+const RANDOM = "fünfhundert zufällige";
+
+export const SAVING = [
+  // ---- Zusammenführen
+  merging("nur die eigene Fassung zählt", "    if (same(m, b)) return t;\n", "", "gilt beides"),
+  merging("die andere Fassung gewinnt still", "if (!quiet(path)) conflicts.push(", "if (false) conflicts.push(", RANDOM),
+  merging(
+    "löscht einer, geht der Text des anderen verloren",
+    'mineHere === NONE ? "theirs" : theirsHere === NONE ? "mine" : prefer',
+    "prefer",
+    "löscht eines",
+  ),
+  merging("ein Regler wird aus zwei Einstellungen gemischt", "    if (!whole(path)) {", "    if (true) {", "ein Stück"),
+  merging(
+    "ein eigener verlorener Stand gilt als Streit",
+    "if (s !== NONE && same(t, s)) return m;",
+    "",
+    "niemand mit sich selbst|Streit mit sich selbst",
+  ),
+  merging(
+    "Neues kommt immer ans Ende",
+    "order.splice(index === 0 ? 0 : order.indexOf(second[index - 1]) + 1, 0, key)",
+    "order.push(key)",
+    "Reihenfolge",
+  ),
+  merging("umordnen wirkt nur auf einer Seite", "iMoved ? [mine2, theirs2] : [theirs2, mine2]", "[theirs2, mine2]", "Reihenfolge"),
+  merging("weggenommene Belege kommen zurück", "t.filter((entry) => m.includes(entry) || !known.includes(entry))", "[...t]", "Listen von Namen"),
+  // ---- Speichern
+  saving("auf dem Gerät liegt es erst nach einer Minute", "device: 1000", "device: 60_000", "auf dem eigenen Gerät"),
+  saving("auf einem fremden Gerät wartet es zehn Sekunden", "foreign: 3000", "foreign: 10_000", "auf einem fremden Gerät"),
+  saving("jede Änderung geht sofort hinaus", "account: 10_000", "account: 100", "ununterbrochen schreibt"),
+  saving("Gesendetes bleibt auf dem Gerät", '} else await this.#device.erase("document", this.#id);', "}", "nach einer Sekunde"),
+  saving("abgemeldet fragt es weiter", "if (!STOPPED.has(this.#problem?.code))", "if (true)", "30 Minuten ohne Netz"),
+  saving("ohne Netz gibt es auf", "if (PASSING.has(this.#problem.code)) this.#tryLater(this.#problem);", "", "niemand schreibt mehr"),
+  saving(
+    "nach einer verlorenen Antwort kommt gleich das Neue",
+    "this.#sent ??= { ...this.#mine, aside: this.#aside, revision: this.#base?.revision ?? null };",
+    "this.#sent = { ...this.#mine, aside: this.#aside, revision: this.#base?.revision ?? null };",
+    "schon weitergearbeitet",
+  ), // prettier-ignore
+  saving("der eigene Stand geht beim Streit nicht mit", "    this.#aside = before.draft;\n", "", "zwei Geräte, 20 Versuche"),
+  saving("beim Öffnen gilt immer die alte Fassung vom Gerät", 'prefer: newer ? "mine" : "theirs"', 'prefer: "mine"', "seit gestern"),
+  saving("Streitfälle sind nach dem Neuladen weg", "if (this.#isDirty || this.#conflicts.length) {", "if (this.#isDirty) {", "seit gestern"),
+  saving("«Zurück» nimmt mit, was vom anderen Gerät kam", "if (this.#undo.length) this.#undo.at(-1).open = false;", "", "«Zurück» nimmt nie weg"),
+  saving(
+    "«Zurück» stellt den ganzen alten Stand her",
+    'merge(base, mine, this.#mine, { ...this.#rules, prefer: "mine" }).value',
+    "mine",
+    "«Zurück» nimmt nie weg",
+  ),
+  saving("jeder Buchstabe ist ein eigener Schritt", "if (goesOn)", "if (false)", "Zurück und Vor"),
+  saving("eine vergebene Kennung ist das Ende", "else await this.#rename();", "else throw error;", "gehört schon etwas anderem"),
+  saving(
+    "beim Wiederherstellen geht der jetzige Stand verloren",
+    'await this.name("", this.#base.revision)',
+    "await Promise.resolve()",
+    "wiederherstellen",
+  ),
+  saving("nach dem Übernehmen schreibt das alte Fenster weiter", "if (this.state.readOnly) return false;", "", "ein anderes Fenster"),
+  // ---- Gerät, Abmelden
+  device(
+    "eine Person sieht, was der anderen gehört",
+    "const keyOf = (kind, id) => [memberId, kind, id];",
+    'const keyOf = (kind, id) => ["", kind, id];',
+    "für jede Person",
+  ),
+  device("auf einem fremden Gerät bleibt etwas liegen", "own ? deviceStore : windowStore()", "deviceStore", "auf einem fremden"),
+  device(
+    "Nachzählen legt eine Datenbank an",
+    "if ((await indexedDB.databases?.())?.every(({ name }) => name !== DATABASE)) return 0;",
+    "",
+    "auf einem fremden",
+  ),
+  device("ein offenes Fenster verhindert das Löschen", "        open.close();\n", "", "wer sich abmeldet"),
+  session("nach dem Abmelden liegt noch alles da", "if (!isPreview()) forgetDevice();", "", "wer sich abmeldet"),
+  session("jedes Gerät gilt als das eigene", 'markNow()?.startsWith("eigen") ?? false', "true", "ob es das eigene"),
+  leaving("abmelden fragt nicht nach", "if (!(await mayLeave())) return;", "", "noch nicht im Konto"),
+  {
+    ...mistakesIn("api", "browser/api")("die Seite sagt nicht, für wen sie steht", '{ "X-Person": person }', "{}", "trägt jede Anfrage"),
+  },
+  {
+    ...mistakesIn("", "rahmen/verteilung")("ein Entwurf landet im falschen Konto", " && meant !== member.id)", " && false)", "für jemand anderen"),
+    file: "src/rahmen/verteilung.js",
+  },
+];

@@ -10,6 +10,8 @@ info:
     Regeln für alle Aufrufe
     - Gleiche Adresse wie die Seite, nur JSON. Die Sitzung ist ein Cookie, das erst beim Anmelden entsteht.
     - Jede ändernde Anfrage trägt «X-OpenAHV: 1» und die eigene Herkunft (Origin), sonst 403.
+    - Steht die Seite für eine bestimmte Person, trägt jede Anfrage deren Kennung in «X-Person». Ist inzwischen jemand anderes angemeldet, gibt es 403
+      not_allowed. So landet nie etwas im falschen Konto, wenn zwei Personen denselben Computer benutzen.
     - Unbekannte Felder geben 422, nie stilles Weglassen. Felder wie role, status oder confirmed gibt es in keiner Anfrage.
     - Antworten enthalten genau die Felder ihrer Form, keines mehr und keines weniger. Kann eines fehlen, nennt die Form
       unter «required» die anderen. Wo der Inhalt frei ist, steht «additionalProperties: true». In Tests und auf dem
@@ -965,6 +967,9 @@ paths:
       operationId: createDocument
       tags: [Dokumente]
       summary: "Neues Dokument, auch als Übernahme einer Variante aus dem Browser. Die Kennung kommt aus dem Browser. Zweimal senden gibt dasselbe Dokument."
+      description: |
+        409 heisst, die Kennung ist vergeben oder gehörte etwas Gelöschtem. Dann nimmt der Browser eine neue. 413 mit dem Feld «documents» heisst, das Konto hat
+        schon 200 Dokumente, der Papierkorb zählt mit.
       x-part: dokumente
       x-right: member
       x-own: true
@@ -1013,11 +1018,14 @@ paths:
       operationId: saveDocument
       tags: [Dokumente]
       summary: "Arbeitsfassung speichern. «revision» ist die Nummer, auf der die Änderung beruht."
+      description: |
+        Dasselbe nochmals senden gibt den gültigen Stand mit 200. «aside» kommt mit, wenn der Browser zwei Stände zusammengeführt hat: der eigene, wie er
+        vorher war. Er und der Stand des anderen Geräts liegen danach beide im Verlauf, und die Nummer steigt um zwei.
       x-part: dokumente
       x-right: member
       x-own: true
       x-stage: 2
-      x-max-bytes: 450000
+      x-max-bytes: 900000
       parameters:
         - { $ref: "#/components/parameters/id" }
       requestBody:
@@ -1028,7 +1036,11 @@ paths:
               type: object
               additionalProperties: false
               required: [title, draft, revision]
-              properties: { title: { type: string, maxLength: 160 }, draft: { $ref: "#/components/schemas/Content" }, revision: { type: integer } }
+              properties:
+                title: { type: string, maxLength: 160 }
+                draft: { $ref: "#/components/schemas/Content" }
+                revision: { type: integer }
+                aside: { $ref: "#/components/schemas/Content" }
       responses:
         "200":
           description: "Gespeichert"
@@ -1129,7 +1141,8 @@ paths:
     put:
       operationId: nameSnapshot
       tags: [Dokumente]
-      summary: "Einem Stand einen Namen geben. Benannte bleiben."
+      summary: "Einem Stand einen Namen geben, ein leerer nimmt ihn weg. Benannte bleiben, höchstens 20."
+      description: "Der jetzige Stand kommt damit in den Verlauf, auch ohne Namen. So hält der Browser ihn fest, bevor er einen früheren wiederherstellt."
       x-part: dokumente
       x-right: member
       x-own: true
@@ -1300,14 +1313,19 @@ paths:
       operationId: deleteNote
       tags: [Notizen]
       summary: "Notiz löschen."
+      description: "Wer den Stand nennt, den er kennt (revision), löscht nie etwas, das ein anderes Gerät inzwischen geschrieben hat."
       x-part: notizen
       x-right: member
       x-own: true
       x-stage: 2
       parameters:
         - { $ref: "#/components/parameters/note" }
+        - { name: revision, in: query, schema: { type: integer, minimum: 1 } }
       responses:
         "204": { description: "Gelöscht" }
+        "409":
+          description: "Ein anderes Gerät hat sie inzwischen geändert. Die Antwort enthält den aktuellen Stand"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Note" } } }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
@@ -2490,12 +2508,148 @@ components:
       type: object
       description: |
         Inhalt eines Dokuments. «format» ist die Nummer des Aufbaus, damit alte Inhalte lesbar bleiben.
-        - proposal: Felder settings, model, summary, goal, steps, evidence, side_effects, objections, assumptions, open, turning_point
+        - proposal: Form ProposalContent
         - chart, deck: Reihen, Zeitraum, Form, Marken und Text, bei Folien je Folie eine Vorlage
         Kein Aufbau hat ein Feld für eine Zahl des Modells. In Sätzen stehen Platzhalter, die Seite setzt den Wert ein.
       required: [format]
       additionalProperties: true
       properties: { format: { type: integer, minimum: 1 } }
+    ProposalContent:
+      type: object
+      description: |
+        Der Inhalt eines Vorschlags (kind «proposal», format 1). Fast alles darf leer sein, denn ein Entwurf ist nie fertig und niemand muss etwas ausfüllen.
+        Jeder Teil hat eine Kennung. Sie kommt im ganzen Inhalt nur einmal vor, und nach dem Löschen vergibt der Browser sie nie wieder. Marken im Text,
+        Verweise und private Notizen zeigen darauf. Zeigt etwas auf einen Teil, den es nicht mehr gibt, übergeht die Seite es.
+        Was sich hier nicht sagen lässt, prüft server/src/dokumente/vorschlag.js: Kennungen nur einmal, im ganzen Vorschlag höchstens 20 andere Wege und
+        10 verschiedene Marken [[need …]]. Mehr rechnet kein Browser in nützlicher Zeit.
+      additionalProperties: false
+      required: [format, settings, model, summary, goal, steps, evidence, side_effects, objections, assumptions, open, turning_point]
+      properties:
+        format: { type: integer, const: 1 }
+        settings: { $ref: "#/components/schemas/Settings" }
+        model: { $ref: "#/components/schemas/Model", description: "das Modell, mit dem die Person zuletzt gearbeitet hat" }
+        summary: { type: string, maxLength: 400 }
+        goal:
+          type: object
+          additionalProperties: false
+          required: [text, tests, why, evidence]
+          properties:
+            text: { type: string, maxLength: 1000 }
+            tests: { type: array, maxItems: 6, items: { $ref: "#/components/schemas/GoalTest" } }
+            why: { type: string, maxLength: 4000 }
+            evidence: { $ref: "#/components/schemas/EvidenceIds" }
+        steps:
+          type: array
+          description: "Massnahmen, in der Reihenfolge, in der sie dastehen"
+          maxItems: 12
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, title, levers, why, alternatives, evidence, affected]
+            properties:
+              id: { $ref: "#/components/schemas/PartId" }
+              title: { type: string, maxLength: 160 }
+              levers: { type: array, maxItems: 40, description: "Regler aus settings, die zu dieser Massnahme gehören", items: { type: string, maxLength: 80 } }
+              written_for: { type: object, description: "Regler -> Wert, für den der Text geschrieben ist. Steht der Regler anders, sagt es die Seite" }
+              why: { type: string, maxLength: 4000 }
+              alternatives:
+                type: array
+                description: "andere Wege, die die Person geprüft hat"
+                maxItems: 20
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [id, text, settings, why_not]
+                  properties:
+                    id: { $ref: "#/components/schemas/PartId" }
+                    text: { type: string, maxLength: 400 }
+                    settings: { anyOf: [{ $ref: "#/components/schemas/Settings" }, { type: "null" }] }
+                    why_not: { type: string, maxLength: 2000 }
+              evidence: { $ref: "#/components/schemas/EvidenceIds" }
+              affected: { type: string, maxLength: 2000, description: "Wen trifft es besonders?" }
+        evidence:
+          type: array
+          maxItems: 60
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, ref, short, at, kind, says, certainty, because]
+            properties:
+              id: { $ref: "#/components/schemas/PartId" }
+              ref: { type: string, maxLength: 200, description: "Anker wie bei einer Notiz, zum Beispiel «quelle:ahvg_2026», oder «text» für etwas, das OpenAHV nicht führt" }
+              url: { type: string, maxLength: 500, pattern: "^https://", description: "nur bei «text»" }
+              short: { type: string, maxLength: 200 }
+              at: { type: string, maxLength: 200, description: "Fundstelle" }
+              kind: { type: string, enum: [law, official, study, model, other] }
+              main: { type: boolean, description: "der stärkste Beleg" }
+              says: { type: string, maxLength: 2000 }
+              certainty: { type: [integer, "null"], minimum: 1, maximum: 4 }
+              because: { type: string, maxLength: 1000 }
+        side_effects:
+          type: array
+          maxItems: 30
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, step, text, evidence, in_model]
+            properties:
+              id: { $ref: "#/components/schemas/PartId" }
+              step: { type: [string, "null"], maxLength: 10 }
+              text: { type: string, maxLength: 2000 }
+              evidence: { $ref: "#/components/schemas/EvidenceIds" }
+              in_model: { type: boolean, description: "Rechnet das Modell sie mit?" }
+        objections:
+          type: array
+          maxItems: 30
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, step, text, evidence, answer]
+            properties:
+              id: { $ref: "#/components/schemas/PartId" }
+              step: { type: [string, "null"], maxLength: 10 }
+              main: { type: boolean, description: "das stärkste Gegenargument" }
+              text: { type: string, maxLength: 2000 }
+              evidence: { $ref: "#/components/schemas/EvidenceIds" }
+              answer: { type: string, maxLength: 2000 }
+        assumptions:
+          type: array
+          maxItems: 40
+          items:
+            type: object
+            additionalProperties: false
+            required: [ref, certainty, comment]
+            properties:
+              ref: { type: string, minLength: 1, maxLength: 100, description: "derselbe Name wie in turning_points des Ergebnisses, zum Beispiel «annahme:neue_renten»" }
+              certainty: { type: [integer, "null"], minimum: 1, maximum: 4 }
+              comment: { type: string, maxLength: 1000 }
+        open:
+          type: array
+          maxItems: 30
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, text]
+            properties: { id: { $ref: "#/components/schemas/PartId" }, text: { type: string, maxLength: 1000 } }
+        turning_point: { type: string, maxLength: 2000, description: "Was würde die Person umstimmen? Nicht zu verwechseln mit turning_points im Ergebnis" }
+    PartId: { type: string, pattern: "^[a-z][0-9]{1,9}$", description: "ein Buchstabe und eine Zahl, zum Beispiel m1. Massnahmen beginnen mit m" }
+    EvidenceIds: { type: array, maxItems: 30, items: { $ref: "#/components/schemas/PartId" } }
+    GoalTest:
+      description: "Was sich am Ziel nachrechnen lässt. Solange etwas fehlt, steht null"
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [quantity, year, min]
+          properties:
+            quantity: { type: string, const: fund_ratio }
+            year: { type: [integer, "null"], minimum: 2026, maximum: 2130 }
+            min: { type: [number, "null"], minimum: 0, maximum: 10000, description: "Prozent einer Jahresausgabe" }
+        - type: object
+          additionalProperties: false
+          required: [landmark, never_until]
+          properties:
+            landmark: { type: string, const: fund_used_up_first }
+            never_until: { type: [integer, "null"], minimum: 2026, maximum: 2130 }
     Card:
       type: object
       required: [fund_months, fund_low_high, pension_2050, who_pays, starts, latest_start, legal_path, measures, model]

@@ -138,6 +138,9 @@ async function identify(call, request, signIn) {
   // Ruht die Anmeldung, gibt es keine Sitzung. Wer eine bräuchte, bekommt «Pause» und nicht «bitte anmelden».
   if (!signIn && right !== "visitor") throw new ApiError("paused", { retryAfter: 300 });
   const member = signIn ? await who(request) : null;
+  // Zwei Personen am selben Computer: Die Seite steht noch für die erste, angemeldet ist inzwischen die zweite. Was die Seite schickt, gehört ihr nicht.
+  const meant = request.headers.get("X-Person");
+  if (member !== null && meant !== null && meant !== member.id) throw new ApiError("not_allowed");
   may(member, { ...call, right });
   return member;
 }

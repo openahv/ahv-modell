@@ -46,6 +46,8 @@ for (const name of [
   "Event",
   "CustomEvent",
   "KeyboardEvent",
+  "MutationObserver",
+  "DOMParser",
   "CSS",
 ]) {
   Object.defineProperty(globalThis, name, { value: window[name], configurable: true, writable: true });

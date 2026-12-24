@@ -1,0 +1,36 @@
+/* Private Notizen auf gelbem Papier (arbeitsplatz/notizen.js), am Arbeitsplatz und auf jeder anderen Seite. Gelb heisst überall: Das sieht nur, wer es schrieb. */
+.n-notes { --n-paper: #fff8d6; --n-edge: #e3d392; --n-ink: #6d5a14; outline: 0; }
+.n-notes h3 { margin: 1.4rem 0 0.5rem; font: 600 1rem/1.35 var(--schrift); }
+.n-here h3 { margin-top: 0; }
+.n-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+.n-list li { margin: 0; }
+.n-paper { padding: 0.55rem 0.75rem 0.4rem; background: var(--n-paper); border: 1px solid var(--n-edge); border-radius: 4px; }
+.n-new { margin-bottom: 0.6rem; background: none; border-style: dashed; border-color: #b99f46; }
+.n-new:focus-within { background: var(--n-paper); }
+.n-place { display: block; max-width: 100%; min-height: 1.5rem; padding: 0; overflow: hidden; font: 600 0.8125rem/1.5 var(--schrift); text-align: left; text-overflow: ellipsis; white-space: nowrap; color: var(--n-ink); background: none; border: 0; cursor: pointer; }
+.n-place:hover { text-decoration: underline; }
+.n-text { margin: 0; min-height: 1.6rem; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 3px; }
+.n-text[contenteditable] { cursor: text; }
+.n-text[contenteditable]:focus { outline: 2px solid var(--akzent); outline-offset: 3px; }
+.n-text:empty::before { color: #6b6349; content: attr(data-question); }
+.n-news { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.8rem; margin: 0.35rem 0 0; padding: 0.35rem 0 0; font-size: 0.875rem; border-top: 1px dashed var(--n-edge); }
+.n-news p { margin: 0; overflow-wrap: anywhere; }
+.n-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.9rem; margin-top: 0.15rem; }
+.n-foot .p-hint { margin: 0 auto 0 0; }
+.n-notes .p-link { min-height: 1.75rem; font-size: 0.8125rem; color: var(--n-ink); }
+.n-groups { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0 0 0.7rem; }
+.n-group { min-height: 2rem; padding: 0.1rem 0.7rem; font: 0.875rem/1.4 var(--schrift); color: var(--tinte-2); background: none; border: 1px solid var(--linie-stark); border-radius: 999px; cursor: pointer; }
+.n-group[aria-pressed="true"] { color: var(--tinte); background: var(--amtlich); border-color: var(--akzent-dunkel); }
+.n-notes > .p-hint { margin-top: 0.9rem; }
+.n-quote { display: -webkit-box; margin: 0.1rem 0 0.35rem; overflow: hidden; font-size: 0.8125rem; line-height: 1.4; color: var(--tinte-2); -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.n-choice { display: block; margin-bottom: 0.6rem; }
+.n-choice span { display: block; margin-bottom: 0.2rem; font-weight: 600; }
+.n-choice select { width: 100%; min-height: 2.4rem; padding: 0.3rem 0.5rem; font: inherit; text-overflow: ellipsis; color: var(--tinte); background: #fff; border: 1px solid var(--linie-stark); border-radius: 5px; }
+
+/* Auf jeder anderen Seite: die Marke, wo schon eine Notiz hängt, und der Knopf neben einem markierten Satz */
+.n-flag { display: inline-flex; align-items: center; gap: 0.2rem; min-width: 1.75rem; min-height: 1.75rem; margin-left: 0.4rem; padding: 0 0.35rem; font: 700 0.75rem/1 var(--schrift); vertical-align: middle; color: #5c4a0c; background: #f7e7a1; border: 1px solid #e3d392; border-radius: 4px; cursor: pointer; }
+.n-flag:hover { background: #f2dc85; }
+summary[data-notes]::after { display: inline-block; min-width: 1.1rem; margin-left: 0.5rem; padding: 0 0.25rem; font: 700 0.75rem/1.1rem var(--schrift); text-align: center; color: #5c4a0c; content: attr(data-notes); background: #f7e7a1; border-radius: 3px; }
+.n-bubble { position: absolute; z-index: 30; display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.25rem; padding: 0.2rem 0.7rem; font: 600 0.875rem/1 var(--schrift); color: #4c3f0e; background: #f7e7a1; border: 1px solid #c9b04f; border-radius: 6px; box-shadow: 0 3px 12px rgb(0 0 0 / 18%); cursor: pointer; }
+::highlight(openahv-notiz) { background-color: #f7e7a1; }
+@media print { .n-flag, .n-bubble { display: none; } summary[data-notes]::after { content: none; } }

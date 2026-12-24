@@ -217,6 +217,23 @@ test("nichts ändert sich ohne eigene Herkunft", async () => {
   assert.equal(embedded.status, 403);
 });
 
+test("die Seite steht noch für jemand anderen: Der Server nimmt nichts an und gibt nichts heraus", async () => {
+  const server = await newServer({ parts: PROBE });
+  await addMember("p1", { verified: true });
+  await addMember("p2", { verified: true });
+  const cookie = await signIn("p2");
+  for (const [method, path, body] of [
+    ["GET", "/documents", null],
+    ["POST", "/documents", exampleOf(CALLS.find(({ id }) => id === "createDocument").body)],
+  ]) {
+    const wrong = await server.call(method, path, body, { cookie, headers: { "X-Person": "p1" } });
+    assert.deepEqual([wrong.status, wrong.body.error.code], [403, "not_allowed"], method);
+    assert.equal(outcome(await server.call(method, path, body, { cookie, headers: { "X-Person": "p2" } })), "erreicht", method);
+  }
+  const nobody = await server.call("GET", "/documents", null, { headers: { "X-Person": "p1" } });
+  assert.equal(nobody.body.error.code, "not_signed_in", "abgelaufen ist etwas anderes");
+});
+
 test("unbekannte Adressen und Methoden sehen alle gleich aus", async () => {
   const server = await newServer({ parts: PROBE });
   const texts = new Set();

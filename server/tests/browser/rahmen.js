@@ -16,6 +16,10 @@ function template(name) {
     .replace(/\[\[[su] \w+\]\]/g, "Beispiel");
 }
 
+// Das Fenster «Woher?», das jede Seite hat. Ohne es beginnt kein Baustein des Rechners (kern.js).
+const [ORIGIN] = /<dialog id="woher"[\s\S]*?<\/dialog>/.exec(read("templates/frame.html"));
+const origin = ORIGIN.replace(/\{\{([a-z_.]+)\}\}/g, (_, key) => TEXTS[key]);
+
 /** Der ganze Inhalt von `<body>` rund um `<main>`. */
 export const bodyWith = (main) =>
-  `<header class="kopf"><div class="kopf-zeile">${template("konto")}</div></header>${template("leiste")}<main id="inhalt">${main}</main>${template("fuss")}`;
+  `<header class="kopf"><div class="kopf-zeile">${template("konto")}</div></header>${template("leiste")}<main id="inhalt">${main}</main>${template("fuss")}${origin}`;

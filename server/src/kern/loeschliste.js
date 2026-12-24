@@ -29,6 +29,10 @@ export const rememberGone = (subject, what) => secondDb.run(...remember(subject,
 
 export const forgetGone = (subject, what) => secondDb.run("DELETE FROM stop_list WHERE subject = ? AND what = ?", subject, what);
 
+/** Steht das schon auf der Liste? Fragt, wer unter einer Kennung aus dem Browser etwas neu anlegt. Sonst käme Gelöschtes durch ein altes Gerät zurück. */
+export const goneBefore = async (subject, what) =>
+  (await secondDb.value("SELECT 1 FROM stop_list WHERE subject = ? AND what = ?", subject, what)) !== null;
+
 /** Nimmt Einträge aus einer früheren Liste auf. Steht einer schon da, gilt der spätere Zeitpunkt. @param {{ subject: string, what: string, at: string }[]} entries */
 export async function takeOver(entries) {
   for (let i = 0; i < entries.length; i += 50)

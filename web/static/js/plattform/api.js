@@ -56,6 +56,15 @@ async function askPreview(method, path, body, { signal }) {
   return content;
 }
 
+let person = null;
+/**
+ * Sagt, für wen diese Seite steht. Jede Anfrage trägt es mit, und der Server lehnt sie ab, wenn inzwischen jemand anderes angemeldet ist. Sonst landete
+ * ein Entwurf, der in einem Fenster noch auf die Leitung wartet, im Konto der Person, die sich im anderen Fenster anmeldet. Ruft startPage() auf.
+ */
+export const standFor = (memberId) => {
+  person = memberId;
+};
+
 function request(method, path, body, signal) {
   return fetch(PREFIX + path, {
     method,
@@ -66,6 +75,7 @@ function request(method, path, body, signal) {
     headers: {
       Accept: "application/json",
       ...(method === "GET" ? {} : { "X-OpenAHV": "1" }),
+      ...(person === null ? {} : { "X-Person": person }),
       ...(body === null ? {} : { "Content-Type": "application/json" }),
     },
     body: body === null ? undefined : JSON.stringify(body),

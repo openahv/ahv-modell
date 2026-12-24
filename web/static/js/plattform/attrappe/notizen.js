@@ -82,9 +82,10 @@ export const handlers = {
     state.notes = [...state.notes.filter((entry) => entry !== known), note];
     return view(note);
   },
-  deleteNote({ state, member, path }) {
+  deleteNote({ state, member, path, query }) {
     const known = state.notes.find((note) => note.id === path.id && note.owner === member.id);
     if (!known) throw new Refusal("not_found");
+    if (Number(query.revision ?? known.revision) !== known.revision) throw new Refusal("conflict", { body: view(known) });
     state.notes = state.notes.filter((note) => note !== known);
     state.goneNotes.push({ id: known.id, owner: known.owner, document: known.document, at: now() });
   },

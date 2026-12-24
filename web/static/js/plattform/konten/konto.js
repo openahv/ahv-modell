@@ -2,6 +2,7 @@
 // herunterladen und löschen geht immer.
 
 import { call, callAll } from "../api.js";
+import { mayLeave } from "../arbeitsplatz/abmelden.js";
 import { announce, askYesNo, el, errorText, field, fromStage, onSubmit, openDialog, patiently, showError, startPage } from "../bausteine.js";
 import { can, forgetSignIn } from "../sitzung.js";
 import { formatDay, formatMoment } from "../zahlen.js";
@@ -151,6 +152,7 @@ function show({ t, member, place }) {
   };
   const everywhere = async () => {
     if (!(await askYesNo(t("geraete.ueberall"), t("geraete.ueberall_text"), { yes: t("geraete.ueberall") }))) return;
+    if (!(await mayLeave())) return;
     try {
       await signOut("/session?everywhere=1");
     } catch (error) {

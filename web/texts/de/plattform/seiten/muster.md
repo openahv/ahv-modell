@@ -4,6 +4,7 @@ description: Alle gemeinsamen Teile der Plattform auf einer Seite, mit erfundene
 stufe: 1
 nur: vorschau
 script: muster
+style: begruendung
 ---
 
 # Muster

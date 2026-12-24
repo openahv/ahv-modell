@@ -1,0 +1,410 @@
+// Die linke Spalte des Arbeitsplatzes: oben, was in diesem Vorschlag verstellt ist, geordnet nach Massnahmen, darunter alle übrigen Regler zum Dazunehmen.
+//
+// Eine Karte ist dieselbe wie im öffentlichen Rechner (../../karten.js), mit demselben Verlauf und denselben Punkten und Stufen zum Ziehen. Hier kommt nur dazu,
+// wohin sie gehört, ihre Notizen und bei einem Paar die Verbindung (W-12). Offen ist immer höchstens eine Karte. Sie ist die Auswahl, der auch die anderen zwei
+// Spalten folgen.
+
+import { officialText, scenarioNumber } from "../../beschreibung.js";
+import { createCards } from "../../karten.js";
+import { t as say, texts } from "../../kern.js";
+import { fold, matches } from "../../suchlogik.js";
+import { assumptionBehind, createUncertain, switchedOn } from "../../unsicher.js";
+import { SHORT_RANGE, currentRange } from "../../zeitraum.js";
+import { tableYears } from "../../zeitreihen.js";
+import { clear, el, icon, switcher } from "../bausteine.js";
+import { loadData } from "../daten.js";
+import { swatch } from "./teile.js";
+
+const NARROW = "(max-width: 40rem)";
+
+/** Ordnet Knoten, ohne die zu bewegen, die schon richtig stehen. Muss eine Karte doch an einen anderen Platz, behält sie den Fokus. */
+function arrange(host, nodes) {
+  const { activeElement } = document;
+  const wanted = new Set(nodes);
+  nodes.forEach((node, index) => {
+    while (host.children[index] && !wanted.has(host.children[index])) host.children[index].remove();
+    if (host.children[index] !== node) host.insertBefore(node, host.children[index] ?? null);
+  });
+  while (host.children.length > nodes.length) host.lastElementChild.remove();
+  if (document.activeElement !== activeElement && host.contains(activeElement)) activeElement.focus({ preventScroll: true });
+}
+
+/**
+ * @param {HTMLElement} host
+ * @param {{ t: Function, draft: object, setting: ReturnType<import("./einstellen.js").openSetting>, levers: object, notesAt: (anchor: string) => number,
+ *   onNote: (anchor: string) => void, onSelect: (spot: { step: string | null, lever: string | null }) => void, onWhy: () => void }} setup notesAt: wie viele
+ *   Notizen dort hängen. onSelect: eine andere Karte oder Massnahme ist gewählt. onWhy: Auf einem schmalen Bildschirm geht «Warum so?» darüber auf
+ */
+export function showLevers(host, { t, draft, setting, levers, notesAt, onNote, onSelect, onWhy }) {
+  const { annahmen, regler, runs } = levers;
+  const { state } = setting;
+  const pending = new Set(); // aus der Liste geholt, aber noch nicht verstellt
+  let opened = null; // die offene Karte
+  let selected = { step: null, lever: null };
+  let everyday = {}; // Alltagswörter: «Rentenalter» findet auch «Referenzalter»
+
+  // ---- Karten ----------------------------------------------------------------------------------------------------------------------------------------
+
+  const ctx = {
+    annahmen,
+    state,
+    withoutEffect: new Set(regler.without_effect),
+    settings: regler.settings,
+    scenarioValue: (id) => scenarioNumber(annahmen, id, state.scenario),
+    change: setting.change,
+    settle: setting.settle,
+    ready: () => setting.kernel !== null,
+    effects: () => state.effects,
+    effectOf: (id) => state.effects?.levers.find((lever) => lever.id === id) ?? null,
+    effectsPending: () => !state.effects && !state.effectsFailed,
+    effectReal: () => state.effectReal,
+    // Die reale Rendite eines Topfs rechnet das Modell. Bis es das getan hat, steht nichts da.
+    realReturn(pot) {
+      if (state.result) return state.result.pots.real_return[pot];
+      const isChanged = ["nominal_return", "inflation", "cost_rate"].some((part) => `${pot}_${part}` in state.values);
+      return isChanged ? null : regler.real_returns[pot];
+    },
+    behind: (id) => assumptionBehind(annahmen, state.values, id)?.title ?? null,
+    effectYears: (since) =>
+      tableYears(
+        currentRange(),
+        since,
+        { first: runs.model.first_projection_year, standard: { von: runs.model.base_year, bis: SHORT_RANGE } },
+        matchMedia(NARROW).matches ? 4 : 5,
+      ),
+    async paceSupport(card, perYear, value) {
+      const answer = await setting.kernel.tempo(state.scenario, card, perYear, value);
+      return answer.ok ? answer.support : null;
+    },
+  };
+  const single = createCards(ctx);
+  const bothNames = Object.fromEntries(
+    levers.cards.filter((id) => levers.pairOf(id)?.lead === id).map((id) => [id, { ...annahmen.parameters[id], label: levers.titleOf(id, true) }]),
+  );
+  const paired = createCards({ ...ctx, annahmen: { ...annahmen, parameters: { ...annahmen.parameters, ...bothNames } } });
+  const isPaired = (id) => setting.isCoupled(id);
+  /** Die Karte, die für einen Regler steht. Bei einem gekoppelten Paar ist es die des ersten. */
+  const cardFor = (id) => {
+    const card = levers.cardOf(id);
+    return isPaired(card) ? levers.pairOf(card).lead : card;
+  };
+
+  const cards = new Map(); // «reference_age_men+» für die gekoppelte Karte -> { node, card, note, chain }
+  function frameOf(id) {
+    const key = `${id}${isPaired(id) ? "+" : ""}`;
+    if (!cards.has(key)) cards.set(key, build(id));
+    return cards.get(key);
+  }
+  function build(id) {
+    const isBoth = isPaired(id);
+    const card = (isBoth ? paired : single).build(id);
+    if (isBoth) explainBoth(id, card.node);
+    const note = el("button", { type: "button", class: "r-tool r-note" }, icon("note", 15));
+    note.addEventListener("click", () => {
+      openCard(id);
+      onNote(`regler:${id}`);
+    });
+    const chain = levers.pairOf(id)
+      ? el(
+          "button",
+          { type: "button", class: "w-chain", onclick: () => couple(id, !isBoth) },
+          icon("link", 14),
+          el("span", {}, t(isBoth ? "stellen.trennen" : "stellen.koppeln")),
+        )
+      : null;
+    const why = el("button", { type: "button", class: "knopf-leise p-small w-why", onclick: onWhy }, t("stellen.warum"));
+    const node = el("div", { class: "w-lever", dataset: { lever: id } }, card.node, note, el("div", { class: "w-lever-foot" }, chain, why));
+    card.node.addEventListener("toggle", () => {
+      if (card.node.open) openCard(id);
+      else if (opened === id) {
+        opened = null;
+        draw();
+      }
+    });
+    return { node, card, note };
+  }
+  /** Die Karte sagt bei manchen Reglern, sie stelle nur die eine Hälfte. Gekoppelt stimmt das nicht. */
+  function explainBoth(id, node) {
+    const key = `karte.heisst.${id}`;
+    if (!(key in texts)) return;
+    const alone = [...node.querySelectorAll("p")].find((one) => one.textContent === say(key));
+    if (alone) alone.textContent = t("stellen.beide");
+  }
+  function couple(id, isOn) {
+    setting.couple(id, isOn);
+    selected = { step: null, lever: null }; // der Name der Auswahl ist jetzt ein anderer
+    openCard(isOn ? levers.pairOf(id).lead : id, { focus: true });
+  }
+
+  /** Öffnet eine Karte und schliesst die andere. Steht sie noch nicht im Vorschlag, kommt sie oben dazu. */
+  function openCard(wanted, { focus = false, reveal = false } = {}) {
+    const id = cardFor(wanted);
+    if (!levers.cards.includes(id)) return false;
+    const before = opened;
+    opened = id;
+    if (!isUsed(id)) pending.add(id);
+    for (const other of [...pending]) if (other !== id) pending.delete(other); // wer weitergeht, ohne etwas zu verstellen, nimmt nichts mit
+    if (before !== null && before !== id) for (const { node, card } of cards.values()) if (node.dataset.lever === before) card.node.open = false;
+    const frame = frameOf(id);
+    search.value = "";
+    draw();
+    if (!frame.card.node.open) frame.card.node.open = true;
+    frame.card.draw();
+    select({ step: stepOf(id), lever: id });
+    if (reveal) frame.node.scrollIntoView?.({ block: "nearest" });
+    if (focus || reveal) frame.card.node.querySelector("summary").focus({ preventScroll: true });
+    return true;
+  }
+  const isUsed = (id) => Object.keys(draft.content.settings.values).some((one) => cardFor(one) === id);
+  const stepOf = (id) => draft.content.steps.find((step) => step.levers.some((lever) => cardFor(lever) === id))?.id ?? null;
+  function select(next) {
+    if (next.step === selected.step && next.lever === selected.lever) return;
+    selected = next;
+    onSelect(selected);
+    markSelected();
+  }
+
+  // ---- Was im Vorschlag steht ------------------------------------------------------------------------------------------------------------------------------
+
+  const used = el("div", { class: "w-used" });
+  const heads = new Map(); // Massnahme oder Gruppe -> Überschrift
+  const count = el("span", { class: "p-hint" });
+  function headOf(name, make) {
+    if (!heads.has(name)) heads.set(name, make());
+    return heads.get(name);
+  }
+  function stepHead(step, index) {
+    const head = headOf(step.id, () => {
+      const node = el("button", { type: "button", class: "w-step", dataset: { step: step.id } });
+      node.addEventListener("click", () => select({ step: step.id, lever: null }));
+      return node;
+    });
+    const words = step.title || t("stellen.ohne_titel");
+    if (head.dataset.words !== `${index} ${words}`) {
+      head.dataset.words = `${index} ${words}`;
+      clear(head).append(swatch(index), el("span", {}, words));
+    }
+    return head;
+  }
+  /** Eine andere unsichere Annahme steht unten bei den Annahmen. Hier führt eine Zeile dorthin. */
+  const assumptionRow = ({ id, title }) =>
+    headOf(`annahme:${id}`, () =>
+      el(
+        "button",
+        { type: "button", class: "w-row", dataset: { lever: `annahme:${id}` }, onclick: () => openAssumption(id) },
+        el("span", {}, title),
+        el("span", { class: "p-hint" }, t("stellen.andere_annahme")),
+      ),
+    );
+  const groupHead = (name) => headOf(name, () => el("h3", { class: "w-group" }, t(`gruppe.${name}`)));
+
+  function drawUsed() {
+    const { content } = draft;
+    const nodes = [];
+    const placed = new Set();
+    const put = (id) => {
+      if (placed.has(id)) return;
+      placed.add(id);
+      nodes.push(frameOf(id).node);
+    };
+    content.steps.forEach((step, index) => {
+      nodes.push(stepHead(step, index));
+      for (const id of step.levers) if (id in content.settings.values || isUsed(cardFor(id))) put(cardFor(id));
+    });
+    const others = [
+      ...new Set(
+        Object.keys(content.settings.values)
+          .filter((id) => !levers.isAssumption(id))
+          .map(cardFor),
+      ),
+    ].filter((id) => !placed.has(id));
+    const changed = switchedOn(annahmen, content.settings.values).map(({ assumption }) => assumptionRow(assumption));
+    for (const [name, list, more] of [
+      ["uebrige", others.filter(levers.isMeasure), []],
+      ["annahmen", others.filter((id) => !levers.isMeasure(id)), changed],
+    ]) {
+      if (list.length || more.length) nodes.push(groupHead(name), ...list.map((id) => frameOf(id).node), ...more);
+      for (const id of list) placed.add(id);
+    }
+    const fresh = [...pending].filter((id) => !placed.has(id));
+    if (fresh.length) nodes.push(groupHead("neu"), ...fresh.map((id) => frameOf(id).node));
+    if (!nodes.length) nodes.push(headOf("leer", () => el("p", { class: "p-empty" }, t("stellen.leer"))));
+    arrange(used, nodes);
+    // Mit dem ersten Zug an einer Reform entsteht ihre Massnahme. Die Auswahl gehört ab dann auch dazu.
+    if (selected.lever !== null && levers.cards.includes(selected.lever)) select({ step: stepOf(selected.lever), lever: selected.lever });
+    else if (selected.step !== null && !content.steps.some(({ id }) => id === selected.step)) select({ step: null, lever: null });
+    for (const { node, card, note } of cards.values()) {
+      if (!node.isConnected) continue;
+      card.draw();
+      const id = node.dataset.lever;
+      const papers = notesAt(`regler:${id}`);
+      const label = papers ? t("zettel.mehrere", { zahl: papers }) : t("zettel.dazu");
+      note.classList.toggle("r-has-note", papers > 0);
+      note.setAttribute("aria-label", `${label}: ${levers.nameOf(id)}`);
+      note.title = label;
+    }
+    const { size: length } = new Set(Object.keys(content.settings.values).map((id) => (levers.isAssumption(id) ? id : cardFor(id))));
+    count.textContent = length ? t(length === 1 ? "stellen.einer" : "stellen.geaendert", { zahl: length }) : "";
+  }
+  function markSelected() {
+    for (const node of used.children) {
+      const isOn = node.dataset.lever
+        ? node.dataset.lever === selected.lever
+        : node.dataset.step !== undefined && node.dataset.step === selected.step;
+      node.classList.toggle("w-selected", isOn);
+      if (node.dataset.step) node.setAttribute("aria-pressed", String(isOn));
+    }
+  }
+
+  // ---- Alle anderen Regler ------------------------------------------------------------------------------------------------------------------------------
+
+  const row = (id) => {
+    const pair = levers.pairOf(id);
+    const isBoth = pair !== null && isPaired(id);
+    if (isBoth && pair.lead !== id) return null;
+    return el(
+      "button",
+      { type: "button", class: `w-row${isUsed(cardFor(id)) ? " w-in" : ""}`, onclick: () => openCard(id, { reveal: true }) },
+      el("span", {}, levers.titleOf(id, isBoth)),
+      el("span", { class: "p-hint" }, officialText(annahmen, id, state.scenario)),
+    );
+  };
+  const found = el("div", { class: "w-found", role: "status" });
+  const search = el("input", { type: "search", placeholder: t("stellen.suche"), "aria-label": t("stellen.suche"), autocomplete: "off" });
+  let isLearning = false;
+  async function learnWords() {
+    if (isLearning) return;
+    isLearning = true;
+    const { words = null } = await loadData("suche").catch(() => ({}));
+    if (words === null)
+      isLearning = false; // ohne Netz sucht es nur nach dem genauen Wort, beim nächsten Mal versucht es es nochmals
+    else everyday = words;
+    drawFound();
+  }
+  search.addEventListener("focus", learnWords);
+  search.addEventListener("input", () => {
+    learnWords();
+    drawFound();
+  });
+  search.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") found.querySelector("button")?.click();
+    if (event.key === "Escape" && search.value) {
+      event.preventDefault();
+      search.value = "";
+      drawFound();
+    }
+  });
+  function drawFound() {
+    const typed = search.value.trim();
+    groups.hidden = typed !== "";
+    if (!typed) return clear(found);
+    const rows = levers.cards
+      .filter((id) => matches(fold(`${annahmen.parameters[id].label} ${id}`), typed, everyday))
+      .map(row)
+      .filter(Boolean);
+    return clear(found).append(...(rows.length ? rows : [el("p", { class: "p-empty" }, t("finden.nichts"))]));
+  }
+  const groups = el("div", {});
+  function drawGroups() {
+    const open = new Set([...groups.querySelectorAll("details[open]")].map((node) => node.dataset.group));
+    clear(groups).append(
+      ...levers.groups.map(({ id, ids }) =>
+        el(
+          "details",
+          { class: "w-more", dataset: { group: id }, open: open.has(id) || (id === "wichtig" && !groups.dataset.seen) },
+          el("summary", {}, id === "wichtig" ? t("stellen.oft") : say(`rechner.gruppe.${id}`)),
+          ids.map(row),
+        ),
+      ),
+    );
+    groups.dataset.seen = "ja";
+  }
+
+  // ---- Szenario und unsichere Annahmen ---------------------------------------------------------------------------------------------------------------------
+
+  const scenario = el("div", {});
+  function drawScenario() {
+    clear(scenario).append(
+      switcher(
+        ["base", "low", "high"].map((name) => [name, say(`lauf.${name}`)]),
+        state.scenario,
+        setting.setScenario,
+        t("stellen.szenario"),
+      ),
+    );
+  }
+  const uncertain = createUncertain({
+    annahmen,
+    state,
+    set: (id, alternative) => setting.change(id, alternative),
+    setAll: setting.setAssumptions,
+    showCard: (id) => openCard(id, { reveal: true }),
+  });
+  function openAssumption(name) {
+    const part = uncertain.open(`u-${name}`);
+    if (!part.id.startsWith("u-")) return false; // diese Annahme gibt es im heutigen Modell nicht mehr
+    select({ step: null, lever: `annahme:${name}` });
+    part.querySelector("summary").focus({ preventScroll: true });
+    return true;
+  }
+  uncertain.node.addEventListener(
+    "toggle",
+    ({ target }) => {
+      if (target.open && target.id.startsWith("u-")) select({ step: null, lever: `annahme:${target.id.slice(2)}` });
+    },
+    true,
+  );
+
+  // ---- Zusammen --------------------------------------------------------------------------------------------------------------------------------------------
+
+  const box = el(
+    "fieldset", // sperrt alles auf einmal, lesen und aufklappen geht trotzdem
+    { class: "w-set" },
+    el("section", { class: "w-box" }, el("h2", {}, t("stellen.titel"), count), used),
+    el("section", { class: "w-box" }, el("h2", {}, t("stellen.dazu"), el("kbd", {}, "R")), search, found, groups),
+    el("section", { class: "w-box" }, el("h2", {}, t("stellen.szenario")), scenario, el("p", { class: "p-hint" }, t("stellen.szenario_text"))),
+    el("section", { class: "w-box w-uncertain" }, uncertain.node),
+  );
+  host.append(box);
+
+  let drawnScenario = null;
+  function draw() {
+    drawUsed();
+    markSelected();
+    if (setting.isMoving) return; // beim Ziehen bewegen sich nur die Karten
+    if (drawnScenario !== state.scenario) {
+      drawnScenario = state.scenario;
+      drawScenario();
+    }
+    drawGroups();
+    drawFound();
+    uncertain.draw();
+  }
+  // Eine Bewegung endet mit dem Loslassen. Steht der Regler dann wieder genau dort, wo er war, meldet der Browser kein «change».
+  const ends = ["pointerup", "pointercancel", "touchend"];
+  const onEnd = () => setTimeout(setting.settle);
+  for (const name of ends) addEventListener(name, onEnd);
+  return {
+    draw,
+    allow(isWritable) {
+      box.disabled = !isWritable;
+    },
+    /** Während jemand zieht: nur die offene Karte folgt. */
+    drawOpen() {
+      if (opened !== null) frameOf(opened).card.draw();
+    },
+    open: (id) => openCard(id, { reveal: true }),
+    openAssumption,
+    select,
+    get selected() {
+      return selected;
+    },
+    focusSearch() {
+      search.scrollIntoView?.({ block: "nearest" });
+      search.focus();
+    },
+    stop() {
+      for (const name of ends) removeEventListener(name, onEnd);
+    },
+  };
+}

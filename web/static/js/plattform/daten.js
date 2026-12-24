@@ -32,3 +32,18 @@ export function loadData(name) {
   }
   return cache.get(name);
 }
+
+const pages = new Map();
+/**
+ * Lädt eine Seite von OpenAHV zum Lesen, ohne sie zu öffnen, zum Beispiel um zu sehen, ob ein Satz noch dasteht.
+ * @param {string} name Pfad ohne Endung, zum Beispiel «entscheide/C-1-rentenalter»
+ * @returns {Promise<Document | null>} null, wenn sie nicht lädt. Der nächste Aufruf versucht es nochmals
+ */
+export async function loadPage(name) {
+  if (!pages.has(name)) {
+    const response = await fetch(`${document.body.dataset.root ?? "/"}${name}.html`).catch(() => null);
+    if (!response?.ok) return null;
+    pages.set(name, new DOMParser().parseFromString(await response.text(), "text/html"));
+  }
+  return pages.get(name);
+}
