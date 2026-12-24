@@ -38,6 +38,16 @@ export const QUESTIONS = [
     "if (!isYear(number)) open.push(number);",
     "falschen Jahr",
   ),
+  checker("ein erfundenes Verb kommt durch", 'fullNames(set))) return "word";', "fullNames(set)) && false) return;", "zu starkes Wort"),
+  checker("aus «in der Regel» wird «nie»", 'if (saysTooMuch(text, here, rated, best)) return "scope";', "", "zu starkes Wort"),
+  checker("Ziffern in fremder Breite kommen durch", '(ODD_DIGIT.test(text) && "number") || ', "", "zu starkes Wort"),
+  slider(
+    "eine Zahl gilt für jeden Regler",
+    "return !own || own.pattern.test(clause) || !ABOUT.some(({ pattern }) => pattern.test(clause));",
+    "return true;",
+    "gehört zu dem Regler",
+  ),
+  slider("«abschaffen» gilt für jeden Regler", "return isAbolished(id, text) ?", "return REMOVE.test(text) ?", "nur dem, was daneben steht"),
   checker("eine Zahl aus dem falschen Szenario kommt durch", "if (scenarios.length && !scenarios.includes(run)) return null;", "", "falschen Jahr"),
   checker(
     "eine Zahl zur falschen Grösse kommt durch",
@@ -130,8 +140,8 @@ export const QUESTIONS = [
   // ---- Das Gespräch im Browser
   release(
     "ein aufgehaltener Satz erscheint trotzdem",
-    'if (checked.ok && !isLoose) yield { type: "sentence", parts: finished(checked.parts), places: checked.places.map((at) => places[at]), language };',
-    'if (true) yield { type: "sentence", parts: checked.parts ?? [event.text], places: (checked.places ?? []).map((at) => places[at]), language };',
+    'if (checked.ok && !isLoose) yield { type: "sentence", parts: finished(checked.parts), places: checked.places.map((at) => places[at]) };',
+    'if (true) yield { type: "sentence", parts: checked.parts ?? [event.text], places: (checked.places ?? []).map((at) => places[at]) };',
     "Schlimmste",
   ),
   release(
@@ -169,14 +179,22 @@ export const QUESTIONS = [
     ...view("unter der Antwort fehlt ihre Grafik", "place.chart ? chartLink(t, place.chart) : null,", "null,", "steht sie klein"),
     tests: ["tests/fragen/ansicht.test.js"],
   },
+  view(
+    "ein alter Knopf fragt nach «Nur noch suchen» trotzdem die KI",
+    "if (!mayAsk()) {\n      input.value",
+    "if (false) {\n      input.value",
+    "alter Knopf",
+  ),
+  view("nach «Neu beginnen» kommt die alte Frage zurück", "if (!personalIn(text)) mine.push(text);", "", "mitten in die Antwort"),
+  view("nach dem Ja geht der Fokus verloren", "if (byButton) talked.node", "if (false) talked.node", "Fokus danach auf der Antwort"),
   view("ein Doppelklick kostet zwei Fragen", "if (current?.question === text && !current.isDone) return;", "", "Doppelklick"),
   view("eine Pause sieht niemand", "if (status.resets_at) about.append(", "if (false) about.append(", "Tagesmenge"),
   answer("welches Modell schrieb, steht nicht da", 't(isSmall ? "ki.modell_klein" : "ki.modell", words)', '""', "nach dem Ja"),
   answer("dass ein Satz fehlt, verschweigt sie", "if (held) note(", "if (false) note(", "nach dem Ja"),
   answer(
     "die Stelle hinter dem Satz fehlt",
-    'text.append(el("span", { lang: language === "de" ? null : language }, pieces, cited.map(mark)), " ");',
-    'text.append(el("span", { lang: language === "de" ? null : language }, pieces), " ");',
+    'text.append(el("span", {}, pieces, cited.map(mark)), " ");',
+    'text.append(el("span", {}, pieces), " ");',
     "nach dem Ja",
   ),
   answer("nach dem festen Satz steht nicht da, dass nun die KI schreibt", "if (isFixed) text.before(", "if (false) text.before(", "ein fester Satz"),
@@ -184,10 +202,23 @@ export const QUESTIONS = [
   // ---- Rechnen und Übernehmen
   card(
     "«Rückgängig» lässt die Regler stehen",
-    "const next = isUndo ? before : merged(location.hash, address);",
+    "const next = isUndo ? undone(location.hash, address, before) : merged(location.hash, address);",
     "const next = merged(location.hash, address);",
     "Übernehmen",
   ),
+  card(
+    "«Rückgängig» verwirft, was die Person danach selbst verstellt hat",
+    "? undone(location.hash, address, before) :",
+    "? before :",
+    "nimmt nur zurück",
+  ),
+  card(
+    "die Karte rechnet mit einem anderen Szenario als der Rechner",
+    'const scenario = wanted === "base" && ["low", "high"].includes(set) ? set : wanted;',
+    "const scenario = wanted;",
+    "auf einem anderen Szenario",
+  ),
+  card("beim Laden des Modells geht der Fokus verloren", "if (hadFocus) next.focus(", "if (false) next.focus(", "Fokus geht nicht verloren"),
   card("sie stellt die Regler ohne Klick", "  draw();\n  return [el(", "  draw();\n  button.click();\n  return [el(", "Übernehmen"),
   card(
     "«Übernehmen» löscht, was schon eingestellt war",
@@ -205,8 +236,8 @@ export const QUESTIONS = [
     "AHV-Nummer",
   ),
   call("ein alter Stand der Seite gilt", 'if (!facts) throw new ApiError("outdated");', "", "anderer Stand"),
-  permit("eine Erlaubnis gilt mehrmals", "return used === 1 ? { language } : null;", "return { language };", "genau diese Frage"),
-  permit("eine Erlaubnis gilt für jede Frage", " || wanted !== (await about(asked))) return null;", ") return null;", "genau diese Frage"),
+  permit("eine Erlaubnis gilt mehrmals", "return used === 1;", "return true;", "genau diese Frage"),
+  permit("eine Erlaubnis gilt für jede Frage", " || wanted !== (await about(asked))) return false;", ") return false;", "genau diese Frage"),
   at("src/chat/stellen.js", "chat/fragen")(
     "eine Kennung führt aus dem Ordner hinaus",
     'if (!wanted.every((id) => ID.test(id))) throw new ApiError("invalid", { field: "places" });',
@@ -232,7 +263,12 @@ export const QUESTIONS = [
     'const booked = await add("chat:neuronen", 0, day);',
     "Höchstbetrag",
   ),
-  limit("die Zahl der Antworten am Tag ist offen", 'if ((await add("chat")) > (await answersPerDay())) {', "if (false) {", "Zahl der Antworten"),
+  limit(
+    "die Zahl der Antworten am Tag ist offen",
+    'if ((await add("chat", 1, periods[0])) > (await answersPerDay())) {',
+    "if (false) {",
+    "Zahl der Antworten",
+  ),
   limit("ein Ansturm am Morgen braucht alles auf", "const AT_ONCE = 0.15;", "const AT_ONCE = 1;", "über den Tag"),
   limit("derselbe Browser fragt ohne Ende", "const PER_BROWSER = 0.05;", "const PER_BROWSER = 10;", "Rechenaufgabe"),
   limit(

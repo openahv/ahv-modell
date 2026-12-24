@@ -52,6 +52,7 @@ async function optionsFor(ids, index, question, page) {
  * Beantwortet eine Frage, Stück für Stück. Jedes Stück darf dastehen, so wie es kommt.
  *
  *   { type: "personal", kind }              in der Frage steht zum Beispiel eine Telefonnummer. Nichts ging hinaus
+ *   { type: "language", language }          die Frage ist nicht deutsch, die Antwort schon. Nur deutsche Sätze lassen sich prüfen
  *   { type: "fixed", name, text, place }    ein fester Satz, zum Beispiel weil jemand eine Empfehlung will
  *   { type: "options", entries }            fertige Antworten, wenn die Frage keinen Wert nennt
  *   { type: "late" }                        nach zehn Sekunden war noch nichts da, oder die Antwort bricht hier ab
@@ -100,6 +101,7 @@ async function* events({ question, earlier, page, settings }, { wait, signal, on
       call("POST", "/chat/plan", { ...asked, ...(pass ? { day_pass: pass } : {}) }, { signal, patience: PATIENCE }),
     ]),
   );
+  if (plan.language !== "de") yield { type: "language", language: plan.language };
   const fixed = index.cases[plan.case];
   if (fixed) {
     onEvent();

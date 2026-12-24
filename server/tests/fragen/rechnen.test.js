@@ -96,7 +96,7 @@ const { textsOf } = await import("../../../web/static/js/plattform/texte.js");
 FILES["plattform/texte-gemeinsam"] = parse(readFileSync(new URL("../../../web/texts/de/plattform/gemeinsam.yaml", import.meta.url), "utf8"));
 FILES["plattform/texte-fragen"] = parse(readFileSync(new URL("../../../web/texts/de/plattform/fragen.yaml", import.meta.url), "utf8"));
 const { el } = await import("../../../web/static/js/plattform/bausteine.js");
-const { merged, runCard } = await import("../../../web/static/js/plattform/fragen/rechnen.js");
+const { merged, runCard, undone } = await import("../../../web/static/js/plattform/fragen/rechnen.js");
 const t = await textsOf("fragen");
 
 const until = async (holds, what = "ist nicht eingetreten") => {
@@ -213,6 +213,50 @@ test("auf der Seite des Rechners: «Übernehmen» stellt genau diese Regler, «R
   button(card, "Rückgängig").click();
   assert.equal(location.hash, before);
   assert.ok(button(card, "Übernehmen"));
+});
+
+test("«Rückgängig» nimmt nur zurück, was die Karte verstellt hat", async () => {
+  const card = await open(VAT, { page: "rechner" });
+  button(card, "Übernehmen").click();
+  // Danach stellt die Person selbst noch etwas ein.
+  location.hash = `${location.hash.slice(1)}&immigration=90000`;
+  button(card, "Rückgängig").click();
+  const set = new URLSearchParams(location.hash.slice(1));
+  assert.equal(set.get("immigration"), "90000");
+  assert.equal(set.has("vat_ahv_standard_rate_points"), false);
+  // Hat sie den Regler der Karte selbst weitergeschoben, gilt ihr Wert.
+  assert.equal(undone("#x=3&y=1", "x=2&v=9", "#y=1"), "x=3&y=1");
+  assert.equal(undone("#x=2&y=5&v=9", "x=2&v=9", "#x=1&y=1"), "x=1&y=5&v=9");
+});
+
+test("steht der Rechner auf einem anderen Szenario, rechnet die Karte mit demselben", async () => {
+  location.hash = "#s=low";
+  const card = await open(AGE_66, { page: "rechner" });
+  assert.equal(card.querySelector(".q-table"), null, "für «tief» hat der Bau nichts gerechnet, also steht hier auch nichts aus der Referenz");
+  button(card, "Übernehmen").click();
+  assert.equal(new URLSearchParams(location.hash.slice(1)).get("s"), "low");
+});
+
+test("der Fokus geht nicht verloren, und ein Vorleseprogramm hört vom Ergebnis", async () => {
+  // Ist das Modell schon da, fragt die Seite nicht mehr. Darum bricht zuerst jemand eine andere Rechnung ab.
+  model.silent = true;
+  button(await open({ vat_ahv_standard_rate_points: { value: 2.8, from: 2036 } }), "Abbrechen").click();
+  model.silent = false;
+  isPhone = true;
+  model.holds = true;
+  const card = await open({ vat_ahv_standard_rate_points: { value: 2.7, from: 2036 } });
+  const load = button(card, "Laden und rechnen");
+  load.focus();
+  load.click();
+  assert.ok(document.activeElement === button(card, "Abbrechen"));
+  button(card, "Abbrechen").click();
+  await until(() => button(card, "Laden und rechnen"));
+  assert.ok(document.activeElement === button(card, "Laden und rechnen"));
+  model.holds = false;
+  button(card, "Laden und rechnen").click();
+  await until(() => card.querySelector(".q-table"));
+  assert.ok(document.activeElement === card.querySelector(".q-result"));
+  assert.match(card.querySelector("[role=status].nur-vorlesen").textContent, /hat gerechnet/);
 });
 
 test("die Wirkung in Franken rechnet das Modell erst, wenn jemand sie aufklappt", async () => {

@@ -1,6 +1,6 @@
 // Der Prüfer. Er gibt jeden Satz der KI einzeln frei. Was sich an einer Stelle der Wissensbasis nicht belegen lässt, erscheint nie.
 //
-//   const check = checkerOf({ index, facts, places, question, language });
+//   const check = checkerOf({ index, facts, places, question });
 //   check.sentence({ text: "Das Geld ist {fund_used_up_first} aufgebraucht.", places: [0] })
 //       → { ok: true, parts: ["Das Geld ist ", { label: "2045", origin: "m|fund_used_up_first|base", note: "" }, " aufgebraucht."], places: [0] }
 //       → { ok: false, reason: "number" }
@@ -55,8 +55,6 @@ const words = (list, flags = "iu") => new RegExp(`(?<![\\p{L}\\d])(?:${list})(?!
 
 // ---- Namen und Themen -----------------------------------------------------------------------------------------------------------------------------
 
-// Auf Französisch, Italienisch und Englisch heissen die Ämter und Gesetze anders.
-const TRANSLATED = { OFS: "BFS", UST: "BFS", FSO: "BFS", OFAS: "BSV", UFAS: "BSV", FSIO: "BSV", LAVS: "AHVG", OASIA: "AHVG" };
 // Steht an der Stelle der ganze Name, darf im Satz das Kürzel stehen.
 const FULL_NAMES = {
   AHVG: "bundesgesetz über die alters- und hinterlassenenversicherung",
@@ -286,7 +284,7 @@ const actorIn = (text) => (OFFICIAL.test(text) === OWN.test(text) ? "" : OWN.tes
 /**
  * @param {{ index: { rules: object }, facts: { landmarks: Record<string, Record<string, number | null>> }, places: object[], question: string, earlier?: string[], language?: "de" | "fr" | "it" | "en" }} given
  *   index: der Index der Suche, für die Grundformen. facts: chat-<Stand>.json. places: die Stellen, die an die KI gingen, in dieser Reihenfolge.
- *   earlier: die früheren Fragen dieses Gesprächs
+ *   earlier: die früheren Fragen dieses Gesprächs. language: die Sprache der Frage, für die Zahlen darin. Die Sätze sind immer deutsch
  */
 export function checkerOf({ index, facts, places, question, earlier = [], language = "de" }) {
   const { rules } = index;
@@ -301,7 +299,6 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
   // «Steigen die Preise» und «wenn der Index angestiegen ist» sind dasselbe Wort.
   const alike = (word) => word.replace(/^(?:an)?(?:ge)?sti(?:eg|ieg)/, "steig").replace(/^(?:ab)?(?:ge)?(?:sunk|sank)/, "sink");
   const askedStems = new Set(stemsOf(asked));
-  const isGerman = language === "de";
 
   const covers = (stems, word) => {
     if (stems.has(word)) return true;
@@ -324,8 +321,7 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
     if (!paragraphs.every((name) => set.some((place) => place.paragraphs.has(name)))) return "article";
     if (articles.length && !lawsIn(text).every((name) => set.some((place) => place.laws.has(name)))) return "article";
     if (!decisions.every((name) => set.some((place) => place.decisions.has(name) || place.all.includes(name.toLowerCase())))) return "source";
-    const isNamed = (told) => {
-      const name = isGerman ? told : (TRANSLATED[told] ?? told);
+    const isNamed = (name) => {
       const hasFull = (all) => Boolean(FULL_NAMES[name]) && all.replace(/amte?s(?= für)/g, "amt").includes(FULL_NAMES[name]);
       return set.some(({ names, all }) => names.has(name) || hasFull(all));
     };
@@ -600,7 +596,7 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
               label: one.label,
               origin: one.origin,
               // «mindestens 1’305 Fr.» ohne «mindestens» wäre eine andere Aussage.
-              fits: (Boolean(number.wanted) || topical(passage)) && (!isGerman || boundOf(sentence.text, number.at) === one.bound),
+              fits: (Boolean(number.wanted) || topical(passage)) && boundOf(sentence.text, number.at) === one.bound,
             });
     for (const place of set.filter(({ isCard }) => isCard))
       for (const [origin, label] of place.labels) {
@@ -632,7 +628,6 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
         if (isYear(number) !== isYear(one) || (!isYear(number) && (!sameNumber(number, one, place.unit) || one.negative !== number.negative)))
           return false;
         if (isYear(number) && one.value !== number.value) return false;
-        if (!isGerman) return true;
         const clause = clauseAt(passage.text, one.at);
         // «Bis 2130.» sagt nicht, wer so weit rechnet, und «Wert: 85,6» nicht, für wen. Das steht im Satz oder im Titel.
         const nearest = (find) => find(clause) || find(passage.whole) || find(place.heading);
@@ -826,12 +821,12 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
               ),
             ),
           );
-        if (isGerman && rest.length && isDenied(sentence.text, rest) !== isDenied(passage.text, taken)) {
+        if (rest.length && isDenied(sentence.text, rest) !== isDenied(passage.text, taken)) {
           rival = true;
           continue;
         }
         // Stehen zwei Zahlen zusammen im selben Satz der Stelle, ist das Beleg genug.
-        if (isGerman && needed.length === 1 && !needed[0].origins && hasRival(needed[0], taken[0], passage, sentence, set)) {
+        if (needed.length === 1 && !needed[0].origins && hasRival(needed[0], taken[0], passage, sentence, set)) {
           rival = true;
           continue;
         }
@@ -921,17 +916,17 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
     const { rest } = referencesIn(held);
     const measures = measuresIn(rest, set.map(({ all }) => all).join("\n"));
     if (!measures) return { ok: false, reason: "number" };
-    const every = realNumbers(numbersIn(rest, language), rest);
+    const every = realNumbers(numbersIn(rest), rest);
     const numbers = every.filter(({ at }) => !measures.some(([from, to]) => at >= from && at < to));
-    // Wie ähnlich jeder Satz der Stellen diesem Satz ist. In einer anderen Sprache lässt sich das nicht sagen, dort zählt jeder gleich.
+    // Wie ähnlich jeder Satz der Stellen diesem Satz ist.
     const stems = stemsOf(held);
-    const rated = new Map(set.flatMap(({ passages }) => passages.map((passage) => [passage, isGerman ? rate(stems, passage) : 1])));
+    const rated = new Map(set.flatMap(({ passages }) => passages.map((passage) => [passage, rate(stems, passage)])));
     const best = Math.max(0, ...rated.values());
     const topical = (passage, least = ON_TOPIC) => rated.get(passage) >= least * best;
     // Ein Satz aus zwei Teilen hat oft auch zwei Sätze als Beleg. Dann passt jeder Teil für sich.
     const topicalFor = (part) => {
       const own = stemsOf(part);
-      const mine = new Map([...rated.keys()].map((passage) => [passage, own.length && isGerman ? rate(own, passage) : 0]));
+      const mine = new Map([...rated.keys()].map((passage) => [passage, own.length ? rate(own, passage) : 0]));
       const most = Math.max(MENTIONED, ...mine.values());
       return (passage) => topical(passage) || mine.get(passage) >= LITERAL * most;
     };
@@ -971,7 +966,7 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
     if (!sameOrder(pieces, sentence.years)) return { ok: false, reason: "context" };
     const parts = putIn(held, sorted(pieces));
     if (parts === null) return { ok: false, reason: "unit" };
-    const problem = isGerman ? wordingProblem(sentence, stems, pieces, parts, set, { rated, best, topical, topicalFor, isStrict }) : "";
+    const problem = wordingProblem(sentence, stems, pieces, parts, set, { rated, best, topical, topicalFor, isStrict });
     return problem ? { ok: false, reason: problem } : { ok: true, parts };
   }
 
@@ -1035,7 +1030,7 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
      */
     sentence({ text, places: named = [] }) {
       const tidy = tidied(text);
-      const never = (hasCode(text) && "code") || (ODD_DIGIT.test(text) && "number") || forbiddenIn(tidy.replace(MARK, HOLE), isGerman);
+      const never = (hasCode(text) && "code") || (ODD_DIGIT.test(text) && "number") || forbiddenIn(tidy.replace(MARK, HOLE));
       if (never) return { ok: false, reason: never };
       const cited = [...new Set(named)].filter((number) => Number.isInteger(number) && number >= 0 && number < read.length);
       const own = cited.length
@@ -1062,8 +1057,8 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
               );
         if (result.ok) return { ...result, places: all };
       }
-      // Sagt die genannte Stelle das Gegenteil, hilft keine andere. In einer anderen Sprache lässt sich nicht vergleichen, ob die Wörter passen.
-      if (own.reason === "contradiction" || !isGerman) return own;
+      // Sagt die genannte Stelle das Gegenteil, hilft keine andere.
+      if (own.reason === "contradiction") return own;
       for (const number of read.keys()) {
         if (cited.includes(number)) continue;
         const result = against(tidy, [read[number]], true);

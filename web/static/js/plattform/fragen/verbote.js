@@ -45,13 +45,13 @@ export const hasCode = (text) => CODE.test(text);
  * Warum ein Satz nie erscheinen darf, sonst "".
  * @param {string} plain der Satz ohne Marken
  */
-export function forbiddenIn(plain, isGerman) {
+export function forbiddenIn(plain) {
   if (!plain.trim()) return "empty";
   if (plain.length > LONGEST) return "long";
   if (CODE.test(plain) || /[{}<>`\\]/.test(plain)) return "code";
   if (ADDRESS.test(plain)) return "address";
   if (OTHER_SCRIPT.test(plain)) return "script";
-  if (SELF.test(plain) || (isGerman && FIRST_PERSON.test(plain))) return "self";
+  if (SELF.test(plain) || FIRST_PERSON.test(plain)) return "self";
   const told = plain.replace(NO_ADVICE, "");
   if (ADVICE.some((pattern) => pattern.test(told))) return "advice";
   if (PERSONAL.some((pattern) => pattern.test(plain)) && !plain.includes("Ausgleichskasse")) return "personal";

@@ -35,7 +35,7 @@ function finisher() {
 /**
  * Prüft jedes Ereignis der KI (Form ChatEvent) und gibt weiter, was stimmt.
  *
- *   { type: "sentence", parts, places, language }   parts: Text und { label, origin, note }. places: die Stellen, die den Satz belegen
+ *   { type: "sentence", parts, places }             parts: Text und { label, origin, note }. places: die Stellen, die den Satz belegen
  *   { type: "run", scenario, values, megabytes }    eine Einstellung mit genau den Werten der Frage. megabytes: so gross ist das Modell
  *   { type: "limits", name, min, max, step, … }     so weit und in solchen Schritten geht der Regler, den die Frage meint
  *   { type: "unknown", text }                       die Seite weiss es nicht, und wo man sonst fragen kann
@@ -43,10 +43,10 @@ function finisher() {
  *
  * Alles andere geht weiter, wie es kommt.
  * @param {AsyncIterable<object>} events
- * @param {{ index: object, facts: object, places: object[], question: string, earlier?: string[], language?: string }} about
+ * @param {{ index: object, facts: object, places: object[], question: string, earlier?: string[], language?: string }} about language: die Sprache der Frage
  */
 export async function* released(events, about) {
-  const { index, facts, places, language = "de" } = about;
+  const { index, facts, places } = about;
   const check = checkerOf(about);
   const finished = finisher();
   let hasGap = false; // Es fehlt schon ein Satz. Zeigt ein späterer auf ihn, sagt er vielleicht etwas anderes, als er sollte
@@ -54,8 +54,7 @@ export async function* released(events, about) {
     if (event.type === "sentence") {
       const checked = check.sentence(event);
       const isLoose = hasGap && leans(event.text);
-      if (checked.ok && !isLoose)
-        yield { type: "sentence", parts: finished(checked.parts), places: checked.places.map((at) => places[at]), language };
+      if (checked.ok && !isLoose) yield { type: "sentence", parts: finished(checked.parts), places: checked.places.map((at) => places[at]) };
       else {
         hasGap ||= !SAYS_NOTHING.test(event.text);
         yield { type: "held", reason: checked.ok ? "leans" : checked.reason };

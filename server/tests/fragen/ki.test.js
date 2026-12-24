@@ -112,6 +112,15 @@ test("ein Doppelklick schickt eine Frage nur einmal, eine neue Frage geht trotzd
   await settled(host);
 });
 
+test("auf eine französische Frage kommt eine deutsche Antwort, und ein französischer Satz sagt, warum", async () => {
+  const host = await open();
+  play.answers.push([TRUE]);
+  const node = await talk(host, "Quand est-ce que le fonds AVS sera vide ?");
+  const hint = node.querySelector(".q-notes [lang=fr]");
+  assert.match(hint.textContent, /répond en allemand/);
+  assert.match(node.querySelector(".q-text").textContent, /Nach dieser Rechnung ist der Fonds 2045 leer/);
+});
+
 test("wechselt das Team zu einem anderen Dienst, gilt das alte Ja nicht mehr", async () => {
   await open();
   play.provider = "infomaniak";
@@ -197,6 +206,49 @@ test("frühere Fragen gehen mit, frühere Antworten nie, und «Neu beginnen» ve
   assert.equal(play.seen[2].previous_questions, undefined);
 });
 
+test("eine Frage mitten in die Antwort hinein kennt die vorige, und nach «Neu beginnen» kommt keine zurück", async () => {
+  const host = await open();
+  play.pause = 40;
+  type(host, QUESTION);
+  send(host);
+  await until(() => play.seen.length === 1);
+  await talk(host, "Und im Szenario mit weniger Bevölkerung?");
+  assert.deepEqual(play.seen[1].previous_questions, [QUESTION]);
+  // Während die nächste Antwort noch läuft, beginnt jemand neu.
+  type(host, "Und mit mehr Bevölkerung?");
+  send(host);
+  await until(() => play.seen.length === 3);
+  press(host, "Neu beginnen");
+  await settled(host);
+  await talk(host, "Wie weit rechnet das Modell voraus?");
+  assert.equal(play.seen[3].previous_questions, undefined);
+});
+
+test("nach «Nur noch suchen» schickt auch ein alter Knopf nichts mehr hinaus", async () => {
+  const host = await open();
+  type(host, "Wann ist der AHV-Fonds leer?");
+  send(host);
+  await until(() => button(host, "Trotzdem die KI fragen"));
+  const old = button(host, "Trotzdem die KI fragen");
+  press(host, "Nur noch suchen");
+  old.click();
+  await until(() => document.activeElement === button(host, "Einverstanden und fragen"), "der Fokus steht nicht auf dem Knopf");
+  assert.equal(play.planned.length, 0);
+  assert.equal(answers(host).length, 0);
+});
+
+test("verschwindet ein Knopf beim Drücken, steht der Fokus danach auf der Antwort", async () => {
+  const host = await open({ agreed: false });
+  type(host, QUESTION);
+  const yes = button(host, "Einverstanden und fragen");
+  yes.focus();
+  yes.click();
+  await settled(host);
+  assert.ok(document.activeElement === answers(host)[0].querySelector("h3"));
+  press(host, "Nur noch suchen");
+  assert.ok(document.activeElement === host.querySelector("input"));
+});
+
 test("mit einer Telefonnummer geht nichts hinaus, und die Frage steht wieder im Feld", async () => {
   const host = await open();
   const text = "Rufen Sie mich an: 079 123 45 67";
@@ -213,6 +265,7 @@ test("ein fester Satz ist als solcher erkennbar", async () => {
   assert.ok(node.textContent.includes("Feste Antwort, nicht von der KI"));
   assert.ok(node.textContent.includes("Dazu gibt OpenAHV keine Empfehlung."));
   assert.ok(!node.textContent.includes("Beispielmodell"));
+  assert.match(node.querySelector("[role=status].nur-vorlesen").textContent, /keine Empfehlung/);
   // Schreibt danach die KI, zum Beispiel die allgemeine Regel zu einer Rechtsfrage, steht das über ihrem Satz.
   play.answers.push([TRUE]);
   const legal = await talk(host, "Muss ich etwas tun, bevor der Fonds leer ist?");

@@ -1,7 +1,7 @@
 // Liest aus einem Satz heraus, was sich nachprüfen lässt: Zahlen mit Einheit und Vorzeichen, Jahre, Zahlwörter, Gesetzesartikel, Kürzel und Zitate.
 // Der Prüfer (pruefer.js) vergleicht damit, was die KI schreibt, mit den Stellen der Wissensbasis. Hier entscheidet nichts, hier wird nur gelesen.
 //
-// Die Stellen sind deutsch. Die KI antwortet in der Sprache der Frage, darum kennt diese Datei die Wörter auch auf Französisch, Italienisch und Englisch.
+// Die Stellen sind deutsch. Die KI antwortet deutsch, aber eine Frage kann auch französisch, italienisch oder englisch sein. Darum kennt diese Datei ihre Zahlwörter.
 
 // Jede Einheit bekommt einen kurzen Namen. Die Reihenfolge zählt: «Prozentpunkte» vor «Prozent», «Mrd. Fr.» vor «Fr.».
 const UNITS = [

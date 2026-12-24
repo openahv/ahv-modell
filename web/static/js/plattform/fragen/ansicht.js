@@ -4,11 +4,12 @@
 // bekommt eine Frage erst, wenn jemand sie abschickt und vorher einmal zugestimmt hat. Fehlt sie oder macht sie Pause, bleibt die Suche.
 
 import { isTarget } from "../../einstellung.js";
-import { clear, el, field, icon, onSubmit, ready } from "../bausteine.js";
+import { clear, closePanel, el, field, icon, onSubmit, ready } from "../bausteine.js";
 import { textsOf } from "../texte.js";
 import { askAndShow, clock, SERVICES } from "./antwort.js";
 import { chatStatus } from "./gespraech.js";
 import { number } from "./modell.js";
+import { personalIn } from "./persoenlich.js";
 import { entryOf, knowledge, LONGEST, linkTo, opensHere, placeOf, readyAnswer, searchSite, yearsOf } from "./suchlogik.js";
 
 const PAUSE = 250; // Millisekunden ohne Taste, bis die Suche läuft
@@ -119,6 +120,11 @@ const chartLink = (t, { title, link, picture }) =>
     el("span", {}, t("fragen.grafik", { titel: title })),
   );
 
+// Im Rechner lädt der Link keine neue Seite. Auf dem Telefon läge das Fenster «Hilfe» sonst weiter darüber.
+function showCalculator() {
+  if (location.pathname.includes("rechner") && globalThis.matchMedia?.("(max-width: 48rem)").matches) closePanel();
+}
+
 function answerCard(t, place) {
   const text = place.parts.map((part) => (typeof part === "string" ? part : number(t, part)));
   return el(
@@ -128,7 +134,16 @@ function answerCard(t, place) {
     el("p", {}, text),
     place.chart ? chartLink(t, place.chart) : null,
     place.calculator
-      ? el("p", {}, el("a", { class: "knopf-leise p-small", href: root() + place.calculator }, icon("sliders"), t("fragen.im_rechner")))
+      ? el(
+          "p",
+          {},
+          el(
+            "a",
+            { class: "knopf-leise p-small", href: root() + place.calculator, onclick: showCalculator },
+            icon("sliders"),
+            t("fragen.im_rechner"),
+          ),
+        )
       : null,
     el("p", { class: "q-label" }, t("fragen.weiterlesen")),
     el(
@@ -286,6 +301,11 @@ export async function showQuestions(host, { page = "", question = "", place = ""
   const service = () => SERVICES[status.provider] ?? status.provider;
 
   function drawAbout() {
+    const hadFocus = about.contains(document.activeElement);
+    drawService();
+    if (hadFocus) (about.querySelector("button") ?? input).focus({ preventScroll: true });
+  }
+  function drawService() {
     clear(submit).append(...(mayAsk() ? [icon("ai"), t("ki.fragen")] : [icon("search"), t("fragen.suchen")]));
     input.enterKeyHint = mayAsk() ? "send" : "search";
     clear(about);
@@ -316,7 +336,7 @@ export async function showQuestions(host, { page = "", question = "", place = ""
     rememberConsent(status.provider);
     drawAbout();
     const text = input.value.trim() || sought;
-    if (text) askAi(text);
+    if (text) askAi(text, true);
     else input.focus();
   }
   function withdraw() {
@@ -339,10 +359,20 @@ export async function showQuestions(host, { page = "", question = "", place = ""
     current = null;
     clear(talk).append(older);
   }
-  async function askAi(text) {
+  // byButton: Jemand hat einen Knopf gedrückt, der gleich verschwindet. Dann geht der Fokus zur Antwort
+  async function askAi(text, byButton = false) {
+    // Ein alter Knopf steht noch da, aber das Ja ist zurückgenommen, der Dienst ein anderer oder die Pause da: Dann sucht die Seite nur.
+    if (!mayAsk()) {
+      input.value = text;
+      await search(text);
+      return (about.querySelector("button") ?? input).focus();
+    }
     if (current?.question === text && !current.isDone) return; // Ein zweiter Klick auf dieselbe Frage kostete sonst eine zweite Antwort
     putAway();
     const earlier = asked.slice(-3);
+    // Schon die nächste Frage darf sich auf diese beziehen, auch wenn die Antwort noch kommt. Nach «Neu beginnen» gehört sie zum alten Gespräch.
+    const mine = asked;
+    if (!personalIn(text)) mine.push(text);
     const talked = askAndShow(t, {
       question: text,
       earlier,
@@ -350,11 +380,12 @@ export async function showQuestions(host, { page = "", question = "", place = ""
       settings: settingsHere(page),
       status,
       onOpen: (id) => search(text, { chosen: id }),
-      onAgain: () => askAi(text),
+      onAgain: () => askAi(text, true),
       onReport: (what, chat) => help(what, "ki:antwort", { chat }),
     });
     current = { ...talked, question: text };
     clear(talk).append(talked.node, older);
+    if (byButton) talked.node.querySelector("h3").focus({ preventScroll: true });
     input.value = "";
     search(text, { under: true });
     // Auf dem Telefon stünde die Antwort sonst unter dem Rand.
@@ -362,7 +393,7 @@ export async function showQuestions(host, { page = "", question = "", place = ""
     const shown = current;
     const { wentOut, error } = await talked.finished;
     shown.isDone = true;
-    if (wentOut && !error) asked.push(text);
+    if (error && mine.includes(text)) mine.splice(mine.lastIndexOf(text), 1);
     if (!wentOut) input.value = text; // die Person nimmt die Nummer heraus und fragt nochmals
     if (error?.code === "too_many" || error?.code === "unavailable") status = await chatStatus();
     drawAbout();
@@ -375,7 +406,7 @@ export async function showQuestions(host, { page = "", question = "", place = ""
     if (!status?.available) return search(text);
     // Steht genau diese Frage schon beantwortet da, braucht es keine KI. Die Zahlen der fertigen Antwort prüft der Bau, und sie kostet nichts.
     const known = await readyAnswer(text).catch(() => "");
-    const instead = mayAsk() ? button(t("ki.trotzdem"), () => askAi(text)) : null;
+    const instead = mayAsk() ? button(t("ki.trotzdem"), () => askAi(text, true)) : null;
     if (known) putAway();
     if (known) return search(text, { chosen: known, before: el("p", { class: "klein" }, t("ki.schon_da"), instead ? [" ", instead] : null) });
     if (mayAsk()) return void askAi(text);

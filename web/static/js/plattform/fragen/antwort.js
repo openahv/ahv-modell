@@ -88,6 +88,8 @@ export function askAndShow(t, { question, earlier, page, settings = null, status
   const badge = el("p", { class: "q-badge" }, t("ki.marke"));
   const text = el("p", { class: "q-text", "aria-live": "polite" });
   const more = el("div", {});
+  // Der feste Satz und die Beispiele stehen ausserhalb der Plätze, die ein Vorleseprogramm mitliest. Hier hört es sie.
+  const heard = el("p", { class: "nur-vorlesen", role: "status" });
   const notes = el("div", { class: "q-notes", "aria-live": "polite" });
   const node = el(
     "article",
@@ -97,6 +99,7 @@ export function askAndShow(t, { question, earlier, page, settings = null, status
     text,
     more,
     busy,
+    heard,
     notes,
     places,
   );
@@ -121,14 +124,16 @@ export function askAndShow(t, { question, earlier, page, settings = null, status
       badge.remove();
       note(t(`ki_privat.${kind}`));
     },
+    language: ({ language }) => note(el("span", { lang: language }, t(`ki_sprache.${language}`))),
     fixed({ text: sentence, place }) {
       badge.textContent = t("ki.marke_fest");
       said.push(sentence);
       text.before(el("p", { class: "q-fixed" }, sentence));
+      heard.textContent = sentence;
       isFixed = true;
       if (place) more.append(el("p", {}, targetOf(place, onOpen, {}, t("ki.mehr_dazu", { titel: place.title }))));
     },
-    sentence({ parts, places: cited, language }) {
+    sentence({ parts, places: cited }) {
       const noteOf = ({ note: more }) => (more ? ` (${more})` : "");
       const pieces = parts.map((part) => {
         if (typeof part === "string") return part;
@@ -138,7 +143,7 @@ export function askAndShow(t, { question, earlier, page, settings = null, status
       if (isFixed) text.before(el("p", { class: "q-badge" }, t("ki.marke")));
       isFixed = false;
       isChecked = true;
-      text.append(el("span", { lang: language === "de" ? null : language }, pieces, cited.map(mark)), " ");
+      text.append(el("span", {}, pieces, cited.map(mark)), " ");
       const plain = parts.map((part) => (typeof part === "string" ? part : part.label + noteOf(part))).join("");
       said.push(`${plain} ${cited.map((place) => `[${numberOf(place)}]`).join("")}`);
     },
@@ -170,7 +175,9 @@ export function askAndShow(t, { question, earlier, page, settings = null, status
     },
     options({ entries }) {
       const list = entries.map((entry) => el("li", {}, targetOf(entry, onOpen, {}, entry.title)));
-      more.append(el("p", {}, t(list.length ? "ki.welcher_wert" : "ki.kein_wert")), el("ul", {}, list));
+      const asks = t(list.length ? "ki.welcher_wert" : "ki.kein_wert");
+      more.append(el("p", {}, asks), el("ul", {}, list));
+      heard.textContent = asks;
     },
     unknown({ text: sentence }) {
       said.push(sentence);
@@ -208,7 +215,7 @@ export function askAndShow(t, { question, earlier, page, settings = null, status
       for await (const event of answerTo({ question, earlier, page, settings, signal: stop.signal })) {
         if (event.type === "personal") wentOut = false;
         show[event.type](event);
-        if (!["held", "done", "late"].includes(event.type)) isEmpty = false;
+        if (!["held", "done", "late", "language"].includes(event.type)) isEmpty = false;
         isOver ||= ["personal", "done", "late"].includes(event.type);
       }
       if (!isOver) note(t("ki.abgebrochen")); // jemand hat schon das Nächste gefragt

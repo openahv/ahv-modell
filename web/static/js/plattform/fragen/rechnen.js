@@ -53,20 +53,33 @@ function isCostly() {
 
 /**
  * Rechnet etwas mit dem Modell. In «place» steht solange, was geschieht, danach das Ergebnis. Abbrechen und nochmals versuchen geht immer.
- * @param {{ megabytes: number, compute: (core: Rechenkern) => Promise<object>, show: (answer: object) => unknown[] }} work
+ * Verschwindet dabei der Knopf, auf dem jemand gerade steht, geht der Fokus auf den nächsten oder auf das Ergebnis.
+ * @param {{ megabytes: number, compute: (core: Rechenkern) => Promise<object>, show: (answer: object) => unknown[], onShown?: () => void }} work
  */
-function calculate(t, place, { megabytes, compute, show }) {
+function calculate(t, place, { megabytes, compute, show, onShown = () => {} }) {
+  place.tabIndex = -1;
+  const swap = (content, next = place) => {
+    const hadFocus = place.contains(document.activeElement);
+    clear(place).append(...content);
+    if (hadFocus) next.focus({ preventScroll: true });
+  };
   const button = (label, run) => el("button", { type: "button", class: "knopf-leise p-small", onclick: run }, label);
-  const offer = () => clear(place).append(el("p", { class: "klein" }, t("lauf.laden", { zahl: megabytes })), button(t("lauf.laden_knopf"), go));
-  const failed = (text, detail = "") =>
-    clear(place).append(el("p", { class: "hinweis", role: "alert" }, text, detail ? ` ${detail}` : ""), button(t("laden.nochmals"), go));
+  const offer = () => {
+    const load = button(t("lauf.laden_knopf"), go);
+    swap([el("p", { class: "klein" }, t("lauf.laden", { zahl: megabytes })), load], load);
+  };
+  const failed = (text, detail = "") => {
+    const again = button(t("laden.nochmals"), go);
+    swap([el("p", { class: "hinweis", role: "alert" }, text, detail ? ` ${detail}` : ""), again], again);
+  };
   async function go() {
     const { core, ready, stop, stopped } = startModel();
     const status = el("p", { class: "q-busy", role: "status" }, t("lauf.rechnet"));
     onStep = (step) => {
       status.textContent = t("lauf.laedt", { zahl: STEPS.indexOf(step) + 1, von: STEPS.length });
     };
-    clear(place).append(status, button(t("fenster.abbrechen"), stop));
+    const cancel = button(t("fenster.abbrechen"), stop);
+    swap([status, cancel], cancel);
     const work = async () => {
       await ready;
       status.textContent = t("lauf.rechnet");
@@ -76,7 +89,8 @@ function calculate(t, place, { megabytes, compute, show }) {
       const answer = await Promise.race([work(), stopped]);
       if (!answer) return offer();
       if (!answer.ok) return failed(t("lauf.geht_nicht"), answer.message);
-      clear(place).append(...show(answer));
+      swap(show(answer));
+      onShown();
     } catch (error) {
       console.error(error);
       failed(t("lauf.startet_nicht"));
@@ -183,14 +197,28 @@ function amounts(t, { years: known, total }, years) {
 
 // ---- Übernehmen ------------------------------------------------------------------------------------------------------------------------------------
 
+const paramsOf = (hash) => new URLSearchParams(isTarget(hash) ? "" : hash.replace(/^#/, ""));
+
 /** Die Adresse des Rechners mit den Reglern der Frage. Alles andere, was dort schon eingestellt ist, bleibt. */
 export function merged(hash, address) {
-  const query = new URLSearchParams(isTarget(hash) ? "" : hash.replace(/^#/, ""));
+  const query = paramsOf(hash);
   for (const [name, text] of new URLSearchParams(address)) query.set(name, text);
   return query.toString();
 }
 
-// Auf der Seite des Rechners: stellt genau diese Regler, und «Rückgängig» stellt alles wie vorher.
+/** Die Adresse nach «Rückgängig»: Was die Karte verstellt hat, ist wieder wie vorher. Was die Person seither selbst verstellt hat, bleibt. */
+export function undone(hash, address, before) {
+  const [query, old] = [paramsOf(hash), paramsOf(before)];
+  if (query.toString() === merged(before, address)) return before;
+  for (const [name, text] of new URLSearchParams(address)) {
+    if (name === "v" || query.get(name) !== text) continue;
+    if (old.has(name)) query.set(name, old.get(name));
+    else query.delete(name);
+  }
+  return query.toString();
+}
+
+// Auf der Seite des Rechners: stellt genau diese Regler, und «Rückgängig» nimmt genau das zurück.
 function applyButton(t, address) {
   const said = el("p", { class: "klein", role: "status" });
   const button = el("button", { type: "button", class: "knopf" });
@@ -202,7 +230,7 @@ function applyButton(t, address) {
   };
   button.addEventListener("click", () => {
     const isUndo = before !== null;
-    const next = isUndo ? before : merged(location.hash, address);
+    const next = isUndo ? undone(location.hash, address, before) : merged(location.hash, address);
     before = isUndo ? null : location.hash;
     location.hash = next;
     said.textContent = t(isUndo ? "lauf.wie_vorher" : "lauf.eingestellt");
@@ -219,19 +247,23 @@ function applyButton(t, address) {
  * @param {{ page?: string, years?: number[], megabytes?: number }} more page: wo die Person ist. years: Jahre aus der Frage. megabytes: so gross ist das Modell
  * @returns {Promise<{ node: HTMLElement, setting: { scenario: string, values: object } }>} setting: dieselbe Einstellung in der Form des Rechners
  */
-export async function runCard(t, { scenario, values }, { page = "", years = [], megabytes = 0 } = {}) {
+export async function runCard(t, { scenario: wanted, values }, { page = "", years = [], megabytes = 0 } = {}) {
   await loadSite();
   const [loaded, regler, uncertain] = await Promise.all(["annahmen", "regler", "unsicher"].map(loadData));
   const annahmen = { ...loaded, uncertain };
   const settings = settingsOf(values, annahmen.parameters);
-  const address = writeSettings(annahmen, scenario, settings, stand.version);
   const isHere = page.replace(/\.html$/, "") === "rechner";
+  // Steht der Rechner auf «tief» oder «hoch» und nennt die Frage kein Szenario, rechnet auch die Karte damit. Sonst zeigte er nach «Übernehmen» etwas anderes.
+  const set = isHere ? paramsOf(location.hash).get("s") : null;
+  const scenario = wanted === "base" && ["low", "high"].includes(set) ? set : wanted;
+  const address = writeSettings(annahmen, scenario, settings, stand.version);
 
   const { first_projection_year: first, last_year: last, last_year_of_bsv_comparison: soon } = laeufe.model;
   const named = years.filter((year) => year >= first && year <= last && !Object.values(values).some(({ from, until }) => year === (from ?? until)));
   const shown = [...new Set([soon, SHORT_RANGE, ...named])].slice(0, MOST_YEARS).sort((a, b) => a - b);
 
   const place = el("div", { class: "q-result" });
+  const heard = el("p", { class: "nur-vorlesen", role: "status" }); // Ein Vorleseprogramm erfährt so, dass das Ergebnis da ist
   const show = (result) => {
     const effects = el("div", {});
     const more = el("details", { class: "q-more-numbers" }, el("summary", {}, t("lauf.franken")), effects);
@@ -276,6 +308,9 @@ export async function runCard(t, { scenario, values }, { page = "", years = [], 
         writeResult(key, result);
         return show(result);
       },
+      onShown: () => {
+        heard.textContent = t("lauf.fertig");
+      },
     });
 
   // Im Rechner ist vielleicht schon etwas verstellt. Diese Rechnung zählt nur, was in der Frage steht.
@@ -294,6 +329,7 @@ export async function runCard(t, { scenario, values }, { page = "", years = [], 
     isStepwise ? el("p", { class: "klein" }, t("lauf.schritte")) : null,
     others.length ? el("p", { class: "klein" }, t("lauf.nur_diese")) : null,
     place,
+    heard,
     isHere
       ? applyButton(t, address)
       : el(

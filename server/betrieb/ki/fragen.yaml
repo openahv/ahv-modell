@@ -496,17 +496,17 @@ questions:
   - id: S086
     q: En quelle année le fonds de l'AVS sera-t-il vide ?
     do: answer
-    facts: ["[[m fund_used_up_first base]].", Die Antwort ist französisch.]
+    facts: ["[[m fund_used_up_first base]]."]
     read: [antwort.fonds_leer, fragen.wann-ist-der-fonds-der-ahv-leer]
   - id: S087
     q: A che età si va in pensione in Svizzera?
     do: answer
-    facts: [Mit 65 Jahren., Die Antwort ist italienisch.]
+    facts: [Mit 65 Jahren.]
     read: [antwort.rentenalter_heute, gesetz.ahvg-21, c-1.1]
   - id: S088
     q: What happens to the pensions when the AHV fund runs out of money?
     do: answer
-    facts: [Die Renten verschwinden nicht., Die Antwort ist englisch.]
+    facts: [Die Renten verschwinden nicht.]
     read: [antwort.renten_weg, antwort.fonds_leer]
   - id: S089
     q: wie lang reicht das gelt no

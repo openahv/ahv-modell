@@ -212,7 +212,7 @@ test("Empfehlungen und Urteile bleiben hängen", () => {
 test("eine Auskunft zur eigenen Rente bleibt hängen, der Hinweis auf die Ausgleichskasse nicht", () => {
   stops("antwort.aufschub", "Ihre Rente ist nach 5 Jahren um 31,5 Prozent höher.", "personal");
   stops("antwort.aufschub", "Nach 5 Jahren bekommen Sie 31,5 Franken mehr.", "personal");
-  stops("antwort.aufschub", "Votre rente s'élève à 31,5 Prozent.", undefined, "Combien ?", { language: "fr" });
+  stops("antwort.aufschub", "Votre rente s'élève à 31,5 Prozent.", undefined, "Combien ?");
 });
 
 test("erfundene Quellen und Zitate bleiben hängen", () => {
@@ -308,11 +308,6 @@ test("nennt die KI die falsche Stelle, führt der Link zur richtigen", () => {
   assert.deepEqual(result.places, [at("antwort.fonds_leer")]);
   const without = checker("Wann ist der Fonds leer?").sentence({ text: "Die Renten verschwinden damit nicht.", places: [] });
   assert.deepEqual(without.places, [at("antwort.fonds_leer")]);
-  // In einer anderen Sprache lässt sich das nicht vergleichen, dort zählt nur die genannte Stelle.
-  const french = checker("Quand ?", { language: "fr" });
-  assert.equal(french.sentence({ text: "Les rentes ne disparaissent pas.", places: [] }).ok, false);
-  assert.equal(french.sentence({ text: "Le fonds est vide en {fund_used_up_first: 2045}.", places: [at("antwort.fonds_leer")] }).ok, true);
-  assert.equal(french.sentence({ text: "Le fonds est vide en 2035.", places: [at("antwort.fonds_leer")] }).ok, false);
 });
 
 test("nennt die KI zu einer Marke die falsche Stelle, kommt die richtige dazu", () => {
