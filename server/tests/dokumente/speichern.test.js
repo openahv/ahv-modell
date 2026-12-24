@@ -17,9 +17,10 @@ import { proposal } from "./vorschlag-beispiel.js";
 beforeEach(() => mock.timers.enable({ apis: ["setTimeout", "Date"], now: Date.parse("2027-03-01T10:00:00.000Z") }));
 afterEach(() => mock.timers.reset());
 
-/** Wartet, bis alles, was gerade läuft, fertig ist. */
+let running = 0; // Anfragen, die gerade unterwegs sind
+/** Wartet, bis alles, was gerade läuft, fertig ist. Auf einem ausgelasteten Gerät dauert das länger, darum zählen Antworten und nicht Runden. */
 const quiet = async () => {
-  for (let index = 0; index < 60; index += 1) await new Promise((resolve) => setImmediate(resolve));
+  for (let calm = 0; calm < 8; calm = running ? 0 : calm + 1) await new Promise((resolve) => setImmediate(resolve));
 };
 /** Lässt Zeit vergehen, im Browser und auf dem Server. */
 async function pass(milliseconds, step = 1000) {
@@ -53,14 +54,21 @@ async function start() {
           write: (kind, id, value) => (life.alive ? store.write(keyOf(kind, id), value) : never),
           erase: (kind, id) => (life.alive ? store.erase(keyOf(kind, id)) : never),
         };
-        const ask = async (method, path, body = null) => {
-          if (!life.alive) return never;
+        const ask = async (...request) => {
+          running += 1;
+          const content = await answer(...request).finally(() => {
+            running -= 1;
+          });
+          return life.alive ? content : never;
+        };
+        const answer = async (method, path, body = null) => {
+          if (!life.alive) return null;
           browser.asked += 1;
           const trouble = browser.line(method, path);
           await new Promise((resolve) => setImmediate(resolve));
           if (trouble === "before") throw new ApiError("offline");
           const { status, body: content } = await server.call(method, path, body, { cookie: browser.cookie });
-          if (!life.alive) return never;
+          if (!life.alive) return null;
           if (trouble === "after") throw new ApiError("offline");
           if (status < 400) return content;
           if (status === 409 && !content.error) throw new ApiError("conflict", { status, current: content });
