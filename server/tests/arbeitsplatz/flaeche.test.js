@@ -121,6 +121,16 @@ test("solange das Modell rechnet, steht nie eine alte Zahl als fertig da", async
   assert.equal(reform.value, 3);
 });
 
+test("solange das Modell noch nie gerechnet hat, steht an der Stelle der Zahl nichts, und nicht die Zahl ohne den Vorschlag", async () => {
+  machine.hold();
+  await openDesk();
+  assert.ok(tile("ziel").querySelector(".w-wait"), "da steht noch keine Zahl");
+  assert.ok(!value().includes(monthsWith({})));
+  machine.release();
+  await isDone();
+  assert.equal(value(), monthsWith((await inAccount()).settings.values));
+});
+
 test("ein neuer Regler: gesucht mit einem Alltagswort, gestellt, und seine Massnahme steht rechts zum Begründen da", async () => {
   await openDesk(FIRST);
   assert.deepEqual([steps(), boxes()], [[], []]);
@@ -219,11 +229,14 @@ test("ändert sich ein Wert, sagt die Notiz dazu, was damals galt", async () => 
   box(VAT).querySelector(".r-note").click();
   type(document.activeElement, "Damit reicht es.");
   document.activeElement.blur();
+  machine.hold(); // was dort eingestellt ist, weiss die Seite auch, solange das Modell noch rechnet
   drag(VAT, 2.5);
   release(VAT);
+  const paper = () => [...document.querySelectorAll(".w-papers .n-paper")].find((node) => node.textContent.includes("Damit reicht es."));
+  const words = await until(() => paper().querySelector(".n-news")?.textContent, "Die Notiz merkt es nicht");
+  assert.ok(words.includes("1,7") && words.includes("2,5"));
+  machine.release();
   await isDone();
-  const paper = [...document.querySelectorAll(".w-papers .n-paper")].find((node) => node.textContent.includes("Damit reicht es."));
-  assert.ok(paper.querySelector(".n-news").textContent.includes("1,7") && paper.querySelector(".n-news").textContent.includes("2,5"));
 });
 
 test("der Text zu einer Massnahme sagt, für welchen Wert er geschrieben ist, bis die Person ihn bestätigt", async () => {
@@ -331,6 +344,19 @@ test("dasselbe als Tabelle: jedes Jahr der Grafik, mit und ohne den Vorschlag", 
   assert.equal(rows[25][0], "2050");
   assert.equal(rows[25][1], value());
   assert.equal(rows[25][2], monthsWith({}));
+});
+
+test("wer noch nichts verstellt hat, liest in der Tabelle eine einzige Reihe", async () => {
+  await openDesk(FIRST);
+  await isDone();
+  const table = document.querySelector(".w-table");
+  table.open = true;
+  table.dispatchEvent(new Event("toggle"));
+  const row = [...table.querySelectorAll("tbody tr")][25];
+  assert.deepEqual(
+    [...row.children].map((cell) => cell.textContent),
+    ["2050", monthsWith({})],
+  );
 });
 
 test("andere Grössen in derselben Grafik, und die Notiz gehört zu ihnen", async () => {

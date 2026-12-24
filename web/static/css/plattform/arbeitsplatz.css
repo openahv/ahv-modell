@@ -138,6 +138,18 @@ button.a-share:hover:enabled { color: var(--tinte); border-color: var(--akzent-d
 .a-list .p-link:hover { color: var(--tinte); }
 .a-welcome { max-width: 38rem; margin: 1.2rem 0; padding: 1.2rem 1.4rem 1.4rem; background: var(--karte); border: 1px solid var(--linie); border-radius: 8px; }
 .a-welcome h2 { margin-top: 0; }
+.a-news { flex-basis: 100%; font-size: 0.9375rem; }
+.a-news[hidden] { display: none; }
+.a-news p { margin: 0.2rem 0 0.4rem; padding: 0.45rem 0.8rem; background: var(--band-grund); border: 1px solid var(--band-linie); border-radius: 6px; }
+.a-news a, .a-news .p-link { margin-right: 0.8rem; white-space: nowrap; }
+.a-work > .a-news { margin-bottom: 0.7rem; }
+.a-variants { max-width: 46rem; margin-top: 1.6rem; }
+.a-variants > summary { width: fit-content; font-weight: 600; cursor: pointer; }
+.a-variants fieldset { margin: 0; padding: 0; border: 0; }
+.a-choice li { flex-wrap: nowrap; align-items: flex-start; padding: 0; }
+.a-choice input { flex: none; width: 1.15rem; height: 1.15rem; margin: 0.95rem 0 0 0.9rem; }
+.a-choice label { flex: 1; min-width: 0; padding: 0.75rem 0.9rem 0.75rem 0; cursor: pointer; }
+.a-choice .p-hint { display: block; overflow-wrap: anywhere; }
 .a-trash { margin-top: 2rem; }
 .a-trash > summary { width: fit-content; color: var(--tinte-2); cursor: pointer; }
 

@@ -4,7 +4,9 @@ import { ApiError, call, callAll } from "../api.js";
 import { announce, askYesNo, clear, el, errorText, patiently } from "../bausteine.js";
 import { can } from "../sitzung.js";
 import { TITLE_LENGTH } from "./inhalt.js";
+import { showNews } from "./neues.js";
 import { newDraft, openDraft } from "./speichern.js";
+import { offerVariants } from "./uebernehmen.js";
 import { momentInWords } from "./verlauf.js";
 
 const DAY = 86_400_000;
@@ -29,13 +31,15 @@ export function joined(cards, waiting) {
 }
 
 /**
- * @param {{ t: Function, place: HTMLElement, device: object, open: Set<{ draft: object }>, forget: (entry: object) => void }} setup open: was in diesem
- *   Fenster noch nicht ins Konto kam. Auf einem fremden Gerät liegt es nur dort. forget: beendet eines davon
+ * @param {{ t: Function, member: object, place: HTMLElement, device: object, notebook: object, open: Set<{ draft: object }>, forget: (entry: object) => void,
+ *   keep: (draft: object) => Promise<{ drop: () => void }> }} setup open: was in diesem Fenster noch nicht ins Konto kam. Auf einem fremden Gerät liegt es
+ *   nur dort. forget: beendet eines davon. keep: legt eines dazu, das niemand anschaut, und behält es, bis es im Konto ist
  */
-export function showList({ t, place, device, open, forget }) {
+export function showList({ t, member, place, device, notebook, open, forget, keep }) {
   const list = el("div", {});
   const trash = el("div", {});
   const mayWrite = can("save");
+  const offer = offerVariants({ t, member, device, notebook, keep, onTaken: (said) => refresh(said) });
 
   async function waitingHere() {
     const ids = await device.list("document").catch(() => []);
@@ -53,13 +57,11 @@ export function showList({ t, place, device, open, forget }) {
     try {
       const [cards, gone] = await Promise.all([callAll("/documents?kind=proposal"), callAll("/documents?kind=proposal&trash=1")]);
       const lost = new Set(gone.map(({ id }) => id));
-      return {
-        items: joined(
-          cards,
-          waiting.filter(({ id }) => !lost.has(id)),
-        ),
-        gone,
-      }; // prettier-ignore
+      const items = joined(
+        cards,
+        waiting.filter(({ id }) => !lost.has(id)),
+      ); // prettier-ignore
+      return { items, gone, known: new Set([...items, ...gone].map(({ id }) => id)) };
     } catch (error) {
       // Ohne Verbindung geht weiter, was hier liegt. Den Grund sagt die Seite darüber.
       if (!(error instanceof ApiError) || !waiting.length) throw error;
@@ -67,8 +69,9 @@ export function showList({ t, place, device, open, forget }) {
     }
   };
   const refresh = (say = null) =>
-    patiently(list, load, ({ items, gone, problem }) => {
+    patiently(list, load, ({ items, gone, known = null, problem }) => {
       showTrash(gone);
+      if (mayWrite && known) offer.update(known, !items.length); // ohne Leitung weiss die Seite nicht, was schon übernommen ist
       if (say) announce(say.text, say.action);
       if (!items.length && !problem) return welcome();
       return [problem ? el("p", { class: "hinweis", role: "alert" }, problem) : null, el("ul", { class: "a-list" }, items.map(row))];
@@ -126,10 +129,11 @@ export function showList({ t, place, device, open, forget }) {
     };
     const button = (label, run) =>
       el("button", { type: "button", class: "p-link", "aria-label": `${t(label)}: ${title}`, onclick: doing(run) }, t(label));
+    const link = el("a", { href: `#${one.id}` }, title);
     return el(
       "li",
       {},
-      el("a", { href: `#${one.id}` }, title),
+      link,
       el("span", { class: "a-share" }, t(`status.${one.status}`)),
       el(
         "span",
@@ -138,6 +142,9 @@ export function showList({ t, place, device, open, forget }) {
         one.status === "public" && one.changed_since_edition ? ` ${t("liste.nicht_oeffentlich")}` : null,
       ),
       mayWrite ? el("span", { class: "a-actions" }, button("liste.kopie", copy), button("liste.weg", remove)) : null,
+      one.isNew
+        ? null
+        : showNews({ t, code: one.code, editions: async () => (await call("GET", `/documents/${one.id}`)).editions, onDone: () => link.focus() }), // prettier-ignore
     );
   }
 
@@ -192,6 +199,7 @@ export function showList({ t, place, device, open, forget }) {
       ? el("div", { class: "p-buttons" }, el("a", { class: "knopf", href: "#neu" }, t("liste.neu")))
       : el("p", { class: "hinweis" }, t("liste.gesperrt")),
     list,
+    offer.node,
     trash,
   );
   refresh();

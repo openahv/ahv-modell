@@ -12,6 +12,7 @@ import { downloadCopy, showSituation, situationOf } from "./lage.js";
 import { showReading } from "./lesen.js";
 import { offerNote } from "./markieren.js";
 import { nameOfPart } from "./namen.js";
+import { showNews } from "./neues.js";
 import { startNumbers } from "./rechnung.js";
 import { createColumn } from "./spalte.js";
 import { compareVersions } from "./streit.js";
@@ -500,8 +501,11 @@ export async function showWork({ t, member, place, draft, notebook, view, toList
   }
   document.addEventListener("keydown", onKey);
 
+  const news = draft.card && showNews({ t, code: draft.card.code, editions: () => draft.card.editions, onDone: head.focusTitle });
   document.body.classList.add("a-open");
-  clear(place).append(el("div", { class: "a-desk" }, el("div", { class: "a-work" }, situation, trouble, progress, past, stage, head.foot), side));
+  clear(place).append(
+    el("div", { class: "a-desk" }, el("div", { class: "a-work" }, situation, news, trouble, progress, past, stage, head.foot), side),
+  );
   document.querySelector("main").before(head.node);
   follow();
   arrange();

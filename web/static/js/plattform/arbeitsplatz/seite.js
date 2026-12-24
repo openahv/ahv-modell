@@ -55,6 +55,19 @@ export async function start({ t, member, place }) {
     draft.send().then(end);
   }
 
+  /** Behält einen Vorschlag, den gerade niemand anschaut, bis er im Konto ist. */
+  async function keep(draft) {
+    const entry = { draft, hold: await claim(`dokument.${draft.id}`, () => draft.lose()), detach: attach(draft, member) };
+    open.add(entry);
+    finish(entry);
+    return {
+      drop() {
+        forget(entry);
+        device.erase("document", draft.id).catch(() => {});
+      },
+    };
+  }
+
   async function openOne(id, view, { isNew = false, take = false } = {}) {
     const mine = round;
     const box = el("div", {});
@@ -246,7 +259,7 @@ export async function start({ t, member, place }) {
     heading.classList.toggle("nur-vorlesen", id !== null || isNew);
     heading.textContent = name;
     document.title = pageTitle;
-    if (id === null && !isNew) showList({ t, place, device, open, forget });
+    if (id === null && !isNew) showList({ t, member, place, device, notebook, open, forget, keep });
     else {
       const fresh = newId();
       if (isNew) history.replaceState(null, "", addressOf(fresh, view));

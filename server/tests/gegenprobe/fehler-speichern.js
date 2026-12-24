@@ -41,6 +41,12 @@ export const SAVING = [
   merging("umordnen wirkt nur auf einer Seite", "iMoved ? [mine2, theirs2] : [theirs2, mine2]", "[theirs2, mine2]", "Reihenfolge"),
   merging("weggenommene Belege kommen zurück", "t.filter((entry) => m.includes(entry) || !known.includes(entry))", "[...t]", "Listen von Namen"),
   // ---- Speichern
+  saving(
+    "«Gespeichert», obwohl im Konto vielleicht etwas anderes steht",
+    " || this.#aside !== null || this.#sent !== null;",
+    " || this.#aside !== null;",
+    "vielleicht schon im Konto",
+  ),
   saving("auf dem Gerät liegt es erst nach einer Minute", "device: 1000", "device: 60_000", "auf dem eigenen Gerät"),
   saving("auf einem fremden Gerät wartet es zehn Sekunden", "foreign: 3000", "foreign: 10_000", "auf einem fremden Gerät"),
   saving("jede Änderung geht sofort hinaus", "account: 10_000", "account: 100", "ununterbrochen schreibt"),
