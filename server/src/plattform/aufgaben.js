@@ -8,13 +8,14 @@
 import { clock, db } from "./index.js";
 
 /** Takt und Zeitplan bei Cloudflare, in UTC. Dieselben Zeilen stehen in wrangler.jsonc, ein Test vergleicht sie. */
-export const SCHEDULE = { "5min": "*/5 * * * *", hour: "7 * * * *", night: "13 2 * * *", evening: "40 23 * * *" };
+export const SCHEDULE = { "5min": "*/5 * * * *", hour: "7 * * * *", copy: "37 * * * *", night: "13 2 * * *", evening: "40 23 * * *" };
 
 const tasks = new Map();
 
 /**
  * @param {string} name steht so in der Verwaltung, höchstens 40 Zeichen
- * @param {"5min" | "hour" | "night" | "evening"} every «evening» ist kurz vor Mitternacht UTC, bevor neue Tagesmengen beginnen
+ * @param {"5min" | "hour" | "copy" | "night" | "evening"} every «evening» ist kurz vor Mitternacht UTC, bevor neue Tagesmengen beginnen. «copy» ist
+ *   stündlich und gehört allein der Sicherung
  * @param {() => Promise<void>} run
  */
 export function task(name, every, run) {

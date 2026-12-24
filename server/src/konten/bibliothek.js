@@ -221,7 +221,7 @@ export async function resetWithToken(origin, memberId, token, password) {
   const body = { token, newPassword: password.normalize("NFKC") };
   await rememberGone(memberId, "password_gone");
   const done = (await auth.api.resetPassword({ body, headers: headersFor(origin) }).catch(refused)) !== null;
-  if (done) await stampPassword(memberId);
+  await stampPassword(memberId); // Auch wenn ein zweiter Klick schneller war: Sein Passwort gilt, und der Eintrag eben meinte nur das alte
   return done;
 }
 

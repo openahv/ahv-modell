@@ -2,23 +2,27 @@
 //
 // Einmal am Tag. Scheitert ein Lauf, versucht es der Server jede Stunde wieder. Fehlt die Kopie 36 Stunden, bekommt das ganze Team jeden Tag eine Mail.
 // Die Löschliste ist klein und geht nach jeder Änderung hinaus, spätestens fünf Minuten später.
+//
+// Die Kopie hat ihren eigenen Takt. Reicht die Rechenzeit einmal nicht, bricht Cloudflare den ganzen Lauf ab, und dann soll weder der Alarm noch sonst
+// eine Aufgabe mit untergehen.
 
 import { audit } from "../kern/index.js";
-import { changedSince } from "../kern/loeschliste.js";
+import { changeToCopy, noteCopied } from "../kern/loeschliste.js";
 import { writeCopy } from "../kern/sicherung.js";
 import { clock, db, queueMail, secret, task } from "../plattform/index.js";
 
 const EVERY = { minutes: -(23 * 60 + 30) }; // der stündliche Lauf trifft so jeden Tag dieselbe Stunde
 const ALARM = { hours: -36 };
 
-/** Ohne Speicher gibt es keine Kopie, zum Beispiel in der Vorschau. Die echte Seite lässt sich ohne ihn gar nicht ausliefern. */
-function hasStorage() {
+/** Steht dort «keine», gibt es absichtlich keine Kopie, zum Beispiel in der Testumgebung. Fehlt die Angabe, hat sie jemand vergessen, und dann kommt der Alarm. */
+function storageSetting() {
   try {
-    return Boolean(secret("OPENAHV_ABLAGE"));
+    return secret("OPENAHV_ABLAGE");
   } catch {
-    return false;
+    return null;
   }
 }
+const hasStorage = () => ![null, "keine"].includes(storageSetting());
 
 /** Wann die letzte vollständige Kopie fertig war, oder null. */
 export const lastCopy = () => db.value("SELECT last_ok_at FROM job_run WHERE name = 'sicherung'");
@@ -38,7 +42,7 @@ export async function copyIfDue() {
 }
 
 export async function warnIfMissing() {
-  if (!hasStorage()) return;
+  if (storageSetting() === "keine") return;
   // Gab es noch nie eine, zählt der Tag, an dem das erste Konto entstand
   const last = (await lastCopy()) ?? (await db.value("SELECT min(created_at) FROM member"));
   if (!last || last > clock.plus(ALARM)) return;
@@ -47,15 +51,13 @@ export async function warnIfMissing() {
   await db.batch([audit("system", "backup.missing", "sicherung"), ...team.map(({ id }) => queueMail("backup_missing", { member: id }, { last }))]);
 }
 
-const LIST_TASK = "loeschliste-kopie";
 export async function copyListIfChanged() {
-  if (!hasStorage()) return;
-  const last = await db.value("SELECT last_ok_at FROM job_run WHERE name = ?", LIST_TASK);
-  // Ein Eintrag kann entstanden sein, während der letzte Lauf schon las. Darum zählen fünf Minuten davor mit, lieber eine Kopie zu viel
-  if (last && !(await changedSince(clock.plus({ minutes: -5 }, last)))) return;
+  const change = hasStorage() ? await changeToCopy() : null;
+  if (change === null) return;
   await writeCopy({ listOnly: true });
+  await noteCopied(change);
 }
 
-task(LIST_TASK, "5min", copyListIfChanged);
-task("sicherung-lauf", "hour", copyIfDue);
+task("loeschliste-kopie", "5min", copyListIfChanged);
 task("sicherung-wache", "hour", warnIfMissing);
+task("sicherung-lauf", "copy", copyIfDue);

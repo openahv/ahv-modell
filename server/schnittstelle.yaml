@@ -2366,7 +2366,7 @@ components:
         app: { type: boolean }
         recovery_codes_left: { type: integer, minimum: 0, maximum: 10 }
         password: { type: boolean, description: "Gibt es ein Passwort? Mit Passkey braucht es keines" }
-        email: { type: string, description: "die eigene Adresse zum Anmelden. Steht sonst in keiner Antwort" }
+        email: { type: string, description: "die eigene Adresse zum Anmelden. Steht sonst in keiner Antwort. Leer, wenn wir sie nach dem Zurückspielen einer Kopie nicht mehr kennen" }
     Consent:
       type: object
       properties:

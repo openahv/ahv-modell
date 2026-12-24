@@ -8,6 +8,7 @@ import { test } from "node:test";
 import { parse } from "yaml";
 import { LOCKED_DAYS } from "../../src/kern/sicherung.js";
 import { LIFE } from "../../src/kern/sitzung.js";
+import { KEEP_DAYS } from "../../src/kern/loeschliste.js";
 import { KEEP } from "../../src/konten/aufraeumen.js";
 import { KEEP_CODES } from "../../src/konten/codes.js";
 import { INVITED_FOR } from "../../src/konten/einladen.js";
@@ -57,6 +58,8 @@ test("Sicherungen verschwinden in 30 Tagen, überall wo das steht", () => {
 
 test("das Protokoll des Teams lässt sich erst nach der Frist löschen, die auf der Seite steht", () => {
   assert.equal(kept("Handlungen des Teams"), "3 Jahre");
+  assert.ok(KEEP.log > 3 * 365 && KEEP.log <= 3 * 365 + 7, "und danach verschwindet es auch");
+  assert.equal(kept("Liste des Gelöschten"), `${KEEP_DAYS} Tage`);
   assert.match(read("migrations/0602_verwaltung.sql"), /audit_log_no_early_delete[\s\S]*?'-3 years'/);
 });
 

@@ -140,6 +140,39 @@ test("der Riegel: zu mit Grund, auf erst, wenn die Löschliste zur Datenbank pas
   assert.equal(await visit(), 200);
 });
 
+test("nach dem Zurücksetzen geht der Riegel erst auf, wenn aufgeräumt ist, auch wenn die Löschliste leer ist", async () => {
+  const server = await newServer({ pause: false });
+  await addMember("p1");
+  const cookie = await signIn("p1");
+  const session = await db.one("SELECT * FROM auth_session");
+  await db.run("DELETE FROM auth_session"); // Das Gerät wurde gestohlen, und die Person hat überall abgemeldet
+  await type(server, "riegel-zu Fehler");
+  assert.match((await type(server, "riegel-zu nochmals")).text, /schon zu, seit/);
+  // Cloudflare setzt die Hauptdatenbank zurück: Die Sitzung ist wieder da, und vom Riegel weiss sie nichts
+  const names = Object.keys(session);
+  await db.run(["INSERT INTO auth_session (", names.join(), ") VALUES (", names.map(() => "?").join(), ")"].join(""), ...Object.values(session));
+  await db.batch([["DROP TRIGGER audit_log_no_early_delete"], ["DELETE FROM audit_log"]]);
+  assert.match((await type(server, "riegel-auf")).text, /zurückgesetzt, seit der Riegel zu ist[\s\S]*nach-ruecksprung/);
+  assert.equal((await type(server, "nach-ruecksprung")).status, 0);
+  assert.equal((await type(server, "riegel-auf")).status, 0);
+  assert.equal((await server.call("GET", "/session", null, { cookie })).body.signed_in, false);
+  assert.match((await type(server, "riegel-auf")).text, /Zuerst den Riegel schliessen/);
+});
+
+test("eine neue Mail-Adresse von Hand: nur nach dem Ja, und die alte gilt danach nirgends mehr", async () => {
+  const server = await newServer();
+  await addMember("p1");
+  await addMember("p2");
+  assert.match((await type(server, "konto-adresse p1@beispiel.test")).text, /fehlt die neue Adresse/);
+  assert.match((await type(server, "konto-adresse p1@beispiel.test p2@beispiel.test", { answers: ["ja"] })).text, /schon ein Konto/);
+  assert.match((await type(server, "konto-adresse p1@beispiel.test neu@beispiel.test", { answers: ["nein"] })).text, /Nichts geändert/);
+  assert.equal((await type(server, "konto-adresse p1@beispiel.test neu@beispiel.test", { answers: ["ja"] })).status, 0);
+  assert.equal(await db.value("SELECT email FROM auth_user WHERE id = 'p1'"), "neu@beispiel.test");
+  assert.equal(await db.value("SELECT kind FROM security_event WHERE member_id = 'p1'"), "email_changed");
+  assert.equal(await secondDb.value("SELECT what FROM stop_list WHERE subject = 'p1'"), "mail_changed");
+  assert.equal((await type(server, "konto-adresse p1 zweite@beispiel.test", { answers: ["ja"] })).status, 0, "auch mit der Kennung");
+});
+
 test("«stand» nennt, was zu tun ist", async () => {
   const server = await newServer();
   await addMember("t1", { role: "team" });
@@ -225,7 +258,7 @@ async function realSite(t) {
   setOutside(place.answer);
   t.after(() => setOutside());
   await writeCopy();
-  return { server, people, enter: (line, more) => type(server, `${line} --wo echt`, more) };
+  return { server, people, place, enter: (line, more) => type(server, `${line} --wo echt`, more) };
 }
 
 test("Weg B: Das Konto bei Cloudflare ist weg. Aus der Kopie entsteht alles neu, auch die Löschliste", async (t) => {
@@ -237,7 +270,8 @@ test("Weg B: Das Konto bei Cloudflare ist weg. Aus der Kopie entsteht alles neu,
   assert.match((await enter("zurueckspielen", { secrets: [(await newKeyPair("fremd")).secret] })).text, /öffnet die Kopie nicht/);
   const { status, text } = await enter("zurueckspielen", { secrets: [people[1].secret], answers: ["ja"] });
   assert.equal(status, 0, text);
-  assert.match(text, /auch die Löschliste kommt aus dem Speicher/i);
+  assert.match(text, /Löschliste kommt darum auch aus dem Speicher/);
+  assert.match(text, /Notbremsen, so wie damals: chat AUS, platform an/);
   assert.equal(await db.value("SELECT count(*) FROM member"), members);
   assert.equal((await enter("riegel-auf")).status, 0);
   assert.equal((await server.call("GET", "/session")).status, 200);
@@ -261,10 +295,51 @@ test("Weg B, beide Datenbanken sind weg: Was seit der Kopie gelöscht und gesper
   await emptyPair(server);
   const { status, text } = await enter("zurueckspielen", { secrets: [people[0].secret], answers: ["ja"] });
   assert.equal(status, 0, text);
-  assert.match(text, /auch die Löschliste kommt aus dem Speicher[\s\S]*gelöscht 1, gesperrt 1/i);
+  assert.match(text, /Löschliste kommt darum auch aus dem Speicher[\s\S]*gelöscht 1, gesperrt 1/);
   assert.equal(await db.value("SELECT count(*) FROM member WHERE id = 'beispiel-a'"), 0);
   assert.equal(await db.value("SELECT status FROM member WHERE id = 'beispiel-c'"), "blocked");
   assert.equal(await secondDb.value("SELECT is_open FROM gate"), 0, "der Riegel bleibt zu");
+});
+
+test("Weg B, und die neue zweite Datenbank hat schon Tabellen: Sie gilt nicht als die alte, und Gelöschtes bleibt weg", async (t) => {
+  const { server, people, enter } = await realSite(t);
+  advanceClock({ hours: 9 });
+  await server.call("DELETE", "/account", null, { cookie: await signIn("beispiel-a") });
+  await copyListIfChanged();
+  await emptyPair(server);
+  server.environment.secondDriver = sqliteDriver(openSqlite(":memory:", "second")); // wie nach «wrangler d1 migrations apply»
+  await secondDb.run("UPDATE d1_migrations SET applied_at = '2027-03-02 08:00:00'");
+  const { status, text } = await enter("zurueckspielen", { secrets: [people[0].secret], answers: ["ja"] });
+  assert.equal(status, 0, text);
+  assert.match(text, /Löschliste kommt darum auch aus dem Speicher[\s\S]*gelöscht 1/);
+  assert.equal(await db.value("SELECT count(*) FROM member WHERE id = 'beispiel-a'"), 0);
+});
+
+test("eine neuere Kopie, die nicht von unserem Server stammt, zählt nicht, und der Befehl sagt es", async (t) => {
+  const { server, people, place, enter } = await realSite(t);
+  const body = '{"pieces":[],"rows":{"main.member":5},"finished_at":"9999-01-01T00:00:00.000Z"}';
+  place.versions.push({ key: "9999-01-01/inhalt.json", id: "fremd", at: clock.now(), body: Buffer.from(body), lockedUntil: "" });
+  await emptyPair(server);
+  assert.match((await enter("zurueckspielen 9999-01-01", { secrets: [people[0].secret] })).text, /hat nicht unser Server gemacht/);
+  const { status, text } = await enter("zurueckspielen", { secrets: [people[0].secret], answers: ["ja"] });
+  assert.equal(status, 0, text);
+  assert.match(text, /Achtung: 1 neuere Kopien hat nicht unser Server gemacht/);
+});
+
+test("zur Probe einspielen: Der Befehl zählt nach und ändert nichts, und eine verdorbene Kopie fällt auf", async (t) => {
+  const { server, people, place, enter } = await realSite(t);
+  const members = await db.value("SELECT count(*) FROM member");
+  const values = place.secrets;
+  // Die echten Datenbanken fasst er gar nicht erst an
+  for (const name of ["driver", "secondDriver"])
+    for (const way of ["query", "batch"]) server.environment[name][way] = () => assert.fail("fasst die echte Datenbank an");
+  const { OPENAHV_KOPIE_FUER: _open, ...secrets } = server.secrets;
+  const { status, text } = await enter("kopie-pruefen", { secrets: [people[1].secret], values: { ...secrets, ...values } });
+  assert.equal(status, 0, text);
+  assert.match(text, new RegExp(`Sie lässt sich einspielen: ${members} Konten, 8 Dokumente`));
+  const piece = place.versions.find((entry) => /0009-\w+\.jwe$/.test(entry.key));
+  piece.body = Buffer.from("verdorben");
+  assert.match((await enter("kopie-pruefen", { secrets: [people[1].secret], values: { ...secrets, ...values } })).text, /fehlt oder ist beschädigt/);
 });
 
 test("Weg B bricht mittendrin ab: Eine halbe Löschliste gilt nie als die neuste", async (t) => {
@@ -316,6 +391,8 @@ test("löschte der Server durch einen Fehler Konten, kommen sie zurück. Was Men
   );
   assert.match(text, /1 Einträge gestrichen/);
   assert.equal((await goBack()).status, 0);
+  // Zu spät: Die Datenbank weiss jetzt nicht mehr, wer was löschte. Sonst hiesse es, die Menschen hätten es selbst gewollt
+  assert.match((await enter(`loeschungen-zuruecknehmen ${before}`, { answers: ["ja", "ja"] })).text, /hier zu spät/);
   assert.deepEqual(
     (await db.all("SELECT id FROM member WHERE id IN ('beispiel-a', 'beispiel-b')")).map((row) => row.id),
     ["beispiel-b"],

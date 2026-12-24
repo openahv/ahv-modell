@@ -4,8 +4,9 @@
 // Jeder Eintrag nennt den Zeitpunkt, an dem es geschah. Er betrifft nur, was älter ist. War die Sicherung jünger, ändert er darum nichts.
 
 import { audit } from "../kern/index.js";
-import { goneEntries } from "../kern/loeschliste.js";
-import { clock, db, queueMail } from "../plattform/index.js";
+import { goneEntries, NO_MAIL } from "../kern/loeschliste.js";
+import { clock, db, queueMail, random } from "../plattform/index.js";
+import { hashPassword } from "../plattform/passwort.js";
 import { eraseAccount } from "./eigenes.js";
 import { NEW_NAME } from "./eroeffnen.js";
 import { event } from "./ereignisse.js";
@@ -19,7 +20,7 @@ const RENAMED =
 const AGAIN = {
   async erased(subject) {
     if (await db.value("SELECT 1 FROM member WHERE id = ?", subject)) {
-      await eraseAccount(subject, "nach dem Zurückspielen");
+      await eraseAccount(subject, "nach dem Zurückspielen", { listed: true });
       return [];
     }
     return [
@@ -68,7 +69,8 @@ const AGAIN = {
       `konto:${subject}`,
       clock.plus({ minutes: -5 }, at),
     );
-    if (known) return [];
+    // Sonst ist es noch offen, oder ein früherer Lauf hat es schon erledigt
+    if (known || !(await db.value("SELECT 1 FROM profile WHERE member_id = ? AND display_name <> ?", subject, NEW_NAME))) return [];
     return [
       ["DELETE FROM verification WHERE member_id = ? AND status NOT IN ('confirmed', 'pending')", subject],
       ["UPDATE verification SET confirmed_name = ? WHERE member_id = ? AND status = 'confirmed'", NEW_NAME, subject], // zieht auch alte Fassungen nach
@@ -86,7 +88,24 @@ const AGAIN = {
     ["DELETE FROM auth_passkey WHERE id = ?1 OR (userId = ?1 AND createdAt < ?2)", subject, at],
     ["DELETE FROM auth_totp WHERE id = ?1 OR (userId = ?1 AND createdAt < ?2)", subject, at],
   ],
-  password_gone: (subject, at) => [["DELETE FROM auth_account WHERE userId = ? AND updatedAt < ?", subject, at]],
+  async password_gone(subject, at) {
+    const old = "FROM auth_account WHERE userId = ? AND updatedAt < ?";
+    const withApp = "AND EXISTS (SELECT 1 FROM auth_totp t WHERE t.userId = auth_account.userId AND t.verified = 1)";
+    if ((await db.value(["SELECT 1", old, withApp].join(" "), subject, at)) === null) return [[["DELETE", old].join(" "), subject, at]];
+    // Mit der App zusammen bleibt «Passwort vergessen» ein sicherer Weg zurück. Dafür braucht es ein Passwort, und dieses hier kennt niemand
+    const [hash, now] = [await hashPassword(random.id()), clock.now()];
+    return [["UPDATE auth_account SET password = ?, updatedAt = ? WHERE userId = ? AND updatedAt < ?", hash, now, subject, at]];
+  },
+  /** Die neue Adresse kennt die Liste nicht. Die alte gehört vielleicht jemand anderem, darum gilt sie nicht mehr. */
+  mail_changed: (subject, at) => [
+    [
+      `UPDATE auth_user SET email = id || ? WHERE id = ? AND NOT EXISTS (
+         SELECT 1 FROM security_event e WHERE e.member_id = auth_user.id AND e.kind = 'email_changed' AND e.at >= ?)`,
+      NO_MAIL,
+      subject,
+      clock.plus({ minutes: -1 }, at), // Das Ereignis entsteht mit der Änderung, der Eintrag kurz danach
+    ],
+  ],
   codes_gone(subject, at) {
     const [memberId, number] = subject.split("#");
     return number
@@ -103,22 +122,30 @@ const AGAIN = {
 };
 
 /** Was nach jedem Zurückspielen endet, auch wenn die Liste leer ist: Alles davon wäre sonst wieder gültig oder ginge ein zweites Mal hinaus. */
-const ENDS = {
-  sessions: "DELETE FROM auth_session",
-  links_to_reset: "DELETE FROM auth_token",
-  mail_codes: "DELETE FROM mail_code",
-  waiting_mails: "DELETE FROM mail_queue",
-  counters: "DELETE FROM counter",
-  invitations: "DELETE FROM invitation WHERE used_at IS NULL",
-  secret_links: "UPDATE document SET share_token = NULL WHERE share_token IS NOT NULL",
-};
+const ends = (closedAt) => [
+  ["DELETE FROM auth_session"],
+  ["DELETE FROM auth_token"],
+  ["DELETE FROM mail_code"],
+  ["DELETE FROM mail_queue WHERE created_at <= ?", closedAt], // nicht jene, die beim Aufräumen selbst entstehen
+  ["DELETE FROM counter"],
+  ["DELETE FROM invitation WHERE used_at IS NULL"],
+  ["UPDATE document SET share_token = NULL WHERE share_token IS NOT NULL"],
+];
+
+// Entsteht etwas, während die Kopie liest, ist davon vielleicht nur die Hälfte drin.
+const NEWEST = "(SELECT max(number) FROM edition WHERE document_id = document.id AND state = 'public' AND withdrawn_at IS NULL)";
+const HALF = [
+  ["DELETE FROM auth_user WHERE id NOT IN (SELECT id FROM member)"],
+  [["UPDATE document SET public_edition =", NEWEST, "WHERE public_edition IS NOT", NEWEST].join(" ")],
+];
 
 /**
- * Bringt eine zurückgespielte Hauptdatenbank auf den Stand, den die Menschen erwarten. Zweimal ausführen schadet nicht.
+ * Bringt eine zurückgespielte Hauptdatenbank auf den Stand, den die Menschen erwarten. Bricht es ab, führt man es nochmals aus. Zweimal schadet nicht.
+ * @param {string} [closedAt] seit wann der Riegel zu ist. Seither kann nichts Neues dazugekommen sein
  * @returns {Promise<Record<string, number>>} je Art, wie viele Einträge der Liste es gab
  */
-export async function applyList() {
-  await db.batch(Object.values(ENDS).map((sql) => [sql]));
+export async function applyList(closedAt = clock.now()) {
+  await db.batch([...ends(closedAt), ...HALF]);
   const found = {};
   for (const [what, stepsFor] of Object.entries(AGAIN)) {
     const entries = await goneEntries(what);

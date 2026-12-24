@@ -24,9 +24,12 @@ export async function inNumbers() {
   return `${members} Konten, ${documents} Dokumente, ${editions} öffentliche Fassungen`;
 }
 
+export const brakesInWords = async () =>
+  (await db.all("SELECT name, is_on FROM switch ORDER BY name")).map((entry) => `${entry.name} ${entry.is_on ? "an" : "AUS"}`).join(", ");
+
 async function accountOf(address) {
   const row = await db.one(
-    "SELECT m.id, m.role, m.status, u.email FROM member m JOIN auth_user u ON u.id = m.id WHERE u.email = ?",
+    "SELECT m.id, m.role, m.status, u.email FROM member m JOIN auth_user u ON u.id = m.id WHERE u.email = ?1 OR m.id = ?1",
     cleanMail(address ?? ""),
   );
   if (!row) throw new Refused("Zu dieser Adresse gibt es kein Konto.");
@@ -58,13 +61,12 @@ export const commands = {
     what: "zeigt, ob alles läuft: Riegel, Notbremsen, Zahlen, letzte Sicherung",
     async run({ say }) {
       const gate = await secondDb.one("SELECT is_open, reason, changed_at FROM gate WHERE id = 1");
-      const switches = await db.all("SELECT name, is_on FROM switch ORDER BY name");
       const team = await db.value("SELECT count(*) FROM member WHERE role = 'team' AND status = 'active'");
       const failed = await db.all(
         "SELECT name, last_error, last_error_at FROM job_run WHERE last_error_at IS NOT NULL AND last_error_at > coalesce(last_ok_at, '') ORDER BY name",
       );
       say(`Riegel: ${gate?.is_open === 1 ? "offen" : `zu seit ${inWords(gate?.changed_at)}, ${gate?.reason || "ohne Grund"}`}`);
-      say(`Notbremsen: ${switches.map((entry) => `${entry.name} ${entry.is_on ? "an" : "AUS"}`).join(", ")}`);
+      say(`Notbremsen: ${await brakesInWords()}`);
       say(`Daten: ${await inNumbers()}. Im Team: ${team}`);
       say(`Letzte Sicherung: ${inWords(await lastCopy())}`);
       for (const { name, last_error, last_error_at } of failed) say(`Gescheitert: ${name}, ${inWords(last_error_at)}, ${last_error}`);
@@ -140,6 +142,31 @@ export const commands = {
         "Zurückgesetzt. In 72 Stunden kann die Person unter «Ich komme nicht mehr hinein» mit dem Code aus der Mail neu beginnen.",
         tools,
       ),
+  },
+
+  "konto-adresse": {
+    args: "<alte mail oder kennung> <neue mail>",
+    what: "gibt einem Konto eine andere Mail-Adresse. Zuerst im Gespräch sicher sein, dass wirklich diese Person fragt",
+    async run({ args: [before = "", after = ""], ask, say }) {
+      const email = cleanMail(after);
+      if (!mailWorks(email)) throw new Refused("Es fehlt die neue Adresse, oder sie stimmt nicht.");
+      const { id, email: old } = await accountOf(before);
+      const name = await db.value("SELECT display_name FROM profile WHERE member_id = ?", id);
+      if ((await ask(`«${name}» bekommt statt ${old} die Adresse ${email}. (ja/nein) `)).trim() !== "ja") throw new Refused("Nichts geändert.");
+      await db
+        .batch([
+          ["UPDATE auth_user SET email = ?, updatedAt = ? WHERE id = ?", email, clock.now(), id],
+          ["DELETE FROM mail_code WHERE member_id = ?", id],
+          ["DELETE FROM auth_token WHERE value = ?", id],
+          event(id, "email_changed", "Team OpenAHV"),
+          audit(OPERATOR, "account.change_mail", `konto:${id}`),
+        ])
+        .catch((error) => {
+          throw error.kind === "unique" ? new Refused("Zu dieser neuen Adresse gibt es schon ein Konto.") : error;
+        });
+      await rememberGone(id, "mail_changed");
+      say("Die neue Adresse gilt. Hat die Person auch keinen Zugang mehr, danach «konto-zuruecksetzen».");
+    },
   },
 
   "anmeldung-schliessen": { what: "schliesst die Anmeldung für alle, zum Beispiel bei einer Lücke", run: (tools) => setSwitch(false, tools) },

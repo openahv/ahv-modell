@@ -72,11 +72,17 @@ export async function run(
   const where = options.wo;
   let connection = null;
   try {
-    connection = command.offline
+    connection = (typeof command.offline === "function" ? command.offline(where) : command.offline)
       ? { environment: { secrets: { ...(where === "lokal" ? {} : settingsOf(where).vars) } }, close: async () => {} }
       : await open(where);
     const { environment } = connection;
     environment.secrets = { ...environment.secrets };
+    if (command.needs?.includes("OPENAHV_ABLAGE") && environment.secrets.OPENAHV_ABLAGE === "keine")
+      throw new Refused(
+        where === "lokal"
+          ? "Auf diesem Laptop gibt es noch keinen Speicher. Zuerst: npm run befehl -- ueben-einrichten"
+          : "Hier gibt es absichtlich keinen Speicher. In wrangler.jsonc steht bei OPENAHV_ABLAGE «keine».",
+      );
     for (const key of command.needs ?? []) {
       if (where === "lokal" && environment.secrets.OPENAHV_ABLAGE?.startsWith("file:")) break; // geübt wird mit einem Ordner
       environment.secrets[key] ||= values[key] || (await askSecret(`${LABELS[key]}: `)).trim();

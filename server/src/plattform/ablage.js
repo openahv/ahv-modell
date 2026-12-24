@@ -149,9 +149,10 @@ export function folderStorage(address) {
   };
 }
 
-/** Der Speicher aus den Einstellungen dieser Umgebung. */
+/** Der Speicher aus den Einstellungen dieser Umgebung. «keine» heisst: Hier gibt es absichtlich keinen, zum Beispiel in der Testumgebung. */
 export function storage() {
   const address = secret("OPENAHV_ABLAGE");
+  if (address === "keine") throw new Error("Hier gibt es keinen Speicher für Kopien");
   if (address.startsWith("file:")) return folderStorage(address);
   return s3Storage({ address, id: secret("OPENAHV_ABLAGE_KENNUNG"), key: secret("OPENAHV_ABLAGE_SCHLUESSEL") });
 }

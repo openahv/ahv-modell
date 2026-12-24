@@ -95,7 +95,8 @@ Cloudflare kann die Hauptdatenbank auf jede Minute der letzten 30 Tage zurückse
    Du siehst: «Database DB restored back to bookmark». Darunter steht nach «To undo this operation» eine lange Kennung. **Kopier sie in eine Datei.**
    War der Zeitpunkt falsch, kommst du damit zurück: `npx wrangler d1 time-travel restore DB --bookmark=KENNUNG`, und danach nochmals ab Schritt 5.
 6. **Aufräumen:** `npm run befehl -- nach-ruecksprung --wo echt`
-   Du siehst: «Löschliste angewendet» und eine Stichprobe mit den Zahlen und den drei neusten Vorschlägen.
+   Du siehst: «Löschliste angewendet», den Stand der Notbremsen und eine Stichprobe mit den Zahlen und den drei neusten Vorschlägen. Bricht der Befehl ab,
+   führ ihn nochmals aus. Zweimal schadet nicht. Zählt er Personen ohne Mail-Adresse auf, schreib die Liste ab.
 7. **Vergleichen** mit Schritt 3. Sind es viel weniger, als du erwartest, war der Zeitpunkt zu früh. Fehlt noch immer etwas, war er zu spät. Dann nochmals
    ab Schritt 5.
 8. **Riegel öffnen:** `npm run befehl -- riegel-auf --wo echt`
@@ -166,7 +167,10 @@ Schritte mit **(neues Konto)** gelten nur, wenn das ganze Konto bei Cloudflare w
 | Meldung | Was sie heisst |
 |---|---|
 | «Zuerst den Riegel schliessen» | Schritt 2 bei Weg A fehlt noch |
-| «… Einträge der Löschliste sind in der Hauptdatenbank wieder da» | Das Aufräumen fehlt noch: `nach-ruecksprung`. Vorher lässt sich der Riegel nicht öffnen |
+| «… Einträge der Löschliste sind in der Hauptdatenbank wieder da» oder «Die Datenbank wurde zurückgesetzt, seit der Riegel zu ist» | Das Aufräumen fehlt noch: `nach-ruecksprung`. Vorher lässt sich der Riegel nicht öffnen |
+| «Dafür ist es hier zu spät» | Weg A, die Ausnahme in Schritt 4: Du bist schon bei Schritt 6. Geh mit der Kennung aus Schritt 5 zurück und mach bei Schritt 4 weiter |
+| «Achtung: … neuere Kopien hat nicht unser Server gemacht» | Jemand Fremdes hat vielleicht den Zugang zum Speicher. Lesen oder löschen konnte die Person damit nichts. Mach hier weiter, und wechselt danach zu zweit den Zugang, siehe [README.md](README.md) unter «Geheime Werte» |
+| «Hier gibt es absichtlich keinen Speicher» | Das ist die Testumgebung. Kopien gibt es nur auf der echten Seite |
 | «Die Hauptdatenbank ist nicht leer» | Du bist auf Weg B, aber in `wrangler.jsonc` steht noch die alte Datenbank: Schritt 2. Oder ein früherer Versuch brach mittendrin ab: Leg in Schritt 2 nochmals eine neue an, mit dem Namen `openahv-neu2` |
 | «Die zweite Datenbank ist nur halb gefüllt» | Ein früherer Versuch brach mittendrin ab. Leg in Schritt 3 eine neue an, mit dem Namen `openahv-loeschliste-neu`, und ersetz in der Datei auch den `database_name` |
 | «Dieser Schlüssel öffnet die Kopie nicht» | Es gibt zwei Schlüssel, für jede Person einen. Einer der beiden genügt, aber er muss zu dieser Kopie gehören. Frag die zweite Person nach ihrem |
@@ -183,6 +187,9 @@ Schritte mit **(neues Konto)** gelten nur, wenn das ganze Konto bei Cloudflare w
 | Etwas anderes | Der Riegel bleibt zu, bis du ihn öffnest. Es eilt also nicht. Schreib die Meldung ab und besprich sie mit der zweiten Person |
 
 ## Wie oft und wie lange?
+
+Einmal im Monat `npm run befehl -- kopie-pruefen --wo echt`: Er spielt die neuste echte Kopie im Arbeitsspeicher ein, zählt nach und ändert nichts. Das
+dauert zwei Minuten.
 
 Alle drei Monate einmal üben. Ziel: höchstens vier Stunden, und höchstens ein Tag ist verloren. Trag jede Übung hier ein und bring die Zeile wie jede
 Änderung über einen Pull Request ins Repo.

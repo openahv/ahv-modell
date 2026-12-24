@@ -4,7 +4,7 @@
 //   geheimen liegen in ihren Passwortspeichern. Der Server kann seine eigenen Kopien nicht mehr öffnen.
 // - **Löschen kann sie niemand.** Jedes Stück ist 26 Tage gesperrt, auch für den Schlüssel des Servers. Danach räumt der Speicher selbst auf.
 // - **Unterschieben lässt sich keine.** Zuletzt kommt das Verzeichnis mit einem Prüfwert je Stück, unterschrieben mit dem Geheimnis des Servers.
-//   Fehlt es, ist die Kopie unvollständig und zählt nicht.
+//   Fehlt es, ist die Kopie unvollständig und zählt nicht. Die Namen enden zufällig, damit niemand schon vorher etwas unter ihnen ablegt.
 //
 // Was nach dem Zurückspielen ohnehin endet (Sitzungen, Codes, wartende Mails, Zähler), kommt gar nicht erst hinein.
 //
@@ -13,7 +13,7 @@
 
 import { GeneralEncrypt, generalDecrypt } from "jose";
 import { storage } from "../plattform/ablage.js";
-import { clock, db, hash, keyedHash, sameText, secondDb, secret } from "../plattform/index.js";
+import { clock, db, hash, keyedHash, random, sameText, secondDb, secret } from "../plattform/index.js";
 import { pack } from "../plattform/packen.js";
 
 /** So lange kann eine Kopie niemand löschen. Danach löscht sie der Speicher, spätestens am 30. Tag. Er rundet zweimal auf ganze Tage (betrieb/ablage.js). */
@@ -22,6 +22,9 @@ const WITHOUT_ROWS = new Set(["auth_session", "auth_token", "mail_code", "mail_q
 const PIECE = 4_000_000; // Zeichen je Stück. Der Server hat 128 MB Speicher, und ein Stück liegt darin mehrmals: als Zeilen, als Text, gepackt, verschlüsselt
 const CONTENTS = "inhalt.json";
 const LISTS = "liste/";
+
+/** Diese Kopie taugt nicht: halb, beschädigt, verändert oder nicht von uns. Ist nur der Speicher gerade nicht erreichbar, kommt ein anderer Fehler. */
+export class Unusable extends Error {}
 
 // ---- Lesen ----------------------------------------------------------------------------------------------------------------------------------
 
@@ -36,34 +39,56 @@ async function schemaOf(database) {
   return all.filter((entry) => !entry.name.startsWith("_cf_")).map((entry) => ({ ...entry }));
 }
 
-/** Tabellen mit Spalten und Verweisen, zuerst jene, auf die niemand zeigt. So fehlt am Schluss höchstens etwas, das während des Lesens gelöscht wurde. */
+/** Zuerst die Tabellen, auf die andere zeigen. In dieser Reihenfolge lassen sie sich füllen. */
+function parentsFirst(tables) {
+  const known = new Map(tables.map((table) => [table.name, table]));
+  const depth = (name, trail = []) =>
+    1 + Math.max(0, ...known.get(name).links.map(({ target }) => (target === name || trail.includes(target) ? 0 : depth(target, [...trail, name]))));
+  return tables.toSorted((a, b) => depth(a.name) - depth(b.name) || a.name.localeCompare(b.name));
+}
+
+/**
+ * In dieser Reihenfolge wird gelesen, denn Menschen schreiben und löschen auch, während die Kopie entsteht. Zuerst, was mit dem Konto oder dem Dokument
+ * verschwindet, erst danach dieses selbst. Wird es dazwischen gelöscht, zeigen die Zeilen ins Leere, und beim Einspielen fallen sie weg. Zuletzt, was
+ * bleibt und nur geleert wird, wie eine Meldung. Vor dem Konto gelesen, stünde darin noch alles von einer Person, die es nicht mehr gibt.
+ */
+function readingOrder(tables) {
+  const known = new Map(tables.map((table) => [table.name, table]));
+  const stays = (name, trail = []) => {
+    const links = known.get(name).links.filter(({ target }) => target !== name && !trail.includes(target));
+    const bound = links.filter((link) => link.on_delete !== "SET NULL");
+    return bound.length ? bound.some(({ target }) => stays(target, [...trail, name])) : links.length > 0;
+  };
+  const sorted = parentsFirst(tables);
+  const last = sorted.filter(({ name }) => stays(name));
+  return [...sorted.filter((table) => !last.includes(table)).reverse(), ...last];
+}
+
+/** Tabellen mit Spalten und Verweisen. */
 async function tablesOf(database, schema) {
-  const tables = new Map();
+  const tables = [];
   for (const { name } of schema.filter((entry) => entry.type === "table")) {
     const columns = (await database.all("SELECT name FROM pragma_table_info(?)", name)).map((row) => row.name);
     const links = await database.all(
       'SELECT id, seq, "table" AS target, "from" AS field, "to" AS key, on_delete FROM pragma_foreign_key_list(?) ORDER BY id, seq',
       name,
     );
-    tables.set(name, { name, columns, links: links.map((link) => ({ ...link })) });
+    tables.push({ name, columns, links: links.map((link) => ({ ...link })) });
   }
-  const depth = (name, trail = []) =>
-    1 + Math.max(0, ...tables.get(name).links.map(({ target }) => (target === name || trail.includes(target) ? 0 : depth(target, [...trail, name]))));
-  return [...tables.values()].sort((a, b) => depth(b.name) - depth(a.name) || a.name.localeCompare(b.name));
+  return readingOrder(tables);
 }
 
 /** Liest eine Tabelle in Stücken: so viele Zeilen, wie in PIECE Zeichen passen, mindestens eine. */
 async function* piecesOf(database, { name, columns }) {
   const table = quoted(name);
   const size = columns.map((column) => `coalesce(length(${quoted(column)}), 0)`).join(" + ");
+  const next = ["SELECT rowid AS at,", size, "AS size FROM", table, "WHERE rowid > ?1 ORDER BY rowid LIMIT 1000"].join(" "); // nie alles, was noch kommt
   const sql = [
     `SELECT rowid AS "#", * FROM`,
     table,
-    "WHERE rowid > ?1 AND rowid <= coalesce((SELECT max(at) FROM (SELECT rowid AS at, sum(",
-    size,
-    ") OVER (ORDER BY rowid) AS total FROM",
-    table,
-    "WHERE rowid > ?1 ORDER BY rowid LIMIT 1000) WHERE total <= ?2), (SELECT min(rowid) FROM",
+    "WHERE rowid > ?1 AND rowid <= coalesce((SELECT max(at) FROM (SELECT at, sum(size) OVER (ORDER BY at) AS total FROM (",
+    next,
+    ")) WHERE total <= ?2), (SELECT min(rowid) FROM",
     table,
     "WHERE rowid > ?1)) ORDER BY rowid",
   ].join(" ");
@@ -78,6 +103,7 @@ async function* piecesOf(database, { name, columns }) {
 // ---- Packen und verschlüsseln ---------------------------------------------------------------------------------------------------------------
 
 const encoder = new TextEncoder();
+const decoder = new TextDecoder();
 
 // Zwei Schlüssel gehören zusammen: der öffentliche steht in den Einstellungen des Servers, der geheime im Passwortspeicher einer Person. Beide sind eine
 // Zeile Text, damit man sie kopieren kann.
@@ -135,13 +161,13 @@ export async function writeCopy({ listOnly = false } = {}) {
   const place = storage();
   const people = await readers();
   const started_at = clock.now();
-  const folder = (listOnly ? LISTS : "") + started_at.slice(0, 19).replace(/:/g, "-");
+  const folder = `${listOnly ? LISTS : ""}${started_at.slice(0, 19).replace(/:/g, "-")}-${random.id().slice(-8)}`;
   const lockedUntil = clock.plus({ days: LOCKED_DAYS });
   const pieces = [];
   const rows = {};
   async function put(content, count = 0) {
     const text = await seal(content, people);
-    const name = `${folder}/${String(pieces.length + 1).padStart(4, "0")}.jwe`;
+    const name = `${folder}/${String(pieces.length + 1).padStart(4, "0")}-${random.id().slice(-8)}.jwe`;
     await place.put(name, encoder.encode(text), { lockedUntil });
     pieces.push({ name, sha256: await hash(text), database: content.database, table: content.table ?? null, rows: count });
   }
@@ -162,19 +188,42 @@ export async function writeCopy({ listOnly = false } = {}) {
   const contents = { format: 1, started_at, finished_at: clock.now(), pieces, rows };
   const text = JSON.stringify({ ...contents, signature: await signature(contents) });
   await place.put(`${folder}/${CONTENTS}`, encoder.encode(text), { lockedUntil });
+  // Dieser Name ist bekannt, sobald das erste Stück daliegt, und im Speicher zählt immer die erste Datei. War jemand schneller, taugt die Kopie nichts
+  const kept = await place.get(`${folder}/${CONTENTS}`);
+  if (!kept || decoder.decode(kept) !== text) throw new Error("Im Speicher liegt nicht, was der Server abgelegt hat");
   return { folder, rows };
 }
 
 // ---- Zurück ---------------------------------------------------------------------------------------------------------------------------------
 
-/** Alle vollständigen Kopien, die neuste zuerst. @returns {Promise<{ folder: string, finished_at: string, rows: Record<string, number> }[]>} */
-export async function listCopies() {
+/** Das Verzeichnis einer Kopie, oder null, wenn es fehlt oder keines ist. Ob es von uns stammt, sagt erst `isOurs`. */
+async function contentsOf(place, folder) {
+  const bytes = await place.get(`${folder}/${CONTENTS}`);
+  try {
+    const contents = JSON.parse(decoder.decode(bytes));
+    return Array.isArray(contents.pieces) && Number.isInteger(contents.rows["main.member"] ?? contents.rows["second.stop_list"]) ? contents : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Trägt sie unsere Unterschrift, und liegen ihre Stücke im selben Ordner? Sonst sähe eine alte Kopie an einem neuen Ort aus wie die neuste. */
+async function isOurs(folder, { signature: given, ...contents }) {
+  return sameText(String(given), await signature(contents)) && contents.pieces.every(({ name }) => String(name).startsWith(`${folder}/`));
+}
+
+/**
+ * Alle vollständigen Kopien, die neuste zuerst.
+ * @param {{ check?: boolean }} [more] check: sagt mit `ours`, ob sie unsere Unterschrift trägt. Dafür braucht es das Geheimnis des Servers
+ * @returns {Promise<{ folder: string, finished_at: string, rows: Record<string, number>, ours?: boolean }[]>}
+ */
+export async function listCopies({ check = false } = {}) {
   const place = storage();
   const found = [];
   for (const folder of (await place.folders()).reverse()) {
     if (`${folder}/` === LISTS) continue;
-    const text = await place.get(`${folder}/${CONTENTS}`);
-    if (text) found.push({ folder, ...JSON.parse(new TextDecoder().decode(text)) });
+    const contents = await contentsOf(place, folder);
+    if (contents) found.push({ folder, ...contents, ...(check && { ours: await isOurs(folder, contents) }) });
   }
   return found;
 }
@@ -186,17 +235,14 @@ export async function listCopies() {
  */
 export async function readCopy(folder, key) {
   const place = storage();
-  const text = await place.get(`${folder}/${CONTENTS}`);
-  if (!text) throw new Error(`Die Kopie ${folder} gibt es nicht, oder sie ist unvollständig`);
-  const { signature: given, ...contents } = JSON.parse(new TextDecoder().decode(text));
-  // Auch ein echtes Verzeichnis in einem anderen Ordner zählt nicht. Sonst sähe eine alte Kopie aus wie die neuste
-  if (!sameText(given, await signature(contents)) || contents.pieces.some((piece) => !piece.name.startsWith(`${folder}/`)))
-    throw new Error("Diese Kopie hat nicht unser Server gemacht, oder jemand hat sie verändert");
+  const contents = await contentsOf(place, folder);
+  if (!contents) throw new Unusable(`Die Kopie ${folder} gibt es nicht, oder sie ist unvollständig`);
+  if (!(await isOurs(folder, contents))) throw new Unusable("Diese Kopie hat nicht unser Server gemacht, oder jemand hat sie verändert");
   const copy = { finished_at: contents.finished_at };
   for (const piece of contents.pieces) {
     const bytes = await place.get(piece.name);
-    const sealed = bytes && new TextDecoder().decode(bytes);
-    if (!sealed || (await hash(sealed)) !== piece.sha256) throw new Error(`Das Stück ${piece.name} fehlt oder ist beschädigt`);
+    const sealed = bytes && decoder.decode(bytes);
+    if (!sealed || (await hash(sealed)) !== piece.sha256) throw new Unusable(`Das Stück ${piece.name} fehlt oder ist beschädigt`);
     const { database, schema, tables, table, rows } = await open(sealed, key);
     if (schema) copy[database] = { schema, tables: tables.map((entry) => ({ ...entry, rows: [] })) };
     else copy[database].tables.find((entry) => entry.name === table).rows.push(...rows);
@@ -205,23 +251,59 @@ export async function readCopy(folder, key) {
 }
 
 /**
- * Die neuste Löschliste, die für sich allein im Speicher liegt. Halbe, veränderte und untergeschobene zählen nicht.
+ * Die neuste Löschliste, die für sich allein im Speicher liegt. Halbe, veränderte und untergeschobene zählen nicht. Antwortet der Speicher nicht, scheitert
+ * es, statt still eine ältere zu nehmen, denn darin fehlte, was seither gelöscht wurde.
  * @param {CryptoKey} key @returns {Promise<{ finished_at: string, second: Loaded } | null>}
  */
 export async function newestList(key) {
   for (const folder of (await storage().folders(LISTS)).reverse()) {
-    const copy = await readCopy(folder, key).catch(() => null);
-    if (copy) return copy;
+    try {
+      return await readCopy(folder, key);
+    } catch (error) {
+      if (!(error instanceof Unusable)) throw error;
+    }
   }
   return null;
 }
 
-const BATCH = 50;
-const inSteps = async (target, steps) => {
-  for (let i = 0; i < steps.length; i += BATCH) await target.batch(steps.slice(i, i + BATCH));
-};
+const BATCH = { steps: 50, letters: 1_000_000 };
+async function inSteps(target, steps) {
+  let [batch, letters] = [[], 0];
+  for (const step of steps) {
+    const size = step.reduce((sum, value) => sum + (typeof value === "string" ? value.length : 8), 0);
+    if (batch.length === BATCH.steps || (batch.length && letters + size > BATCH.letters)) {
+      await target.batch(batch);
+      [batch, letters] = [[], 0];
+    }
+    batch.push(step);
+    letters += size;
+  }
+  await target.batch(batch);
+}
 
-/** Nimmt heraus, was auf etwas zeigt, das es nicht mehr gibt. Das kann nur entstehen, wenn jemand während des Lesens etwas löschte. */
+/**
+ * Dieselbe Zeile kann zweimal dastehen, wenn jemand sie ersetzte, während die Kopie las, zum Beispiel mit neuen Ersatzcodes. Es gilt die spätere. Was
+ * einmalig sein muss, weiss die neue Datenbank.
+ */
+async function withoutTwice(target, { name, columns, rows }) {
+  const unique = await target.all(
+    `SELECT group_concat(i.name) AS fields FROM pragma_index_list(?) l JOIN pragma_index_info(l.name) i WHERE l."unique" = 1 AND l.partial = 0 GROUP BY l.name`,
+    name,
+  );
+  const known = unique.map(({ fields }) => ({ at: fields.split(",").map((field) => columns.indexOf(field)), values: new Set() }));
+  const latest = rows.toReversed().filter((row) => {
+    const own = known
+      .map(({ at, values }) => ({ values, key: at.map((index) => row[index]) }))
+      .filter(({ key }) => !key.includes(null))
+      .map(({ values, key }) => ({ values, key: JSON.stringify(key) }));
+    if (own.some(({ values, key }) => values.has(key))) return false;
+    for (const { values, key } of own) values.add(key);
+    return true;
+  });
+  return latest.reverse();
+}
+
+/** Nimmt heraus, was auf etwas zeigt, das es nicht gibt. Das kann nur entstehen, wenn während des Lesens etwas verschwand oder dazukam. */
 function withoutLoose(tables) {
   const known = new Map();
   let loose = 0;
@@ -240,8 +322,7 @@ function withoutLoose(tables) {
         const index = parent.index(keys);
         if (index.has(JSON.stringify(values))) continue;
         loose += 1;
-        if (group[0].on_delete !== "SET NULL") return false;
-        for (const link of group) row[table.columns.indexOf(link.field)] = null;
+        return false; // auch wenn der Verweis leer sein dürfte: Eine Meldung ohne ihre Person fände beim Löschen niemand mehr
       }
       return true;
     });
@@ -265,10 +346,9 @@ function withoutLoose(tables) {
  */
 export async function loadInto(target, { schema, tables }) {
   if ((await schemaOf(target)).length) throw new Error("Die Datenbank ist nicht leer. Eine Kopie kommt immer in eine neue");
-  const parentsFirst = tables.toReversed();
-  const loose = withoutLoose(parentsFirst);
+  const sorted = parentsFirst(tables);
   const create = (types) => schema.filter((entry) => types.includes(entry.type)).map((entry) => [entry.sql]);
-  const order = new Map(parentsFirst.map((table, index) => [table.name, index]));
+  const order = new Map(sorted.map((table, index) => [table.name, index]));
   await inSteps(
     target,
     schema
@@ -276,8 +356,10 @@ export async function loadInto(target, { schema, tables }) {
       .sort((a, b) => order.get(a.name) - order.get(b.name))
       .map((entry) => [entry.sql]),
   );
+  for (const table of sorted) table.rows = await withoutTwice(target, table);
+  const loose = withoutLoose(sorted);
   let rows = 0;
-  for (const { name, columns, links, rows: all } of parentsFirst) {
+  for (const { name, columns, links, rows: all } of sorted) {
     const insert = ["INSERT INTO", quoted(name), `(${columns.map(quoted).join(", ")})`, "VALUES", `(${columns.map(() => "?").join(", ")})`].join(" ");
     // Zeigt eine Zeile auf eine andere derselben Tabelle, kommt dieser Verweis erst, wenn alle da sind
     const own = links

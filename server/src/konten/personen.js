@@ -1,5 +1,6 @@
 // Was andere Bausteine über Personen wissen oder tun dürfen. Sie greifen nie selbst in member, profile, verification oder consent.
 
+import { NO_MAIL } from "../kern/loeschliste.js";
 import { db, random } from "../plattform/index.js";
 import { checkWording, consentStep } from "./einwilligung.js";
 
@@ -50,6 +51,9 @@ export async function findPeople(text) {
 }
 
 /** Mail-Adresse eines Kontos. Nur für den Versand von Mails, nie für eine Antwort des Servers. Null, wenn es das Konto nicht mehr gibt. */
-export const contactOf = (memberId) => db.value("SELECT email FROM auth_user WHERE id = ?", memberId);
+export async function contactOf(memberId) {
+  const email = await db.value("SELECT email FROM auth_user WHERE id = ?", memberId);
+  return email?.endsWith(NO_MAIL) ? null : email;
+}
 
 export { decidePerson } from "./entscheide.js";

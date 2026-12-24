@@ -42,6 +42,7 @@ Dafür braucht es kein Konto. Wir speichern Ihren Text und die Angaben, die Sie 
 <div><dt>Handlungen des Teams</dt><dd>Zum Nachprüfen, wer was entschieden hat. Darin stehen Kennungen statt Namen. <strong>3 Jahre</strong></dd></div> <!--ab 2-->
 <div><dt>Einladungen</dt><dd>Die Adresse, an die wir geschrieben haben. <strong>Bis Sie die Einladung einlösen, höchstens 14 Tage</strong></dd></div> <!--ab 2-->
 <div><dt>Sicherungen</dt><dd>Damit nichts verloren geht, lässt sich die Datenbank zurücksetzen, und jede Nacht entsteht eine verschlüsselte Kopie in der Schweiz. <strong>Höchstens 30 Tage</strong></dd></div> <!--ab 2-->
+<div><dt>Liste des Gelöschten</dt><dd>Damit nichts davon mit einer Sicherung zurückkommt. Darin stehen nur Kennungen, nie ein Name. <strong>60 Tage</strong></dd></div> <!--ab 2-->
 </dl> <!--ab 2-->
 
 Brechen Sie das Eröffnen ab, löschen wir Ihre Adresse nach spätestens zwei Stunden. Ein Konto ohne fertigen Zugang löschen wir nach 30 Tagen. Waren Sie 24 Monate nicht mehr da und ist nichts von Ihnen öffentlich, schreiben wir Ihnen zwei Mails und löschen danach das Konto. <!--ab 2-->

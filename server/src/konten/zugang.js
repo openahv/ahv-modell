@@ -5,7 +5,7 @@
 // Ein Passwort öffnet das Konto nur zusammen mit der App. Darum gehen beide auch zusammen wieder weg.
 
 import { count } from "../kern/index.js";
-import { forgetGone, rememberGone } from "../kern/loeschliste.js";
+import { forgetGone, NO_MAIL, rememberGone } from "../kern/loeschliste.js";
 import { clock, db, mail, queueMail, random } from "../plattform/index.js";
 import { reply } from "../rahmen/antwort.js";
 import { ApiError } from "../rahmen/fehler.js";
@@ -13,6 +13,7 @@ import { completeSignIn, useAppCode } from "./anmelden.js";
 import * as library from "./bibliothek.js";
 import { askForMail, checkCode, cleanMail, MOST_WRONG, newRecoveryCodes, renewCodes, sendCode, useCode } from "./codes.js";
 import { event } from "./ereignisse.js";
+import { contactOf } from "./personen.js";
 import { checkPassword } from "./regeln.js";
 import { deviceFrom, looksLikePasskey, stateOf, withSession } from "./stand.js";
 
@@ -27,7 +28,7 @@ export async function factorsOf(memberId) {
             (SELECT count(*) FROM recovery_code WHERE member_id = ?1 AND used_at IS NULL) AS left, (SELECT email FROM auth_user WHERE id = ?1) AS email`,
     memberId,
   );
-  return { email, passkeys, app: app === 1, recovery_codes_left: left, password: password === 1 };
+  return { email: email.endsWith(NO_MAIL) ? "" : email, passkeys, app: app === 1, recovery_codes_left: left, password: password === 1 };
 }
 
 const loginOf = (memberId) =>
@@ -202,9 +203,9 @@ async function askNewMail({ email, member, connection, later }) {
 
 async function takeNewMail({ email, code, member, connection, header }) {
   const mailed = await checkCode({ purpose: "change_email", code, connection, email, memberId: member.id, most: MOST_WRONG.own });
-  const { email: before } = await loginOf(member.id);
+  const before = await contactOf(member.id);
   // Zuerst die Nachricht an die alte Adresse. Geht sie nicht hinaus, ändert sich nichts, sonst merkte die echte Person eine Übernahme nie.
-  await mail.send({ to: before, template: "email_changed" });
+  if (before) await mail.send({ to: before, template: "email_changed" });
   try {
     await db.batch([
       ["UPDATE auth_user SET email = ?, updatedAt = ? WHERE id = ?", email, clock.now(), member.id],
@@ -217,4 +218,5 @@ async function takeNewMail({ email, code, member, connection, header }) {
   } catch (error) {
     throw error.kind === "unique" ? new ApiError("invalid", { field: "email" }) : error;
   }
+  await rememberGone(member.id, "mail_changed"); // Mit einer alten Sicherung gälte sonst wieder die alte, vielleicht ein fremdes Postfach
 }

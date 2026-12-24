@@ -79,8 +79,8 @@ function show({ t, member, place }) {
         row(t("codes.titel_kurz"), t("codes.uebrig", { zahl: left }), small(t("codes.neu"), newCodes)),
         row(
           t("mail.titel"),
-          email,
-          small(t("mail.aendern"), () => changeMail(email)),
+          email || t("mail.fehlt"),
+          small(t(email ? "mail.aendern" : "mail.eintragen"), () => changeMail(email)),
         ),
       ),
     ].filter(Boolean);
@@ -90,7 +90,7 @@ function show({ t, member, place }) {
     const mail = mailInput();
     step(
       t("mail.neue"),
-      el("p", {}, t("mail.neue_text", { mail: before })),
+      el("p", {}, before ? t("mail.neue_text", { mail: before }) : t("mail.erste_text")),
       formOf(field(t("mail.neue"), mail, { name: "email" }), t("mail.senden"), async () => {
         const email = mail.value.trim();
         await call("PATCH", "/account", { email });

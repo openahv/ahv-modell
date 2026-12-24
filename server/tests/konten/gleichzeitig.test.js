@@ -1,5 +1,5 @@
-// Zwei Dinge zur selben Zeit. Zwischen zwei Fragen an die Datenbank kann alles geschehen, denn jede geht über das Netz. Darum lassen diese Tests das
-// Störende nicht irgendwann geschehen, sondern der Reihe nach vor jeder einzelnen Frage, bis es keine mehr gibt.
+// Zwei Dinge zur selben Zeit. Das Störende geschieht nicht irgendwann, sondern der Reihe nach vor jeder einzelnen Frage an die Datenbank, bis es keine mehr
+// gibt (../hilfe/stoeren.js).
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -12,36 +12,10 @@ import { addMember, signIn } from "../hilfe/anmeldung.js";
 import { appCode, newDevice, steady } from "../hilfe/geraet.js";
 import { elsewhere, newAccount, passwordSignIn } from "../hilfe/konto.js";
 import { newServer } from "../hilfe/server.js";
+import { everywhere, interrupted } from "../hilfe/stoeren.js";
 
 const TEAM = { id: "team" };
 const code = (answer) => answer.body?.error?.code ?? answer.status;
-
-/** Führt `work` aus, und genau vor der k-ten Frage an die Datenbank geschieht `intrude`. `hit` ist false, wenn es so viele Fragen gar nicht gab. */
-async function interrupted(server, k, work, intrude) {
-  const { driver } = server.environment;
-  const { query, batch } = driver;
-  let [left, hit] = [k, false];
-  const before = async () => {
-    left -= 1;
-    if (left !== 0) return;
-    hit = true;
-    Object.assign(driver, { query, batch }); // Was stört, stellt selbst Fragen
-    await intrude();
-  };
-  driver.query = (step) => before().then(() => query(step));
-  driver.batch = (steps) => before().then(() => batch(steps));
-  try {
-    return { answer: await work(), hit };
-  } finally {
-    Object.assign(driver, { query, batch });
-  }
-}
-
-/** Ruft `round(k)` auf, bis es keine k-te Frage mehr gibt. */
-async function everywhere(round) {
-  for (let k = 1; k < 60; k += 1) if (!(await round(k))) return assert.ok(k > 3, `nur ${k - 1} Stellen`);
-  assert.fail("kein Ende");
-}
 
 test("wechselt der Name, während die Prüfkarte entsteht, bestätigt das Team nie einen Namen, den es nicht sah", async () => {
   await everywhere(async (k) => {

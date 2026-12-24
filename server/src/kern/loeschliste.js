@@ -6,7 +6,13 @@
 import { clock, db, secondDb } from "../plattform/index.js";
 
 /** Die älteste Sicherung ist 30 Tage alt. Danach braucht es einen Eintrag nicht mehr, 60 Tage lassen genug Spielraum. */
-const KEEP_DAYS = 60;
+export const KEEP_DAYS = 60;
+
+/**
+ * So endet die Adresse eines Kontos, wenn nach dem Zurückspielen niemand mehr die richtige kennt. An «.invalid» geht nie eine Mail. Die Person trägt ihre
+ * neue unter /konto ein, und wer nicht mehr hineinkommt, meldet sich beim Team.
+ */
+export const NO_MAIL = "@fehlt.invalid";
 
 const remember = (subject, what, at) => [
   "INSERT INTO stop_list (subject, what, at) VALUES (?, ?, ?) ON CONFLICT (subject, what) DO UPDATE SET at = excluded.at WHERE excluded.at > stop_list.at",
@@ -17,11 +23,17 @@ const remember = (subject, what, at) => [
 
 /**
  * @param {string} subject Kennung des Kontos, Dokuments, Passkeys, der Notiz oder Meldung
- * @param {"erased" | "editions_erased" | "hidden" | "withdrawn" | "blocked" | "team_ended" | "revoked" | "renamed" | "factor_removed" | "password_gone" | "codes_gone"} what
+ * @param {"erased" | "editions_erased" | "hidden" | "withdrawn" | "blocked" | "team_ended" | "revoked" | "renamed" | "factor_removed" | "password_gone" | "codes_gone" | "mail_changed"} what
  */
 export const rememberGone = (subject, what) => secondDb.run(...remember(subject, what, clock.now()));
 
 export const forgetGone = (subject, what) => secondDb.run("DELETE FROM stop_list WHERE subject = ? AND what = ?", subject, what);
+
+/** Nimmt Einträge aus einer früheren Liste auf. Steht einer schon da, gilt der spätere Zeitpunkt. @param {{ subject: string, what: string, at: string }[]} entries */
+export async function takeOver(entries) {
+  for (let i = 0; i < entries.length; i += 50)
+    await secondDb.batch(entries.slice(i, i + 50).map(({ subject, what, at }) => remember(subject, what, at)));
+}
 
 // Was sich in der Hauptdatenbank noch ablesen lässt, mit dem Zeitpunkt. Was ganz gelöscht ist, sieht man dort nicht mehr. Darum steht es vorher hier.
 const FROM_LOG =
@@ -55,6 +67,8 @@ const READABLE = {
   team_ended: (since) => db.all(FROM_LOG, "account.end_team", since),
   renamed: (since) => db.all(FROM_LOG, "account.rename", since),
   factor_removed: (since) => db.all(FROM_LOG, "account.reset_factors", since),
+  mail_changed: (since) =>
+    db.all("SELECT member_id AS subject, max(at) AS at FROM security_event WHERE kind = 'email_changed' AND at > ? GROUP BY member_id", since),
 };
 
 // Rückgängig gemacht, und das Streichen hier ging schief. Das Protokoll weiss, was zuletzt galt.
@@ -82,13 +96,19 @@ const BACK_AGAIN = {
   factor_removed: `SELECT gone_id FROM entry JOIN auth_passkey p ON p.id = gone_id OR (p.userId = gone_id AND p.createdAt < gone_at)
                    UNION SELECT gone_id FROM entry JOIN auth_totp t ON t.id = gone_id OR (t.userId = gone_id AND t.createdAt < gone_at)`,
   password_gone: "SELECT gone_id FROM entry JOIN auth_account a ON a.userId = gone_id AND a.updatedAt < gone_at",
+  // Das Ereignis entsteht mit der neuen Adresse, kurz bevor der Eintrag hier entsteht. Fehlt es, gilt wieder die alte
+  mail_changed: `SELECT gone_id FROM entry JOIN auth_user u ON u.id = gone_id AND u.email NOT LIKE '%@fehlt.invalid'
+                 WHERE NOT EXISTS (SELECT 1 FROM security_event e WHERE e.member_id = gone_id AND e.kind = 'email_changed'
+                                   AND e.at >= strftime('%Y-%m-%dT%H:%M:%fZ', gone_at, '-1 minutes'))`,
   codes_gone: `SELECT gone_id FROM entry WHERE EXISTS (SELECT 1 FROM recovery_code r WHERE r.created_at < gone_at
                  AND (r.member_id = gone_id OR (r.member_id || '#' || r.number = gone_id AND r.used_at IS NULL)))`,
 };
 const ENTRIES = "WITH entry AS (SELECT value ->> 'subject' AS gone_id, value ->> 'at' AS gone_at FROM json_each(?))";
 
-/** Kam seit diesem Zeitpunkt etwas auf die Liste? */
-export const changedSince = async (at) => (await secondDb.value("SELECT 1 FROM stop_list WHERE at > ? LIMIT 1", at)) !== null;
+/** Die Nummer der letzten Änderung, oder null, wenn die Liste im Speicher noch stimmt. */
+export const changeToCopy = () => secondDb.value("SELECT number FROM list_change WHERE id = 1 AND number <> copied");
+/** Merkt sich, bis zu welcher Änderung die Liste im Speicher liegt. Was währenddessen dazukam, geht mit der nächsten hinaus. */
+export const noteCopied = (number) => secondDb.run("UPDATE list_change SET copied = ? WHERE id = 1", number);
 
 /** Alle Einträge einer Art, der älteste zuerst. */
 export const goneEntries = (what) => secondDb.all("SELECT subject, at FROM stop_list WHERE what = ? ORDER BY at, subject", what);
@@ -114,7 +134,9 @@ export async function compareLists() {
   let back = 0;
   for (const [what, found] of Object.entries(BACK_AGAIN)) {
     const entries = await goneEntries(what);
-    if (entries.length) back += (await db.all([ENTRIES, found].join(" "), JSON.stringify(entries))).length;
+    // In Stücken, denn ein Wert darf höchstens 2 MB gross sein
+    for (let i = 0; i < entries.length; i += 5000)
+      back += (await db.all([ENTRIES, found].join(" "), JSON.stringify(entries.slice(i, i + 5000)))).length;
   }
   if (back) throw new Error(`${back} Einträge der Löschliste sind in der Hauptdatenbank wieder da. Siehe server/betrieb/zurueckspielen.md`);
 }

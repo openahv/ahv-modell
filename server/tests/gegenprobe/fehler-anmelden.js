@@ -253,10 +253,29 @@ export const SIGN_IN = [
   mistake(
     "Zugang: die alte Adresse erfährt nichts",
     "zugang",
-    '  await mail.send({ to: before, template: "email_changed" });\n',
+    '  if (before) await mail.send({ to: before, template: "email_changed" });\n',
     "",
     "zugang",
     "alte bekommt eine Nachricht",
+  ),
+  {
+    ...mistake(
+      "Zugang: die neue Adresse steht nicht auf der Liste",
+      "zugang",
+      '  await rememberGone(member.id, "mail_changed");',
+      "",
+      "",
+      "eine neue Mail-Adresse",
+    ),
+    tests: ["tests/konten/wiederherstellen.test.js"],
+  },
+  mistake(
+    "Link: ein zweiter Klick macht das neue Passwort alt",
+    "bibliothek",
+    "  await stampPassword(memberId); // Auch wenn",
+    "  if (done) await stampPassword(memberId); // Auch wenn",
+    "uebernahme",
+    "zweimal auf",
   ),
   mistake(
     "Zugang: der Code gilt für jede Person",

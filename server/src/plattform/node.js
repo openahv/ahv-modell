@@ -115,6 +115,6 @@ export function nodeEnvironment({ site, stage, platform, host, fresh, memory }) 
     },
     brake: memoryBrake(),
     setup: { platform, stage, hosts: [host], strict: true },
-    secrets: localSecrets(),
+    secrets: { OPENAHV_ABLAGE: "keine", ...localSecrets() }, // einen Speicher zum Üben richtet «npm run befehl -- ueben-einrichten» ein
   };
 }

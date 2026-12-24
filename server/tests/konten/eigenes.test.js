@@ -3,6 +3,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { compareLists } from "../../src/kern/loeschliste.js";
 import { caseOf } from "../../src/konten/faelle.js";
 import { decidePerson } from "../../src/konten/personen.js";
 import { clock, db, random, secondDb } from "../../src/plattform/index.js";
@@ -212,6 +213,27 @@ test("steht die Löschliste still, löscht der Server nicht", async (t) => {
   t.after(() => Object.assign(server.environment.secondDriver, { query }));
   await assert.rejects(call("DELETE", "/account"));
   assert.equal(await db.value("SELECT count(*) FROM member WHERE id = ?", id), 1, "sonst käme es mit der nächsten Sicherung wieder");
+});
+
+test("scheitert das Löschen, bleibt das Konto auch später. Ging nur die Antwort der Datenbank verloren, ist es weg", async () => {
+  const server = await newServer({ pause: false, strict: false });
+  await addMember("p1");
+  const cookie = await signIn("p1");
+  const { driver } = server.environment;
+  const { batch } = driver;
+  const erase = async (instead) => {
+    driver.batch = (steps) => (steps.some(({ sql }) => sql.startsWith("DELETE FROM auth_user")) ? instead(steps) : batch(steps));
+    const { status } = await server.call("DELETE", "/account", null, { cookie });
+    driver.batch = batch;
+    return status;
+  };
+  const lost = () => Promise.reject(new Error("D1_ERROR: Network connection lost"));
+  assert.equal(await erase(lost), 503);
+  assert.equal(await secondDb.value("SELECT count(*) FROM stop_list"), 0, "sonst löschte es das nächste Zurückspielen");
+  await compareLists();
+  assert.equal(await erase((steps) => batch(steps).then(lost)), 204);
+  assert.equal(await db.value("SELECT count(*) FROM member"), 0);
+  assert.equal(await secondDb.value("SELECT what FROM stop_list"), "erased");
 });
 
 test("herausgeben: alles Eigene ist drin, nichts Geheimes und niemand anderes", async () => {

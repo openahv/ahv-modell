@@ -4,20 +4,21 @@
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
-import { compareLists, rememberGone } from "../../src/kern/loeschliste.js";
-import { listCopies, loadInto, newKeyPair, readCopy, secretKey, writeCopy } from "../../src/kern/sicherung.js";
+import { compareLists, forgetGone, rememberGone } from "../../src/kern/loeschliste.js";
+import { listCopies, loadInto, newestList, newKeyPair, readCopy, secretKey, writeCopy } from "../../src/kern/sicherung.js";
 import { copyIfDue, copyListIfChanged, warnIfMissing } from "../../src/konten/nachtkopie.js";
 import { decidePerson } from "../../src/konten/personen.js";
 import { applyList } from "../../src/konten/wiederherstellen.js";
 import { setOutside } from "../../src/plattform/abruf.js";
 import { runTasks } from "../../src/plattform/aufgaben.js";
-import { clock, db, secondDb } from "../../src/plattform/index.js";
+import { clock, db, queueMail } from "../../src/plattform/index.js";
 import { sqliteDriver } from "../../src/plattform/sqlite.js";
 import { advanceClock } from "../../src/plattform/uhr.js";
+import { sendQueued } from "../../src/plattform/warteliste.js";
 import { seed } from "../../werkzeuge/beispiele.js";
 import { addMember, signIn } from "../hilfe/anmeldung.js";
 import { addPasskey, lastMail, newAccount, PASSWORD, passkeySignIn, passwordSignIn } from "../hilfe/konto.js";
-import { newBrowser } from "../hilfe/geraet.js";
+import { appCode, newBrowser } from "../hilfe/geraet.js";
 import { newServer } from "../hilfe/server.js";
 import { fakeS3 } from "../hilfe/speicher.js";
 
@@ -122,6 +123,7 @@ const KINDS = {
   password_gone: "SELECT userId FROM auth_account",
   "codes_gone, alle": "SELECT member_id FROM recovery_code LIMIT 1",
   "codes_gone, einer": "SELECT member_id || '#' || number FROM recovery_code LIMIT 1",
+  mail_changed: "SELECT id FROM auth_user WHERE id = 'beispiel-a'",
 };
 test("jede Art fällt in der Nacht auf, solange die Liste nicht angewendet ist, und danach ist Ruhe", async () => {
   for (const [name, sql] of Object.entries(KINDS)) {
@@ -284,6 +286,123 @@ test("wer das Gerät verlor und seither neu einrichtete, hat den alten Zugang ni
   assert.equal(await db.value("SELECT template FROM mail_queue WHERE member_id = ?", id), "factors_reset");
 });
 
+test("seither ein neues Passwort: Das alte gilt nicht mehr, und mit «Passwort vergessen» und der App kommt die Person hinein", async (t) => {
+  const { server } = await start(t);
+  const { id, email, browser, secret } = await newAccount(server, "passwort@beispiel.test", { passkey: false, app: true });
+  const { folder } = await writeCopy();
+  advanceClock({ hours: 1 });
+  await passwordSignIn(browser, email);
+  assert.equal((await browser.call("POST", "/session/second-factor", { code: appCode(secret) })).status, 200);
+  assert.equal((await browser.call("PATCH", "/account", { password: "ein ganz neues Passwort" })).status, 200);
+
+  await goBack(server, folder);
+  await applyList();
+  const fresh = newBrowser(server, { address: "198.51.100.9" });
+  assert.equal(code(await passwordSignIn(fresh, email, PASSWORD)), "sign_in_failed");
+  advanceClock({ minutes: 10 });
+  await fresh.call("POST", "/password/forgot", { email });
+  const { token } = lastMail(server, email, "password_reset").data;
+  assert.equal((await fresh.call("POST", "/password/reset", { token, password: "noch ein neues Passwort" })).status, 204);
+  assert.equal((await passwordSignIn(fresh, email, "noch ein neues Passwort")).body.stage, "first_step");
+  assert.equal((await fresh.call("POST", "/session/second-factor", { code: appCode(secret) })).status, 200);
+  await compareLists();
+  assert.equal(await db.value("SELECT reset_from FROM member WHERE id = ?", id), null);
+});
+
+test("seither eine neue Mail-Adresse: An die alte geht nichts mehr, und die Person trägt ihre neue wieder ein", async (t) => {
+  const { server } = await start(t);
+  const { id, email: old, device, browser } = await newAccount(server, "alt@beispiel.test");
+  const { folder } = await writeCopy();
+  advanceClock({ hours: 1 });
+  await passkeySignIn(browser, device);
+  const change = async (who, email) => {
+    await who.call("PATCH", "/account", { email });
+    await server.settle();
+    return who.call("PATCH", "/account", { email, email_code: lastMail(server, email, "code").data.code });
+  };
+  assert.equal((await change(browser, "neu@beispiel.test")).status, 200);
+  const { folder: newer } = await writeCopy();
+
+  await goBack(server, folder);
+  await assert.rejects(compareLists(), /wieder da/);
+  await applyList();
+  await compareLists();
+  server.mail.box.length = 0;
+  const stranger = newBrowser(server, { address: "198.51.100.66" }); // liest das alte Postfach
+  await stranger.call("POST", "/session/code", { email: old, purpose: "recovery" });
+  await stranger.call("POST", "/password/forgot", { email: old });
+  await server.settle();
+  await db.batch([queueMail("factor_added", { member: id })]);
+  await sendQueued();
+  assert.deepEqual(server.mail.box, []);
+
+  const person = newBrowser(server, { address: "198.51.100.7" });
+  assert.equal((await passkeySignIn(person, device)).body.stage, "full");
+  assert.equal((await person.call("GET", "/account/factors")).body.email, "", "die Seite bittet um eine neue");
+  assert.equal((await change(person, "neu@beispiel.test")).status, 200, "obwohl es keine alte gibt, die eine Nachricht bekäme");
+  await applyList(); // auch ein zweiter Lauf nimmt sie nicht wieder weg
+  assert.equal(await db.value("SELECT email FROM auth_user WHERE id = ?", id), "neu@beispiel.test");
+
+  // War die Sicherung jünger als die Änderung, bleibt alles, wie es ist
+  await goBack(server, newer);
+  await applyList();
+  assert.equal(await db.value("SELECT email FROM auth_user WHERE id = ?", id), "neu@beispiel.test");
+});
+
+test("bricht das Aufräumen ab, führt man es nochmals aus, und am Schluss steht dasselbe da", async (t) => {
+  const { server } = await start(t);
+  const { id: lost, browser } = await newAccount(server, "ohne@beispiel.test"); // wird unten alle Zugänge verlieren
+  await browser.call("GET", "/session");
+  const { folder } = await writeCopy();
+  advanceClock({ hours: 1 });
+  await rememberGone("beispiel-a", "renamed");
+  await rememberGone(lost, "factor_removed");
+  await rememberGone("beispiel-b", "erased");
+  await rememberGone("beispiel-c", "blocked");
+  await rememberGone("beispiel-e", "mail_changed");
+  const state = async () => {
+    const found = {};
+    for (const { name } of await db.all("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('audit_log', 'sqlite_sequence')"))
+      found[name] = (await db.all(["SELECT * FROM", name].join(" "))).map((row) => ({ ...row }));
+    return found;
+  };
+  const closedAt = clock.now();
+  advanceClock({ minutes: 5 });
+  await goBack(server, folder);
+  await applyList(closedAt);
+  const once = await state();
+  assert.deepEqual(once.mail_queue.map((row) => row.template).sort(), ["factors_reset", "person_revoked"]);
+  advanceClock({ minutes: 5 });
+  await applyList(closedAt);
+  assert.deepEqual(await state(), once);
+
+  // Und bricht es nach jeder einzelnen Frage ab, fehlt am Schluss auch niemandem seine Nachricht
+  for (let k = 2; k < 40; k += 7) {
+    await goBack(server, folder);
+    const { driver } = server.environment;
+    const { batch } = driver;
+    let left = k;
+    driver.batch = async (steps) => {
+      left -= 1;
+      if (left === 0) throw new Error("Verbindung weg");
+      return batch(steps);
+    };
+    const broken = await applyList(closedAt).then(
+      () => false,
+      () => true,
+    );
+    driver.batch = batch;
+    if (broken) await applyList(closedAt);
+    const { mail_queue, verification, member, profile } = await state();
+    assert.deepEqual(mail_queue.map((row) => row.template).sort(), ["factors_reset", "person_revoked"], `Abbruch bei Schritt ${k}`);
+    assert.ok(
+      verification.some((row) => row.member_id === "beispiel-a" && /neuer Name fehlt/.test(row.reason)),
+      `Abbruch bei Schritt ${k}`,
+    );
+    assert.deepEqual([member.length, profile.length], [once.member.length, once.profile.length]);
+  }
+});
+
 // ---- Wann die Kopie entsteht ----------------------------------------------------------------------------------------------------------------
 
 test("einmal am Tag eine Kopie, nach einem Fehler jede Stunde ein neuer Versuch", async (t) => {
@@ -322,7 +441,24 @@ test("was auf die Löschliste kommt, liegt fünf Minuten später auch im Speiche
   await run(5);
   assert.equal(lists(), before + 1);
   await run(60);
-  assert.ok(lists() <= before + 2, "höchstens eine zu viel");
+  assert.equal(lists(), before + 1);
+  // Auch was von der Liste verschwindet, zum Beispiel eine aufgehobene Sperre. Sonst wäre die Person nach dem Zurückspielen wieder gesperrt
+  await forgetGone("jemand", "erased");
+  await run(5);
+  assert.equal(lists(), before + 2);
+  const { second } = await newestList(await secretKey(reader.secret));
+  assert.deepEqual(second.tables.find(({ name }) => name === "stop_list").rows, []);
+  // Kommt etwas dazu, während die Liste gerade hinausgeht, geht es mit der nächsten hinaus
+  let between = null;
+  setOutside((url, init) => {
+    between ??= init?.method === "PUT" ? rememberGone("dazwischen", "erased") : null;
+    return Promise.resolve(between).then(() => place.answer(url, init));
+  });
+  await rememberGone("vorher", "erased");
+  await run(5);
+  setOutside(place.answer);
+  await run(5);
+  assert.equal(lists(), before + 4);
   // Scheitert es, versucht es der nächste Lauf wieder
   const settled = lists();
   await rememberGone("noch jemand", "erased");
@@ -369,13 +505,18 @@ test("gab es noch nie eine Kopie, kommt die Mail 36 Stunden nach dem ersten Kont
   assert.ok((await mails()) > 0);
 });
 
-test("ohne Speicher, zum Beispiel in der Vorschau, geschieht nichts", async () => {
-  await newServer();
+test("absichtlich ohne Speicher geschieht nichts. Fehlt die Angabe, hat sie jemand vergessen, und das Team erfährt es", async () => {
+  const server = await newServer();
   await addMember("team", { role: "team" });
-  advanceClock({ days: 3 });
-  await copyIfDue();
-  await copyListIfChanged();
-  await warnIfMissing();
-  assert.equal(await db.value("SELECT count(*) FROM mail_queue"), 0);
-  assert.equal(await secondDb.value("SELECT count(*) FROM stop_list"), 0);
+  const mails = async () => {
+    advanceClock({ days: 3 });
+    await copyIfDue();
+    await copyListIfChanged();
+    await warnIfMissing();
+    return db.value("SELECT count(*) FROM mail_queue");
+  };
+  assert.equal(server.secrets.OPENAHV_ABLAGE, "keine");
+  assert.equal(await mails(), 0);
+  delete server.secrets.OPENAHV_ABLAGE;
+  assert.equal(await mails(), 1);
 });

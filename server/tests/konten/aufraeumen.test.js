@@ -9,7 +9,7 @@ import { addMember, signIn } from "../hilfe/anmeldung.js";
 import { newServer } from "../hilfe/server.js";
 
 const DAY = 86_400_000;
-const night = async () => assert.deepEqual(await runTasks("night"), [], "eine Aufgabe ist gescheitert");
+const night = async () => assert.deepEqual([...(await runTasks("hour")), ...(await runTasks("night"))], [], "eine Aufgabe ist gescheitert");
 const mails = async (start = "") =>
   (await db.all("SELECT template FROM mail_queue ORDER BY id")).map((row) => row.template).filter((name) => name.startsWith(start));
 const daysUntil = (time) => Math.round((Date.parse(time) - Date.parse(clock.now())) / DAY);
@@ -154,6 +154,39 @@ test("Ereignisse nach zwölf Monaten, die Adresse einer Einladung nach ihrem Abl
 });
 
 // ---- Unbenutzte Konten ----------------------------------------------------------------------------------------------------------------------
+
+test("das Protokoll verschwindet nach drei Jahren, keinen Tag früher", async () => {
+  await newServer();
+  const entry = (at) => db.run("INSERT INTO audit_log (at, actor_id, action, object) VALUES (?, 'system', 'x', 'y')", at);
+  await entry("2020-01-01T00:00:00.000Z");
+  await entry(clock.plus({ days: -3 * 365 }));
+  await night();
+  assert.equal(await db.value("SELECT count(*) FROM audit_log WHERE action = 'x'"), 1);
+});
+
+test("viele auf einmal: Kein Lauf braucht mehr Schritte, als Cloudflare erlaubt, und nach einem Tag sind trotzdem alle weg", async () => {
+  const server = await newServer({ pause: false });
+  for (let i = 0; i < 40; i += 1) await addMember(`unfertig${i}`, { factor: "none" });
+  for (let i = 0; i < 40; i += 1) await addMember(`unbenutzt${i}`);
+  advanceClock({ days: 31 });
+  await db.run(
+    "UPDATE member SET unused_mails = 2, unused_mailed_on = ?, last_seen_on = '2024-01-01' WHERE id LIKE 'unbenutzt%'",
+    clock.plus({ days: -8 }).slice(0, 10),
+  );
+  let steps = 0;
+  for (const driver of [server.environment.driver, server.environment.secondDriver]) {
+    const { query, batch } = driver;
+    driver.query = (step) => query(step).finally(() => (steps += 1));
+    driver.batch = (all) => batch(all).finally(() => (steps += all.length)); // Cloudflare zählt jeden Schritt eines Bündels
+  }
+  for (let hour = 0; hour < 24; hour += 1) {
+    steps = 0;
+    assert.deepEqual(await runTasks("hour"), []);
+    assert.ok(steps < 500, `${steps} Schritte, erlaubt sind 1000 für alle Aufgaben zusammen`);
+    advanceClock({ hours: 1 });
+  }
+  assert.deepEqual(await members(), []);
+});
 
 test("24 Monate ohne Besuch: zwei Mails, dann ist das Konto weg", async () => {
   const server = await newServer();

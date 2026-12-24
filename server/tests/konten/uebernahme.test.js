@@ -2,13 +2,15 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { compareLists } from "../../src/kern/loeschliste.js";
+import { resetWithToken } from "../../src/konten/bibliothek.js";
 import { decidePerson } from "../../src/konten/entscheide.js";
 import { db } from "../../src/plattform/index.js";
 import { advanceClock } from "../../src/plattform/uhr.js";
 import { addMember } from "../hilfe/anmeldung.js";
 import { appCode, newDevice } from "../hilfe/geraet.js";
 import { addPasskey, confirmedAccount, elsewhere, lastMail, newAccount, PASSWORD, passkeySignIn, passwordSignIn } from "../hilfe/konto.js";
-import { newServer } from "../hilfe/server.js";
+import { newServer, ORIGIN } from "../hilfe/server.js";
 
 const MAIL = "person@beispiel.test";
 const code = (answer) => answer.body?.error?.code ?? answer.status;
@@ -202,6 +204,21 @@ test("wer nur das Postfach liest, kann den Code aus der App nicht mit immer neue
     advanceClock({ hours: 1 });
   }
   assert.equal(done, 5);
+});
+
+test("zweimal auf «Speichern» gedrückt: Es gilt ein neues Passwort, und mit einer alten Sicherung käme nur das alte weg", async () => {
+  const server = await newServer({ stage: 2 });
+  const { id } = await newAccount(server, MAIL, { passkey: false, app: true });
+  advanceClock({ hours: 1 });
+  const browser = elsewhere(server);
+  await browser.call("POST", "/password/forgot", { email: MAIL });
+  const { token } = lastMail(server, MAIL, "password_reset").data;
+  assert.equal((await browser.call("POST", "/password/reset", { token, password: OTHER })).status, 204);
+  advanceClock({ seconds: 1 });
+  // Der zweite Klick hatte den Link schon geprüft, als der erste ihn einlöste
+  assert.equal(await resetWithToken(ORIGIN, id, token, OTHER), false);
+  await compareLists();
+  assert.equal((await passwordSignIn(elsewhere(server, 1), MAIL, OTHER)).body.stage, "first_step");
 });
 
 test("öffnet der Code allein ein Konto, zählt jede falsche Eingabe bei allen Codes, die noch gelten", async () => {

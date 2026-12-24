@@ -1,4 +1,4 @@
-// Was Nacht für Nacht von selbst geschieht: Bestätigungen laufen ab, Belege und Ereignisse verschwinden nach ihrer Frist, unbenutzte Konten auch.
+// Was von selbst geschieht: Bestätigungen laufen ab, Belege und Ereignisse verschwinden nach ihrer Frist, unbenutzte Konten auch.
 // Dieselben Fristen stehen in der Datenschutzerklärung (/datenschutz), ein Test vergleicht sie.
 
 import { audit } from "../kern/index.js";
@@ -13,10 +13,13 @@ export const KEEP = {
   invitation: 60, // die Adresse darin nur, solange die Einladung gilt
   unfinished: 30, // Konto ohne Passkey und ohne App
   unused: 730, // Konto ohne Besuch, wenn nichts davon öffentlich ist
+  log: 3 * 365 + 2, // Handlungen des Teams. Früher als nach drei Jahren lässt die Datenbank nichts davon löschen
 };
 /** So viele Tage vor dem Ablauf kommen die zwei Mails. */
 export const REMIND = [30, 7];
-const PER_NIGHT = 50; // Konten. Mehr macht die nächste Nacht
+// Ein Lauf darf bei Cloudflare höchstens 1000 Schritte in der Datenbank machen, und ein Konto zu löschen braucht vierzehn. Bei 40 neuen Konten am Tag
+// genügt das vielfach.
+const PER_HOUR = 5;
 /** Mit welchem Grund das im Protokoll steht. Daran erkennt «loeschungen-zuruecknehmen» nach einem Fehler, was niemand gewünscht hatte. */
 export const BY_ITSELF = { unfinished: "nie fertig eingerichtet", unused: "24 Monate nicht benutzt" };
 
@@ -84,6 +87,7 @@ export const forgetOldProofs = () =>
     ["DELETE FROM security_event WHERE at < ?", ago(KEEP.event)],
     ["UPDATE invitation SET email = NULL WHERE email IS NOT NULL AND expires_at <= ?", clock.now()],
     ["DELETE FROM invitation WHERE created_at < ? AND expires_at <= ?", ago(KEEP.invitation), clock.now()],
+    ["DELETE FROM audit_log WHERE at < ?", ago(KEEP.log)],
   ]);
 
 // ---- Konten ---------------------------------------------------------------------------------------------------------------------------------
@@ -103,9 +107,9 @@ export async function eraseUnused() {
   const unfinished = await db.all(
     ["SELECT id FROM member WHERE created_at < ? AND", NEVER_FINISHED, "LIMIT ?"].join(" "),
     ago(KEEP.unfinished),
-    PER_NIGHT,
+    PER_HOUR,
   );
-  for (const { id } of unfinished) await eraseAccount(id, BY_ITSELF.unfinished, NEVER_FINISHED);
+  for (const { id } of unfinished) await eraseAccount(id, BY_ITSELF.unfinished, { onlyIf: NEVER_FINISHED });
 
   // Beide Mails nennen eine Frist, und die gilt. Darum zählt auch, wann die letzte Mail ging, falls ein Lauf ausfiel
   const unused = (days, mails, sinceMail) =>
@@ -120,11 +124,11 @@ export async function eraseUnused() {
       dayOf(ago(days)),
       mails,
       dayOf(ago(sinceMail)),
-      PER_NIGHT,
+      PER_HOUR,
     );
   const [first, second] = REMIND;
   for (const { id } of await unused(KEEP.unused, 2, second)) {
-    const email = await eraseAccount(id, BY_ITSELF.unused, "unused_mails = 2"); // jeder Besuch stellt es auf 0
+    const email = await eraseAccount(id, BY_ITSELF.unused, { onlyIf: "unused_mails = 2" }); // jeder Besuch stellt es auf 0
     if (email) await mail.send({ to: email, template: "account_deleted", data: {} }).catch(() => {});
   }
   const remind = (id, number, days) =>
@@ -141,6 +145,6 @@ export async function eraseUnused() {
   for (const { id } of await unused(KEEP.unused - first, 0, 0)) await remind(id, 1, first);
 }
 
-task("unbenutzte-konten", "night", eraseUnused); // vor den Bestätigungen, siehe dort
+task("unbenutzte-konten", "hour", eraseUnused);
 task("bestaetigungen", "night", expireConfirmations);
 task("fristen", "night", forgetOldProofs);

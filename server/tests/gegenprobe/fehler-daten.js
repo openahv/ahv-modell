@@ -9,6 +9,7 @@ const again = mistakesIn("src/konten/wiederherstellen.js", "konten/wiederherstel
 const night = mistakesIn("src/konten/nachtkopie.js", "konten/wiederherstellen");
 const list = mistakesIn("src/kern/loeschliste.js", "konten/wiederherstellen");
 const copy = mistakesIn("src/kern/sicherung.js", "kern/sicherung");
+const during = mistakesIn("src/kern/sicherung.js", "kern/sicherung-stoerungen");
 const place = mistakesIn("src/plattform/ablage.js", "kern/sicherung");
 const command = (file, ...more) => mistakesIn(`betrieb/${file}.js`, "betrieb/befehle")(...more);
 const measuring = mistakesIn("betrieb/messen.js", "betrieb/messen");
@@ -32,7 +33,7 @@ export const DATA = [
     "ging eine Nachricht nicht hinaus",
   ),
   // ---- Herausgeben, löschen, zurückziehen
-  own("Löschen: kommt nicht in die Löschliste", '  await rememberGone(memberId, "erased");\n', "", "Löschliste still"),
+  own("Löschen: kommt nicht in die Löschliste", '  if (!listed) await rememberGone(memberId, "erased");\n', "", "Löschliste still"),
   own("Löschen: Codes aus Mails bleiben", '    ["DELETE FROM mail_code WHERE email = ?", email],\n', "", "nach dem Löschen"),
   own("Löschen: die Einladung behält die Adresse", '    ["DELETE FROM invitation WHERE email = ? COLLATE NOCASE", email],\n', "", "nach dem Löschen"),
   own("Löschen: die Firma mit dem Namen bleibt", "    ...domains,\n", "", "nach dem Löschen"),
@@ -93,7 +94,7 @@ export const DATA = [
     tests: ["tests/konten/gleichzeitig.test.js"],
   },
   {
-    ...deadline("Nacht: löscht trotz Besuch", 'BY_ITSELF.unused, "unused_mails = 2")', "BY_ITSELF.unused)", "im letzten Augenblick"),
+    ...deadline("Nacht: löscht trotz Besuch", 'BY_ITSELF.unused, { onlyIf: "unused_mails = 2" })', "BY_ITSELF.unused)", "im letzten Augenblick"),
     tests: ["tests/konten/gleichzeitig.test.js"],
   },
   {
@@ -117,7 +118,7 @@ export const DATA = [
   },
 
   // ---- Zurückspielen
-  again("Liste: Gelöschte sind wieder da", '      await eraseAccount(subject, "nach dem Zurückspielen");\n', "", EACH),
+  again("Liste: Gelöschte sind wieder da", '      await eraseAccount(subject, "nach dem Zurückspielen", { listed: true });\n', "", EACH),
   again("Liste: gelöschte Notizen sind wieder da", '      ["DELETE FROM note WHERE id = ?", subject],\n', "", EACH),
   again("Liste: gelöschte Meldungen sind wieder da", '      ["DELETE FROM ticket WHERE id = ?", subject],\n', "", EACH),
   again(
@@ -153,7 +154,7 @@ export const DATA = [
     "UPDATE verification SET confirmed_name = confirmed_name WHERE ? <> '' AND",
     "ein neuer Name",
   ),
-  again("Liste: ein neuer Name in der Kopie geht verloren", "    if (known) return [];\n", "", "ein neuer Name"),
+  again("Liste: ein neuer Name in der Kopie geht verloren", "if (known || ", "if (", "ein neuer Name"),
   again(
     "Liste: der gestohlene Passkey gilt wieder",
     "DELETE FROM auth_passkey WHERE id = ?1 OR",
@@ -168,8 +169,8 @@ export const DATA = [
   ),
   again(
     "Liste: das alte Passwort gilt wieder",
-    "DELETE FROM auth_account WHERE userId = ? AND updatedAt < ?",
-    "DELETE FROM auth_account WHERE userId = ? AND updatedAt < ? AND 0",
+    '"FROM auth_account WHERE userId = ? AND updatedAt < ?"',
+    '"FROM auth_account WHERE userId = ? AND updatedAt < ? AND 0"',
     EACH,
   ),
   again(
@@ -185,7 +186,7 @@ export const DATA = [
     EACH,
   ),
   again("Zurück: Sitzungen gelten weiter", '"DELETE FROM auth_session"', '"DELETE FROM auth_session WHERE 0"', "alle Sitzungen"),
-  again("Zurück: wartende Mails gehen nochmals hinaus", '"DELETE FROM mail_queue"', '"DELETE FROM mail_queue WHERE 0"', "alle Sitzungen"),
+  again("Zurück: wartende Mails gehen nochmals hinaus", "FROM mail_queue WHERE", "FROM mail_queue WHERE 0 AND", "alle Sitzungen"),
   again("Zurück: geheime Links gehen weiter", "SET share_token = NULL WHERE", "SET share_token = share_token WHERE", "alle Sitzungen"),
   again("Zurück: ohne Faktor genügt die Mail", "  await protectOpenAccounts();\n", "", "wer das Gerät verlor"),
 
@@ -233,11 +234,11 @@ export const DATA = [
     "for (const { kid, key } of people.slice(0, 1)) jwe",
     "hin und zurück",
   ),
-  copy("Kopie: die Unterschrift zählt nicht", "!sameText(given, await signature(contents)) || ", "", "untergeschobene"),
+  copy("Kopie: die Unterschrift zählt nicht", "sameText(String(given), await signature(contents)) && ", "", "untergeschobene"),
   copy("Kopie: Beschädigtes zählt", "if (!sealed || (await hash(sealed)) !== piece.sha256)", "if (!sealed)", "untergeschobene"),
   copy("Kopie: eine Zeile je Stück fehlt", "last = rows.at(-1)", "last = 1 + rows.at(-1)", "grosse Tabellen"),
   copy("Kopie: kommt in eine volle Datenbank", "if ((await schemaOf(target)).length) throw", "if (false) throw", "nur in eine leere"),
-  copy("Kopie: was in der Luft hängt, bleibt", "const loose = withoutLoose(parentsFirst);", "const loose = 0;", "löscht jemand während"),
+  copy("Kopie: was in der Luft hängt, bleibt", "const loose = withoutLoose(sorted);", "const loose = 0;", "löscht jemand während"),
   place("Speicher: ohne Sperre abgelegt", '"x-amz-object-lock-mode": "COMPLIANCE", ', "", "vier Wochen lang"),
   place("Speicher: die neuste Fassung gilt", 'field(version, "LastModified") < field(first, "LastModified")', "true", "vier Wochen lang"),
   place("Speicher: kein zweiter Versuch", "if (answer.status < 500 || attempt === 3) break;", "break;", "kurzer Aussetzer"),
@@ -261,8 +262,8 @@ export const DATA = [
   command(
     "konten",
     "Befehl: beendet ohne Ja",
-    ').trim() !== "ja") throw new Refused("Nichts geändert.");',
-    ").trim() === undefined) throw 0;",
+    '("Rolle beenden? (ja/nein) ")).trim() !== "ja")',
+    '("Rolle beenden? (ja/nein) ")).trim() === undefined)',
     "eine Rolle im Team",
   ),
   command(
@@ -296,8 +297,8 @@ export const DATA = [
   command(
     "sicherung",
     "Befehl: räumt bei offenem Riegel auf",
-    "      await closedGate();\n      await cleanUp(tools);",
-    "      await cleanUp(tools);",
+    "await cleanUp({ ...tools, closedAt: await closedGate() });",
+    "await cleanUp({ ...tools });",
     "der Riegel",
   ),
   command(
@@ -317,7 +318,7 @@ export const DATA = [
   command(
     "sicherung",
     "Befehl: nimmt die Löschliste aus der alten Kopie",
-    "list !== null && list.finished_at >= copy.finished_at",
+    "alone && alone.finished_at >= copy.finished_at",
     "false",
     "beide Datenbanken sind weg",
   ),
@@ -347,14 +348,14 @@ export const DATA = [
   command(
     "sicherung",
     "Befehl: übt ohne die Löschliste",
-    "  await cleanUp({ say });\n}",
-    "  if (!local) await cleanUp({ say });\n}",
+    "  await cleanUp({ say, closedAt: await closedGate() });\n}",
+    "  if (!local) await cleanUp({ say, closedAt: await closedGate() });\n}",
     "üben auf dem Laptop",
   ),
   command("sicherung", "Befehl: spielt in eine volle Datenbank", 'if (where !== "lokal" && !(await isEmpty(db)))', "if (false)", "Weg B: Das Konto"),
   copy(
     "Kopie: eine alte Liste unter neuem Datum gilt",
-    " || contents.pieces.some((piece) => !piece.name.startsWith(`${folder}/`))",
+    " && contents.pieces.every(({ name }) => String(name).startsWith(`${folder}/`))",
     "",
     "auch allein",
   ),
@@ -364,15 +365,126 @@ export const DATA = [
     "{ main: db, second: secondDb }",
     "auch allein",
   ),
-  copy("Kopie: die Liste zählt als ganze Kopie", '(listOnly ? LISTS : "") + started_at', "started_at", "auch allein"),
+  copy("Kopie: die Liste zählt als ganze Kopie", '${listOnly ? LISTS : ""}', "", "auch allein"),
   night("Kopie: die Löschliste geht nie allein hinaus", "  await writeCopy({ listOnly: true });\n", "", "auf die Löschliste kommt"),
   night(
     "Kopie: die Löschliste geht alle fünf Minuten hinaus",
-    "if (last && !(await changedSince(clock.plus({ minutes: -5 }, last)))) return;",
-    "",
+    "if (change === null) return;",
+    "if (!hasStorage()) return;",
     "auf die Löschliste kommt",
   ),
-  night("Kopie: ein Eintrag während des Laufs geht verloren", "clock.plus({ minutes: -5 }, last)", "clock.now()", "auf die Löschliste kommt"),
+  night(
+    "Kopie: ein Eintrag während des Laufs geht verloren",
+    "await noteCopied(change);",
+    "await noteCopied((await changeToCopy()) ?? change);",
+    "auf die Löschliste kommt",
+  ),
+  // ---- Während die Kopie entsteht, arbeiten Menschen weiter
+  during("Kopie: Meldungen kommen vor dem Konto", "sorted.filter(({ name }) => stays(name))", "[]", "löscht jemand das Konto"),
+  during(
+    "Kopie: eine ersetzte Zeile steht zweimal da",
+    "table.rows = await withoutTwice(target, table);",
+    "table.rows = [...table.rows];",
+    "wird ersetzt",
+  ),
+  during("Kopie: ohne Netz gilt still eine ältere Liste", "      if (!(error instanceof Unusable)) throw error;\n", "", "ohne Netz"),
+  during(
+    "Kopie: Müll im Speicher legt alles lahm",
+    "  } catch {\n    return null;\n  }\n}",
+    "  } catch (error) {\n    throw error;\n  }\n}",
+    "ohne Netz",
+  ),
+  during("Kopie: war jemand schneller, merkt es niemand", "if (!kept || decoder.decode(kept) !== text) throw", "if (false) throw", "im Voraus"),
+  during("Kopie: ihre Namen lassen sich erraten", "}-${random.id().slice(-8)}.jwe`", "}.jwe`", "im Voraus"),
+  {
+    ...during("Zurück: eine halbe Person bleibt", '  ["DELETE FROM auth_user WHERE id NOT IN (SELECT id FROM member)"],\n', "", "wird ersetzt"),
+    file: "src/konten/wiederherstellen.js",
+  },
+  // ---- Nach dem Zurückspielen
+  again(
+    "Liste: die alte Mail-Adresse gilt wieder",
+    "UPDATE auth_user SET email = id || ? WHERE",
+    "UPDATE auth_user SET email = id || ? WHERE 0 AND",
+    EACH,
+  ),
+  again(
+    "Liste: auch eine bekannte neue Adresse verschwindet",
+    "e.kind = 'email_changed' AND e.at >= ?",
+    "e.kind = 'email_changed' AND e.at >= ? AND 0",
+    "eine neue Mail-Adresse",
+  ),
+  again(
+    "Liste: nach einem neuen Passwort ist der Weg zurück zu",
+    "subject, at)) === null) return",
+    "subject, at)) !== undefined) return",
+    "ein neues Passwort",
+  ),
+  again(
+    "Zurück: ein zweiter Lauf löscht die Nachrichten",
+    "FROM mail_queue WHERE created_at <= ?",
+    "FROM mail_queue WHERE '' <= ?",
+    "bricht das Aufräumen ab",
+  ),
+  again(
+    "Zurück: ein zweiter Lauf nimmt die Erklärung weg",
+    ' || !(await db.value("SELECT 1 FROM profile WHERE member_id = ? AND display_name <> ?", subject, NEW_NAME))',
+    "",
+    "bricht das Aufräumen ab",
+  ),
+  again("Zurück: ein Abbruch beim Löschen bringt jemanden zurück", "{ listed: true }", "{}", "bricht das Aufräumen ab"),
+  night(
+    "Alarm: ein vergessener Speicher fällt nicht auf",
+    'if (storageSetting() === "keine") return;',
+    "if (!hasStorage()) return;",
+    "absichtlich ohne Speicher",
+  ),
+  own("Löschen: eine verlorene Antwort gilt als gescheitert", "    if (stands) throw error;\n", "    throw error;\n", "scheitert das Löschen"),
+  deadline("Protokoll: es bleibt für immer", '    ["DELETE FROM audit_log WHERE at < ?", ago(KEEP.log)],\n', "", "das Protokoll verschwindet"),
+  deadline("Unbenutzt: zu viele auf einmal", "const PER_HOUR = 5;", "const PER_HOUR = 50;", "viele auf einmal"),
+  // ---- Befehle rund ums Zurückspielen
+  command(
+    "sicherung",
+    "Befehl: der Riegel geht auf, obwohl niemand aufräumte",
+    'if (!(await since(closedAt, "gate.close", "backup.restored")))',
+    "if (false)",
+    "nach dem Zurücksetzen",
+  ),
+  command(
+    "sicherung",
+    "Befehl: nimmt Löschungen auch zu spät zurück",
+    'if (await since(closedAt, "backup.restored"))',
+    "if (false)",
+    "durch einen Fehler Konten",
+  ),
+  command(
+    "sicherung",
+    "Befehl: eine neue zweite Datenbank gilt als die alte",
+    "const young = !alone && (await isYounger(copy.finished_at));",
+    "const young = false;",
+    "hat schon Tabellen",
+  ),
+  command("sicherung", "Befehl: eine fremde Kopie gilt als die neuste", "entry.ours && ", "", "nicht von unserem Server"),
+  command(
+    "sicherung",
+    "Befehl: die Probe fasst die echte Datenbank an",
+    "  Object.assign(environment, { driver: memory(), secondDriver: memory() });\n",
+    "  memory();\n",
+    "zur Probe einspielen",
+  ),
+  command(
+    "konten",
+    "Befehl: neue Adresse ohne Ja",
+    'die Adresse ${email}. (ja/nein) `)).trim() !== "ja")',
+    "die Adresse ${email}. (ja/nein) `)).trim() === undefined)",
+    "eine neue Mail-Adresse von Hand",
+  ),
+  command(
+    "konten",
+    "Befehl: die neue Adresse steht nicht auf der Liste",
+    '      await rememberGone(id, "mail_changed");\n',
+    "",
+    "eine neue Mail-Adresse von Hand",
+  ),
   measuring("Messen: läuft auf der echten Seite", 'if (where === "echt")', "if (false)", "nie auf der echten Seite"),
   measuring(
     "Messen: das Konto bleibt zurück",

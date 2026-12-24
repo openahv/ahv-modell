@@ -95,14 +95,16 @@ async function forgetDomainsOf(memberId) {
  * Löscht ein Konto mit allem, was dazugehört. Zuerst kommt es in die Löschliste, sonst kehrte es mit einer alten Sicherung zurück. Vorschläge, Notizen,
  * Belege und Sitzungen nimmt die Datenbank selbst mit, Meldungen leert sie (W-41). Hier steht, was nicht an der Kennung hängt.
  * @param {string} memberId @param {string} reason ein Satz fürs Protokoll
- * @param {string} [onlyIf] Bedingung an die Zeile in member. Gilt sie im Augenblick des Löschens nicht mehr, bleibt das Konto
- * @returns {Promise<string | null>} die Adresse, für eine letzte Mail. Null: Hier wurde nichts gelöscht
+ * @param {{ onlyIf?: string, listed?: boolean }} [more] onlyIf: Bedingung an die Zeile in member. Gilt sie im Augenblick des Löschens nicht mehr,
+ *   bleibt das Konto. listed: Es steht schon auf der Löschliste und bleibt dort, auch wenn es hier scheitert
+ * @returns {Promise<string | null>} die Adresse, für eine letzte Mail. Null: Es gibt keine, oder hier wurde nichts gelöscht
  */
-export async function eraseAccount(memberId, reason, onlyIf = "1 = 1") {
-  const email = await contactOf(memberId);
+export async function eraseAccount(memberId, reason, { onlyIf = "1 = 1", listed = false } = {}) {
+  const email = await db.value("SELECT email FROM auth_user WHERE id = ?", memberId);
   if (email === null) return null;
+  const contact = await contactOf(memberId);
   const domains = await forgetDomainsOf(memberId);
-  await rememberGone(memberId, "erased");
+  if (!listed) await rememberGone(memberId, "erased");
   // Ist das Konto schon weg, oder gilt die Bedingung nicht mehr, scheitert der erste Schritt und mit ihm das ganze Bündel
   const guard = [
     [
@@ -126,11 +128,14 @@ export async function eraseAccount(memberId, reason, onlyIf = "1 = 1") {
   ];
   try {
     await db.batch(steps);
-    return email;
+    return contact;
   } catch (error) {
-    if (error.detail !== "security_event.member_id") throw error;
-    if (await db.value("SELECT 1 FROM member WHERE id = ?", memberId)) await forgetGone(memberId, "erased");
-    return null;
+    // Steht das Konto noch, gehört es nicht auf die Liste. Sonst verschwände es beim nächsten Zurückspielen, obwohl die Person es längst wieder benutzt
+    const stands = (await db.value("SELECT 1 FROM member WHERE id = ?", memberId)) !== null;
+    if (stands && !listed) await forgetGone(memberId, "erased");
+    if (error.detail === "security_event.member_id") return null;
+    if (stands) throw error;
+    return contact; // Gelöscht, nur die Antwort der Datenbank ging verloren
   }
 }
 

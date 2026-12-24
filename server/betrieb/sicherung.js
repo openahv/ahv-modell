@@ -5,8 +5,8 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
 import { audit } from "../src/kern/index.js";
-import { compareLists, forgetGone, goneEntries } from "../src/kern/loeschliste.js";
-import { listCopies, loadInto, newestList, newKeyPair, readCopy, secretKey } from "../src/kern/sicherung.js";
+import { compareLists, forgetGone, goneEntries, NO_MAIL, takeOver } from "../src/kern/loeschliste.js";
+import { listCopies, loadInto, newestList, newKeyPair, readCopy, secretKey, Unusable } from "../src/kern/sicherung.js";
 import { BY_ITSELF } from "../src/konten/aufraeumen.js";
 import { OPERATOR } from "../src/konten/entscheide.js";
 import { copyNow, noteCopy } from "../src/konten/nachtkopie.js";
@@ -14,20 +14,28 @@ import { applyList } from "../src/konten/wiederherstellen.js";
 import { clock, db, secondDb } from "../src/plattform/index.js";
 import { sqliteDriver } from "../src/plattform/sqlite.js";
 import { Refused } from "./abbruch.js";
-import { inNumbers, inWords } from "./konten.js";
+import { brakesInWords, inNumbers, inWords } from "./konten.js";
 
 const STORAGE = ["OPENAHV_ABLAGE", "OPENAHV_ABLAGE_KENNUNG", "OPENAHV_ABLAGE_SCHLUESSEL"];
 const practiceKey = (folder) => join(folder, "schluessel-zum-ueben.txt");
 
 // ---- Riegel ---------------------------------------------------------------------------------------------------------------------------------
 
-const gate = () => secondDb.one("SELECT is_open, reason FROM gate WHERE id = 1");
+const gate = () => secondDb.one("SELECT is_open, reason, changed_at FROM gate WHERE id = 1");
 const setGate = (open, reason) =>
   secondDb.run("UPDATE gate SET is_open = ?, reason = ?, changed_at = ? WHERE id = 1", open, reason.slice(0, 200), clock.now());
 
+/** @returns {Promise<string>} seit wann er zu ist */
 async function closedGate() {
-  if ((await gate())?.is_open !== 0) throw new Refused("Zuerst den Riegel schliessen: npm run befehl -- riegel-zu «Grund»");
+  const { is_open, changed_at } = (await gate()) ?? {};
+  if (is_open !== 0) throw new Refused("Zuerst den Riegel schliessen: npm run befehl -- riegel-zu «Grund»");
+  return changed_at;
 }
+
+/** Steht im Protokoll der Hauptdatenbank, dass dies geschah, seit der Riegel zuging? */
+const since = async (time, ...actions) =>
+  (await db.value("SELECT 1 FROM audit_log WHERE action IN (SELECT value FROM json_each(?)) AND at >= ? LIMIT 1", JSON.stringify(actions), time)) !==
+  null;
 
 // ---- Nach dem Zurückspielen -----------------------------------------------------------------------------------------------------------------
 
@@ -43,11 +51,12 @@ const NAMES = {
   factor_removed: "Passkey oder App entfernt",
   password_gone: "altes Passwort",
   codes_gone: "alte Ersatzcodes",
+  mail_changed: "neue Mail-Adresse",
 };
 
 /** Wendet die Liste an und sagt, was das Team danach tun muss. */
-async function cleanUp({ say }) {
-  const found = await applyList();
+async function cleanUp({ say, closedAt }) {
+  const found = await applyList(closedAt);
   const words = Object.entries(found)
     .filter(([, count]) => count)
     .map(([what, count]) => `${NAMES[what]} ${count}`);
@@ -62,6 +71,18 @@ async function cleanUp({ say }) {
   if (people) say(`Verborgene Profile, das Team entscheidet neu: ${people}`);
   const renamed = (await goneEntries("renamed")).length;
   if (renamed) say(`Neuer Name: ${renamed} Personen. War er noch nicht in der Kopie, bekommen sie eine Mail und bestätigen sich neu.`);
+  const lost = await db.all(
+    "SELECT m.id, p.display_name FROM member m JOIN auth_user u ON u.id = m.id JOIN profile p ON p.member_id = m.id WHERE instr(u.email, ?) > 0",
+    NO_MAIL,
+  );
+  if (lost.length) {
+    say(
+      `\nDiese Personen haben seither ihre Mail-Adresse geändert, und die neue kennt niemand mehr. Mit Fingerabdruck, Gesicht oder PIN kommen sie hinein`,
+    );
+    say("und tragen sie neu ein. Die andern melden sich, dann hilft «konto-adresse».");
+    for (const { id, display_name } of lost) say(`  ${id}  ${display_name}`);
+  }
+  say(`\nNotbremsen, so wie damals: ${await brakesInWords()}. War vorhin eine davon AUS, bitte wieder ausschalten.`);
   const sample = await db.all("SELECT code, title FROM document WHERE public_edition IS NOT NULL ORDER BY updated_at DESC LIMIT 3");
   say(`\nStichprobe. Stimmt das ungefähr?\n  ${await inNumbers()}`);
   for (const { code, title } of sample) say(`  ${code}  ${title}`);
@@ -105,29 +126,59 @@ async function loadSecond(second) {
   await secondDb.run("INSERT INTO gate (id, is_open, reason, changed_at) VALUES (1, 0, 'Zurückspielen', ?)", clock.now());
 }
 
+/** Entstand sie erst nach der Kopie? Dann hat jemand sie eben angelegt, samt Tabellen, und sie weiss nichts von früher. */
+const isYounger = async (time) =>
+  (await secondDb.value("SELECT strftime('%Y-%m-%dT%H:%M:%fZ', min(applied_at)) FROM d1_migrations").catch(() => null)) > time;
+
 const isEmpty = async (target) =>
   (await target.value(
     "SELECT count(*) FROM sqlite_master WHERE name NOT LIKE 'sqlite\\_%' ESCAPE '\\' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\'",
   )) === 0;
 
-async function restore({ args: [wanted], ask, askSecret, say, where, environment, folder }) {
-  const copies = await listCopies();
-  if (!copies.length) throw new Refused("Im Speicher liegt keine vollständige Kopie.");
-  const copy = wanted ? copies.find((entry) => entry.folder === wanted) : copies[0];
-  if (!copy) throw new Refused(`Diese Kopie gibt es nicht. Welche es gibt, zeigt: npm run befehl -- kopien`);
+const refusedIfUnusable = (error) => {
+  throw error instanceof Unusable ? new Refused(error.message) : error;
+};
+
+/** Sucht die gewünschte oder die neuste Kopie, fragt nach dem geheimen Schlüssel und öffnet sie. */
+async function openCopy({ wanted, askSecret, say, where, folder }) {
+  const all = await listCopies({ check: true });
+  if (!all.length) throw new Refused("Im Speicher liegt keine vollständige Kopie.");
+  if (wanted && !all.some((entry) => entry.folder === wanted))
+    throw new Refused("Diese Kopie gibt es nicht. Welche es gibt, zeigt: npm run befehl -- kopien");
+  const copy = all.find((entry) => entry.ours && (!wanted || entry.folder === wanted));
+  if (!copy)
+    throw new Refused(
+      "Diese Kopie hat nicht unser Server gemacht, oder jemand hat sie verändert. Meistens ist das Geheimnis des Servers falsch eingefügt.",
+    );
+  const foreign = wanted ? 0 : all.indexOf(copy);
+  if (foreign) say(`Achtung: ${foreign} neuere Kopien hat nicht unser Server gemacht. Sie zählen nicht. Hat jemand Fremdes den Zugang zum Speicher?`);
   const rows = Object.entries(copy.rows).reduce((sum, [name, count]) => sum + (name.startsWith("main.") ? count : 0), 0);
-  say(`Kopie vom ${inWords(copy.finished_at)}, ${rows} Zeilen. Alles, was danach geschah, ist verloren.`);
+  say(`Kopie vom ${inWords(copy.finished_at)}, ${rows} Zeilen.`);
   const practice = where === "lokal" && existsSync(practiceKey(folder));
   if (practice) say(`Zum Üben steht der geheime Schlüssel in ${practiceKey(folder)}. Die ganze Zeile kopieren und hier einfügen.`);
   const line = await askSecret("Geheimer Schlüssel für die Kopien, beginnt mit «openahv-kopie-»: ");
   const key = await secretKey(line || !practice ? line : readFileSync(practiceKey(folder), "utf8")).catch(() => {
     throw new Refused("Das ist kein geheimer Schlüssel für die Sicherung.");
   });
-  const content = await readCopy(copy.folder, key).catch((error) => {
-    throw error.code === "ERR_JWE_DECRYPTION_FAILED" ? new Refused("Dieser Schlüssel öffnet die Kopie nicht. Gehört er zur anderen Person?") : error;
-  });
+  const opened = (promise) =>
+    promise.catch((error) => {
+      if (error.code === "ERR_JWE_DECRYPTION_FAILED") throw new Refused("Dieser Schlüssel öffnet die Kopie nicht. Gehört er zur anderen Person?");
+      refusedIfUnusable(error);
+    });
+  const content = await opened(readCopy(copy.folder, key));
+  // Auch die Löschliste liegt für sich allein im Speicher, und meistens ist sie neuer als die Kopie
+  const alone = await opened(newestList(key));
   say("Die Kopie ist echt, vollständig und lesbar.");
+  return {
+    copy,
+    main: content.main,
+    list: alone && alone.finished_at >= copy.finished_at ? alone : { finished_at: copy.finished_at, second: content.second },
+  };
+}
 
+async function restore({ args: [wanted], ask, askSecret, say, where, environment, folder }) {
+  const { copy, main, list } = await openCopy({ wanted, askSecret, say, where, folder });
+  say("Alles, was nach dieser Kopie geschah, ist verloren.");
   if (where !== "lokal" && !(await isEmpty(db)))
     throw new Refused("Die Hauptdatenbank ist nicht leer. Eine Kopie kommt immer in eine neue, siehe zurueckspielen.md, Weg B.");
   const alone = await isEmpty(secondDb);
@@ -139,21 +190,45 @@ async function restore({ args: [wanted], ask, askSecret, say, where, environment
   const local = where === "lokal" ? freshLocalFile(environment, folder) : null;
 
   // Die zweite Datenbank zuerst: Gibt es sie noch, ist sie neuer als jede Kopie und bleibt. Dann der Riegel, erst danach die Hauptdatenbank
-  if (alone) {
-    const list = await newestList(key);
-    const newer = list !== null && list.finished_at >= copy.finished_at;
-    await loadSecond(newer ? list.second : content.second);
-    say(`Die zweite Datenbank ist leer. Auch die Löschliste kommt aus dem Speicher, vom ${inWords((newer ? list : copy).finished_at)}.`);
-  } else say("Die zweite Datenbank gibt es noch. Ihre Löschliste ist neuer als die Kopie und gilt.");
+  if (alone) await loadSecond(list.second);
+  const young = !alone && (await isYounger(copy.finished_at));
+  if (young) {
+    const { columns, rows } = list.second.tables.find((entry) => entry.name === "stop_list");
+    await takeOver(rows.map((row) => Object.fromEntries(columns.map((column, index) => [column, row[index]]))));
+  }
+  say(
+    alone || young
+      ? `Die zweite Datenbank ist neu. Die Löschliste kommt darum auch aus dem Speicher, vom ${inWords(list.finished_at)}.`
+      : "Die zweite Datenbank gibt es noch. Ihre Löschliste ist neuer als die Kopie und gilt.",
+  );
   await setGate(false, "Zurückspielen");
-  const { rows: loaded, loose } = await loadInto(db, content.main);
-  say(`${loaded} Zeilen eingespielt.${loose ? ` ${loose} gehörten zu etwas, das während der Kopie gelöscht wurde, und fehlen darum.` : ""}`);
+  const { rows: loaded, loose } = await loadInto(db, main);
+  say(`${loaded} Zeilen eingespielt.${loose ? ` ${loose} fehlen, weil während der Kopie etwas dazukam oder gelöscht wurde.` : ""}`);
   await noteCopy(copy.finished_at);
   if (local) {
     local.keepVersion();
     say(`Die bisherige Datenbank liegt in ${local.old}`);
   }
-  await cleanUp({ say });
+  await cleanUp({ say, closedAt: await closedGate() });
+}
+
+/** Spielt eine Kopie im Arbeitsspeicher ein, mit allem, was dazugehört. Weder die Datenbank noch der Speicher ändern sich. */
+async function tryOut({ args: [wanted], askSecret, say, where, environment, folder }) {
+  const { copy, main, list } = await openCopy({ wanted, askSecret, say, where, folder });
+  const memory = () => {
+    const raw = new DatabaseSync(":memory:");
+    raw.exec("PRAGMA foreign_keys = ON");
+    return sqliteDriver(raw);
+  };
+  Object.assign(environment, { driver: memory(), secondDriver: memory() });
+  await loadSecond(list.second);
+  const { rows, loose } = await loadInto(db, main);
+  const wantedRows = Object.entries(copy.rows).reduce((sum, [name, count]) => sum + (name.startsWith("main.") ? count : 0), 0);
+  if (rows + loose !== wantedRows) say(`Achtung: ${wantedRows} Zeilen stehen im Verzeichnis, ${rows} liessen sich einspielen.`);
+  await applyList(clock.now());
+  await compareLists();
+  say(`Sie lässt sich einspielen: ${await inNumbers()}. Die Löschliste ist vom ${inWords(list.finished_at)} und passt dazu.`);
+  say("Geändert hat sich nichts, alles lief nur im Arbeitsspeicher.");
 }
 
 export const commands = {
@@ -163,6 +238,8 @@ export const commands = {
     async run({ args, say }) {
       const reason = args.join(" ").trim();
       if (!reason) throw new Refused("Es fehlt der Grund.");
+      const { is_open, changed_at } = (await gate()) ?? {};
+      if (is_open === 0) return say(`Der Riegel ist schon zu, seit ${inWords(changed_at)}.`);
       await setGate(false, reason);
       await db.batch([audit(OPERATOR, "gate.close", "riegel", reason)]).catch(() => {}); // Die Hauptdatenbank kann gerade kaputt sein
       say("Der Riegel ist zu. Die Seite zeigt nur noch, was gebaut ist, und nichts läuft von selbst.");
@@ -171,6 +248,10 @@ export const commands = {
   "riegel-auf": {
     what: "öffnet sie wieder, wenn die Löschliste zur Datenbank passt",
     async run({ say }) {
+      const closedAt = await closedGate();
+      // Das Schliessen steht im Protokoll. Fehlt es dort, kam die Hauptdatenbank seither von früher zurück, und alte Sitzungen und Links lebten wieder
+      if (!(await since(closedAt, "gate.close", "backup.restored")))
+        throw new Refused("Die Datenbank wurde zurückgesetzt, seit der Riegel zu ist. Zuerst: npm run befehl -- nach-ruecksprung");
       await compareLists().catch((error) => {
         throw new Refused(`${error.message}\nZuerst: npm run befehl -- nach-ruecksprung`);
       });
@@ -182,10 +263,14 @@ export const commands = {
   "loeschungen-zuruecknehmen": {
     args: "<seit>",
     what: "nur nach einem Fehler, vor dem Zurücksetzen: Was der Server seit diesem Zeitpunkt selbst löschte, darf zurückkommen",
-    async run({ args: [since = ""], ask, say }) {
-      await closedGate();
-      if (Number.isNaN(Date.parse(since))) throw new Refused("Es fehlt der Zeitpunkt, zum Beispiel 2027-03-01T14:35:00+01:00");
-      const from = new Date(since).toISOString();
+    async run({ args: [start = ""], ask, say }) {
+      const closedAt = await closedGate();
+      if (Number.isNaN(Date.parse(start))) throw new Refused("Es fehlt der Zeitpunkt, zum Beispiel 2027-03-01T14:35:00+01:00");
+      if (await since(closedAt, "backup.restored"))
+        throw new Refused(
+          "Dafür ist es hier zu spät. Die Datenbank ist schon zurückgesetzt und weiss nicht mehr, wer was löschte. Geht mit der Kennung aus Schritt 5 zurück, führt dann diesen Befehl aus und danach nochmals Schritt 5.",
+        );
+      const from = new Date(start).toISOString();
       const log = await db.all("SELECT substr(object, 7) AS id, reason FROM audit_log WHERE action = 'account.erase' AND at > ?", from);
       const accounts = new Map(log.map(({ id, reason }) => [id, reason]));
       const erased = (await goneEntries("erased")).filter((entry) => entry.at > from).map((entry) => entry.subject);
@@ -212,8 +297,7 @@ export const commands = {
   "nach-ruecksprung": {
     what: "räumt nach «wrangler d1 time-travel» auf: Sitzungen aus, Löschliste anwenden",
     async run(tools) {
-      await closedGate();
-      await cleanUp(tools);
+      await cleanUp({ ...tools, closedAt: await closedGate() });
     },
   },
 
@@ -239,6 +323,13 @@ export const commands = {
       const { folder } = await copyNow();
       say(`Fertig: ${folder}`);
     },
+  },
+  "kopie-pruefen": {
+    args: "[kopie]",
+    needs: [...STORAGE, "OPENAHV_GEHEIMNIS"],
+    offline: (where) => where !== "lokal", // Die echte Datenbank fasst dieser Befehl gar nicht erst an
+    what: "spielt die neuste oder eine bestimmte Kopie zur Probe im Arbeitsspeicher ein. Ändert nichts. Einmal im Monat",
+    run: tryOut,
   },
   zurueckspielen: {
     args: "[kopie]",
