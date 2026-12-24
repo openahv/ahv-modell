@@ -386,7 +386,7 @@ const rounds = new WeakMap();
  * Lädt derselbe Platz inzwischen etwas Neueres, zählt die alte Antwort nicht mehr.
  * @param {HTMLElement} host Platz auf der Seite, wird geleert. Nie page.place selbst, wenn dort noch anderes steht
  * @param {() => Promise<T>} load
- * @param {(data: T) => unknown} show gibt Knoten oder null zurück. Null heisst leer
+ * @param {(data: T) => unknown} show gibt Knoten oder null zurück. Null heisst leer. In einer Liste fällt Leeres weg, wie bei el()
  * @param {{ empty?: unknown, patience?: number }} [more]
  * @template T
  */
@@ -421,7 +421,7 @@ export async function patiently(host, load, show, { empty = null, patience = 300
   }
   if (rounds.get(host) !== round) return;
   host.removeAttribute("aria-busy");
-  clear(host).append(...[content].flat());
+  clear(host).append(...el("div", {}, content).childNodes); // el() lässt Leeres weg, append() schriebe dafür «null» auf die Seite
 }
 
 /**

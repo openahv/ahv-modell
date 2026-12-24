@@ -65,6 +65,19 @@ test("laden: Eine langsame alte Antwort überschreibt nie die neue", async () =>
   assert.equal(host.getAttribute("aria-busy"), null);
 });
 
+test("laden: Leeres in einer Liste fällt weg, statt als «null» dazustehen", async () => {
+  const host = place();
+  await parts.patiently(
+    host,
+    async () => "da",
+    (text) => [null, el("p", {}, text), undefined, false, [el("p", {}, "auch")]],
+  );
+  assert.deepEqual(
+    [...host.childNodes].map((node) => node.textContent),
+    ["da", "auch"],
+  );
+});
+
 test("laden: Fehler des Servers und Fehler im Code lassen niemanden ewig warten", async (context) => {
   const seen = context.mock.method(console, "error", () => {});
   const host = place();
