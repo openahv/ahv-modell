@@ -45,6 +45,7 @@ const view = (row, code) => ({
   place: row.place,
   strength: row.strength,
   status: row.status,
+  address: row.status === "pending" ? (row.pending_email ?? row.proof_url) : null,
   public_label: row.public_label,
   next: nextStep(row, code),
   expires_at: row.expires_at,

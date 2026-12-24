@@ -56,12 +56,12 @@ test("ein Konto mit Passwort und App: ein häufiges Passwort geht nicht, und der
   await page.press("Passwort und App benutzen");
   await page.fill("Neues Passwort", "Passwort123");
   await page.press("Weiter");
-  await page.see("kam in einem Datenleck vor");
+  await page.see("wurde irgendwo schon gestohlen");
   await page.fill("Neues Passwort", PASSWORD);
   await page.press("Weiter");
   await page.see("App verbinden");
   assert.match(document.querySelector("main svg[role=img]").getAttribute("aria-label"), /^Bild mit dem Schlüssel für die App/);
-  await page.press("Lieber von Hand eintippen");
+  await page.press("Das Bild geht nicht? Schlüssel eintippen");
   await page.see("BEIS PIEL");
   await page.fill("Code aus Ihrer App", "000000");
   await page.press("Weiter");
@@ -214,7 +214,7 @@ test("ein neues Passwort mit dem Link aus der Mail, und ein alter Link sagt, was
   let page = await openPage("passwort", { hash: "#zeichen-aus-der-mail" });
   await page.fill("Neues Passwort", "12345678");
   await page.press("Speichern");
-  await page.see("kam in einem Datenleck vor");
+  await page.see("wurde irgendwo schon gestohlen");
   await page.fill("Neues Passwort", PASSWORD);
   await page.press("Speichern");
   await page.see("Das neue Passwort gilt");
@@ -226,6 +226,36 @@ test("ein neues Passwort mit dem Link aus der Mail, und ein alter Link sagt, was
 });
 
 // ---- Konto --------------------------------------------------------------------------------------------------------------------------------------------
+
+test("wer mit «#zugang» kommt, bleibt bei dieser Karte, während die oberen noch laden, und nur bis zum ersten Griff", async (t) => {
+  const jumps = [];
+  t.mock.method(HTMLElement.prototype, "scrollIntoView", function () {
+    jumps.push(this.id);
+  });
+  const { ResizeObserver: real } = globalThis;
+  let grow = null;
+  globalThis.ResizeObserver = class {
+    constructor(run) {
+      grow = run;
+    }
+    observe(what) {
+      assert.ok(what.querySelector("#person") && what.querySelector("#zugang"), "beobachtet alle Karten");
+    }
+    disconnect() {
+      grow = null;
+    }
+  };
+  t.after(() => {
+    globalThis.ResizeObserver = real;
+  });
+  const page = await openPage("konto", { who: "beispiel-g", hash: "#zugang" });
+  await page.see("Ersatzcodes");
+  assert.deepEqual(jumps, ["zugang"]);
+  grow();
+  assert.deepEqual(jumps, ["zugang", "zugang"]);
+  document.dispatchEvent(new Event("wheel"));
+  assert.equal(grow, null);
+});
 
 test("heikle Schritte fragen nochmals nach dem Gerät oder der App, und Abbrechen ändert nichts", async () => {
   const page = await openPage("konto", { who: "beispiel-g" });
@@ -309,7 +339,7 @@ test("eine Einwilligung zurückziehen nimmt den Vorschlag von der Seite, der Wor
   await page.press("Einwilligung zurückziehen");
   await page.says("Der Vorschlag ist nicht mehr öffentlich");
   await page.vanishes("Alle dürfen diesen Vorschlag");
-  await page.see("Ich bin einverstanden, dass OpenAHV meine Vorschläge und Notizen speichert");
+  await page.see("Ich bin einverstanden, dass OpenAHV meine Vorschläge, Notizen und Folien speichert");
 });
 
 test("löschen braucht das richtige Wort, danach ist man abgemeldet", async () => {
@@ -358,13 +388,34 @@ test("eine Person bestätigen: zuerst der Name, dann der Code aus dem Postfach d
   page.hides("Dieser Weg genügt nicht allein");
 });
 
+test("ein angefangener Weg zeigt, wohin der Code ging, und lässt sich wiederholen oder ändern", async () => {
+  const page = await openPage("konto", { who: "beispiel-i" });
+  const send = async (address) => {
+    await page.fill("Mail-Adresse bei der Organisation", address);
+    await page.press("Code schicken");
+    await page.see(`Wir haben einen Code an ${address} geschickt`);
+  };
+  await page.press("Mail Ihrer Organisation");
+  await send("persn@beispiel-hochschule.ch"); // vertippt
+  assert.equal(page.has("Mail-Adresse bei der Organisation"), false, "die anderen Wege sind jetzt zugeklappt");
+  await page.press("Andere Adresse oder anderen Weg nehmen");
+  await page.press("Mail Ihrer Organisation");
+  await send("person@beispiel-hochschule.ch");
+  page.hides("persn@");
+  await page.press("Nochmals schicken");
+  await page.says("Eine neue Mail ist unterwegs");
+  await page.fill("Code aus der Mail", CODE);
+  await page.press("Weiter");
+  await page.see("Jemand aus unserem Team vergleicht Ihre Angaben");
+});
+
 test("ein Link auf der eigenen Webseite allein genügt nicht, und das sagt die Seite", async () => {
   const page = await openPage("konto", { who: "beispiel-i" });
   await page.press("Link auf einer Webseite");
   await page.fill("Was für eine Seite ist es?", "own_site");
   await page.fill("Adresse der Seite", "https://www.beispiel-person.ch/");
   await page.press("Weiter");
-  await page.see("Setzen Sie diesen Link auf die Seite");
+  await page.see("Setzen Sie diesen Link auf die Seite https://www.beispiel-person.ch/");
   await page.press("Der Link steht dort");
   await page.see("Dieser Weg genügt nicht allein");
 });
@@ -407,7 +458,7 @@ test("ein neuer Name wartet auf das Team, Interessen gelten sofort", async () =>
   await page.press("Speichern");
   await page.see("Neu «Beispielperson Gross»");
   await page.see("Das Team antwortet bis");
-  await page.see("InteressenKeine"); // Titel und Antwort stehen nebeneinander
+  await page.see("InteressenbindungenKeine"); // Titel und Antwort stehen nebeneinander
 });
 
 test("im Team gibt es kein öffentliches Profil und nichts zu bestätigen", async () => {

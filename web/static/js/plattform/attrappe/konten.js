@@ -35,6 +35,7 @@ export function seed(state, { PEOPLE }) {
     member,
     place: null,
     strength: "strong",
+    address: null,
     public_label: "",
     next: null,
     expires_at: null,
@@ -194,7 +195,7 @@ const BEGIN = {
   org_email({ address = "" }, member) {
     if (!/^[^\s@]+@[^\s@]+\.[a-z]+$/i.test(address) || PRIVATE.test(address)) throw invalid("address");
     const known = address.trim().toLowerCase() === member.email;
-    return { strength: "strong", next: { do: known ? "wait_for_team" : "enter_code", text: "" } };
+    return { strength: "strong", address: address.trim().toLowerCase(), next: { do: known ? "wait_for_team" : "enter_code", text: "" } };
   },
   back_link({ address = "", place }) {
     if (!isHttps(address)) throw invalid("address");
@@ -202,7 +203,12 @@ const BEGIN = {
     const host = new URL(address).hostname;
     const real = /(^|\.)linkedin\.com$/.test(host) ? "linkedin" : /(^|\.)orcid\.org$/.test(host) ? "orcid" : null;
     if ((real ?? place) !== place || (real === null && ["linkedin", "orcid"].includes(place))) throw invalid("address");
-    return { place, strength: place === "org_page" ? "strong" : "weak", next: { do: "set_link", text: "https://openahv.ch/person/7K2M9Q" } };
+    return {
+      place,
+      strength: place === "org_page" ? "strong" : "weak",
+      address: new URL(address).href,
+      next: { do: "set_link", text: "https://openahv.ch/person/7K2M9Q" },
+    };
   },
   call: () => ({ strength: "strong", next: { do: "wait_for_call", text: "" } }),
 };
@@ -298,11 +304,14 @@ export const handlers = {
   },
   startTotp({ state }) {
     if (!state.factors[state.who].password) throw invalid("password");
+    state.startsApp = state.who;
     const secret = "BEISPIELBEISPIELBEISPIELBEISPIEL";
     return { secret, uri: `otpauth://totp/OpenAHV:beispiel%40beispiel.test?secret=${secret}&issuer=OpenAHV&digits=6&period=30` };
   },
   addTotp({ state, body }) {
+    if (state.startsApp !== state.who) throw new Refusal("code_wrong", { field: "code" }); // Der Schlüssel dazu ist schon gebraucht
     needCode(body.code);
+    state.startsApp = null;
     state.factors[state.who].app = true;
     finish(state);
     return factorsOf(state);
@@ -310,7 +319,7 @@ export const handlers = {
   renewRecoveryCodes({ state }) {
     const made_at = now();
     Object.assign(state.factors[state.who], { recovery_codes_left: 10, recovery_codes_open: made_at });
-    return { codes: Array.from({ length: 10 }, (_, index) => `BEISP-IEL${String(index).padStart(2, "0")}`), made_at };
+    return { codes: Array.from({ length: 10 }, (_, index) => `${index + 1}-BEISP-IEL0${index}`), made_at };
   },
   keepRecoveryCodes({ state, body }) {
     const factors = state.factors[state.who];
@@ -377,7 +386,7 @@ export const handlers = {
   },
   startVerification({ state, member, body }) {
     if (state.profiles[member.id].display_name === NEW_NAME) throw invalid("display_name");
-    const begun = { place: null, ...BEGIN[body.method](body, member) };
+    const begun = { place: null, address: null, ...BEGIN[body.method](body, member) };
     const proof = {
       id: newId(),
       member: member.id,

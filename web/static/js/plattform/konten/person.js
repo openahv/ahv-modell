@@ -6,7 +6,7 @@ import { announce, clear, copyText, el, field, fromStage, patiently, showError }
 import { session } from "../sitzung.js";
 import { formatDay } from "../zahlen.js";
 import { interestInWords, interestsQuestion } from "./interessen.js";
-import { codeField, formOf, hasPage, quietButton, toCard } from "./teile.js";
+import { codeField, formOf, hasPage, linkButton, quietButton, toCard } from "./teile.js";
 
 const PLACES = ["org_page", "own_site", "linkedin", "orcid", "other"];
 const isNamed = (t, profile) => profile.display_name !== t("profil.noch_ohne_namen");
@@ -56,7 +56,7 @@ function showProfile(t, profile, edit) {
     el(
       "div",
       { class: "p-buttons" },
-      quietButton(t(isNamed(t, profile) ? "profil.aendern" : "profil.beginnen"), edit),
+      quietButton(t(!isNamed(t, profile) ? "profil.beginnen" : profile.interests === null ? "profil.ergaenzen" : "profil.aendern"), edit),
       profile.handle && hasPage("/person") ? el("a", { class: "knopf-leise", href: `/person/${profile.handle}` }, t("profil.ansehen")) : null,
     ),
   ];
@@ -149,15 +149,28 @@ function showProof(t, proof, { answerBy, giveName, refresh }) {
   };
   if (next.do === "enter_code") {
     const code = codeField(t("code.feld"), { hint: t("beleg.code_hinweis") });
+    const form = formOf(code.node, t("schritt.weiter"), () => finish(form, { code: code.read() }));
+    const again = async () => {
+      try {
+        await call("POST", "/verifications", { method: proof.method, address: proof.address });
+      } catch (error) {
+        showError(form, error);
+        return;
+      }
+      await refresh();
+      announce(t("code.nochmals_gesendet"));
+    };
     return row(
       t("beleg.begonnen"),
-      formOf(code.node, t("schritt.weiter"), (form) => finish(form, { code: code.read() })),
+      el("p", {}, t("beleg.code_an", { mail: proof.address })),
+      form,
+      el("p", { class: "p-hint" }, t("code.nichts"), " ", linkButton(t("code.nochmals"), again)),
     );
   }
   if (next.do === "set_link")
     return row(
       t("beleg.begonnen"),
-      el("p", {}, t("beleg.link_setzen")),
+      el("p", {}, t("beleg.link_setzen", { seite: proof.address })),
       el(
         "p",
         { class: "p-copy" },
@@ -277,6 +290,7 @@ export function personCards(t, member) {
     const isConfirmed = items.some((proof) => proof.status === "confirmed");
     const isWaiting = isEnough(items);
     const isInvited = items.some((proof) => proof.next?.do === "enter_name");
+    const isBegun = items.some((proof) => ["enter_code", "set_link"].includes(proof.next?.do));
     const names = isNamed(t, profile) || isInvited ? null : nameFields(t, profile);
     const giveName = () => {
       const { node, read } = nameFields(t, profile);
@@ -307,8 +321,8 @@ export function personCards(t, member) {
           )
         : null,
       isHalf(items) ? el("p", { class: "hinweis" }, t("beleg.noch_einer")) : null,
-      isConfirmed || isWaiting || isInvited
-        ? el("details", {}, el("summary", {}, t(isConfirmed ? "beleg.erneuern" : "beleg.anderer_weg")), ...choice)
+      isConfirmed || isWaiting || isInvited || isBegun
+        ? el("details", {}, el("summary", {}, t(isConfirmed ? "beleg.erneuern" : isBegun ? "beleg.andere_adresse" : "beleg.anderer_weg")), ...choice)
         : choice,
     ]
       .flat()

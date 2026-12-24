@@ -188,7 +188,7 @@ async function show({ t, member, place }) {
         isTeam && hasPage("/verwaltung") ? way("/verwaltung", t("fertig.verwaltung"), t("fertig.verwaltung_text")) : null,
         !isTeam && hasPage("/arbeitsplatz") ? way("/arbeitsplatz", t("fertig.arbeitsplatz"), t("fertig.arbeitsplatz_text")) : null,
         !isTeam && fromStage(2) ? way("/konto#person", t("fertig.person"), t("fertig.person_text")) : null,
-        way("/konto", t("fertig.konto"), t("fertig.konto_text")),
+        way("/konto#zugang", t("fertig.konto"), t("fertig.konto_text")),
       ),
     );
   }
@@ -201,7 +201,7 @@ async function show({ t, member, place }) {
     else if (state.step === "zugang" && left === 0) showCodes();
     else {
       progress.forget();
-      const account = el("p", {}, el("a", { class: "knopf", href: "/konto" }, t("fertig.konto")));
+      const account = el("p", {}, el("a", { class: "knopf", href: "/konto" }, t("anmelden.zum_konto")));
       clear(place).append(el("p", {}, t("anmelden.schon", { name: member.name })), account);
     }
   }
