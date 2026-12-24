@@ -108,6 +108,7 @@ export const DESK = [
     "if (result !== null)",
     "Gesetz mit Verlauf",
   ),
+  setting("nichts mehr verstellt, und das alte Ergebnis gilt weiter", "    if (isPlain()) state.result = null;\n", "", "nichts mehr verstellt"),
   setting("beim Ziehen fragt jeder Schritt das Modell nochmals", " || ahead.leads(idNow())) return;", ") return;", "zielt der Lauf"),
   setting(
     "nach dem Loslassen bleibt die fertige Antwort liegen",

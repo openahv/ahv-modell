@@ -110,6 +110,10 @@ export function openSetting({ draft, levers, model, isWritable, onDraw, onMove =
 
   // ---- Verstellen ------------------------------------------------------------------------------------------------------------------------------
 
+  /** Ist nichts mehr verstellt, gelten die Zahlen des Szenarios. Das letzte Ergebnis gehört dann zu nichts mehr, was dasteht. */
+  function forget() {
+    if (isPlain()) state.result = null;
+  }
   function put(id, setting) {
     if (setting === null || setting === undefined) delete state.values[id];
     else state.values[id] = structuredClone(setting);
@@ -123,6 +127,7 @@ export function openSetting({ draft, levers, model, isWritable, onDraw, onMove =
     }
     const ids = together(id);
     for (const one of ids) put(one, setting);
+    forget();
     lastKey = `regler:${levers.pairOf(id)?.lead ?? id}`;
     problem = null;
     if (live) {
@@ -168,6 +173,7 @@ export function openSetting({ draft, levers, model, isWritable, onDraw, onMove =
     if (!isWritable()) return;
     for (const id of Object.keys(state.values)) if (isAssumption(id)) delete state.values[id];
     Object.assign(state.values, values);
+    forget();
     lastKey = "annahmen";
     done();
   }

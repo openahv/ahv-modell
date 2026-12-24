@@ -428,8 +428,8 @@ test("hält die Hand still, ohne loszulassen, kommt das genaue Ergebnis zu diese
   await pass(500);
   setting.look("immigration");
   await pass(3000); // alle groben Stellungen liegen bereit
-  // Kurz vor dem Anschlag zielt der Lauf auf 300, und das liegt schon bereit. Nur 298 fehlt.
-  for (const value of [270, 280, 290, 298]) {
+  // Kurz vor dem Anschlag zielt der Lauf auf 300, und das liegt schon bereit. Nur 298 fehlt, und danach meldet sich die Hand nicht mehr.
+  for (const value of [270, 298]) {
     setting.change("immigration", value, true);
     await pass(5);
   }
@@ -455,6 +455,32 @@ test("quer über den amtlichen Wert: Dort ist nichts eingestellt, und trotzdem g
     await pass(20);
   }
   assert.deepEqual(asked, [], "beim Ziehen fragt niemand das Modell");
+});
+
+test("nichts mehr verstellt: Sofort gelten die Zahlen des Szenarios, und das letzte Ergebnis taucht auch beim Weiterziehen nicht wieder auf", async (t) => {
+  const { setting, kernel } = open(t, { sliders: { vat_ahv_standard_rate_points: { min: 0, max: 3, step: 0.05, reform: true } } });
+  const { pass } = newClock(t, kernel, 100);
+  const shown = () => setting.state.result?.of.vat_ahv_standard_rate_points.reform.value ?? 1;
+  setting.use(kernel);
+  setting.change("vat_ahv_standard_rate_points", reform(0.5));
+  await pass(1000);
+  setting.change("vat_ahv_standard_rate_points", null);
+  assert.deepEqual([setting.isCurrent, setting.state.result, setting.run.name], [true, null, "base"], "zurückgestellt");
+  setting.change("assumption.pflege", "ganz");
+  await pass(1000);
+  setting.setAssumptions({});
+  assert.deepEqual([setting.isCurrent, setting.state.result], [true, null], "die Annahme zurückgenommen");
+  setting.change("vat_ahv_standard_rate_points", reform(0.5));
+  await pass(1000);
+  setting.look("vat_ahv_standard_rate_points");
+  await pass(110);
+  for (const value of [0.5, null, 2]) {
+    setting.change("vat_ahv_standard_rate_points", value === null ? null : reform(value), true);
+    await pass(value === 2 ? 400 : 5);
+  }
+  assert.equal(shown(), 2);
+  setting.change("vat_ahv_standard_rate_points", reform(0.95), true);
+  assert.ok(shown() >= 0.95, `die Linie springt von 2 auf ${shown()}, dort war die Hand noch gar nicht`);
 });
 
 test("ein Gesetz mit Verlauf: Eine Stufe auf dem amtlichen Wert ist nicht dasselbe wie keine, und keine erbt ihr Ergebnis", async (t) => {
@@ -554,7 +580,9 @@ test("hundert zufällige Verläufe aus Ziehen, Loslassen, Jahr, anderem Regler, 
     setting.look(LEVER);
     for (let step = 0; step < 25; step += 1) {
       const before = structuredClone(draft.content);
-      const what = ["ziehen", "ziehen", "ziehen", "ziehen", "Jahr", "loslassen", "anderer Regler", "zurück", "Karte zu und auf"][dice(9)];
+      const what = ["ziehen", "ziehen", "ziehen", "ziehen", "Jahr", "loslassen", "anderer Regler", "zurückgestellt", "zurück", "Karte zu und auf"][
+        dice(10)
+      ];
       told.push(what);
       if (what === "ziehen") value = Math.min(20, Math.max(0, value + (dice(7) - 3) * 0.5));
       if (what === "Jahr") start = 2028 + dice(5);
@@ -563,6 +591,11 @@ test("hundert zufällige Verläufe aus Ziehen, Loslassen, Jahr, anderem Regler, 
       if (what === "anderer Regler") {
         setting.settle();
         setting.change("immigration", dice(4) + 2);
+      }
+      if (what === "zurückgestellt") {
+        value = 1;
+        setting.change("immigration", null);
+        setting.change(LEVER, null);
       }
       if (what === "zurück") {
         setting.settle();
