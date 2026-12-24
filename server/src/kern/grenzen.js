@@ -65,6 +65,18 @@ export async function count(limit, subject, { puzzle = null } = {}) {
 }
 
 /**
+ * Der Schritt fürs Bündel, der eine Grenze für jemanden wieder ganz öffnet, zum Beispiel weil der Code aus der Mail benutzt ist.
+ * @param {string} limit Name aus x-limits
+ * @param {{ connection?: string, member?: string | null, address?: string, code?: string }} subject wie bei count()
+ */
+export async function reopen(limit, subject) {
+  const names = [];
+  for (const [index, rule] of LIMITS[limit].rules.entries())
+    if (subject[rule.per]) names.push(...(await namesOf(limit, index, rule, subject[rule.per])));
+  return ["UPDATE counter SET value = 0 WHERE name IN (SELECT value FROM json_each(?))", JSON.stringify(names)];
+}
+
+/**
  * Wie viel von den Mengen verbraucht ist, die für alle zusammen gelten, zum Beispiel die Mails eines Tages.
  * @param {string[]} limits Namen aus x-limits
  * @returns {Promise<{ name: string, used: number, of: number }[]>}

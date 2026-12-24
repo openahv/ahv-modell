@@ -8,7 +8,7 @@ import { eraseAccount } from "./eigenes.js";
 /** Fristen in Tagen. */
 export const KEEP = {
   proof: 30, // Adresse der Organisation und angefangene Belege
-  refused: 365, // ein Nein mit Grund
+  refused: 365, // ein Nein mit Grund, auch wenn es erst später kam
   event: 365, // Anmeldungen und Änderungen am Konto
   invitation: 60, // die Adresse darin nur, solange die Einladung gilt
   unfinished: 30, // Konto ohne Passkey und ohne App
@@ -84,6 +84,7 @@ export const forgetOldProofs = () =>
       "UPDATE verification SET proof_url = NULL, findings = '{}' WHERE status NOT IN ('pending', 'confirmed') AND (proof_url IS NOT NULL OR findings <> '{}')",
     ],
     ["DELETE FROM verification WHERE status = 'rejected' AND decided_at < ?", ago(KEEP.refused)],
+    ["UPDATE verification SET reason = NULL WHERE status = 'revoked' AND reason IS NOT NULL AND decided_at < ?", ago(KEEP.refused)],
     ["DELETE FROM security_event WHERE at < ?", ago(KEEP.event)],
     ["UPDATE invitation SET email = NULL WHERE email IS NOT NULL AND expires_at <= ?", clock.now()],
     ["DELETE FROM invitation WHERE created_at < ? AND expires_at <= ?", ago(KEEP.invitation), clock.now()],
@@ -109,7 +110,7 @@ export async function eraseUnused() {
     ago(KEEP.unfinished),
     PER_HOUR,
   );
-  for (const { id } of unfinished) await eraseAccount(id, BY_ITSELF.unfinished, { onlyIf: NEVER_FINISHED });
+  for (const { id } of unfinished) await eraseAccount(id, BY_ITSELF.unfinished, { onlyIf: NEVER_FINISHED, wished: false });
 
   // Beide Mails nennen eine Frist, und die gilt. Darum zählt auch, wann die letzte Mail ging, falls ein Lauf ausfiel
   const unused = (days, mails, sinceMail) =>
@@ -128,7 +129,7 @@ export async function eraseUnused() {
     );
   const [first, second] = REMIND;
   for (const { id } of await unused(KEEP.unused, 2, second)) {
-    const email = await eraseAccount(id, BY_ITSELF.unused, { onlyIf: "unused_mails = 2" }); // jeder Besuch stellt es auf 0
+    const email = await eraseAccount(id, BY_ITSELF.unused, { onlyIf: "unused_mails = 2", wished: false }); // jeder Besuch stellt es auf 0
     if (email) await mail.send({ to: email, template: "account_deleted", data: {} }).catch(() => {});
   }
   const remind = (id, number, days) =>

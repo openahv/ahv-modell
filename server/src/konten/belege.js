@@ -9,7 +9,7 @@ import { clock, db, keyedHash, mail, random, sameText } from "../plattform/index
 import { ApiError } from "../rahmen/fehler.js";
 import { pageOf, publicUrl } from "./abruf.js";
 import { mailWorks } from "./bibliothek.js";
-import { allowMail, CODE_MINUTES, cleanMail, KEEP_CODES } from "./codes.js";
+import { allowMail, CODE_MINUTES, cleanMail, freePlace, KEEP_CODES } from "./codes.js";
 import { isPrivateMail, rootOf } from "./domains.js";
 import { answerBy } from "./fristen.js";
 import { pageUrl } from "./mails.js";
@@ -99,7 +99,7 @@ const START = {
       code_expires_at: clock.plus({ minutes: CODE_MINUTES }),
       allow: () => allowMail({ purpose: "organisation", email, connection, later }),
       choose: (id) => async () => ({
-        kind: "other",
+        kind: (await db.value("SELECT id FROM auth_user WHERE email = ?", email)) === null ? "guest" : "other",
         send: () => mail.send({ to: email, template: "code", data }),
         renew: async () => last && db.run("UPDATE verification SET code_hash = ? WHERE id = ?", last, id),
       }),
@@ -282,13 +282,16 @@ export const routes = {
     await count("code", { code: `beleg ${id} ${connection}` });
     const findings = await CHECK[row.method](row, { code: body.code, linkCode: link_code, name });
     if (findings)
-      await db.run(
-        "UPDATE verification SET submitted_at = ?, findings = ?, strength = ?, code_hash = NULL, code_expires_at = NULL WHERE id = ? AND status = 'pending'",
-        clock.now(),
-        JSON.stringify(findings),
-        findings.employer ? "strong" : row.strength,
-        id,
-      );
+      await db.batch([
+        [
+          "UPDATE verification SET submitted_at = ?, findings = ?, strength = ?, code_hash = NULL, code_expires_at = NULL WHERE id = ? AND status = 'pending'",
+          clock.now(),
+          JSON.stringify(findings),
+          findings.employer ? "strong" : row.strength,
+          id,
+        ],
+        row.code_hash && (await freePlace("other", row.pending_email)),
+      ]);
     return view(await db.one("SELECT * FROM verification WHERE id = ?", id), link_code);
   },
 };

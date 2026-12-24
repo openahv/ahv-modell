@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { parse } from "yaml";
 import { KEEP } from "../../src/konten/aufraeumen.js";
 import { db, secondDb } from "../../src/plattform/index.js";
-import { newAccount, passkeySignIn } from "../hilfe/konto.js";
+import { confirmedAccount, newAccount, passkeySignIn } from "../hilfe/konto.js";
 import { newServer } from "../hilfe/server.js";
 
 const read = (path) => readFileSync(new URL(`../../../web/${path}`, import.meta.url), "utf8").replaceAll("\r\n", "\n");
@@ -20,6 +20,7 @@ const pageAt = (stage) =>
     .replace(/ ?<!--.*?-->/g, "");
 
 const TEAM = "wer was entschieden hat und warum";
+const SINCE = "seit wann ein Zugang gilt und welche Ersatzcodes schon gebraucht sind";
 const WORK = "Ihre Arbeit. Privat, bis Sie sie teilen oder veröffentlichen.";
 // Ab welcher Stufe sich die Tabelle füllt, und zu welchen Worten auf der Seite ihre Spalten gehören. «nichts» sagt nichts über einen Menschen, «leer» bleibt
 // immer leer. Ein Stern heisst: die ganze Tabelle.
@@ -38,24 +39,26 @@ const TABLES = {
     1,
     {
       "Passwort und Ersatzcodes stehen nur als Prüfwert da": "password",
+      [SINCE]: "createdAt updatedAt",
       leer: "accessToken refreshToken idToken accessTokenExpiresAt refreshTokenExpiresAt scope",
-      nichts: "id accountId providerId userId createdAt updatedAt",
+      nichts: "id accountId providerId userId",
     },
   ],
   auth_token: [1, { nichts: "id identifier value expiresAt createdAt updatedAt" }], // Links und Aufgaben für Passkeys, nach einer Stunde weg
-  auth_totp: [1, { "Der Schlüssel Ihrer App liegt verschlüsselt bei uns": "secret", nichts: "id userId verified createdAt" }],
+  auth_totp: [1, { "Der Schlüssel Ihrer App liegt verschlüsselt bei uns": "secret", [SINCE]: "createdAt", nichts: "id userId verified" }],
   auth_passkey: [
     1,
     {
       "einen öffentlichen Schlüssel, den Namen und die Art des Geräts": "name publicKey credentialID counter deviceType backedUp transports aaguid",
-      nichts: "id userId createdAt",
+      [SINCE]: "createdAt",
+      nichts: "id userId",
     },
   ],
   member: [
     1,
     {
       "Wann Sie es eröffnet haben, der Tag Ihres letzten Besuchs, welche Hinweise Sie schon kennen": "created_at last_seen_on notice_seen",
-      "ob es gesperrt ist oder zum Team gehört": "status role reset_from",
+      "ob es gesperrt ist, zum Team gehört oder Dienst hat": "status role reset_from",
       "schreiben wir Ihnen zwei Mails": "unused_mails unused_mailed_on",
       nichts: "id",
     },
@@ -78,7 +81,10 @@ const TABLES = {
       nichts: "id member_id",
     },
   ],
-  recovery_code: [1, { "Passwort und Ersatzcodes stehen nur als Prüfwert da": "code_hash", nichts: "member_id number created_at used_at kept" }],
+  recovery_code: [
+    1,
+    { "Passwort und Ersatzcodes stehen nur als Prüfwert da": "code_hash", [SINCE]: "created_at used_at", nichts: "member_id number kept" },
+  ],
   mail_code: [
     1,
     {
@@ -115,17 +121,17 @@ const TABLES = {
     1,
     {
       "Ihren Text und die Angaben, die Sie vor dem Senden sehen":
-        "kind subject document_id about_id context body wants_reply member_id reporter_name reply_email email_confirmed_at",
+        "kind subject document_id about_id case_key context body wants_reply member_id reporter_name reply_email email_confirmed_at",
       "eine Kopie der Stelle": "evidence",
       "unsere Antworten und welche davon Sie gelesen haben": "read_at",
       [TEAM]: "handled_by handled_at decided_by not_by result outcome outcome_public",
       nichts:
-        "id code secret_hash client_key state due_at case_key alarms github_issue issue_closed fixed_version created_at updated_at closed_at delete_on person_gone",
+        "id code secret_hash client_key state due_at alarms github_issue issue_closed fixed_version created_at updated_at closed_at delete_on person_gone",
     },
   ],
   ticket_message: [1, { "unsere Antworten und welche davon Sie gelesen haben": "author body created_at", nichts: "id ticket_id goes_with_person" }],
   audit_log: [1, { [TEAM]: "at actor_id action object reason", nichts: "id" }],
-  setting: [1, { [TEAM]: "changed_at changed_by", nichts: "name value" }],
+  setting: [1, { "ob es gesperrt ist, zum Team gehört oder Dienst hat": "value", [TEAM]: "changed_at changed_by", nichts: "name" }],
   switch: [1, { [TEAM]: "changed_at changed_by", nichts: "name is_on" }],
   job_run: [1, { nichts: "*" }],
   d1_migrations: [1, { nichts: "*" }],
@@ -196,11 +202,16 @@ test("was hier «leer» heisst, bleibt bei einem Konto mit allem auch leer", asy
 
 test("Fristen und Cookies auf der Seite stimmen", async () => {
   assert.match(PAGE, new RegExp(`Welche Organisation wir eingeladen haben, bleibt ${KEEP.invitation} Tage stehen`));
-  const server = await newServer({ stage: 1 });
-  const cookies = (await server.call("POST", "/session/passkey/start")).headers.getSetCookie();
-  assert.deepEqual(
-    cookies.map((cookie) => /Max-Age=(\d+)/.exec(cookie)[1]),
-    ["300"],
-  );
-  assert.match(pageAt(1), /kommt kurz vorher ein drittes dazu\. .* spätestens nach fünf Minuten\./);
+  const browser = await confirmedAccount(await newServer({ stage: 1 }), "person@beispiel.test", { role: "team" });
+  // Zeigen, dass man es ist, und einrichten: Beides beginnt mit einer Aufgabe, und die steht im dritten Cookie
+  for (const path of ["/session/passkey/start", "/account/factors/passkey/start"]) {
+    const cookies = (await browser.call("POST", path)).headers.getSetCookie();
+    assert.deepEqual(
+      cookies.map((cookie) => /Max-Age=(\d+)/.exec(cookie)[1]),
+      ["300"],
+      path,
+    );
+  }
+  assert.match(pageAt(1), /Richten Sie Finger, Gesicht oder PIN ein oder zeigen Sie damit, dass Sie es sind, kommt kurz vorher ein drittes dazu\./);
+  assert.match(pageAt(1), /Danach verschwindet es wieder, spätestens nach fünf Minuten\./);
 });
