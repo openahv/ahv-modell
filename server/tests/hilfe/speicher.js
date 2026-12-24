@@ -2,6 +2,7 @@
 // Code. Benutzt wird er über setOutside() oder, für die Laufzeit von Cloudflare, als kleiner Server auf diesem Gerät.
 
 import { createHash, createHmac } from "node:crypto";
+import { createServer } from "node:http";
 
 const sha256 = (data) => createHash("sha256").update(data).digest("hex");
 const hmac = (key, text) => createHmac("sha256", key).update(text).digest();
@@ -118,5 +119,24 @@ export function fakeS3({
     seen,
     /** Was in die Umgebung des Servers gehört. */
     secrets: { OPENAHV_ABLAGE: `https://s3.gva2.speicher.test/${bucket}`, OPENAHV_ABLAGE_KENNUNG: id, OPENAHV_ABLAGE_SCHLUESSEL: key },
+  };
+}
+
+/** Derselbe Speicher als kleiner Server auf diesem Gerät. */
+export async function startStorage(options) {
+  const place = fakeS3(options);
+  const server = createServer(async (incoming, outgoing) => {
+    const parts = [];
+    for await (const part of incoming) parts.push(part);
+    const { method, url, headers } = incoming;
+    const answer = await place.answer(`http://${headers.host}${url}`, { method, headers, body: Buffer.concat(parts) });
+    outgoing.writeHead(answer.status).end(Buffer.from(await answer.arrayBuffer()));
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = new URL(place.secrets.OPENAHV_ABLAGE).pathname;
+  return {
+    ...place,
+    secrets: { ...place.secrets, OPENAHV_ABLAGE: `http://127.0.0.1:${server.address().port}${address}` },
+    close: () => new Promise((resolve) => server.close(resolve)),
   };
 }

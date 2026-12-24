@@ -1,6 +1,7 @@
 // Anmelden in der echten Laufzeit von Cloudflare: Argon2id, Passkey und die Bibliothek auf D1. Ruft tests/werk/in-workerd.js auf.
 
 import assert from "node:assert/strict";
+import { listCopies, readCopy, secretKey } from "../../src/kern/sicherung.js";
 import { setPassword } from "../../src/konten/bibliothek.js";
 import { db } from "../../src/plattform/index.js";
 import { signIn } from "../hilfe/anmeldung.js";
@@ -9,8 +10,12 @@ import { readMail } from "../hilfe/postfach.js";
 
 const PASSWORD = "drei blaue Velos im Regen";
 
-/** @param {{ send: Function, origin: string, postbox: { mails: object[] } }} server gibt Prüfungen als [Name, Funktion] zurück */
-export function accountChecks({ send, origin, postbox }) {
+/**
+ * @param {{ send: Function, origin: string, postbox: { mails: object[] }, runHour: () => Promise<void>, reader: string }} server
+ *   runHour: führt aus, was jede Stunde läuft. reader: geheimer Schlüssel, der die Kopie öffnet
+ * @returns Prüfungen als [Name, Funktion]
+ */
+export function accountChecks({ send, origin, postbox, runHour, reader }) {
   // Der Prüfstand nimmt https an und reicht die Anfrage ohne weiter. Der Server sieht darum http, und das Gerät muss dieselbe Adresse nennen.
   const seen = { origin: origin.replace("https:", "http:"), host: new URL(origin).host };
   const post = async (path, body, cookie = null) => {
@@ -67,6 +72,19 @@ export function accountChecks({ send, origin, postbox }) {
         const answer = await post("/account/factors/recovery", null, await signIn("beispiel-g"));
         assert.equal(answer.status, 201, JSON.stringify(answer.body));
         assert.equal(answer.body.codes.length, 10);
+      },
+    ],
+    [
+      "die nächtliche Kopie entsteht hier, und in Node lässt sie sich öffnen",
+      async () => {
+        await runHour();
+        assert.equal(await db.value("SELECT last_error FROM job_run WHERE name = 'sicherung-lauf'"), "");
+        const [copy, ...more] = await listCopies();
+        assert.ok(copy && !more.length);
+        const { main, second } = await readCopy(copy.folder, await secretKey(reader));
+        const members = main.tables.find((table) => table.name === "member").rows;
+        assert.equal(members.length, await db.value("SELECT count(*) FROM member"));
+        assert.ok(second.tables.some((table) => table.name === "stop_list"));
       },
     ],
     [

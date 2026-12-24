@@ -69,7 +69,8 @@ export function s3Storage({ address, id, key }) {
     for (let attempt = 1; ; attempt += 1) {
       const signed = await signedHeaders({ method, url, headers, body, id, key, region: regionOf(url.host) });
       try {
-        answer = await outside(url.href, { method, headers: signed, body, redirect: "error", signal: AbortSignal.timeout(60_000) });
+        // Leitet er weiter, zählt das unten als Nein. «error» kennt die Laufzeit von Cloudflare nicht
+        answer = await outside(url.href, { method, headers: signed, body, redirect: "manual", signal: AbortSignal.timeout(60_000) });
         if (answer.status < 500 || attempt === 3) break;
       } catch (error) {
         if (attempt === 3) throw error;

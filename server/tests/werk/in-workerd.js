@@ -14,11 +14,13 @@ import { createTestHarness } from "wrangler";
 import { d1Driver } from "../../src/plattform/cloudflare.js";
 import { db, useEnvironment } from "../../src/plattform/index.js";
 import { SCHEDULE } from "../../src/plattform/aufgaben.js";
+import { newKeyPair } from "../../src/kern/sicherung.js";
 import { CALLS } from "../../src/rahmen/aufrufe.js";
 import { seed } from "../../werkzeuge/beispiele.js";
 import { signIn } from "../hilfe/anmeldung.js";
 import { exampleOf } from "../hilfe/beispielwerte.js";
 import { startMailServer } from "../hilfe/postfach.js";
+import { startStorage } from "../hilfe/speicher.js";
 import { accountChecks } from "../konten/in-workerd.js";
 import { readConfig } from "./einstellungen.js";
 
@@ -46,11 +48,16 @@ writeFileSync(configPath, JSON.stringify(config));
 
 // Mails gehen an einen Mailserver auf diesem Rechner. So läuft auch der echte Versand mit.
 const postbox = await startMailServer();
+// Auch die nächtliche Kopie geht an einen Speicher auf diesem Rechner.
+const storage = await startStorage();
+const reader = await newKeyPair("person-1");
 // Der Test meldet Personen an wie der Server selbst. Dafür kennen beide dasselbe Geheimnis.
 const secrets = {
   OPENAHV_GEHEIMNIS: crypto.randomUUID() + crypto.randomUUID(),
   OPENAHV_SICHERUNG: crypto.randomUUID(),
   OPENAHV_POSTFACH_KENNWORT: postbox.password,
+  OPENAHV_KOPIE_FUER: reader.open,
+  ...storage.secrets,
 };
 const HOST = config.vars.OPENAHV_ADRESSEN;
 const ORIGIN = `https://${HOST}`;
@@ -113,7 +120,9 @@ check("eine Sitzung aus D1 gilt, und das Recht dazu", async () => {
   assert.equal((await (await send("/api/v1/admin/inbox", { headers: { Cookie: cookie } })).json()).error.code, "not_allowed");
   assert.equal((await (await send("/api/v1/profile")).json()).error.code, "not_signed_in");
 });
-for (const [name, run] of accountChecks({ send, origin: ORIGIN, postbox })) check(name, run);
+const runTasksOf = async (cron) => assert.equal((await harness.getWorker().scheduled({ cron, scheduledTime: new Date() })).outcome, "ok", cron);
+for (const [name, run] of accountChecks({ send, origin: ORIGIN, postbox, runHour: () => runTasksOf(SCHEDULE.hour), reader: reader.secret }))
+  check(name, run);
 check("zu Grosses bricht ab", async () => {
   const answer = await send("/api/v1/tickets/states", { method: "POST", body: { items: "x".repeat(2_000_000) } });
   assert.equal(answer.status, 413);
@@ -131,8 +140,7 @@ check("die Rechenaufgabe entsteht und gilt in dieser Laufzeit", async () => {
   assert.notEqual(solved.status, 429);
 });
 check("jeder Zeitplan läuft durch und steht danach in der Verwaltung", async () => {
-  for (const cron of Object.values(SCHEDULE))
-    assert.equal((await harness.getWorker().scheduled({ cron, scheduledTime: new Date() })).outcome, "ok", cron);
+  for (const cron of Object.values(SCHEDULE)) await runTasksOf(cron);
   const failed = await db.all("SELECT name, last_error FROM job_run WHERE last_error_at IS NOT NULL");
   assert.deepEqual(failed, []);
   assert.ok((await db.value("SELECT count(*) FROM job_run")) >= 2);
@@ -168,6 +176,7 @@ for (const [name, run] of checks) {
 if (problems) harness.debug();
 await harness.close();
 await postbox.close();
+await storage.close();
 rmSync(folder, { recursive: true, force: true, maxRetries: 5 });
 console.log(problems ? `${problems} Fehler` : `${checks.length} Prüfungen in der Laufzeit von Cloudflare. Alles gut.`);
 process.exit(problems ? 1 : 0);
