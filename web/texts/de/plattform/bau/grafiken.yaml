@@ -1,8 +1,5 @@
 # Sätze, die der Bau in die Seiten der Grafiken schreibt (web/fakten/, 132). Der Browser lädt sie nicht. Keine Gedankenstriche, keine Semikolons.
 
-# --- Adresse der Seite im Bild, ohne https:// ---
-adresse: "openahv.pages.dev"
-
 # --- Seite einer Grafik ---
 seite.alle: "Alle Grafiken"
 seite.lesen: "So liest man es"
@@ -18,7 +15,7 @@ seite.weiter: "Weiter schauen"
 # --- Herkunft ---
 herkunft.unveraendert: "Die Zahlen stehen genau so in der Quelle."
 herkunft.gerechnet: "So ist es aus den amtlichen Zahlen gerechnet:"
-herkunft.geholt: "Geholt am {datum}."
+herkunft.abgerufen: "Abgerufen am {datum}."
 herkunft.stelle: "{was}, {jahr}: {ort}"
 herkunft.erlaubnis: "Was man damit darf"
 herkunft.gilt_fuer: "{quellen}:"

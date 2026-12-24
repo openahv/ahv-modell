@@ -33,6 +33,26 @@ export function fillNumbers(sentence, lookup) {
   return filled.replace(UNITS, `$1${NBSP}`);
 }
 
+// ---- Von wann die Zahlen sind ---------------------------------------------------------------------------------------------------------------------------
+
+const DAY = /(\d{1,2})\.(\d{1,2})\.(\d{4})/g;
+
+/** Der letzte Tag in einem Text, so wie ihn Programme lesen: «3.12.2026 und 24.12.2026» wird «2026-12-24». */
+export function isoDay(text) {
+  const days = [...text.matchAll(DAY)].map(([, day, month, year]) => `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`);
+  return days.sort().at(-1) ?? "";
+}
+
+/** Alle Tage aus mehreren Angaben, jeder einmal und der Reihe nach: «3.12.2026 und 24.12.2026». Ohne einen einzigen null. */
+export function allDays(texts) {
+  const days = [...new Set(texts.flatMap((text) => String(text ?? "").match(DAY) ?? []))].sort((a, b) => isoDay(a).localeCompare(isoDay(b)));
+  return days.length ? [days.slice(0, -1).join(", "), days.at(-1)].filter(Boolean).join(" und ") : null;
+}
+
+/** Wann die Zahlen abgerufen oder gerechnet wurden. Weiss es niemand, steht nichts da, und nie das Datum von heute. */
+export const dateLine = ({ as_of, computed }, t) =>
+  [as_of && t("bild.abgerufen", { datum: as_of }), computed && t("bild.gerechnet", { datum: computed })].filter(Boolean).join(" ");
+
 /** Sucht Werte in den Reihen einer Grafik: mit ihrem Namen oder ihrer Nummer. */
 export function lookupIn(content, values, { names = {}, numbers = {} } = {}) {
   return (name, year) => {

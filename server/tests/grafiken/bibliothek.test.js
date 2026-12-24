@@ -79,6 +79,7 @@ const press = (text) =>
   all("main button, main a")
     .find((node) => visible(node) && node.textContent === text)
     .click();
+const isFocused = (selector) => document.activeElement?.matches(selector) ?? false; // nie den Knoten selbst vergleichen, siehe hilfe/speicherwacht.js
 const kept = () => JSON.parse(localStorage.getItem("openahv.merkliste") ?? "[]");
 async function type(text) {
   const input = document.querySelector("#gf-search");
@@ -147,7 +148,7 @@ test("passt nichts, zeigt sie die nächsten Fragen und nimmt einen Wunsch entgeg
   assert.deepEqual([shown(), status()], [[], "Dazu gibt es noch keine Grafik."]);
   assert.deepEqual(buttons(), ["Alle Grafiken zeigen", "Diese Grafik wünschen"]);
   press("Alle Grafiken zeigen");
-  assert.equal(document.activeElement, document.querySelector("h1"), "der Fokus fällt nicht ins Leere");
+  assert.ok(isFocused("h1"), "der Fokus fällt nicht ins Leere");
   await until(() => shown().length === 3);
   assert.equal(document.querySelector("#gf-search").value, "");
 });
@@ -194,7 +195,7 @@ test("mit der Eingabetaste sucht es sofort, und auf dem Handy geht die Tastatur 
     input.value = text;
     document.querySelector(".gf-search").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
     await until(() => shown().length === known[text].length);
-    assert.equal(document.activeElement === input, !touch);
+    assert.equal(isFocused("#gf-search"), !touch);
   }
 });
 
@@ -227,7 +228,7 @@ test("die Merkliste zählt, zeigt, gibt sich als Link weiter und leert sich mit 
   empty.click();
   await until(() => bar.hidden);
   assert.deepEqual(kept(), ["vorschlag:K7M2QX"], "was keine Grafik ist, bleibt");
-  assert.equal(document.activeElement, document.querySelector("h1"));
+  assert.ok(isFocused("h1"));
   document.querySelector(".p-toast button").click();
   await until(() => !bar.hidden);
   assert.deepEqual(kept(), ["vorschlag:K7M2QX", "fakt:babyboomer", "fakt:beitragssatz"]);
@@ -256,9 +257,7 @@ test("ein Sprung zu einem Thema ändert nichts", async () => {
 
 test("der Umschalter erscheint erst, wenn es verschiedene Arten gibt, und gilt auch für die Suche", async () => {
   await open();
-  assert.equal(document.querySelector(".p-switcher"), null, "nur Fakten, nichts zu wählen");
-  const before = document.body.innerHTML;
-  assert.ok(before);
+  assert.equal(all(".p-switcher").length, 0, "nur Fakten, nichts zu wählen");
   opened += 1;
   document.body.innerHTML = PAGE.replace('data-arten="fact" data-woerter="Lohnabzug"', 'data-arten="computed" data-woerter="Lohnabzug"');
   history.replaceState(null, "", "/grafiken");

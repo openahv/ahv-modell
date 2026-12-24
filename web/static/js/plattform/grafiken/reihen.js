@@ -108,8 +108,8 @@ export function kindsOf(content, values) {
 /** Gemessen ist ein Wert nur, wenn die Reihe es sagt. Fehlt die Angabe, gilt er als gerechnet und wird gestrichelt. */
 export const isMeasured = (series, year) => isNumber(series.measured_to) && year <= series.measured_to;
 
-/** Das Jahr, bis zu dem alle gezeigten Reihen gemessen sind, wenn danach noch etwas kommt. Sonst null. */
+/** Das Jahr, bis zu dem alle gezeigten Reihen gemessen sind, wenn danach noch etwas kommt. Sonst null. Links davon liegt nie etwas Gerechnetes. */
 export function boundaryOf(series) {
   const ends = series.filter((one) => one.points.length && isNumber(one.measured_to) && one.points.at(-1)[0] > one.measured_to);
-  return ends.length ? Math.max(...ends.map((one) => one.measured_to)) : null;
+  return ends.length ? Math.min(...ends.map((one) => one.measured_to)) : null;
 }

@@ -177,9 +177,23 @@ def test_there_are_the_twelve_charts_of_part_a(charts: dict[str, Any]) -> None:
     ]
 
 
-def test_every_chart_points_to_charts_that_exist(charts: dict[str, Any]) -> None:
-    for name, chart in charts.items():
-        assert set(chart.fact.about.see_also) <= set(charts) - {name}
+def test_a_chart_must_point_to_charts_that_exist(charts: dict[str, Any]) -> None:
+    assert list(bauen.link_problems(charts)) == []
+    lost = {name: chart for name, chart in charts.items() if name != "babyboomer"}
+    problems = list(bauen.link_problems(lost))
+    assert problems and all("«babyboomer» gibt es nicht" in problem for problem in problems)
+
+
+def test_every_day_a_source_was_read_is_named() -> None:
+    """The newest day alone would make the older source look newer than it is."""
+    sources = daten.load_source_texts()
+    days = {key: sources.registry[key].retrieved for key in sources.texts}
+    first, last = min(days, key=days.__getitem__), max(days, key=days.__getitem__)
+    assert days[first] < days[last]
+    seite = bauen.fakten_seiten
+    assert bauen.as_of([first], sources) == seite.day(days[first])
+    both = f"{seite.day(days[first])} und {seite.day(days[last])}"
+    assert bauen.as_of([last, first], sources) == both
 
 
 def test_no_two_charts_answer_the_same_question(charts: dict[str, Any]) -> None:
@@ -358,6 +372,7 @@ def test_a_page_works_without_its_script(site: Path, charts: dict[str, Any], nam
         *(entry["text"] for entry in about["breaks"]),
     ):
         assert sentence.replace("\u00a0", " ") in text.replace("&amp;", "&"), sentence
+    assert f'<body data-page="grafiken/{name}"' in page
     drawing = page.split("data-bild>", 1)[1].split("</figure>", 1)[0]
     assert drawing.count("<svg") == 2, "eine breite und eine schmale Fassung"
     sources = daten.load_source_texts()
@@ -402,7 +417,7 @@ def test_every_picture_says_everything_by_itself(site: Path, name: str) -> None:
             *data["sources"],
         ):
             assert sentence.replace("\u00a0", " ") in words, f"{ending}: {sentence}"
-        assert "Fakt" in words and f"Stand der Daten: {data['as_of']}" in words
+        assert "Fakt" in words and f"Daten abgerufen am {data['as_of']}." in words
         assert "CC BY 4.0" in words and f"openahv.pages.dev/grafiken/{name}" in words
         assert not re.search(r"<script|<image|<foreignObject|href=|\sstyle=", picture)
 

@@ -8,14 +8,14 @@
 // Was man zum Verstehen braucht, steht immer dabei und lässt sich nicht abschalten: Etikett, Quelle, Stand, die Achse ab null, Lücken, gestrichelt für
 // Gerechnetes. Bei einer Grafik von jemand anderem steht «Auswahl und Titel stammen von …, nicht von OpenAHV».
 
-import { loadJson } from "../../kern.js";
 import { badge, clear, el, ready } from "../bausteine.js";
+import { loadData } from "../daten.js";
 import { textsOf } from "../texte.js";
 import { describe } from "./aufbau.js";
 import { cardPlot, pagePlot } from "./flaeche.js";
 import { shape, toFile, toNode } from "./knoten.js";
 import { kindsOf, valueAt, valueText, yearText } from "./reihen.js";
-import { fillNumbers, lookupIn } from "./saetze.js";
+import { allDays, dateLine, fillNumbers, lookupIn } from "./saetze.js";
 import { rowsOf, tableFile } from "./tabelle.js";
 import { badgesOf, buildPicture } from "./tafel.js";
 
@@ -28,23 +28,37 @@ const INK = "#1d2430";
  * @property {string} [misreading] was man leicht falsch versteht
  * @property {string} [note] ein Satz zu den Daten
  * @property {string[]} [sources] Quellen. Ohne Angabe jene der Reihen
- * @property {string} [as_of] Stand der Daten, «3.12.2026»
+ * @property {string} [as_of] wann die Zahlen abgerufen wurden, «3.12.2026». Ohne Angabe die Tage der Reihen
  * @property {string} [address] Adresse der Seite dazu, ohne https://
  * @property {string} [author] Name der Person, wenn die Grafik nicht von OpenAHV stammt
  */
 
-const day = (date) => `${date.getDate()}.${date.getMonth() + 1}.${date.getFullYear()}`;
+function dayOf(time) {
+  const date = new Date(time);
+  return `${date.getDate()}.${date.getMonth() + 1}.${date.getFullYear()}`;
+}
+
+/** Der Satz mit eingesetzten Zahlen. Fehlt eine in einer eigenen Grafik, soll das auffallen. Bei einer fremden fällt nur der Satz weg. */
+function statementOf(content, values, author) {
+  try {
+    return fillNumbers(content.statement ?? "", lookupIn(content, values));
+  } catch (error) {
+    if (!author) throw error;
+    return "";
+  }
+}
 
 /** Alles, was ein Bild braucht, mit eingesetzten Zahlen. */
 function cardOf(content, values, around) {
-  const lookup = lookupIn(content, values);
   const series = content.series.map((_, index) => values.series[`s${index + 1}`]);
+  const isComputed = content.series.some(({ ref }) => ref?.startsWith("lauf:"));
   return {
     ...around,
-    content: { ...content, title: content.title ?? "", statement: content.statement ? fillNumbers(content.statement, lookup) : "" },
+    content: { ...content, title: content.title ?? "", statement: statementOf(content, values, around.author) },
     values,
     sources: around.sources ?? [...new Set(series.flatMap((one) => one?.sources ?? []))],
-    as_of: around.as_of ?? day(new Date(values.computed_at ?? Date.now())),
+    as_of: around.as_of ?? allDays(series.map((one) => one?.as_of)),
+    computed: isComputed && values.computed_at ? dayOf(values.computed_at) : null,
     address: around.address ?? `${location.host}${location.pathname}`,
   };
 }
@@ -236,7 +250,7 @@ export async function drawChart(host, content, values, options = {}) {
       ),
       plot,
       card.author ? el("p", { class: "gf-source gf-foreign" }, t("bild.nicht_von_uns", { name: card.author })) : null,
-      el("p", { class: "gf-source" }, `${origin} ${t("bild.stand", { datum: card.as_of })} ${card.note ?? ""}`.trim()),
+      el("p", { class: "gf-source" }, [origin, dateLine(card, t), card.note].filter(Boolean).join(" ")),
       table,
     ),
   );
@@ -288,7 +302,7 @@ export function saveFile(blob, name) {
 // ---- Faktengrafiken -------------------------------------------------------------------------------------------------------------------------------------
 
 /** Beschreibung und Werte einer Faktengrafik. Sie liegen als Datei auf der Seite, dafür braucht es keinen Server. */
-export const loadFact = (name) => loadJson(`fakten/${name}`);
+export const loadFact = (name) => loadData(`fakten/${name}`);
 
 /** Was neben einer Faktengrafik steht. */
 export const aroundOf = (fact) => ({ ...fact.about, sources: fact.sources, as_of: fact.as_of, address: fact.address });

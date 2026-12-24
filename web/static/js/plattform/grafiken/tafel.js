@@ -4,6 +4,7 @@
 import { buildPlot, describe, INK, label } from "./aufbau.js";
 import { shape } from "./knoten.js";
 import { kindsOf } from "./reihen.js";
+import { dateLine, isoDay } from "./saetze.js";
 import { evenText, FONTS, textWidth, wrapText } from "./schrift.js";
 
 /** Zwei Formen: quer für Folien und Artikel, quadratisch für das Handy. Masse in Pixel des Bildes. */
@@ -104,10 +105,11 @@ function metadata(card, t) {
         entry("dc:title", card.content.title),
         entry("dc:creator", card.author || "OpenAHV"),
         entry("dc:source", card.sources.join(" ")),
-        entry("dc:date", card.as_of),
-        entry("dc:rights", t("bild.erlaubnis_lang")),
+        card.as_of ? entry("dc:date", isoDay(card.as_of)) : null,
+        entry("dc:rights", card.author ? t("bild.nicht_von_uns", { name: card.author }) : t("bild.erlaubnis_lang")),
         entry("dc:language", "de-CH"),
-        shape("cc:license", { "rdf:resource": "https://creativecommons.org/licenses/by/4.0/" }),
+        // Die Grafik einer Person hat erst eine Lizenz, wenn sie veröffentlicht ist.
+        card.author ? null : shape("cc:license", { "rdf:resource": "https://creativecommons.org/licenses/by/4.0/" }),
       ),
     ),
   );
@@ -122,7 +124,8 @@ function metadata(card, t) {
  * @property {string} [misreading] was man leicht falsch versteht
  * @property {string[]} sources Quellen, jede mit Herausgeber, Titel und Adresse
  * @property {string} [note] ein Satz zu den Daten, zum Beispiel «Bis 1980 geschätzt.»
- * @property {string} as_of Stand der Daten, «3.12.2026»
+ * @property {string | null} as_of wann die Zahlen abgerufen wurden, «3.12.2026»
+ * @property {string | null} [computed] wann das Modell gerechnet hat
  * @property {string} address Adresse der Seite dazu, ohne https://
  * @property {string} [author] Name der Person, wenn die Grafik nicht von OpenAHV stammt
  */
@@ -163,11 +166,7 @@ export function buildPicture(card, t, form = "wide") {
     label(width - margin, foot, card.address, look.small, { anchor: "end", strong: true, colour: INK.ink }),
   );
   const origin = wrapText(
-    [
-      t(card.sources.length > 1 ? "bild.quellen" : "bild.quelle", { quellen: card.sources.join(" ") }),
-      t("bild.stand", { datum: card.as_of }),
-      card.note,
-    ]
+    [t(card.sources.length > 1 ? "bild.quellen" : "bild.quelle", { quellen: card.sources.join(" ") }), dateLine(card, t), card.note]
       .filter(Boolean)
       .join(" "),
     inner,

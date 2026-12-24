@@ -28,6 +28,9 @@ GROUPS = (
 )
 """The themes of the library in their order."""
 
+SHORT_SENTENCE = 30
+"""Characters of a sentence that needs the next one."""
+
 VALUES_URL = "https://github.com/openahv/ahv-modell/blob/main/web/fakten/werte/"
 """Where the tables with the cell of every value stand."""
 
@@ -73,8 +76,9 @@ def label_of(origin: Origin) -> str:
 
 
 def first_sentence(text: str) -> str:
-    """The first sentence of an answer, for a card."""
-    return re.split(r"(?<=[^\W\d_]{2}\.) (?=[A-ZÄÖÜ0-9])|(?<=\d\.) (?=[A-ZÄÖÜ])", text)[0]
+    """The first sentence of an answer, for a card; «Nicht ganz.» alone would say nothing."""
+    first, *more = re.split(r"(?<=[^\W\d_]{2}\.) (?=[A-ZÄÖÜ0-9])|(?<=\d\.) (?=[A-ZÄÖÜ])", text)
+    return f"{first} {more[0]}" if len(first) < SHORT_SENTENCE and more else first
 
 
 def formula_of(value: str, labels: Mapping[str, str]) -> str:
@@ -107,10 +111,11 @@ class View:
         """The question the chart answers."""
         return self.chart.fact.content.title
 
-    def badges(self) -> str:
-        """What kind of statement the picture is."""
+    def badges(self, *, short: bool = False) -> str:
+        """What kind of statement the picture is; ``short`` leaves the years out."""
         return "".join(
-            f'<span class="p-badge p-badge-{kind}">{escape(text, quote=False)}</span>'
+            f'<span class="p-badge p-badge-{kind}">'
+            f"{self.t(f'etikett.{kind}') if short else escape(text, quote=False)}</span>"
             for kind, text in self.drawn["badges"]
         )
 
@@ -188,7 +193,9 @@ class View:
         key = "bild.quellen" if len(named) > 1 else "bild.quelle"
         line = self.t(key, quellen="\0").replace("\0", links)
         note = self.drawn["about"]["note"]
-        return f"{line}. {self.t('bild.stand', datum=self.task['as_of'])} {escape(note)}".strip()
+        return (
+            f"{line}. {self.t('bild.abgerufen', datum=self.task['as_of'])} {escape(note)}".strip()
+        )
 
     def reading(self) -> str:
         """How to read the chart and what is easily got wrong."""
@@ -257,7 +264,9 @@ class View:
         for key in self.chart.fact.about.sources:
             text, entry = self.sources.texts[key], self.sources.registry[key]
             places = "".join(f"<li>{place}</li>" for place in self.places(key))
-            read = self.t("herkunft.geholt", datum=day(entry.retrieved)) if entry.retrieved else ""
+            read = (
+                self.t("herkunft.abgerufen", datum=day(entry.retrieved)) if entry.retrieved else ""
+            )
             items.append(
                 f'<li><h3><a href="{escape(text.link)}" rel="noopener">'
                 f"{escape(text.name, quote=False)}</a></h3>"
@@ -316,7 +325,7 @@ class View:
     def page(self, known: Mapping[str, View]) -> str:
         """The content of the page of this chart."""
         t, content = self.t, self.drawn["content"]
-        others = [known[name] for name in self.chart.fact.about.see_also if name in known]
+        others = [known[name] for name in self.chart.fact.about.see_also]
         further = "".join(
             f'<li><a href="/grafiken/{other.name}">{escape(other.title, quote=False)}</a></li>'
             for other in others
@@ -355,7 +364,7 @@ class View:
             f'<h3><a href="/grafiken/{self.name}">{escape(self.title, quote=False)}</a></h3>'
             f'<div class="gf-mini">{self.drawn["card"]}</div>'
             f"<p>{escape(answer, quote=False)}</p>"
-            f'<div class="gf-card-foot">{self.badges()}</div></li>'
+            f'<div class="gf-card-foot">{self.badges(short=True)}</div></li>'
         )
 
 

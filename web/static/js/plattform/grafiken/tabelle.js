@@ -37,14 +37,15 @@ export function rowsOf(content, values, columns = null) {
 // Zehn Stellen sind mehr, als jede Quelle hat. Ohne sie stünden Reste der Rechnung da.
 const numberCell = (value) => (value === null || value === undefined ? "" : String(Number(value.toPrecision(10))));
 
-/** Ein Feld der Datei. Was Excel für eine Formel halten könnte, verliert sein erstes Zeichen. */
+/** Ein Feld der Datei. Excel hält für eine Formel, was mit =, + oder @ beginnt. Ein Leerzeichen davor macht Text daraus, und nichts geht verloren. */
 function textCell(text) {
-  const safe = String(text)
-    .replace(/^[=+@\t\r-]+/, "")
-    .replace(/\s+/g, " ")
-    .trim();
+  const plain = String(text).replace(/\s+/g, " ").trim().replace(/^-/, "−");
+  const safe = /^[=+@]/.test(plain) ? ` ${plain}` : plain;
   return /[;"]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
+
+/** Das Jahr in der Datei. «Juli 1975» hielte Excel für ein Datum und schriebe «Jul 75». */
+const yearCell = (year) => (Number.isInteger(year) ? String(year) : yearText(year).replace(/^(\S+) (\d{4})$/, "$2 ($1)"));
 
 /**
  * Die Tabelle als Datei für Excel in der Schweiz: Strichpunkte, Dezimalpunkte, Umlaute. Oben die Zahlen, das älteste Jahr zuerst. Darunter, nach einer
@@ -60,7 +61,7 @@ export function tableFile(card, t, { columns = null, inputs = [] } = {}) {
   const years = [...new Set(raw.flatMap((one) => [...one.keys()]))].sort((a, b) => a - b);
   const lines = [
     [...headingsOf(content, values, t, columns), ...inputs.map(({ label }) => label)].map(textCell),
-    ...years.map((year) => [yearText(year), ...raw.map((one) => numberCell(one.get(year)))]),
+    ...years.map((year) => [yearCell(year), ...raw.map((one) => numberCell(one.get(year)))]),
     [],
     ...[
       [t("tabelle.frage"), content.title],
@@ -72,7 +73,8 @@ export function tableFile(card, t, { columns = null, inputs = [] } = {}) {
           .join(", "),
       ],
       ...card.sources.map((text) => [t("tabelle.quelle"), text]),
-      [t("tabelle.stand"), card.as_of],
+      ...(card.as_of ? [[t("tabelle.abgerufen"), card.as_of]] : []),
+      ...(card.computed ? [[t("tabelle.gerechnet"), card.computed]] : []),
       ...(card.breaks ?? []).map(({ text }) => [t("tabelle.hinweis"), text]),
       [t("tabelle.erlaubnis"), card.author ? t("bild.nicht_von_uns", { name: card.author }) : t("bild.erlaubnis_lang")],
       [t("tabelle.adresse"), `https://${card.address}`],

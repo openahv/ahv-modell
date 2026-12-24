@@ -7,7 +7,17 @@ import { test } from "node:test";
 import { parse } from "yaml";
 import { buildMini, buildPlot, ticksFor, yearsFor } from "../../../web/static/js/plattform/grafiken/aufbau.js";
 import { toFile, toMarkup } from "../../../web/static/js/plattform/grafiken/knoten.js";
-import { COLOURS, kindsOf, piecesOf, seriesOf, valueAt, valueText, yearText } from "../../../web/static/js/plattform/grafiken/reihen.js";
+import {
+  boundaryOf,
+  COLOURS,
+  isMeasured,
+  kindsOf,
+  piecesOf,
+  seriesOf,
+  valueAt,
+  valueText,
+  yearText,
+} from "../../../web/static/js/plattform/grafiken/reihen.js";
 import { fillNumbers, lookupIn } from "../../../web/static/js/plattform/grafiken/saetze.js";
 import { evenText, textWidth, wrapText } from "../../../web/static/js/plattform/grafiken/schrift.js";
 import { headingsOf, rowsOf, tableFile } from "../../../web/static/js/plattform/grafiken/tabelle.js";
@@ -281,7 +291,42 @@ test("ein Text wird nie breiter als gerechnet, und der Umbruch hält sich daran"
   assert.ok(textWidth(even[1], 30, "title") > textWidth(even[0], 30, "title") * 0.6, "auf der letzten Zeile steht nicht nur ein Wort");
 });
 
+test("links der Grenze «gemessen bis» liegt nie etwas Gerechnetes, auch wenn die Reihen verschieden weit gemessen sind", () => {
+  const two = chart("line", 2000, 2020, [
+    invented(span(2000, 2020), span(0, 20), { measured_to: 2015 }),
+    invented(span(2000, 2020), span(10, 30), { measured_to: 2010, label: "Andere" }),
+  ]);
+  const found = shownTexts(buildPlot(two.content, two.values, box).shapes).map((text) => text.children.join(""));
+  assert.ok(found.includes("gemessen bis 2010"), found.join(" | "));
+  assert.deepEqual(
+    badgesOf(two.content, two.values, t).map(([, text]) => text),
+    ["Fakt bis 2015", "Rechnung ab 2011"],
+  );
+  const roll = dice(5);
+  for (const { content, values } of random(120, 31)) {
+    for (const one of Object.values(values.series)) if (roll() < 0.5) one.measured_to -= 1 + Math.floor(roll() * 9);
+    const series = seriesOf(content, values);
+    const boundary = boundaryOf(series);
+    for (const one of series)
+      for (const [year] of one.points)
+        assert.ok(isMeasured(one, year) || (boundary !== null && year > boundary), `${year} ist gerechnet und liegt links von ${boundary}`);
+  }
+});
+
 // ---- Bild -------------------------------------------------------------------------------------------------------------------------------------------------
+
+test("die Angaben in der Bilddatei nennen Quelle, Tag und Recht, und bei einer fremden Grafik nie OpenAHV", () => {
+  const invention = chart("line", 2000, 2010, [invented(span(2000, 2010), span(0, 10))]);
+  const own = toFile(buildPicture(cardOf(invention, { as_of: "24.12.2026 und 3.12.2026" }), t).svg);
+  assert.match(own, /<dc:creator>OpenAHV<\/dc:creator>/);
+  assert.match(own, /<dc:date>2026-12-24<\/dc:date>/);
+  assert.match(own, /<dc:rights>Grafik von OpenAHV, frei verwendbar/);
+  assert.match(own, /cc:license rdf:resource="https:\/\/creativecommons\.org\/licenses\/by\/4\.0\/"/);
+  const foreign = toFile(buildPicture(cardOf(invention, { author: "Beispielperson A", as_of: null }), t).svg);
+  assert.match(foreign, /<dc:creator>Beispielperson A<\/dc:creator>/);
+  assert.match(foreign, /<dc:rights>Auswahl und Titel stammen von Beispielperson A, nicht von OpenAHV<\/dc:rights>/);
+  assert.doesNotMatch(foreign, /cc:license|dc:date|CC BY|frei verwendbar|abgerufen/);
+});
 
 test("in jedem Bild stehen Etikett, Titel, Satz, Lesehilfe, Quelle, Stand, Erlaubnis und Adresse", () => {
   for (const form of Object.keys(SHAPES))
@@ -392,6 +437,16 @@ test("die Tabelle öffnet in Excel richtig: Zeichen für Umlaute, Strichpunkte, 
   assert.equal(rows[0], 'Jahr;"Müller; «Übriges» (Franken)";Eingabe (Personen)');
   assert.deepEqual(rows.slice(1, 5), ["1950;1.23456789;1000000", "1951;;0.3", "1952;-2;", ""]);
   assert.ok(!/(?:^|;)"?[=+@]/m.test(file), "nichts beginnt wie eine Formel");
+  assert.ok(file.includes("Frage; =1+1\r\n"), "und es geht kein Zeichen verloren");
+  for (const [title, cell] of [
+    ["-5 Prozent", "−5 Prozent"],
+    ["+5; oder mehr", '" +5; oder mehr"'],
+    ["@alle", " @alle"],
+    ["\t=1+1", " =1+1"],
+  ])
+    assert.ok(tableFile(cardOf({ content: { ...content, title }, values }), t).includes(`Frage;${cell}\r\n`), title);
+  const steps = chart("step", 1970, 1980, [invented([1973, 1975.5], [7.8, 8.4], { steps: true, until: 1980 })]);
+  assert.match(tableFile(cardOf(steps), t), /\r\n1973;7\.8\r\n1975 \(Juli\);8\.4\r\n/, "«Juli 1975» hielte Excel für ein Datum");
   assert.ok(file.includes("Quelle;Beispielamt") && file.includes("Adresse;https://openahv.test/grafiken/beispiel"));
   assert.deepEqual(rowsOf(content, values), [
     ["1952", "−2,0"],

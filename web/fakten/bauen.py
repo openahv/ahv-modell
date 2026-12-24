@@ -7,7 +7,7 @@ Runs at the end of a build of the website if the platform is on (``web/build.py`
 - ``grafiken/<name>.svg`` and ``<name>-quadrat.svg``: the whole picture with source and badge,
 - ``grafiken/<name>.csv``: the numbers for Excel,
 - ``daten/fakten/<name>.json``: the same for the browser,
-- ``daten/fakten/verzeichnis.json``: every chart with its words for the search.
+- ``daten/fakten/verzeichnis.json``: every chart with its question, answer and series.
 
 All of it are plain files, no server is needed. The pages stand in the frame of the website;
 ``web/plattform.py`` then puts menu, account and foot of the platform around them.
@@ -29,7 +29,7 @@ import json
 import shutil
 import subprocess
 import sys
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -101,9 +101,18 @@ def sources_of(series: Series, sources: Sources) -> list[str]:
 
 
 def as_of(keys: Iterable[str], sources: Sources) -> str:
-    """The day the newest of these sources was read: «3.12.2026»."""
-    days = [found for key in keys if (found := sources.registry[key].retrieved) is not None]
-    return fakten_seiten.day(max(days))
+    """The days these sources were read: «3.12.2026» or «3.12.2026 und 24.12.2026»."""
+    days = {found for key in keys if (found := sources.registry[key].retrieved) is not None}
+    *earlier, last = (fakten_seiten.day(one) for one in sorted(days))
+    return f"{', '.join(earlier)} und {last}" if earlier else last
+
+
+def link_problems(charts: Mapping[str, Chart]) -> Iterator[str]:
+    """Charts that point to one that does not exist; a slip in a name would go unnoticed."""
+    for name, chart in charts.items():
+        for other in chart.fact.about.see_also:
+            if other not in charts:
+                yield f"{name}.yaml: about.see_also: die Grafik «{other}» gibt es nicht"
 
 
 def columns_of(chart: Chart, sources: Sources) -> list[tuple[str, dict[str, Any]]]:
@@ -289,10 +298,11 @@ def build(
     charts = load_facts()
     sources = load_source_texts()
     problems = [f"{n}.yaml: {p}" for n, c in charts.items() for p in source_problems(c, sources)]
+    problems += link_problems(charts)
     if problems:
         raise FactError("Faktengrafiken:\n  " + "\n  ".join(problems))
     texts = load_texts(language)
-    address = texts["adresse"]
+    address = fakten_seiten.bare(read_yaml(WEB_DIR / "site.yaml")["site_url"])
     tasks = {name: drawing_task(chart, sources, address) for name, chart in charts.items()}
     drawn = draw(list(tasks.values()), texts)
     folder, data = dist / FOLDER, dist / "daten" / "fakten"
@@ -311,20 +321,20 @@ def build(
     for view in entries:
         body = view.page(known)
         title, description = view.title, view.drawn["content"]["statement"]
-        write(folder / f"{view.name}.html", framed(dist, FOLDER, title, description, body, "seite"))
+        name = f"{FOLDER}/{view.name}"
+        write(dist / f"{name}.html", framed(dist, name, title, description, body, "seite"))
     listing = fakten_seiten.library(entries, site)
     heading, summary = texts["bibliothek.titel"], texts["bibliothek.beschreibung"]
     write(dist / f"{FOLDER}.html", framed(dist, FOLDER, heading, summary, listing, "bibliothek"))
-    words = {
+    index = {"facts": [view.entry() for view in entries]}
+    write(data / "verzeichnis.json", json.dumps(index, ensure_ascii=False))
+    return {
         f"{FOLDER}.{name}": {
             "questions": list(chart.fact.about.questions),
             "words": list(chart.fact.about.words),
         }
         for name, chart in charts.items()
     }
-    index = {"facts": [view.entry() for view in entries], "words": words}
-    write(data / "verzeichnis.json", json.dumps(index, ensure_ascii=False))
-    return words
 
 
 def main() -> int:

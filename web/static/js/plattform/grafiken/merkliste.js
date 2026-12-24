@@ -66,9 +66,10 @@ const read = async () => cleaned((await call("GET", "/shelf")).items);
 // Legt die Liste des Browsers zu jener des Kontos. Wegnehmen tut das nie etwas.
 async function moveIn(meeting) {
   const before = await read();
+  if (meeting !== current) return; // Inzwischen ist hier niemand oder jemand anderes angemeldet. In dessen Konto gehört diese Liste nicht
   const together = cleaned([...before, ...fromBrowser()]);
   if (together.length > before.length) await call("PUT", "/shelf", { items: together });
-  if (meeting !== current) return; // inzwischen hat sich jemand abgemeldet
+  if (meeting !== current) return;
   toBrowser(fromBrowser().filter((ref) => !together.includes(ref)));
   owner = meeting.id;
   stored = together;
@@ -120,8 +121,9 @@ globalThis.document?.addEventListener("visibilitychange", () => document.visibil
 async function save(edit, who) {
   try {
     const next = cleaned(edit(await read()));
+    if (who !== owner) return; // siehe moveIn()
     await call("PUT", "/shelf", { items: next });
-    stored = next;
+    if (who === owner) stored = next;
   } finally {
     waiting -= 1;
     if (who === owner && !waiting) show(stored);

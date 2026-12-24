@@ -17,25 +17,28 @@ const TEXTS = new URL("../../../web/texts/de/plattform/", import.meta.url);
 const JS = "../../../web/static/js/plattform/";
 const MEMBER = { id: "p1", name: "Beispielperson P", handle: null, role: "member", verified: true, can: ["save"], notices: [] };
 
-// Ein gespielter Server mit einer Merkliste. `slow` hält Antworten zurück, `down` lässt ihn schweigen.
+// Ein gespielter Server mit einer Merkliste. hold() hält Antworten zurück, `down` lässt ihn schweigen.
 const server = { shelf: [], calls: [], down: false, slow: null };
 globalThis.fetch = async (address, { method = "GET", body } = {}) => {
   const path = new URL(address, location.href).pathname;
   const texts = /texte-([a-z-]+)\.json$/.exec(path)?.[1];
   if (texts) return Response.json(parse(readFileSync(new URL(`${texts}.yaml`, TEXTS), "utf8")));
-  server.calls.push(`${method} ${path.replace("/api/v1", "")}`);
-  await server.slow;
+  const request = `${method} ${path.replace("/api/v1", "")}`;
+  server.calls.push(request);
+  if (server.slow?.on.test(request)) await server.slow.answer;
   if (server.down) throw new TypeError("Failed to fetch");
   if (path.endsWith("/session")) return Response.json({ signed_in: true, stage: "full", needs: [], ends_at: null, member: MEMBER });
   if (method === "GET") return Response.json({ items: server.shelf });
   server.shelf = JSON.parse(body).items;
   return new Response(null, { status: 204 });
 };
-const hold = () => {
+/** Hält Antworten zurück, bis jemand die zurückgegebene Funktion ruft. on: nur zu diesen Anfragen, zum Beispiel /^GET .shelf/. */
+const hold = (on = /./) => {
   let go;
-  server.slow = new Promise((resolve) => {
+  const answer = new Promise((resolve) => {
     go = resolve;
   });
+  server.slow = { on, answer };
   return go;
 };
 
@@ -245,15 +248,34 @@ test("wer klickt, bevor der Server geantwortet hat, verliert den Klick nicht", a
   assert.deepEqual([server.shelf, page.shelfItems(), inBrowser()], [["fakt:b"], ["fakt:b"], []]);
 });
 
-test("meldet sich jemand ab, während die Liste noch lädt, erscheint sie nicht mehr", async () => {
-  server.shelf = ["fakt:geheim"];
-  const page = await openSignedIn();
-  await page.session();
-  const go = hold();
-  const loading = page.startShelf();
-  await settled(() => server.calls.includes("GET /shelf"));
-  page.forgetSignIn({ signedOut: true });
-  go();
-  await loading;
-  assert.deepEqual([page.shelfItems(), inBrowser()], [[], []]);
-});
+// Jeder Fall ist ein eigener Test. Sonst wären die Fenster des vorigen noch offen und zögen die Liste ihrerseits um.
+for (const what of ["lädt", "geändert wird"])
+  test(`wechselt die Person, während die Liste ${what}, landet nie etwas im falschen Konto`, async () => {
+    server.shelf = ["fakt:von-a"];
+    localStorage.setItem(PLACE, '["fakt:im-browser"]');
+    const page = await openSignedIn();
+    if (what !== "lädt") await page.startShelf();
+    server.calls = [];
+    const go = hold(/^GET .shelf/);
+    const running = what === "lädt" ? page.startShelf() : page.changeShelf(add("fakt:neu"));
+    await settled(() => server.calls.includes("GET /shelf"));
+    page.forgetSignIn({ signedOut: true });
+    server.shelf = ["fakt:von-b"]; // im selben Browser ist jetzt jemand anderes angemeldet
+    go();
+    await running;
+    assert.deepEqual([server.shelf, server.calls.includes("PUT /shelf")], [["fakt:von-b"], false]);
+  });
+
+for (const request of ["GET /shelf", "PUT /shelf"])
+  test(`meldet sich jemand während «${request}» ab, erscheint die Liste des Kontos nicht mehr`, async () => {
+    server.shelf = ["fakt:geheim"];
+    localStorage.setItem(PLACE, '["fakt:im-browser"]');
+    const page = await openSignedIn();
+    const go = hold(new RegExp(`^${request}`));
+    const loading = page.startShelf();
+    await settled(() => server.calls.includes(request));
+    page.forgetSignIn({ signedOut: true });
+    go();
+    await loading;
+    assert.deepEqual([page.shelfItems(), inBrowser()], [["fakt:im-browser"], ["fakt:im-browser"]]);
+  });

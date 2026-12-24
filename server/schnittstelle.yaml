@@ -2538,7 +2538,7 @@ components:
               steps: { type: boolean, description: "Ein Wert gilt, bis der nächste kommt" }
               until: { type: [number, "null"], description: "Bei Stufen: bis wann der letzte Wert sicher gilt" }
               sources: { type: array, items: { type: string }, description: "Herausgeber, Titel und Adresse, so wie sie im Bild stehen" }
-              as_of: { type: string, description: "Stand der Daten, «3.12.2026»" }
+              as_of: { type: string, description: "Wann die Zahlen beim Amt abgerufen wurden, «3.12.2026». Bei Gerechnetem fehlt es, dort gilt computed_at" }
         computed_at: { type: string }
     ResultNew:
       type: object
