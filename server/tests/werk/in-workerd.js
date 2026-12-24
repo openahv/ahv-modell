@@ -53,12 +53,9 @@ const postbox = await startMailServer();
 const storage = await startStorage();
 const reader = await newKeyPair("person-1");
 // Der Test meldet Personen an wie der Server selbst. Dafür kennen beide dasselbe Geheimnis.
-const secrets = {
-  OPENAHV_GEHEIMNIS: crypto.randomUUID() + crypto.randomUUID(),
-  OPENAHV_POSTFACH_KENNWORT: postbox.password,
-  OPENAHV_KOPIE_FUER: reader.open,
-  ...storage.secrets,
-};
+const { OPENAHV_ABLAGE, ...access } = storage.secrets;
+const open = { OPENAHV_ABLAGE, OPENAHV_KOPIE_FUER: reader.open }; // steht in wrangler.jsonc für alle lesbar
+const secrets = { OPENAHV_GEHEIMNIS: crypto.randomUUID() + crypto.randomUUID(), OPENAHV_POSTFACH_KENNWORT: postbox.password, ...access };
 const HOST = config.vars.OPENAHV_ADRESSEN;
 const ORIGIN = `https://${HOST}`;
 const harness = createTestHarness({
@@ -72,6 +69,7 @@ const harness = createTestHarness({
         OPENAHV_STUFE: "3",
         OPENAHV_MAILSERVER: `localhost:${postbox.port}`,
         OPENAHV_POSTFACH: postbox.account,
+        ...open,
       },
       secrets,
     },
@@ -159,7 +157,7 @@ useEnvironment({
   driver: d1Driver(env.DB),
   secondDriver: d1Driver(env.STOP_LIST),
   setup: { strict: true, stage: 3, platform: "on", hosts: [HOST] },
-  secrets,
+  secrets: { ...secrets, ...open },
 });
 await seed();
 
