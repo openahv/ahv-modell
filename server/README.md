@@ -153,7 +153,8 @@ Was andere sehen, liest der Server nur aus fünf Sichten der Datenbank (`migrati
 
 - Jeder Baustein hat einen Nummernkreis: 00xx Rahmen, 01xx Konten, 02xx Dokumente und Notizen, 03xx Fassungen und Ergebnisse, 04xx Merkliste,
   05xx KI, 06xx Meldungen und Verwaltung.
-- **Solange es keine echte Datenbank gibt,** ändert man die Datei selbst. Danach kommt jede Änderung in eine neue Datei.
+- **Solange es keine echte Datenbank gibt,** ändert man die Datei selbst. Danach kommt jede Änderung in eine neue Datei. Eine ältere lokale Datenbank
+  meldet sich dann beim Start und braucht einmal `npm run dev -- --neu`.
 - Vorher und nachher laufen alle Fälle aus `tests/datenmodell/faelle.js`. Zu jeder Änderung gehört ein neuer Fall, der ohne sie scheitert.
 
 ## Ausliefern
