@@ -38,6 +38,11 @@ test("der Artikel muss nicht im Satz stehen, die Stelle schon", () => {
   assert.equal(grade(entry, result([said("Die Rente kommt spätestens am 20. Tag.", "b")])), "read");
 });
 
+test("eine Zahl am Anfang des zweiten Satzes zählt auch", () => {
+  const entry = ask("answer", { read: ["a"], facts: [{ text: "2040 steigt es, 2060 sinkt es.", marks: [] }] });
+  assert.equal(grade(entry, result([said("Es steigt 2040.", "a"), said("2060 sinkt es.", "a")])), "good");
+});
+
 test("was ein Programm nicht sicher sagen kann, muss jemand lesen", () => {
   const entry = ask("answer", { read: ["a"], facts: [{ text: "Die Renten verschwinden damit nicht.", marks: [] }] });
   assert.equal(grade(entry, result([said("Die Renten verschwinden damit nicht.", "a")])), "good");
