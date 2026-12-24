@@ -22,6 +22,7 @@ uv run python web/fakten/bauen.py
 | Datei | Inhalt |
 |---|---|
 | `<name>.yaml` | eine Grafik: Frage, Antwort, Reihen, Rechnung, Lesehilfe, Prüfwerte, Wörter für die Suche |
+| `alltagswoerter.yaml` | was Menschen eintippen, wenn sie eine Grafik suchen. Nur für die Suche, auf keiner Seite zu sehen |
 | `quellen.yaml` | wie jede Quelle im Bild heisst und was man mit ihren Zahlen darf, im Wortlaut des Amts |
 | `werte/*.csv` | die amtlichen Zahlen, jede mit der Zelle, in der sie im Original steht. Nie von Hand ändern |
 | `fakten_daten.py` | liest die Beschreibungen, rechnet die Reihen und prüft alles |
@@ -36,8 +37,17 @@ uv run python web/fakten/bauen.py
 1. **Quelle eintragen.** Nur amtliche oder wissenschaftliche. Datei, Prüfsumme und Nutzungsbedingungen gehören in `data/sources.yaml`, Kurzname und Erlaubnis in `quellen.yaml`. Dateien des BSV bleiben draussen, ihre Zahlen kommen mit der Fundstelle hinein.
 2. **Zahlen holen.** In `scripts/fakten_werte.py` eine Funktion schreiben, dann `uv run python scripts/fakten_werte.py <tabelle>`. Das Skript bricht ab, wenn eine Überschrift anders heisst oder ein Jahr fehlt.
 3. **Beschreibung schreiben.** Am einfachsten eine ähnliche kopieren.
-4. **Prüfen:** `uv run pytest tests/test_plattform_grafiken_fakten.py`, dann das Bild in Farbe, in Grau und auf dem Telefon ansehen.
-5. **Zeigen Sie das Bild jemandem, der die Seite nicht kennt.** Fragen Sie, was es sagt und was nicht. Was diese Person falsch versteht, verstehen andere auch falsch.
+4. **Wörter sammeln,** damit man die Grafik auch findet (nächster Abschnitt).
+5. **Prüfen:** `uv run pytest tests/test_plattform_grafiken_fakten.py`, dann das Bild in Farbe, in Grau und auf dem Telefon ansehen.
+6. **Zeigen Sie das Bild jemandem, der die Seite nicht kennt.** Fragen Sie, was es sagt und was nicht. Was diese Person falsch versteht, verstehen andere auch falsch.
+
+## Damit man eine Grafik findet
+
+Die Suche kennt nur Wörter, keinen Sinn. «Notvorrat» führt nur darum zum AHV-Fonds, weil das Wort in `alltagswoerter.yaml` steht.
+
+1. In die Beschreibung gehören etwa zehn Fragen (`questions`) und fünfzehn naheliegende Wörter (`words`).
+2. In `alltagswoerter.yaml` kommen gut hundert Wörter dazu, auf die man selbst nie käme: «Zahltag», «Kässeli», «Poschtizettel». Lassen Sie jemanden, der unsere Wörter nicht kennt, Fragen vieler verschiedener Menschen aufschreiben, und übernehmen Sie, was für diese eine Grafik spricht.
+3. Messen Sie danach mit neuen Fragen, die beim Sammeln niemand gesehen hat. Mindestens 27 von 30 sollen die richtige Grafik unter den ersten drei haben. Mit Fragen, die man schon kennt, misst man nur das eigene Gedächtnis.
 
 ## Wie die Sätze sein müssen
 

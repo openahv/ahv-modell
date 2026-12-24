@@ -262,7 +262,7 @@ class View:
             which = self.t("herkunft.gilt_fuer", quellen="; ".join(names))
             parts.append(
                 f"<p>{f'{which} ' if len(named) > 1 else ''}{escape(one.plain, quote=False)}</p>"
-                f"<blockquote><p>«{escape(one.wording, quote=False)}»</p>"
+                f"<blockquote data-ohne-suche><p>«{escape(one.wording, quote=False)}»</p>"
                 f'<p><a href="{escape(one.link)}" rel="noopener">'
                 f"{escape(one.origin, quote=False)}</a></p></blockquote>"
             )
@@ -333,7 +333,11 @@ class View:
         )
 
     def page(self, known: Mapping[str, View]) -> str:
-        """The content of the page of this chart."""
+        """The content of the page of this chart.
+
+        The search and the AI read this page too (``web/wissen/stellen.py``). What says nothing
+        about the subject is marked ``data-ohne-suche``, so the statement comes first for them.
+        """
         t, content = self.t, self.drawn["content"]
         others = [known[name] for name in self.chart.fact.about.see_also]
         further = "".join(
@@ -342,10 +346,10 @@ class View:
         )
         see_also = f"<h2>{t('seite.weiter')}</h2><ul>{further}</ul>" if further else ""
         return (
-            f'<p class="gf-back"><a href="/grafiken">{t("seite.alle")}</a></p>\n'
+            f'<p class="gf-back" data-ohne-suche><a href="/grafiken">{t("seite.alle")}</a></p>\n'
             f'<div class="gf-page" data-fakt="{self.name}">\n<div class="gf-main">\n'
             f'<figure class="gf-figure" data-anker="fakt:{self.name}">'
-            f'<div class="gf-head">{self.badges()}'
+            f'<div class="gf-head" data-ohne-suche>{self.badges()}'
             f"<span>{t(f'thema.{self.chart.fact.group}')}</span></div>"
             f"<figcaption><h1>{escape(self.title, quote=False)}</h1>"
             f'<p class="gf-answer">{escape(content["statement"], quote=False)}</p>'
@@ -358,8 +362,8 @@ class View:
             f"{self.table()}</details>\n"
             f'<details class="gf-origin"><summary>{t("seite.herkunft")}</summary>'
             f"{self.origin()}</details>\n</div>\n"
-            f'<aside class="gf-take" aria-label="{t("nehmen.titel")}">{self.take()}{see_also}'
-            f"</aside>\n</div>\n"
+            f'<aside class="gf-take" aria-label="{t("nehmen.titel")}" data-ohne-suche>'
+            f"{self.take()}{see_also}</aside>\n</div>\n"
         )
 
     def card(self) -> str:

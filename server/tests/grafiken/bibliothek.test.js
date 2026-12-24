@@ -24,27 +24,33 @@ globalThis.fetch = async (address) => {
   throw new TypeError("Failed to fetch");
 };
 
-// Die Suche: `known` sagt, was zu welcher Frage passt, `near`, was ihr am nächsten kommt.
+// Die Suche: `known` sagt, was zu welcher Frage passt, `distant` die ganze Rangfolge, auch wenn nichts gut genug passt.
 const known = { lohnabzug: ["beitragssatz"], rente: ["rentenhoehe", "babyboomer"], tief: ["anderswo"] };
-const search = { loads: true, asked: [], before: {} };
+const distant = { marsmenschen: ["gesetz", "babyboomer", "rentenhoehe", "beitragssatz", "anderswo"] };
+const search = { loads: true, there: true, loaded: 0, asked: [], before: {} };
 globalThis.play = {
   knowledge: async () => {
     if (!search.loads) throw new TypeError("Failed to fetch");
-    return {};
+    search.loaded += 1;
+    return { places: 1520 };
   },
-  async searchSite(text, page, { count, kinds, weak = false }) {
-    search.asked.push([text, page, count, kinds.join(), weak]);
+  async searchSite(text, page, { count, kinds }) {
+    search.asked.push([text, page, count, kinds.join()]);
     await search.before[text];
-    const names = known[text] ?? (weak && text === "marsmenschen" ? ["babyboomer"] : []);
-    return names.map((name) => ({ id: `grafiken.${name}`, kind: "chart" }));
+    return (known[text] ?? []).map((name) => ({ id: `grafiken.${name}`, kind: "chart" }));
+  },
+  ranked(index, text) {
+    assert.equal(index.places, 1520, "der Index von knowledge()");
+    return (distant[text] ?? []).map((name) => ({ place: { id: `grafiken.${name}`, kind: name === "gesetz" ? "law" : "chart" }, score: 1 }));
   },
 };
-const PLAYED = `data:text/javascript,${encodeURIComponent(`
-  export const fold = (text) => text.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "");
-  export const { knowledge, searchSite } = globalThis.play;`)}`;
+const PLAYED = `data:text/javascript,${encodeURIComponent("export const { knowledge, ranked, searchSite } = globalThis.play;")}`;
 registerHooks({
   resolve(name, context, next) {
-    if (name.endsWith("/suchlogik.js")) return { url: PLAYED, shortCircuit: true };
+    if (name === "../fragen/suchlogik.js") {
+      if (!search.there) throw new TypeError("Failed to fetch dynamically imported module");
+      return { url: PLAYED, shortCircuit: true };
+    }
     const found = next(name, context);
     const number = /\?seite=\d+$/.exec(context.parentURL ?? "")?.[0];
     return number && found.url.includes("/js/plattform/") ? { ...found, url: found.url + number } : found;
@@ -69,6 +75,7 @@ const until = async (check) => {
 };
 const all = (selector) => [...document.querySelectorAll(selector)];
 const visible = (node) => !node.closest("[hidden]");
+const NOTHING = "Dazu haben wir keine Grafik gefunden. Schauen Sie in den Themen.";
 const shown = () =>
   all("[data-fakt]")
     .filter(visible)
@@ -90,14 +97,15 @@ async function type(text) {
 
 let opened = 0;
 let listeners = [];
-async function open(hash = "") {
+async function open(hash = "", page = PAGE) {
   opened += 1;
   listeners = [];
   globalThis.addEventListener = (type_, listener) => listeners.push([type_, listener]);
-  document.body.innerHTML = PAGE;
+  document.body.innerHTML = page;
   history.replaceState(null, "", `/grafiken${hash}`);
+  const cards = all("[data-fakt]").length;
   await import(`${JS}grafiken/bibliothek.js?seite=${opened}`);
-  await until(() => all(".gf-shelf-button").length === 3 && !document.querySelector(".gf-shelf").hasAttribute("data-wartet"));
+  await until(() => all(".gf-shelf-button").length === cards && !document.querySelector(".gf-shelf").hasAttribute("data-wartet"));
   await pause();
 }
 async function goTo(hash) {
@@ -108,7 +116,7 @@ async function goTo(hash) {
 
 beforeEach(() => {
   localStorage.clear();
-  Object.assign(search, { loads: true, asked: [], before: {} });
+  Object.assign(search, { loads: true, there: true, loaded: 0, asked: [], before: {} });
   coarse = false;
 });
 
@@ -124,7 +132,7 @@ test("eine Frage bringt die passenden Grafiken, die beste zuerst, und die Adress
   await type("lohnabzug");
   assert.deepEqual([shown(), status()], [["beitragssatz"], "Eine Grafik passt."]);
   assert.deepEqual(buttons(), ["Alle Grafiken zeigen"]);
-  assert.deepEqual(search.asked.at(-1), ["lohnabzug", "", 6, "chart", false]);
+  assert.deepEqual(search.asked.at(-1), ["lohnabzug", "", 6, "chart"]);
   await type("");
   assert.deepEqual([shown(), status(), location.hash], [["beitragssatz", "rentenhoehe", "babyboomer"], "", ""]);
   assert.deepEqual(
@@ -135,28 +143,41 @@ test("eine Frage bringt die passenden Grafiken, die beste zuerst, und die Adress
 });
 
 test("passt nichts, zeigt sie die nächsten Fragen und nimmt einen Wunsch entgegen", async () => {
-  await open("#suche=marsmenschen");
+  const FOUR = PAGE.replace(
+    'id="thema-rente"><h2>Rente</h2><ul class="gf-cards">',
+    (start) => start + card("anderswo", "Was gilt anderswo?", "fact", "fern"),
+  );
+  await open("#suche=marsmenschen", FOUR);
   await until(() => status());
   assert.equal(status(), "Diese Fragen kommen Ihrer am nächsten.");
-  assert.deepEqual(shown(), ["babyboomer"]);
-  assert.deepEqual(
-    search.asked.map((entry) => entry.at(-1)),
-    [false, true],
-  );
-  assert.deepEqual(buttons(), ["Alle Grafiken zeigen", "Meine Frage ist nicht dabei"]);
-  await type("xyz");
-  assert.deepEqual([shown(), status()], [[], "Dazu gibt es noch keine Grafik."]);
+  assert.deepEqual(shown(), ["babyboomer", "rentenhoehe", "beitragssatz"], "höchstens drei, und nur Grafiken von hier");
+  assert.deepEqual(search.asked, [["marsmenschen", "", 6, "chart"]]);
   assert.deepEqual(buttons(), ["Alle Grafiken zeigen", "Meine Frage ist nicht dabei"]);
   press("Alle Grafiken zeigen");
   assert.ok(isFocused("h1"), "der Fokus fällt nicht ins Leere");
-  await until(() => shown().length === 3);
+  await until(() => shown().length === 4);
   assert.equal(document.querySelector("#gf-search").value, "");
 });
 
 test("eine Grafik, die es hier nicht gibt, kommt aus der Suche nicht herein", async () => {
   await open("#suche=tief");
   await until(() => status());
-  assert.deepEqual([shown(), status()], [[], "Dazu gibt es noch keine Grafik."]);
+  assert.deepEqual([shown(), status()], [["beitragssatz", "rentenhoehe", "babyboomer"], NOTHING]);
+});
+
+test("findet sie gar nichts, bleiben alle Grafiken nach Themen stehen, und die Seite sagt es", async () => {
+  await open("#suche=quantenphysik");
+  await until(() => status());
+  assert.deepEqual([shown().length, status()], [3, NOTHING]);
+  assert.ok(visible(document.querySelector(".gf-themes")));
+  assert.deepEqual(buttons(), ["Meine Frage ist nicht dabei"]);
+  await type("rente");
+  assert.deepEqual([shown().length, status()], [2, "2 Grafiken passen."]);
+  search.loads = false;
+  await type("??");
+  assert.deepEqual([shown().length, status()], [3, NOTHING], "auch ohne die Suche");
+  await type("");
+  assert.deepEqual([shown().length, status(), buttons()], [3, "", []]);
 });
 
 test("lädt die Suche nicht, zählen die Wörter auf den Karten, und die Seite sagt es", async () => {
@@ -165,8 +186,23 @@ test("lädt die Suche nicht, zählen die Wörter auf den Karten, und die Seite s
   await type("Wie hoch ist die MINIMALRENTE?");
   assert.deepEqual(shown(), ["rentenhoehe"]);
   assert.match(status(), /^Die Suche lädt gerade nicht/);
-  await type("??");
-  assert.deepEqual(shown(), []);
+  await type("Lohnabzug wie die Rente");
+  assert.deepEqual(shown(), ["beitragssatz", "rentenhoehe"], "ein Wort sagt mehr, je weniger Karten es tragen");
+  await type("Satz");
+  assert.deepEqual([shown().length, status()], [3, NOTHING], "ein Wort, das auf jeder Karte steht, sagt nichts");
+});
+
+test("fehlt sogar die Datei der Suche, geht es genauso weiter", async () => {
+  await open();
+  search.there = false;
+  await type("Wie hoch ist die Minimalrente?");
+  assert.deepEqual(shown(), ["rentenhoehe"]);
+  assert.match(status(), /^Die Suche lädt gerade nicht/);
+});
+
+test("die gespielte Suche gleicht der echten: Die Datei gibt es, und sie kennt dieselben Aufrufe", async () => {
+  const real = await import(`${JS}fragen/suchlogik.js`);
+  for (const name of Object.keys(globalThis.play)) assert.equal(typeof real[name], "function", name);
 });
 
 test("eine langsame alte Antwort überschreibt nie eine neue", async () => {
@@ -181,6 +217,16 @@ test("eine langsame alte Antwort überschreibt nie eine neue", async () => {
   go();
   await pause(50);
   assert.deepEqual([shown(), status()], [["beitragssatz"], "Eine Grafik passt."]);
+});
+
+test("die Suche lädt erst, wenn jemand ins Feld geht, und dann schon vor dem ersten Buchstaben", async () => {
+  await open();
+  assert.equal(search.loaded, 0, "wer nur schaut, lädt keine 400 Kilobyte");
+  const input = document.querySelector("#gf-search");
+  input.focus();
+  input.dispatchEvent(new window.Event("focus"));
+  await until(() => search.loaded > 0);
+  assert.equal(status(), "");
 });
 
 test("mit der Eingabetaste sucht es sofort, und auf dem Handy geht die Tastatur zu", async () => {
@@ -258,11 +304,7 @@ test("ein Sprung zu einem Thema ändert nichts", async () => {
 test("der Umschalter erscheint erst, wenn es verschiedene Arten gibt, und gilt auch für die Suche", async () => {
   await open();
   assert.equal(all(".p-switcher").length, 0, "nur Fakten, nichts zu wählen");
-  opened += 1;
-  document.body.innerHTML = PAGE.replace('data-arten="fact" data-woerter="Lohnabzug"', 'data-arten="computed" data-woerter="Lohnabzug"');
-  history.replaceState(null, "", "/grafiken");
-  await import(`${JS}grafiken/bibliothek.js?seite=${opened}`);
-  await until(() => document.querySelector(".p-switcher"));
+  await open("", PAGE.replace('data-arten="fact" data-woerter="Lohnabzug"', 'data-arten="computed" data-woerter="Lohnabzug"'));
   assert.deepEqual(
     all(".p-switcher button").map((node) => node.textContent),
     ["Alle", "Fakt", "Szenario des Bundes", "Rechnung"],
@@ -276,7 +318,7 @@ test("der Umschalter erscheint erst, wenn es verschiedene Arten gibt, und gilt a
     "ein leeres Thema hat keinen Sprung",
   );
   await type("rente");
-  assert.deepEqual([shown(), status()], [[], "Dazu gibt es noch keine Grafik."]);
+  assert.deepEqual([shown(), status()], [["beitragssatz"], NOTHING], "nur, was zur gewählten Art gehört");
   press("Alle");
   await until(() => shown().length === 2);
 });

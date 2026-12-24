@@ -16,7 +16,8 @@ import ast
 import math
 import operator
 import re
-from collections.abc import Callable, Iterator, Mapping
+from collections import Counter
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path
@@ -39,8 +40,12 @@ from ahv_model.yaml_io import read_yaml
 FAKTEN_DIR = Path(__file__).resolve().parent
 VALUES_DIR = FAKTEN_DIR / "werte"
 REFERENCE_DIR = paths.REPO_ROOT / "validation" / "reference"
-SHARED = {"quellen"}
+EVERYDAY_FILE = "alltagswoerter.yaml"
+SHARED = {"quellen", "alltagswoerter"}
 """YAML files of this folder that describe no chart."""
+
+MOST_CHARTS = 3
+"""With this many charts a word of ``alltagswoerter.yaml`` may stand; more tell nothing apart."""
 
 Name = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$")]
 Key = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*$")]
@@ -573,6 +578,35 @@ class Sources:
     registry: SourceRegistry
     texts: dict[str, SourceText]
     permissions: dict[str, Permission]
+
+
+def load_everyday_words(names: Iterable[str], folder: Path = FAKTEN_DIR) -> dict[str, list[str]]:
+    """What people type when they look for a chart: its words in ``alltagswoerter.yaml``.
+
+    Raises
+    ------
+    FactError
+        If a chart has none, or if a word tells nothing apart.
+    """
+    texts: Mapping[str, str] = read_yaml(folder / EVERYDAY_FILE)
+    found = {name: [word.strip() for word in text.split(",")] for name, text in texts.items()}
+    charts = set(names)
+    problems = [f"{name}: diese Grafik gibt es nicht" for name in sorted(set(found) - charts)]
+    problems += [f"{name}: hat keine Wörter" for name in sorted(charts - set(found))]
+    spread: Counter[str] = Counter()
+    for name, words in found.items():
+        own = Counter(word.lower() for word in words)
+        spread.update(own.keys())
+        problems += [f"{name}: «{word}» steht {n}-mal da" for word, n in own.items() if n > 1]
+        problems += [f"{name}: ein Komma zu viel" for word in own if not word]
+    problems += [
+        f"«{word}» steht bei {count} Grafiken und unterscheidet sie nicht"
+        for word, count in sorted(spread.items())
+        if count > MOST_CHARTS
+    ]
+    if problems:
+        raise FactError(f"{EVERYDAY_FILE}:\n  " + "\n  ".join(problems))
+    return found
 
 
 def load_source_texts(folder: Path = FAKTEN_DIR) -> Sources:

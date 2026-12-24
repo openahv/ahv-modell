@@ -46,6 +46,7 @@ from fakten_daten import (  # noqa: E402
     Series,
     Sources,
     SourceText,
+    load_everyday_words,
     load_facts,
     load_source_texts,
     source_problems,
@@ -296,6 +297,7 @@ def build(
     """
     del export
     charts = load_facts()
+    everyday = load_everyday_words(charts)
     sources = load_source_texts()
     problems = [f"{n}.yaml: {p}" for n, c in charts.items() for p in source_problems(c, sources)]
     problems += link_problems(charts)
@@ -331,7 +333,7 @@ def build(
     return {
         f"{FOLDER}.{name}": {
             "questions": list(chart.fact.about.questions),
-            "words": list(chart.fact.about.words),
+            "words": [*chart.fact.about.words, *everyday[name]],
         }
         for name, chart in charts.items()
     }

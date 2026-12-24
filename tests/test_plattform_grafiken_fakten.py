@@ -32,6 +32,7 @@ from ahv_model.px import PxTable, read_px
 from ahv_model.reference import check_reference_dir, load_reference
 from ahv_model.sources import load_sources
 from ahv_model.yaml_io import read_yaml
+from tests.test_plattform_fragen_suche import run_node, stellen, suchindex
 
 FAKTEN = paths.REPO_ROOT / "web" / "fakten"
 TEXTS = paths.REPO_ROOT / "web" / "texts" / "de" / "plattform"
@@ -54,7 +55,7 @@ FactError = daten.FactError
 FRAME: str = bauen.plattform().FRAME_PAGE
 REGISTRY = load_sources(paths.SOURCES_FILE)
 TABLES = sorted(path.stem for path in (FAKTEN / "werte").glob("*.csv"))
-NAMES = sorted(path.stem for path in FAKTEN.glob("*.yaml") if path.stem != "quellen")
+NAMES = sorted({path.stem for path in FAKTEN.glob("*.yaml")} - daten.SHARED)
 
 
 # --- The tables and the originals -------------------------------------------------------------
@@ -220,12 +221,45 @@ def test_no_two_charts_answer_the_same_question(charts: dict[str, Any]) -> None:
     assert len(asked) == len(set(asked))
 
 
+def test_every_chart_has_everyday_words_that_tell_it_apart(charts: dict[str, Any]) -> None:
+    """The search knows words, no meaning: what nobody wrote down, it does not find."""
+    found = daten.load_everyday_words(charts)
+    assert set(found) == set(charts)
+    assert all(len(words) >= 100 for words in found.values())
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("a: Wort, Sache\nb: Ding", "c: hat keine Wörter"),
+        ("a: Wort\nb: Ding\nc: Sache\nd: Rest", "d: diese Grafik gibt es nicht"),
+        ("a: Wort, Sache, wort\nb: Ding\nc: Rest", "a: «wort» steht 2-mal da"),
+        ("a: Wort, , Sache\nb: Ding\nc: Rest", "a: ein Komma zu viel"),
+    ],
+)
+def test_a_slip_in_the_everyday_words_stops_the_build(text: str, said: str, tmp_path: Path) -> None:
+    (tmp_path / daten.EVERYDAY_FILE).write_text(text, encoding="utf-8")
+    with pytest.raises(daten.FactError, match=re.escape(said)):
+        daten.load_everyday_words(["a", "b", "c"], tmp_path)
+
+
+def test_a_word_of_every_chart_says_nothing(tmp_path: Path) -> None:
+    names = [f"grafik-{number}" for number in range(daten.MOST_CHARTS + 1)]
+    lines = [f"{name}: Eigenes{number}, Heute" for number, name in enumerate(names)]
+    (tmp_path / daten.EVERYDAY_FILE).write_text("\n".join(lines), encoding="utf-8")
+    with pytest.raises(daten.FactError, match="«heute» steht bei 4 Grafiken"):
+        daten.load_everyday_words(names, tmp_path)
+    (tmp_path / daten.EVERYDAY_FILE).write_text("\n".join(lines[:-1]), encoding="utf-8")
+    assert daten.load_everyday_words(names[:-1], tmp_path)[names[0]] == ["Eigenes0", "Heute"]
+
+
 def test_the_sentences_keep_the_rules_of_the_language(charts: dict[str, Any]) -> None:
     """Swiss spelling, no dashes, no semicolons, and no promise about the future."""
     sentences = [text for c in charts.values() for text in daten.sentences_of(c.fact) if text]
     sentences += [
         text for c in charts.values() for text in (*c.fact.about.questions, *c.fact.about.words)
     ]
+    sentences += [word for words in daten.load_everyday_words(charts).values() for word in words]
     sentences += list(read_yaml(TEXTS / "bau" / "grafiken.yaml").values())
     assert len(sentences) > 200
     for sentence in sentences:
@@ -496,6 +530,56 @@ def test_the_library_shows_every_chart_under_its_theme(site: Path, charts: dict[
         assert words is not None and charts[name].fact.about.words[0] in words[1]
     themes = re.findall(r'href="#thema-([^"]+)"', page)
     assert themes == re.findall(r'<section class="gf-theme" id="thema-([^"]+)"', page)
+
+
+def places_of(site: Path) -> list[Any]:
+    """The charts as the search and the AI read them."""
+    return [
+        place
+        for name in NAMES
+        for place in stellen.page_places(
+            f"grafiken/{name}", stellen.PageReader(page_of(site, name))
+        )
+    ]
+
+
+def test_the_search_and_the_ai_read_the_statement_first(site: Path) -> None:
+    """The beginning of a page is the line under a hit; what says nothing there is left out."""
+    places = places_of(site)
+    assert [(place.id, place.kind) for place in places] == [
+        (f"grafiken.{n}", "chart") for n in NAMES
+    ]
+    for place, name in zip(places, NAMES, strict=True):
+        content = data_of(site, name)["content"]
+        text = "\n".join(piece.text for piece in place.pieces)
+        assert place.title == content["title"]
+        assert place.pieces[0].text.startswith(stellen.plain(content["statement"]))
+        for unwanted in ("Alle Grafiken", "Mitnehmen", "Weiter schauen", "spezialgesetzliche"):
+            assert unwanted not in text, f"{name}: {unwanted}"
+
+
+def test_the_search_finds_a_chart_with_its_own_questions(site: Path, tmp_path: Path) -> None:
+    """Words, ids and pages fit together. How well other people find a chart is measured apart."""
+    places, asked = places_of(site), bauen.build(site)
+    index = {
+        "rules": suchindex.rules(1948, 2100),
+        "words": {},
+        "places": [
+            {"id": p.id, "kind": p.kind, "link": p.link, "title": p.title, "page": "", "text": ""}
+            for p in places
+        ],
+        "terms": suchindex.SearchIndex.of(places, asked).written(),
+        "asking": suchindex.SearchIndex.of_asking(places, asked).written(),
+    }
+    questions = [[place, text] for place, one in asked.items() for text in one["questions"]]
+    script = (
+        "const { index, questions } = data;\n"
+        'const find = (text) => logic.hitsFor(index, text, "", { kinds: ["chart"], weak: true });\n'
+        "answer(questions.map(([, text]) => find(text).map((hit) => hit.id)));\n"
+    )
+    found = run_node(tmp_path, script, {"index": index, "questions": questions})
+    lost = [text for (place, text), ids in zip(questions, found, strict=True) if place not in ids]
+    assert len(lost) <= len(questions) // 50, lost
 
 
 def test_only_a_scenario_carries_the_badge_of_a_scenario(site: Path) -> None:

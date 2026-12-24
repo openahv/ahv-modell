@@ -4,6 +4,7 @@
 // Die Adresse sagt, was gezeigt wird, und lässt sich darum weitergeben: #suche=lohnabzug oder #gemerkt=beitragssatz,babyboomer. Was nach dem # steht, geht an
 // keinen Server.
 
+import { fold } from "../../suchlogik.js";
 import { announce, clear, copyText, el, errorText, icon, ready, switcher } from "../bausteine.js";
 import { textsOf } from "../texte.js";
 import { changeShelf, isOnShelf, onShelfChange, shelfButton, shelfItems } from "./merkliste.js";
@@ -21,33 +22,48 @@ const themes = [...list.querySelectorAll(".gf-theme")].map((section) => ({
   own: [...section.querySelectorAll("[data-fakt]")],
   jump: document.querySelector(`.gf-themes a[href="#${section.id}"]`).parentElement,
 }));
-const searchLogic = () => import("../../suchlogik.js");
 
-/** Lädt die Suche nicht, zählen die Wörter der Frage, die auf einer Karte oder in ihren Stichwörtern stehen. Gezeigt wird, was am meisten davon enthält. */
-function byWords(text, fold) {
-  const words = [...new Set(fold(text).match(/[a-z0-9]{3,}/g))];
-  const points = [...cards].map(([name, card]) => {
-    const all = fold(`${card.textContent} ${card.dataset.woerter}`);
-    return [name, words.filter((word) => all.includes(word)).length];
-  });
-  const most = Math.max(...points.map(([, count]) => count));
-  return most ? points.filter(([, count]) => count === most).map(([name]) => name) : [];
+/** Die Suche der ganzen Seite, sobald jemand sucht. Lädt sie oder ihr Index nicht, ist das null. */
+async function siteSearch() {
+  try {
+    const { knowledge, ranked, searchSite } = await import("../fragen/suchlogik.js");
+    const index = await knowledge();
+    return { searchSite, ranked: (text) => ranked(index, text) };
+  } catch {
+    return null;
+  }
 }
 
 /**
- * Die Grafiken zu einer Frage, die beste zuerst. Die Suche der ganzen Seite versteht ganze Fragen, Alltagswörter und Tippfehler.
- * @returns {Promise<{ names: string[], how: "fits" | "near" | "words" }>} near: Nichts passt, diese kommen der Frage am nächsten. words: siehe byWords()
+ * Ohne die Suche zählen die Wörter der Frage, die auf einer Karte oder in ihren Stichwörtern stehen. Je weniger Karten ein Wort tragen, desto mehr sagt es:
+ * «Lohnabzug» führt zu einer, «wie» zu fast allen. Was halb so gut passt wie die beste Karte, kommt mit.
+ */
+function byWords(text) {
+  const all = [...cards].map(([name, card]) => [name, fold(`${card.textContent} ${card.dataset.woerter}`)]);
+  const points = new Map();
+  for (const word of new Set(fold(text).match(/[a-z0-9]{3,}/g))) {
+    const found = all.filter(([, own]) => own.includes(word));
+    for (const [name] of found) points.set(name, (points.get(name) ?? 0) + Math.log(all.length / found.length));
+  }
+  const most = Math.max(0, ...points.values());
+  return [...points]
+    .filter(([, count]) => count > 0 && count >= most / 2)
+    .sort((a, b) => b[1] - a[1])
+    .map(([name]) => name);
+}
+
+/**
+ * Die Grafiken zu einer Frage, die beste zuerst. Die Suche der ganzen Seite versteht ganze Fragen, Alltagswörter und Tippfehler. Passt ihr nichts gut
+ * genug, schweigt sie. Hier kommen dann die besten ihrer Rangfolge, und die Seite sagt, dass es nur die nächsten sind.
+ * @returns {Promise<{ names: string[], how: "fits" | "near" | "words" }>} near: Nichts passt, diese kommen der Frage am nächsten. words: ohne die Suche
  */
 async function find(text) {
-  const { fold, knowledge, searchSite } = await searchLogic();
-  const loaded = await Promise.resolve(knowledge?.()).then(Boolean, () => false);
-  if (!loaded) return { names: byWords(text, fold).slice(0, BEST), how: "words" };
-  const ask = async (options) => {
-    const hits = await searchSite(text, "", { kinds: ["chart"], ...options });
-    return hits.map((hit) => hit.id.replace("grafiken.", "")).filter((name) => cards.has(name));
-  };
-  const names = await ask({ count: BEST });
-  return names.length ? { names, how: "fits" } : { names: await ask({ count: NEAR, weak: true }), how: "near" };
+  const search = await siteSearch();
+  if (!search) return { names: byWords(text).slice(0, BEST), how: "words" };
+  const here = (ids) => ids.map((id) => id.replace("grafiken.", "")).filter((name) => cards.has(name));
+  const names = here((await search.searchSite(text, "", { kinds: ["chart"], count: BEST })).map((hit) => hit.id));
+  if (names.length) return { names, how: "fits" };
+  return { names: here(search.ranked(text).map(({ place }) => place.id)).slice(0, NEAR), how: "near" };
 }
 
 async function start() {
@@ -71,8 +87,8 @@ async function start() {
 
   function inWords(how, count) {
     if (how === "picked") return count === 1 ? t("bibliothek.auswahl_1") : t("bibliothek.auswahl", { zahl: count });
-    if (how === "words") return t("bibliothek.ohne_suche");
     if (!count) return t("bibliothek.nichts");
+    if (how === "words") return t("bibliothek.ohne_suche");
     if (how === "near") return t("bibliothek.nahe");
     return count === 1 ? t("bibliothek.gefunden_1") : t("bibliothek.gefunden", { zahl: count });
   }
@@ -98,18 +114,19 @@ async function start() {
     clearTimeout(slow);
     if (mine !== round) return;
     putBack();
-    const everything = result.names === null;
     const chosen = (result.names ?? []).map((name) => cards.get(name)).filter(right);
+    const nothing = result.names !== null && !chosen.length && !state.picked;
+    const everything = result.names === null || nothing; // Findet die Suche nichts, soll niemand vor einer leeren Seite stehen
     hits.append(...chosen);
     found.hidden = !chosen.length;
     list.hidden = !everything;
     document.querySelector(".gf-themes").hidden = !everything;
-    status.textContent = everything ? "" : inWords(result.how, chosen.length);
+    status.textContent = result.names === null ? "" : inWords(result.how, chosen.length);
     clear(more);
-    if (everything) return;
-    more.append(link(t("bibliothek.alle_zeigen"), backToAll));
+    if (result.names === null) return;
+    if (!nothing) more.append(link(t("bibliothek.alle_zeigen"), backToAll));
     if (result.how === "picked" && refs(state.picked).some((ref) => !isOnShelf(ref))) more.append(link(t("bibliothek.alle_merken"), keepAll));
-    if (result.how === "near" || (!chosen.length && !state.picked)) more.append(link(t("bibliothek.wunsch"), wish));
+    if (result.how === "near" || nothing) more.append(link(t("bibliothek.wunsch"), wish));
   }
 
   function backToAll() {
@@ -140,14 +157,7 @@ async function start() {
     timer = setTimeout(search, PATIENCE);
   });
   // Wer ins Feld geht, sucht gleich. Bis die Frage getippt ist, sind die Wörter der Suche da.
-  input.addEventListener(
-    "focus",
-    () =>
-      searchLogic()
-        .then(({ knowledge }) => knowledge?.())
-        .catch(() => {}),
-    { once: true },
-  );
+  input.addEventListener("focus", siteSearch, { once: true });
   const form = el(
     "form",
     { class: "gf-search", role: "search" },
