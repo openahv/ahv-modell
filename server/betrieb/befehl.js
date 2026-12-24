@@ -6,7 +6,6 @@
 //
 // Ohne «--wo» gilt alles nur für diesen Laptop. Was wann hilft, steht in README.md in diesem Ordner.
 
-import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
@@ -27,17 +26,15 @@ const LABELS = {
   OPENAHV_GEHEIMNIS: "Geheimnis des Servers",
 };
 
-let lines = null;
+let input = null;
+let given = null;
 /** Fragt im Fenster. Geheimes erscheint beim Einfügen nicht. Kommt die Eingabe nicht von einer Tastatur, gilt je Frage eine Zeile. */
-function question(text, { hidden = false } = {}) {
+async function question(text, { hidden = false } = {}) {
   if (!process.stdin.isTTY) {
-    try {
-      lines ??= readFileSync(0, "utf8").split(/\r?\n/);
-    } catch {
-      lines = []; // keine Eingabe
-    }
+    input ??= createInterface({ input: process.stdin });
+    given ??= input[Symbol.asyncIterator]();
     process.stdout.write(`${text}\n`);
-    return Promise.resolve(lines.shift() ?? "");
+    return (await given.next()).value ?? "";
   }
   return new Promise((resolve) => {
     const line = createInterface({ input: process.stdin, output: process.stdout, terminal: true });
@@ -96,4 +93,7 @@ export async function run(
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.exitCode = await run(process.argv.slice(2));
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  process.exitCode = await run(process.argv.slice(2));
+  input?.close();
+}

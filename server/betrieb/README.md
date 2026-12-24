@@ -8,7 +8,8 @@ Eine Kopie der Datenbank einspielen: [zurueckspielen.md](zurueckspielen.md). Bit
 ## Befehle
 
 ```bash
-cd server && npm ci                                   # einmal
+cd server
+npm ci                                                # einmal
 npx wrangler login                                    # einmal je Gerät, öffnet den Browser
 npm run befehl                                        # zeigt alle Befehle
 npm run befehl -- stand --wo echt                     # läuft alles?
@@ -28,7 +29,7 @@ steht nachher im Protokoll der Verwaltung, mit «befehl» statt eines Namens.
 | Mail «Seit mehr als 36 Stunden gibt es keine neue Sicherung» | `stand` zeigt, was scheitert. Meistens ist der Schlüssel für den Speicher abgelaufen. Zeigt `stand` nichts, reicht wohl die Rechenzeit nicht mehr, weil die Datenbank gross geworden ist: in `wrangler.jsonc` den Wert `cpu_ms` verdoppeln und ausliefern. Danach `kopie-machen` |
 | Welche Kopien gibt es? | `kopien` |
 | Wie schnell ist das System, und verrät es etwas über fremde Konten? | `messen --wo test`, nach jedem grossen Umbau. Legt ein Konto an und räumt es wieder weg, darum nie auf der echten Seite |
-| Zurückspielen | [zurueckspielen.md](zurueckspielen.md), mit `nach-ruecksprung` und `zurueckspielen` |
+| Zurückspielen | [zurueckspielen.md](zurueckspielen.md), mit `nach-ruecksprung`, `zurueckspielen` und, falls der Server aus Versehen Konten löschte, `loeschungen-zuruecknehmen` |
 
 Zum Einrichten gibt es dazu `schluessel`, `ablage-einrichten` und `ueben-einrichten`.
 
@@ -67,8 +68,8 @@ anhängen und beim Ausliefern `npm run ausliefern -- test --stufe 3`.
 2. **Tabellen anlegen:** `npx wrangler d1 migrations apply DB --remote`, dann `npx wrangler d1 migrations apply STOP_LIST --remote`. Beide Male mit `y`
    bestätigen. Dasselbe vor jedem späteren Ausliefern, das neue Dateien in `migrations/` mitbringt.
 3. **Geheime Werte eintragen,** siehe nächster Abschnitt. Beim ersten fragt es, ob es den Worker anlegen soll. Antwort: `y`.
-4. **Seite bauen,** im Hauptordner: `uv run python web/build.py`. Für die Testumgebung danach die Plattform einschalten, unter Windows mit
-   `$env:OPENAHV_PLATTFORM="an"; $env:OPENAHV_STUFE="3"; uv run python web/plattform.py`.
+4. **Seite bauen,** im Hauptordner: `uv run python web/build.py`. Für die Testumgebung danach die Plattform einschalten. Unter Windows im Fenster `cmd`
+   nacheinander `set OPENAHV_PLATTFORM=an`, `set OPENAHV_STUFE=3` und `uv run python web/plattform.py`, dann dieses Fenster schliessen.
 5. **Ausliefern:** `npm run ausliefern`.
 6. **Adresse verbinden:** bei Cloudflare «Workers & Pages», `openahv`, «Settings», «Domains & Routes», «Add», «Custom domain», `openahv.ch`. Für die
    Testumgebung `openahv-test` und `test.openahv.ch`.
@@ -102,7 +103,8 @@ oder in einem Chat, auch nicht im Chat mit einer KI. Eintragen: `npx wrangler se
 mit eigenen Werten.
 
 Daneben hat jede der zwei Personen ihren eigenen Zugang zu Cloudflare, Infomaniak und GitHub, mit zweitem Faktor: «OpenAHV Cloudflare», «OpenAHV
-Infomaniak» und «OpenAHV GitHub». Unter «OpenAHV Notfall» liegt das Blatt mit den Namen und Nummern.
+Infomaniak» und «OpenAHV GitHub». Diese Zugänge laufen auf eine Mail-Adresse ausserhalb von `openahv.ch`. Sonst kommt niemand mehr hinein, wenn die Domain
+steht. Unter «OpenAHV Notfall» liegt das Blatt mit den Namen und Nummern.
 
 | Im Passwortspeicher | Name beim Dienst | Was es ist | Wenn es jemand Fremdes hat |
 |---|---|---|---|

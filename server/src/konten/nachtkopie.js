@@ -23,13 +23,13 @@ function hasStorage() {
 /** Wann die letzte vollständige Kopie fertig war, oder null. */
 export const lastCopy = () => db.value("SELECT last_ok_at FROM job_run WHERE name = 'sicherung'");
 
+export const noteCopy = (at) =>
+  db.run("INSERT INTO job_run (name, last_ok_at) VALUES ('sicherung', ?) ON CONFLICT (name) DO UPDATE SET last_ok_at = excluded.last_ok_at", at);
+
 /** Macht jetzt eine Kopie und merkt sich, wann. */
 export async function copyNow() {
   const copy = await writeCopy();
-  await db.run(
-    "INSERT INTO job_run (name, last_ok_at) VALUES ('sicherung', ?) ON CONFLICT (name) DO UPDATE SET last_ok_at = excluded.last_ok_at",
-    clock.now(),
-  );
+  await noteCopy(clock.now());
   return copy;
 }
 

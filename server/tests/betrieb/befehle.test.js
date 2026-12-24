@@ -8,7 +8,9 @@ import { test } from "node:test";
 import { COMMANDS, run } from "../../betrieb/befehl.js";
 import { settingsOf } from "../../betrieb/verbinden.js";
 import { rememberGone } from "../../src/kern/loeschliste.js";
-import { newKeyPair, secretKey, writeCopy } from "../../src/kern/sicherung.js";
+import { listCopies, loadInto, newKeyPair, readCopy, secretKey, writeCopy } from "../../src/kern/sicherung.js";
+import { BY_ITSELF } from "../../src/konten/aufraeumen.js";
+import { eraseAccount } from "../../src/konten/eigenes.js";
 import { decidePerson, OPERATOR } from "../../src/konten/entscheide.js";
 import { copyListIfChanged } from "../../src/konten/nachtkopie.js";
 import { setOutside } from "../../src/plattform/abruf.js";
@@ -263,6 +265,63 @@ test("Weg B, beide Datenbanken sind weg: Was seit der Kopie gelöscht und gesper
   assert.equal(await db.value("SELECT count(*) FROM member WHERE id = 'beispiel-a'"), 0);
   assert.equal(await db.value("SELECT status FROM member WHERE id = 'beispiel-c'"), "blocked");
   assert.equal(await secondDb.value("SELECT is_open FROM gate"), 0, "der Riegel bleibt zu");
+});
+
+test("Weg B bricht mittendrin ab: Eine halbe Löschliste gilt nie als die neuste", async (t) => {
+  const { server, people, enter } = await realSite(t);
+  await rememberGone("jemand", "erased");
+  await copyListIfChanged();
+  await emptyPair(server);
+  const { batch } = server.environment.secondDriver;
+  let calls = 0;
+  server.environment.secondDriver.batch = async (steps) => {
+    calls += 1;
+    if (calls === 2) throw new Error("Verbindung weg");
+    return batch(steps);
+  };
+  await assert.rejects(enter("zurueckspielen", { secrets: [people[0].secret], answers: ["ja"] }), /Verbindung weg/);
+  server.environment.secondDriver.batch = batch;
+  assert.ok((await secondDb.value("SELECT count(*) FROM sqlite_master")) > 0, "der Test taugt nur, wenn schon etwas da ist");
+  assert.match((await enter("zurueckspielen", { secrets: [people[0].secret], answers: ["ja"] })).text, /zweite Datenbank ist nur halb gefüllt/);
+  await emptyPair(server);
+  const { status, text } = await enter("zurueckspielen", { secrets: [people[0].secret], answers: ["ja"] });
+  assert.equal(status, 0, text);
+  assert.equal(await secondDb.value("SELECT count(*) FROM stop_list WHERE subject = 'jemand'"), 1);
+  assert.ok(await db.value("SELECT last_ok_at FROM job_run WHERE name = 'sicherung'"), "die Verwaltung weiss, wann die letzte Kopie war");
+});
+
+test("löschte der Server durch einen Fehler Konten, kommen sie zurück. Was Menschen selbst wollten, bleibt gelöscht", async (t) => {
+  const { server, people, enter } = await realSite(t);
+  const [copy] = await listCopies();
+  const { main } = await readCopy(copy.folder, await secretKey(people[0].secret));
+  advanceClock({ hours: 1 });
+  const before = clock.now();
+  advanceClock({ minutes: 1 });
+  await server.call("DELETE", "/account", null, { cookie: await signIn("beispiel-a") });
+  await eraseAccount("beispiel-b", BY_ITSELF.unused); // der Fehler
+  await rememberGone("ein-vorschlag", "erased");
+  const goBack = async () => {
+    await emptyPair(server, { keepSecond: true });
+    await loadInto(db, structuredClone(main));
+    return enter("nach-ruecksprung");
+  };
+  assert.match((await enter("loeschungen-zuruecknehmen gestern")).text, /Zuerst den Riegel schliessen/);
+  await enter("riegel-zu Fehler");
+  assert.match((await enter("loeschungen-zuruecknehmen gestern")).text, /fehlt der Zeitpunkt/);
+  assert.match((await enter(`loeschungen-zuruecknehmen ${before}`, { answers: ["nein", "nein"] })).text, /Nichts geändert/);
+  const { text } = await enter(`loeschungen-zuruecknehmen ${before}`, { answers: ["ja", "nein"] });
+  assert.match(
+    text,
+    /1 Konten auf Wunsch der Person\. Sie bleiben gelöscht\n {2}1 Konten vom Server selbst: 24 Monate nicht benutzt\n {2}1 Vorschläge/,
+  );
+  assert.match(text, /1 Einträge gestrichen/);
+  assert.equal((await goBack()).status, 0);
+  assert.deepEqual(
+    (await db.all("SELECT id FROM member WHERE id IN ('beispiel-a', 'beispiel-b')")).map((row) => row.id),
+    ["beispiel-b"],
+  );
+  assert.equal(await secondDb.value("SELECT count(*) FROM stop_list WHERE subject = 'ein-vorschlag'"), 1);
+  assert.equal((await enter("riegel-auf")).status, 0);
 });
 
 test("auf der echten Seite bestellt «kopie-machen» nur, denn der Laptop hat keinen Zugang zum Speicher", async (t) => {

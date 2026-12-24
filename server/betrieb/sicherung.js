@@ -5,10 +5,11 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
 import { audit } from "../src/kern/index.js";
-import { compareLists, goneEntries } from "../src/kern/loeschliste.js";
+import { compareLists, forgetGone, goneEntries } from "../src/kern/loeschliste.js";
 import { listCopies, loadInto, newestList, newKeyPair, readCopy, secretKey } from "../src/kern/sicherung.js";
+import { BY_ITSELF } from "../src/konten/aufraeumen.js";
 import { OPERATOR } from "../src/konten/entscheide.js";
-import { copyNow } from "../src/konten/nachtkopie.js";
+import { copyNow, noteCopy } from "../src/konten/nachtkopie.js";
 import { applyList } from "../src/konten/wiederherstellen.js";
 import { clock, db, secondDb } from "../src/plattform/index.js";
 import { sqliteDriver } from "../src/plattform/sqlite.js";
@@ -97,6 +98,13 @@ function freshLocalFile(environment, folder) {
   };
 }
 
+/** Die zweite Datenbank ist erst ganz da, wenn der Riegel drinsteht. Er kommt beim Einspielen als Letztes. */
+const hasGate = () => gate().then(Boolean, () => false);
+async function loadSecond(second) {
+  await loadInto(secondDb, { ...second, tables: second.tables.map((entry) => (entry.name === "gate" ? { ...entry, rows: [] } : entry)) });
+  await secondDb.run("INSERT INTO gate (id, is_open, reason, changed_at) VALUES (1, 0, 'Zurückspielen', ?)", clock.now());
+}
+
 const isEmpty = async (target) =>
   (await target.value(
     "SELECT count(*) FROM sqlite_master WHERE name NOT LIKE 'sqlite\\_%' ESCAPE '\\' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\'",
@@ -122,19 +130,25 @@ async function restore({ args: [wanted], ask, askSecret, say, where, environment
 
   if (where !== "lokal" && !(await isEmpty(db)))
     throw new Refused("Die Hauptdatenbank ist nicht leer. Eine Kopie kommt immer in eine neue, siehe zurueckspielen.md, Weg B.");
+  const alone = await isEmpty(secondDb);
+  if (!alone && !(await hasGate()))
+    throw new Refused(
+      "Die zweite Datenbank ist nur halb gefüllt, ein früherer Versuch brach ab. Bitte auch für sie eine neue anlegen, Weg B, Schritt 3.",
+    );
   if ((await ask(`Jetzt einspielen, Ort: ${where}? (ja/nein) `)).trim() !== "ja") throw new Refused("Nichts geändert.");
   const local = where === "lokal" ? freshLocalFile(environment, folder) : null;
 
   // Die zweite Datenbank zuerst: Gibt es sie noch, ist sie neuer als jede Kopie und bleibt. Dann der Riegel, erst danach die Hauptdatenbank
-  if (await isEmpty(secondDb)) {
+  if (alone) {
     const list = await newestList(key);
-    const newer = list !== null && list.finished_at > copy.finished_at;
-    await loadInto(secondDb, newer ? list.second : content.second);
+    const newer = list !== null && list.finished_at >= copy.finished_at;
+    await loadSecond(newer ? list.second : content.second);
     say(`Die zweite Datenbank ist leer. Auch die Löschliste kommt aus dem Speicher, vom ${inWords((newer ? list : copy).finished_at)}.`);
   } else say("Die zweite Datenbank gibt es noch. Ihre Löschliste ist neuer als die Kopie und gilt.");
   await setGate(false, "Zurückspielen");
   const { rows: loaded, loose } = await loadInto(db, content.main);
   say(`${loaded} Zeilen eingespielt.${loose ? ` ${loose} gehörten zu etwas, das während der Kopie gelöscht wurde, und fehlen darum.` : ""}`);
+  await noteCopy(copy.finished_at);
   if (local) {
     local.keepVersion();
     say(`Die bisherige Datenbank liegt in ${local.old}`);
@@ -163,6 +177,36 @@ export const commands = {
       await setGate(true, "");
       await db.batch([audit(OPERATOR, "gate.open", "riegel")]);
       say("Der Riegel ist offen.");
+    },
+  },
+  "loeschungen-zuruecknehmen": {
+    args: "<seit>",
+    what: "nur nach einem Fehler, vor dem Zurücksetzen: Was der Server seit diesem Zeitpunkt selbst löschte, darf zurückkommen",
+    async run({ args: [since = ""], ask, say }) {
+      await closedGate();
+      if (Number.isNaN(Date.parse(since))) throw new Refused("Es fehlt der Zeitpunkt, zum Beispiel 2027-03-01T14:35:00+01:00");
+      const from = new Date(since).toISOString();
+      const log = await db.all("SELECT substr(object, 7) AS id, reason FROM audit_log WHERE action = 'account.erase' AND at > ?", from);
+      const accounts = new Map(log.map(({ id, reason }) => [id, reason]));
+      const erased = (await goneEntries("erased")).filter((entry) => entry.at > from).map((entry) => entry.subject);
+      const byServer = erased.filter((id) => Object.values(BY_ITSELF).includes(accounts.get(id)));
+      const things = erased.filter((id) => !accounts.has(id));
+      say(`Seit ${inWords(from)} gelöscht:`);
+      say(`  ${erased.length - byServer.length - things.length} Konten auf Wunsch der Person. Sie bleiben gelöscht`);
+      say(
+        `  ${byServer.length} Konten vom Server selbst${byServer.length ? `: ${[...new Set(byServer.map((id) => accounts.get(id)))].join(", ")}` : ""}`,
+      );
+      say(`  ${things.length} Vorschläge, Notizen oder Meldungen. Wer sie löschte, steht nirgends`);
+      const back = [];
+      for (const [what, ids] of [
+        ["Dürfen diese Konten zurückkommen?", byServer],
+        ["Dürfen auch diese Vorschläge, Notizen und Meldungen zurückkommen? Darunter ist auch, was Menschen selbst löschten.", things],
+      ])
+        if (ids.length && (await ask(`${what} (ja/nein) `)).trim() === "ja") back.push(...ids);
+      if (!back.length) throw new Refused("Nichts geändert.");
+      for (const id of back) await forgetGone(id, "erased");
+      await db.batch([audit(OPERATOR, "list.forget", "loeschliste", `${back.length} Einträge seit ${from}`)]);
+      say(`${back.length} Einträge gestrichen. Jetzt zurücksetzen, sonst sind sie weiterhin weg.`);
     },
   },
   "nach-ruecksprung": {

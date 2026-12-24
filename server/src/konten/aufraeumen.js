@@ -17,6 +17,8 @@ export const KEEP = {
 /** So viele Tage vor dem Ablauf kommen die zwei Mails. */
 export const REMIND = [30, 7];
 const PER_NIGHT = 50; // Konten. Mehr macht die nächste Nacht
+/** Mit welchem Grund das im Protokoll steht. Daran erkennt «loeschungen-zuruecknehmen» nach einem Fehler, was niemand gewünscht hatte. */
+export const BY_ITSELF = { unfinished: "nie fertig eingerichtet", unused: "24 Monate nicht benutzt" };
 
 const ago = (days) => clock.plus({ days: -days });
 const dayOf = (time) => time.slice(0, 10);
@@ -89,7 +91,7 @@ export async function eraseUnused() {
     ago(KEEP.unfinished),
     PER_NIGHT,
   );
-  for (const { id } of unfinished) await eraseAccount(id, "nie fertig eingerichtet");
+  for (const { id } of unfinished) await eraseAccount(id, BY_ITSELF.unfinished);
 
   // Beide Mails nennen eine Frist, und die gilt. Darum zählt auch, wann die letzte Mail ging, falls ein Lauf ausfiel
   const unused = (days, mails, sinceMail) =>
@@ -108,7 +110,7 @@ export async function eraseUnused() {
     );
   const [first, second] = REMIND;
   for (const { id } of await unused(KEEP.unused, 2, second)) {
-    const email = await eraseAccount(id, "24 Monate nicht benutzt");
+    const email = await eraseAccount(id, BY_ITSELF.unused);
     await mail.send({ to: email, template: "account_deleted", data: {} }).catch(() => {});
   }
   const remind = (id, number, days) =>
