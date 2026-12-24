@@ -2,7 +2,7 @@
 // (nacht.js) und die Messung (server/betrieb/ki/) benutzen dieselben Funktionen. Jeder Aufruf bucht vorher ab, was er höchstens kostet.
 
 import { ai } from "../plattform/index.js";
-import { modelNamed } from "./anbieter.js";
+import { isSameModel, modelNamed } from "./anbieter.js";
 import { ANSWER, PLAN } from "./anweisung.js";
 import { reserve } from "./mengen.js";
 import { placesText, slidersText } from "./stellen.js";
@@ -26,7 +26,12 @@ const questionText = ({ question, previous_questions: earlier = [] }) => `${earl
 async function ask({ models, instruction, content, maxTokens, signal, booked: already = null }) {
   let settle = async () => {};
   const answer = await ai.ask({
-    models: models.map(({ provider, model, options }) => ({ provider, model, options })),
+    models: models.map(({ provider, model, options }) => ({
+      provider,
+      model,
+      options,
+      accepts: (named) => isSameModel(modelNamed(provider, model), named),
+    })),
     ...(models.length > 1 ? { patience: HURRY } : {}),
     before: async ({ provider, model }) => {
       if (already) {
@@ -54,11 +59,18 @@ async function readAll(pieces) {
 }
 
 /**
- * Fragt das kleine Modell, worum es geht. Null, wenn es heute nicht mehr darf.
+ * Fragt das kleine Modell, worum es geht. Fällt es aus, ordnet eines der anderen ein. Null, wenn heute keines mehr darf.
  * @param {(answer: object) => void} [onAnswer] bekommt danach den Verbrauch und den Namen des Modells (ki.js), für Nachtprüfung und Messung
  */
 export async function plan(asked, provider, signal = null, onAnswer = () => {}) {
-  const answer = await ask({ models: [provider.planner], instruction: PLAN, content: questionText(asked), maxTokens: PLAN_TOKENS, signal });
+  const others = provider.writers.filter(({ model }) => model !== provider.planner.model);
+  const answer = await ask({
+    models: [provider.planner, ...others],
+    instruction: PLAN,
+    content: questionText(asked),
+    maxTokens: PLAN_TOKENS,
+    signal,
+  });
   if (!answer) return null;
   const text = await readAll(answer.pieces);
   await answer.settle();

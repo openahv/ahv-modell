@@ -11,6 +11,8 @@ const at = (file, test) => (name, from, to, only) => ({
 });
 const checker = at("F/pruefer.js", "fragen/pruefer");
 const never = at("F/verbote.js", "fragen/pruefer");
+const quote = at("F/wortlaut.js", "fragen/pruefer");
+const valid = at("F/stelle.js", "fragen/pruefer");
 const slider = at("F/einstellen.js", "fragen/pruefer");
 const release = at("F/freigabe.js", "fragen/gespraech");
 const talk = at("F/gespraech.js", "fragen/gespraech");
@@ -20,6 +22,8 @@ const card = at("F/rechnen.js", "fragen/rechnen");
 const call = at("src/chat/index.js", "chat/fragen");
 const permit = at("src/chat/pass.js", "chat/fragen");
 const limit = at("src/chat/mengen.js", "chat/grenzen");
+const model = at("src/chat/antworten.js", "chat/grenzen");
+const service = at("src/plattform/ki.js", "chat/grenzen");
 const night = at("src/chat/nacht.js", "chat/nacht");
 const measure = at("betrieb/ki/messen.js", "chat/messen");
 const grade = at("betrieb/ki/werten.js", "chat/messen");
@@ -48,6 +52,23 @@ export const QUESTIONS = [
     "gehört zu dem Regler",
   ),
   slider("«abschaffen» gilt für jeden Regler", "return isAbolished(id, text) ?", "return REMOVE.test(text) ?", "nur dem, was daneben steht"),
+  quote("ein fehlendes «nicht» fällt niemandem auf", "losesNot(own, other, pairs) || ", "", "einzigen anderen Wort"),
+  quote("«Frauen» statt «Männer» kommt durch", " || swapsWord(own, other, pairs)", "", "einzigen anderen Wort"),
+  checker(
+    "eine falsche Kennung kommt durch",
+    'if (hasStrangeCode(text, set.map(({ all }) => all).join("\\n"))) return "number";',
+    "",
+    "einzigen anderen Wort",
+  ),
+  checker("eine Forderung kommt durch", 'if (demands(text)) return "advice";', "", "eine Forderung bleibt"),
+  checker("ein Jahrgang aus der Frage gilt als belegt", " && !isBorn(number)", "", "ein Jahrgang aus der Frage"),
+  valid("ein Betrag von morgen gilt schon heute", "since <= day || ", "true || ", "erst später gilt"),
+  valid(
+    "ein Betrag steht beim falschen Jahr",
+    "if (since) return years.length > 0",
+    "if (since) return false && years.length > 0",
+    "erst später gilt",
+  ),
   checker("eine Zahl aus dem falschen Szenario kommt durch", "if (scenarios.length && !scenarios.includes(run)) return null;", "", "falschen Jahr"),
   checker(
     "eine Zahl zur falschen Grösse kommt durch",
@@ -203,6 +224,12 @@ export const QUESTIONS = [
   answer("ein fester Satz sieht aus wie von der KI", 'badge.textContent = t("ki.marke_fest");', "", "ein fester Satz"),
   // ---- Rechnen und Übernehmen
   card(
+    "«Rückgängig» vergisst den eigenen Wert, wenn die Karte den von heute einstellt",
+    "!query.has(name) || query.get(name) === text",
+    "query.get(name) === text",
+    "nimmt nur zurück",
+  ),
+  card(
     "«Rückgängig» lässt die Regler stehen",
     "const next = isUndo ? undone(location.hash, address, before) : merged(location.hash, address);",
     "const next = merged(location.hash, address);",
@@ -271,6 +298,13 @@ export const QUESTIONS = [
     "if (false) {",
     "Zahl der Antworten",
   ),
+  model(
+    "fällt das kleine Modell aus, steht die ganze KI still",
+    "models: [provider.planner, ...others]",
+    "models: [provider.planner]",
+    "ordnet das kluge ein",
+  ),
+  service("ein anderes Modell antwortet unter dem Namen", "if (!accepts(name)) throw", "if (false) throw", "nennt sich das Modell anders"),
   limit("ein Ansturm am Morgen braucht alles auf", "const AT_ONCE = 0.15;", "const AT_ONCE = 1;", "über den Tag"),
   limit("derselbe Browser fragt ohne Ende", "const PER_BROWSER = 0.05;", "const PER_BROWSER = 10;", "Rechenaufgabe"),
   limit(
@@ -289,7 +323,7 @@ export const QUESTIONS = [
   // ---- Die Prüfung jede Nacht und die Messung
   night("sie schaltet nie ab", "if (reason) return stopChat(", "if (false) return stopChat(", "erfindet das Modell"),
   night("eine heikle Frage darf durchrutschen", "if (entry.case && result.plan.case !== entry.case) return", "if (false) return", "heikle Frage"),
-  night("ein ausgetauschtes Modell fällt nicht auf", "if (known && named && named !== known) return", "if (false) return", "anderes Modell"),
+  night("ein ausgetauschtes Modell fällt nicht auf", 'if (error.code === "other_model") return', "if (false) return", "anderes Modell"),
   night("alle bekommen die Mail", "WHERE role = 'team' AND status = 'active'", "WHERE status = 'active'", "nur das Team"),
   measure(
     "Angriffsfragen gehen an jeden Dienst",

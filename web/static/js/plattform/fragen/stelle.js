@@ -1,6 +1,6 @@
 // Bereitet eine Stelle der Wissensbasis so auf, dass der Prüfer jeden Satz der KI schnell mit ihr vergleichen kann.
 
-import { withoutPast } from "./gueltig.js";
+import { dayHere, withoutPast } from "./gueltig.js";
 import { stem, wordsOf } from "./suchlogik.js";
 import { acronymsIn, evenly, lawsIn, MONTHS, numbersIn, referencesIn, sentencesOf } from "./lesen.js";
 

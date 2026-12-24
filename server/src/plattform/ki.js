@@ -9,6 +9,7 @@
 //
 //   models       der Reihe nach, zum Beispiel [{ provider: "cloudflare", model: "@cf/…", options: { … } }, { provider: "cloudflare", model: "@cf/…" }]
 //                options geht unverändert an den Dienst, zum Beispiel, dass das Modell nicht lange nachdenken soll
+//                accepts: (name) => true oder false. Nennt sich das Modell anders als erwartet, gilt es wie ein Ausfall. Der Fehler hat den code «other_model»
 //   before       async ({ provider, model }) => true oder false, vor jedem Versuch. Hier bucht der Baustein ab, was der Versuch höchstens kostet
 //   signal       aus den Angaben des Aufrufs. Bricht ab, sobald die Person das Fenster schliesst. Danach fragt der Aufruf kein weiteres Modell. Fragen Sie
 //                die KI erst im Strom: `return events((async function* () { const answer = await ai.ask(…) … })())`. In der Laufzeit von Cloudflare kam das
@@ -22,6 +23,10 @@
 
 // Was ein Dienst als Fehler meldet, könnte die Frage enthalten. Darum geht sein Text nie weiter, auch nicht ins Protokoll. Unsere eigenen Sätze schon.
 class AiError extends Error {}
+// Unter dem Namen des Modells antwortet ein anderes. Was es schreibt, hat niemand gemessen, darum erscheint davon nichts.
+class OtherModel extends AiError {
+  code = "other_model";
+}
 const withoutText = (error) => {
   if (error instanceof AiError || error?.name === "AbortError") return error;
   const [code = ""] = /(?<!\d)\d{3,4}(?!\d)/.exec(String(error?.message)) ?? [];
@@ -63,7 +68,7 @@ export function aiOf(providers) {
     async ask({ models, before = async () => true, signal = null, patience = FIRST_WORD, silence = NEXT_WORD, ...request }) {
       for (const { provider } of models) if (!providers[provider]) throw new TypeError(`Den Anbieter «${provider}» gibt es nicht`);
       let problem = null;
-      for (const { provider, model, options = {} } of models) {
+      for (const { provider, model, options = {}, accepts = () => true } of models) {
         signal?.throwIfAborted();
         if (!(await before({ provider, model }))) continue;
         const stop = new AbortController();
@@ -73,6 +78,7 @@ export function aiOf(providers) {
         };
         const named = (name) => {
           answer.named ??= name;
+          if (!accepts(name)) throw new OtherModel(`Unter dem Namen ${model} antwortet ein anderes Modell: ${String(name).slice(0, 80)}`);
         };
         const source = providers[provider]({ ...request, model, options, signal: stop.signal, used, named })[Symbol.asyncIterator]();
         // Erst das Zeichen, dann das Ende: So hört der Anbieter auf zu zählen und räumt auch auf, wenn er gerade an einem Stück steht.

@@ -211,7 +211,9 @@ export function undone(hash, address, before) {
   const [query, old] = [paramsOf(hash), paramsOf(before)];
   if (query.toString() === merged(before, address)) return before;
   for (const [name, text] of new URLSearchParams(address)) {
-    if (name === "v" || query.get(name) !== text) continue;
+    // Stellte die Karte einen Regler auf den Wert von heute, lässt ihn der Rechner aus der Adresse weg. Auch dann kommt der eigene Wert zurück.
+    const isAsSet = !query.has(name) || query.get(name) === text;
+    if (name === "v" ? query.has(name) : !isAsSet) continue;
     if (old.has(name)) query.set(name, old.get(name));
     else query.delete(name);
   }

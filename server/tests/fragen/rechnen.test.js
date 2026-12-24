@@ -227,6 +227,9 @@ test("«Rückgängig» nimmt nur zurück, was die Karte verstellt hat", async ()
   // Hat sie den Regler der Karte selbst weitergeschoben, gilt ihr Wert.
   assert.equal(undone("#x=3&y=1", "x=2&v=9", "#y=1"), "x=3&y=1");
   assert.equal(undone("#x=2&y=5&v=9", "x=2&v=9", "#x=1&y=1"), "x=1&y=5&v=9");
+  // Stellt die Karte einen Regler auf den Wert von heute, fehlt er danach in der Adresse. Der eigene Wert kommt trotzdem zurück.
+  assert.equal(undone("", "x=0&v=9", "#x=500&v=9"), "x=500&v=9");
+  assert.equal(undone("#y=5&v=9", "x=0&v=9", "#x=500&v=9"), "y=5&v=9&x=500");
 });
 
 test("steht der Rechner auf einem anderen Szenario, rechnet die Karte mit demselben", async () => {

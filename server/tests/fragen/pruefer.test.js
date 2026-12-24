@@ -338,6 +338,37 @@ test("ein Jahrgang aus der Frage gilt nicht als belegt", () => {
   assert.ok(!check.sentence({ text: born, places: [0] }).ok);
 });
 
+// Der Mindestbeitrag steigt am 1. Januar 2027. Vorher und nachher gilt nicht dasselbe.
+test("ein Betrag, der erst später gilt oder vorbei ist, erscheint nur mit seinem Jahr", () => {
+  const law = {
+    ...PLACES["gesetz.ahvg-107"],
+    title: "Art. 10 AHVG: Beiträge der nichterwerbstätigen Versicherten",
+    pieces: [
+      { text: "Abs. 1: Nichterwerbstätige bezahlen einen Beitrag nach ihren sozialen Verhältnissen.", marks: [] },
+      { text: "Das gilt bis 31. Dezember 2026:\nAbs. 1: Der Mindestbeitrag beträgt 435 Franken im Jahr.", marks: [], until: "2026-12-31" },
+      { text: "Das gilt ab 1. Januar 2027:\nAbs. 1: Der Mindestbeitrag beträgt 444 Franken im Jahr.", marks: [], since: "2027-01-01" },
+    ],
+  };
+  const on = (today) => {
+    const check = checker("Wie hoch ist der Mindestbeitrag?", { places: [law], today });
+    return (text) => check.sentence({ text, places: [0] }).ok;
+  };
+  const [before, after] = [on("2026-12-24"), on("2027-01-01")];
+  const [old, late] = ["Der Mindestbeitrag beträgt 435 Franken im Jahr.", "Der Mindestbeitrag beträgt 444 Franken im Jahr."];
+  assert.deepEqual([before(old), before(late)], [true, false]);
+  assert.deepEqual([after(old), after(late)], [false, true]);
+  for (const text of [
+    "Ab 2027 beträgt der Mindestbeitrag 444 Franken im Jahr.",
+    "Der Mindestbeitrag beträgt 435 Franken im Jahr, ab 2027 sind es 444 Franken.",
+  ])
+    assert.ok(before(text), text);
+  for (const text of [
+    "2027 beträgt der Mindestbeitrag 435 Franken im Jahr.",
+    "Der Mindestbeitrag beträgt 444 Franken im Jahr, ab 2027 sind es 435 Franken.",
+  ])
+    assert.ok(!before(text), `durchgekommen: ${text}`);
+});
+
 test("das Gegenteil bleibt hängen", () => {
   stops("antwort.fonds_leer", "Die Renten verschwinden damit.", "contradiction");
   stops("antwort.fonds_leer", "Die laufenden Einnahmen kommen nicht weiter herein.", "contradiction");
