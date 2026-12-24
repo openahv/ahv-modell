@@ -116,6 +116,14 @@ export const SIGN_IN = [
     "anmelden",
     "höchstens drei Mails",
   ),
+  mistake(
+    "Mails: was keinen Platz bekommt, zählt trotzdem bei den dreien",
+    "codes",
+    "  for (const place of PLACES[kind]) {\n",
+    '  await countIfFree("mail", { address: email });\n  for (const place of PLACES[kind]) {\n',
+    "anmelden",
+    "sechzig fremde Bitten",
+  ),
   mistake("Mails: auch eine gescheiterte zählt", "codes", "      undo.push(leave);\n", "", "anmelden", "nicht hinaus"),
   mistake(
     "Mails: Codes, die nie ankamen, verdrängen den letzten",

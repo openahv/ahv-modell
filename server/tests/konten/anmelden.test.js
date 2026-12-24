@@ -237,6 +237,30 @@ for (const [index, first] of Object.keys(ASKS).entries()) {
   });
 }
 
+test("sechzig fremde Bitten im selben Augenblick verdrängen die eine der echten Person nicht", async () => {
+  const server = await newServer({ stage: 2 });
+  await newAccount(server, MAIL, { app: true });
+  advanceClock(HOUR);
+  const others = (from) =>
+    Array.from({ length: 30 }, (_, i) =>
+      server.call("POST", "/session/code", { email: MAIL, purpose: i % 2 ? "unlock" : "recovery" }, { address: `198.51.100.${from + i}` }),
+    );
+  await Promise.all(others(100).slice(0, 2));
+  await server.settle();
+  await Promise.all([...others(1), elsewhere(server, 200).call("POST", "/password/forgot", { email: MAIL }), ...others(40)]);
+  await server.settle();
+  assert.equal(lastMail(server, MAIL, "password_reset")?.to, MAIL);
+});
+
+test("ein Konto ohne Passwort bekommt den Hinweis darauf auch dann, wenn jemand Fremdes die Codes auslöst", async () => {
+  const server = await newServer({ stage: 2 });
+  await newAccount(server, MAIL);
+  advanceClock(HOUR);
+  for (let i = 0; i < 3; i += 1) await askCode(elsewhere(server, 10 + i), "recovery");
+  await elsewhere(server, 20).call("POST", "/password/forgot", { email: MAIL });
+  assert.equal(lastMail(server, MAIL).template, "no_password");
+});
+
 test("wer eine Adresse kennt, verbraucht damit nie alle Mails des Tages", async () => {
   const server = await newServer({ stage: 2 });
   await newAccount(server, MAIL, { app: true });

@@ -29,7 +29,7 @@ const hashOf = (email, code) => keyedHash("mail_code", `${email} ${code}`);
  * An eine Adresse gehen höchstens drei Mails in der Stunde, egal wer worum bittet. Mit drei fremden Bitten sperrte sonst jemand die echte Person aus. Darum
  * ist ein Platz für einen Code zum eigenen Konto da und einer für einen Link zum neuen Passwort. Den dritten nimmt, was zuerst kommt.
  *   code   eröffnet oder öffnet das Konto zu dieser Adresse
- *   link   setzt dort ein neues Passwort
+ *   link   setzt dort ein neues Passwort, oder sagt, dass es zu diesem Konto keines gibt
  *   other  alles andere: ein Hinweis oder ein Code, um den ein fremdes Konto bittet
  */
 const PLACES = { code: ["code", "free"], link: ["link", "free"], other: ["free"] };
@@ -41,14 +41,15 @@ const countIfFree = (limit, subject) =>
   });
 
 // Gibt zurück, was den Platz wieder frei macht, oder null, wenn keiner mehr da ist.
+// Zuerst der Platz, dann die Summe. Umgekehrt zählte auch mit, was gar keinen bekommt, und hundert Bitten zugleich verdrängten die eine der echten Person.
 async function takePlace(kind, email) {
-  const counted = await countIfFree("mail", { address: email });
-  if (!counted) return null;
   for (const place of PLACES[kind]) {
     const taken = await countIfFree("mail_place", { address: `${place} ${email}` });
-    if (taken) return () => Promise.all([taken(), counted()]);
+    if (!taken) continue;
+    const counted = await countIfFree("mail", { address: email });
+    if (counted) return () => Promise.all([taken(), counted()]);
+    await taken();
   }
-  await counted();
   return null;
 }
 
@@ -85,8 +86,11 @@ export async function allowMail({ purpose, email, connection, later }) {
 }
 export const askForMail = async (request, choose) => (await allowMail(request))(choose);
 
-/** Eine Mail, die nur etwas sagt, zum Beispiel dass es zur Adresse schon ein Konto gibt. */
-export const hint = (to, template, data = {}) => ({ kind: "other", send: () => mail.send({ to, template, data }) });
+/** Eine Mail, die nur etwas sagt. Gibt es zum Konto kein Passwort, nimmt sie den Platz, den dann nie ein Link braucht. */
+export const hint = (to, template, data = {}) => ({
+  kind: template === "account_exists" ? "other" : "link",
+  send: () => mail.send({ to, template, data }),
+});
 
 /**
  * Erzeugt einen Code und schickt ihn. Frühere gelten weiter, bis einer benutzt ist. Sonst machte jemand anderes mit einer zweiten Bitte den Code wertlos,
