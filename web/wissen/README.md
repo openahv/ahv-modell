@@ -59,7 +59,7 @@ Auf Fragen nach den eigenen Rechten antwortet die Seite nur mit der allgemeinen 
 
 Seiten der Ämter stehen dort in eigenen Worten, mit dem Tag, an dem sie jemand gelesen hat. Sie veralten. Wer eine Antwort ändert, liest zuerst die Seite nach.
 
-**Jeden Dezember alle Gesetze nachlesen.** Bei jedem steht `checked`, der letzte Tag, für den jemand den Wortlaut mit Fedlex verglichen hat. Sechzig Tage vorher warnt der Bau. Danach steht bei jedem Treffer aus diesem Gesetz, dass es sich geändert haben kann, die KI nimmt es nicht mehr, und ein Test scheitert, bis jemand nachgelesen und den Tag nachgeführt hat. Fedlex zeigt auch Fassungen, die schon beschlossen sind und erst später gelten.
+**Jeden Mai und jeden Dezember alle Gesetze nachlesen.** Gesetze und Verordnungen ändern in der Schweiz meist auf den 1. Januar oder den 1. Juli. Fedlex zeigt auch Fassungen, die schon beschlossen sind und erst später gelten. Bei jedem Gesetz steht `compared`, der Tag des Vergleichs. Er steht auch auf der Seite. Daneben steht `checked`, der letzte Tag, für den der Vergleich gilt: im Mai der 31. Dezember, im Dezember der 30. Juni. Sechzig Tage vorher warnt der Bau. Danach steht bei jedem Treffer aus diesem Gesetz, dass es sich geändert haben kann, die KI nimmt es nicht mehr, und ein Test scheitert, bis jemand nachgelesen und beide Tage nachgeführt hat.
 
 Kommt ein neues Gesetz, zum Beispiel mit neuen Beträgen, zuerst die Datei und `data/sources.yaml` erneuern, dann hier `source`, `stand` und den Wortlaut.
 

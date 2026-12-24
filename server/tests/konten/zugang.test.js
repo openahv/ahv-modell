@@ -170,6 +170,7 @@ test("ein Konto schickt höchstens fünf Codes am Tag an neue Adressen, und rate
   const target = "fremde@beispiel.test";
   for (let i = 0; i < 3; i += 1) assert.equal((await ask(target)).status, 200);
   const codes = server.mail.box.filter((mail) => mail.to === target).map((mail) => mail.data.code);
+  assert.equal(codes.length, 2, "ging die erste Mail verloren, bringt «Nochmals» eine zweite");
   let wrong = 0;
   while (codes.includes(String(wrong).padStart(6, "0"))) wrong += 1;
   for (let i = 0; i < 10; i += 1) {

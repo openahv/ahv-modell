@@ -90,11 +90,11 @@ test("count: zählt je Anschluss und je Konto, und nach dem Fenster beginnt es n
 
 test("count: sagt, wie lange es dauert, und merkt sich weder Adresse noch Anschluss", async () => {
   await newServer({ now: "2027-03-01T10:04:00.000Z" });
-  const subject = { address: "Person@Beispiel.test", connection: "0123456789abcdef", all: true };
-  for (let i = 0; i < 3; i += 1) await count("mail", subject);
+  const subject = { address: "Person@Beispiel.test", connection: "0123456789abcdef" };
+  for (let i = 0; i < 20; i += 1) await count("sign_in", { ...subject, connection: `${subject.connection}${i}` });
   await assert.rejects(
-    count("mail", { ...subject, address: "person@beispiel.test" }),
-    (error) => error.code === "too_many" && error.retryAfter > 0 && error.retryAfter <= 3600,
+    count("sign_in", { ...subject, address: "person@beispiel.test" }),
+    (error) => error.code === "too_many" && error.retryAfter > 0 && error.retryAfter <= 600,
   );
   const stored = JSON.stringify(await db.all("SELECT * FROM counter"));
   assert.doesNotMatch(stored, /beispiel/i);

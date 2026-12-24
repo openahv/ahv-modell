@@ -242,6 +242,14 @@ test("löst jemand anderes die drei Mails der Stunde aus, gilt der letzte Code a
   assert.equal(answer.status, 200, answer.text);
 });
 
+test("nach dem Eröffnen gehen in derselben Stunde noch zwei Codes hinaus. Sonst bekäme die Person nach einer fremden Bitte keinen mehr", async () => {
+  const server = await newServer({ stage: 2 });
+  await confirmedAccount(server, MAIL);
+  server.mail.box.length = 0;
+  for (const from of [1, 2]) await elsewhere(server, from).call("POST", "/session/code", { email: MAIL, purpose: "recovery" });
+  assert.equal(server.mail.box.length, 2);
+});
+
 test("ab dem vierten Konto je Anschluss braucht es eine Rechenaufgabe, mit einer Einladung nie", async () => {
   const server = await newServer({ stage: 3 });
   const browser = newBrowser(server);

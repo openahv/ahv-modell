@@ -674,6 +674,24 @@ test("wer das Konto löscht, nimmt auch mit, was ohne Anmeldung mit derselben Ad
   assert.deepEqual([of(sent[2]).body, of(sent[2]).reply_email], [mine.body, "andere@beispiel.test"]);
 });
 
+test("wer mit dem eigenen Konto meldet und eine fremde Adresse angibt, behält Text und Antwort, wenn das andere Konto weg ist", async () => {
+  const server = await newServer({ stage: 1 });
+  const team = await teamMember(server);
+  await addMember("p1");
+  const cookie = await signIn("p1");
+  const sent = await send(server, { with_account: true, reply_email: "andere@beispiel.test", body: "Mein Text" }, { cookie });
+  await team.decide(sent.code, { do: "answer", message: "Wir schauen es an." });
+  await db.batch(emptyTicketsFrom("andere@beispiel.test"));
+  assert.deepEqual(await db.one("SELECT body, reply_email, wants_reply, person_gone FROM ticket"), {
+    body: "Mein Text",
+    reply_email: null,
+    wants_reply: 1,
+    person_gone: 0,
+  });
+  assert.equal((await read(server, sent)).messages.length, 1);
+  assert.equal((await team.decide(sent.code, { do: "close", result: "explained" })).body.error.field, "message", "die Person wartet noch darauf");
+});
+
 test("Kontaktangaben gibt es nur mit einem Grund, und beides steht im Protokoll", async () => {
   const server = await newServer({ stage: 1 });
   await addMember("p1");

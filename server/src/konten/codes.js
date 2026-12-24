@@ -2,7 +2,7 @@
 //
 // Ein Code aus der Mail beweist nur, dass jemand das Postfach lesen kann. Allein öffnet er nie ein Konto, das einmal einen Faktor hatte.
 
-import { count } from "../kern/index.js";
+import { count, reopen } from "../kern/index.js";
 import { rememberGone } from "../kern/loeschliste.js";
 import { withoutPersons } from "../plattform/aufgaben.js";
 import { clock, db, keyedHash, mail, random, sameText, setup } from "../plattform/index.js";
@@ -26,30 +26,27 @@ export const cleanMail = (text) => text.trim().toLowerCase();
 const hashOf = (email, code) => keyedHash("mail_code", `${email} ${code}`);
 
 /**
- * An eine Adresse gehen höchstens drei Mails in der Stunde, egal wer worum bittet. Mit drei fremden Bitten sperrte sonst jemand die echte Person aus. Darum
- * ist ein Platz für einen Code zum eigenen Konto da und einer für einen Link zum neuen Passwort. Den dritten nimmt, was zuerst kommt.
+ * An eine Adresse gehen höchstens drei Mails in der Stunde, egal wer worum bittet, denn es gibt drei Plätze. Mit drei fremden Bitten sperrte sonst jemand die
+ * echte Person aus. Darum ist einer für einen Code zum eigenen Konto da und einer für einen Link zum neuen Passwort. Den dritten nimmt, was zuerst kommt.
  *   code   eröffnet oder öffnet das Konto zu dieser Adresse
  *   link   setzt dort ein neues Passwort, oder sagt, dass es zu diesem Konto keines gibt
  *   other  alles andere: ein Hinweis oder ein Code, um den ein fremdes Konto bittet
+ *   guest  dasselbe an eine Adresse ohne Konto. Einen Link braucht dort niemand
  */
-const PLACES = { code: ["code", "free"], link: ["link", "free"], other: ["free"] };
+const PLACES = { code: ["code", "free"], link: ["link", "free"], other: ["free"], guest: ["free", "link"] };
+const placeOf = (place, email) => ({ address: `${place} ${email}` });
 
-const countIfFree = (limit, subject) =>
-  count(limit, subject).catch((error) => {
-    if (error.code !== "too_many") throw error;
-    return null;
-  });
+/** Der Schritt, der den Platz wieder frei macht, weil jemand den Code oder den Link benutzt hat. Sonst käme danach eine Stunde lang keiner mehr. */
+export const freePlace = (kind, email) => reopen("mail_place", placeOf(PLACES[kind][0], email));
 
 // Gibt zurück, was den Platz wieder frei macht, oder null, wenn keiner mehr da ist.
-// Zuerst der Platz, dann die Summe. Umgekehrt zählte auch mit, was gar keinen bekommt, und hundert Bitten zugleich verdrängten die eine der echten Person.
 async function takePlace(kind, email) {
-  for (const place of PLACES[kind]) {
-    const taken = await countIfFree("mail_place", { address: `${place} ${email}` });
-    if (!taken) continue;
-    const counted = await countIfFree("mail", { address: email });
-    if (counted) return () => Promise.all([taken(), counted()]);
-    await taken();
-  }
+  for (const place of PLACES[kind])
+    try {
+      return await count("mail_place", placeOf(place, email));
+    } catch (error) {
+      if (error.code !== "too_many") throw error;
+    }
   return null;
 }
 
@@ -76,6 +73,7 @@ export async function allowMail({ purpose, email, connection, later }) {
       await chosen.send();
       undo.length = 0; // Erst jetzt zählt sie. Sonst wartete jemand nach einer Störung eine Stunde lang auf die nächste
     } catch (error) {
+      if (error.onItsWay) undo.length = 0;
       console.error(JSON.stringify({ what: "mail_failed", purpose, reason: withoutPersons(`${error?.name}: ${error?.message}`) }));
       if (setup().strict) throw error;
     } finally {
@@ -113,7 +111,7 @@ export async function sendCode({ purpose, email, memberId = null, data = {}, id 
   try {
     await mail.send({ to: email, template: "code", data: { code, purpose, minutes: CODE_MINUTES } });
   } catch (error) {
-    await db.run("DELETE FROM mail_code WHERE id = ?", id); // Diesen Code kennt niemand. Er verdrängte sonst einen, der ankam
+    if (!error.onItsWay) await db.run("DELETE FROM mail_code WHERE id = ?", id); // Diesen Code kennt niemand. Er verdrängte sonst einen, der ankam
     throw error;
   }
 }
