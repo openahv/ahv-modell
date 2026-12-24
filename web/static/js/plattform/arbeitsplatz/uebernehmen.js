@@ -111,7 +111,7 @@ export function offerVariants({ t, member, device, notebook, keep, onTaken }) {
       if (levers === null) isDescribed = false; // ohne Leitung stehen nur die Namen da
       for (const { one, hint } of levers ? boxes : []) {
         const { dropped, ...settings } = fitting(levers, one);
-        const words = levers.describe(settings).map(({ text }) => text);
+        const words = [levers.nameOfScenario(settings.scenario), ...levers.describe(settings).map(({ text }) => text)].filter(Boolean);
         if (dropped) words.push(t(dropped === 1 ? "varianten.fehlt_eine" : "varianten.fehlen", { zahl: dropped }));
         hint.textContent = words.join(" · ");
       }

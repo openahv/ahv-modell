@@ -498,6 +498,14 @@ def frame_of(dist: Path, state: State, pages: list[Page], language: str) -> Fram
     )
 
 
+def moved_from(settings: Mapping[str, Any]) -> str:
+    """``data-umzug``: the former and the new address. Empty as long as the site did not move."""
+    old, new = settings.get("alte_adresse"), settings.get("site_url")
+    if not old or not new or new == f"https://{old}":
+        return ""
+    return f' data-umzug="{html.escape(f"{old} {new}")}"'
+
+
 def dress(
     page: str, frame: Frame, styles: tuple[str, ...] = (), scripts: tuple[str, ...] = ()
 ) -> str:
@@ -507,7 +515,8 @@ def dress(
         raise PlatformError("Rahmen: <body> mit data-page und data-root fehlt")
     name, root = match.groups()
     state = frame.state
-    extra = f' data-plattform="{state.mode}" data-stufe="{state.stage}"'
+    moved = moved_from(frame.facts["u"])
+    extra = f' data-plattform="{state.mode}" data-stufe="{state.stage}"{moved}'
     page = page.replace(match.group(0), f"{match.group(0)[:-1]}{extra}>")
     page = replace_once(
         page,

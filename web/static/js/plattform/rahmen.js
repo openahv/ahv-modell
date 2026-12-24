@@ -7,6 +7,10 @@ import { forgetSignIn, isRemembered, onSessionChange, session } from "./sitzung.
 
 const byId = (id) => document.getElementById(id);
 
+// Steht diese Seite noch unter der früheren Adresse, geht es weiter zur neuen. Wer hier Varianten gespeichert hat, kann sie vorher mitnehmen (130).
+const [formerHost, newAddress] = (document.body.dataset.umzug ?? "").split(" ");
+if (formerHost && location.host === formerHost) import("./umzug.js").then((part) => part.moveOn(newAddress)).catch(console.error);
+
 const help = byId("p-help");
 help.hidden = false;
 help.addEventListener("click", async () => {

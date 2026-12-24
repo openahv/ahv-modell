@@ -86,4 +86,19 @@ export const DESK = [
     "",
     "das Modell ist neu",
   ),
+  // ---- Die alte Adresse
+  {
+    name: "Arbeitsfläche: auf der alten Adresse bleiben die Varianten still zurück",
+    file: "../web/static/js/plattform/umzug.js",
+    from: "if (!list.length) {",
+    to: "if (true) {",
+    tests: ["tests/browser/umzug.test.js"],
+  },
+  {
+    name: "Arbeitsfläche: auch eine Vorschau zieht um",
+    file: "../web/static/js/plattform/rahmen.js",
+    from: "location.host === formerHost",
+    to: "location.host.endsWith(formerHost)",
+    tests: ["tests/browser/umzug.test.js"],
+  },
 ];

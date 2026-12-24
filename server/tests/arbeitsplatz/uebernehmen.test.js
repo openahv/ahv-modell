@@ -112,13 +112,14 @@ test("nur, was angekreuzt ist. Der eigene Text kommt als private Notiz mit, und 
 });
 
 test("was das heutige Modell nicht kennt, fehlt im Vorschlag, und die Seite sagt es vorher", async () => {
-  save("Von früher", { [VAT]: 2, gibt_es_nicht_mehr: 3 });
+  save("Von früher", { [VAT]: 2, gibt_es_nicht_mehr: 3 }, { scenario: "low" });
   await open();
   await isListed(2);
   await until(box, "Die Varianten stehen nicht da");
   box().open = true;
   await until(() => box().querySelector("label .p-hint").textContent, "Was eingestellt ist, steht nicht da");
-  assert.ok(box().querySelector("label .p-hint").textContent.includes(T["varianten.fehlt_eine"]));
+  const words = box().querySelector("label .p-hint").textContent;
+  assert.ok(words.startsWith("BFS tief") && words.includes(T["varianten.fehlt_eine"]), words);
   tick("Von früher");
   send();
   await isListed(3);
