@@ -409,8 +409,10 @@ test("wer im Team selbst gemeldet ist oder wem der Vorschlag gehört, entscheide
   await db.run(
     "INSERT INTO document (id, code, kind, owner_id, draft, created_at, updated_at) VALUES ('dokument-nummer-eins-01', 'K7M2QX', 'proposal', 'a', '{}', '', '')",
   );
-  for (const subject of ["person:beispiel-a", "vorschlag:K7M2QX/1"]) {
-    const { code } = await send(server, { kind: "insult", subject, reporter_name: "Beispielperson M" });
+  await db.run("UPDATE document SET share_token = 'geheimer-link-1234567890'"); // wer im Team ist, veröffentlicht nichts
+  for (const more of [{ subject: "person:beispiel-a" }, { subject: "entwurf:K7M2QX", share_token: "geheimer-link-1234567890" }]) {
+    const { subject } = more;
+    const { code } = await send(server, { kind: "insult", ...more, reporter_name: "Beispielperson M" });
     const answer = await a.decide(code, { do: "close", result: "kept", message: "Das bleibt." });
     assert.deepEqual([answer.status, answer.body.error.code], [403, "not_allowed"], subject);
     assert.equal((await a.call("GET", `/admin/tickets/${code}?contact=question`)).status, 403);
@@ -642,7 +644,7 @@ test("einen Fall öffnen und übernehmen steht im Protokoll, nochmals laden nich
   assert.equal((await take(b)).status, 409);
   assert.equal((await take(b, true)).status, 200);
   const seen = [
-    { actor_id: "team", action: "ticket.take", object: `meldung:${code}`, reason: "" },
+    { actor_id: "team", action: "ticket.take", object: `meldung:${code}`, reason: "zum Bearbeiten geöffnet" },
     { actor_id: "team2", action: "ticket.take_over", object: `meldung:${code}`, reason: "war bei jemand anderem offen" },
   ];
   assert.deepEqual(await log(), seen, "abgewiesen steht nichts da");

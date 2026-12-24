@@ -2,9 +2,10 @@
 // Mengen und ganz unten die Pause für alles.
 
 import { ApiError, call } from "../api.js";
-import { announce, el, field, fromStage, onSubmit, openDialog, patiently, showError } from "../bausteine.js";
+import { announce, el, errorText, field, fromStage, onSubmit, openDialog, patiently, showError } from "../bausteine.js";
 import { formatMoment } from "../zahlen.js";
 import { sentenceFor } from "./fall-meldung.js";
+import { showRecompute } from "../vorschlaege/freigabe.js";
 
 const NEARLY_FULL = 0.8; // wie die Warnung per Mail
 const MANY = 3; // so viele überfällige Aufgaben stehen einzeln da, sonst alle in einem Satz
@@ -310,6 +311,23 @@ export function status({ t }, host) {
     );
   }
 
+  // ---- Nach einem neuen Modell ----------------------------------------------------------------------------------------------------------------
+  // Der Abschnitt entsteht nur einmal. Sonst bräche das Rechnen ab, sobald jemand daneben einen Schalter umlegt
+  let leave = () => {};
+  let isGone = false;
+  function recomputeNode() {
+    const space = el("div", {});
+    showRecompute(space).then(
+      ({ stop }) => {
+        if (isGone) stop();
+        else leave = stop;
+      },
+      (error) => space.append(el("p", { class: "p-hint" }, errorText(error))),
+    );
+    return el("section", { class: "p-card" }, el("h3", {}, t("rechnen.titel")), el("p", { class: "p-hint" }, t("rechnen.satz")), space);
+  }
+  const recompute = fromStage(2) ? recomputeNode() : null;
+
   // ---- Alles --------------------------------------------------------------------------------------------------------------------------------
   function show(state) {
     const { switches } = state;
@@ -331,6 +349,7 @@ export function status({ t }, host) {
     return [
       switches.platform ? null : pause,
       statusNodes(state),
+      recompute,
       el(
         "section",
         { class: "p-card" },
@@ -346,5 +365,8 @@ export function status({ t }, host) {
     ].filter(Boolean);
   }
   load();
-  return () => {};
+  return () => {
+    isGone = true;
+    leave();
+  };
 }

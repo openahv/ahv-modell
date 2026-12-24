@@ -12,6 +12,7 @@ import { settingInWords } from "../hilfe/anhang.js";
 import { placeOfSpot } from "../hilfe/stellen.js";
 import { sentenceFor } from "./fall-meldung.js";
 import { hasContact, isOwnDevice, isOwnSetting, quoted } from "./oeffentlich.js";
+import { isHiddenForGood } from "./inhalt.js";
 import { ANSWERED_ON_SITE, hasGap, resultsFor, selectGap, TEMPLATES, templatesFor, whenFixed } from "./vorlagen.js";
 
 const LONGEST = { message: 4000, outcome: 600, title: 200, issue: 1500 };
@@ -59,7 +60,7 @@ const wordsOf = (reports) =>
 const refuse = (name, sentence) => Object.assign(new ApiError("invalid", { field: name }), { sentence });
 
 /** Ein Formular mit einem Hauptknopf und «Zurück». Fehler stehen beim Feld, zu dem sie gehören. */
-function formOf(t, { content, submit, cancel, run }) {
+export function formOf(t, { content, submit, cancel, run }) {
   const form = el(
     "form",
     { class: "v-form", novalidate: "" },
@@ -78,7 +79,7 @@ function formOf(t, { content, submit, cancel, run }) {
 }
 
 /** Der Satz an die Person mit dem, was dabei hilft: Er bleibt gemerkt, und eine AHV-Nummer oder eine offene Klammer hält ihn auf. */
-function messageField(t, { ref, name, label, preset = "", hint = null }) {
+export function messageField(t, { ref, name, label, preset = "", hint = null }) {
   const input = keepIn(ref, name, el("textarea", { maxlength: LONGEST.message, class: "v-message" }));
   // Eigene Worte verschwinden nie. Steht schon etwas da, kommt die übernommene Antwort darunter
   if (preset && !input.value.includes(preset)) input.value = [input.value.trim(), preset].filter(Boolean).join("\n\n");
@@ -150,8 +151,9 @@ function outcomeField(t, { found, label }) {
 export function answerForm(page, { found, chosen, decide, preset, cancel }) {
   const { t, h } = page;
   const { ref } = found;
-  const { kind, may_publish: mayPublish, reports, reason, github_issue: issue } = found.details;
+  const { kind, may_publish: mayPublish, reports, reason, github_issue: issue, target } = found.details;
   const isWanted = wants(reports);
+  const results = resultsFor(kind, isHiddenForGood(target));
   const message = messageField(t, {
     ref,
     name: "answer",
@@ -165,7 +167,7 @@ export function answerForm(page, { found, chosen, decide, preset, cancel }) {
     "select",
     {},
     [
-      ...resultsFor(kind).map((name) => [name, t("antwort.zu", { ergebnis: h(`ergebnis.${name}`) })]),
+      ...results.map((name) => [name, t("antwort.zu", { ergebnis: h(`${kind === "appeal" ? "einspruch" : "ergebnis"}.${name}`) })]),
       // Arbeitet die Entwicklung noch daran, schliesst sich nichts von selbst
       ...(isWanted ? [["ask", t(issue === null || reason === "issue_closed" ? "antwort.fragen" : "antwort.fragen_offen")]] : []),
       ["open", t("antwort.offen")],
@@ -287,7 +289,7 @@ export function answerForm(page, { found, chosen, decide, preset, cancel }) {
       forgetDrafts(found.ref);
     },
   });
-  if (preset.result && resultsFor(kind).includes(preset.result)) setAfter(preset.result);
+  if (preset.result && results.includes(preset.result)) setAfter(preset.result);
   showAfter();
   return {
     node,

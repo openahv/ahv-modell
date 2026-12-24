@@ -5,13 +5,23 @@
 // Eigenes, und über einen Einspruch entscheidet nie, wer den ersten Entscheid traf.
 
 import { hasAhvNumber } from "../../../web/static/js/plattform/hilfe/angaben.js";
-import { deleteOn, dueAt, FOR_ALL_TO_READ, KEPT_LONGER, URGENT } from "../../../web/static/js/plattform/hilfe/arten.js";
+import {
+  ABOUT_CONTENT,
+  APPEAL_RESULTS,
+  deleteOn,
+  dueAt,
+  FOR_ALL_TO_READ,
+  KEPT_LONGER,
+  URGENT,
+} from "../../../web/static/js/plattform/hilfe/arten.js";
 import { audit } from "../kern/index.js";
 import { displayNames } from "../konten/personen.js";
 import { clock, db, queueMail, random } from "../plattform/index.js";
 import { ApiError } from "../rahmen/fehler.js";
 import { shiftedByHolidays } from "../verwaltung/einstellungen.js";
 import { HELD, MOST, openInCase } from "./faelle.js";
+import { targetOf } from "./stelle.js";
+import { release } from "./vorsorge.js";
 import { messagesOf, secretOf, viewOf } from "./zugang.js";
 
 const AT_ONCE = 200; // so viele Meldungen schliesst ein Entscheid höchstens. Der Rest bleibt als derselbe Fall offen
@@ -30,12 +40,13 @@ async function rowOf(code) {
 
 /** «Ich habe diesen Fall offen.» Alles andere, was dieselbe Person offen hatte, wird frei. Wer ihn nur nochmals lädt, steht nicht nochmals im Protokoll. */
 async function take(row, { over = false }, by) {
+  if (await isForOthers(row.code, by)) return; // Wer hier nichts entscheiden darf, hält auch niemanden auf
   const [theCase, now] = [row.case_key ?? row.id, clock.now()];
   const [, mine] = await db.batch([
     // Vor dem Nehmen, solange noch dasteht, wer ihn bisher hatte
     [
       `INSERT INTO audit_log (at, actor_id, action, object, reason)
-       SELECT ?1, ?2, iif(theirs, 'ticket.take_over', 'ticket.take'), ?3, iif(theirs, 'war bei jemand anderem offen', '')
+       SELECT ?1, ?2, iif(theirs, 'ticket.take_over', 'ticket.take'), ?3, iif(theirs, 'war bei jemand anderem offen', 'zum Bearbeiten geöffnet')
        FROM (SELECT count(*) AS open, coalesce(max(handled_by = ?2 AND handled_at > ?4), 0) AS mine, coalesce(max(handled_by <> ?2 AND handled_at > ?4), 0) AS theirs
              FROM ticket WHERE state IN ('new', 'in_progress') AND coalesce(case_key, id) = ?5)
        WHERE open > 0 AND mine = 0 AND (theirs = 0 OR ?6 = 1)`,
@@ -64,6 +75,13 @@ async function take(row, { over = false }, by) {
 const isAbout = (row, by) => [row.about_id, row.owner_id].includes(by.id);
 /** Über Eigenes entscheidet niemand: nicht über die eigene Meldung, nicht über eine zur eigenen Person, nicht über den Einspruch gegen den eigenen Entscheid. */
 const isOwn = (row, by) => isAbout(row, by) || [row.member_id, row.not_by].includes(by.id);
+
+/** Entscheidet darüber eine andere Person im Team? Dann zeigt die Verwaltung keine Knöpfe. */
+export async function isForOthers(code, by) {
+  const row = await rowOf(code);
+  const rows = OPEN.has(row.state) ? await openInCase(row, AT_ONCE) : [row];
+  return rows.every((one) => isOwn(one, by));
+}
 
 const wordsOf = ({ body }) => (body ?? "").toLowerCase().replace(/\s+/g, " ").trim();
 
@@ -178,6 +196,7 @@ const RESULTS = {
   kept: "bleibt sichtbar",
   no_action: "nichts zu tun",
 };
+const OF_APPEAL = { fixed: "Einspruch gutgeheissen", as_intended: "der Entscheid bleibt" };
 const howMany = (rows, word = "") => [word, rows.length > 1 ? `${rows.length} Meldungen` : ""].filter(Boolean).join(", ");
 
 // Jeder gibt zurück, was sich ändert, welche Mail hinausgeht und was als Grund im Protokoll steht.
@@ -201,13 +220,14 @@ const DECISIONS = {
   },
   /** Abschliessen. Wer eine Antwort wünscht, bekommt immer einen Satz mit dem Grund. */
   close(rows, decision, by) {
-    if (!decision.result) throw invalid("result");
+    const isAppeal = rows[0].kind === "appeal";
+    if (!decision.result || (isAppeal && !APPEAL_RESULTS.has(decision.result))) throw invalid("result");
     if (!textOf(decision) && wantsAnswer(rows)) throw invalid("message");
     const version = decision.fixed_version?.trim() || null;
     return {
       change: { state: "closed", result: decision.result, version, by },
       mail: "ticket_answered",
-      reason: howMany(rows, RESULTS[decision.result]),
+      reason: howMany(rows, (isAppeal ? OF_APPEAL : RESULTS)[decision.result]),
     };
   },
   /** An die Entwicklung. Der Fall wartet, bis der Eintrag auf GitHub geschlossen ist. */
@@ -218,10 +238,31 @@ const DECISIONS = {
   },
 };
 
+/**
+ * Endet eine Meldung über einen Inhalt oder eine Person, steht fest, ob er sichtbar bleibt. «Verborgen» gilt erst, wenn ein Mensch ihn wirklich verborgen
+ * hat. Bei jedem anderen Ende bleibt er sichtbar, auch wenn die Seite ihn vorläufig verborgen hatte.
+ */
+async function settleContent(rows, { result }, by) {
+  // Ein Einspruch ist erst gutgeheissen, wenn wieder zu sehen ist, was verborgen war
+  if (rows[0].kind === "appeal" && result === "fixed" && (await targetOf(rows[0]))?.state === "hidden") throw invalid("result");
+  const places = new Map(rows.filter(({ kind }) => ABOUT_CONTENT.has(kind)).map((row) => [`${row.about_id} ${row.document_id} ${row.subject}`, row]));
+  for (const row of places.values()) {
+    const target = await targetOf(row);
+    const isHidden = target?.state === "hidden" && !target.paused; // von einem Menschen
+    if (target && (result === "hidden" ? target.state === "public" || target.paused : result === "kept" && isHidden)) throw invalid("result");
+    if (result !== "hidden") await release(row, by);
+  }
+}
+
 /** Führt einen Entscheid ganz oder gar nicht aus. */
 async function decide(row, name, decision, by) {
   if (!decision.seen) throw invalid("seen");
   const text = textOf(decision);
+  if (name === "close") {
+    const rows = await chosenFrom(row, decision, by);
+    DECISIONS.close(rows, decision, by); // Zuerst prüfen, ob er überhaupt gilt
+    await settleContent(rows, decision, by);
+  }
   for (let round = 0; round < ROUNDS; round += 1) {
     const rows = await chosenFrom(row, decision, by);
     const { change, mail, reason } = DECISIONS[name](rows, decision, by);
@@ -251,6 +292,7 @@ async function merge(row, decision, by) {
   const waits = target?.state === "waiting" && target.github_issue !== null && target.issue_closed === 0;
   // Arbeitet die Entwicklung schon an derselben Stelle, liegt jener Fall nicht mehr im Eingang, und dies ist eine neue Meldung dazu. Sonst sind es dieselben
   if (!target || (!waits && (target.case_key ?? target.id) === (row.case_key ?? row.id))) throw invalid("into");
+  if ([target.kind, row.kind].includes("appeal")) throw invalid("into"); // sonst entschiede am Ende, wer zuerst entschied
   if (FOR_ALL_TO_READ.has(target.kind) !== FOR_ALL_TO_READ.has(row.kind)) throw invalid("into"); // Fristen und Folgen sind zu verschieden
   const text = textOf(decision);
   const rows = await chosenFrom(row, decision, by);

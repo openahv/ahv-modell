@@ -1,9 +1,17 @@
-// Bis wann das Team antwortet. Es schaut zweimal in der Woche in den Eingang, darum vier Tage. Ist es länger weg, sagt die Seite auch das.
+// Bis wann das Team antwortet, und bis wann eine Person Einspruch erheben kann. Das Team schaut zweimal in der Woche in den Eingang, darum vier Tage. Ist es
+// länger weg, sagt die Seite auch das.
 
 import { clock } from "../plattform/index.js";
 import { shiftedByHolidays } from "../verwaltung/einstellungen.js";
 
 export const ANSWER_DAYS = { verification: 4, profile: 4, text_check: 7 };
+const OBJECT = { days: 183 }; // sechs Monate, gleich lang wie bei einer Fassung. Ob einer geht, prüft am Ende meldungen/einspruch.js
+
+/** Bis wann ein Einspruch gegen diesen Entscheid geht, oder null. Was die Seite vorläufig verbarg, schaut ohnehin noch ein Mensch an. */
+export function objectUntil(by, at) {
+  const until = clock.plus(OBJECT, at);
+  return by === "system" || until <= clock.now() ? null : until;
+}
 
 /**
  * Liest einmal nach, ob das Team weg ist, und gibt eine Funktion zurück, die für jeden Fall die Frist nennt.

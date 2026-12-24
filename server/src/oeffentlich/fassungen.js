@@ -14,7 +14,8 @@ export { decideEdition } from "./entscheide.js";
 
 /** So lange braucht das Team höchstens für eine Antwort, ausser es hat Ferien. Es schaut zweimal in der Woche in den Eingang. */
 export const ANSWER = { days: 4 };
-const OBJECT = { days: 183 }; // sechs Monate
+/** So lange ist ein Einspruch möglich: sechs Monate. */
+export const OBJECT = { days: 183 };
 
 const stateOf = (row) => (row.withdrawn_at !== null ? "withdrawn" : row.state);
 

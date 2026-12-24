@@ -1,0 +1,40 @@
+# Dienst: Fachleute und ihre Vorschläge
+
+Dieses Blatt gilt, sobald Fachpersonen Konten haben und Vorschläge einreichen. Alles aus [dienst.md](dienst.md) gilt weiter.
+
+## Was Sie wann tun
+
+| Worum es geht | Was Sie tun | Bis wann | Minuten |
+|---|---|---|---|
+| Person bestätigen | Die Prüfkarte lesen und die Belege selbst öffnen. Es braucht einen starken oder zwei schwache aus verschiedenen Quellen. Suchen Sie die Organisation selbst, nie über einen Link der Person | 4 Tage | 3 |
+| Person bestätigen mit Gespräch | Über eine öffentlich bekannte Adresse einladen. Nichts aufnehmen | 4 Tage | 10 |
+| Neuer Name, neue Tätigkeit, neue Organisation | Je Angabe einen Haken. Bei «Spricht für» schreiben Sie auf, wann und wie die Organisation es bestätigt hat | 4 Tage | 3 |
+| Neue Fassung | Lesen, dem Browser beim Nachrechnen zusehen, dann «Zahlen ablegen und freigeben» oder «Ablehnen» | 4 Tage | 4 |
+| Neuer Text ohne neue Zahlen | Er steht schon da. Lesen und abhaken, oder verbergen | 7 Tage | 1 |
+| Beleidigung, andere Regel, Gesetz | «Bleibt sichtbar» oder «Verbergen» | 2 Arbeitstage | 3 bis 4 |
+| Drohung, private Angaben, falscher Name | Dasselbe, zuerst. Nach 24 Stunden verbirgt die Seite sonst von selbst | 24 Stunden | 4 |
+| Falsche Zahl in einem Vorschlag | «Zahlen dieser Fassung nachrechnen», dann antworten | 7 Tage | 3 |
+| Einspruch | Alles neu anschauen. Dann «Gutheissen» oder «Entscheid bleibt», mit Grund | 14 Tage | 5 |
+
+Die Minuten sind geschätzt, bis ein Mensch sie gemessen hat.
+
+## Was immer gilt
+
+- **Sie prüfen Regeln, nie Meinungen.** Es gibt sieben, sie stehen auf `/regeln`. Passt keine, bleibt es sichtbar. Harte Kritik an einer Sache oder an einem Amt ist erlaubt.
+- **Verbergen trifft immer den ganzen Vorschlag** mit allen Fassungen und dem geheimen Link. Es wirkt sofort und lässt sich mit «Wieder zeigen» rückgängig machen.
+- **Schreiben Sie der Person, welche Stelle gemeint ist und was anders sein müsste.** Der Satz steht an ihrem Arbeitsplatz. In der Mail steht nur die Regel. Schreiben Sie nie, wer gemeldet hat.
+- **Über einen Einspruch entscheidet nie, wer zuerst entschied.** Dafür braucht es im Team immer zwei Personen.
+- **Vorläufig verborgen heisst: Es wartet auf Sie.** Entscheiden Sie als Erstes. Nach «Bleibt sichtbar» verbirgt die Seite dasselbe nie mehr von selbst.
+- **Private Entwürfe sehen Sie nicht.** Meldet jemand einen, sehen Sie nur die Kopie der gemeldeten Stelle.
+
+## Einladen
+
+Unter «Einladen» tragen Sie die Adresse ein, die auf der Webseite der Organisation steht, und den Namen der Organisation. Nie ein privates Postfach. Die Einladung gilt 14 Tage und lässt sich zurücknehmen.
+
+## Stellungnahme
+
+Wen ein Vorschlag nennt, darf kurz antworten, höchstens 600 Zeichen. Fragen Sie über eine öffentlich bekannte Adresse nach, ob die Antwort wirklich von dort kommt. Dann öffnen Sie den Vorschlag und wählen «Stellungnahme».
+
+## Nach einem neuen Modell
+
+Unter «Team und Schalter» steht «Neu rechnen». Ein Klick, das Fenster offen lassen. Bis es fertig ist, steht bei jedem Vorschlag, mit welchem Stand er gerechnet ist.

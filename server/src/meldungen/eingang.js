@@ -2,13 +2,16 @@
 // Senden gesehen hat. Ist jemand angemeldet, steht das nur dabei, wenn die Zeile «Ihr Konto» noch da war.
 
 import { hasAhvNumber } from "../../../web/static/js/plattform/hilfe/angaben.js";
-import { ABOUT_CONTENT, dueAt, FOR_ALL_TO_READ, URGENT } from "../../../web/static/js/plattform/hilfe/arten.js";
+import { ABOUT_CONTENT, dueAt, FOR_ALL_TO_READ, LEGAL, URGENT } from "../../../web/static/js/plattform/hilfe/arten.js";
 import { clock, db, hash, random } from "../plattform/index.js";
 import { DbError } from "../plattform/db.js";
 import { ApiError } from "../rahmen/fehler.js";
 import { readSwitches } from "../rahmen/schalter.js";
 import { shiftedByHolidays } from "../verwaltung/einstellungen.js";
+import { askToConfirm } from "./bestaetigen.js";
+import { appealAgainst } from "./einspruch.js";
 import { append } from "./gespraech.js";
+import { aboutOf, evidenceOf } from "./stelle.js";
 import { caseKey, secretOf } from "./zugang.js";
 
 const LONGEST_CONTEXT = 20_000; // Zeichen, wie in der Datenbank
@@ -21,31 +24,32 @@ async function checkBrake(kind) {
   if (FOR_ALL_TO_READ.has(kind) && !(await readSwitches()).tickets) throw new ApiError("paused", { retryAfter: 3600 });
 }
 
-const ABOUT = /^(person|vorschlag):([^/]+)/;
-/**
- * Worum es geht. Bei einer Person merkt sich der Server nur ihre zufällige Kennung, nie den Namen aus der Adresse. Löscht sie ihr Konto, verschwindet damit
- * auch, was über sie geschrieben steht, und niemand im Team entscheidet über sich selbst. group: woran der Fall sie wiedererkennt
- */
-async function aboutOf(subject) {
-  const [, what, name] = ABOUT.exec(subject) ?? [];
-  const document = what === "vorschlag" ? ((await db.value("SELECT id FROM document WHERE code = ?", name)) ?? null) : null;
-  if (what !== "person") return { subject, group: subject, document, person: null };
-  const person = (await db.value("SELECT member_id FROM profile WHERE handle = ?1 OR link_code = ?1", name)) ?? null;
-  return { subject: "person", group: person === null ? "" : `person:${person}`, document, person };
-}
+/** Hundert Meldungen zum selben Inhalt brauchen dieselbe Kopie nicht hundertmal. Es zählt nur eine, die niemand zurückziehen kann (LEGAL). */
+const newEvidence = async (evidence, key, clientKey) =>
+  evidence &&
+  (await db.value(
+    `SELECT 1 FROM ticket WHERE case_key = ? AND evidence = ? AND client_key <> ? AND state <> 'closed' AND kind IN (SELECT value FROM json_each(?)) LIMIT 1`,
+    key,
+    evidence,
+    clientKey,
+    JSON.stringify([...LEGAL]),
+  )) === null
+    ? evidence
+    : null;
 
 async function rowOf(body, member) {
   const { kind, subject: spot = "", context, wants_reply = true, reporter_name = null, reply_email = null, with_account = false } = body;
   const text = body.body.trim();
   if (!text) throw invalid("body");
-  // Zum Einspruch gehört ein Entscheid, gegen den er sich richtet. Den kennt erst die Verwaltung der Vorschläge
-  if (kind === "appeal") throw invalid("kind");
   if (reporter_name && !ABOUT_CONTENT.has(kind)) throw invalid("reporter_name");
   const attached = JSON.stringify(context);
   if (attached.length > LONGEST_CONTEXT) throw new ApiError("too_large");
   for (const [field, value] of Object.entries({ body: text, context: attached, reporter_name: reporter_name ?? "" }))
     if (hasAhvNumber(value)) throw invalid(field);
-  const { subject, group, document, person } = await aboutOf(spot);
+  const isAppeal = kind === "appeal";
+  const about = isAppeal ? await appealAgainst(spot, member) : await aboutOf(spot, body.share_token);
+  const { subject, group, document, person } = about;
+  const key = await caseKey({ kind, subject: group, body: text, context, wants_reply });
   return {
     kind,
     subject,
@@ -53,11 +57,13 @@ async function rowOf(body, member) {
     about_id: person,
     context: attached,
     body: text,
+    evidence: await newEvidence(await evidenceOf(kind, about), key, body.client_key),
     wants_reply,
     reporter_name: reporter_name?.trim() || null,
     reply_email: reply_email?.trim().toLowerCase() || null,
-    member_id: with_account ? (member?.id ?? null) : null,
-    case_key: await caseKey({ kind, subject: group, body: text, context, wants_reply }),
+    member_id: with_account || isAppeal ? (member?.id ?? null) : null,
+    case_key: key,
+    not_by: about.not_by ?? null, // nur beim Einspruch
     client_key: body.client_key,
   };
 }
@@ -70,19 +76,21 @@ const valuesOf = (row) => [
   row.about_id,
   row.context,
   row.body,
+  row.evidence,
   row.wants_reply,
   row.reporter_name,
   row.reply_email,
   row.member_id,
   row.case_key,
+  row.not_by,
   clock.now(),
 ];
 
 async function insert(row) {
   const id = random.id();
   await db.run(
-    `INSERT INTO ticket (kind, subject, document_id, about_id, context, body, wants_reply, reporter_name, reply_email, member_id, case_key, updated_at,
-       id, code, secret_hash, client_key, due_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO ticket (kind, subject, document_id, about_id, context, body, evidence, wants_reply, reporter_name, reply_email, member_id, case_key, not_by, updated_at,
+       id, code, secret_hash, client_key, due_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ...valuesOf(row),
     id,
     random.code(),
@@ -95,7 +103,7 @@ async function insert(row) {
 
 const known = (clientKey) =>
   db.one(
-    "SELECT id, code, kind, subject, about_id, context, body, wants_reply, reporter_name, reply_email, member_id, due_at FROM ticket WHERE client_key = ?",
+    "SELECT id, code, kind, subject, about_id, context, body, wants_reply, reporter_name, reply_email, email_confirmed_at, member_id, due_at FROM ticket WHERE client_key = ?",
     clientKey,
   );
 
@@ -111,8 +119,8 @@ const isSameBesidesText = (first, row) =>
  */
 async function again(first, row) {
   const replaced = await db.run(
-    `UPDATE ticket SET kind = ?, subject = ?, document_id = ?, about_id = ?, context = ?, body = ?, wants_reply = ?, reporter_name = ?, reply_email = ?, member_id = ?,
-       case_key = ?, updated_at = ?, due_at = ?
+    `UPDATE ticket SET kind = ?, subject = ?, document_id = ?, about_id = ?, context = ?, body = ?, evidence = ?, wants_reply = ?, reporter_name = ?, reply_email = ?, member_id = ?,
+       case_key = ?, not_by = ?, updated_at = ?, due_at = ?
      WHERE id = ? AND state = 'new' AND handled_at IS NULL AND NOT EXISTS (SELECT 1 FROM ticket_message WHERE ticket_id = ticket.id)`,
     ...valuesOf(row),
     first.kind === row.kind ? first.due_at : dueAt(row.kind, clock.now()),
@@ -138,11 +146,13 @@ async function store(row) {
   throw new ApiError("unavailable", { retryAfter: 30 });
 }
 
-export async function createTicket({ body, member }) {
+export async function createTicket({ body, member, connection, later }) {
   await checkBrake(body.kind);
   const row = await rowOf(body, member);
-  const { id, code, due_at, member_id: account } = await store(row);
+  const stored = await store(row);
+  const { id, code, due_at, member_id: account } = stored;
+  const asks = await askToConfirm(stored, { connection, later });
   const shift = URGENT.has(body.kind) ? (due) => due : await shiftedByHolidays();
   // Ist die Anmeldung beim Schreiben abgelaufen, hängt die Meldung an keinem Konto. Das muss die Person wissen, sonst sucht sie die Antwort am falschen Ort
-  return { code, secret: await secretOf(id), due_at: shift(due_at), with_account: account !== null };
+  return { code, secret: await secretOf(id), due_at: shift(due_at), with_account: account !== null, asks_code: asks };
 }

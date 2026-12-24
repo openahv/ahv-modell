@@ -1,0 +1,93 @@
+// Worum es in einer Meldung geht: ein Vorschlag, eine eigene Grafik, ein Vortrag, ein Entwurf hinter einem geheimen Link oder eine Person.
+//
+// Beim Eingang entsteht eine Kopie der gemeldeten Stelle. Sonst fehlte der Beleg, wenn jemand ändert oder löscht. Aus einem Entwurf kopiert der Server nur mit
+// dem gültigen Link, und den Link selbst speichert er nie.
+
+import { ABOUT_CONTENT } from "../../../web/static/js/plattform/hilfe/arten.js";
+import { copyOf, profileCopy } from "../../../web/static/js/plattform/hilfe/beleg.js";
+import { forOthers } from "../grafiken/oeffentlich.js";
+import { db } from "../plattform/index.js";
+
+const ABOUT = /^(person|vorschlag|grafik|folien|entwurf):([^/]+)(?:\/([1-9]\d{0,5}))?$/;
+const KIND = { vorschlag: "proposal", grafik: "chart", folien: "deck" };
+
+/**
+ * Bei einer Person merkt sich der Server nur ihre zufällige Kennung, nie den Namen aus der Adresse. Löscht sie ihr Konto, verschwindet damit auch, was über sie
+ * geschrieben steht, und niemand im Team entscheidet über sich selbst. Was es nicht gibt oder nicht öffentlich ist, bleibt ein Text ohne Bezug.
+ * @returns {Promise<{ subject: string, group: string, document: string | null, number: number | null, person: string | null }>}
+ *   group: woran der Fall sie wiedererkennt
+ */
+export async function aboutOf(subject, shareToken = null) {
+  const nothing = { subject, group: subject, document: null, number: null, person: null };
+  const [, what, name, number = null] = ABOUT.exec(subject) ?? [];
+  if (!what) return nothing;
+  if (what === "person") {
+    const person = (await db.value("SELECT member_id FROM profile WHERE handle = ?1 OR link_code = ?1", name)) ?? null;
+    return { ...nothing, subject: "person", group: person === null ? "" : `person:${person}`, person };
+  }
+  if (what === "entwurf") {
+    const known = "SELECT id FROM document WHERE code = ? AND share_token = ? AND hidden_at IS NULL AND deleted_at IS NULL";
+    return { ...nothing, document: shareToken ? await db.value(known, name, shareToken) : null };
+  }
+  const row = await db.one(
+    `SELECT d.id, e.number FROM document d JOIN edition e ON e.document_id = d.id AND e.published_at IS NOT NULL
+     WHERE d.code = ?1 AND d.kind = ?2 AND e.number = coalesce(?3, d.public_edition)`,
+    name,
+    KIND[what],
+    number === null ? null : Number(number),
+  );
+  return row ? { ...nothing, subject: `${what}:${name}/${row.number}`, document: row.id, number: row.number } : nothing;
+}
+
+/** Die Kopie der gemeldeten Stelle als Text, oder null. Nur bei Gründen, die einen Inhalt oder eine Person betreffen. */
+export async function evidenceOf(kind, { document, number, person }) {
+  if (!ABOUT_CONTENT.has(kind)) return null;
+  if (person) {
+    const row = await db.one("SELECT display_name, headline, speaks_for, about, website FROM profile WHERE member_id = ? AND visible = 1", person);
+    return row && JSON.stringify(profileCopy(row));
+  }
+  if (!document) return null;
+  if (number === null) {
+    const row = await db.one("SELECT kind, title, draft FROM document WHERE id = ?", document);
+    return JSON.stringify(copyOf({ title: row.title }, forOthers(row.kind, JSON.parse(row.draft))));
+  }
+  const row = await db.one("SELECT title, summary, author_name, content FROM edition WHERE document_id = ? AND number = ?", document, number);
+  return JSON.stringify(copyOf({ name: row.author_name, title: row.title }, [row.summary, JSON.parse(row.content)]));
+}
+
+/** Die Nummer der Fassung steht in der Stelle: «vorschlag:K7M2QX/2». */
+export const numberIn = (subject) => Number(/\/(\d+)$/.exec(subject)?.[1] ?? 0) || null;
+
+/**
+ * Worum es geht, für das Team: mit dem Stand von heute und dem Weg dorthin. ref ist die Fassung, über die sich entscheiden lässt.
+ * paused: Die Seite hat es vorläufig verborgen, und noch kein Mensch hat entschieden. rule und reason: der Entscheid, der gerade gilt
+ * @returns {Promise<null | { kind: "edition" | "draft" | "person", ref: string, title: string, state: string, paused: boolean, rule: string | null, reason: string | null }>}
+ */
+export async function targetOf({ kind, document_id: document, about_id: person, subject }) {
+  if (person) {
+    const row = await db.one("SELECT display_name, visible, hidden_at, hidden_by, hidden_rule FROM profile WHERE member_id = ?", person);
+    if (!row) return null;
+    const state = row.hidden_at !== null ? "hidden" : row.visible === 1 ? "public" : "private";
+    return { kind: "person", ref: person, title: row.display_name, state, paused: row.hidden_by === "system", rule: row.hidden_rule, reason: null };
+  }
+  if (!document) return null;
+  if (subject.startsWith("entwurf:"))
+    return { kind: "draft", ref: subject.slice("entwurf:".length), title: "", state: "private", paused: false, rule: null, reason: null };
+  const row = await db.one(
+    `SELECT d.code, e.number, e.title, e.state, e.decided_by, e.withdrawn_at, e.reason_code, e.reason FROM document d JOIN edition e ON e.document_id = d.id
+     WHERE d.id = ?1 AND iif(?2 IS NULL, e.published_at IS NOT NULL, e.number = ?2) ORDER BY e.withdrawn_at IS NULL DESC, e.number DESC LIMIT 1`,
+    document,
+    kind === "appeal" ? numberIn(subject) : null, // ein Einspruch gilt genau dieser Fassung, auch wenn sie nie erschien
+  );
+  if (!row) return null;
+  const isHidden = row.state === "hidden";
+  return {
+    kind: "edition",
+    ref: `${row.code}/${row.number}`,
+    title: row.title,
+    state: isHidden ? "hidden" : row.withdrawn_at === null ? row.state : "withdrawn",
+    paused: isHidden && row.decided_by === "system",
+    rule: row.reason_code,
+    reason: row.reason,
+  };
+}

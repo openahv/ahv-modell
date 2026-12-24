@@ -7,10 +7,11 @@ import { ApiError, call } from "../api.js";
 import { announce, clear, el, errorText, patiently } from "../bausteine.js";
 import { loadData } from "../daten.js";
 import { attachedList } from "../hilfe/anhang.js";
-import { FOR_ALL_TO_READ } from "../hilfe/arten.js";
+import { ABOUT_CONTENT, FOR_ALL_TO_READ } from "../hilfe/arten.js";
 import { placeOfSpot } from "../hilfe/stellen.js";
 import { formatMoment } from "../zahlen.js";
 import { answerForm, issueForm, mergeForm, moveDrafts, outcomeForm } from "./antworten.js";
+import { acceptForm, canHide, contentNodes, correctionNode, hideForm } from "./inhalt.js";
 import { agoInWords, dueInWords } from "./zeit.js";
 
 // Was nach dem Entscheid geschah. Erledigt ist nur, was abgeschlossen ist
@@ -19,7 +20,7 @@ const NOW_WHY = { person_wrote: "fall.person_wrote", issue_closed: "fall.issue_c
 const PURPOSES = ["question", "identity", "law", "data"];
 
 /** Öffnet einen Fall. Die Kennungen und Texte sind Eingaben von aussen, darum entsteht hier alles aus Knoten und nie aus HTML. */
-export async function showTicket(page, host, code, { now, quiet, items, titleOf, finished }) {
+export async function showTicket(page, host, code, { now, quiet, items, titleOf, finished, signal }) {
   const { t, h, member } = page;
   const path = `/admin/tickets/${code}`;
   let found = null;
@@ -177,8 +178,12 @@ export async function showTicket(page, host, code, { now, quiet, items, titleOf,
       ),
     );
   }
-  const stateOf = ({ state, result, github_issue: issue }) =>
-    result ? h(`ergebnis.${result}`) : state === "waiting" && issue !== null ? t("dazu.bei_entwicklung", { nummer: issue }) : h(`stand.${state}`);
+  const stateOf = ({ kind, state, result, github_issue: issue }) =>
+    result
+      ? h(`${kind === "appeal" ? "einspruch" : "ergebnis"}.${result}`)
+      : state === "waiting" && issue !== null
+        ? t("dazu.bei_entwicklung", { nummer: issue })
+        : h(`stand.${state}`);
 
   // ---- Entscheiden --------------------------------------------------------------------------------------------------------------------------
   /**
@@ -259,10 +264,14 @@ export async function showTicket(page, host, code, { now, quiet, items, titleOf,
               el("button", { type: "button", class: "knopf-leise p-small", onclick: over }, t("fall.uebernehmen")),
             )
           : null,
-        sharedPlace(reports),
+        details.for_others && !isDone
+          ? el("p", { class: "hinweis wichtig" }, t(details.kind === "appeal" ? "einspruch.andere" : "fall.eigener"))
+          : null,
+        (await contentNodes(t, details)) ?? sharedPlace(reports),
         isOnly ? null : el("p", {}, t("fall.haken")),
         count > reports.length ? el("p", {}, t("fall.mehr", { zahl: reports.length, alle: count })) : null,
         el("ul", { class: `v-reports${isOnly ? "" : " v-many"}` }, reportNodes(reports)),
+        isDone ? null : correctionNode(t, details, signal),
         isDone ? null : knownNodes(step),
       ].filter(Boolean),
     );
@@ -273,7 +282,7 @@ export async function showTicket(page, host, code, { now, quiet, items, titleOf,
       ({ kind, ref, details }) =>
         kind === "ticket" && ref !== found.ref && FOR_ALL_TO_READ.has(details.kind) === FOR_ALL_TO_READ.has(found.details.kind),
     );
-  const FORMS = { answer: answerForm, issue: issueForm, merge: mergeForm, outcome: outcomeForm };
+  const FORMS = { answer: answerForm, issue: issueForm, merge: mergeForm, outcome: outcomeForm, hide: hideForm, accept: acceptForm };
   /** Die öffentliche Zeile lässt sich auch ändern, wenn der Fall zu ist. Er bleibt es, und hier steht der neue Stand. */
   async function saveOutcome(change) {
     await call("POST", path, { do: "outcome", ...change });
@@ -283,8 +292,13 @@ export async function showTicket(page, host, code, { now, quiet, items, titleOf,
     startButtons(true);
   }
   /** Zeigt statt der Knöpfe ein Formular. «Zurück» zeigt wieder die Knöpfe, der Text bleibt gemerkt. */
-  function step(name, preset = {}) {
-    form = FORMS[name](page, { found, chosen, others, decide, saveOutcome, preset, path, titleOf, cancel: () => startButtons(true) });
+  async function step(name, preset = {}) {
+    const reload = async () => {
+      await read();
+      await drawCase();
+      return found;
+    };
+    form = await FORMS[name](page, { found, chosen, others, decide, saveOutcome, preset, path, titleOf, reload, cancel: () => startButtons(true) });
     clear(actions).append(form.node);
     actions.classList.add("v-step");
     form.begin();
@@ -293,7 +307,7 @@ export async function showTicket(page, host, code, { now, quiet, items, titleOf,
     form = null;
     actions.classList.remove("v-step");
     clear(actions);
-    const { kind, reports, reason, state, may_publish: mayPublish } = found.details;
+    const { kind, reports, reason, state, may_publish: mayPublish, target, for_others: forOthers } = found.details;
     const button = (label, run, look = "knopf-leise") => el("button", { type: "button", class: look, onclick: run }, label);
     if (reason === "done" && state === "closed" && mayPublish)
       actions.append(
@@ -303,7 +317,7 @@ export async function showTicket(page, host, code, { now, quiet, items, titleOf,
           button(t("zeile.aendern"), () => step("outcome")),
         ),
       );
-    if (!isMine || reason === "done") {
+    if (!isMine || reason === "done" || forOthers) {
       if (hasFocus) actions.querySelector("button")?.focus();
       return;
     }
@@ -317,15 +331,24 @@ export async function showTicket(page, host, code, { now, quiet, items, titleOf,
         problem.hidden = false;
       }
     };
+    // Bleibt es sichtbar, oder geht es zu? Beides steht gleich gross da, keines ist vorgewählt
+    const isDecision = ABOUT_CONTENT.has(kind) && canHide(target);
+    const keepVisible = () => step("answer", { text: t("vorlage.bleibt_text"), result: "kept" });
     actions.append(
       problem,
       el(
         "div",
         { class: "p-buttons" },
         ...[
+          kind === "appeal" ? button(t("einspruch.gutheissen"), () => step("accept")) : null,
+          kind === "appeal"
+            ? button(t("einspruch.bleibt"), () => step("answer", { text: t("vorlage.einspruch_nein_text"), result: "as_intended" }))
+            : null,
+          isDecision ? button(t("inhalt.bleibt"), keepVisible) : null,
+          isDecision ? button(t("inhalt.verbergen"), () => step("hide")) : null,
           isReading
             ? button(t(reports.length === 1 ? "fall.gelesen_eine" : "fall.gelesen"), allRead, "knopf")
-            : button(t("fall.antworten"), () => step("answer"), "knopf"),
+            : button(t("fall.antworten"), () => step("answer"), isDecision || kind === "appeal" ? "knopf-leise" : "knopf"),
           FOR_ALL_TO_READ.has(kind) ? button(t("fall.entwicklung"), () => step("issue")) : null,
           !isReading && others().length ? button(t("fall.zusammenlegen"), () => step("merge")) : null,
         ].filter(Boolean),

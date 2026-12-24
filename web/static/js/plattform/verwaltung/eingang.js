@@ -2,7 +2,9 @@
 
 import { ApiError, call, isPreview } from "../api.js";
 import { announce, clear, el, errorText, icon, patiently } from "../bausteine.js";
+import { showEdition } from "./fall-fassung.js";
 import { showTicket } from "./fall-meldung.js";
+import { showPersonCase } from "./fall-person.js";
 import { daysUntil, dueInWords } from "./zeit.js";
 
 const WIDE = "(min-width: 62rem)"; // ab hier haben Liste und Fall nebeneinander Platz, wie in verwaltung.css
@@ -116,19 +118,26 @@ export function inbox(page, host) {
   }
 
   // ---- Ein Fall -----------------------------------------------------------------------------------------------------------------------------
+  let leave = () => {}; // Ein Fall, der noch rechnet, hört damit auf
   function open(key, { quiet = false } = {}) {
     current = key;
+    leave();
+    const left = new AbortController();
+    leave = () => left.abort();
     draw();
     host.classList.toggle("v-open", key !== "");
     // Auf dem Telefon beginnt der Fall oben, daneben nur, wenn sein Anfang nicht mehr zu sehen ist
     if (!quiet && (!isWide() || file.getBoundingClientRect().top < 0)) host.scrollIntoView({ block: "start" });
-    if (key && !key.includes("/")) return showTicket(page, file, key, { now, quiet, items: () => box.items, titleOf, finished });
+    if (key && !key.includes("/")) return showTicket(page, file, key, { now, quiet, items: () => box.items, titleOf, finished, signal: left.signal });
     const item = key ? box.items.find((one) => keyOf(one) === key) : null;
-    clear(file).append(
-      ...(item
-        ? [el("h2", {}, titleOf(item)), el("p", {}, item.title), el("p", { class: "p-hint" }, t("eingang.andere_art"))]
-        : [el("p", { class: "p-empty" }, box.total ? t("eingang.waehlen") : "")]),
-    );
+    const [, kind, ref] = /^([a-z_]+)\/(.+)$/.exec(key) ?? [];
+    // Eine Fassung lässt sich auch ansehen, wenn sie nicht wartet, zum Beispiel aus einer Meldung heraus
+    if (ref && (kind === "edition" || (kind === "text_check" && ref.includes("/")))) {
+      const waits = () => box.items.some((one) => keyOf(one) === key);
+      return showEdition(page, file, ref, { now, quiet, waits, finished, signal: left.signal });
+    }
+    if (item) return showPersonCase(page, file, kind, ref, { now, quiet, finished, signal: left.signal });
+    clear(file).append(el("p", { class: "p-empty" }, key ? t("eingang.weg") : box.total ? t("eingang.waehlen") : ""));
     if (!quiet) title.focus({ preventScroll: true });
   }
   /** Zeigt einen Fall, ohne dass «Zurück» im Browser zu dem führt, der eben erledigt ist. */

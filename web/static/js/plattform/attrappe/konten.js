@@ -6,6 +6,7 @@ import { exportFor, noticesFor } from "./meldungen.js";
 const NEW_NAME = "Neue Person"; // wie auf dem Server
 const WORDING = "2027-01";
 const invalid = (field) => new Refusal("invalid", { field });
+const memberOf = (state, id) => state.members.find((entry) => entry.id === id) ?? {};
 
 const emptyProfile = (name) => ({
   handle: null,
@@ -201,10 +202,17 @@ function saveProfile({ state, member, body }) {
   return profile;
 }
 
+/** Vorläufig verborgen ist hier nie etwas, denn die Zeit steht still. */
+function withHidden(state, profile) {
+  const { hidden: isHidden, hidden_rule: rule, hidden_reason: reason } = memberOf(state, state.who);
+  return { ...profile, hidden: isHidden ? { preliminary: false, rule, reason, can_object_until: inDays(183) } : null };
+}
+
 // ---- Bestätigung ------------------------------------------------------------------------------------------------------------------------------------
 
 const PRIVATE = /@(?:gmail|gmx|bluewin|hotmail|outlook|icloud|proton|protonmail|yahoo)\./;
-const publicProof = ({ member: _member, ...rest }) => rest;
+const publicProof = ({ member: _member, ...rest }) => ({ ...rest, can_object_until: null });
+const isRefused = ({ status }) => status === "rejected" || status === "revoked";
 const BEGIN = {
   org_email({ address = "" }, member) {
     if (!/^[^\s@]+@[^\s@]+\.[a-z]+$/i.test(address) || PRIVATE.test(address)) throw invalid("address");
@@ -400,12 +408,13 @@ export const handlers = {
   seeNotices({ state, body }) {
     state.seenNotices.push(...body.seen.map((entry) => entry.code));
   },
-  getProfile: ({ state }) => state.profiles[state.who],
-  saveProfile,
+  getProfile: ({ state }) => withHidden(state, state.profiles[state.who]),
+  saveProfile: (request) => withHidden(request.state, saveProfile(request)),
   listVerifications({ state, member }) {
     const own = state.verifications.filter((entry) => entry.member === member.id);
+    const last = memberOf(state, member.id).hidden || own.some(({ status }) => status === "confirmed") ? null : own.find(isRefused);
     return {
-      items: own.map(publicProof),
+      items: own.map((proof) => ({ ...publicProof(proof), can_object_until: proof === last ? inDays(183) : null })),
       methods: Object.keys(BEGIN),
       answer_by: own.some((entry) => entry.next?.do.startsWith("wait")) ? inDays(4) : null,
     };

@@ -78,6 +78,21 @@ export const PAGES = [
     "schon angemeldet",
   ),
   page("«Jemand anderes» löscht ungesendeten Text ohne Frage", "anmelden", "    if (!(await mayLeave())) return;\n", "", "fragt zuerst nach"),
+  page("Einspruch: gegen ein verborgenes Profil fehlt der Knopf", "person", "    objection(t, until),\n", "", "verborgenes Profil"),
+  page(
+    "Einspruch: gegen einen abgelehnten Nachweis fehlt der Knopf",
+    "person",
+    ", objection(t, proof.can_object_until));",
+    ");",
+    "abgelehnter Nachweis",
+  ),
+  page(
+    "Verbergen: vorläufig sieht aus wie ein Entscheid",
+    "person",
+    '  if (preliminary) return el("p", { class: "hinweis" }, t("profil.vorlaeufig"));\n',
+    "",
+    "vorläufig verborgen",
+  ),
   page("nach dem Ersatzcode geht es nicht weiter", "anmelden", 'progress.keep({ step: "zugang", email, again: true, lost });', "", "Gerät verloren"),
   lost(
     "das Zeichen für das neue Passwort bleibt nach dem Speichern im Fenster",

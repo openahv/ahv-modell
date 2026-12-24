@@ -118,10 +118,10 @@ const orNothing = (promise) => Promise.race([promise.catch(() => null), new Prom
 /**
  * Alle Angaben, die zu dieser Art von Meldung gehören.
  * @param {(key: string, values?: object) => string} t
- * @param {{ kind: string, spot: string, chat: object | null, from?: ReturnType<typeof pageHere> }} about from: wo die Person zu schreiben begann
+ * @param {{ kind: string, spot: string, shareToken?: string | null, chat: object | null, from?: ReturnType<typeof pageHere> }} about from: wo die Person zu schreiben begann
  * @returns {Promise<{ id: string, name: string, value: string, more?: unknown, put: (ticket: object) => void }[]>} put trägt die Angabe in die Meldung ein
  */
-export async function attachmentsFor(t, { kind, spot, chat, from = pageHere() }) {
+export async function attachmentsFor(t, { kind, spot, shareToken = null, chat, from = pageHere() }) {
   const { page, title } = from;
   const here = OWN_PAGES.has(page) || !page ? "" : `seite:${page}`;
   const subject = spot || here;
@@ -146,6 +146,15 @@ export async function attachmentsFor(t, { kind, spot, chat, from = pageHere() })
       put(ticket) {
         ticket.subject = subject;
         if (subject === here) onThisPage(ticket);
+      },
+    });
+  if (shareToken)
+    rows.push({
+      id: "link",
+      name: t("anhang.link"),
+      value: t("anhang.link_wert"),
+      put(ticket) {
+        if (ticket.subject) ticket.share_token = shareToken;
       },
     });
   if (here && subject !== here) rows.push({ id: "page", name: t("anhang.seite"), value: title, put: onThisPage });
