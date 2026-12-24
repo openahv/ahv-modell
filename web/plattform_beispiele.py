@@ -24,11 +24,11 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-import yaml
 
 from ahv_model import paths, web_export
 from ahv_model.model import run
 from ahv_model.reforms import mean_old_age_pension
+from ahv_model.yaml_io import read_yaml
 
 WEB_DIR = Path(__file__).resolve().parent
 SOURCE = WEB_DIR / "plattform_beispiele.yaml"
@@ -328,7 +328,7 @@ def accounts(people: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def main() -> None:
     """Compute everything and write the file."""
-    source = yaml.safe_load(SOURCE.read_text(encoding="utf-8"))
+    source = read_yaml(SOURCE)
     model = model_state()
     content = {
         "MODEL": model,
