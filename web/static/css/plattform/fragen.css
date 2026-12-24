@@ -14,7 +14,7 @@
 .q-found { margin-top: 1.1rem; }
 .q-found > div > h3 { margin: 1.2rem 0 0.2rem; font: 700 1rem/1.3 var(--schrift); }
 .q-count { margin: 0 0 0.5rem; font-size: 0.9rem; color: var(--tinte-2); }
-.q-count:empty { display: none; }
+.q-count:empty { margin: 0; } /* nicht ausblenden, sonst liest ein Vorleseprogramm die erste Trefferzahl nicht vor */
 .q-answer .q-label { margin: 0 0 0.2rem; font-size: 0.9rem; font-weight: 600; color: var(--tinte-2); }
 .q-values { display: flex; flex-wrap: wrap; gap: 0.5rem 1.6rem; margin: 0.2rem 0 0.6rem; }
 .q-values dt { font-size: 0.85rem; color: var(--tinte-2); }
@@ -33,6 +33,7 @@
 .q-page { display: block; font-size: 0.85rem; color: var(--tinte-2); }
 .q-earlier { display: inline-block; margin: 0.1rem 0; padding: 0 0.45rem; font-size: 0.85rem; color: #6b3d05; background: var(--annahme); border-radius: 3px; }
 .q-more { margin: 0.8rem 0 0; padding: 0.7rem 0 0; border-top: 1px solid var(--linie); }
+.suche-treffer .q-more a { font-weight: 600; color: var(--akzent-dunkel); } /* sonst sähe er im Fenster «Suchen» aus wie gewöhnlicher Text */
 
 /* Die Seite «Fragen» */
 #q-page { min-height: 13rem; } /* der Platz für das Feld, damit beim Laden nichts springt. Auf dem Handy brauchen die Beispielfragen drei Zeilen. */

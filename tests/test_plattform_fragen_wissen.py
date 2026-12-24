@@ -23,7 +23,7 @@ from pypdf import PdfReader
 
 from ahv_model import web_export
 from ahv_model.yaml_io import read_yaml
-from tests.test_plattform_fragen_suche import bauen, run_node, stellen
+from tests.test_plattform_fragen_suche import bauen, run_node, stellen, suchindex
 
 RIGHT = {
     "question": "Wie viel Geld ist im Fonds?",
@@ -43,13 +43,22 @@ OFFICIAL = re.compile(
 
 @pytest.fixture(scope="module")
 def dist(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """The whole website, built once for this module (takes up to a minute)."""
+    """The whole website in the words of the platform, built once for this module.
+
+    Some sentences are others with it, such as those on data protection. An answer must fit those,
+    already on the first stage, which has the fewest pages.
+    """
     folder = tmp_path_factory.mktemp("dist")
-    bauen.site_builder().build(folder)
-    if not (folder / bauen.METHOD_PAGE).is_file():
-        with pytest.raises(bauen.KnowledgeError, match="build-docs"):
-            bauen.Workshop.of(folder, None)
-        pytest.skip("die Seiten «Methode» fehlen, zuerst «uv run ahv build-docs»")
+    builder = bauen.site_builder()
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("OPENAHV_PLATTFORM", "vorschau")
+        patch.setenv("OPENAHV_STUFE", "1")
+        try:
+            builder.build(folder)
+        except builder.BuildError as error:
+            if "build-docs" not in str(error):
+                raise
+            pytest.skip(str(error))
     return folder
 
 
@@ -159,9 +168,11 @@ def test_a_number_card_knows_every_year(
         assert [line["first"], line["labels"]] == [years[0], expected]
     assert nominal[3]["from"] == "b|pay_as_you_go_result|beobachtet"
     assert nominal[3]["first"] < years[0]
-    card = known["zahl.umlage_franken"]
-    shown = stellen.plain(bauen.snippet(card))
-    assert shown.startswith(stellen.plain(f"2025: {card.label(2025)}, 2040: {card.label(2040)}"))
+    first = [
+        work.quantity(column, work.data["runs"]["base"]["yearly"][column][at]) for at in (0, 15)
+    ]
+    shown = stellen.plain(bauen.snippet(known["zahl.umlage_franken"]))
+    assert shown.startswith(stellen.plain(f"2025: {first[0]}, 2040: {first[1]}, 2100: "))
 
 
 def test_a_single_problem_leaves_the_knowledge_base_as_it_was(
@@ -613,7 +624,11 @@ def hits_of(
     dist: Path, tmp_path: Path, result: dict[str, Any], asked: list[str]
 ) -> list[list[str]]:
     index = read_json(dist / "daten" / "wissen" / f"index-{result['commit']}.json")
-    script = 'answer(data.asked.map((q) => logic.hitsFor(data.index, q, "").map((h) => h.id)));'
+    # On a fixed day: an answer that ends with a vote is there before it and not after it.
+    script = """
+      const day = { today: "2026-12-24" };
+      answer(data.asked.map((q) => logic.hitsFor(data.index, q, "", day).map((h) => h.id)));
+    """
     return run_node(tmp_path, script, {"index": index, "asked": asked})
 
 
@@ -624,6 +639,42 @@ def test_a_single_word_leads_to_its_main_place(
     found = hits_of(dist, tmp_path, result, list(WORDS))
     first = {word: hits[:1] for word, hits in zip(WORDS, found, strict=True)}
     assert first == {word: [place] for word, place in WORDS.items()}
+
+
+def test_a_hit_with_numbers_says_at_which_prices_and_leaves_out_what_is_missing(
+    dist: Path, result: dict[str, Any]
+) -> None:
+    """The first year of a run has no result of the investments."""
+    index = read_json(dist / "daten" / "wissen" / f"index-{result['commit']}.json")
+    lines = {place["id"]: place["text"] for place in index["places"] if place["kind"] == "number"}
+    assert ", zu Preisen von 2025. Alles, was die AHV" in lines["zahl.ausgaben"]
+    assert lines["zahl.anlageergebnis"].startswith("2030: ")
+    assert [key for key, line in lines.items() if "None" in line] == []
+    card = read_json(dist / "daten" / "wissen" / result["commit"] / "zahl.ausgaben.json")
+    assert [one["title"] for one in card["series"]] == ["Zu Preisen von 2025", "Laufende Preise"]
+
+
+def test_every_word_our_own_everyday_words_stand_for_is_on_the_website(
+    dist: Path, work: Any, result: dict[str, Any]
+) -> None:
+    """A word that leads nowhere any more is struck from ``suchwoerter.yaml``."""
+    index = read_json(dist / "daten" / "wissen" / f"index-{result['commit']}.json")
+    own = work.content["suchwoerter"]["words"]
+    dead = [
+        f"{word}: {term}"
+        for word, terms in own.items()
+        for term in terms
+        if not all(suchindex.stem(one) in index["terms"] for one in suchindex.words(term))
+    ]
+    assert len(own) > 50 and dead == []
+    assert set(work.builder.everyday_words("de")) < set(index["words"])
+
+
+def test_an_everyday_word_stands_in_one_of_the_two_files_only(work: Any) -> None:
+    broken = fresh(work)
+    broken.content["suchwoerter"]["words"]["Rentenalter"] = ["Referenzalter"]
+    bauen.everyday_words(broken)
+    assert broken.problems == ["suchwoerter.yaml: steht schon in der anderen: rentenalter"]
 
 
 def test_everyday_questions_find_their_answer(

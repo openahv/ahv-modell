@@ -151,7 +151,7 @@ test("ist der Riegel zu oder fehlt er, geht nichts, auch nicht für das Team", a
   const cookie = await signIn("t1");
   for (const sql of ["UPDATE gate SET is_open = 0", "DELETE FROM gate", "DROP TABLE gate"]) {
     await secondDb.run(sql);
-    for (const call of CALLS.filter((entry) => entry.right !== "service")) {
+    for (const call of CALLS) {
       const answer = await server.call(call.method, pathOf(call), call.body ? exampleOf(call.body) : null, { cookie });
       assert.equal(answer.status, 503, `${call.id} nach ${sql}`);
       assert.equal(answer.body.error.code, "paused");
@@ -168,7 +168,7 @@ test("jede Notbremse hält genau das an, was zu ihr gehört", async () => {
     await db.run("UPDATE switch SET is_on = 1");
     await db.run("UPDATE switch SET is_on = 0 WHERE name = ?", name);
     const cookies = { team: await signIn("t1"), verified: await signIn("p1") };
-    for (const call of CALLS.filter((entry) => entry.right !== "service")) {
+    for (const call of CALLS) {
       await db.run("DELETE FROM counter");
       const cookie = cookies[call.right] ?? cookies.verified;
       const answer = await server.call(call.method, pathOf(call), call.body ? exampleOf(call.body) : null, { cookie });
@@ -206,7 +206,7 @@ test("nichts ändert sich ohne eigene Herkunft", async () => {
     { headers: { "Sec-Fetch-Site": "same-site" } },
     { headers: { "Sec-Fetch-Site": "none" } },
   ];
-  for (const call of CALLS.filter((entry) => entry.method !== "GET" && entry.right !== "service")) {
+  for (const call of CALLS.filter((entry) => entry.method !== "GET")) {
     for (const attempt of attempts) {
       const answer = await server.call(call.method, pathOf(call), call.body ? exampleOf(call.body) : null, { cookie, ...attempt });
       assert.equal(answer.status, 403, `${call.id} mit ${JSON.stringify(attempt.headers)}`);

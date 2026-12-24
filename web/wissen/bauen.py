@@ -51,7 +51,16 @@ from ahv_model import web_export  # noqa: E402
 from ahv_model.yaml_io import read_yaml  # noqa: E402
 
 BUILD_FILE = WEB_DIR / "build.py"
-CONTENT = ("antworten", "alltag", "aussen", "begriffe", "faelle", "regler", "zahlen")
+CONTENT = (
+    "antworten",
+    "alltag",
+    "aussen",
+    "begriffe",
+    "faelle",
+    "regler",
+    "suchwoerter",
+    "zahlen",
+)
 """The files with words next to this script, without their ending."""
 
 OUTSIDE_KINDS = ("law", "office")
@@ -416,15 +425,21 @@ class NumberCard(Place):
     """A group of quantities: a place that knows every one of its values, year by year."""
 
     series: list[dict[str, Any]] = field(default_factory=list)
-    """Per quantity its name and its lines: address of «Woher?» without the year, first year and
-    the values as the website writes them."""
+    """Per quantity its name (:func:`told_apart`) and its lines: address of «Woher?» without the
+    year, first year and the values as the website writes them."""
     years: list[int] = field(default_factory=list)
     """The years to show if the question names none."""
 
-    def label(self, year: int) -> str:
-        """The first value of a year, for the line under a hit."""
-        line = self.series[0]["lines"][0]
-        return str(line["labels"][year - line["first"]])
+    def glance(self) -> str:
+        """Every other value of the card in words, for the line under a hit.
+
+        It says at which prices: francs of 2025 are others than francs of the year.
+        """
+        first = self.series[0]
+        line = first["lines"][0]
+        labels = {year: line["labels"][year - line["first"]] for year in self.years}
+        found = [f"{year}: {label}" for year, label in labels.items() if label is not None]
+        return ", ".join([*found[::2], *([first["basis"]] if "basis" in first else [])])
 
 
 def series_of(work: Workshop, column: str) -> dict[str, Any]:
@@ -453,6 +468,21 @@ def series_of(work: Workshop, column: str) -> dict[str, Any]:
             for where, first, values in found
         ],
     }
+
+
+def told_apart(series: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The series of a card, named by what tells them apart.
+
+    «Ausgaben der AHV, zu Preisen von 2025» and «Ausgaben der AHV, laufende Preise» share what the
+    title of the card says already. ``basis`` holds the rest as it stands in a sentence.
+    """
+    parts = [one["title"].rpartition(", ") for one in series]
+    if len(parts) < 2 or len({common for common, _, _ in parts}) > 1 or not parts[0][0]:
+        return series
+    return [
+        {**one, "title": basis[:1].upper() + basis[1:], "basis": basis}
+        for one, (_, _, basis) in zip(series, parts, strict=True)
+    ]
 
 
 def number_places(work: Workshop, known: Mapping[str, Place]) -> list[Place]:
@@ -498,7 +528,7 @@ def number_places(work: Workshop, known: Mapping[str, Place]) -> list[Place]:
             pieces[0].text += " In der Rechnung mit dem heutigen Gesetz ist der Wert null."
         place = NumberCard(f"zahl.{key}", "number", link, card["title"], pieces, "Zahlen")
         if not empty:
-            place.series = [series_of(work, column) for column in columns]
+            place.series = told_apart([series_of(work, column) for column in columns])
             place.years = content["years"]["card"]
         places.append(place)
     return places
@@ -714,8 +744,7 @@ def snippet(place: Place) -> str:
     if place.kind == "decision":
         text = text.partition(" Entscheid: ")[2] or text
     if isinstance(place, NumberCard) and place.series:
-        shown = ", ".join(f"{year}: {place.label(year)}" for year in place.years[::2])
-        text = f"{shown.rstrip('.')}. {text}"
+        text = f"{place.glance().rstrip('.')}. {text}"
     text = UNIT.sub("\\1\N{NO-BREAK SPACE}\\2", text)
     return text if len(text) <= SNIPPET else text[:SNIPPET].rsplit(" ", 1)[0] + " …"
 
@@ -751,6 +780,18 @@ def asked_about(
     return asked
 
 
+def everyday_words(work: Workshop) -> dict[str, list[str]]:
+    """Everyday word -> the words of the website: those of today's search and more of our own."""
+    today: dict[str, list[str]] = work.builder.everyday_words(work.site.language)
+    own = {
+        stellen.fold(str(word)): [stellen.fold(str(term)) for term in terms]
+        for word, terms in work.content["suchwoerter"]["words"].items()
+    }
+    if twice := sorted(set(today) & set(own)):
+        work.problems.append(f"suchwoerter.yaml: steht schon in der anderen: {', '.join(twice)}")
+    return {**today, **own}
+
+
 def index_of(
     work: Workshop, places: list[Place], others: Mapping[str, Mapping[str, Iterable[str]]]
 ) -> dict[str, Any]:
@@ -774,7 +815,7 @@ def index_of(
         "rules": suchindex.rules(
             work.data["observed"]["years"][0], work.data["model"]["years"][-1]
         ),
-        "words": work.builder.everyday_words(work.site.language),
+        "words": everyday_words(work),
         "samples": samples,
         "cases": cases,
         "places": [
@@ -894,7 +935,7 @@ def gather(work: Workshop) -> list[Place]:
     places = [
         place
         for page, reader in work.pages.items()
-        if page not in stellen.LEFT_OUT
+        if page not in stellen.LEFT_OUT and not reader.unlisted
         for place in stellen.page_places(page, reader)
     ]
     names = {page: stellen.page_name(page, reader) for page, reader in work.pages.items()}

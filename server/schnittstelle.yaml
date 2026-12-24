@@ -25,7 +25,7 @@ info:
     Angaben, die der Server auswertet
     - x-part: Ordner unter server/src/, der den Aufruf beantwortet
     - x-right: visitor (alle), first_step (Mail bestätigt, Faktor fehlt noch), member (angemeldet), verified (bestätigte
-      Person), team, service (der kleine Rechner für die Sicherung, mit eigenem Schlüssel, der sonst nichts darf)
+      Person), team
     - x-fresh: Der zweite Faktor wurde in den letzten 10 Minuten gezeigt, sonst 403 fresh_factor_needed. Einzige Ausnahme:
       Hat ein Konto noch gar keinen Faktor (erster Schritt beim Eröffnen oder nach «Gerät verloren»), entfällt die Prüfung
       bei den Aufrufen mit x-right first_step. Sonst käme niemand je zum ersten.
@@ -58,15 +58,43 @@ x-limits:
     counted_by: part
     rules: [{ per: address, max: 20, seconds: 600 }, { per: connection, max: 20, seconds: 600 }]
   code:
-    text: 5 Versuche je Code, jeder Code gilt 10 Minuten.
+    text: 5 falsche Eingaben je Code und Anschluss. Dazu 10 je Code, wo ihn nur der eigene Browser eingeben kann, und 50, wo er allein ein Konto öffnet. Öffnet er allein nichts, gibt es keine zweite Grenze, denn damit liesse sich die echte Person aussperren. Jeder Code gilt 10 Minuten.
     counted_by: part
     rules: [{ per: code, max: 5, seconds: 600 }]
+  app_code:
+    text: 5 Codes aus der App je Konto in 10 Minuten und 30 am Tag. Nur falsche zählen. Ein neues Passwort beginnt von vorn, denn das alte kannte jemand.
+    counted_by: part
+    rules: [{ per: code, max: 5, seconds: 600 }, { per: code, max: 30, seconds: 86400 }]
+  once:
+    text: Jeder Code aus der App gilt einmal.
+    counted_by: part
+    rules: [{ per: code, max: 1, seconds: 300 }]
   mail:
-    text: 3 Mails je Adresse und Stunde, 10 je Anschluss und Stunde, 80 am Tag für alle zusammen, denn das Postfach schafft 100.
+    text: 3 Mails je Adresse, Zweck und Stunde, 10 Bitten je Anschluss und Stunde, 80 Mails am Tag für alle zusammen, denn das Postfach schafft laut Infomaniak 200 in 24 Stunden. Kommt für eine Adresse die vierte Bitte, gilt der Code aus der letzten Mail wieder 10 Minuten.
     counted_by: part
     rules: [{ per: address, max: 3, seconds: 3600 }, { per: connection, max: 10, seconds: 3600 }, { per: all, max: 80, seconds: 86400 }]
+  notice:
+    text: 10 Nachrichten je Konto und 50 für alle zusammen am Tag, also alles, was kein Code ist. So bleibt im Postfach immer Platz für die Codes zum Anmelden. Was darüber hinausgeht, wartet bis zum nächsten Tag. Nachrichten ans Team zählen nicht zu den 50, sonst hielte ein Ansturm eine dringende auf.
+    counted_by: part
+    rules: [{ per: member, max: 10, seconds: 86400 }, { per: all, max: 50, seconds: 86400 }]
+  signup:
+    text: Neue Konten, zusätzlich zu «mail». 3 je Anschluss und Stunde, danach verlangt jedes eine Rechenaufgabe. 40 am Tag für alle zusammen, damit immer Mails für bestehende Konten übrig sind.
+    counted_by: part
+    rules: [{ per: connection, max: 3, seconds: 3600, then: puzzle }, { per: all, max: 40, seconds: 86400 }]
+  change:
+    text: 30 Änderungen am Zugang je Konto und Tag. Fast jede löst eine Mail an die Person aus, und davon gehen nur wenige am Tag hinaus, siehe «notice».
+    rules: [{ per: member, max: 30, seconds: 86400 }]
+  new_address:
+    text: 5 Bitten um eine neue Mail-Adresse je Konto und Tag. Sonst schickte ein einziges Konto Codes an fremde Adressen, bis die Mails des Tages verbraucht sind.
+    counted_by: part
+    rules: [{ per: member, max: 5, seconds: 86400 }]
+  new_password:
+    text: 5 neue Passwörter je Konto und Tag mit dem Link aus der Mail. Mit jedem beginnt die Zählung der Codes aus der App von vorn, und wer nur das Postfach liest, könnte sie sonst erraten.
+    counted_by: part
+    rules: [{ per: member, max: 5, seconds: 86400 }]
   verify:
-    text: 5 begonnene Nachweise je Konto und Tag.
+    text: 5 begonnene Nachweise je Konto und Tag. Was schon an der Form scheitert, zählt nicht.
+    counted_by: part
     rules: [{ per: member, max: 5, seconds: 86400 }]
   submit:
     text: 10 Fassungen je Konto und Tag.
@@ -170,7 +198,7 @@ paths:
       x-right: first_step
       x-stage: 1
       x-when-blocked: true
-      x-limit: code
+      x-limit: app_code
       x-when-paused: true
       requestBody:
         required: true
@@ -294,7 +322,7 @@ paths:
       x-right: member
       x-stage: 1
       x-when-blocked: true
-      x-limit: code
+      x-limit: app_code
       x-when-paused: true
       requestBody:
         required: true
@@ -322,7 +350,7 @@ paths:
       x-part: konten
       x-right: visitor
       x-stage: 1
-      x-limit: mail
+      x-limit: signup
       x-switch: registration
       requestBody:
         required: true
@@ -358,6 +386,7 @@ paths:
       x-right: first_step
       x-fresh: true
       x-stage: 1
+      x-limit: change
       requestBody:
         required: true
         content:
@@ -375,6 +404,7 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
         "413": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
     delete:
       operationId: deleteAccount
@@ -468,6 +498,7 @@ paths:
       x-right: first_step
       x-fresh: true
       x-stage: 1
+      x-limit: change
       requestBody:
         required: true
         content:
@@ -481,8 +512,10 @@ paths:
         "201": { description: "Hinzugefügt", content: { application/json: { schema: { $ref: "#/components/schemas/Factors" } } } }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
         "413": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
   /account/factors/totp/start:
     post:
@@ -509,6 +542,7 @@ paths:
       x-right: first_step
       x-fresh: true
       x-stage: 1
+      x-limit: change
       requestBody:
         required: true
         content:
@@ -518,8 +552,10 @@ paths:
         "201": { description: "Hinzugefügt", content: { application/json: { schema: { $ref: "#/components/schemas/Factors" } } } }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
         "413": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
   /account/factors/recovery:
     post:
@@ -530,14 +566,40 @@ paths:
       x-right: first_step
       x-fresh: true
       x-stage: 1
+      x-limit: change
       responses:
         "201":
           description: "Codes"
           content:
             application/json:
-              schema: { type: object, properties: { codes: { type: array, minItems: 10, maxItems: 10, items: { type: string } } } }
+              schema:
+                type: object
+                properties:
+                  codes: { type: array, minItems: 10, maxItems: 10, items: { type: string } }
+                  made_at: { type: string, description: "gehört zu diesen zehn. Ihn schickt die Seite zurück, sobald die Person sie abgelegt hat" }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+    put:
+      operationId: keepRecoveryCodes
+      tags: [Anmeldung]
+      summary: "Die Person hat ihre Ersatzcodes abgelegt. 409, wenn es inzwischen andere gibt."
+      x-part: konten
+      x-right: member
+      x-stage: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [made_at], properties: { made_at: { type: string, maxLength: 40 } } }
+      responses:
+        "204": { description: "Gemerkt" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
   /account/factors/{id}:
     delete:
@@ -549,6 +611,7 @@ paths:
       x-fresh: true
       x-own: true
       x-stage: 1
+      x-limit: change
       parameters:
         - { $ref: "#/components/parameters/id" }
       responses:
@@ -558,6 +621,7 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
   /account/sessions:
     get:
@@ -613,6 +677,8 @@ paths:
       x-right: member
       x-stage: 1
       x-when-blocked: true
+      parameters:
+        - { $ref: "#/components/parameters/cursor" }
       responses:
         "200":
           description: "Liste"
@@ -629,6 +695,7 @@ paths:
                   next: { type: [string, "null"] }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
   /consents:
     get:
@@ -2159,39 +2226,10 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
-  /operations/backup:
-    post:
-      operationId: reportBackup
-      tags: [Verwaltung]
-      summary: "Der kleine Rechner meldet, dass die Kopie geholt und zur Probe eingespielt ist. Fehlt die Meldung 36 Stunden, bekommt das Team eine Mail."
-      x-part: konten
-      x-right: service
-      x-stage: 1
-      x-when-paused: true
-      security: [{ service: [] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: false
-              required: [finished_at, rows]
-              properties:
-                finished_at: { type: string }
-                rows: { type: object, description: "Zahl der Zeilen je Tabelle, nie Inhalte", additionalProperties: { type: integer } }
-      responses:
-        "204": { description: "Vermerkt" }
-        "401": { $ref: "#/components/responses/Error" }
-        "403": { $ref: "#/components/responses/Error" }
-        "413": { $ref: "#/components/responses/Error" }
-        "422": { $ref: "#/components/responses/Error" }
-        "503": { $ref: "#/components/responses/Error" }
 
 components:
   securitySchemes:
     session: { type: apiKey, in: cookie, name: __Host-openahv }
-    service: { type: http, scheme: bearer, description: "nur für POST /operations/backup. Der Schlüssel darf sonst nichts" }
   parameters:
     id: { name: id, in: path, required: true, schema: { type: string, maxLength: 60 } }
     note:
@@ -2322,7 +2360,9 @@ components:
         passkeys: { type: array, items: { type: object, properties: { id: { type: string }, name: { type: string }, added_on: { type: string } } } }
         app: { type: boolean }
         recovery_codes_left: { type: integer, minimum: 0, maximum: 10 }
+        recovery_codes_open: { type: [string, "null"], description: "made_at der Ersatzcodes, solange die Person nicht gesagt hat, dass sie abgelegt sind" }
         password: { type: boolean, description: "Gibt es ein Passwort? Mit Passkey braucht es keines" }
+        email: { type: string, description: "die eigene Adresse zum Anmelden. Steht sonst in keiner Antwort. Leer, wenn wir sie nach dem Zurückspielen einer Kopie nicht mehr kennen" }
     Consent:
       type: object
       properties:
@@ -2340,7 +2380,7 @@ components:
         organisation: { type: string, maxLength: 120 }
         role: { type: string, maxLength: 120 }
         paid: { type: boolean }
-        until: { type: [string, "null"], description: "Jahr, falls beendet. Drei Jahre zurück" }
+        until: { type: [string, "null"], pattern: "^[0-9]{4}$", description: "Jahr, falls beendet. Drei Jahre zurück" }
     ProfileEdit:
       type: object
       additionalProperties: false
@@ -2365,12 +2405,20 @@ components:
         speaks_for: { type: string }
         pending:
           type: [object, "null"]
+          required: [since, answer_by]
           properties:
             display_name: { type: string }
             headline: { type: string }
             speaks_for: { type: string }
             since: { type: string }
             answer_by: { type: string }
+        answer:
+          type: [object, "null"]
+          description: "Was das Team zuletzt abgelehnt hat und warum. Weg, sobald die Person wieder etwas ändert"
+          properties:
+            fields: { type: array, items: { type: string, enum: [display_name, headline, speaks_for] } }
+            reason: { type: string }
+            at: { type: string }
         about: { type: string }
         website: { type: [string, "null"] }
         interests: { type: [array, "null"], items: { $ref: "#/components/schemas/Interest" } }
@@ -2388,8 +2436,11 @@ components:
         next:
           type: [object, "null"]
           description: "nächster Handgriff"
-          properties: { do: { type: string, enum: [enter_code, set_link, wait_for_call, wait_for_team] }, text: { type: string } }
+          properties:
+            do: { type: string, enum: [enter_name, enter_code, set_link, wait_for_call, wait_for_team], description: "enter_name: nur nach einer Einladung, die Adresse ist dann schon belegt" }
+            text: { type: string, description: "bei set_link die Adresse, die auf die Seite gehört" }
         expires_at: { type: [string, "null"] }
+        reason: { type: [string, "null"], description: "Grund bei einem Nein oder einem Entzug" }
 
     # --- Dokumente ----------------------------------------------------------------------------------
     Settings:
@@ -2826,11 +2877,24 @@ components:
         statement: { type: object, properties: { text: { type: string, maxLength: 600 }, by: { type: string, maxLength: 120 } } }
         organisation:
           type: object
-          description: "beim Bestätigen über die Mail einer Organisation"
+          description: "beim Bestätigen über das Postfach oder die Webseite einer Organisation, die das Team noch nie angesehen hat. Danach kennt die Seite sie"
           properties:
             name: { type: string, maxLength: 120 }
             audience: { type: string, enum: [staff, students, alumni, mixed] }
             staff_page: { type: string }
+        proofs:
+          type: array
+          maxItems: 5
+          description: "beim Bestätigen: welche Belege gelten und wie stark sie sind, nach der Prüfkarte. Es braucht einen starken oder zwei schwache aus verschiedenen Quellen"
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, strength]
+            properties: { id: { type: string }, strength: { type: string, enum: [strong, weak] } }
+        seen:
+          type: string
+          maxLength: 60
+          description: "Stand aus details.seen des Falls, Pflicht bei confirm, approve, reject und text_ok zu einer Person. Hat sie seither etwas geändert, kommt conflict. So bestätigt das Team nie etwas, das es nicht gesehen hat"
     TicketDecision:
       type: object
       additionalProperties: false

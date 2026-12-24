@@ -33,11 +33,11 @@ FOLDER_KINDS = {"entscheide": "decision", "methode": "method", "grafiken": "char
 
 LEFT_OUT = {
     *("vorstellen", "entscheide/vorlage", "entscheide/kernzahlen", "methode/parameter"),
-    *("404", "muster"),
+    "404",
 }
 """Pages without a place: a tool, the empty form of a decision, a table of nothing but numbers of
-runs (the number cards hold those a reader asks for), a second list of the parameters, the page for
-a dead address and the sample page of the platform."""
+runs (the number cards hold those a reader asks for), a second list of the parameters and the page
+for a dead address. A page that says ``noindex`` has none either."""
 
 EARLIER = {("aenderungen", "alle-versionen"), ("aenderungen", "")}
 """(Page, anchor) of the sections that tell how something was before."""
@@ -145,7 +145,8 @@ class PageReader(HTMLParser):
     """The sections of a built page, cut at its headings.
 
     A heading without an ``id`` has no address, so its text belongs to the section above it.
-    Pictures, navigation, hidden parts and formulas on a line of their own are left out.
+    Pictures, navigation, hidden parts and formulas on a line of their own are left out, and so is
+    what a page marks with ``data-ohne-suche``, such as a table of nothing but numbers.
     """
 
     def __init__(self, text: str) -> None:
@@ -153,6 +154,7 @@ class PageReader(HTMLParser):
         self.sections = [Section()]
         self.anchors: set[str] = set()
         self.figures: set[str] = set()
+        self.unlisted = False
         self._in_main = False
         self._skipped = ""
         self._depth = 0
@@ -178,6 +180,8 @@ class PageReader(HTMLParser):
             self.figures.add(attributes["data-abbildung"])
         if tag == "main":
             self._in_main = True
+        if tag == "meta" and attributes.get("name") == "robots":
+            self.unlisted = "noindex" in attributes.get("content", "")
         if not self._in_main:
             return
         if self._skipped:
@@ -185,7 +189,8 @@ class PageReader(HTMLParser):
             return
         block = tag == "math" and attributes.get("display") == "block"
         unseen = "hidden" in attributes or attributes.get("aria-hidden") == "true"
-        if tag in NOT_READ or block or unseen:
+        unsearched = "data-ohne-suche" in attributes
+        if tag in NOT_READ or block or unseen or unsearched:
             if block:
                 self._write(FORMULA)
             if tag not in VOID:

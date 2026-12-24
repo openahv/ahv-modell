@@ -1,6 +1,6 @@
 // Welche Stellen der Wissensbasis an die KI gehen: höchstens zehn, die besten zuerst. Auch die Messung wählt damit aus (server/betrieb/ki/).
 
-import { hitsFor } from "../../suchlogik.js";
+import { hitsFor } from "./suchlogik.js";
 
 const PLACES = 10;
 const SOFT = 3; // je grösser, desto weniger zählt der erste Platz mehr als der zehnte

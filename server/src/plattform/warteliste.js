@@ -5,7 +5,8 @@
 //
 // Codes für die Anmeldung stehen nie hier. Die gehen sofort über mail.send().
 
-import { contactOf } from "../konten/personen.js";
+import { count } from "../kern/grenzen.js";
+import { contactOf, isTeam } from "../konten/personen.js";
 import { contactOfTicket } from "../meldungen/offen.js";
 import { reasonOf, task } from "./aufgaben.js";
 import { clock, db, mail } from "./index.js";
@@ -39,28 +40,49 @@ async function sendOne(row) {
   if (to) await mail.send({ to, template: row.template, data: JSON.parse(row.data) });
 }
 
+// Hat das Postfach heute noch Platz für Nachrichten? Sonst wartet die Zeile, ohne dass es als Fehlversuch zählt. Ohne diese Grenze könnte ein einziges
+// Konto mit immer neuen Änderungen das Postfach füllen, und niemand bekäme mehr einen Code zum Anmelden. Was ans Team geht, eine Drohung oder eine
+// fehlende Sicherung, wartet nie darauf, dass andere weniger Nachrichten auslösen. Für jede Person im Team gelten nur ihre eigenen zehn.
+async function room(memberId, { id, next_try_at }) {
+  const all = !(memberId && (await isTeam(memberId)));
+  try {
+    return await count("notice", { member: memberId, all });
+  } catch (error) {
+    if (error.code !== "too_many") throw error;
+    const later = clock.plus({ seconds: error.retryAfter });
+    await db.run("UPDATE mail_queue SET next_try_at = ? WHERE id = ? AND next_try_at = ?", later, id, next_try_at);
+    return null;
+  }
+}
+
 /** Verschickt, was fällig ist. Jede Zeile wird zuerst belegt, damit zwei Läufe nie dieselbe Mail senden. */
 export async function sendQueued() {
   // Brach ein Lauf mitten im letzten Versuch ab, kümmert sich niemand mehr um diese Zeile.
   const left = await db.all("DELETE FROM mail_queue WHERE attempts >= 8 AND next_try_at <= ? RETURNING id", clock.now());
   const due = await db.all(
-    "SELECT id, next_try_at FROM mail_queue WHERE next_try_at <= ? AND attempts < 8 ORDER BY id LIMIT ?",
+    "SELECT id, member_id, next_try_at FROM mail_queue WHERE next_try_at <= ? AND attempts < 8 ORDER BY id LIMIT ?",
     clock.now(),
     PER_RUN,
   );
   let problem = left.length ? "nach dem achten Versuch aufgegeben" : null;
-  for (const { id, next_try_at } of due) {
+  for (const { id, member_id, next_try_at } of due) {
+    const giveBack = await room(member_id, { id, next_try_at });
+    if (!giveBack) continue;
     const row = await db.one(
       "UPDATE mail_queue SET attempts = attempts + 1, next_try_at = ? WHERE id = ? AND next_try_at = ? RETURNING *",
       clock.plus({ minutes: LEASE }),
       id,
       next_try_at,
     );
-    if (!row) continue;
+    if (!row) {
+      await giveBack();
+      continue;
+    }
     try {
       await sendOne(row);
       await db.run("DELETE FROM mail_queue WHERE id = ?", id);
     } catch (error) {
+      await giveBack();
       problem = reasonOf(error);
       if (row.attempts >= 8) await db.run("DELETE FROM mail_queue WHERE id = ?", id);
       else await db.run("UPDATE mail_queue SET next_try_at = ? WHERE id = ?", clock.plus({ minutes: WAIT[row.attempts - 1] }), id);

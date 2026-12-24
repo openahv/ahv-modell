@@ -163,16 +163,27 @@ def test_an_unknown_word_stops_the_build(config: dict[str, object]) -> None:
         plattform.read_state(config, {})
 
 
+def write_parts(dist: Path) -> None:
+    """What ``web/build.py`` lets the other parts write before the pages of the platform."""
+    pages = {f"{name}.html": frame_page("/", name) for name in ("grafiken", "grafiken/eine")}
+    files = ("grafiken/eine.svg", *(f"daten/{name}/eine.json" for name in plattform.PARTS))
+    written = {**pages, **dict.fromkeys(files, "{}")}
+    for entry in (entry for entries in plattform.PARTS.values() for entry in entries):
+        assert any(name == entry or name.startswith(f"{entry}/") for name in written), entry
+    for name, content in written.items():
+        (dist / name).parent.mkdir(parents=True, exist_ok=True)
+        (dist / name).write_text(content, encoding="utf-8", newline="\n")
+
+
 def test_off_leaves_no_trace(dist: Path) -> None:
     """Off is the website as before, also after it was on: same files, same bytes."""
     before = contents(dist)
     assert plattform.build(dist, State("aus", 3)) == []
     assert contents(dist) == before
     for mode in MODES:
+        write_parts(dist)
         assert plattform.build(dist, State(mode, 3))
-        for name in plattform.PARTS:  # what ``web/build.py`` lets the other parts write
-            (dist / "daten" / name).mkdir()
-            (dist / "daten" / name / "etwas.json").write_text("{}", encoding="utf-8")
+        assert 'data-plattform="' in read(dist, "grafiken/eine")
         assert contents(dist) != before
         plattform.build(dist, State("aus", 1))
         assert contents(dist) == before
@@ -271,6 +282,8 @@ def test_stage_and_preview_decide_which_pages_exist(dist: Path, own_pages: Path)
         ("title: A\ndescription: B\nstufe: zwei", "stufe und menue_ab"),
         ("title: A\ndescription: B\nstufe: 1\nscript: muster", "data-platz"),
         ("title: A\ndescription: B\nstufe: 1\nmenue_ab: 1", "das Menü hat nur"),
+        ("title: A\ndescription: B\nstufe: 1\nsuche: ja", "«suche» kennt nur «nein»"),
+        ("title: A\ndescription: B\nstufe: 1\nnur: vorschua", "«nur» kennt nur «vorschau»"),
         ("title: A\ndescription: B\nstufe: 1\nbereich: grafikn", "das Menü hat nur"),
     ],
 )
@@ -279,6 +292,19 @@ def test_a_wrong_head_stops_the_build(dist: Path, own_pages: Path, head: str, pr
     (own_pages / "seite.md").write_text(f"---\n{head}\n---\n\n# A\n", encoding="utf-8")
     with pytest.raises(PlatformError, match=problem):
         plattform.build(dist, State("an", 1))
+
+
+def test_no_search_leads_to_a_page_that_says_so(dist: Path, own_pages: Path) -> None:
+    """A page one only reaches by a link of ours, and every page for the preview."""
+    write_page(own_pages, "eins")
+    write_page(own_pages, "passwort", "suche: nein")
+    write_page(own_pages, "nur", "nur: vorschau")
+    plattform.build(dist, State("vorschau", 1))
+    marked = [
+        name for name in ("eins", "passwort", "nur", "index") if "noindex" in read(dist, name)
+    ]
+    assert marked == ["passwort", "nur"]
+    assert read(dist, "nur").count('<meta name="robots" content="noindex">') == 1
 
 
 def test_a_page_replaces_an_old_one_only_if_it_says_so(dist: Path, own_pages: Path) -> None:
@@ -301,6 +327,24 @@ def test_a_page_replaces_an_old_one_only_if_it_says_so(dist: Path, own_pages: Pa
     (own_pages / "index.md").rename(own_pages / "neu.md")
     with pytest.raises(PlatformError, match="gibt es noch nicht"):
         plattform.build(dist, State("an", 2))
+
+
+def test_a_page_of_the_website_gets_its_own_style_and_script(
+    dist: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With the platform, and only then. A name without a file stops the build."""
+    before = read(dist, "fragen")
+    plattform.build(dist, State("an", 1))
+    page = read(dist, "fragen")
+    assert page.index("css/plattform/plattform.css") < page.index("css/plattform/fragen.css")
+    assert page.index("js/plattform/rahmen.js") < page.index("js/plattform/fragen/seite.js")
+    assert "plattform/fragen" not in read(dist, "rechner")
+    plattform.build(dist, State("aus", 1))
+    assert read(dist, "fragen") == before
+    for styles, scripts in ((("fehlt",), ()), ((), ("gibt/es/nicht",))):
+        monkeypatch.setattr(plattform, "ATTACHED", {"rechner": (styles, scripts)})
+        with pytest.raises(PlatformError, match=r"rechner: (css|js)/plattform/.* gibt es nicht"):
+            plattform.build(dist, State("an", 1))
 
 
 def test_a_page_another_step_has_written_since_stays(dist: Path) -> None:
@@ -365,10 +409,14 @@ def test_every_page_marks_the_entry_it_belongs_to(dist: Path, own_pages: Path) -
     write_page(own_pages, "vorschlaege", "menue_ab: 1")
     write_page(own_pages, "vergleich", "bereich: vorschlaege")
     write_page(own_pages, "anmelden")
+    write_parts(dist)  # the charts are pages in a folder
     plattform.build(dist, State("an", 1))
     marked = {
         name: [text for _, text in menu(read(dist, name)) if text.endswith("*")]
-        for name in ("rechner", "grenzen", "entscheide/index", "quellen", "vergleich", "anmelden")
+        for name in (
+            *("rechner", "grenzen", "entscheide/index", "quellen", "vergleich", "anmelden"),
+            *("grafiken", "grafiken/eine"),
+        )
     }
     assert marked == {
         "rechner": ["Selbst rechnen*"],
@@ -377,9 +425,13 @@ def test_every_page_marks_the_entry_it_belongs_to(dist: Path, own_pages: Path) -
         "quellen": ["Quellen und Methode*"],
         "vergleich": ["Vorschläge*"],
         "anmelden": [],
+        "grafiken": ["Grafiken*"],
+        "grafiken/eine": ["Grafiken*"],
     }
-    assert 'aria-current="page"' in read(dist, "quellen")
-    assert 'aria-current="true"' in read(dist, "vergleich")
+    for name in ("quellen", "grafiken"):  # the page itself
+        assert 'aria-current="page"' in read(dist, name)
+    for name in ("vergleich", "grafiken/eine"):  # a page below the entry
+        assert 'aria-current="true"' in read(dist, name)
 
 
 def test_the_frame_only_leads_to_pages_that_exist(dist: Path, own_pages: Path) -> None:
@@ -479,13 +531,14 @@ def test_the_parts_build_in_their_order_and_only_with_the_platform(
     step = """
 from pathlib import Path
 
-def build(dist, export):
+def build(dist, export, asked=None):
     dressed = "data-plattform" in (dist / "index.html").read_text(encoding="utf-8")
     name = Path(__file__).parent.name
     with (dist / "folge.txt").open("a", encoding="utf-8") as file:
-        file.write(f"{name} {export} {dressed}\\n")
+        file.write(f"{name} {export} {asked} {dressed}\\n")
     (dist / "daten" / name).mkdir(exist_ok=True)
     (dist / "daten" / name / "etwas.json").write_text("{}", encoding="utf-8")
+    return f"Fragen aus {name}"
 """
     for name in ("fakten", "wissen"):  # the third part, «recht», does not exist yet
         (parts / name).mkdir(parents=True)
@@ -498,7 +551,10 @@ def build(dist, export):
     assert not (dist / "folge.txt").exists()
     assert "quellen.html" in build.add_platform(site, dist, build.plattform.State("an", 1))
     written = (dist / "folge.txt").read_text(encoding="utf-8")
-    assert written.splitlines() == ["fakten export False", "wissen export True"]
+    assert written.splitlines() == [
+        "fakten export None False",
+        "wissen export Fragen aus fakten True",  # so the search finds the charts, too
+    ]
     data = [dist / "daten" / name for name in ("fakten", "wissen")]
     assert all((folder / "etwas.json").is_file() for folder in data)
     (data[0] / "alt.json").write_text("von einem früheren Bau", encoding="utf-8")
@@ -510,6 +566,32 @@ def build(dist, export):
     assert contents(dist) == before
     for name in ("fakten", "wissen"):
         monkeypatch.delitem(sys.modules, f"web_{name}_bauen")
+
+
+@pytest.mark.parametrize(
+    ("raised", "said"),
+    [
+        ("class FactError(ValueError): pass", "web/fakten/bauen.py: die Quelle fehlt"),
+        ("from web_build import BuildError as FactError", "die Quelle fehlt"),
+    ],
+)
+def test_a_mistake_in_a_part_stops_the_build(
+    dist: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, raised: str, said: str
+) -> None:
+    """Whatever error a part has of its own, the build says what is wrong and where."""
+    build = today.build
+    part = tmp_path / "web" / "fakten" / "bauen.py"
+    part.parent.mkdir(parents=True)
+    step = f"{raised}\n\ndef build(dist, export):\n    raise FactError('die Quelle fehlt')\n"
+    part.write_text(step, encoding="utf-8")
+    monkeypatch.setattr(build, "WEB_DIR", tmp_path / "web")
+    monkeypatch.setitem(sys.modules, "web_build", build)
+    monkeypatch.delitem(sys.modules, "web_fakten_bauen", raising=False)
+    site = SimpleNamespace(data="export", language="de", fill=lambda text, _root: text)
+    with pytest.raises(build.BuildError) as caught:
+        build.add_platform(site, dist, build.plattform.State("an", 1))
+    assert str(caught.value) == said
+    monkeypatch.delitem(sys.modules, "web_fakten_bauen")
 
 
 # --- Who is responsible ---------------------------------------------------------------------
@@ -638,10 +720,10 @@ def test_no_script_writes_html_or_styles_into_the_page() -> None:
 
 
 def test_only_one_file_talks_to_the_server() -> None:
-    """Every request goes through ``api.js``. Two files read texts and model state of the site."""
-    allowed = {"api.js", "texte.js", "modell.js"}
+    """Every request goes through ``api.js``, and ``daten.js`` reads the files of the site."""
+    allowed = {SCRIPTS / "api.js", SCRIPTS / "daten.js"}
     for path in SCRIPTS.rglob("*.js"):
-        if path.name not in allowed:
+        if path not in allowed:
             assert not re.search(
                 r"\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource",
                 path.read_text(encoding="utf-8"),

@@ -61,11 +61,13 @@ const mail = { email: "beispiel-g@beispiel.test" };
 const TOUR = [
   ["getSession", {}],
   ["requestMailCode", { body: mail }],
-  ["createAccount", { body: { email: "neu@beispiel.test" }, keep: "registration" }],
+  ["createAccount", { body: { email: "neu@beispiel.test", consent: { text_version: "2027-01" } }, keep: "registration" }],
   ["confirmEmail", { body: (kept) => ({ registration: kept.registration.registration, code: "123456" }) }],
+  ["changeAccount", { stay: true, body: { password: "vier Velos im Regen" } }],
   ["startTotp", { stay: true }],
   ["addTotp", { stay: true, body: { code: "123456" } }],
-  ["renewRecoveryCodes", { stay: true }],
+  ["renewRecoveryCodes", { stay: true, keep: "codes" }],
+  ["keepRecoveryCodes", { stay: true, body: (kept) => ({ made_at: kept.codes.made_at }) }],
   ["startPasskey", { stay: true }],
   ["addPasskey", { stay: true }],
   ["signOut", { stay: true }],
@@ -73,11 +75,10 @@ const TOUR = [
   ["confirmSecondFactor", { stay: true, body: { code: "123456" } }],
   ["startPasskeySignIn", {}],
   ["passkeySignIn", {}],
-  ["recoverAccount", { body: { ...mail, mail_code: "123456" } }],
+  ["recoverAccount", { body: { email: "beispiel-a@beispiel.test", mail_code: "123456", recovery_code: "BEISP-IEL03" } }],
   ["forgotPassword", { body: mail }],
   ["resetPassword", {}],
   ["refreshFactor", { who: G, body: { code: "123456" } }],
-  ["changeAccount", { who: G, body: { email: "neu2@beispiel.test", email_code: "123456" } }],
   ["exportAccount", { who: G }],
   ["listFactors", { who: G }],
   ["removeFactor", { who: G, at: { id: "app" } }],
@@ -87,9 +88,9 @@ const TOUR = [
   ["listConsents", { who: G }],
   ["seeNotices", { who: G, body: { seen: [{ kind: "ticket_answered", code: "M4XR7N" }] } }],
   ["getProfile", { who: G }],
-  ["saveProfile", { who: G, body: { display_name: "Beispielperson G2", headline: "Neu" } }],
+  ["saveProfile", { who: G, body: { display_name: "Beispielperson Gross", headline: "Neu" } }],
   ["listVerifications", { who: "beispiel-h" }],
-  ["startVerification", { who: "beispiel-i", keep: "verification" }],
+  ["startVerification", { who: "beispiel-i", body: { method: "org_email", address: "person@beispiel-hochschule.ch" }, keep: "verification" }],
   ["completeVerification", { who: "beispiel-i", at: (kept) => ({ id: kept.verification.id }), body: { code: "123456" } }],
   ["listDocuments", { who: G }],
   ["createDocument", { who: G, body: { id: "neues-dokument-beispiel-1", draft: { format: 1, settings: { scenario: "base", values: {} } } } }],
@@ -155,13 +156,7 @@ const TOUR = [
 
 test("ein Rundgang durch alle Aufrufe: jede Antwort passt zur Schnittstelle", async () => {
   const wrong = [];
-  // Nur der Dienst, der die Sicherung meldet, hat im Browser nichts zu suchen.
-  assert.deepEqual(
-    TOUR.map(([id]) => id)
-      .concat("reportBackup")
-      .sort(),
-    CALLS.map((call) => call.id).sort(),
-  );
+  assert.deepEqual(TOUR.map(([id]) => id).sort(), CALLS.map((call) => call.id).sort());
   const kept = {};
   const fill = (value) => (typeof value === "function" ? value(kept) : value);
   for (const [id, { who = "", stay = false, at = {}, body = {}, query = {}, keep = null }] of TOUR) {

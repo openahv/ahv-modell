@@ -1,4 +1,4 @@
-"""The search with whole questions (``web/static/js/suchlogik.js`` and ``web/wissen/suchindex.py``).
+"""The search with whole questions (``web/static/js/plattform/fragen/suchlogik.js``).
 
 The build cuts the words of the website in Python, the browser cuts the words of a question in
 JavaScript. Both must do it in the same way, or a word is on the website and nobody finds it. The
@@ -23,7 +23,7 @@ from ahv_model import paths
 from ahv_model.yaml_io import read_yaml
 
 WISSEN_DIR = paths.REPO_ROOT / "web" / "wissen"
-LOGIC = paths.REPO_ROOT / "web" / "static" / "js" / "suchlogik.js"
+LOGIC = paths.REPO_ROOT / "web" / "static" / "js" / "plattform" / "fragen" / "suchlogik.js"
 FILES = ("antworten", "alltag", "begriffe", "faelle", "zahlen")
 
 
@@ -397,7 +397,39 @@ def test_what_was_before_comes_after_what_is_now(tmp_path: Path, index: dict[str
 
 def test_a_short_everyday_word_must_stand_alone(tmp_path: Path, index: dict[str, Any]) -> None:
     """«EL» is searched, but not in «Eltern»."""
-    assert ask(tmp_path, index, "EL", "Eltern") == [["p.reference_age"], []]
+    asked = ask(tmp_path, index, "EL", "Eltern", "Bekommen Eltern EL?")
+    assert asked == [["p.reference_age"], [], ["p.reference_age"]]
+
+
+def test_only_the_start_of_an_endless_question_counts(
+    tmp_path: Path, index: dict[str, Any]
+) -> None:
+    """The browser compares every unknown word with the whole website: 10 000 letters froze it."""
+    asked = ask(tmp_path, index, "Referenzalter".ljust(500) + "Unsinn", " " * 500 + "Referenzalter")
+    assert asked == [["p.reference_age"], []]
+
+
+# --------------------------------------------------------------------------------------
+# Reading a page
+# --------------------------------------------------------------------------------------
+
+
+def test_only_what_somebody_would_search_for_is_read() -> None:
+    """Neither what nobody sees nor a table of nothing but numbers, whose words are all years."""
+    numbers = "<table><tr><td>1948</td><td>127</td></tr></table>"
+    page = stellen.PageReader(
+        f"<main><h1>Titel</h1><p>Vorher</p><details data-ohne-suche>{numbers}</details>"
+        f"<p hidden>Verborgen</p><svg><text>Bild</text></svg><p>Nachher</p>"
+        "</main>"
+    )
+    assert stellen.tidy(page.sections[-1].text) == "Vorher\nNachher"
+
+
+@pytest.mark.parametrize(("content", "unlisted"), [("noindex", True), ("index", False)])
+def test_a_page_can_say_that_no_search_leads_there(content: str, unlisted: bool) -> None:
+    head = f'<head><meta name="robots" content="{content}"></head>'
+    assert stellen.PageReader(f"{head}<main><p>Text</p></main>").unlisted == unlisted
+    assert not stellen.PageReader("<main><p>Text</p></main>").unlisted
 
 
 # --------------------------------------------------------------------------------------
@@ -446,7 +478,8 @@ def test_the_index_loads_with_the_first_question_and_only_once(
 
 def test_the_search_stands_alone() -> None:
     """The help, the library and the reports all load it, so it may pull nothing else along."""
-    assert not re.search(r"^\s*import\b", LOGIC.read_text(encoding="utf-8"), re.M)
+    loaded = re.findall(r'^import .* from "([^"]+)";$', LOGIC.read_text(encoding="utf-8"), re.M)
+    assert loaded == ["../../suchlogik.js", "../daten.js"], "how to fold a word and to load a file"
 
 
 # --------------------------------------------------------------------------------------

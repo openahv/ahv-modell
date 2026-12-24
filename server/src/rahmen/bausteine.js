@@ -8,6 +8,7 @@
 //   export const noticesFor = async (memberId) => [ … ];      Hinweise nach dem Anmelden, Form notices in Session
 //   export const cases = async () => [ … ];                   was auf das Team wartet, Form Case
 //   export const caseOf = async (kind, ref) => ({ … });       ein einzelner Fall, null wenn er nicht hierher gehört
+//   export const mails = { code: (data) => ({ subject, text }) };   Texte der Mails, die er verschickt. Der Name ist die Vorlage
 //
 // Aufgaben meldet ein Baustein selbst mit task() an.
 
@@ -29,6 +30,13 @@ export async function exportOf(memberId) {
 
 /** Alle Hinweise für eine Person. Benutzt «konten» nach dem Anmelden. */
 export const noticesOf = async (memberId) => (await Promise.all(offering("noticesFor").map(([, part]) => part.noticesFor(memberId)))).flat();
+
+/** Betreff und Text einer Mail, egal aus welchem Baustein. Benutzt plattform/mail.js. */
+export function mailText(template, data) {
+  const part = Object.values(parts).find(({ mails }) => mails && Object.hasOwn(mails, template));
+  if (!part) throw new TypeError(`Für die Mail «${template}» gibt es keinen Text`);
+  return part.mails[template](data);
+}
 
 /** Alles, was auf das Team wartet, das Dringendste zuerst. Benutzt «verwaltung». */
 export const allCases = async () =>

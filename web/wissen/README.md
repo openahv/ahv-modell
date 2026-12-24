@@ -22,9 +22,9 @@ uv run python web/wissen/bauen.py     # dann die Wissensbasis, unter einer Minut
 | `begriffe.yaml` | Begriffe, die im Verzeichnis des Entscheidkatalogs fehlen |
 | `zahlen.yaml` | je Gruppe von Reihen eine Karte. Sie kennt jedes Jahr, «AHV Defizit 2037» zeigt genau dieses |
 | `faelle.yaml` | feste Sätze, zum Beispiel wenn jemand eine Empfehlung will |
-| `../texts/de/suchwoerter.yaml` | Alltagswort und das Wort, unter dem die Seite die Sache führt |
+| `suchwoerter.yaml` | Alltagswort und das Wort, unter dem die Seite die Sache führt. Dazu kommen jene aus `../texts/de/suchwoerter.yaml`, die auch die Seite ohne Plattform braucht |
 | `bauen.py`, `stellen.py`, `suchindex.py` | Bau, Zerlegung der Seiten in Stellen, Gewichte der Suche |
-| `../static/js/suchlogik.js` | die Suche im Browser. Sie zerlegt Wörter genau gleich wie `suchindex.py` |
+| `../static/js/plattform/fragen/suchlogik.js` | die Suche im Browser. Sie zerlegt Wörter genau gleich wie `suchindex.py` |
 
 ## Eine Antwort schreiben
 

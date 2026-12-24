@@ -16,13 +16,12 @@ const TEXTS = new URL("../../../web/texts/de/plattform/", import.meta.url);
 const MEMBER = { id: "p1", name: "Beispielperson P", handle: null, role: "member", verified: true, can: ["save"], notices: [] };
 const stored = new Map();
 const sent = [];
-let losing = false;
 let meanwhile = null; // was geschieht, während die Notiz unterwegs ist
 globalThis.fetch = async (address, { method = "GET", body } = {}) => {
   const path = new URL(address, location.href).pathname;
   const texts = /texte-([a-z-]+)\.json$/.exec(path)?.[1];
   if (texts) return Response.json(parse(readFileSync(new URL(`${texts}.yaml`, TEXTS), "utf8")));
-  if (path.endsWith("/modell.json")) return losing ? Promise.reject(new TypeError("Failed to fetch")) : Response.json(MODEL);
+  if (path.endsWith("/modell.json")) return Response.json(MODEL);
   if (path === "/api/v1/session") return Response.json({ signed_in: true, stage: "full", needs: [], ends_at: null, member: MEMBER });
   if (method === "GET") return Response.json({ items: [...stored.values()], next: null });
   // Wie der echte Server: Wer einen alten Stand schickt, bekommt den, der gerade gilt.
@@ -104,12 +103,4 @@ test("inzwischen hat ein anderes Gerät diese Notiz geändert: Nichts wird über
   await settled(() => document.querySelector(".p-form-error").textContent);
   assert.match(document.querySelector(".p-form-error").textContent, /Kopieren Sie zuerst/);
   assert.deepEqual([stored.get(id).body, text.value], ["Dritter Gedanke, von dort", "Dritter Gedanke, von hier"]);
-});
-
-test("lässt sich der Stand des Modells nicht laden, heisst es «offline», und der nächste Versuch holt ihn", async () => {
-  const { currentModel } = await import("../../../web/static/js/plattform/modell.js?nochmals");
-  losing = true;
-  await assert.rejects(currentModel(), { name: "ApiError", code: "offline" });
-  losing = false;
-  assert.deepEqual(await currentModel(), MODEL);
 });

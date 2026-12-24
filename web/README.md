@@ -15,8 +15,8 @@ uv run python web/serve.py            # http://127.0.0.1:8137/
 ```
 
 Ohne `fetch_pyodide.py` läuft alles ausser dem Rechner; die Seite sagt dann, was fehlt. `web/dist/` und `web/vendor/`
-stehen nicht im Repo. Es braucht keinen bezahlten Dienst, kein Node und keinen Zugang zum Netz ausser für das einmalige
-Holen der Laufzeit.
+stehen nicht im Repo. Es braucht keinen bezahlten Dienst und keinen Zugang zum Netz ausser für das einmalige Holen der
+Laufzeit. Node braucht der Bau nur, wenn die [Plattform](#schalter-plattform) eingeschaltet ist.
 
 Die Seiten «Methode» entstehen aus den Kapiteln des Methodenberichts nach `uv run ahv build-docs`; fehlt dessen letztem
 Lauf eine Zahl oder Tabelle, bricht der Bau ab, nur `web/build.py --entwurf` markiert die Stelle im Text und baut weiter.
@@ -132,7 +132,7 @@ web/
 ├── fetch_pyodide.py    holt die gepinnte Python-Laufzeit, prüft jede Datei gegen ihre SHA-256
 ├── pyodide.json        Fassung, Bezugsadresse und Prüfsummen der Laufzeit
 ├── translate_packages.py  übersetzt Pakete und Modell beim Bau, damit der Rechner schneller startet
-├── site.yaml           Adressen (Repo, Kontakt), Schalter und Reihenfolge der Navigation
+├── site.yaml           Adressen (diese Seite, Repo, Kontakt), Schalter und Reihenfolge der Navigation
 ├── plattform.py        Plattform für Fachleute: legt Menü, Kopf, Fuss und eigene Seiten über die fertige Seite
 ├── sliders.yaml        Auswahl der Regler der Hauptansicht (nur IDs; alles andere kommt aus base.yaml)
 ├── examples.yaml       fertige Beispiele für den Rechner (Ausgangsszenario und Reglerwerte)
@@ -145,6 +145,7 @@ web/
 ├── texts/de/herkunft.md      Kasten «Woher die Zahlen stammen» (steht, wo eine Seite <!--herkunft--> hat)
 ├── texts/de/pages/     Seiten als Markdown mit HTML-Blöcken; 404.md: die Seite für Adressen, die es nicht gibt (Links ab «/»)
 ├── texts/de/plattform/ Seiten und Texte der Plattform
+├── wissen/             Suche und fertige Antworten der Plattform, mit eigener Anleitung (wissen/README.md)
 └── static/             CSS, Skripte, Zeichen; js/plattform/ und css/plattform/ nur mit der Plattform
 ```
 
@@ -256,6 +257,9 @@ unberührten Seiten in `web/dist-vorrat/` auf. Darum genügt nach dem ersten gan
 Für einen Bau auf dem eigenen Gerät setzen `OPENAHV_PLATTFORM` und `OPENAHV_STUFE` beide Schalter. `serve.py` zeigt nur die Seite mit `aus`, für
 die anderen Zustände dient der Server ([server/README.md](../server/README.md)).
 
+- **Node ab Version 22** braucht der Bau mit der Plattform. Die Grafiken zum Nachschauen zeichnen dabei dieselben Skripte wie später im Browser.
+- **Teile mit eigenem Bau** (`fakten/`, `recht/`, `wissen/`) haben eine Datei `bauen.py`, die `build.py` aufruft. Was sie schreiben, nennt `PARTS` in
+  `plattform.py`. Nur so nimmt `aus` es wieder weg.
 - **Neue Seiten** sind Dateien in `texts/de/plattform/seiten/`. Was in ihrem Kopf steht, erklärt `plattform.py` ganz oben.
 - **Seiten, die es schon gibt,** haben ihre zweite Fassung in derselben Datei. Zeilen mit `@ohne ` gelten ohne Plattform, Zeilen mit `@mit ` nur mit
   ihr. In den Entscheiden stehen solche Absätze zwischen `<!--plattform-->` und `<!--/plattform-->`. Auf GitHub sieht man sie immer.

@@ -1,6 +1,6 @@
 // Bereitet eine Stelle der Wissensbasis so auf, dass der Prüfer jeden Satz der KI schnell mit ihr vergleichen kann.
 
-import { stem, wordsOf } from "../../suchlogik.js";
+import { stem, wordsOf } from "./suchlogik.js";
 import { acronymsIn, evenly, lawsIn, MONTHS, numbersIn, referencesIn, sentencesOf } from "./lesen.js";
 
 const words = (list, flags = "iu") => new RegExp(`(?<![\\p{L}\\d])(?:${list})(?![\\p{L}\\d])`, flags);

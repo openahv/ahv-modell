@@ -3,9 +3,10 @@
 // Treffer erscheinen schon beim Tippen. Ist der beste eine fertige Antwort, steht sie offen da. Alles läuft im Browser, keine Frage geht hinaus.
 
 import { laeufe, openWoher, start } from "../../kern.js";
-import { knowledge, linkTo, placeOf, searchSite, yearsOf } from "../../suchlogik.js";
 import { announce, clear, el, field, icon, ready } from "../bausteine.js";
+import { loadData } from "../daten.js";
 import { textsOf } from "../texte.js";
+import { entryOf, knowledge, LONGEST, linkTo, placeOf, searchSite, yearsOf } from "./suchlogik.js";
 
 const PAUSE = 250; // Millisekunden ohne Taste, bis die Suche läuft
 const SHORTEST = 3; // ab so vielen Zeichen sucht sie beim Tippen
@@ -30,23 +31,27 @@ export function hitContent(t, hit) {
   ];
 }
 
-// Der Wert einer Reihe in einem Jahr mit seiner Herkunft, sonst null. Zuerst gilt die Rechnung mit dem heutigen Gesetz, für die Jahre davor die amtliche
-// Zahl. Die Szenarien «tief» und «hoch» stehen dazwischen (series_of() in web/wissen/bauen.py).
+// Der Wert einer Reihe in einem Jahr, sonst null: [Zahl, Herkunft, ist sie amtlich?]. Zuerst gilt die Rechnung mit dem heutigen Gesetz, für die Jahre davor
+// die amtliche Zahl. Die Szenarien «tief» und «hoch» stehen dazwischen (series_of() in web/wissen/bauen.py).
 const [REFERENCE, LOW, HIGH, OFFICIAL] = [0, 1, 2, 3];
 function valueIn({ lines }, year, wanted = [REFERENCE, OFFICIAL]) {
-  const line = wanted.map((place) => lines[place]).find((one) => one?.labels[year - one.first]);
-  return line ? [line.labels[year - line.first], `${line.from}|${year}`] : null;
+  const place = wanted.find((one) => lines[one]?.labels[year - lines[one].first]);
+  if (place === undefined) return null;
+  const { labels, first, from } = lines[place];
+  return [labels[year - first], `${from}|${year}`, place === OFFICIAL];
 }
+const yearsIn = (one, years) => years.filter((year) => valueIn(one, year));
 
-// Nennt die Frage ein Jahr, steht unter einer Karte mit Zahlen gleich der Wert dieses Jahres.
+// Nennt die Frage Jahre, stehen unter einer Karte mit Zahlen gleich deren Werte, aus der Reihe, die am meisten davon kennt. Franken von 2025 sind andere
+// als laufende, darum steht dabei, zu welchen Preisen (basis).
 async function withYear(hit, years) {
   if (hit.kind !== "number" || !years.length) return hit;
   const { series } = await placeOf(hit.id).catch(() => ({ series: [] }));
-  for (const one of series) {
-    const values = years.flatMap((year) => (valueIn(one, year) ? [`${year}: ${valueIn(one, year)[0]}`] : []));
-    if (values.length) return { ...hit, sentence: values.join(", ") };
-  }
-  return hit;
+  const [best] = [...series].sort((a, b) => yearsIn(b, years).length - yearsIn(a, years).length);
+  const known = best ? yearsIn(best, years) : [];
+  if (!known.length) return hit;
+  const values = known.map((year) => `${year}: ${valueIn(best, year)[0]}`);
+  return { ...hit, sentence: [...values, best.basis].filter(Boolean).join(", ") };
 }
 
 /**
@@ -72,6 +77,8 @@ function number(t, [label, origin]) {
   const show = async () => {
     if (laeufe) return;
     try {
+      // Ohne Netz merkt sich kern.js den Fehler. Darum holt loadData() die Dateien zuerst, dort hilft ein zweiter Klick.
+      await Promise.all(["texte", "laeufe", "stand", "annahmen"].map(loadData));
       await start();
       await openWoher(origin);
     } catch (error) {
@@ -112,15 +119,21 @@ function answerCard(t, place) {
   );
 }
 
-// Eine Karte mit Zahlen. Nennt die Frage ein Jahr, zeigt sie dieses, sonst ein paar Jahre der ersten Reihe.
+// Woher die gezeigten Zahlen stammen. Sind es beide Arten, stehen die Jahre davor. shown: Paare aus Jahr und «ist amtlich».
+function originOf(t, shown) {
+  const [official, computed] = [true, false].map((kind) => [...new Set(shown.filter(([, is]) => is === kind).map(([year]) => year))]);
+  if (!official.length) return t("fragen.rechnung");
+  if (!computed.length) return t("fragen.amtlich");
+  return `${official.join(", ")}: ${t("fragen.amtlich")} ${computed.join(", ")}: ${t("fragen.rechnung")}`;
+}
+
+// Eine Karte mit Zahlen. Nennt die Frage Jahre, zeigt sie diese in jeder Reihe, die sie kennt, sonst ein paar Jahre der ersten Reihe.
 function numberCard(t, place, asked) {
   const values = (one, years) =>
     el(
       "dl",
       { class: "q-values" },
-      years
-        .filter((year) => valueIn(one, year))
-        .map((year) => el("div", {}, el("dt", {}, String(year)), el("dd", {}, number(t, valueIn(one, year))))),
+      years.map((year) => el("div", {}, el("dt", {}, String(year)), el("dd", {}, number(t, valueIn(one, year))))),
     );
   // Wie weit die Szenarien «tief» und «hoch» in einem Jahr auseinanderliegen.
   const spread = (one, year) => {
@@ -128,17 +141,20 @@ function numberCard(t, place, asked) {
     if (!low || !high) return null;
     return el("p", { class: "klein" }, `${t("fragen.tief", { jahr: year })} `, number(t, low), `, ${t("fragen.hoch")} `, number(t, high));
   };
-  const known = asked.filter((year) => place.series.some((one) => valueIn(one, year)));
-  const series = place.series.filter((one) => known.some((year) => valueIn(one, year)));
-  const past = known.length && known.every((year) => year < place.series[0].lines[REFERENCE].first);
+  const found = place.series.map((one) => ({ one, years: yearsIn(one, asked) })).filter(({ years }) => years.length);
+  const groups = found.length ? found : place.series.slice(0, 1).map((one) => ({ one, years: yearsIn(one, place.years) }));
   const card = el("article", { class: "p-card q-answer" }, el("h3", { tabindex: -1 }, place.title));
-  if (known.length) {
-    for (const one of series) card.append(...(series.length > 1 ? [el("p", { class: "q-label" }, one.title)] : []), values(one, known));
-    card.append(...known.map((year) => spread(series[0], year)).filter(Boolean));
-  } else if (place.series.length) card.append(el("p", { class: "q-label" }, place.series[0].title), values(place.series[0], place.years));
-  if (place.series.length) card.append(el("p", { class: "klein" }, t(past ? "fragen.amtlich" : "fragen.rechnung")));
+  // Der Name der Reihe sagt, zu welchen Preisen. Die Spanne steht gleich unter den Werten, zu denen sie gehört.
+  for (const { one, years } of groups)
+    card.append(
+      el("p", { class: "q-label" }, one.title),
+      values(one, years),
+      ...(found.length ? years.map((year) => spread(one, year)).filter(Boolean) : []),
+    );
+  const shown = groups.flatMap(({ one, years }) => years.map((year) => [year, valueIn(one, year)[2]]));
+  if (shown.length) card.append(el("p", { class: "klein" }, originOf(t, shown)));
   card.append(el("p", {}, place.pieces[0].text));
-  if (place.series.length && !known.length) card.append(el("p", { class: "klein" }, t("fragen.anderes_jahr")));
+  if (shown.length && !found.length) card.append(el("p", { class: "klein" }, t("fragen.anderes_jahr")));
   const label = t(place.link.includes("#bild=") ? "fragen.zur_grafik" : "fragen.mehr_dazu");
   card.append(el("p", {}, el("a", { href: root() + place.link }, label)), reportButton(t, place));
   return card;
@@ -162,7 +178,7 @@ async function cardOf(t, id, question) {
  */
 export async function showQuestions(host, { page = "", question = "", place = "" } = {}) {
   const [t] = await Promise.all([textsOf("fragen"), ready()]);
-  const input = el("input", { type: "search", maxlength: 500, autocomplete: "off", enterkeyhint: "search" });
+  const input = el("input", { type: "search", maxlength: LONGEST, autocomplete: "off", enterkeyhint: "search" });
   const samples = el("ul", { class: "q-samples", "aria-label": t("fragen.oft") });
   const count = el("p", { class: "q-count", role: "status" });
   const found = el("div", {});
@@ -203,24 +219,25 @@ export async function showQuestions(host, { page = "", question = "", place = ""
       if (mine === latest) show("", alarm());
       return;
     }
-    const result = await findHits(text, page, HITS);
+    const [entry, result] = await Promise.all([chosen ? entryOf(chosen) : null, findHits(text, page, HITS)]);
     const { hits, exact } = result;
-    const open = chosen || (exact && opensHere(hits[0]) ? hits[0].id : "");
+    const picked = entry && opensHere(entry) ? chosen : ""; // sonst nennt ein alter Link etwas, das es hier nicht mehr gibt
+    const open = picked || (exact && opensHere(hits[0]) ? hits[0].id : "");
     const card = open ? await cardOf(t, open, text).catch(() => null) : null;
     if (mine !== latest) return;
     const rest = card ? hits.filter((hit) => hit.id !== open) : hits;
     show(
       summary(t, result),
       ...(card ? [card] : []),
-      ...(chosen && !card ? [alarm()] : []),
+      ...(picked && !card ? [alarm()] : []),
       ...(card && rest.length ? [el("h3", {}, t("fragen.auch"))] : []),
       ...(rest.length ? [el("div", { class: "suche-treffer" }, el("ul", {}, rest.map(line)))] : []),
       ...(exact ? [] : [nothing()]),
     );
-    if (chosen) card?.querySelector("h3").focus();
+    if (picked) card?.querySelector("h3").focus();
   };
   const ask = (text, id = "") => {
-    input.value = text;
+    input.value = text.slice(0, LONGEST);
     return search(id);
   };
 

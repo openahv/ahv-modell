@@ -1,9 +1,9 @@
 // Die Suche im Kopf, wenn die Plattform an ist: dieselben Treffer wie auf der Seite «Fragen», als Liste von Links. Das Fenster dafür gehört kopf.js.
 
-import { knowledge } from "../../suchlogik.js";
 import { clear, el, fromStage } from "../bausteine.js";
 import { textsOf } from "../texte.js";
 import { findHits, hitContent, opensHere, summary } from "./ansicht.js";
+import { knowledge, LONGEST } from "./suchlogik.js";
 
 const HITS = 8;
 let latest = 0; // die Nummer der letzten Suche: Eine langsame ältere überschreibt nie eine neuere
@@ -14,9 +14,10 @@ const addressOf = (page, values) => `${document.body.dataset.root ?? ""}${page}#
  * Zeigt die Treffer zu dem, was im Feld steht.
  * @param {HTMLElement} host Platz für die Treffer, wird geleert
  * @param {HTMLElement} status Zeile darüber, ein Vorleseprogramm liest sie vor
- * @param {string} text
+ * @param {string} typed
  */
-export async function showHits(host, status, text) {
+export async function showHits(host, status, typed) {
+  const text = typed.slice(0, LONGEST);
   latest += 1;
   const mine = latest;
   const t = await textsOf("fragen");

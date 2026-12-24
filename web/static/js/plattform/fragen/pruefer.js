@@ -12,7 +12,7 @@
 // welches Jahr und welches Szenario dahinter steht, vergleicht das mit dem Satz und setzt den Wert aus dem Export ein. Jede andere Zahl muss mit Einheit
 // und Vorzeichen an der genannten Stelle stehen. Lieber fehlt ein richtiger Satz, als dass ein falscher dasteht.
 
-import { stem, wordsOf } from "../../suchlogik.js";
+import { stem, wordsOf } from "./suchlogik.js";
 import { checkRun } from "./einstellen.js";
 import { acronymsIn, evenly, lawsIn, numbersIn, quotesIn, referencesIn } from "./lesen.js";
 import {

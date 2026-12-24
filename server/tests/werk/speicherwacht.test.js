@@ -9,11 +9,12 @@ import { fileURLToPath } from "node:url";
 const root = new URL("../../", import.meta.url);
 const read = (name) => readFileSync(new URL(name, root), "utf8").replaceAll("\r\n", "\n");
 
-/** Führt ein paar Zeilen mit der Wacht aus. Nach zehn Sekunden ist Schluss, auch wenn sie nicht greift. */
-const run = (code) =>
+const HANGS = 300_000; // Millisekunden. Nur für einen Prozess, der nie endet. Auf einem ausgelasteten Laptop braucht allein das Laden eine Minute
+
+/** Führt ein paar Zeilen mit der Wacht aus. Endet der Prozess nicht von selbst, gibt es keinen Rückgabewert. */
+const run = (code, guard = ["--import", "./tests/hilfe/speicherwacht.js"]) =>
   new Promise((resolve) => {
-    const started = Date.now();
-    const child = spawn(process.execPath, ["--import", "./tests/hilfe/speicherwacht.js", "--input-type=module", "-e", code], {
+    const child = spawn(process.execPath, [...guard, "--input-type=module", "-e", code], {
       cwd: fileURLToPath(root),
       env: { ...process.env, SPEICHER_MB: "200" },
       stdio: ["ignore", "ignore", "pipe"],
@@ -22,26 +23,42 @@ const run = (code) =>
     child.stderr.on("data", (piece) => {
       said += piece;
     });
-    const limit = setTimeout(() => child.kill("SIGKILL"), 10_000);
+    const limit = setTimeout(() => child.kill("SIGKILL"), HANGS);
     child.on("exit", (code) => {
       clearTimeout(limit);
-      resolve({ code, said, seconds: (Date.now() - started) / 1000 });
+      resolve({ code, said });
     });
   });
 
+// Wächst ausserhalb von JavaScript, dort hilft die Grenze von Node nicht. Die Schleife lässt keine Uhr zu. Bei 1,5 GB hört sie auf, falls niemand eingreift.
+const GREEDY = "const all = []; while (all.length < 300) { const end = Date.now() + 15; while (Date.now() < end); all.push(Buffer.alloc(5e6, 1)); }";
+
 test("wer zu viel Speicher braucht, endet von selbst, auch ohne je zu warten", async () => {
-  // Wächst ausserhalb von JavaScript, dort hilft die Grenze von Node nicht. Die Schleife lässt keine Uhr zu. Bei 1,5 GB hört sie auf, falls niemand eingreift.
-  const { code, said } = await run(
-    "const all = []; while (all.length < 300) { const end = Date.now() + 15; while (Date.now() < end); all.push(Buffer.alloc(5e6, 1)); }",
-  );
+  const { code, said } = await run(GREEDY);
   assert.notEqual(code, 0);
   assert.match(said, /Speicherwacht: \d+ MB sind zu viel/);
 });
 
-test("wer wenig braucht, merkt nichts davon", async () => {
-  const { code, said, seconds } = await run("await new Promise((resolve) => setTimeout(resolve, 300));");
+test("die Wacht hängt nicht am Befehl: Wer eine Seite oder einen Server braucht, hat sie", async () => {
+  for (const needs of ["happy-dom", "./tests/hilfe/server.js"]) {
+    const { code, said } = await run(`await import("${needs}"); ${GREEDY}`, []);
+    assert.notEqual(code, 0, needs);
+    assert.match(said, /Speicherwacht: \d+ MB sind zu viel/, needs);
+  }
+});
+
+test("am Umweg für «happy-dom» führt nichts vorbei", async () => {
+  const pages = await import("happy-dom");
+  assert.equal(typeof pages.Window, "function");
+  for (const name of globSync("{tests,werkzeuge,src}/**/*.js", { cwd: fileURLToPath(root) })) {
+    if (/(?:happy-dom.index|speicherwacht\.test)\.js$/.test(name)) continue;
+    assert.doesNotMatch(read(name.replaceAll("\\", "/")), /happy-dom-echt/, name);
+  }
+});
+
+test("wer wenig braucht, merkt nichts davon, und die Wacht hält den Prozess nicht offen", async () => {
+  const { code, said } = await run("await new Promise((resolve) => setTimeout(resolve, 300));");
   assert.deepEqual([code, said], [0, ""]);
-  assert.ok(seconds < 8, "die Wacht hält den Prozess nicht offen");
 });
 
 test("jeder Befehl, der Tests oder den Server auf dem Laptop startet, hat die Wacht", () => {

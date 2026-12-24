@@ -14,6 +14,7 @@ import { fakeMail } from "../../src/plattform/mail.js";
 import { openSqlite, sqliteDriver } from "../../src/plattform/sqlite.js";
 import { setClock } from "../../src/plattform/uhr.js";
 import { useParts } from "../../src/rahmen/bausteine.js";
+import "./speicherwacht.js";
 
 export const HOST = "openahv.test";
 export const ORIGIN = `https://${HOST}`;
@@ -66,7 +67,7 @@ export async function newServer({
     brake: { allow: async (key) => brake(key) },
     setup: { platform, stage, hosts, strict },
     // Jeder Test erzeugt seine eigenen geheimen Werte. So steht nie einer in einer Datei.
-    secrets: { OPENAHV_GEHEIMNIS: crypto.randomUUID() + crypto.randomUUID(), OPENAHV_SICHERUNG: crypto.randomUUID() },
+    secrets: { OPENAHV_GEHEIMNIS: crypto.randomUUID() + crypto.randomUUID(), OPENAHV_ABLAGE: "keine" },
   };
   useEnvironment(environment);
   useParts(parts);

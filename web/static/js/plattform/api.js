@@ -1,4 +1,4 @@
-// Der einzige Weg zum Server. Jeder Baustein ruft call() auf, keiner fetch().
+// Der einzige Weg zum Server. Jeder Baustein ruft call() auf, keiner fetch(). Dateien der Seite holt daten.js.
 //
 //   const profile = await call("GET", "/profile");
 //   const notes = await callAll("/notes");                 alle Seiten einer Liste
