@@ -7,6 +7,7 @@
 // Fehlen beim Ziehen Stellungen, zielt der nächste Lauf dorthin, wo der Regler steht, wenn der Lauf fertig ist. Rechnete er die Stelle, an der die Hand beim
 // Start war, käme die Linie immer einen Lauf zu spät.
 
+import { scenarioNumber } from "../../beschreibung.js";
 import { pointsOf, settingOfPoints, settingOfStages, stagesOf, startFlag } from "../../einstellung.js";
 
 const MOST = 60; // so viele Stellungen eines Reglers liegen höchstens bereit
@@ -18,21 +19,25 @@ const STILL = 3; // bleibt der nächste Schritt dreimal so lange aus wie die let
 const FRAME = 16; // schneller aufeinander folgen zwei Schritte nicht, der Browser zeichnet sechzigmal in der Sekunde
 
 /**
- * Was die Karte schreibt, wenn jemand den Regler auf diesen Wert zieht. Bei mehreren Stufen oder Punkten zieht er am letzten. Trifft es nicht zu, findet
- * niemand das Ergebnis, und das Modell rechnet wie sonst.
+ * Was die Karte schreibt, wenn jemand den Regler auf diesen Wert zieht. Bei mehreren Stufen oder Punkten zieht er am letzten. Auf dem amtlichen Wert schreibt
+ * sie nichts, dann ist es null. Trifft etwas davon nicht zu, findet niemand das Ergebnis, und das Modell rechnet wie sonst.
  * @param {object} levers aus loadLevers() @param {unknown} setting was jetzt eingestellt ist, oder undefined
+ * @param {{ stage: { value: number, start: number, per_year: number | null }, official: number | null }} known stage: ab wann und wie schnell es gilt, wenn
+ *   noch nichts eingestellt ist. official: der amtliche Wert
  */
-export function settingAt({ annahmen, runs }, id, setting, value) {
-  const { slider } = annahmen.parameters[id];
-  if (slider.reform) {
-    const { first_projection_year: first, reform_start: start } = runs.model;
-    const stages = setting === undefined ? [{ value, start, per_year: null }] : stagesOf(setting, first);
+export function settingAt({ annahmen, runs }, id, setting, value, { stage, official }) {
+  const { reform: isLaw, support_year: year } = annahmen.parameters[id].slider;
+  if (isLaw) {
+    const { first_projection_year: first } = runs.model;
+    const stages = setting === undefined ? [stage] : stagesOf(setting, first);
+    if (stages.length === 1 && value === official) return null;
     return settingOfStages([...stages.slice(0, -1), { ...stages.at(-1), value }], first);
   }
-  if (!slider.support_year) return value;
-  const points = pointsOf(setting, slider.support_year);
-  const last = points.at(-1) ?? { year: slider.support_year };
-  return settingOfPoints([...points.slice(0, -1), { ...last, level: value }], slider.support_year, startFlag(setting));
+  if (!year) return value === official ? null : value;
+  const points = pointsOf(setting, year);
+  const last = points.at(-1) ?? { year };
+  const isQuiet = points.length <= 1 && last.year === year && value === official;
+  return settingOfPoints(isQuiet ? [] : [...points.slice(0, -1), { ...last, level: value }], year, startFlag(setting));
 }
 
 /** Die Stellungen, die bereitliegen sollen, und ihr Abstand. Bei einem groben Regler sind es alle. */
@@ -61,21 +66,36 @@ export function createAhead({ levers, now, together, levelOf, isFree, isMoving =
   let trail = []; // die letzten Schritte beim Ziehen
   let pace = TRAIL; // wie lange ein Lauf ungefähr dauert, gemessen an den letzten
   let isSteady = false; // beim letzten Schritt hat sich nur dieser Regler bewegt
+  const stages = new Map(); // Regler -> seine einzige Stufe. Zieht jemand über den amtlichen Wert, ist kurz nichts eingestellt, und die Karte weiss sie noch
   let timer = null;
   let isRunning = false;
 
+  function written(value, official) {
+    const stage = stages.get(lever) ?? { value, start: levers.runs.model.reform_start, per_year: null };
+    return settingAt(levers, lever, now().values[lever], value, { stage, official });
+  }
   function at(value) {
     const { scenario, values } = now();
     const next = { ...values };
-    for (const id of together(lever)) next[id] = settingAt(levers, id, values[id], value);
+    const setting = written(value, scenarioNumber(levers.annahmen, lever, scenario));
+    for (const id of together(lever)) {
+      if (setting === null) delete next[id];
+      else next[id] = setting;
+    }
     return { value, scenario, values: next, key: levers.idOf({ scenario, values: next }) };
   }
   function surroundings() {
     const { scenario, values } = now();
     const mine = together(lever);
     const others = Object.fromEntries(Object.entries(values).filter(([id]) => !mine.includes(id)));
-    const shape = mine.map((id) => settingAt(levers, id, values[id], 0)); // zum Beispiel ab welchem Jahr
+    const shape = written(0, null); // zum Beispiel ab welchem Jahr
     return JSON.stringify([mine, shape, levers.idOf({ scenario, values: others })]);
+  }
+  /** Merkt sich dasselbe wie die Karte beim Schreiben (writeStages in prognose.js). */
+  function remember() {
+    const setting = levers.annahmen.parameters[lever].slider.reform ? now().values[lever] : undefined;
+    const [only, ...more] = stagesOf(setting, levers.runs.model.first_projection_year);
+    if (only && more.length === 0) stages.set(lever, only);
   }
 
   /** Wo der Regler steht, wenn ein Lauf, der jetzt beginnt, fertig ist. Hält ihn die Hand still, ist das dort, wo er schon steht. */
@@ -150,6 +170,7 @@ export function createAhead({ levers, now, together, levelOf, isFree, isMoving =
   /** Der Regler steht woanders, etwas anderes ist verstellt, oder das Modell ist wieder frei. @param {boolean} [isMove] Eben hat jemand gezogen */
   function wake(isMove = false) {
     if (lever === null) return;
+    if (isMove) remember();
     const isSame = refresh();
     if (isMove) isSteady = isSame;
     else if (!isMoving()) isSteady = true;

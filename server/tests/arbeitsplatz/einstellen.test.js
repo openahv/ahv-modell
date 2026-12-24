@@ -438,6 +438,25 @@ test("hält die Hand still, ohne loszulassen, kommt das genaue Ergebnis zu diese
   assert.deepEqual(seen(setting), { immigration: 298 });
 });
 
+test("quer über den amtlichen Wert: Dort ist nichts eingestellt, und trotzdem gilt weiter, was bereitliegt, samt Jahr und Tempo", async (t) => {
+  const { setting, kernel } = open(t, { sliders: Object.fromEntries(PAIR.map((id) => [id, { min: 0, max: 3, step: 0.25, reform: true }])) });
+  const stage = (value) => ({ reform: { value, start: 2033, per_year: 0.25 } });
+  const { asked, pass } = newClock(t, kernel, 100);
+  setting.use(kernel);
+  setting.change("immigration", 7); // sonst wären die Zahlen des Szenarios schon da
+  setting.change(PAIR[0], stage(0.5));
+  setting.look(PAIR[0]);
+  await pass(3000);
+  asked.length = 0;
+  for (const value of [0.75, 1, 1.25, 1.5, 1, 0.75]) {
+    const own = value === 1 ? {} : { [PAIR[0]]: stage(value), [PAIR[1]]: stage(value) }; // auf 1 schreibt die Karte nichts, so wie im Rechner
+    setting.change(PAIR[0], own[PAIR[0]] ?? null, true);
+    assert.deepEqual(seen(setting), { immigration: 7, ...own }, `bei ${value}`);
+    await pass(20);
+  }
+  assert.deepEqual(asked, [], "beim Ziehen fragt niemand das Modell");
+});
+
 test("kaum losgelassen, kommt die Antwort zur letzten Stellung: Sie steht sofort da, nicht erst nach dem vollen Lauf", async (t) => {
   const { setting, kernel } = open(t, { sliders: { immigration: { min: 0, max: 300, step: 1 } } });
   const { asked, pass } = newClock(t, kernel, 300);

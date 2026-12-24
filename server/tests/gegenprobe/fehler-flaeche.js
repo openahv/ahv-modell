@@ -87,6 +87,8 @@ export const DESK = [
     "    if (isMove) isSteady &&= isSame;\n",
     "etwas anderes in derselben Karte",
   ),
+  ahead("wer über den amtlichen Wert zieht, verliert Jahr und Tempo", "    if (isMove) remember();\n", "", "amtlichen Wert"),
+  ahead("auf dem amtlichen Wert rechnet das Modell nochmals", "if (stages.length === 1 && value === official) return null;", "", "amtlichen Wert"),
   setting("beim Ziehen fragt jeder Schritt das Modell nochmals", " || ahead.leads(idNow())) return;", ") return;", "zielt der Lauf"),
   setting(
     "nach dem Loslassen bleibt die fertige Antwort liegen",
