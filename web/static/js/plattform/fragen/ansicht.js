@@ -110,6 +110,15 @@ const reportButton = (t, place) =>
     el("button", { type: "button", class: "p-link", onclick: () => help("report", place.id.replace(".", ":")) }, t("fragen.stimmt_nicht")),
   );
 
+// Die Grafik, die dasselbe zeigt wie die Antwort, klein und mit dem Weg zu ihrer Seite. Der Link nennt sie, das Bild selbst braucht keinen Namen mehr.
+const chartLink = (t, { title, link, picture }) =>
+  el(
+    "a",
+    { class: "q-chart", href: linkTo(link) },
+    el("img", { src: linkTo(picture), alt: "", width: 1600, height: 900, loading: "lazy" }),
+    el("span", {}, t("fragen.grafik", { titel: title })),
+  );
+
 function answerCard(t, place) {
   const text = place.parts.map((part) => (typeof part === "string" ? part : number(t, part)));
   return el(
@@ -117,6 +126,7 @@ function answerCard(t, place) {
     { class: "p-card q-answer" },
     el("h3", { tabindex: -1 }, place.title),
     el("p", {}, text),
+    place.chart ? chartLink(t, place.chart) : null,
     place.calculator
       ? el("p", {}, el("a", { class: "knopf-leise p-small", href: root() + place.calculator }, icon("sliders"), t("fragen.im_rechner")))
       : null,

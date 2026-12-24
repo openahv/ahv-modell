@@ -19,6 +19,8 @@
 .q-values { display: flex; flex-wrap: wrap; gap: 0.5rem 1.6rem; margin: 0.2rem 0 0.6rem; }
 .q-values dt { font-size: 0.85rem; color: var(--tinte-2); }
 .q-values dd { margin: 0; font-size: 1.15rem; font-weight: 600; }
+.q-chart { display: block; width: fit-content; max-width: 22rem; margin: 0.2rem 0 0.8rem; }
+.q-chart img { display: block; width: 100%; height: auto; margin: 0 0 0.3rem; background: #fff; border: 1px solid var(--linie); border-radius: 4px; }
 .q-answer ul { margin: 0; padding: 0; list-style: none; font-size: 0.95rem; }
 .q-answer li { margin: 0 0 0.35rem; }
 .q-answer li a { display: inline-block; min-height: 1.5rem; }

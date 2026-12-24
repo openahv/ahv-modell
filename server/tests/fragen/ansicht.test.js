@@ -60,6 +60,7 @@ const FILES = {
   "daten/wissen/abc1234/antwort.leer.json": answer("antwort.leer", "Wann ist der Fonds leer?", { calculator: "rechner.html#x=1" }),
   "daten/wissen/abc1234/antwort.rente.json": answer("antwort.rente", "Wie hoch ist die Rente?", {
     read: [{ id: "gesetz.ahvg-34", title: "Art. 34 AHVG", page: "Gesetz", link: LAW }],
+    chart: { title: "Wie hoch sind Mindestrente und Höchstrente?", link: "grafiken/rente.html", picture: "grafiken/rente.svg" },
   }),
   "daten/wissen/abc1234/antwort.termin.json": answer("antwort.termin", "Wann stimmt die Schweiz ab?"),
   "daten/wissen/abc1234/antwort.langsam.json": answer("antwort.langsam", "Eine Antwort, die lange braucht"),
@@ -161,6 +162,19 @@ test("die beste Antwort steht offen da, mit Herkunft, Rechner und Stellen zum Na
   assert.match(card.querySelector("li").textContent, /Entscheide/);
   assert.equal(host.querySelector("[role=status]").textContent, "2 Treffer");
   assert.equal(host.querySelector(".suche-treffer a").getAttribute("href"), "../fragen.html#d-2.1");
+});
+
+test("zeigt eine Grafik dasselbe, steht sie klein unter der Antwort und führt auf ihre Seite", async () => {
+  const { host, view } = await open();
+  await view.ask("Rente");
+  const link = host.querySelector(".q-answer .q-chart");
+  assert.equal(link.getAttribute("href"), "../grafiken/rente.html");
+  assert.equal(link.textContent, "Grafik dazu: Wie hoch sind Mindestrente und Höchstrente?");
+  const picture = link.querySelector("img");
+  assert.deepEqual([picture.getAttribute("src"), picture.getAttribute("alt")], ["../grafiken/rente.svg", ""]);
+  assert.ok(picture.getAttribute("width") && picture.getAttribute("height"), "sonst springt die Seite beim Laden");
+  await view.ask("Fonds leer");
+  missing(host, ".q-chart");
 });
 
 test("ein Klick auf eine andere Antwort öffnet sie und nimmt den Fokus mit", async () => {
@@ -276,7 +290,7 @@ test("passt nichts genau, sagt es die Ansicht und bietet das Team an", async () 
 test("ein Gesetz führt auf die Seite des Bundes, überall wo es vorkommt", async () => {
   const { host, view } = await open();
   await view.ask("Rente");
-  assert.equal(host.querySelector(".q-answer a").getAttribute("href"), LAW);
+  assert.equal(host.querySelector(".q-answer li a").getAttribute("href"), LAW);
   await view.ask("Artikel");
   assert.equal(host.querySelector(".suche-treffer a").getAttribute("href"), LAW);
   const [hits, status] = [el("div", {}), el("p", {})];

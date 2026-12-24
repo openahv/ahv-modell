@@ -11,6 +11,8 @@
 #           2026 2050), ein Anteil in Prozent (share <Teil> <Ganzes> base 2040), das Mittel gemessener Werte (mean
 #           real_wage_growth 1996 2025) und der letzte gemessene Wert (last total_fertility_rate)
 # setting   was der Knopf «Im Rechner ansehen» einstellt: der Name einer Rechnung oder die Einstellung selbst
+# chart     die Faktengrafik darunter: ihr Name in web/fakten/. Nur, wenn sie dasselbe zeigt. Bei «verhaeltnis» fehlt sie
+#           mit Absicht: Die Antwort zählt Erwerbstätige, die Grafik Beitragszahlende, das sind zwei verschiedene Zahlen
 # read      Stellen zum Nachlesen, die wichtigste zuerst. Zu ihr führt der Link
 # holds     was im Export gelten muss, damit die Antwort stimmt. Gilt es nicht mehr, bricht der Bau ab
 # only_if   Schalter in web/site.yaml, der an sein muss
@@ -172,6 +174,7 @@ answers:
       Ausgaben eines Jahres. Darin steckt ein Darlehen an die Invalidenversicherung von [[a darlehen base 2025]].
       Damit lassen sich keine Renten zahlen. Ein weiterer Teil steckt im laufenden Betrieb. Wirklich angelegt waren
       [[q fund_invested base 2025]].
+    chart: fonds-in-monaten
     read: [index.der-fonds-in-franken, d-2.1]
 
   schulden:
@@ -274,6 +277,7 @@ answers:
     text: >-
       Das Umlageergebnis vergleicht nur die laufenden Einnahmen mit den Ausgaben eines Jahres. Das Betriebsergebnis zählt dazu, was
       das angelegte Geld des Fonds eingebracht oder verloren hat. Um das Betriebsergebnis wächst oder schrumpft der Fonds.
+    chart: umlageergebnis
     read: [v-1.5, begriff.umlageergebnis, methode.d-finanzen.bezeichnungen]
 
   defizit_ab:
@@ -293,6 +297,7 @@ answers:
       ist es ab [[m pay_as_you_go_negative_first base]] umgekehrt. In den Jahrzehnten danach kosten die Renten mehr,
       als aus Beiträgen, vom Bund und aus der Mehrwertsteuer hereinkommt. Die Differenz kommt aus dem Fonds und seinen
       Erträgen, die hier nicht mitgezählt sind.
+    chart: umlageergebnis
     read: [index.einnahmen-und-ausgaben, d-3.1]
     holds:
       - q pay_as_you_go_result base 2025 > 0
@@ -312,6 +317,7 @@ answers:
       Nach dem Gesetz soll er in der Regel nicht unter die Ausgaben eines Jahres sinken (Art. 107 Abs. 3 AHVG). Nach
       dieser Rechnung geschieht das [[m fund_below_one_expenditure_first base]]. Was dann zu tun ist, entscheidet die
       Politik. Das Modell rechnet ohne ihre Reaktion.
+    chart: fonds-in-monaten
     read: [fragen.was-heisst-es-wenn-der-fonds-unter-null-liegt, index.die-wichtigsten-zahlen, l-1.4]
     holds:
       - m fund_below_one_expenditure_first base < m fund_used_up_first base
@@ -500,6 +506,7 @@ answers:
       Jahr ausgibt. Bei der Hälfte reicht es noch für ein halbes Jahr. Ende [[j base_year]] waren es
       [[q fund_ratio base 2025]], das sind die Ausgaben von rund [[calc 0.12 0 q fund_ratio base 2025]] Monaten. Nach
       dem Gesetz darf der Fonds in der Regel nicht unter die Ausgaben eines Jahres sinken.
+    chart: fonds-in-monaten
     read: [fragen.was-steckt-in-den-100-beim-fonds, gesetz.ahvg-107, index.die-wichtigsten-zahlen]
 
   wer_verwaltet:
@@ -549,6 +556,7 @@ answers:
       [[j base_year]] waren es [[q expenditure base 2025]]. Für 2030 rechnet das Modell mit [[q expenditure base 2030]],
       für 2040 mit [[q expenditure base 2040]]. Ein Teil davon ist Teuerung. Zu Preisen von 2025 sind es 2040
       [[q expenditure_2025_prices base 2040]].
+    chart: ausgaben-und-wirtschaft
     read: [index.einnahmen-und-ausgaben, c-4.6]
     holds:
       - q expenditure base 2030 < q expenditure base 2040
@@ -597,6 +605,7 @@ answers:
       2040 sind es nach dieser Rechnung [[q old_age_dependency_ratio base 2040]], weil die grossen Jahrgänge ins
       Rentenalter kommen. Danach geht es nicht zurück. 2070 sind es [[q old_age_dependency_ratio base 2070]], auch
       weil die Menschen länger leben und wenige Kinder zur Welt kommen.
+    chart: babyboomer
     read: [index.die-wichtigsten-zahlen, amt.grosse-jahrgaenge, d-3.1, index.einnahmen-und-ausgaben]
     holds:
       - q old_age_dependency_ratio base 2040 > q old_age_dependency_ratio base 2025
@@ -621,6 +630,7 @@ answers:
       Bund kamen [[q federal_contribution base 2025]], aus der Mehrwertsteuer [[q vat_revenue base 2025]]. Dazu kommen
       die Abgabe der Spielbanken, kleine Beträge und was das angelegte Geld im Fonds einbringt. Kantone und
       Gemeinden zahlen nichts an die AHV.
+    chart: wer-bezahlt-die-ahv
     read: [index.einnahmen-und-ausgaben, methode.einfach.was-das-modell-rechnet, gesetz.ahvg-102, d-1.6]
     holds:
       - q contributions base 2025 > q federal_contribution base 2025
@@ -642,6 +652,7 @@ answers:
     text: >-
       Was heute einbezahlt wird, geht zum grössten Teil gleich als Rente an die Pensionierten von heute. Für die einzelne
       Person wird kein Geld angespart. Reichen die Einnahmen eines Jahres nicht, kommt der Rest aus dem AHV-Fonds.
+    chart: zahlende-je-rente
     read: [methode.einfach.was-das-modell-rechnet, index.einnahmen-und-ausgaben]
     holds:
       - q pay_as_you_go_share base 2025 < 20
@@ -736,6 +747,7 @@ answers:
     text: >-
       Arbeitnehmende zahlen [[p contribution_rate_employee base 2025 2%]] ihres Lohns. Die Arbeitgebenden zahlen gleich
       viel dazu.
+    chart: beitragssatz
     read: [p.contribution_rate_employee, b-4.1]
     holds:
       - p contribution_rate_employee base = p contribution_rate_employer base
@@ -836,6 +848,7 @@ answers:
       Ende [[j base_year]] lebten [[q population_65_plus base 2025]] Menschen ab 65 Jahren in der Schweiz. 2040 sind es
       nach dieser Rechnung [[q population_65_plus base 2040]]. Auf 100 Personen von 20 bis 64 Jahren kommen dann
       [[q old_age_dependency_ratio base 2040]] Personen ab 65, heute sind es [[q old_age_dependency_ratio base 2025]].
+    chart: erwerbsalter-je-person-ab-65
     read: [index.die-wichtigsten-zahlen, d-3.1]
     holds:
       - q population_65_plus base 2040 > q population_65_plus base 2025
@@ -1115,6 +1128,7 @@ answers:
       Eine volle Altersrente beträgt 2025 und 2026 mindestens [[p minimum_pension base 2025 0]] Franken im Monat,
       2027 und 2028 mindestens [[p minimum_pension base 2027 0]] Franken. Die höchste ist doppelt so hoch. 2030 sind
       es nach dieser Rechnung mindestens [[q minimum_pension base 2030]].
+    chart: mindest-und-hoechstrente
     read: [p.minimum_pension, c-4.1]
     holds:
       - q minimum_pension base 2030 > q minimum_pension base 2025
@@ -1167,6 +1181,7 @@ answers:
       steht es im Gesetz (Art. 33ter AHVG). Steigen die Preise in einem Jahr um mehr als 4 Prozent, geht es
       schneller. Am 1. Januar 2027 steigt die Minimalrente von [[p minimum_pension base 2025 0]] auf
       [[p minimum_pension base 2027 0]] Franken im Monat. Die nächste Erhöhung danach rechnet das Modell für 2029.
+    chart: renten-loehne-preise
     read: [c-4.1, c-4.2, p.minimum_pension]
     holds:
       - q minimum_pension base 2027 > q minimum_pension base 2026
@@ -2100,6 +2115,7 @@ answers:
       65 beginnt. Weil die Menschen immer älter werden, dürften es eher etwas mehr sein. Für das Jahr 2050 rechnet
       das Bundesamt mit rund [[p life_expectancy_at_65_men base 2050 0]] Jahren für Männer und
       [[p life_expectancy_at_65_women base 2050 0]] für Frauen.
+    chart: lebenserwartung-mit-65
     read: [p.life_expectancy_at_65_men, p.life_expectancy_at_65_women, a-2.3]
 
   harte_arbeit_frueher:
@@ -2128,6 +2144,7 @@ answers:
       stärker als die Preise, wächst auch die Kaufkraft der Renten, aber langsamer als die Löhne. Die Verfassung
       verlangt, dass die Renten mindestens den Preisen folgen. Zwischen zwei Anpassungen kann eine Rente kurz an
       Wert verlieren.
+    chart: renten-loehne-preise
     read: [c-4.2, gesetz.bv-112, gesetz.ahvg-33ter]
     holds:
       - p pension_index_wage_weight base = 0.5
@@ -2222,6 +2239,7 @@ answers:
       Zum Beispiel werden 2030 in der Schweiz nach dieser Rechnung rund 60’000 Männer und 61’000 Frauen 65 Jahre alt.
       Nicht alle hören genau dann auf zu arbeiten, und einige beziehen die Rente früher oder später. Dazu kommen neue
       Renten für Menschen im Ausland.
+    chart: babyboomer
     read: [c-1.4, c-6.1]
 
   bundesrat_rentenalter:
@@ -2633,6 +2651,7 @@ answers:
       grösser. Sinkt die Zahl der Kinder pro Frau bis 2055 auf 1,2, steht der Fonds Ende 2070 bei
       [[q fund_ratio beispiel-weniger_geburten 2070]] der Ausgaben eines Jahres statt bei [[q fund_ratio base 2070]].
     setting: beispiel-weniger_geburten
+    chart: kinder-je-frau
     read: [index.was-ware-wenn, p.total_fertility_rate]
     holds:
       - q fund_ratio beispiel-weniger_geburten 2070 < q fund_ratio base 2070
@@ -2649,6 +2668,7 @@ answers:
       Beiträge. Auf lange Sicht wird die Lücke kleiner: Ende 2070 steht der Fonds bei
       [[q fund_ratio beispiel-mehr_kinder 2070]] der Ausgaben eines Jahres statt bei [[q fund_ratio base 2070]].
     setting: beispiel-mehr_kinder
+    chart: kinder-je-frau
     read: [p.total_fertility_rate, index.was-ware-wenn]
     holds:
       - m fund_used_up_first beispiel-mehr_kinder = m fund_used_up_first base
@@ -2665,6 +2685,7 @@ answers:
       Szenario «hoch» des BFS, ist es [[m fund_used_up_first beispiel-laenger_leben]] aufgebraucht statt
       [[m fund_used_up_first base]].
     setting: beispiel-laenger_leben
+    chart: lebenserwartung-mit-65
     read: [index.was-ware-wenn, p.life_expectancy_at_birth_women, p.life_expectancy_at_birth_men]
     holds:
       - m fund_used_up_first beispiel-laenger_leben < m fund_used_up_first base
@@ -3402,6 +3423,7 @@ answers:
       Zahl wieder steigt. Nach 2055 hält das Modell den Wert fest, das ist eine eigene Annahme. Was weniger Kinder
       für die AHV heissen, sehen Sie im Rechner.
     setting: beispiel-weniger_geburten
+    chart: kinder-je-frau
     read: [p.total_fertility_rate, l-1.5]
     holds:
       - last total_fertility_rate < p total_fertility_rate base 2030

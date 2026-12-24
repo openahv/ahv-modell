@@ -129,6 +129,10 @@ def test_every_answer_leads_somewhere(
     outside = {place.link for place in known.values() if place.kind in bauen.OUTSIDE_KINDS}
     assert [link for link in outside if not OFFICIAL.match(link)] == []
     assert [link for link in links if link not in outside and not work.alive(link)] == []
+    charts = [answer["chart"] for answer in answers if "chart" in answer]
+    assert len(charts) > 15
+    assert [chart for chart in charts if not work.alive(chart["link"])] == []
+    assert [chart for chart in charts if not (dist / chart["picture"]).is_file()] == []
     opened = [answer["calculator"] for answer in answers if "calculator" in answer]
     assert len(opened) > 15
     parameters = web_export.inputs().parameter_set
@@ -263,6 +267,7 @@ def test_an_answer_without_a_mistake_passes(work: Any, known: dict[str, Any]) ->
         ({"text": "Es sind [[calc 1 0 q fund base 2199]]."}, "2199"),
         ({"text": "Es sind [[calc 1 0 q fund base 2040 - q niemand base 2040]]."}, "niemand"),
         ({"setting": "beispiel-nichts"}, "beispiel-nichts"),
+        ({"chart": "gibt-es-nicht"}, "die Grafik «gibt-es-nicht» gibt es nicht"),
         ({"setting": {"total_fertility_rate": {"support": 9}}}, "nimmt die Einstellung nicht an"),
     ],
 )

@@ -600,6 +600,8 @@ class Answer(Place):
     read: list[str] = field(default_factory=list)
     calculator: str = ""
     """Address that opens the calculator with the setting the answer speaks of."""
+    chart: str = ""
+    """The id of the chart (``web/fakten/``) that shows the same."""
 
 
 def share_problems(work: Workshop, name: str, text: str) -> list[str]:
@@ -628,6 +630,11 @@ def answer_parts(filled: str) -> list[Any]:
     return [part for part in parts if part]
 
 
+def picture_of(chart: Place) -> str:
+    """The address of the whole picture of a chart, next to its page."""
+    return f"{chart.link.removesuffix('.html')}.svg"
+
+
 def answer_places(
     work: Workshop, known: Mapping[str, Place], listed: Mapping[str, Mapping[str, Any]]
 ) -> list[Answer]:
@@ -646,6 +653,10 @@ def answer_places(
             work.warnings.append(
                 f"{name}: galt nur bis {entry['until']:%d.%m.%Y}, bitte nachführen"
             )
+        chart = f"grafiken.{entry['chart']}" if "chart" in entry else ""
+        if chart and not (chart in known and (work.dist / picture_of(known[chart])).is_file()):
+            work.problems.append(f"{name}: die Grafik «{entry['chart']}» gibt es nicht")
+            continue
         named = set(re.findall(rf"{EXAMPLE}\w+", entry["text"]))
         runs = [values for run, values in work.settings.items() if run in named]
         work.problems += typed_problems(name, entry["text"], sources, runs)
@@ -672,6 +683,7 @@ def answer_places(
                 parts=answer_parts(filled),
                 read=[place.id for place in sources],
                 calculator=calculator,
+                chart=chart,
                 until=str(entry.get("until", "")),
             )
         )
@@ -932,6 +944,13 @@ def file_of(place: Place, known: Mapping[str, Place]) -> dict[str, Any]:
         ]
         if place.calculator:
             content["calculator"] = place.calculator
+        if place.chart:
+            chart = known[place.chart]
+            content["chart"] = {
+                "title": chart.title,
+                "link": chart.link,
+                "picture": picture_of(chart),
+            }
     if isinstance(place, NumberCard):
         content["series"], content["years"] = place.series, place.years
     return content

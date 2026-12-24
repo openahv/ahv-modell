@@ -165,6 +165,10 @@ export const QUESTIONS = [
   view("das Ja lässt sich nicht zurücknehmen", '  function withdraw() {\n    rememberConsent("");', "  function withdraw() {", "zurücknehmen"),
   view("«Neu beginnen» vergisst nichts", "  function startAnew() {\n    asked = [];", "  function startAnew() {", "frühere Fragen"),
   view("eine fertige Antwort wird übergangen", "if (known) return search(text, {", "if (false) return search(text, {", "genau diese Frage"),
+  {
+    ...view("unter der Antwort fehlt ihre Grafik", "place.chart ? chartLink(t, place.chart) : null,", "null,", "steht sie klein"),
+    tests: ["tests/fragen/ansicht.test.js"],
+  },
   view("eine Pause sieht niemand", "if (status.resets_at) about.append(", "if (false) about.append(", "Tagesmenge"),
   answer("welches Modell schrieb, steht nicht da", 't(isSmall ? "ki.modell_klein" : "ki.modell", words)', '""', "nach dem Ja"),
   answer("dass ein Satz fehlt, verschweigt sie", "if (held) note(", "if (false) note(", "nach dem Ja"),
