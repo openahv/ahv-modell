@@ -2,7 +2,7 @@
 //
 // Die Sprechansicht ist ein leeres Fenster, das diese Seite füllt. Notizen verlassen den Browser dabei nie, und niemand muss sich dort anmelden.
 
-import { announce, clear, el, switcher } from "../bausteine.js";
+import { clear, el, switcher } from "../bausteine.js";
 import { composeSlide, drawPage } from "./folienbau.js";
 import { toNode } from "./knoten.js";
 
@@ -31,6 +31,7 @@ export function present({ t, words, content, pages: composed, about, first = nul
   const screen = el("div", { class: "gd-screen" });
   const position = el("output", {});
   const heard = el("p", { class: "nur-vorlesen", role: "status" });
+  const note = el("p", { class: "gd-note", role: "status" }); // was nicht ging. Die Meldungen der Seite lägen hier hinter der Folie
   const choice = el("div", {});
   const button = (label, run) => el("button", { type: "button", onclick: run }, label);
   const previous = button(t("zeigen.zurueck"), () => go(-1));
@@ -49,6 +50,7 @@ export function present({ t, words, content, pages: composed, about, first = nul
       button(t("zeigen.sprechen"), openSpeaker),
       button(t("zeigen.ende"), () => stop()),
     ),
+    note,
     heard,
   );
 
@@ -79,7 +81,7 @@ export function present({ t, words, content, pages: composed, about, first = nul
       if (pages[at]?.id === id) draw();
     } catch {
       delete scenarios[id];
-      announce(t("zeigen.szenario_ging_nicht"));
+      note.textContent = t("zeigen.szenario_ging_nicht");
       draw();
     }
   }
@@ -87,6 +89,7 @@ export function present({ t, words, content, pages: composed, about, first = nul
     const wanted = Math.min(pages.length - 1, Math.max(0, at + by));
     if (wanted === at) return;
     at = wanted;
+    note.textContent = "";
     draw();
   }
   function onKey(event) {
@@ -126,9 +129,10 @@ export function present({ t, words, content, pages: composed, about, first = nul
     }
     speaker = open("", "", "popup,width=1000,height=720");
     if (!speaker) {
-      announce(t("zeigen.kein_fenster"));
+      note.textContent = t("zeigen.kein_fenster");
       return;
     }
+    note.textContent = "";
     const other = speaker.document;
     other.title = t("zeigen.sprechen");
     other.documentElement.lang = document.documentElement.lang;

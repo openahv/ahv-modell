@@ -393,4 +393,6 @@ export const CHARTS = [
   seen("Zwei Einheiten auf einer Achse, öffentlich", `if (blockedBy(content, offers)) throw`, "if (false) throw"),
   office("In der Legende stehen Jahre statt Namen", "if (parts.length < 2 || isShared) return parts;", "if (parts.length < 2) return parts;"),
   office("Eine ganz gerechnete Reihe hat volle Balken", "if (isHatched) next", "if (false) next"),
+  beside("In Grau weiss niemand, welcher Balken zu welcher Reihe gehört", '${order || ""}', ""),
+  show("Ein verbotenes zweites Fenster bleibt unbemerkt", `note.textContent = t("zeigen.kein_fenster");`, ""),
 ];

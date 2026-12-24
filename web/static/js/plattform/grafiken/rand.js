@@ -31,7 +31,9 @@ export function measureOf(t, { content, whole }, axis) {
   const shown = { von: Math.max(from, first), bis: Math.min(to, last) };
   const isPart = shown.von > first || shown.bis < last;
   const names = Object.values(whole.series).map(({ label }) => label);
-  const sentences = [t("eigen.gezeigt", { reihen: names.join(" · ") }), t("eigen.mass", { mass: unit, ...shown })];
+  // Balken und Flächen haben keinen Namen neben sich. In Grau gedruckt sagt nur die Reihenfolge, welche welche ist.
+  const order = names.length > 1 && { bar: "_balken", stacked: "_flaechen" }[content.form];
+  const sentences = [t(`eigen.gezeigt${order || ""}`, { reihen: names.join(" · ") }), t("eigen.mass", { mass: unit, ...shown })];
   if (isPart) sentences.push(t("eigen.auswahl", { von: first, bis: last }));
   return sentences.join(" ");
 }

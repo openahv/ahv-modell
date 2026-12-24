@@ -16,6 +16,7 @@ const { MissingSeries, computeValues, present, resolve, resolveNumber, runOf, us
 const { aroundOwn } = await import(`${J}rand.js`);
 const { problemInChart: previewChart, problemInDeck: previewDeck } = await import(`${J}pruefen.js`);
 const { chartFile } = await import(`${J}zeichnen.js`);
+const { seriesOf } = await import(`${J}reihen.js`);
 const { loadData } = await import("../../../web/static/js/plattform/daten.js");
 const offers = offersOf(FILES["fakten/reihen"], { from: 2025, to: 2060 });
 const LAYOUTS = ["title", "chart", "two_charts", "number", "text", "sources"];
@@ -289,7 +290,7 @@ test("Zwanzig Einstellungen: keine Achse lässt sich abschneiden", async () => {
     const picture = await (await chartFile({ ...resolved.content, title: "Titel" }, resolved.values, "svg", around)).text();
     assert.match(picture, />0(?:\u00a0%)?<\/text>/, `Bild ${index}: Die Null fehlt an der Achse`);
     // Was die Seite selbst dazuschreibt, steht in jedem Bild.
-    for (const words of ["Beispielperson A, nicht von OpenAHV", "Gezeigt:", "Quelle", "openahv.test/grafik", "Deutung von Beispielperson A"])
+    for (const words of ["Beispielperson A, nicht von OpenAHV", "Gezeigt", "Quelle", "openahv.test/grafik", "Deutung von Beispielperson A"])
       assert.ok(picture.includes(words), `Bild ${index}: ${words}`);
   }
 });
@@ -386,4 +387,31 @@ test("Eine Deutung in einer Grafik auf einer Folie geht nicht an andere", () => 
   assert.ok(!JSON.stringify(shown).includes("PRIVAT"));
   assert.deepEqual(shown, withoutNotes(content));
   assert.deepEqual([shown.slides[1].charts[1], shown.slides[2].chart], ["fakt:menschen", null]);
+});
+
+test("Bei Balken und Flächen steht im Bild, in welcher Reihenfolge sie stehen, und so sind sie gezeichnet", async () => {
+  const about = { axis: "x", author: "A", address: "x" };
+  // Wo die erste Form jeder Farbe beginnt, in der Reihenfolge der Reihen: die linke Kante eines Balkens, die obere einer Fläche.
+  const drawn = async (content) => {
+    const ready = await resolve(content);
+    const around = await aroundOwn(content, ready, about);
+    const svg = await (await chartFile(ready.content, ready.values, "svg", around)).text();
+    const corners = seriesOf(ready.content, ready.values).map(({ colour }) => {
+      const shape = [...svg.matchAll(/<(?:rect|path)[^>]*>/g)].map(([tag]) => tag).find((tag) => tag.includes(`fill="${colour}"`)) ?? "";
+      const [, x, y] = /d="M([\d.]+),([\d.]+)/.exec(shape) ?? [null, / x="([\d.]+)"/.exec(shape)?.[1], / y="([\d.]+)"/.exec(shape)?.[1]];
+      return { x: Number(x), y: Number(y) };
+    });
+    return { measure: around.measure, corners };
+  };
+  const pie = ["a", "b", "c"].map((name, index) => fact(`kuchen/${name}`, `r${index + 1}`));
+  const stack = await drawn(chart({ form: "stacked", x: { from: 2000, to: 2020 }, series: pie }));
+  assert.ok(stack.measure.startsWith("Gezeigt, von unten nach oben: Menschen, a · Menschen, b · Menschen, c."), stack.measure);
+  assert.equal(stack.corners.length, 3);
+  assert.ok(stack.corners[0].y > stack.corners[1].y && stack.corners[1].y > stack.corners[2].y, "Die erste Reihe liegt unten");
+  const bars = await drawn(chart({ form: "bar", x: { from: 2018, to: 2020 }, series: pie }));
+  assert.ok(bars.measure.startsWith("Gezeigt, je Jahr von links nach rechts: Menschen, a · "), bars.measure);
+  assert.equal(bars.corners.length, 3);
+  assert.ok(bars.corners[0].x < bars.corners[1].x && bars.corners[1].x < bars.corners[2].x, "Die erste Reihe steht links");
+  const single = await drawn(chart({ form: "bar", x: { from: 2018, to: 2020 }, series: [pie[0]] }));
+  assert.ok(single.measure.startsWith("Gezeigt: "), "Bei einer Reihe gibt es keine Reihenfolge");
 });

@@ -204,7 +204,7 @@ test("Vorführen: Tasten, Szenario, Sprechansicht, Ende", async (t) => {
     focus() {},
     close: t.mock.fn(() => (popup.closed = true)),
   };
-  globalThis.open = () => popup;
+  globalThis.open = () => null;
   t.after(() => delete globalThis.open);
   await page.press("Vorführen");
   const show = await until(() => document.querySelector(".gd-show"), "Die Vorführung beginnt nicht");
@@ -212,6 +212,11 @@ test("Vorführen: Tasten, Szenario, Sprechansicht, Ende", async (t) => {
   const press = (name) => [...show.querySelectorAll("button")].find((node) => node.textContent === name).click();
   assert.ok(seen().includes("Anfang") && !show.textContent.includes("Langsam sprechen"), "Notizen sieht nur, wer spricht");
   press("Sprechansicht");
+  const note = show.querySelector(".gd-note");
+  assert.match(note.textContent, /zweite Fenster nicht erlaubt/, "Verbietet der Browser das Fenster, steht es sichtbar da");
+  globalThis.open = () => popup;
+  press("Sprechansicht");
+  assert.equal(note.textContent, "");
   const speaker = () => popup.document.body.textContent;
   assert.ok(speaker().includes("Langsam sprechen") && speaker().includes("Folie 1 von 2"));
   pressKey("ArrowRight");
