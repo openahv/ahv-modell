@@ -1,4 +1,4 @@
-// Der einzige Weg zum Server. Jeder Baustein ruft call() auf, keiner fetch().
+// Der einzige Weg zum Server. Jeder Baustein ruft call() auf, keiner fetch(). Dateien der Seite holt daten.js.
 //
 //   const profile = await call("GET", "/profile");
 //   const notes = await callAll("/notes");                 alle Seiten einer Liste
@@ -177,17 +177,19 @@ export async function* stream(path, body, { signal = null, patience = PATIENCE }
   const start = new AbortController();
   const timer = setTimeout(() => start.abort(), patience);
   let response;
+  let refused = null;
   try {
     response = await request("POST", path, body, signal ? either(signal, start.signal) : start.signal);
+    if ((response.headers.get("Content-Type") ?? "").startsWith("application/json")) refused = await response.json();
   } catch (error) {
     if (signal?.aborted) throw error;
     throw new ApiError("offline");
   } finally {
     clearTimeout(timer);
   }
-  const type = response.headers.get("Content-Type") ?? "";
-  if (type.startsWith("application/json")) throw errorFrom(response.status, await response.json());
-  if (!response.ok || !type.startsWith("text/event-stream")) throw new ApiError("offline", { status: response.status });
+  if (refused) throw errorFrom(response.status, refused);
+  if (!response.ok || !(response.headers.get("Content-Type") ?? "").startsWith("text/event-stream"))
+    throw new ApiError("offline", { status: response.status });
   // Mit einem Leser statt mit «for await», denn das kennt Safari bei einem Datenstrom nicht.
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let rest = "";

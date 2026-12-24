@@ -143,6 +143,48 @@ test("schliesst die Person das Fenster, endet die Anfrage sofort, und kein weite
   assert.equal(gone.length, 0);
 });
 
+test("geht die Person, bevor jemand das erste Stück abholt, hört auch der Anbieter auf", async () => {
+  const seen = [];
+  const leave = new AbortController();
+  const answer = await stuck(seen).ask(question({ signal: leave.signal }));
+  assert.deepEqual([answer.model, seen[0].signal.aborted], ["klug", false]);
+  leave.abort();
+  assert.equal(seen[0].signal.aborted, true);
+});
+
+test("der Anbieter räumt immer auf: Person weg, Antwort zu Ende, Modell zu langsam", async () => {
+  const cleaned = [];
+  const ai = aiOf({
+    async *cloudflare({ model, signal }) {
+      try {
+        if (model === "langsam") await new Promise((resolve) => signal.addEventListener("abort", resolve));
+        yield "eins";
+        yield "zwei";
+      } finally {
+        cleaned.push(model);
+      }
+    },
+  });
+  const ask = (...names) => names.map((model) => ({ provider: "cloudflare", model }));
+  const settled = () => new Promise((resolve) => setTimeout(resolve, 5));
+  const leave = new AbortController();
+  await ai.ask(question({ models: ask("weg"), signal: leave.signal }));
+  await settled();
+  assert.deepEqual(cleaned, [], "noch liest jemand");
+  leave.abort();
+  await settled();
+  assert.deepEqual(cleaned, ["weg"]);
+  const answer = await ai.ask(question({ models: ask("langsam", "ganz"), patience: 10 }));
+  await settled();
+  assert.deepEqual(cleaned, ["weg", "langsam"]);
+  assert.equal(await read(answer), "einszwei");
+  assert.deepEqual(cleaned, ["weg", "langsam", "ganz"]);
+  const half = await ai.ask(question({ models: ask("halb") }));
+  for await (const piece of half.pieces) if (piece) break;
+  await settled();
+  assert.equal(cleaned.at(-1), "halb");
+});
+
 test("vor jedem Versuch fragt der Aufruf, ob das Modell noch darf", async () => {
   const ai = fakeAi();
   const booked = [];

@@ -3224,22 +3224,30 @@ def add_platform(site: Site, dist: Path, state: Any) -> list[str]:
     With ``plattform: aus`` nothing at all comes in, and what an earlier build of the same folder
     left goes out. Charts (``web/fakten/``) and the way of a proposal into law (``web/recht/``)
     come before the pages of the platform, the knowledge base (``web/wissen/``) after them, because
-    it reads every finished page. A part that does not exist yet is left out.
+    it reads every finished page. It also gets the everyday questions and words of the charts, so
+    the search finds them. A part that does not exist yet is left out.
     """
 
-    def run(name: str) -> None:
-        if state.mode != "aus" and (WEB_DIR / name / "bauen.py").is_file():
-            web_script(f"{name}/bauen").build(dist, site.data)
+    def run(name: str, *more: Any) -> Any:
+        if state.mode == "aus" or not (WEB_DIR / name / "bauen.py").is_file():
+            return None
+        try:
+            return web_script(f"{name}/bauen").build(dist, site.data, *more)
+        except BuildError:
+            raise
+        except ValueError as error:  # every part has its own error, and all of them are one
+            raise BuildError(f"web/{name}/bauen.py: {error}") from error
 
+    plattform.remove_parts(dist)
+    asked = run("fakten")
+    run("recht")
     try:
-        run("fakten")
-        run("recht")
         names: list[str] = plattform.build(
             dist, state, site.language, lambda text: site.fill(text, "/")
         )
     except plattform.PlatformError as error:
         raise BuildError(str(error)) from error
-    run("wissen")
+    run("wissen", asked)
     return names
 
 
