@@ -433,8 +433,16 @@ def law_places(work: Workshop) -> list[Place]:
                     page=f"Gesetz, {'gilt ab' if 'from' in law else 'Stand'} {law['stand']}"
                     f", geprüft bis {day_in_words(law['checked'])}",
                     checked=str(law["checked"]),
+                    exceptions=[f"gesetz.{other}" for other in entry.get("exceptions", [])],
                 )
             )
+    known = {place.id for place in places}
+    work.problems += [
+        f"aussen.yaml, {place.id}: die Ausnahme «{other}» gibt es nicht"
+        for place in places
+        for other in place.exceptions
+        if other not in known
+    ]
     return places
 
 
@@ -1016,6 +1024,7 @@ def file_of(place: Place, known: Mapping[str, Place]) -> dict[str, Any]:
         "page": place.page,
         "earlier": place.earlier,
         **({"checked": place.checked} if place.checked else {}),
+        **({"exceptions": place.exceptions} if place.exceptions else {}),
         "pieces": [
             {
                 "text": piece.text,
