@@ -1,0 +1,141 @@
+"""What a proposal needs besides the calculator: the way into law, the calibration and its code.
+
+Runs at the end of a build of the website if the platform is on (``web/build.py``) and writes to
+``daten/recht/``:
+
+- ``huerden.json``: which way into law a value of a lever needs (``huerden.yaml``),
+- ``eichung.json``: three settings and their numbers, computed here with the model. The browser of a
+  person of the team computes them again before it hands in a result (``eichung.yaml``),
+- ``web_result.py``: the code that computes a proposal. The calculator does not load it, it comes
+  when somebody computes a proposal for the first time.
+
+The build stops if a lever of the law has no way, if a way can never apply, or if the model refuses
+a setting of the calibration.
+
+Usage::
+
+    uv run python web/recht/bauen.py             # writes web/dist/daten/recht/, in seconds
+"""
+
+from __future__ import annotations
+
+import argparse
+import shutil
+import sys
+from collections.abc import Mapping, Sequence
+from itertools import pairwise
+from pathlib import Path
+from typing import Any
+
+from ahv_model import web_result
+from ahv_model.web_export import to_json
+from ahv_model.yaml_io import read_yaml
+
+RECHT_DIR = Path(__file__).resolve().parent
+RULES_FILE = RECHT_DIR / "huerden.yaml"
+CALIBRATION_FILE = RECHT_DIR / "eichung.yaml"
+FOLDER = Path("daten") / "recht"
+
+STEPS = (*web_result.WAYS, web_result.UNCLEAR)
+"""The names of a way in ``huerden.yaml``."""
+
+BOUNDS = ("unter", "bis")
+"""How a part of the range of a lever ends: below a value, or up to and with it."""
+
+
+class LawError(ValueError):
+    """``huerden.yaml`` or ``eichung.yaml`` does not fit the model."""
+
+
+def _way_problems(lever: str, ways: Sequence[Mapping[str, Any]]) -> list[str]:
+    """What is wrong with the ways of one lever.
+
+    Only the last one has no bound, so every value has a way, and the bounds rise, so every way can
+    apply.
+    """
+    problems = [
+        f"{lever}: ein Weg braucht «stufe» ({', '.join(STEPS)}) und «artikel»"
+        for way in ways
+        if way.get("stufe") not in STEPS or not way.get("artikel")
+    ]
+    bounds = [[way[name] for name in BOUNDS if name in way] for way in ways]
+    if not ways or bounds[-1] or any(len(bound) != 1 for bound in bounds[:-1]):
+        problems.append(f"{lever}: jeder Weg ausser dem letzten braucht genau eine Grenze")
+    elif any(low[0] >= high[0] for low, high in pairwise(bounds[:-1])):
+        problems.append(f"{lever}: die Grenzen steigen nicht")
+    return problems
+
+
+def rule_problems(rules: Mapping[str, Any]) -> list[str]:
+    """What is wrong with the ways into law: every lever of the model stands there, no other one."""
+    known, given = set(web_result.lever_ids()), set(rules["regler"])
+    problems = [f"{lever}: der Weg ins Recht fehlt" for lever in sorted(known - given)]
+    problems += [f"{lever}: kein Regler des Gesetzes" for lever in sorted(given - known)]
+    for lever, entry in rules["regler"].items():
+        problems += _way_problems(lever, entry["wege"])
+    for rule in rules["zusammen"]:
+        if len(set(rule["wenn_verschieden"]) & known) != 2:
+            problems.append(f"zusammen: {rule['wenn_verschieden']} sind nicht zwei Regler")
+        if rule.get("stufe") not in STEPS or not rule.get("artikel"):
+            problems.append("zusammen: eine Regel braucht «stufe» und «artikel»")
+    return problems
+
+
+def load_rules(path: Path = RULES_FILE) -> dict[str, Any]:
+    """The ways into law, checked, without the questions to the expert.
+
+    Raises
+    ------
+    LawError
+        With every problem of :func:`rule_problems`.
+    """
+    rules = read_yaml(path)
+    if problems := rule_problems(rules):
+        raise LawError("\n".join([path.name, *problems]))
+    levers = {lever: {"wege": entry["wege"]} for lever, entry in rules["regler"].items()}
+    return {**rules, "regler": levers}
+
+
+def calibration(path: Path = CALIBRATION_FILE) -> dict[str, Any]:
+    """The settings of the calibration with the numbers of the model on this computer."""
+    cases = read_yaml(path)["cases"]
+    try:
+        return {"cases": cases, "numbers": web_result.calibration(cases)}
+    except (ValueError, AssertionError) as error:
+        raise LawError(f"{path.name}: {error}") from error
+
+
+def build(dist: Path, export: Mapping[str, Any] | None = None) -> None:
+    """Write ``daten/recht/`` (module docstring). ``export`` is not needed.
+
+    Parameters
+    ----------
+    dist : Path
+        Folder of the finished website.
+    export : Mapping[str, Any], optional
+        The export of the model that every part of the build gets.
+    """
+    folder = dist / FOLDER
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, content in (("huerden", load_rules()), ("eichung", calibration())):
+        (folder / f"{name}.json").write_text(to_json(content), encoding="utf-8", newline="\n")
+    source = Path(web_result.__file__)
+    shutil.copyfile(source, folder / source.name)
+
+
+def main() -> int:
+    """Write the files into a finished website and say how many numbers the calibration has."""
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
+    parser.add_argument("--dist", type=Path, default=RECHT_DIR.parent / "dist")
+    arguments = parser.parse_args()
+    try:
+        build(arguments.dist)
+    except LawError as error:
+        print(f"Fehler: {error}", file=sys.stderr)
+        return 1
+    print(f"Geschrieben: {arguments.dist / FOLDER}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

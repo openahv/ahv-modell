@@ -156,3 +156,153 @@ Beitragssatz, damit der Fonds Ende 2050 bei 100 Prozent liegt; ab 2031 mit Ziel 
 `test_the_fund_is_a_straight_line_in_the_points_only_while_it_has_money`).
 
 **Festgelegt von:** der KI (Claude).
+
+<!--plattform-->
+<a id="d-3-3"></a>
+
+## D-3.3 Wer zahlt?
+
+**Frage:** Wie zeigt die Plattform für Fachleute, wer bei einem Vorschlag wie viel mehr zahlt?
+
+**Entscheid:** Fünf Gruppen und «Übriges» teilen die Änderung des Umlageergebnisses gegenüber dem geltenden Recht ohne Rest
+unter sich auf: als Durchschnitt pro Jahr für 2030 bis 2050 und für 2051 bis 2070, zu Preisen von 2025.
+
+1. In jedem Lauf hat jede Gruppe $g$ einen Teil $T_g(t)$ am Umlageergebnis $U(t)$, und zusammen ergeben sie es:
+
+   | Gruppe | Teil am Umlageergebnis |
+   |---|---|
+   | Arbeitnehmende | $a\,C$ mit $a = \tau_{\text{AN}} / (\tau_{\text{AN}} + \tau_{\text{AG}})$, dem Anteil ihres Satzes am ganzen Beitragssatz |
+   | Arbeitgeber | $(1 - a)\,C$ |
+   | Bund | Bundesbeitrag $E^{\text{Bund}}$ |
+   | Konsum | Mehrwertsteuer $E^{\text{MWST}}$ |
+   | Pensionierte | $-(A - K + R)$, also alles, was die AHV auszahlt, ohne die zwei Töpfe |
+   | Übriges | Spielbankenabgabe und Regress, dazu $-K + R$ |
+
+   $C$ sind die Beiträge, $A$ die Ausgaben, $K$ die Einlagen der AHV in die zwei Töpfe und $R$ die Renten, die ein Topf
+   an ihrer Stelle zahlt.
+2. Was eine Gruppe mehr zahlt, ist ihr Teil im Lauf mit dem Vorschlag minus ihr Teil im Lauf mit geltendem Recht, beide im
+   selben Szenario und jeder mit seinem eigenen Preisindex. Minus heisst entlastet.
+3. Speisen Bund oder Kantone einen Topf direkt, steht das daneben und zählt nicht zur Summe, denn es läuft nicht über die
+   Rechnung der AHV. Abgezogen ist, was der Solidaritätsfonds ihnen bei den Ergänzungsleistungen abnimmt.
+4. Beide Zeiträume stehen immer nebeneinander, für den ganzen Vorschlag und für jede Massnahme allein. Die Wirkung auf den
+   Fonds steht für Ende 2050 und Ende 2070 daneben.
+5. Massnahmen sind die Regler des Gesetzes und die zwei Töpfe. Jede andere Einstellung ist eine Annahme der Person. Sie bekommt
+   einen eigenen Lauf und zählt hier nicht mit, damit alle Vorschläge auf denselben Annahmen stehen.
+
+**Begründung:** Jeder Vorschlag verteilt eine Last. Wer nur den Fonds sieht, sieht nicht, bei wem sie liegt. Das
+Umlageergebnis eignet sich als Mass, weil es genau die Einnahmen und Ausgaben eines Jahres enthält. Darum geht die Rechnung
+für jede Kombination von Reglern auf, und das Modell braucht keine Formel mehr als vorher
+([Entscheid G-3.1 (Ein Rechenkern)](G-3-technik-und-aufbau.md#g-3-1)). Der Zins des Fonds fehlt, denn ihn zahlt keine der
+Gruppen. Er steht bei der Wirkung auf den Fonds
+([Entscheid L-3.5 (Wirkung je Einstellung und Zusammenwirken)](L-3-sensitivitaet-und-unsicherheit.md#l-3-5)).
+
+*Wer überweist, trägt nicht immer.* Die Angabe sagt, von wem das Geld kommt. Einen Teil des Beitrags der Arbeitgeber tragen mit
+der Zeit die Angestellten über den Lohn, und ein Teil der Mehrwertsteuer bleibt bei den Firmen. Wie viel, ist unter
+Fachleuten umstritten. Die Plattform sagt das neben den Zahlen.
+
+*Selbstständige und Nichterwerbstätige* zahlen ihren Beitrag allein. Das Modell rechnet sie im Basisfall nicht getrennt
+([Entscheid B-4.1 (Beiträge aus den AHV-pflichtigen Einkommen)](B-4-beitraege.md#b-4-1)), darum stehen auch ihre Beiträge je
+zur Hälfte bei Arbeitnehmenden und Arbeitgebern. Von ihnen kommen 5,4 Prozent der Beiträge. Steigt der Beitragssatz um 0,4
+Punkte, stehen deshalb rund 60 Millionen Franken pro Jahr zu viel bei den Arbeitgebern, von 1,2 Milliarden.
+
+*Pensionierte* umfasst alles, was die AHV weniger auszahlt. Auch wer wegen eines höheren Rentenalters länger arbeitet und
+seine Rente später bezieht, zählt hier.
+
+*Die zwei Töpfe* stehen bei «Übriges». Beim Beispiel «Kapital pro Geburt» der Webseite zahlt die AHV von 2030 bis 2050 im Mittel
+2,9 Milliarden Franken pro Jahr ein. Stünde das bei den Pensionierten, sähe es aus, als bekämen sie so viel mehr Rente. Und
+speist der Bund den Topf für 30’000 Franken pro Geburt direkt, zahlt er 2,5 Milliarden pro Jahr, die in der Rechnung der AHV
+nirgends vorkommen.
+
+*Zwei Zeiträume.* Mit einem einzigen Zeitraum bis 2050 stünde bei einer Steuer, die erst 2051 beginnt, überall null. Lohnbeiträge
+von je 4,55 Prozent und 1,9 Punkte Mehrwertsteuer ab 2051 kosten danach aber 5,8 Milliarden pro Jahr. Ein Durchschnitt über
+zwanzig Jahre hängt zudem nicht daran, ob die Renten im gewählten Jahr gerade angepasst werden
+([Entscheid C-4.1 (Zeitpunkt und Auslöser der Anpassung)](C-4-rentenanpassung.md#c-4-1)).
+
+**Quellen:**
+
+- `ahvg_2026` (AHVG), Art. 5 Abs. 1, Art. 13 und Art. 103: Sätze der Arbeitnehmenden und der Arbeitgeber, Beitrag des Bundes.
+- `compenswiss_geschaeftsbericht_2025` (compenswiss, Geschäftsbericht 2025), S. 72, Zeile «Persönliche Beiträge»: was
+  Selbstständige und Nichterwerbstätige zahlen.
+
+**Verworfene Alternativen:**
+
+- Ein einzelnes Jahr: hängt an der Anpassung der Renten, und was später beginnt, fehlt.
+- Eine eigene Gruppe für Selbstständige und Nichterwerbstätige: Das Modell rechnet sie im Basisfall nicht getrennt.
+- Die Last nach der Überwälzung zeigen, also wer sie am Ende trägt: Dafür gibt es keinen anerkannten Anteil, und die Zahl wäre
+  eine Annahme statt eines Laufs.
+- Anteile in Prozent der ganzen Last: Eine Gruppe kann entlastet sein, dann gibt es kein sinnvolles Ganzes.
+- Einlagen in einen Topf bei den Pensionierten zählen: sagt das Gegenteil von dem, was geschieht.
+
+**Wirkung:** Keine auf die Ergebnisse des Modells. Ein Beispiel aus dem Lauf im Test: Lohnbeiträge von je 4,55 Prozent, 1,9
+Punkte Mehrwertsteuer und ein Gewicht der Löhne von 40 Prozent im Rentenindex, alles ab 2030, verbessern das Umlageergebnis von
+2030 bis 2050 um 4,9 Milliarden Franken pro Jahr. Arbeitnehmende und Arbeitgeber zahlen je 1,2 Milliarden mehr, der Konsum
+2,2 und die Pensionierten 0,5. Der Bund zahlt 0,1 Milliarden weniger.
+
+**Im Modell:** Code `src/ahv_model/web_result.py`, Funktionen `parts_of_the_result`, `payments_outside`, `burden` und
+`who_pays`. Das Modul liest nur, was ein Lauf ergibt. Die Gleichungen stehen in seinem Docstring. Parameter:
+`contribution_rate_employee` und `contribution_rate_employer`.
+
+**Regler:** nein, es geht um die Darstellung.
+
+**Geprüft:** `tests/test_plattform_vorschlaege_ergebnis.py`
+(`test_the_groups_add_up_to_the_change_of_the_pay_as_you_go_result` für alle Beispiele der Webseite,
+`test_the_example_of_the_decision_on_who_pays`, `test_a_start_in_2051_gives_nothing_first_and_then_five_point_eight_billion`,
+`test_a_group_is_the_column_of_the_model_at_prices_of_2025`, `test_the_contributions_are_split_by_the_two_rates`,
+`test_money_for_a_pot_is_no_money_for_pensioners`, `test_a_pot_that_replaces_pensions_takes_nothing_from_pensioners`,
+`test_what_others_pay_for_a_pot_stands_outside_the_sum`).
+
+**Festgelegt von:** der KI (Claude).
+
+<a id="d-3-4"></a>
+
+## D-3.4 Mittlere Rente im Monat
+
+**Frage:** Welche Rente nennt die Plattform für Fachleute, wenn sie zeigt, was ein Vorschlag für Pensionierte ändert?
+
+**Entscheid:** Sie nennt die Altersrenten eines Jahres samt der 13. Rente, geteilt durch zwölf Monate und durch alle, die Ende
+Jahr in der Schweiz eine Altersrente beziehen, zu Preisen von 2025.
+
+1. $\bar R(t) = \dfrac{1}{12\, I_p(t)} \cdot \dfrac{\sum_s P_s(t)\, \bar R^{\text{Jahr}}_s(t)}{\sum_s P_s(t)}$ mit der mittleren
+   Rente eines Jahres $\bar R^{\text{Jahr}}_s$ und den Beziehenden $P_s$ je Geschlecht.
+2. Daneben steht immer derselbe Wert mit geltendem Recht. Auf der Karte eines Vorschlags steht der Unterschied Ende 2050.
+3. Nicht darin sind der Rentenzuschlag der Übergangsjahrgänge, Ergänzungsleistungen, Hinterlassenenrenten und Renten im Ausland.
+
+**Begründung:** Milliarden sagen wenig darüber, was ein Vorschlag für einen Menschen heisst. Eine Rente im Monat versteht man
+sofort. Sie enthält die 13. Rente, obwohl diese im Dezember kommt. Ohne sie stünde bei einem Vorschlag, der die 13. Rente
+streicht, «ändert nichts», und das wäre falsch. Mit ihr sinkt der Betrag um einen Dreizehntel. Wer die gewohnte Monatsrente
+sucht, findet sie, indem er zwölf Dreizehntel nimmt.
+
+Es ist ein Mittelwert. Er sagt nichts über eine einzelne Rente, und das Modell kennt keine Verteilung
+([Entscheid B-4.4 (Ohne Einkommensverteilung)](B-4-beitraege.md#b-4-4)). Er ändert sich auch ein wenig, wenn andere Menschen eine
+Rente beziehen: Mit Rentenalter 66 und später 67 sinkt er 2050 um 5 Franken, obwohl niemandes Rente gekürzt wird.
+
+Der Rentenzuschlag der Übergangsjahrgänge gehört nicht zur Rente
+([Entscheid C-5.5 (Rentenzuschlag: Bemessung und Anpassung)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-5)). Wer ihn
+ändert, sieht das bei «Pensionierte» in [Entscheid D-3.3 (Wer zahlt?)](D-3-kennzahlen.md#d-3-3).
+
+**Quellen:** keine amtliche Quelle; es ist eine Darstellung der Läufe. Die Höhe der Renten und die 13. Rente begründen die
+Entscheide C-3 und [Entscheid C-5.3 (13. Altersrente)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-3).
+
+**Verworfene Alternativen:**
+
+- Die Monatsrente ohne die 13. Rente: verschweigt, was ein Vorschlag zur 13. Rente bewirkt.
+- Alle Altersrenten, auch jene im Ausland: Dort sind viele Renten klein, weil nur wenige Beitragsjahre zählen. Der Mittelwert
+  hinge am Anteil dieser Renten.
+- Die Rente zu laufenden Preisen: wächst mit der Teuerung, auch wenn sie an Kaufkraft verliert.
+- Der Median: Das Modell kennt keine Verteilung der Renten.
+
+**Wirkung:** Keine auf die Ergebnisse des Modells. Mit geltendem Recht sind es 2’126 Franken im Jahr 2026, 2’219 im Jahr 2050 und
+2’401 im Jahr 2070. Ohne die 13. Rente wären es 2050 171 Franken weniger (Lauf im Test `test_the_pensions_of_the_decision`).
+
+**Im Modell:** Code `src/ahv_model/web_result.py`, Funktion `mean_monthly_pension`. Sie nimmt die mittlere Rente eines Jahres aus
+`mean_old_age_pension` in `src/ahv_model/reforms/__init__.py`.
+
+**Regler:** nein, es geht um die Darstellung.
+
+**Geprüft:** `tests/test_plattform_vorschlaege_ergebnis.py`
+(`test_the_pension_is_the_mean_over_men_and_women_with_the_13th_pension`,
+`test_without_the_13th_pension_the_mean_pension_falls_by_a_thirteenth`, `test_the_pensions_of_the_decision`).
+
+**Festgelegt von:** der KI (Claude).
+
+<!--/plattform-->
