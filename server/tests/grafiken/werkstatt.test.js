@@ -40,6 +40,17 @@ test("Ohne Konto: eine Aufforderung und keine Werkstatt", async () => {
   }
 });
 
+// Steht vor allen anderen, denn einmal geladen, bleibt eine Datei für alle folgenden Tests da.
+test("Lädt eine Datei nicht, steht ein Satz da, und ein zweiter Versuch hilft", async () => {
+  const files = { ...FILES };
+  delete files["fakten/reihen"];
+  const page = await open("grafik", { files });
+  await page.see("Nochmals versuchen");
+  files["fakten/reihen"] = FILES["fakten/reihen"];
+  await page.press("Nochmals versuchen");
+  await page.see("Neue Grafik");
+});
+
 test("Eine Grafik bauen: Reihe, Satz mit Zahl, Marke, Form", async (t) => {
   const saves = watchSaves(t);
   const page = await open("grafik");

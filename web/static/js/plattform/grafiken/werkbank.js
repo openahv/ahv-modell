@@ -28,6 +28,24 @@ export async function wordsFor(kind) {
   };
 }
 
+/**
+ * Beginnt die Seite, sobald ihre Dateien da sind. Fehlt eine, steht ein Satz mit «Nochmals versuchen» da und keine leere Seite.
+ * @param {HTMLElement} place
+ * @param {"chart" | "deck"} kind
+ * @param {() => Promise<unknown>} load was ausser den Sätzen noch gebraucht wird
+ * @param {(host: HTMLElement, loaded: { t: Function, more: any }) => Promise<void>} run
+ */
+export const beginWith = (place, kind, load, run) =>
+  patiently(
+    place,
+    () => Promise.all([wordsFor(kind), load()]),
+    ([t, more]) => {
+      const host = el("div", {});
+      run(host, { t, more });
+      return host;
+    },
+  );
+
 /** Zwei Geräte haben dieselbe Stelle verschieden geändert. Beide Fassungen stehen da, die Person wählt. */
 function compare(t, draft) {
   const host = el("div", { class: "a-conflicts" });
