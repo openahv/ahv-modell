@@ -2,6 +2,7 @@
 // biome-ignore-all lint/suspicious/noTemplateCurlyInString: Hier stehen Ausschnitte aus dem Quelltext.
 
 import { SIGN_IN } from "./fehler-anmelden.js";
+import { WORKPLACE } from "./fehler-begruendung.js";
 import { DATA } from "./fehler-daten.js";
 import { DOCUMENTS } from "./fehler-dokumente.js";
 import { CHARTS } from "./fehler-grafiken.js";
@@ -173,6 +174,7 @@ export const MISTAKES = [
   ...DATA,
   ...DOCUMENTS,
   ...SAVING,
+  ...WORKPLACE,
   ...CHARTS,
   ...PAGES,
 ];

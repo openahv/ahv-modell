@@ -22,11 +22,11 @@ const MOST_STEPS = 200; // so weit geht «Zurück»
 const MOST_ROUNDS = 5; // so oft nacheinander kommt ein anderes Gerät dazwischen, bevor wir eine Pause machen
 
 // Hier hilft Warten. Bei allem anderen braucht es die Person: anmelden, etwas kürzen, etwas zurückholen.
-const PASSING = new Set(["offline", "unavailable", "paused", "too_many"]);
+export const PASSING = new Set(["offline", "unavailable", "paused", "too_many"]);
 // Hier weiss niemand, ob es ankam.
 const UNSURE = new Set(["offline", "unavailable"]);
 // Hier nützt auch ein neuer Versuch nach der nächsten Änderung nichts.
-const STOPPED = new Set(["not_signed_in", "factor_missing", "blocked", "not_allowed"]);
+export const STOPPED = new Set(["not_signed_in", "factor_missing", "blocked", "not_allowed"]);
 
 const RULES = { proposal: { whole: wholeInProposal, quiet: quietInProposal } };
 const stateOf = ({ title, draft }) => ({ title, draft });

@@ -46,8 +46,8 @@ export const DOCUMENTS = [
   ), // prettier-ignore
   part(
     "dasselbe nochmals ist ein Streit",
-    "if (row.title === body.title && row.draft === draft) return",
-    "if (false) return",
+    "const isThere = row.title === body.title && row.draft === draft;",
+    "const isThere = false;",
     "Antwort ging verloren",
   ),
   part("nochmals anlegen zählt als neues", "if (before) return before;", "", "ein einziges Konto"),
