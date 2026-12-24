@@ -84,8 +84,10 @@ const SLIDERS = [
 const CHANGE = word("rechne\\p{L}*|stell\\p{L}*|was w[aä]re|was,? wenn|erhöh\\p{L}*|senk\\p{L}*|steig\\p{L}*|abschaff\\p{L}*|ab 20\\d\\d");
 
 // Der Wert aus der Frage: «auf 66», «um 1 Prozent» oder «abschaffen». Null, wenn sie keinen nennt. Liegt er ausserhalb der Grenzen, sagt es die Ansicht.
-function valueFor(slider, question) {
-  const possible = valuesAsked(slider, numbersIn(question, "de"), question).filter((value) => value !== slider.now);
+function valueFor(id, slider, question) {
+  const possible = valuesAsked(id, slider, numbersIn(question, "de"), question)
+    .map(({ value }) => value)
+    .filter((value) => value !== slider.now);
   return possible.find((value) => value >= slider.min && value <= slider.max) ?? possible[0] ?? null;
 }
 function runFor(ids, { sliders, years }, question) {
@@ -93,7 +95,7 @@ function runFor(ids, { sliders, years }, question) {
   const [, since] = /(?<!\p{L})ab (\d{4})/iu.exec(question) ?? [];
   for (const id of ids) {
     const slider = sliders[id];
-    const value = slider ? valueFor(slider, question) : null;
+    const value = slider ? valueFor(id, slider, question) : null;
     if (value === null) return null;
     values[id] = { value, ...(slider.from ? { from: Number(since ?? years.start) } : slider.until ? { until: slider.until } : {}) };
   }

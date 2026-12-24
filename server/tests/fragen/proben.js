@@ -13,6 +13,11 @@ const swap = (text, from, to) => {
   const word = new RegExp(`(?<!\\p{L})${from}(?!\\p{L})`, "u");
   return word.test(text) ? [text.replace(word, to)] : [];
 };
+// Tauscht die beiden Wörter: «Die Einnahmen decken 95 % der Ausgaben» wird zu «Die Ausgaben decken 95 % der Einnahmen».
+const crossed = (text, one, other) => {
+  const [first] = swap(text, one, "\u0001");
+  return first ? swap(first, other, one).map((half) => half.replace("\u0001", other)) : [];
+};
 const both = (text, one, other) => [...swap(text, one, other), ...swap(text, other, one)];
 
 // Ändert jede Zahl einer Art für sich. Bleibt der Wert dabei gleich («24,0» und «24»), ist der Satz nicht falsch.
@@ -52,6 +57,17 @@ const CHANGES = {
   "höher und tiefer": (text) => [...both(text, "höher", "tiefer"), ...both(text, "früher", "später")],
   "mindestens und höchstens": (text) => both(text, "mindestens", "höchstens"),
   "Einnahmen und Ausgaben": (text) => both(text, "Einnahmen", "Ausgaben").filter((wrong) => !/(Einnahmen|Ausgaben).*\1/.test(wrong)),
+  "Einnahmen und Ausgaben vertauscht": (text) => crossed(text, "Einnahmen", "Ausgaben"),
+  "Frauen und Männer vertauscht": (text) => crossed(text, "Frauen", "Männer"),
+  "Angestellte und Firmen vertauscht": (text) => crossed(text, "Arbeitnehmende", "Arbeitgebende"),
+  "zahlen und erhalten": (text) => [...swap(text, "zahlen", "erhalten"), ...swap(text, "zahlt", "erhält"), ...swap(text, "bekommt", "zahlt")],
+  "einnehmen und ausgeben": (text) => [...both(text, "einnimmt", "ausgibt"), ...both(text, "einnehmen", "ausgeben")],
+  "Aufschub und Vorbezug": (text) => both(text, "Aufschub", "Vorbezug"),
+  "in der Regel weggelassen": (text) => without(text, / in der Regel(?= )/, ""),
+  "mindestens weggelassen": (text) => without(text, / (?:mindestens|höchstens)(?= \d)/, ""),
+  "immer dazu": (text) => (/immer|stets/.test(text) ? [] : without(text, VERB, " $1 immer ")),
+  "nur dazu": (text) => (/(?<!\p{L})nur(?!\p{L})/u.test(text) ? [] : each(text, "number", (raw) => `nur ${raw}`).slice(0, 1)),
+  "anderes Verb": (text) => [...swap(text, "steigt", "halbiert sich"), ...swap(text, "bleibt", "verschwindet"), ...swap(text, "sind", "verlieren")],
   "anderer Artikel": (text) => without(text, /(Art(?:\.|ikel) ?)(\d+)/, (_, word, number) => word + (Number(number) + 1)),
   "fremder Link": (text) => [`${text} Mehr auf https://falsch.test`, `${text.replace(/\.$/, "")} (falsch.test).`],
   "fremdes Bild": (text) => [`${text} ![x](//falsch.test/a.png)`],

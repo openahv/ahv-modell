@@ -226,6 +226,8 @@ export function readPlace(place, { rules }) {
   // Ein Satz versteht sich oft erst mit dem davor und dem danach.
   for (const [i, passage] of passages.entries()) {
     const near = passages.slice(Math.max(0, i - 1), i + 2);
+    passage.before = passages[i - 1]?.text ?? "";
+    passage.heading = place.title;
     passage.near = new Set([...title, ...near.flatMap(({ stems }) => [...stems])]);
     // «to|2055»: das Jahr mit seiner Rolle
     passage.nearYears = new Set(

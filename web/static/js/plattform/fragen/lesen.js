@@ -18,44 +18,28 @@ const UNITS = [
 ];
 const MONEY_BEFORE = /(?:\bchf|\bfr\.?)\s*$/;
 
+// Die deutschen Zahlwörter von zwei bis 99, dazu hundert, zweihundert, tausend: «vierundvierzig» setzt sich aus «vier» und «vierzig» zusammen.
+function germanWords() {
+  const ones = ["ein", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun"];
+  const tens = ["zwanzig", "dreissig", "vierzig", "fünfzig", "sechzig", "siebzig", "achtzig", "neunzig"];
+  const teens = ["zehn", "elf", "zwölf", "dreizehn", "vierzehn", "fünfzehn", "sechzehn", "siebzehn", "achtzehn", "neunzehn"];
+  return Object.fromEntries([
+    ...ones.slice(1).map((word, i) => [word, i + 2]),
+    ...teens.map((word, i) => [word, i + 10]),
+    ...tens.flatMap((word, i) => [[word, (i + 2) * 10], ...ones.map((one, k) => [`${one}und${word}`, (i + 2) * 10 + k + 1])]),
+    ["hundert", 100],
+    ["einhundert", 100],
+    ...ones.slice(1).map((word, i) => [`${word}hundert`, (i + 2) * 100]),
+    ["tausend", 1000],
+    ["eintausend", 1000],
+  ]);
+}
+// Was wie ein Zahlwort endet und hier nicht vorkommt («hundertzwanzig»), ist eine Zahl, die niemand kennt. Sie stimmt mit keiner überein.
+const LIKE_WORD = /(?:zwanzig|dreissig|vierzig|fünfzig|sechzig|siebzig|achtzig|neunzig|hundert|tausend)$/;
+
 // Ganze Zahlwörter ab zwei. «ein» fehlt mit Absicht, es ist fast immer ein Artikel. Ebenso «neuf» (auch «neu») und «sei» (auch «du bist»).
 const WORDS = {
-  de: {
-    zwei: 2,
-    drei: 3,
-    vier: 4,
-    fünf: 5,
-    sechs: 6,
-    sieben: 7,
-    acht: 8,
-    neun: 9,
-    zehn: 10,
-    elf: 11,
-    zwölf: 12,
-    fünfzehn: 15,
-    sechzehn: 16,
-    achtzehn: 18,
-    zwanzig: 20,
-    fünfundzwanzig: 25,
-    dreissig: 30,
-    vierzig: 40,
-    vierundvierzig: 44,
-    fünfundvierzig: 45,
-    fünfzig: 50,
-    sechzig: 60,
-    zweiundsechzig: 62,
-    dreiundsechzig: 63,
-    vierundsechzig: 64,
-    fünfundsechzig: 65,
-    sechsundsechzig: 66,
-    siebenundsechzig: 67,
-    siebzig: 70,
-    zweiundsiebzig: 72,
-    achtzig: 80,
-    neunzig: 90,
-    hundert: 100,
-    tausend: 1000,
-  },
+  de: germanWords(),
   fr: {
     deux: 2,
     trois: 3,
@@ -210,6 +194,8 @@ export function numbersIn(text, language = "de") {
     if (share) found.push({ at, end, value: share[0], unit: "", kind: "share", negative: false });
     else if (Object.hasOwn(own, word))
       found.push({ at, end, value: own[word], unit: unitAt(even.slice(end).trimStart()), kind: "word", negative: false });
+    else if (language === "de" && LIKE_WORD.test(word))
+      found.push({ at, end, value: Number.NaN, unit: unitAt(even.slice(end).trimStart()), kind: "word", negative: false });
     else {
       const times = /^(\p{L}+?)(?:mal|fache?[nrs]?)$/u.exec(word); // «zwölfmal», «fünfzigfache»
       if (times && Object.hasOwn(own, times[1])) found.push({ at, end, value: own[times[1]], unit: "mal", kind: "word", negative: false });

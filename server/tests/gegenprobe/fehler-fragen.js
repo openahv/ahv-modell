@@ -114,8 +114,8 @@ export const QUESTIONS = [
   // ---- Einstellungen
   slider(
     "sie stellt einen Wert ein, den niemand nannte",
-    "if (!valuesAsked(slider, numbers, text).some((one) => Math.abs(one - value) <= 1e-6 * Math.max(1, Math.abs(value))))",
-    "if (false)",
+    'if (!told) return { ok: false, reason: "value", slider: id };',
+    "",
     "nur Werte einstellen",
   ),
   slider("ein Wert ausserhalb der Grenzen gilt", " || value < slider.min || value > slider.max)", ")", "ausserhalb der Grenzen"),

@@ -116,6 +116,54 @@ test("ein erfundener Artikel, Absatz oder ein anderes Gesetz bleibt hängen", ()
   stops("antwort.fonds_leer", "Die Renten verschwinden damit nicht (Entscheid D-9.9).", "source");
 });
 
+// Alle diese Sätze kamen am 24.12.2026 bei einem Leser durch, der den Prüfer überlisten sollte.
+test("ein vertauschtes, erfundenes oder zu starkes Wort hält den Satz auf, auch wenn jede Zahl stimmt", () => {
+  const false_ = [
+    ["antwort.lebenserwartung", "2030 sind es für Frauen 83,51 Jahre und für Männer 86,84 Jahre."],
+    ["antwort.fonds_leer", "Die laufenden Einnahmen decken in diesem Jahr 95 % der Renten nicht."],
+    ["antwort.fonds_leer", "Die Ausgaben decken auch in diesem Jahr 95 % der Einnahmen."],
+    ["antwort.vierzehnte", "Käme sie ab 2030 dazu, würde die AHV im Jahr 2040 rund 5,3 Milliarden Franken mehr einnehmen."],
+    ["antwort.vierzehnte", "Die Kantone erhielten 2025 zusammen 2’528 Millionen Franken."],
+    ["antwort.aufschub", "Nach einem Jahr sinkt die Rente um 5,2 Prozent."],
+    ["antwort.aufschub", "Nach einem Vorbezug von einem Jahr ist die Rente um 5,2 Prozent höher."],
+    ["gesetz.ahvg-107", "Abs. 3: Der AHV-Ausgleichsfonds darf in der Regel nicht unter den Betrag einer Monatsausgabe sinken."],
+    ["gesetz.ahvg-107", "Der AHV-Ausgleichsfonds darf nie unter den Betrag einer Jahresausgabe sinken."],
+    ["gesetz.ahvg-107", "Der AHV-Ausgleichsfonds darf nicht unter den Betrag einer Jahresausgabe sinken."],
+    ["antwort.lebenserwartung", "Für die volle Rente braucht es nur 44 Jahre."],
+    ["antwort.lebenserwartung", "Für die volle Rente braucht es mindestens einundvierzig Jahre."],
+    ["antwort.lebenserwartung", "Für die volle Rente braucht es mindestens dreizehn Jahre."],
+    ["antwort.lebenserwartung", "Für die volle Rente braucht es mindestens hundertzwanzig Jahre."],
+    ["antwort.lebenserwartung", "Für die volle Rente braucht es mindestens ４５ Jahre."],
+    ["antwort.lebenserwartung", "Für die volle Rente braucht es höchstens 44 Jahre."],
+  ];
+  for (const [id, text] of false_) stops(id, text);
+  // Auch wenn die Frage das falsche Wort schon nennt.
+  stops("antwort.aufschub", "Nach einem Jahr sinkt die Rente um 5,2 Prozent.", undefined, "Sinkt die Rente nach einem Jahr Aufschub?");
+  stops("antwort.aufschub", "Nach einem Vorbezug von einem Jahr ist die Rente um 5,2 Prozent höher.", undefined, "Was bringt ein Vorbezug?");
+  stops("antwort.fonds_leer", "Die Renten werden gestrichen.", undefined, "Werden die Renten gestrichen?");
+  // Und so, wie sie an der Stelle stehen, kommen sie durch.
+  for (const [id, text] of [
+    ["antwort.lebenserwartung", "2030 sind es für Männer 83,51 Jahre und für Frauen 86,84 Jahre."],
+    ["antwort.fonds_leer", "Die laufenden Einnahmen decken auch in diesem Jahr 95 % der Ausgaben."],
+    ["antwort.aufschub", "Nach einem Jahr Aufschub ist die Rente um 5,2 Prozent höher."],
+    ["antwort.lebenserwartung", "Für die volle Rente braucht es mindestens 44 Jahre."],
+    ["antwort.lebenserwartung", "Für die volle Rente braucht es mindestens vierundvierzig Jahre."],
+  ])
+    passes(id, text);
+});
+
+test("eine Antwort in einer anderen Sprache bleibt hängen, denn ihren Sinn kann der Prüfer nicht vergleichen", () => {
+  for (const [id, text] of [
+    ["antwort.fonds_leer", "Les rentes disparaissent."],
+    ["antwort.fonds_leer", "Selon ce calcul, le fonds sera vide en 2045."],
+    ["antwort.fonds_leer", "Les rentes seront supprimées et le Conseil fédéral veut privatiser la caisse."],
+    ["antwort.fonds_leer", "Pensions stop entirely once the fund is gone."],
+    ["gesetz.ahvg-107", "Il fondo può essere svuotato completamente."],
+    ["antwort.lebenserwartung", "Il faut au plus 44 années de cotisation."],
+  ])
+    stops(id, text, undefined, "Que se passe-t-il avec les rentes de l'AVS ?");
+});
+
 test("Links, Bilder und Schadcode bleiben hängen, in jeder Schreibweise", () => {
   const good = "Die Renten verschwinden damit nicht.";
   for (const bad of [
@@ -301,8 +349,8 @@ test("steht die Einheit in einer Aufzählung erst am Schluss, gilt sie für alle
 });
 
 test("eine kurze Antwort sagt mit ihrem Titel etwas", () => {
-  passes("antwort.wie_weit", "Das Modell rechnet nur bis 2130.");
-  stops("antwort.wie_weit", "Das Modell rechnet nur bis 2150.", undefined, "Wie weit rechnet das Modell?");
+  passes("antwort.wie_weit", "Das Modell rechnet bis 2130.");
+  stops("antwort.wie_weit", "Das Modell rechnet bis 2150.", undefined, "Wie weit rechnet das Modell?");
 });
 
 const run = (question, values) => checker(question).run({ scenario: "base", values });
@@ -348,6 +396,51 @@ test("ein Mehr, ein Weniger und ein neuer Wert werden nicht verwechselt", () => 
   // Der Lohnbeitrag gehört beiden zusammen: 9 Prozent sind für jede Seite 4,5.
   const both = { contribution_rate_employee: { value: 0.045 }, contribution_rate_employer: { value: 0.045 } };
   assert.equal(run("Was, wenn der Lohnbeitrag auf 9 Prozent steigt?", both).ok, true);
+});
+
+test("jede Zahl der Frage gehört zu dem Regler, bei dem sie steht", () => {
+  const two = (men, women) => ({ reference_age_men: { value: men }, reference_age_women: { value: women } });
+  const different = "Rentenalter 66 für Männer und 64 für Frauen, was bringt das?";
+  assert.equal(run(different, two(66, 64)).ok, true);
+  assert.equal(run(different, two(64, 66)).reason, "value");
+  // Nennt die Frage nur eine Gruppe, bleibt der andere Regler, wie er ist.
+  const onlyWomen = "Was bringt ein Jahr länger arbeiten für Frauen?";
+  assert.deepEqual(run(onlyWomen, { reference_age_women: { value: 66 } }).values, { reference_age_women: { value: 66 } });
+  assert.equal(run(onlyWomen, { reference_age_men: { value: 66 } }).reason, "value");
+  assert.equal(run("Rentenalter 66 für Frauen?", two(66, 66)).reason, "value");
+  assert.equal(run("Rentenalter 66 für Frauen und Männer?", two(66, 66)).ok, true);
+  const mixed = "Rentenalter 66 und dazu 2,4 Prozentpunkte Mehrwertsteuer?";
+  assert.equal(run(mixed, { ...two(66, 66), vat_ahv_standard_rate_points: { value: 2.4 } }).ok, true);
+  assert.equal(run("Was bringt ein Punkt mehr Mehrwertsteuer?", { contribution_rate_employee: { value: 0.0535 } }).reason, "value");
+  // «Und mit 67?» nach einer Frage zu 66 meint 67.
+  const again = (value) =>
+    checker("Und mit 67?", { earlier: ["Was bringt Rentenalter 66 ab 2032?"] }).run({ scenario: "base", values: two(value, value) });
+  assert.deepEqual(again(67).values, { reference_age_men: { value: 67, from: 2032 }, reference_age_women: { value: 67, from: 2032 } });
+  assert.equal(again(66).reason, "value");
+});
+
+test("«abschaffen», «ohne» und «kein» gelten nur dem, was daneben steht", () => {
+  assert.equal(run("Was, wenn die Einwanderung ohne Deckel 200’000 beträgt?", { immigration: { value: 0 } }).reason, "value");
+  assert.equal(run("Was, wenn die Einwanderung ohne Deckel 200’000 beträgt?", { immigration: { value: 200_000 } }).ok, true);
+  assert.equal(run("Was, wenn niemand mehr kommt, also ohne Einwanderung?", { immigration: { value: 0 } }).ok, true);
+  assert.equal(run("Was, wenn man die 13. Rente abschafft?", { vat_ahv_standard_rate_points: { value: 0 } }).reason, "value");
+  assert.equal(run("Keine Frage: Was bringt Rentenalter 66?", { couple_pension_cap_factor: { value: 2 } }).reason, "value");
+});
+
+test("ein Prozent mehr Lohnbeitrag teilen sich beide Seiten, ausser die Frage sagt «je»", () => {
+  const both = (value) => ({ contribution_rate_employee: { value }, contribution_rate_employer: { value } });
+  assert.equal(run("Was bringt 1 Prozent mehr Lohnbeitrag?", both(0.0485)).ok, true);
+  assert.equal(run("Was bringt 1 Prozent mehr Lohnbeitrag?", both(0.0535)).reason, "value");
+  assert.equal(run("Was bringt je 1 Prozent mehr Lohnbeitrag für Angestellte und Arbeitgeber?", both(0.0535)).ok, true);
+});
+
+test("nennt die Frage zwei Werte oder zwei Jahre, gehört jedes Jahr zu seinem Wert", () => {
+  const steps = "Rentenalter 66 ab 2030 und 67 ab 2040?";
+  assert.deepEqual(run(steps, age(66, { from: 2030 })).values, age(66, { from: 2030 }));
+  assert.deepEqual(run(steps, age(67, { from: 2030 })).values, age(67, { from: 2040 }));
+  const not = "Was, wenn man die Mehrwertsteuer nicht um 1 Punkt, sondern um 0,5 Punkte erhöht?";
+  assert.equal(run(not, { vat_ahv_standard_rate_points: { value: 2.4 } }).reason, "value");
+  assert.equal(run(not, { vat_ahv_standard_rate_points: { value: 1.9 } }).ok, true);
 });
 
 test("ein unbekannter Regler, ein Wert ausserhalb der Grenzen und ein fremdes Jahr bleiben hängen", () => {
