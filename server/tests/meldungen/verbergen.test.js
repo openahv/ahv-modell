@@ -253,3 +253,16 @@ test("aus einem Entwurf kopiert der Server nur mit dem gültigen Link, und den L
   assert.ok(!JSON.stringify(rows).includes(token));
   assert.equal((await team("GET", `/admin/editions/${one.code}/1`)).status, 404, "den Entwurf selbst sieht das Team nicht");
 });
+
+test("hundert Drohungen ohne Namen sind ein Fall, und der Vorschlag bleibt sichtbar, bis ein Mensch entscheidet", async () => {
+  const { server, team, one, spot } = await published();
+  for (let i = 0; i < 100; i += 1) assert.equal((await send(server, { subject: spot, body: `Meldung Nummer ${i}` })).status, 201);
+  const { items } = (await team("GET", "/admin/inbox")).body;
+  assert.deepEqual(
+    items.map(({ kind, count }) => [kind, count]),
+    [["ticket", 100]],
+  );
+  await wait(72);
+  assert.equal(await stateOf(server, one.code), "public");
+  assert.equal(await db.value("SELECT count(*) FROM precaution"), 0);
+});

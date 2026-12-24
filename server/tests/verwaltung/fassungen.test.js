@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { RULES } from "../../../web/static/js/plattform/verwaltung/regeln.js";
 import { db } from "../../src/plattform/index.js";
 import { advanceClock } from "../../src/plattform/uhr.js";
-import { propose, resultFor, start } from "../vorschlaege/hilfe.js";
+import { approve, propose, resultFor, start } from "../vorschlaege/hilfe.js";
 
 const errorOf = ({ status, body }) => [status, body?.error?.code, body?.error?.field ?? null];
 
@@ -84,4 +84,36 @@ test("eine Person zeigt neue Angaben und eigene Worte, die noch niemand las", as
   assert.equal(details.text.about, "Ich forsche zur AHV.");
   assert.equal((await team("POST", "/admin/people/p1", { decision: "text_ok", seen: details.seen })).status, 204);
   assert.equal((await team("GET", "/admin/people/p1")).body.details.text, null);
+});
+
+test("verborgen ist sofort überall verborgen: Liste, Seite, jede Fassung, Profil, Vorschau beim Teilen, geheimer Link", async () => {
+  const MARK = "Quittenbaum";
+  const server = await start(); // den Rahmen der Seiten bringt der Helfer mit
+  const [person, team, reader] = [await server.member("p1"), await server.team(), await server.member("p2")];
+  const one = await propose(person, { title: `${MARK} für alle` });
+  await one.submit();
+  const { share_token: token } = (await one.share({ on: true })).body;
+  await approve(server, team, one.code, 1);
+  assert.equal((await reader("PUT", "/shelf", { items: [`vorschlag:${one.code}/1`] })).status, 204);
+  const places = [
+    ["GET", "/public/documents"],
+    ["GET", `/public/documents?query=${MARK}`],
+    ["GET", `/public/documents/${one.code}`],
+    ["GET", `/public/documents/${one.code}?edition=1`],
+    ["GET", "/public/people/beispielperson-p1"],
+    ["POST", "/public/shared", { token }],
+  ];
+  const seen = async () => {
+    const answers = await Promise.all(places.map(async (place) => JSON.stringify((await server.call(...place)).body)));
+    return [...answers, JSON.stringify((await reader("GET", "/shelf")).body), (await server.page(`/vorschlag/${one.code}`)).text];
+  };
+  assert.ok((await seen()).filter((text) => text.includes(MARK)).length >= 4, "vorher steht er da");
+  advanceClock({ minutes: 1 });
+  const begun = performance.now();
+  assert.equal((await team("POST", `/admin/editions/${one.code}/1`, { decision: "hide", rule: "respekt", reason: "x" })).status, 204);
+  assert.deepEqual(
+    (await seen()).filter((text) => text.includes(MARK)),
+    [],
+  );
+  assert.ok(performance.now() - begun < 60_000);
 });
