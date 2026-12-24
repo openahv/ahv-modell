@@ -317,6 +317,7 @@ test("wer viele Anschlüsse hat, verbraucht den Code der echten Person nicht", a
     assert.equal(code(await passwordSignIn(elsewhere(server, 30 + Math.floor(i / 5)), MAIL, PASSWORD, { mail_code: wrong })), "code_wrong");
   assert.equal((await passwordSignIn(browser, MAIL, PASSWORD, { mail_code })).body.stage, "first_step");
   assert.equal((await browser.call("POST", "/session/second-factor", { code: appCode(secret) })).status, 200);
+  assert.equal(code(await passwordSignIn(elsewhere(server, 99), MAIL, PASSWORD, { mail_code })), "code_wrong", "er gilt nur einmal");
 });
 
 // ---- Kein Verrat ----------------------------------------------------------------------------------------------------------------------------

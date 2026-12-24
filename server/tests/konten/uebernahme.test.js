@@ -120,8 +120,10 @@ test("Gerät verloren: Code aus der Mail und ein Ersatzcode zusammen, danach ist
   const server = await newServer({ stage: 2 });
   const { browser, device, id, recovery } = await newAccount(server, MAIL, { app: true, codes: true });
   const phone = elsewhere(server);
-  const answer = await recover(phone, await mailedCode(server, phone, "recovery"), recovery[3].toLowerCase().replaceAll("-", " "));
+  const mailed = await mailedCode(server, phone, "recovery");
+  const answer = await recover(phone, mailed, recovery[3].toLowerCase().replaceAll("-", " "));
   assert.deepEqual([answer.status, answer.body.stage, answer.body.needs], [200, "first_step", ["set_up_factor"]]);
+  assert.equal(code(await recover(elsewhere(server, 4), mailed, recovery[4])), "code_wrong", "auch der Code aus der Mail gilt nur einmal");
   assert.equal((await browser.call("GET", "/session")).body.signed_in, false, "alle anderen Geräte sind abgemeldet");
   assert.equal(code(await passkeySignIn(elsewhere(server, 1), device)), "sign_in_failed", "der alte Passkey gilt nicht mehr");
   assert.equal(code(await passwordSignIn(elsewhere(server, 2), MAIL)), "sign_in_failed", "das Passwort allein genügte sonst für einen neuen Faktor");

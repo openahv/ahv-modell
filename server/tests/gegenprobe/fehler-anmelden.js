@@ -80,7 +80,16 @@ export const SIGN_IN = [
     '"DELETE FROM mail_code WHERE email = ? AND member_id IS ?"',
     '"DELETE FROM mail_code WHERE email = ? AND member_id IS ? AND 1 = 0"',
     "eroeffnen",
-    "gilt zehn Minuten",
+    "beim zweiten Klick",
+  ),
+  mistake("Mail-Code: öffnet auch ein zweites Mal", "anmelden", "opened && useCode(opened), ", "", "anmelden", "wer viele Anschlüsse hat"),
+  mistake(
+    "Gerät verloren: der Code aus der Mail gilt ein zweites Mal",
+    "anmelden",
+    "      useCode(mailed),\n      number !== null &&",
+    "      number !== null &&",
+    "uebernahme",
+    "jeder alte Zugang",
   ),
   mistake(
     "Mail-Code: nach drei Mails ist die echte Person draussen",
