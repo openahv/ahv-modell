@@ -384,7 +384,10 @@ def replace_once(page: str, pattern: str, new: str, what: str) -> str:
     return changed
 
 
-BODY = re.compile(r'<body data-page="([^"]*)" data-root="([^"]*)">')
+BODY = re.compile(
+    r'<body data-page="([^"]*)" data-root="([^"]*)"(?: data-(?!plattform)[\w-]+="[^"]*")*>'
+)
+"""The start of a page that is not dressed yet. What else it says stays (``js/wache.js``)."""
 RELATIVE = re.compile(r'\b(href|src)="(?![a-z]+:|/|#)([^"]*)"')
 KEY = re.compile(r"\{\{([a-z_.]+)\}\}")
 FACT = re.compile(r"\[\[([su]) (\w+)\]\]")
@@ -550,7 +553,11 @@ def in_frame(finished: str, page: Page, content: str) -> str:
             f'<meta name="description" content="{description}">{robots}',
             "die Beschreibung",
         ),
-        (BODY.pattern, f'<body data-page="{page.name}" data-root="/">', "der Anfang des Inhalts"),
+        (
+            r'(?<=<body )data-page="[^"]*" data-root="[^"]*"',
+            f'data-page="{page.name}" data-root="/"',
+            "der Anfang des Inhalts",
+        ),
         (
             r'(?<=<main id="inhalt" class="breite inhalt">\n).*(?=</main>)',
             content,

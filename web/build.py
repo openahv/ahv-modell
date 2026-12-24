@@ -61,7 +61,8 @@ from ahv_model import (
     web_start,
 )
 from ahv_model.assumptions import PREFIX
-from ahv_model.decisions import PAGE_NAME, PARTS
+from ahv_model.decisions import HEADING as DECISION_HEADING
+from ahv_model.decisions import PAGE_NAME, PARTS, anchor, is_page, read_page
 from ahv_model.finance import indicators
 from ahv_model.parameters import Override
 from ahv_model.yaml_io import read_yaml
@@ -79,7 +80,6 @@ EXAMPLES_FILE = WEB_DIR / "examples.yaml"
 LINKS_FILE = WEB_DIR / "links.yaml"
 CONTINUATION_FILE = WEB_DIR / "weiterrechnen.yaml"
 PIN_FILE = WEB_DIR / "pyodide.json"
-CHART_SOURCES_FILE = WEB_DIR / "fakten" / "quellen.yaml"
 CATALOG_DIR = paths.REPO_ROOT / "docs" / "entscheidungen"
 
 CATALOG_FOLDER = "entscheide"
@@ -523,6 +523,10 @@ def catalog_target(name: str) -> str:
     return "index.html" if name == "README.md" else name[:-3] + ".html"
 
 
+CATALOG_TEMPLATE = "vorlage.md"
+"""The pattern for new decisions: a tool for whoever writes one, not a page for readers."""
+
+
 def rewrite_catalog_links(rendered: str, repo_url: str, report: MethodReport | None = None) -> str:
     """Links between catalog pages stay inside the website, other files point to the repo.
 
@@ -535,7 +539,7 @@ def rewrite_catalog_links(rendered: str, repo_url: str, report: MethodReport | N
             return match.group(0)
         file, _, fragment = link.partition("#")
         suffix = f"#{fragment}" if fragment else ""
-        if "/" not in file and file.endswith(".md"):
+        if "/" not in file and file.endswith(".md") and file != CATALOG_TEMPLATE:
             if not (CATALOG_DIR / file).is_file():
                 raise BuildError(f"Katalog: Verweis auf «{file}», die Datei fehlt")
             return f'href="{catalog_target(file)}{suffix}"'
@@ -570,7 +574,15 @@ PLATFORM_LINE = re.compile(r"(?m)^[ \t]*(?:@(?:offen|zu) )?@(?:mit|ohne) |^<!--/
 """What makes a page read differently with the platform."""
 
 PLATFORM_BLOCK = re.compile(r"(?ms)^<!--plattform-->\n(.*?)^<!--/plattform-->\n")
-"""Paragraphs of a decision that hold only with the platform. GitHub shows them in any case."""
+"""Parts of the catalog that hold only with the platform: paragraphs of a decision, or a whole one.
+GitHub shows them in any case."""
+
+INDEX_ENTRY = re.compile(r"(?m)^\| \[[A-Z]-\d+\.\d+\]\(([^)#]+)#")
+"""A row of the index of the catalog: the page of its decision."""
+
+PLATFORM_MODULES = ("chart_sources.py", "web_result.py")
+"""Modules of the model that the calculator does not need. With the platform, ``web/recht/bauen.py``
+puts them into the website. The bundle of the model is the same with and without it."""
 
 CLOSED_TEXTS = {
     "fuss.kontakt": "fuss.kontakt_zu",
@@ -1287,13 +1299,14 @@ CHANGELOG_FILE_LINK = re.compile(r"\]\((?!https?:|#)([^)\s]+)\)")
 def changes_html(repo_url: str, all_label: str) -> str:
     """The change log of the repository (``CHANGELOG.md``) as one section per version.
 
-    The newest version stands first and is open. Of every version the page shows what matters
-    most, the text before its first heading; all the rest is folded under ``all_label``. Links to
-    decisions lead to the pages of the catalog; the text is the one of the file, so the page cannot
-    differ from it.
+    The newest version is open; what is not yet part of a version stands folded above it. Of every
+    version the page shows what matters most, the text before its first heading; all the rest is
+    folded under ``all_label``. Links to decisions lead to the pages of the catalog; the text is the
+    one of the file, so the page cannot differ from it.
     """
     source = CHANGELOG_FILE.read_text(encoding="utf-8")
     versions = re.split(r"(?m)^## ", source)[1:]
+    newest = next(place for place, text in enumerate(versions) if re.match(r"\[\d", text))
     blocks = []
     for position, text in enumerate(versions):
         title, _, body = text.partition("\n")
@@ -1315,7 +1328,7 @@ def changes_html(repo_url: str, all_label: str) -> str:
         folded = f'<details class="technisch">{summary}{rest}</details>' if heading else ""
         rendered = first + folded
         label = html.escape(re.sub(r"[\[\]]", "", title))
-        opened = " open" if position == 0 else ""
+        opened = " open" if position == newest else ""
         blocks.append(
             f'<details class="aenderung"{opened}><summary>{label}</summary>{rendered}</details>'
         )
@@ -1502,15 +1515,35 @@ def catalog_path(site: Site, source: Path) -> str:
     return trail(site, steps, page_title(source))
 
 
-def catalog_contents(site: Site, source: Path) -> str:
-    """The decisions of a topic page as links to their fixed anchors; empty for other pages."""
+def platform_decisions() -> set[str]:
+    """Codes of the decisions that hold only with the platform (:data:`PLATFORM_BLOCK`)."""
+    texts = [source.read_text(encoding="utf-8") for source in catalog_topics()]
+    lines = [
+        line
+        for text in texts
+        for part in PLATFORM_BLOCK.findall(text)
+        for line in part.splitlines()
+    ]
+    return {heading.group(1) for line in lines if (heading := DECISION_HEADING.match(line))}
+
+
+def catalog_contents(site: Site, source: Path, text: str) -> str:
+    """The decisions of a topic page as links to their fixed anchors; empty for other pages.
+
+    ``text`` is the page in the wording that is being built, without or with the platform.
+    """
+    decisions = read_page(source, paths.REPO_ROOT)[0] if is_page(source) else []
+    shown = [
+        (anchor(one.code), html.escape(one.code), html.escape(one.title))
+        for one in decisions
+        if f'<a id="{anchor(one.code)}"></a>' in text
+    ]
     return contents_list(
         site,
         [
-            f'<li><a href="#{entry["anchor"]}"><span class="kuerzel">{html.escape(code)}</span> '
-            f'<span class="titel">{html.escape(entry["title"])}</span></a></li>'
-            for code, entry in site.data["decisions"].items()
-            if entry["page"] == source.name
+            f'<li><a href="#{place}"><span class="kuerzel">{code}</span> '
+            f'<span class="titel">{title}</span></a></li>'
+            for place, code, title in shown
         ],
     )
 
@@ -1529,15 +1562,17 @@ def catalog_neighbours(site: Site, source: Path, topics: list[Path]) -> str:
     return neighbour_links(site, "katalog.nachbarn", pages)
 
 
-def catalog_overview(site: Site, topics: list[Path]) -> str:
-    """The index of the catalog for readers of the website: every part with its topic pages."""
-    counts: dict[str, int] = {}
-    for entry in site.data["decisions"].values():
-        counts[entry["page"]] = counts.get(entry["page"], 0) + 1
+def catalog_overview(site: Site, topics: list[Path], text: str) -> str:
+    """The index of the catalog for readers of the website: every part with its topic pages.
+
+    ``text`` is the index in the wording that is being built; its rows say how many decisions a page
+    holds.
+    """
+    counts = Counter(INDEX_ENTRY.findall(text))
     parts = []
 
     def number(topic: Path) -> str:
-        count = str(counts.get(topic.name, 0))
+        count = str(counts[topic.name])
         return html.escape(site.texts["katalog.anzahl"].replace("{zahl}", count))
 
     for part, name in PARTS.items():
@@ -1575,6 +1610,8 @@ def build_catalog(site: Site, dist: Path, report: MethodReport | None = None) ->
     topics = catalog_topics()
     problems: list[str] = []
     for source in sorted(CATALOG_DIR.glob("*.md")):
+        if source.name == CATALOG_TEMPLATE:
+            continue
         text = source.read_text(encoding="utf-8")
         fields = {"title": page_title(source), "script": "seite"}
         target = f"{CATALOG_FOLDER}/{catalog_target(source.name)}"
@@ -1609,11 +1646,12 @@ def catalog_page(
         # The overview follows the introduction of the index (its first heading and text).
         # Its sections are folded: the long tables open where a reader wants them.
         head, mark, rest = rendered.partition("<h2")
-        rendered = head + catalog_overview(site, topics) + fold_sections(mark + rest, first=False)
+        overview = catalog_overview(site, topics, text)
+        rendered = head + overview + fold_sections(mark + rest, first=False)
     return document(
         site,
         catalog_path(site, source) if source.name != "README.md" else "",
-        catalog_contents(site, source),
+        catalog_contents(site, source, text),
         rendered + catalog_neighbours(site, source, topics),
         source,
         "katalog",
@@ -1807,13 +1845,16 @@ def quarto_shortcodes(
     BuildError
         For any other shortcode.
     """
+    # The index of all decisions at the end of a chapter: today's website has no page for these.
+    hidden = tuple(f"| [{code}](" for code in platform_decisions())
 
     def generated(match: re.Match[str]) -> str:
         if match.group(1) != "generated":
             return match.group(0)
         path = GENERATED_DIR / match.group(2)
         if "/" not in match.group(2) and path.is_file():
-            return path.read_text(encoding="utf-8").strip("\n")
+            table = path.read_text(encoding="utf-8").strip("\n").splitlines()
+            return "\n".join(line for line in table if not line.startswith(hidden))
         missing.append(f"{origin}: docs/_generated/{match.group(2)}")
         return f"**{texts['methode.tabelle_fehlt']}**"
 
@@ -2461,7 +2502,7 @@ def decision_entries(site: Site) -> list[dict[str, str]]:
     """Every decision of the catalog with its question and the sentence of the decision."""
     entries = []
     for source in catalog_topics():
-        parts = DECISION_SECTION.split(source.read_text(encoding="utf-8"))
+        parts = DECISION_SECTION.split(PLATFORM_BLOCK.sub("", source.read_text(encoding="utf-8")))
         for code, body in zip(parts[1::2], parts[2::2], strict=True):
             entry = site.data["decisions"][code]
             question = re.search(r"\*\*Frage:\*\*\s*(.+?)\n\n", body, re.S)
@@ -2583,7 +2624,7 @@ def parameter_sections(parameters: dict[str, Any]) -> list[dict[str, Any]]:
     """The parameters in the sections of the parameter file, in its order.
 
     ``parameters/base.yaml`` groups its parameters under comment headings between two lines of
-    ``=``; the first line between them is the title. The page «Annahmen und Quellen» shows the
+    ``=``; the first line between them is the title. The page «Womit das Modell rechnet» shows the
     same groups. A heading names the module and
     the decisions for readers of the file («Modul C: … (Entscheide C-4.1 bis C-4.5)»); the page
     shows its subject only.
@@ -2657,16 +2698,6 @@ def swiss_date(iso: str) -> str:
     """``2026-12-03`` -> ``03.12.2026``."""
     year, month, day = iso.split("-")
     return f"{day}.{month}.{year}"
-
-
-def sources_of_charts_only() -> set[str]:
-    """Sources that only the charts of the platform use (``charts_only``).
-
-    The list on the website says what the model rests on, so they stay out of it. Every chart names
-    its own sources.
-    """
-    listed = read_yaml(CHART_SOURCES_FILE)["sources"]
-    return {name for name, entry in listed.items() if entry.get("charts_only")}
 
 
 def stand_of(data: dict[str, Any]) -> dict[str, Any]:
@@ -2766,6 +2797,7 @@ def write_data(site: Site, dist: Path, runs: list[web_export.SiteRun]) -> None:
             **read_yaml(SLIDERS_FILE),
             "without_effect": data["sliders_without_effect"],
             "real_returns": web_export.default_pot_returns(),
+            "measured_start": web_export.measured_start_levels(),
             "examples": [
                 {"id": example["id"], "address": example["address"].partition("#")[2]}
                 for example in examples(site)
@@ -2784,7 +2816,7 @@ def write_data(site: Site, dist: Path, runs: list[web_export.SiteRun]) -> None:
     for name, content in files.items():
         (folder / name).write_text(to_json(content), encoding="utf-8", newline="\n")
     (folder / "annahmenblatt.csv").write_text(
-        web_sheet.sheet_csv(sheet), encoding="utf-8", newline="\n"
+        web_sheet.sheet_csv(sheet), encoding=web_export.CSV_ENCODING, newline="\n"
     )
     web_export.write_yearly_tables(folder, runs)
     web_export.write_past_tables(folder, data["observed"], data["back_calculation"])
@@ -2796,7 +2828,11 @@ def model_files() -> list[Path]:
     """The files the model needs for a run in the browser: its code and what it reads."""
     data = web_export.inputs()
     package = paths.REPO_ROOT / "src" / "ahv_model"
-    files = [p for p in sorted(package.rglob("*")) if p.suffix in (".py", ".yaml")]
+    files = [
+        path
+        for path in sorted(package.rglob("*"))
+        if path.suffix in (".py", ".yaml") and path.name not in PLATFORM_MODULES
+    ]
     files += [paths.BASE_PARAMETERS_FILE, paths.ASSUMPTIONS_FILE, paths.SOURCES_FILE]
     files += [paths.REPO_ROOT / table.file for table in data.parameter_set.tables.values()]
     return files
@@ -3118,8 +3154,8 @@ def build(
     dist.mkdir(parents=True)
     runs = web_export.site_runs()
     data = web_export.site_data(runs)
-    for source in sources_of_charts_only():
-        del data["sources"][source]
+    for code in platform_decisions():
+        del data["decisions"][code]
     model = data["model"]
     horizons = {p["horizon"] for p in data["parameters"].values() if p["horizon"]}
     # The official horizons after the base year (BSV, BFS): the charts mark these zones.

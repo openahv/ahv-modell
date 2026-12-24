@@ -62,7 +62,7 @@ von einem Szenario des BFS (`based_on`), jede mit Quelle, Begründung und `set_b
 Änderung am Code; `uv run ahv check` prüft ihn. Eine Massnahme lässt sich so in allen drei Szenarien rechnen: je
 Szenario eine Datei mit derselben Abweichung (Raster Szenario × Massnahme; [Entscheid Q-2.5 (Szenariodateien)](../entscheidungen/Q-2-parameter.md#q-2-5)).
 
-{{< var longterm.additional_sets >}} Sätze in {{< var longterm.additional_files >}} Dateien rechnen eigene Annahmen neben den Szenarien ([Entscheid L-2.1 (Wirkung der Parametersätze und Tabelle «Alle Annahmen»)](../entscheidungen/L-2-alternative-parametersaetze.md#l-2-1)). Keiner ist ein Szenario des
+Hier stehen die {{< var longterm.additional_sets >}} Sätze (in {{< var longterm.additional_files >}} Dateien), die Bevölkerung, Löhne und Neurenten auf lange Sicht anders annehmen. Weitere Sätze zu Mehrwertsteuer, Rendite und Ausgaben stehen im Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd). Die Seite «Szenarien» der Webseite zählt alle zusammen ([Entscheid L-2.1 (Wirkung der Parametersätze und Tabelle «Alle Annahmen»)](../entscheidungen/L-2-alternative-parametersaetze.md#l-2-1)). Keiner ist ein Szenario des
 Bundes; jeder nennt in seinem Titel, wo er vom Bund abweicht.
 
 - **Geburtenrate alternativ** (je Szenario eine Datei): Geburtenziffer ab 2026 fest, 1,28 mit der Referenz (beobachteter
@@ -489,7 +489,7 @@ Die Tabellen «hoch» und «tief» des BSV liegen darum als Referenzwerte vor, s
 
 ## Grafiken
 
-Alle Grafiken der Folien zeigen die drei Szenarien als Linien «BFS tief», «BFS Referenz» und «BFS hoch». Die
+Die Grafiken zeigen die drei Szenarien als Linien «BFS tief», «BFS Referenz» und «BFS hoch». Die
 Untertitel von Umlageergebnis und Fonds nennen, dass jede Linie die Bevölkerung des BFS und die Wirtschaftsannahmen des
 BSV trägt (Abschnitt «Szenarien» oben). Der Bereich nach 2040 (Ende der Finanzperspektiven des BSV) und nach
 2055 (Ende der Szenarien des BFS) ist als eigene Fortschreibung abgehoben ([Entscheid L-1.5 (Annahmen nach den amtlichen Horizonten)](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-5)).

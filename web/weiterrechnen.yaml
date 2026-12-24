@@ -13,7 +13,7 @@
 #   parameter   die Annahmen nach dem Horizont, in der Reihenfolge der Box; jede ist eine Annahme mit Regler und
 #               einem festen Wert je Szenario
 #
-# Alle übrigen Fortsetzungen (etwa Grenzgänger, Erwerbsquoten) stehen auf der Seite «Annahmen und Quellen»; die Box
+# Alle übrigen Fortsetzungen (etwa Grenzgänger, Erwerbsquoten) stehen auf der Seite «Womit das Modell rechnet»; die Box
 # verweist dorthin.
 
 entscheide: [L-1.5]

@@ -1,0 +1,38 @@
+# Drei Einstellungen mit bekanntem Ergebnis. Der Bau rechnet sie mit dem Modell und legt die Zahlen in daten/recht/eichung.json ab. Der Browser
+# einer Person im Team rechnet sie nochmals, bevor er das Ergebnis eines Vorschlags ablegt, und der Server vergleicht. Ein Browser, der falsch
+# rechnet, fällt so auf, bevor eine Zahl auf der Seite steht (Entscheid G-3.6).
+#
+# Hier steht keine Zahl des Modells, nur die Einstellung im Format des Rechners. Die drei Fälle brauchen zusammen möglichst viele Teile des
+# Modells: alle drei Szenarien, Reformen mit Stufen und Übergang, beide Töpfe, eine andere Bevölkerung und eine unsichere Annahme.
+
+cases:
+  - scenario: base
+    values:
+      reference_age_men: {reform: {value: 66, start: 2030, per_year: 0.25, then: [{value: 67, start: 2036, per_year: 0.25}]}}
+      reference_age_women: {reform: {value: 66, start: 2030, per_year: 0.25, then: [{value: 67, start: 2036, per_year: 0.25}]}}
+      contribution_rate_employee: {reform: {value: 0.0455, start: 2030}}
+      contribution_rate_employer: {reform: {value: 0.047, start: 2031, per_year: 0.0005}}
+      vat_ahv_standard_rate_points: {reform: {value: 1.9, start: 2030, per_year: 0.1}}
+      pension_index_wage_weight: {reform: {value: 0.25, start: 2032}}
+      federal_contribution_rate: {reform: {value: 0.21, start: 2051}}
+      assumption.neue_renten: lang
+  - scenario: low
+    values:
+      couple_pension_cap_factor: {reform: {value: 1.75, start: 2030}}
+      credit_effect_factor: {reform: {value: 1.2, start: 2030}}
+      full_pension_contribution_years: {reform: {value: 45, start: 2030, per_year: 0.25}}
+      contribution_years_earlier: {reform: {value: 1.0, start: 2031}}
+      thirteenth_pension_twelfths: {reform: {value: 0.5, start: 2030}}
+      early_withdrawal_reduction_rate: {reform: {value: 0.05, start: 2030}}
+      birth_capital_amount: 30000
+      solidarity_fund_amount: 5000
+      solidarity_fund_financed_by_ahv: 2
+  - scenario: high
+    values:
+      total_fertility_rate: {support: 1.2}
+      immigration: {support: 120000, from_measured: false}
+      real_wage_growth: {support: 0.01}
+      inflation: {support: 0.015}
+      life_expectancy_at_birth_men: {support: 88.5}
+      life_expectancy_at_birth_women: {support: 91.0}
+      minimum_pension: {reform: {value: 1400, start: 2030}}

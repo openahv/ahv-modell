@@ -1,4 +1,4 @@
-// Seite «Annahmen und Quellen»: jeder Parameter, jede Tabelle und jede Quelle des Modells.
+// Seite «Womit das Modell rechnet»: jeder Parameter, jede Tabelle und jede Quelle des Modells.
 // Alles kommt aus daten/annahmen.json (Export aus parameters/base.yaml und data/sources.yaml).
 
 import { describeSettings, valueText } from "./beschreibung.js";

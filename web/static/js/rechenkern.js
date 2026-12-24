@@ -33,7 +33,7 @@ export class Rechenkern {
         else if (message.type === "faecher" && this.fan?.id === message.id) {
           this.fan.resolve(message.answer);
           this.fan = null;
-        } else if (message.type === "wirkung" || message.type === "nebenbei") {
+        } else if (message.type === "wirkung" || message.type === "nebenbei" || message.type === "zusatz") {
           this.tasks.get(message.id)?.(message.answer);
           this.tasks.delete(message.id);
         } else if (message.type === "tempo" && this.pace?.id === message.id) {
@@ -113,6 +113,16 @@ export class Rechenkern {
       this.count += 1;
       this.tasks.set(this.count, resolve);
       this.worker.postMessage({ type: "nebenbei", id: this.count, request: { based_on: basedOn, values } });
+    });
+  }
+
+  // Eine Stelle zum Anknüpfen für die Plattform der Fachleute: ruft eine Funktion aus einem Modul auf, das der Rechner nicht mitlädt
+  // (rechen-worker.js). Ohne Plattform ruft das niemand auf.
+  zusatz(module, call, request) {
+    return new Promise((resolve) => {
+      this.count += 1;
+      this.tasks.set(this.count, resolve);
+      this.worker.postMessage({ type: "zusatz", id: this.count, module, call, request });
     });
   }
 

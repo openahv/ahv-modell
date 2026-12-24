@@ -2,6 +2,7 @@
 title: Daten und seit wann es sie gibt
 description: Jede amtliche Statistik, die das Modell OpenAHV braucht, mit Herausgeber, Originallink und dem ersten Jahr, ab dem sie vorliegt.
 script: seite
+begriffe: ja
 ---
 
 # Daten und seit wann es sie gibt

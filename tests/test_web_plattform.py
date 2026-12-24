@@ -261,6 +261,19 @@ def test_a_page_of_the_platform_works_under_every_address(dist: Path) -> None:
     assert page.count("<main") == 1 and page.count("aria-current") == 0
 
 
+def test_what_a_page_of_today_says_at_its_start_stays(dist: Path) -> None:
+    """``js/wache.js`` reads its words there, if a page does not finish loading."""
+    says = re.compile(r'<body [^>]*data-laedt-lange="([^"]+)" data-neu-laden="([^"]+)"[^>]*>')
+    before = says.search(read(dist, "ueber"))
+    assert before is not None
+    plattform.build(dist, plattform.State("vorschau", 3))
+    for name in ("ueber", "muster"):
+        page = read(dist, name)
+        after = says.search(page)
+        assert after is not None and after.groups() == before.groups()
+        assert page.count("data-stufe=") == page.count("js/wache.js") == 1
+
+
 def test_stage_and_preview_decide_which_pages_exist(dist: Path, own_pages: Path) -> None:
     """A page of a later stage is not built, a page for the preview never reaches the real site."""
     write_page(own_pages, "eins")

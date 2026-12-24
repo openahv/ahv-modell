@@ -10,6 +10,7 @@ import { NOTES } from "./fehler-notizen.js";
 import { PERSON } from "./fehler-person.js";
 import { PAGES } from "./fehler-seiten.js";
 import { SAVING } from "./fehler-speichern.js";
+import { PROPOSALS } from "./fehler-vorschlaege.js";
 
 const RIGHTS = ["tests/kern/vertrag.test.js"];
 const SESSION = ["tests/kern/sitzung.test.js"];
@@ -179,4 +180,5 @@ export const MISTAKES = [
   ...NOTES,
   ...CHARTS,
   ...PAGES,
+  ...PROPOSALS,
 ];

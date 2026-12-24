@@ -2176,6 +2176,41 @@ def sliders_without_effect() -> tuple[str, ...]:
     return tuple(without_effect)
 
 
+def measured_start_levels() -> dict[str, dict[str, float]]:
+    """What the switch «Start beim Messwert» alone gives for the fund, per development and scenario.
+
+    An own line begins at the measured value of the base year, not at the one of the scenario
+    (decision Q-2.12, point 6). Whoever sets fewer immigrants and sees a higher fund would draw the
+    wrong conclusion. The calculator says it together with the result, so the build runs the switch
+    alone beforehand.
+
+    Returns
+    -------
+    dict[str, dict[str, float]]
+        Card (:data:`CARDS`) -> scenario -> fund in percent of one year's expenditure in the last
+        year of the comparison with the BSV; only cards whose measured value differs from the
+        scenario.
+    """
+    parameter_set = inputs().parameter_set
+    base_year = parameter_set.years.start
+    year = last_year_of_bsv_comparison()
+    result: dict[str, dict[str, float]] = {}
+    for card, entry in cards().items():
+        past = entry["past"]
+        if base_year not in past["years"]:
+            continue
+        measured = past["values"][past["years"].index(base_year)]
+        levels = {}
+        for scenario in OFFICIAL:
+            if resolved_settings(scenario, {}).at_start(card) == measured:
+                continue
+            yearly = run(resolved_settings(scenario, {card: {"from_measured": True}})).yearly
+            levels[scenario] = float(yearly["fund_ratio"].loc[year])
+        if levels:
+            result[card] = levels
+    return result
+
+
 def site_setting(parameter: Parameter, value: float | Mapping[str, Any]) -> Setting:
     """The setting the website sends for a slider on ``value``.
 
@@ -2493,6 +2528,10 @@ def to_json(content: Any) -> str:
     return json.dumps(content, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
 
 
+CSV_ENCODING = "utf-8-sig"
+"""Encoding of the tables with German text: with its mark at the start, Excel shows the umlauts."""
+
+
 def write_yearly_tables(folder: Path, runs: list[SiteRun]) -> list[Path]:
     """Write the whole yearly table of every run as ``lauf-<id>.csv`` and return the paths.
 
@@ -2543,7 +2582,9 @@ def write_bsv_table(folder: Path, bsv: dict[str, Any]) -> Path:
         for line in _official_lines(entry["quantities"], entry["years"])
     ]
     target = folder / "bsv.csv"
-    pd.DataFrame(lines).to_csv(target, index=False, float_format="%.17g", lineterminator="\n")
+    pd.DataFrame(lines).to_csv(
+        target, index=False, float_format="%.17g", lineterminator="\n", encoding=CSV_ENCODING
+    )
     return target
 
 
@@ -2568,7 +2609,11 @@ def write_past_tables(folder: Path, seen: dict[str, Any], back: dict[str, Any]) 
     lines = _official_lines(seen["quantities"], seen["years"])
     observed_file = folder / "beobachtet.csv"
     pd.DataFrame(lines).to_csv(
-        observed_file, index=False, float_format="%.17g", lineterminator="\n"
+        observed_file,
+        index=False,
+        float_format="%.17g",
+        lineterminator="\n",
+        encoding=CSV_ENCODING,
     )
     back_file = folder / "rueckrechnung.csv"
     pd.DataFrame(back["yearly"], index=pd.Index(back["years"], name="year")).to_csv(

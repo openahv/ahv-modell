@@ -1,6 +1,6 @@
 # Summary (English) {#sec-summary}
 
-::: {.callout-important title="Draft"}
+::: {.callout-important title="Reviewed only by AI so far"}
 Figures computed by the model are printed in the Swiss format (decimal comma, apostrophe for thousands). So far
 the model has been reviewed only by AI; a review by independent experts is pending. Modules A to D (demography,
 labour and contributions, benefits, revenue and the fund) are compared with the BFS scenarios and the projections of

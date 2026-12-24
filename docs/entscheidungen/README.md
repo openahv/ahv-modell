@@ -51,7 +51,8 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 - **EDI:** Eidgenössisches Departement des Innern; BSV und BFS gehören zu ihm.
 - **EFV:** Eidgenössische Finanzverwaltung (im Eidgenössischen Finanzdepartement EFD); publiziert unter anderem
   langfristige Perspektiven der öffentlichen Finanzen.
-- **ZAS:** Zentrale Ausgleichsstelle der AHV. **compenswiss:** Ausgleichsfonds, der das Vermögen der AHV anlegt.
+- **ZAS:** Zentrale Ausgleichsstelle der AHV. **compenswiss:** Anstalt des Bundes, die das Geld des AHV-Fonds verwaltet
+  und anlegt.
 - **ESTV:** Eidgenössische Steuerverwaltung. **SEM:** Staatssekretariat für Migration. **SECO:** Staatssekretariat für
   Wirtschaft. **UNO:** Vereinte Nationen (Bevölkerungsprojektionen zum Vergleich).
 - **EGMR:** Europäischer Gerichtshof für Menschenrechte in Strassburg.
@@ -72,6 +73,12 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 
 - **Rentensumme:** alle Renten einer Art in einem Jahr, in Millionen Franken. **Minimalrente:** kleinste volle
   Altersrente; das Modell misst Rentenhöhen in Minimalrenten.
+- **Mischindex:** Mass, mit dem die Renten steigen: das Mittel aus der Entwicklung der Löhne und der Preise, je zur
+  Hälfte. **Vorbezug:** Bezug der Altersrente vor dem Referenzalter, dafür ist sie lebenslang tiefer.
+- **Schuldzins:** Zins, den das Modell rechnet, wenn im Fonds kein Geld mehr angelegt ist und die AHV sich Geld leihen
+  müsste.
+- **Monte-Carlo-Simulation:** Das Modell rechnet viele Male, und jedes Mal fallen Geburten, Löhne oder Renditen zufällig
+  anders aus. So zeigt sich, wie weit die Ergebnisse auseinanderliegen können.
 - **Treiber:** Grösse, mit der ein Posten fortgeschrieben wird (z. B. die Zahl der Todesfälle für die Witwenrenten).
 - **Parameter:** ein Wert, den das Modell liest, mit Quelle, Einheit und Begründung (`parameters/base.yaml`).
   **Zeitpfad:** Werte eines Parameters für einzelne Stützjahre, dazwischen linear.
@@ -411,6 +418,16 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 |---|---|---|---|
 | [D-3.1](D-3-kennzahlen.md#d-3-1) | Kennzahlen | Welche Kennzahlen weist das Modell neben den Beträgen aus, und wie sind sie definiert? | KI (Claude) |
 | [D-3.2](D-3-kennzahlen.md#d-3-2) | Finanzierungsbedarf und Wert eines Punktes | Was heisst ein zusätzlicher Mehrwertsteuer-Punkt oder ein zusätzliches Lohnprozent, und wie rechnet die Webseite daraus den Finanzierungsbedarf? | KI (Claude) |
+
+<!--plattform-->
+Mit eingeschalteter Plattform für Fachleute (Schalter `plattform` in `web/site.yaml`, Vorgabe `aus`) kommen dazu:
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [D-3.3](D-3-kennzahlen.md#d-3-3) | Wer zahlt? | Wie zeigt die Plattform für Fachleute, wer bei einem Vorschlag wie viel mehr zahlt? | KI (Claude) |
+| [D-3.4](D-3-kennzahlen.md#d-3-4) | Mittlere Rente im Monat | Welche Rente nennt die Plattform für Fachleute, wenn sie zeigt, was ein Vorschlag für Pensionierte ändert? | KI (Claude) |
+
+<!--/plattform-->
 
 ### D-4 [Abgleich mit dem BSV](D-4-abgleich-mit-dem-bsv.md)
 

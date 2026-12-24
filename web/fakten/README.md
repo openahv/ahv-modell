@@ -23,6 +23,7 @@ uv run python web/fakten/bauen.py
 |---|---|
 | `<name>.yaml` | eine Grafik: Frage, Antwort, Reihen, Rechnung, Lesehilfe, Prüfwerte, Wörter für die Suche |
 | `alltagswoerter.yaml` | was Menschen eintippen, wenn sie eine Grafik suchen. Nur für die Suche, auf keiner Seite zu sehen |
+| `data/` | Quellen, die nur Grafiken brauchen, samt den Originalen. Aufgebaut wie `data/` im Hauptordner |
 | `quellen.yaml` | wie jede Quelle im Bild heisst und was man mit ihren Zahlen darf, im Wortlaut des Amts |
 | `werte/*.csv` | die amtlichen Zahlen, jede mit der Zelle, in der sie im Original steht. Nie von Hand ändern |
 | `fakten_daten.py` | liest die Beschreibungen, rechnet die Reihen und prüft alles |
@@ -34,7 +35,7 @@ uv run python web/fakten/bauen.py
 
 ## Eine Grafik dazulegen
 
-1. **Quelle eintragen.** Nur amtliche oder wissenschaftliche. Datei, Prüfsumme und Nutzungsbedingungen gehören in `data/sources.yaml`, Kurzname und Erlaubnis in `quellen.yaml`. Erlaubt der Herausgeber selbst weniger als das Gesetz, steht beides da (`against`), denn wer drucken will, muss es wissen. Dateien des BSV bleiben draussen, ihre Zahlen kommen mit der Fundstelle hinein.
+1. **Quelle eintragen.** Nur amtliche oder wissenschaftliche. Datei, Prüfsumme und Nutzungsbedingungen gehören in `data/sources.yaml`, wenn auch das Modell sie benutzt, sonst in `web/fakten/data/sources.yaml`. Beide sind gleich aufgebaut. Kurzname und Erlaubnis in `quellen.yaml`. Erlaubt der Herausgeber selbst weniger als das Gesetz, steht beides da (`against`), denn wer drucken will, muss es wissen. Dateien des BSV bleiben draussen, ihre Zahlen kommen mit der Fundstelle hinein.
 2. **Zahlen holen.** In `scripts/fakten_werte.py` eine Funktion schreiben, dann `uv run python scripts/fakten_werte.py <tabelle>`. Das Skript bricht ab, wenn eine Überschrift anders heisst oder ein Jahr fehlt.
 3. **Beschreibung schreiben.** Am einfachsten eine ähnliche kopieren.
 4. **Wörter sammeln,** damit man die Grafik auch findet (nächster Abschnitt).

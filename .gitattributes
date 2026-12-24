@@ -3,6 +3,7 @@
 # Originaldateien der Ämter Byte für Byte, ohne Umwandlung der Zeilenenden (sonst stimmt die Prüfsumme nicht)
 data/raw/** -text
 data/raw-local/** -text
+web/fakten/data/raw/** -text
 data/raw/README.md text eol=lf
 *.xlsx binary
 *.xls binary
