@@ -4,7 +4,7 @@ content:
   form: line
   title: Wie gross ist die AHV neben anderen Sozialversicherungen?
   statement: "2024 zahlte die berufliche Vorsorge {bv@2024} Milliarden Franken an Leistungen, die AHV {ahv@2024}, die Krankenversicherung {kv@2024} und die Invalidenversicherung {iv@2024} Milliarden."
-  x: {from: 1987, to: 2024}
+  x: {from: 1990, to: 2024}
   series: [ahv, bv, kv, iv]
   marks: [{x: 2024, of: ahv}]
 series:
@@ -36,14 +36,14 @@ series:
     value: v / 1000
     from: {v: {table: sozialleistungen, quantity: iv}}
 about:
-  measure: Sozialleistungen je Versicherung in Milliarden Franken des jeweiligen Jahres, einzelne Jahre von 1987 bis 2024
+  measure: Sozialleistungen je Versicherung in Milliarden Franken des jeweiligen Jahres, fünf einzelne Jahre von 1990 bis 2024
   reading: "{ahv@2024} Milliarden heisst: So viel zahlte die AHV 2024 an Renten und anderen Leistungen aus, ohne ihre Verwaltungskosten."
   misreading: >-
     Die Versicherungen leisten Verschiedenes und sind verschieden finanziert. Bei der beruflichen Vorsorge zählt auch Kapital, das Versicherte auf
     einmal beziehen. Gezeigt sind nur vier Versicherungen, nicht der ganze Sozialstaat.
-  note: Nur die Jahre, die der gedruckte Bericht nennt. Franken von damals.
+  note: Punkte sind einzelne Jahre. Franken von damals.
   breaks:
-    - {from: 1991, to: 1999, kind: missing, text: "Der gedruckte Bericht nennt nur 1987, 1990, 2000, 2010, 2020, 2023 und 2024. Dazwischen ist nichts eingezeichnet."}
+    - {from: 1991, to: 1999, kind: missing, text: "Der gedruckte Bericht nennt nur einzelne Jahre. Gezeigt sind 1990, 2000, 2010, 2020 und 2024, dazwischen ist nichts eingezeichnet."}
   sources: [bsv_svs_2026]
   words: [
     Sozialversicherungen, Sozialstaat, Vergleich, Pensionskasse, zweite Säule, berufliche Vorsorge, BVG, Krankenkasse, Invalidenversicherung, IV,
@@ -59,7 +59,7 @@ about:
     - Wie viel geht an die IV und wie viel an die AHV?
   see_also: [ausgaben-und-wirtschaft, wofuer-geht-das-geld, ergaenzungsleistungen]
 holds:
-  - {above: ahv, than: bv, from: 1987, to: 2023}
+  - {above: ahv, than: bv, from: 1990, to: 2020}
   - {above: bv, than: ahv, from: 2024}
 checks:
   - {of: ahv, year: 1990, value: 18.269, within: 0.1, source: "BSV, Sozialversicherungsstatistik 2026, Tabelle AHV 2.2 (Excel), Zeile Sozialleistungen"}

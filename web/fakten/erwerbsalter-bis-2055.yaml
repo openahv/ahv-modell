@@ -3,7 +3,7 @@ rank: 41
 content:
   form: line
   title: Wie viele Personen im Erwerbsalter kommen 2055 auf eine Person ab 65?
-  statement: "Laut Referenzszenario des Bundes kommen 2055 {mitte@2055} Personen von 20 bis 64 auf eine Person ab 65, Ende 2025 waren es {mitte@2025}. Im tiefen Szenario sind es {tief@2055}, im hohen {hoch@2055}."
+  statement: "Laut Referenzszenario des Bundes kommen 2055 {mitte@2055} Personen von 20 bis 64 auf eine Person ab 65, Ende 2025 waren es {mitte@2025}. Im tiefen und im hohen Szenario ist es fast gleich viel."
   x: {from: 1948, to: 2055}
   series: [mitte, {series: tief, role: range}, {series: hoch, role: range}]
   marks: [{x: 2025, of: mitte}, {x: 2055, of: mitte}]
@@ -65,6 +65,8 @@ about:
   see_also: [erwerbsalter-je-person-ab-65, bevoelkerung-bis-2055, babyboomer]
 holds:
   - {falls: mitte, from: 2025, to: 2055}
+  - {above: tief, than: 2.15, from: 2055} # «fast gleich viel»: alle drei liegen zwischen 2,15 und 2,25
+  - {below: hoch, than: 2.25, from: 2055}
 checks:
   - {of: mitte, year: 2040, value: 2.4447, within: 0.1, source: "BFS, Szenarien nach Altersklassen (px-x-0104000000_101), Referenzszenario"}
   - {of: mitte, year: 2055, value: 2.2261, within: 0.1, source: "BFS, Szenarien nach Altersklassen (px-x-0104000000_101), Referenzszenario"}

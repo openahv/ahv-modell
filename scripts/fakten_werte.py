@@ -1332,7 +1332,11 @@ def durchschnittsrente(registry: SourceRegistry, root: Path) -> pd.DataFrame:
     """Mean old-age pension in Switzerland in December by sex (table AHV 3.3), without 1970 to 1974."""
     source = "bsv_svs_2026_ahv_beziehende"
     for sheet, where in workbook_sheets(registry, root, source, ["AHV_AVS_3.3"]):
-        for cell, text in (("B10", "Altersrenten in der Schweiz"), ("B11", "Frauen"), ("B14", "Männer")):
+        for cell, text in (
+            ("B10", "Altersrenten in der Schweiz"),
+            ("B11", "Frauen"),
+            ("B14", "Männer"),
+        ):
             if normalise_text(sheet[cell].value) != text:
                 raise LayoutError(f"{where}, Zelle {cell}: «{text}» erwartet")
     lines = [
@@ -1340,7 +1344,14 @@ def durchschnittsrente(registry: SourceRegistry, root: Path) -> pd.DataFrame:
         Line("men", "Mittlere Altersrente in der Schweiz, Männer", 16, "Monatsrente"),
     ]
     rows = bsv_rows(
-        registry, root, source, "AHV_AVS_3.3", lines, header=3, label_column="B", unit="Franken pro Monat"
+        registry,
+        root,
+        source,
+        "AHV_AVS_3.3",
+        lines,
+        header=3,
+        label_column="B",
+        unit="Franken pro Monat",
     )
     return complete(rows, set(EVERY_YEAR) - set(range(1970, 1975)), source)
 
@@ -1359,8 +1370,14 @@ def witwenrenten(registry: SourceRegistry, root: Path) -> pd.DataFrame:
                 raise LayoutError(f"{where}, Zeile {number}: Witwer/Witwe {sex} erwartet, {kind}")
             line = Line(quantity, label, number, "Wohnsitzstaat - Total")
             rows += read_wide(
-                sheet, [line], where=where, header=3, label_column="A", unit="Renten",
-                source=source, years=EVERY_YEAR,
+                sheet,
+                [line],
+                where=where,
+                header=3,
+                label_column="A",
+                unit="Renten",
+                source=source,
+                years=EVERY_YEAR,
             )
         for quantity, label, number, sex in (
             ("widows_abroad", "Witwenrenten im Ausland", 27, "Frauen"),
@@ -1371,10 +1388,23 @@ def witwenrenten(registry: SourceRegistry, root: Path) -> pd.DataFrame:
                 raise LayoutError(f"{where}, Zeile {number}: Witwer/Witwe {sex} erwartet, {kind}")
             line = Line(quantity, label, number, "Ausland")
             rows += read_wide(
-                sheet, [line], where=where, header=3, label_column="A", unit="Renten",
-                source=source, years=EVERY_YEAR,
+                sheet,
+                [line],
+                where=where,
+                header=3,
+                label_column="A",
+                unit="Renten",
+                source=source,
+                years=EVERY_YEAR,
             )
-    return complete(rows, set(EVERY_YEAR) - set(range(1970, 1975)), source)
+    counted = set(EVERY_YEAR) - set(range(1970, 1975))
+    since = {"widowers": 1997, "widowers_abroad": 1997}  # there were no such pensions before
+    rows = [row for row in rows if int(str(row["year"])) >= since.get(str(row["quantity"]), FIRST)]
+    parts = pd.DataFrame(rows).groupby("quantity", sort=False)
+    for quantity, part in parts:
+        first = since.get(str(quantity), FIRST)
+        complete(part.to_dict("records"), {year for year in counted if year >= first}, source)
+    return pd.DataFrame(rows)
 
 
 def ergaenzungsleistungen(registry: SourceRegistry, root: Path) -> pd.DataFrame:
@@ -1387,11 +1417,26 @@ def ergaenzungsleistungen(registry: SourceRegistry, root: Path) -> pd.DataFrame:
     rows: list[dict[str, object]] = []
     for quantity, label, number, column, unit, factor in (
         ("persons", "Personen mit EL zur Altersversicherung", 3, "D", "Personen", 1.0),
-        ("share", "Personen mit EL in Prozent der Rentnerinnen und Rentner zur AV", 7, "D", "Prozent", 100.0),
+        (
+            "share",
+            "Personen mit EL in Prozent der Rentnerinnen und Rentner zur AV",
+            7,
+            "D",
+            "Prozent",
+            100.0,
+        ),
     ):
         rows += bsv_rows(
-            registry, root, source, "EL_PC_3.3", [Line(quantity, label, number, "zur AV")],
-            header=2, label_column=column, unit=unit, years=years, factor=factor,
+            registry,
+            root,
+            source,
+            "EL_PC_3.3",
+            [Line(quantity, label, number, "zur AV")],
+            header=2,
+            label_column=column,
+            unit=unit,
+            years=years,
+            factor=factor,
         )
     return complete(rows, years, source)
 
@@ -1427,6 +1472,8 @@ def sozialleistungen(registry: SourceRegistry, root: Path) -> pd.DataFrame:
             raise LayoutError(f"{source}, S. {page}: die Zeile «{name}» lautet «{line}»")
         numbers = re.findall(r"(\d{1,2}) (\d{3})", values[1])
         for year, (thousands, rest) in zip(GRSV_YEARS, numbers, strict=True):
+            if year in (1987, 2023):  # beside 1990 and 2024 they would only look like a trend
+                continue
             rows.append(
                 {
                     "quantity": quantity,
@@ -1501,7 +1548,9 @@ def dreizehnte_rente(registry: SourceRegistry, root: Path) -> pd.DataFrame:
     path = root / "validation/reference/bsv_finanzperspektiven_2026.csv"
     frame = load_reference(path)
     real = frame[(frame["price_basis"] == "konstante Preise 2025") & (frame["scenario"] == "base")]
-    spent = real[real["quantity"] == "expenditure"].pivot(index="year", columns="variant", values="value")
+    spent = real[real["quantity"] == "expenditure"].pivot(
+        index="year", columns="variant", values="value"
+    )
     if (spent["geltende_ordnung"] - spent["finanzierung_13_altersrente"]).abs().max() > 0.5:
         raise LayoutError("die Ausgaben der beiden Varianten des BSV sind verschieden")
     cost = real[
@@ -1563,7 +1612,9 @@ def bsv_prognosen(registry: SourceRegistry, root: Path) -> pd.DataFrame:
         for quantity in names:
             years = set(table.loc[table["quantity"] == f"{quantity}_{vintage}", "year"])
             if years != set(range(vintage, LAST + 1)):
-                raise LayoutError(f"Finanzperspektiven {vintage}: «{quantity}» hat die Jahre {sorted(years)}")
+                raise LayoutError(
+                    f"Finanzperspektiven {vintage}: «{quantity}» hat die Jahre {sorted(years)}"
+                )
     return table
 
 

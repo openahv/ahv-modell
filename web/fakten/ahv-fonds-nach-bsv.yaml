@@ -3,7 +3,7 @@ rank: 43
 content:
   form: line
   title: Wie entwickelt sich der AHV-Fonds nach den Szenarien des BSV?
-  statement: "Ende 2025 reichte er ohne das Darlehen an die IV für {mitte@2025} Monate Ausgaben. Laut Referenzszenario des Bundes sind es 2040 {mitte@2040} Monate. «BSV tief»: 2036 leer. «BSV hoch» 2040: {hoch@2040}."
+  statement: "Ohne das Darlehen an die IV reichte er Ende 2025 für {mitte@2025} Monate. Laut Referenzszenario des Bundes sind es Ende 2040 noch {mitte@2040} Monate, laut hohem Szenario {hoch@2040}. Laut tiefem ist er 2036 aufgebraucht."
   x: {from: 2000, to: 2040}
   series: [mitte, {series: tief, role: range}, {series: hoch, role: range}]
   marks: [{x: 2025, of: mitte}, {x: 2040, of: mitte}]

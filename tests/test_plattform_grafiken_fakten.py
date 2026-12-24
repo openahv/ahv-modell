@@ -264,8 +264,13 @@ def charts() -> dict[str, Any]:
 
 def test_there_are_forty_facts_four_scenarios_and_four_calculations(charts: dict[str, Any]) -> None:
     """The twelve of the first part come first, then every theme has its share."""
-    kinds = Counter(kind_of(chart) for chart in charts.values())
-    assert kinds["fact"] >= 40 and kinds["federal"] >= 4 and kinds["computed"] == 4, kinds
+    calculated = {name for name, chart in charts.items() if kind_of(chart) == "computed"}
+    federal = {
+        *("erwerbsalter-bis-2055", "bevoelkerung-bis-2055", "ahv-fonds-nach-bsv"),
+        "dreizehnte-rente",
+    }
+    assert {kind_of(charts[name]) for name in federal} == {"federal"} and len(calculated) == 4
+    assert len(set(charts) - calculated - federal) >= 40
     assert min(Counter(chart.fact.group for chart in charts.values()).values()) >= 3
     assert list(charts)[:12] == [
         *("zahlende-je-rente", "erwerbsalter-je-person-ab-65", "lebenserwartung-mit-65"),
