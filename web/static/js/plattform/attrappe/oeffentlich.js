@@ -49,6 +49,9 @@ export function publicCard(state, { document, edition }) {
 // Ein Platz je Person. Wer für dieselbe Organisation spricht, teilt sich einen.
 const placeOf = ({ document, edition }) => (edition.author.speaks_for ? `organisation:${edition.author.speaks_for.toLowerCase()}` : document.owner);
 
+/** Hinaus geht die eingereichte Zusammenfassung, nicht die aus dem Entwurf. */
+const shownContent = ({ content, summary }) => ("summary" in content ? { ...content, summary } : content);
+
 function publicView(document, edition) {
   const newest = publicEdition(document);
   return {
@@ -63,7 +66,7 @@ function publicView(document, edition) {
     summary: edition.summary,
     author: authorView(edition.author, newest !== null && edition.number !== null),
     interests: edition.author.interests,
-    content: edition.content,
+    content: shownContent(edition),
     result: edition.result,
     result_now: null,
     same_with: edition.result?.model ?? null,
@@ -88,7 +91,10 @@ export const basisOf = (document, edition) =>
     .join("")
     .padEnd(64, "0");
 
-const partOf = ({ number, title, summary, change_note, content }) => ({ number, title, summary, change_note, content });
+const partOf = (edition) => {
+  const { number, title, summary, change_note } = edition;
+  return { number, title, summary, change_note, content: shownContent(edition) };
+};
 
 const needsTeam = (edition) => edition.state === "waiting" || edition.unread;
 

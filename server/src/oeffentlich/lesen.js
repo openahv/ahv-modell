@@ -6,7 +6,7 @@ import { handleOfLink } from "../konten/personen.js";
 import { clock, db, files, hash, random } from "../plattform/index.js";
 import { reply } from "../rahmen/antwort.js";
 import { ApiError } from "../rahmen/fehler.js";
-import { marksIn } from "./grundlage.js";
+import { marksIn, shownContent } from "./grundlage.js";
 
 const PAGE = 20;
 const LOTS = 9999;
@@ -229,7 +229,7 @@ export async function getPublished({ path, query }) {
     summary: row.summary,
     author: authorView(row, await openHandles([row.handle])),
     interests: JSON.parse(row.author_interests),
-    content: JSON.parse(row.content),
+    content: shownContent(row),
     ...(await resultsOf(row)),
     statement: row.statement === null ? null : { text: row.statement, by: row.statement_by },
     license: row.license,

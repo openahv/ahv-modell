@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { openPage, refuse, until } from "../hilfe/seite.js";
 
-const { countTyped, personTexts, typedNumbers } = await import("../../../web/static/js/plattform/vorschlaege/getippt.js");
+const { allTyped, missing, personTexts, typedNumbers } = await import("../../../web/static/js/plattform/vorschlaege/getippt.js");
 const { differences, wordChanges } = await import("../../../web/static/js/plattform/vorschlaege/unterschied.js");
 const { call, preview } = await import("../../../web/static/js/plattform/attrappe.js").then(async ({ preview: one }) => ({
   preview: one,
@@ -222,7 +222,8 @@ test("getippte Zahlen sind überall umrandet, auch in Antworten und Belegen, und
 test("steht ein Satz in der Anzeige nicht so da wie im Inhalt, zählt trotzdem der Inhalt", () => {
   const content = { goal: { text: "Es braucht 5 Milliarden" }, steps: [{ id: "m1", levers: ["x2"], why: "[[q fund_ratio alles 2050]] Prozent" }] };
   const texts = personTexts({ title: "Titel", summary: "", change_note: null, content });
-  assert.equal(countTyped(texts), 1);
+  assert.deepEqual(allTyped(texts), ["5 Milliarden"]);
+  assert.deepEqual(missing(["66", "5 Milliarden", "66"], ["66", "66", "66"]), ["5 Milliarden"]);
 });
 
 test("berichtigen: gleiche Zahlen ändern nichts, andere ersetzt nur, wer den Grund sagt", async () => {
@@ -260,8 +261,10 @@ test("getippte Zahlen: Beträge ja, Jahre, Artikel und Seiten nein", () => {
   assert.deepEqual(found("Das kostet 1,5 Milliarden, also 12’000 Franken je Kopf."), ["1,5 Milliarden", "12’000 Franken"]);
   assert.deepEqual(found("Ab 2030 gilt Art. 33ter Abs. 2 AHVG, siehe S. 12."), []);
   assert.deepEqual(found("Mit 66 Jahren reicht es."), ["66 Jahren"]);
+  assert.deepEqual(found("Am 29. November 2026 und am 3.3.2024 stimmte das Volk ab, 12. Rang."), ["12"]);
   assert.deepEqual(found("AHV21 und CO2"), []);
   assert.deepEqual(found("Es sind 20 Prozent."), ["20 Prozent"]);
+  assert.deepEqual(found("Zwischen 36 000 und 90\u202f000 Stellen, 2030 noch 1 200 000 Franken."), ["36 000", "90\u202f000", "1 200 000 Franken"]);
 });
 
 test("Unterschiede: Regler, Texte und Teile gehören über ihre Kennung zusammen, verschieben zählt nicht", () => {

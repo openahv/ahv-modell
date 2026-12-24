@@ -152,12 +152,18 @@ export const EDITIONS = [
     'if (found.state === "hidden") return { ...CLOSED, title: "Beispielperson" };',
     "beim Teilen",
   ),
+  read(
+    "eine gestrichene Zusammenfassung bleibt öffentlich",
+    "content: shownContent(row),",
+    "content: JSON.parse(row.content),",
+    "erst beim Einreichen kürzt",
+  ),
   read("ein neues Komma macht einen Vorschlag wieder neu", "SELECT min(x.published_at)", "SELECT max(x.published_at)", "neu ist ein Vorschlag"),
   // ---- Im Browser
   approval(
     "eine getippte Zahl in einer Antwort fällt nicht auf",
-    "const shown = markTyped(host, texts",
-    'const shown = markTyped(host.querySelector(".r-words"), texts',
+    "markTyped(host, texts",
+    'markTyped(host.querySelector(".r-words"), texts',
     "überall umrandet",
   ),
   compare("ein Unterschied fällt nicht auf", "if (!isClose(here, stored)) return", "if (false) return", "andere Zahl"),

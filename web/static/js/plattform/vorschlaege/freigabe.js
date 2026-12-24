@@ -9,7 +9,7 @@ import { loadData } from "../daten.js";
 import { currentModel } from "../modell.js";
 import { textsOf } from "../texte.js";
 import { calibrate, computeResult, ResultError } from "./ergebnis.js";
-import { countTyped, markTyped, personTexts } from "./getippt.js";
+import { allTyped, markTyped, missing, personTexts } from "./getippt.js";
 import { differences, wordChanges } from "./unterschied.js";
 import { leverName, leversKnown, settingWords } from "./worte.js";
 
@@ -144,7 +144,8 @@ export async function showApproval(host, item, { onDone = null } = {}) {
   const reading = el("div", { class: "v-reading" });
   const typed = el("p", { class: "p-hint" });
   const place = el("section", { class: "v-computed" });
-  const summary = el("p", { class: "r-words" }, details.summary);
+  // Bei einem Vorschlag beginnt die Begründung schon mit der Zusammenfassung
+  const summary = details.kind === "proposal" ? null : el("p", { class: "r-words" }, details.summary);
   clear(host).append(
     ...[
       details.previous
@@ -163,12 +164,15 @@ export async function showApproval(host, item, { onDone = null } = {}) {
   const isProposal = details.kind === "proposal";
   // Gezählt wird im Inhalt selbst. Stünde ein Satz in der Anzeige einmal anders da, hiesse es sonst zu Unrecht «keine getippten Zahlen».
   const texts = personTexts(details);
-  const all = countTyped(texts);
+  const all = allTyped(texts);
   const mark = () => {
-    const shown = markTyped(host, texts, t("getippt.titel"));
-    if (!all) typed.textContent = t("getippt.keine");
-    else if (shown < all) typed.textContent = t("getippt.teils", { zahl: all, sichtbar: shown });
-    else typed.textContent = t(all === 1 ? "getippt.eine" : "getippt.viele", { zahl: all });
+    markTyped(host, texts, t("getippt.titel"));
+    // Was nur im Unterschied zur alten Fassung umrandet ist, zählt nicht: Es muss dort stehen, wo die Seite es zeigt
+    const marked = [...host.querySelectorAll(".v-typed")].filter((node) => !node.closest(".v-diff")).map((node) => node.textContent);
+    const lost = missing(all, marked);
+    if (!all.length) typed.textContent = t("getippt.keine");
+    else if (lost.length) typed.textContent = t("getippt.teils", { zahl: all.length, fehlen: lost.join(", ") });
+    else typed.textContent = t(all.length === 1 ? "getippt.eine" : "getippt.viele", { zahl: all.length });
   };
   const view = isProposal
     ? await showReasoning(reading, details.content, null, { view: "text", choice: false, author: details.author.name, level: 4 })

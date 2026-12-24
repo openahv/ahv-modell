@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { caseOf } from "../../src/oeffentlich/faelle.js";
 import { decideEdition } from "../../src/oeffentlich/fassungen.js";
 import { drawn, placesOf } from "../../src/oeffentlich/lesen.js";
 import { clock, db } from "../../src/plattform/index.js";
@@ -35,7 +36,7 @@ test("die Seite eines Vorschlags: alles, was sie zeigt, und keine Kennung der Pe
     verification: "Person bestätigt über die Mail-Adresse @beispiel.test, März 2027",
     verified_until: null,
   });
-  assert.deepEqual(body.content, contentOf());
+  assert.deepEqual(body.content, { ...contentOf(), summary: "Kurz gesagt." });
   assert.notEqual(body.result, null);
   assert.equal(body.result_now, null);
   for (const secret of [one.id, '"p1"', "consent", "computed_by", '"team"', "basis"]) assert.ok(!text.includes(secret), secret);
@@ -217,6 +218,24 @@ test("die Liste: Suche, Filter, Seiten und dieselbe Reihenfolge beim selben Los"
   assert.equal(first.body.reference.model.commit, "a".repeat(40));
   assert.equal((await read(server, "/documents")).status, 422);
   assert.deepEqual((await read(server, "/documents?kind=chart")).body.items, []);
+});
+
+test("wer die Zusammenfassung erst beim Einreichen kürzt, dessen alter Satz geht nirgends hinaus", async () => {
+  const server = await start();
+  const [person, team] = [await server.member("p1"), await server.team()];
+  const one = await propose(person);
+  await one.edit((now) => {
+    now.draft.summary = "Zuerst stand hier Gestrichenes.";
+  });
+  await one.submit({ summary: "Kurz." });
+  const waiting = await caseOf("edition", `${one.code}/1`);
+  assert.equal(waiting.details.content.summary, "Kurz.");
+  assert.ok(!JSON.stringify(waiting).includes("Gestrichenes"));
+  await approve(server, team, one.code, 1);
+  const { body, text } = await read(server, `/documents/${one.code}`);
+  assert.equal(body.content.summary, "Kurz.");
+  assert.ok(!text.includes("Gestrichenes"));
+  assert.ok((await one.read()).draft.summary.includes("Gestrichenes"), "der Entwurf bleibt, wie er ist");
 });
 
 test("neu ist ein Vorschlag nur beim ersten Erscheinen, ein neues Komma macht ihn nicht wieder neu", async () => {

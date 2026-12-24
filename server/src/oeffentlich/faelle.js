@@ -5,7 +5,7 @@ import { clock, db } from "../plattform/index.js";
 import { shiftedByHolidays } from "../verwaltung/einstellungen.js";
 import { editionAt } from "./entscheide.js";
 import { ANSWER } from "./fassungen.js";
-import { inputOf } from "./grundlage.js";
+import { inputOf, shownContent } from "./grundlage.js";
 import { placesOfNew } from "./reihe.js";
 
 const LOOK_AGAIN = { days: 7 };
@@ -45,7 +45,7 @@ const partOf = (row) => ({
   title: row.title,
   summary: row.summary,
   change_note: row.change_note,
-  content: JSON.parse(row.content),
+  content: shownContent(row),
 });
 
 /** Ein Fall mit allem, was es zum Lesen und Nachrechnen braucht. ref: «K7M2QX/2» */

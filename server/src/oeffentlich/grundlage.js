@@ -42,6 +42,15 @@ const sorted = (value) => {
 
 export const basisOf = (input) => hash(JSON.stringify(sorted(input)));
 
+/**
+ * Der Inhalt einer Fassung, wie ihn andere sehen. Beim Einreichen darf die Person die Zusammenfassung nochmals ändern. Im eingefrorenen Inhalt steht noch
+ * die aus dem Entwurf, damit der Vergleich mit dem Entwurf stimmt. Hinaus geht nur die eingereichte, sonst bliebe Gestrichenes öffentlich.
+ */
+export function shownContent({ content, summary }) {
+  const found = JSON.parse(content);
+  return "summary" in found ? { ...found, summary } : found;
+}
+
 // ---- Einstellungen, die es gar nicht geben kann ----------------------------------------------------------------------------------------------------
 //
 // Ob eine Einstellung rechnet, sagt erst das Modell beim Freigeben. Hier fällt vorher weg, was der Rechner nie erzeugt: fremde Felder, in denen jemand
