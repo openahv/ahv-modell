@@ -146,6 +146,7 @@ test("löschen mit altem Stand: Was ein anderes Gerät inzwischen schrieb, bleib
   server.environment.secondDriver = {
     ...second,
     async query(step) {
+      if (!step.sql.startsWith("INSERT")) return second.query(step);
       server.environment.secondDriver = second;
       await p1("PUT", `/notes/${ID}`, note({ body: "Genau dazwischen", revision: 2 }));
       return second.query(step);

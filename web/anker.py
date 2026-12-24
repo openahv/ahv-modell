@@ -61,10 +61,10 @@ def lost(known: set[str], today: set[str], moves: Mapping[str, str | None]) -> l
 def dead_ends(today: set[str], moves: Mapping[str, str | None]) -> list[str]:
     """Moves that lead to a name which does not exist, or in a circle."""
     wrong = []
-    for start in moves:
-        name: str | None = start
-        seen: set[str] = set()
-        while name in moves and name not in seen:
+    for start, target in moves.items():
+        name = target
+        seen = {start}
+        while name is not None and name in moves and name not in seen:
             seen.add(name)
             name = moves[name]
         if name is not None and (name in moves or name not in today):
