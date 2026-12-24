@@ -14,27 +14,27 @@ series:
     decimals: 1
     value: 12 * (fonds - schuld) / ausgaben
     from:
-      fonds: {table: ahv_finanzen, quantity: fund, then: {table: rechnungen, quantity: fund, scenario: base}}
-      schuld: {table: reference/iv_schuld_1993_2025, quantity: iv_debt, then: {table: rechnungen, quantity: iv_debt, scenario: base}}
-      ausgaben: {table: ahv_finanzen, quantity: expenditure, then: {table: rechnungen, quantity: expenditure, scenario: base}}
+      fonds: {table: ahv_finanzen, quantity: fund, then: {table: modell/rechnungen, quantity: fund, scenario: base}}
+      schuld: {table: reference/iv_schuld_1993_2025, quantity: iv_debt, then: {table: modell/rechnungen, quantity: iv_debt, scenario: base}}
+      ausgaben: {table: ahv_finanzen, quantity: expenditure, then: {table: modell/rechnungen, quantity: expenditure, scenario: base}}
   tief:
     label: BFS tief
     unit: Monate
     decimals: 1
     value: 12 * (fonds - schuld) / ausgaben
     from:
-      fonds: {table: ahv_finanzen, quantity: fund, then: {table: rechnungen, quantity: fund, scenario: low}}
-      schuld: {table: reference/iv_schuld_1993_2025, quantity: iv_debt, then: {table: rechnungen, quantity: iv_debt, scenario: low}}
-      ausgaben: {table: ahv_finanzen, quantity: expenditure, then: {table: rechnungen, quantity: expenditure, scenario: low}}
+      fonds: {table: ahv_finanzen, quantity: fund, then: {table: modell/rechnungen, quantity: fund, scenario: low}}
+      schuld: {table: reference/iv_schuld_1993_2025, quantity: iv_debt, then: {table: modell/rechnungen, quantity: iv_debt, scenario: low}}
+      ausgaben: {table: ahv_finanzen, quantity: expenditure, then: {table: modell/rechnungen, quantity: expenditure, scenario: low}}
   hoch:
     label: BFS hoch
     unit: Monate
     decimals: 1
     value: 12 * (fonds - schuld) / ausgaben
     from:
-      fonds: {table: ahv_finanzen, quantity: fund, then: {table: rechnungen, quantity: fund, scenario: high}}
-      schuld: {table: reference/iv_schuld_1993_2025, quantity: iv_debt, then: {table: rechnungen, quantity: iv_debt, scenario: high}}
-      ausgaben: {table: ahv_finanzen, quantity: expenditure, then: {table: rechnungen, quantity: expenditure, scenario: high}}
+      fonds: {table: ahv_finanzen, quantity: fund, then: {table: modell/rechnungen, quantity: fund, scenario: high}}
+      schuld: {table: reference/iv_schuld_1993_2025, quantity: iv_debt, then: {table: modell/rechnungen, quantity: iv_debt, scenario: high}}
+      ausgaben: {table: ahv_finanzen, quantity: expenditure, then: {table: modell/rechnungen, quantity: expenditure, scenario: high}}
 extra:
   deckung:
     label: Einnahmen ohne Ertrag des Fonds, in Prozent der Ausgaben
@@ -42,8 +42,8 @@ extra:
     decimals: 0
     value: 100 * einnahmen / ausgaben
     from:
-      einnahmen: {table: rechnungen, quantity: revenue_excl_capital_income, scenario: base}
-      ausgaben: {table: rechnungen, quantity: expenditure, scenario: base}
+      einnahmen: {table: modell/rechnungen, quantity: revenue_excl_capital_income, scenario: base}
+      ausgaben: {table: modell/rechnungen, quantity: expenditure, scenario: base}
 about:
   measure: Geld im AHV-Fonds am Jahresende ohne das Darlehen an die IV, in Monaten Ausgaben, gemessen bis 2025, danach gerechnet
   reading: "{mitte@2035} Monate heisst: Mit dem Geld im Fonds könnte die AHV Ende 2035 noch {mitte@2035} Monate lang alles zahlen, auch wenn nichts mehr dazukäme."

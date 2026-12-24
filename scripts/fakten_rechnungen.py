@@ -4,7 +4,7 @@ Four charts of ``web/fakten/`` show no official figure but a calculation of the 
 is used up, how many points of VAT or of the contribution rate would fill the gap, and what a
 measure brings. No formula stands here. The script asks the model (``ahv_model.web_export``) the
 same questions as the calculator of the website and writes the answers to
-``web/fakten/werte/rechnungen.csv``, in the format of the other tables, with the day of the
+``web/fakten/modell/rechnungen.csv``, in the format of the official tables, with the day of the
 calculation.
 
 One run takes a fraction of a second and all of them about half a minute, so a test calculates the
@@ -35,7 +35,7 @@ from ruamel.yaml import YAML
 from ahv_model import paths, web_export
 from ahv_model.reference import load_reference, reference_csv
 
-TARGET = paths.REPO_ROOT / "web" / "fakten" / "werte" / "rechnungen.csv"
+TARGET = paths.REPO_ROOT / "web" / "fakten" / "modell" / "rechnungen.csv"
 EXAMPLES = paths.REPO_ROOT / "web" / "examples.yaml"
 SOURCE = "openahv_modell"
 """Key of the model in ``web/fakten/quellen.yaml``."""

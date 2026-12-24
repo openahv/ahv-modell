@@ -13,9 +13,10 @@ from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from datetime import date
 from html import escape
+from pathlib import Path
 from typing import Any
 
-from fakten_daten import Chart, FactError, Origin, Sources, table_rows
+from fakten_daten import Chart, FactError, Origin, Sources, table_file, table_rows
 
 GROUPS = (
     "wer-zahlt-wer-bezieht",
@@ -28,7 +29,7 @@ GROUPS = (
 )
 """The themes of the library in their order."""
 
-VALUES_URL = "https://github.com/openahv/ahv-modell/blob/main/web/fakten/werte/"
+REPO_URL = "https://github.com/openahv/ahv-modell/blob/main/"
 """Where the tables with the cell of every value stand."""
 
 
@@ -296,12 +297,12 @@ class View:
             {
                 origin.table
                 for series in (*self.chart.series.values(), *(s for s, _ in self.chart.borrowed))
-                for origin in series.text.inputs.values()
-                if "/" not in origin.table
+                for origin in series.text.origins()
             }
         )
         files = ", ".join(
-            f'<a href="{VALUES_URL}{table}.csv" rel="noopener">{table}.csv</a>' for table in tables
+            f'<a href="{REPO_URL}{table_file(table)}" rel="noopener">{Path(table).name}.csv</a>'
+            for table in tables
         )
         count, proof = len(self.chart.fact.checks), self.chart.fact.proof
         tested = f"<p>{escape(proof, quote=False)}</p>" if proof else ""

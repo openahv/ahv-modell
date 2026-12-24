@@ -13,19 +13,19 @@ series:
     unit: Prozentpunkte
     decimals: 1
     value: punkte
-    from: {punkte: {table: rechnungen, quantity: contribution_points, scenario: base}}
+    from: {punkte: {table: modell/rechnungen, quantity: contribution_points, scenario: base}}
   tief:
     label: BFS tief
     unit: Prozentpunkte
     decimals: 1
     value: punkte
-    from: {punkte: {table: rechnungen, quantity: contribution_points, scenario: low}}
+    from: {punkte: {table: modell/rechnungen, quantity: contribution_points, scenario: low}}
   hoch:
     label: BFS hoch
     unit: Prozentpunkte
     decimals: 1
     value: punkte
-    from: {punkte: {table: rechnungen, quantity: contribution_points, scenario: high}}
+    from: {punkte: {table: modell/rechnungen, quantity: contribution_points, scenario: high}}
 typed:
   "107": Artikel im AHVG
   "3": Absatz im AHVG

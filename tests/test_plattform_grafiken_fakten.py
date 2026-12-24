@@ -284,6 +284,15 @@ Change = Callable[[dict[str, Any]], object]
 BROKEN: dict[str, tuple[Change, str]] = {
     "second source": (lambda d: d["checks"][0].update(value=1), "Abweichung"),
     "too few second sources": (lambda d: d.update(checks=d["checks"][:2]), "drei Prüfwerte"),
+    "no second source": (lambda d: d.pop("checks"), "drei Prüfwerte"),
+    "first year": (
+        lambda d: d.update(holds=[{"first": "ziffer", "below": 2, "in": 1948}]),
+        "stimmt nicht mehr",
+    ),
+    "never": (
+        lambda d: d.update(holds=[{"first": "ziffer", "below": 0, "in": 1948}]),
+        "stimmt nicht mehr",
+    ),
     "unexplained difference": (lambda d: d["checks"][0].update(within=5), "Grund der Abweichung"),
     "claim": (lambda d: d.update(holds=[{"lowest": "ziffer", "in": 2024}]), "stimmt nicht mehr"),
     "incomplete claim": (
@@ -505,8 +514,10 @@ def test_a_page_works_without_its_script(site: Path, charts: dict[str, Any], nam
     assert {source for _, source in newest} == set(chart.fact.about.sources)
     for _, place in newest.values():
         assert place in text.replace("&amp;", "&"), f"diese Fundstelle fehlt: {place}"
-    assert "Was man damit darf" in text and "Zweite Fundstelle" in text
-    assert "ein Mensch hat noch nicht gegengelesen" in text
+    tested = "So ist die Rechnung geprüft" if chart.fact.proof else "Zweite Fundstelle"
+    assert "Was man damit darf" in text and tested in text and chart.fact.proof in text
+    if chart.fact.checks:
+        assert "ein Mensch hat noch nicht gegengelesen" in text
     assert not re.search(r"\sstyle=|\son[a-z]+=|javascript:", page)
     ids = re.findall(r'\bid="([^"]+)"', page)
     assert len(ids) == len(set(ids))

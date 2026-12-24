@@ -14,28 +14,28 @@ series:
     unit: Milliarden Franken
     decimals: 1
     value: wirkung / 1000
-    from: {wirkung: {table: rechnungen, quantity: contribution_point, scenario: base}}
+    from: {wirkung: {table: modell/rechnungen, quantity: contribution_point, scenario: base}}
   mwst:
     label: Mehrwertsteuer plus 1 Prozentpunkt
     short: Mehrwertsteuer
     unit: Milliarden Franken
     decimals: 1
     value: wirkung / 1000
-    from: {wirkung: {table: rechnungen, quantity: vat_point, scenario: base}}
+    from: {wirkung: {table: modell/rechnungen, quantity: vat_point, scenario: base}}
   alter:
     label: Rentenalter 66
     short: Rentenalter 66
     unit: Milliarden Franken
     decimals: 1
     value: wirkung / 1000
-    from: {wirkung: {table: rechnungen, quantity: reference_age_66, scenario: base}}
+    from: {wirkung: {table: modell/rechnungen, quantity: reference_age_66, scenario: base}}
   bund:
     label: Bundesbeitrag plus 1 Prozentpunkt der Ausgaben
     short: Bundesbeitrag
     unit: Milliarden Franken
     decimals: 1
     value: wirkung / 1000
-    from: {wirkung: {table: rechnungen, quantity: federal_point, scenario: base}}
+    from: {wirkung: {table: modell/rechnungen, quantity: federal_point, scenario: base}}
 typed:
   "66": das angenommene Rentenalter
   "350": "Millionen Franken im Jahr, BSV, Hintergrunddokument Referenzaltererhöhung 2026, S. 11"

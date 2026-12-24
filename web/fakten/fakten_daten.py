@@ -38,8 +38,13 @@ from ahv_model.sources import SourceRegistry, load_sources
 from ahv_model.yaml_io import read_yaml
 
 FAKTEN_DIR = Path(__file__).resolve().parent
-VALUES_DIR = FAKTEN_DIR / "werte"
-REFERENCE_DIR = paths.REPO_ROOT / "validation" / "reference"
+FOLDERS = {
+    "": "web/fakten/werte",
+    "modell": "web/fakten/modell",
+    "reference": "validation/reference",
+}
+"""Where a table lies, by the folder before its name: official figures, our own calculations and
+the reference values of the model."""
 EVERYDAY_FILE = "alltagswoerter.yaml"
 SHARED = {"quellen", "alltagswoerter"}
 """YAML files of this folder that describe no chart."""
@@ -242,12 +247,19 @@ class Column:
     unit: str
 
 
+def table_file(name: str) -> str:
+    """Where a table lies in the repository, e.g. ``web/fakten/werte/bip.csv`` for ``bip``."""
+    folder, _, file = name.rpartition("/")
+    if folder not in FOLDERS:
+        raise FactError(f"die Tabelle «{name}» gibt es nicht")
+    return f"{FOLDERS[folder]}/{file}.csv"
+
+
 @cache
 def table_rows(name: str) -> tuple[Mapping[str, Any], ...]:
-    """All rows of a table of ``werte/`` or, with ``reference/`` before its name, of there."""
-    folder, _, file = name.rpartition("/")
-    path = (REFERENCE_DIR if folder == "reference" else VALUES_DIR) / f"{file}.csv"
-    if folder not in ("", "reference") or not path.is_file():
+    """All rows of a table."""
+    path = paths.REPO_ROOT / table_file(name)
+    if not path.is_file():
         raise FactError(f"die Tabelle «{name}» gibt es nicht")
     return tuple(load_reference(path).to_dict("records"))  # type: ignore[arg-type]
 
