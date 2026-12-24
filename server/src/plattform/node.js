@@ -31,10 +31,7 @@ export function memoryBrake(limit = 300) {
 // Geheime Werte entstehen beim ersten Start und bleiben auf diesem Gerät. Der Ordner .lokal/ steht nie im Repo.
 function localSecrets() {
   const path = join(LOCAL, "geheim.json");
-  if (!existsSync(path))
-    writeFileSync(path, JSON.stringify({ OPENAHV_GEHEIMNIS: crypto.randomUUID() + crypto.randomUUID(), OPENAHV_SICHERUNG: crypto.randomUUID() }), {
-      mode: 0o600,
-    });
+  if (!existsSync(path)) writeFileSync(path, JSON.stringify({ OPENAHV_GEHEIMNIS: crypto.randomUUID() + crypto.randomUUID() }), { mode: 0o600 });
   return JSON.parse(readFileSync(path, "utf8"));
 }
 

@@ -38,8 +38,15 @@
   ],
   "ratelimits": [{ "name": "BRAKE", "namespace_id": "1001", "simple": { "limit": 300, "period": 60 } }],
   "triggers": { "crons": ["*/5 * * * *", "7 * * * *", "37 * * * *", "13 2 * * *", "40 23 * * *"] },
-  "vars": { "OPENAHV_ADRESSEN": "openahv.ch" },
-  "secrets": { "required": ["OPENAHV_GEHEIMNIS", "OPENAHV_SICHERUNG"] },
+  // Leer heisst: Das trägt ein Mensch ein, bevor die Plattform öffnet (betrieb/README.md, «Die Sicherung»). «npm run ausliefern» sagt, was fehlt.
+  "vars": {
+    "OPENAHV_ADRESSEN": "openahv.ch",
+    "OPENAHV_MAILSERVER": "mail.infomaniak.com:465",
+    "OPENAHV_POSTFACH": "konto@openahv.ch",
+    "OPENAHV_ABLAGE": "",
+    "OPENAHV_KOPIE_FUER": ""
+  },
+  "secrets": { "required": ["OPENAHV_GEHEIMNIS", "OPENAHV_POSTFACH_KENNWORT", "OPENAHV_ABLAGE_KENNUNG", "OPENAHV_ABLAGE_SCHLUESSEL"] },
   "limits": { "cpu_ms": 5000 },
   // Die Protokolle von Cloudflare enthielten zu jeder Anfrage die IP-Adresse. Darum bleiben sie aus, nur unsere eigenen Zeilen werden behalten.
   "observability": { "enabled": true, "redact_query_string": true, "logs": { "enabled": true, "invocation_logs": false } },
@@ -88,8 +95,14 @@
         }
       ],
       "ratelimits": [{ "name": "BRAKE", "namespace_id": "1021", "simple": { "limit": 300, "period": 60 } }],
-      "vars": { "OPENAHV_ADRESSEN": "test.openahv.ch" },
-      "secrets": { "required": ["OPENAHV_GEHEIMNIS", "OPENAHV_SICHERUNG"] }
+      // In der Testumgebung gibt es nichts, was man sichern müsste. «keine» sagt, dass niemand den Speicher vergessen hat
+      "vars": {
+        "OPENAHV_ADRESSEN": "test.openahv.ch",
+        "OPENAHV_MAILSERVER": "mail.infomaniak.com:465",
+        "OPENAHV_POSTFACH": "konto@openahv.ch",
+        "OPENAHV_ABLAGE": "keine"
+      },
+      "secrets": { "required": ["OPENAHV_GEHEIMNIS", "OPENAHV_POSTFACH_KENNWORT"] }
     }
   }
 }

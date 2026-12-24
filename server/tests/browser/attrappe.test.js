@@ -156,13 +156,7 @@ const TOUR = [
 
 test("ein Rundgang durch alle Aufrufe: jede Antwort passt zur Schnittstelle", async () => {
   const wrong = [];
-  // Nur der Dienst, der die Sicherung meldet, hat im Browser nichts zu suchen.
-  assert.deepEqual(
-    TOUR.map(([id]) => id)
-      .concat("reportBackup")
-      .sort(),
-    CALLS.map((call) => call.id).sort(),
-  );
+  assert.deepEqual(TOUR.map(([id]) => id).sort(), CALLS.map((call) => call.id).sort());
   const kept = {};
   const fill = (value) => (typeof value === "function" ? value(kept) : value);
   for (const [id, { who = "", stay = false, at = {}, body = {}, query = {}, keep = null }] of TOUR) {

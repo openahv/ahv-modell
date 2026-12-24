@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { audit, count, isService, may, who } from "../../src/kern/index.js";
+import { audit, count, may, who } from "../../src/kern/index.js";
 import { forgetGone, rememberGone } from "../../src/kern/loeschliste.js";
 import { db, secondDb } from "../../src/plattform/index.js";
 import { advanceClock } from "../../src/plattform/uhr.js";
@@ -121,22 +121,6 @@ test("audit: ein Schritt fürs Bündel, der zusammen mit der Handlung gilt oder 
     ]),
   );
   assert.equal(await db.value("SELECT count(*) FROM audit_log"), 1);
-});
-
-test("isService: nur mit dem Schlüssel der Sicherung", async () => {
-  const server = await newServer();
-  const request = (value) => new Request("https://openahv.test/", { headers: value ? { Authorization: value } : {} });
-  assert.equal(await isService(request(`Bearer ${server.secrets.OPENAHV_SICHERUNG}`)), true);
-  for (const value of [
-    null,
-    "Bearer",
-    "Bearer x",
-    `Bearer ${server.secrets.OPENAHV_SICHERUNG}x`,
-    `Basic ${server.secrets.OPENAHV_SICHERUNG}`,
-    `Bearer ${server.secrets.OPENAHV_GEHEIMNIS}`,
-  ]) {
-    assert.equal(await isService(request(value)), false, String(value).slice(0, 12));
-  }
 });
 
 test("Löschliste: merkt sich, vergisst wieder und nimmt nur bekannte Wörter", async () => {

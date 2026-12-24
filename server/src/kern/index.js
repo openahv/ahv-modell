@@ -4,11 +4,10 @@
 //   may(member, call)                 darf sie das? Wirft sonst den richtigen Fehler
 //   count(limit, { connection, … })   zählt gegen eine Grenze aus x-limits. Wirft, wenn sie erreicht ist
 //   audit(member, action, object, …)  ein Schritt fürs Protokoll. Gehört in dasselbe Bündel wie die Handlung selbst
-//   isService(request)                der kleine Rechner für die Sicherung, mit eigenem Schlüssel
 //
 // Daneben: loeschliste.js (was nach dem Zurückspielen nicht wiederkommen darf) und raetsel.js (die Rechenaufgabe bei Andrang).
 
-import { clock, hash, sameText, secret } from "../plattform/index.js";
+import { clock } from "../plattform/index.js";
 
 export { count } from "./grenzen.js";
 export { may, who } from "./rechte.js";
@@ -30,10 +29,4 @@ export function audit(actor, action, object, reason = "") {
     object,
     reason,
   ];
-}
-
-/** Der kleine Rechner für die Sicherung weist sich mit einem eigenen Schlüssel aus, der sonst nichts darf. */
-export async function isService(request) {
-  const [, given] = /^Bearer ([\w-]{20,200})$/.exec(request.headers.get("Authorization") ?? "") ?? [];
-  return Boolean(given) && sameText(await hash(given), await hash(secret("OPENAHV_SICHERUNG")));
 }

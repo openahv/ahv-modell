@@ -55,7 +55,6 @@ const reader = await newKeyPair("person-1");
 // Der Test meldet Personen an wie der Server selbst. Dafür kennen beide dasselbe Geheimnis.
 const secrets = {
   OPENAHV_GEHEIMNIS: crypto.randomUUID() + crypto.randomUUID(),
-  OPENAHV_SICHERUNG: crypto.randomUUID(),
   OPENAHV_POSTFACH_KENNWORT: postbox.password,
   OPENAHV_KOPIE_FUER: reader.open,
   ...storage.secrets,

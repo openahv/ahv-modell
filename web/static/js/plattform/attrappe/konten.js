@@ -413,5 +413,4 @@ export const handlers = {
     if (!state.invitations.some((entry) => entry.id === path.id)) throw new Refusal("not_found");
     state.invitations = state.invitations.filter((entry) => entry.id !== path.id);
   },
-  reportBackup: () => null,
 };

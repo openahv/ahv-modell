@@ -146,7 +146,7 @@ function check(call, member, stage) {
   // Vor der Stufe aus x-public-from braucht auch Öffentliches ein Konto.
   const right = call.publicFrom && stage < call.publicFrom ? "member" : call.right;
   if (right === "visitor") return;
-  if (!member || right === "service") throw new Refusal("not_signed_in");
+  if (!member) throw new Refusal("not_signed_in");
   if (step !== "full" && right !== "first_step") throw new Refusal("factor_missing");
   if (member.blocked && !call.whenBlocked) throw new Refusal("blocked");
   if (right === "verified" && !member.verified) throw new Refusal("not_verified");

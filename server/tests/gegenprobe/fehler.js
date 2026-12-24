@@ -12,8 +12,12 @@ const LIMIT = ["tests/kern/grenzen.test.js", "tests/kern/vertrag.test.js"];
 const DECISIONS = ["tests/konten/entscheide.test.js"];
 const LIST = ["tests/kern/loeschliste.test.js"];
 
+const SHIP = { file: "werkzeuge/ausliefern.js", tests: ["tests/werk/ausliefern.test.js"] };
+
 /** `only`: nur die Tests, deren Name dazu passt. Spart Zeit, wo eine Datei lange dauert. */
 export const MISTAKES = [
+  { name: "Ausliefern: ohne Sicherung geht es auch", from: 'if (target === "echt" && mode === "an" && withoutCopies)', to: "if (false)", ...SHIP },
+  { name: "Ausliefern: eine leere Angabe fällt nicht auf", from: 'if (mode === "an" && empty.length)', to: "if (false)", ...SHIP },
   {
     name: "Cookie: Unterschrift wird nicht geprüft",
     file: "src/kern/sitzung.js",
@@ -96,13 +100,6 @@ export const MISTAKES = [
     from: "return used === 1;",
     to: "return used >= 1;",
     tests: ["tests/kern/raetsel.test.js"],
-  },
-  {
-    name: "Sicherung: jeder Schlüssel gilt",
-    file: "src/kern/index.js",
-    from: "return Boolean(given) && sameText(",
-    to: "return Boolean(given) || sameText(",
-    tests: RIGHTS,
   },
   { name: "Entscheid über sich selbst", file: "src/konten/entscheide.js", from: "if (id === by.id)", to: "if (false)", tests: DECISIONS },
   {

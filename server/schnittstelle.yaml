@@ -25,7 +25,7 @@ info:
     Angaben, die der Server auswertet
     - x-part: Ordner unter server/src/, der den Aufruf beantwortet
     - x-right: visitor (alle), first_step (Mail bestätigt, Faktor fehlt noch), member (angemeldet), verified (bestätigte
-      Person), team, service (der kleine Rechner für die Sicherung, mit eigenem Schlüssel, der sonst nichts darf)
+      Person), team
     - x-fresh: Der zweite Faktor wurde in den letzten 10 Minuten gezeigt, sonst 403 fresh_factor_needed. Einzige Ausnahme:
       Hat ein Konto noch gar keinen Faktor (erster Schritt beim Eröffnen oder nach «Gerät verloren»), entfällt die Prüfung
       bei den Aufrufen mit x-right first_step. Sonst käme niemand je zum ersten.
@@ -2226,39 +2226,10 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
-  /operations/backup:
-    post:
-      operationId: reportBackup
-      tags: [Verwaltung]
-      summary: "Der kleine Rechner meldet, dass die Kopie geholt und zur Probe eingespielt ist. Fehlt die Meldung 36 Stunden, bekommt das Team eine Mail."
-      x-part: konten
-      x-right: service
-      x-stage: 1
-      x-when-paused: true
-      security: [{ service: [] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: false
-              required: [finished_at, rows]
-              properties:
-                finished_at: { type: string }
-                rows: { type: object, description: "Zahl der Zeilen je Tabelle, nie Inhalte", additionalProperties: { type: integer } }
-      responses:
-        "204": { description: "Vermerkt" }
-        "401": { $ref: "#/components/responses/Error" }
-        "403": { $ref: "#/components/responses/Error" }
-        "413": { $ref: "#/components/responses/Error" }
-        "422": { $ref: "#/components/responses/Error" }
-        "503": { $ref: "#/components/responses/Error" }
 
 components:
   securitySchemes:
     session: { type: apiKey, in: cookie, name: __Host-openahv }
-    service: { type: http, scheme: bearer, description: "nur für POST /operations/backup. Der Schlüssel darf sonst nichts" }
   parameters:
     id: { name: id, in: path, required: true, schema: { type: string, maxLength: 60 } }
     note:

@@ -36,7 +36,7 @@ test("jede Kennung und jede Adresse gibt es einmal", () => {
 });
 
 test("Rechte, Stufen, Grenzen und Schalter sind bekannte Wörter", () => {
-  const rights = new Set(["visitor", "first_step", "member", "verified", "team", "service"]);
+  const rights = new Set(["visitor", "first_step", "member", "verified", "team"]);
   const switches = FORMS.Status && readInterface().components.parameters.switch.schema.enum;
   for (const call of CALLS) {
     assert.ok(rights.has(call.right), `${call.id}: ${call.right}`);
