@@ -19,6 +19,7 @@ import shutil
 import sys
 from collections.abc import Callable
 from functools import cache
+from html import escape
 from pathlib import Path
 from typing import Any
 
@@ -538,6 +539,9 @@ def test_the_library_shows_every_chart_under_its_theme(site: Path, charts: dict[
         assert f'<h3><a href="/grafiken/{name}">' in page
         words = re.search(rf'data-fakt="{name}"[^>]* data-woerter="([^"]+)"', page)
         assert words is not None and charts[name].fact.about.words[0] in words[1]
+        card = page.split(f'data-fakt="{name}"')[1].split("</li>")[0]
+        answer = data_of(site, name)["content"]["statement"]
+        assert f"<p>{escape(answer, quote=False)}</p>" in card, "half an answer can mislead"
     themes = re.findall(r'href="#thema-([^"]+)"', page)
     assert themes == re.findall(r'<section class="gf-theme" id="thema-([^"]+)"', page)
 

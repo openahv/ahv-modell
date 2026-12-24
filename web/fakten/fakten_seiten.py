@@ -28,9 +28,6 @@ GROUPS = (
 )
 """The themes of the library in their order."""
 
-SHORT_SENTENCE = 30
-"""Characters of a sentence that needs the next one."""
-
 VALUES_URL = "https://github.com/openahv/ahv-modell/blob/main/web/fakten/werte/"
 """Where the tables with the cell of every value stand."""
 
@@ -73,12 +70,6 @@ def label_of(origin: Origin) -> str:
     """How the source calls a quantity."""
     rows = table_rows(origin.table)
     return next(str(row["label"]) for row in rows if row["quantity"] == origin.quantity)
-
-
-def first_sentence(text: str) -> str:
-    """The first sentence of an answer, for a card; «Nicht ganz.» alone would say nothing."""
-    first, *more = re.split(r"(?<=[^\W\d_]{2}\.) (?=[A-ZÄÖÜ0-9])|(?<=\d\.) (?=[A-ZÄÖÜ])", text)
-    return f"{first} {more[0]}" if len(first) < SHORT_SENTENCE and more else first
 
 
 def formula_of(value: str, labels: Mapping[str, str]) -> str:
@@ -367,9 +358,9 @@ class View:
         )
 
     def card(self) -> str:
-        """The chart as a card of the library."""
+        """The chart as a card of the library, with its whole answer: half of it can mislead."""
         kinds = " ".join(kind for kind, _ in self.drawn["badges"])
-        answer = first_sentence(self.drawn["content"]["statement"])
+        answer = self.drawn["content"]["statement"]
         words = escape(" ".join(self.chart.fact.about.words))  # if the search does not load
         return (
             f'<li class="gf-card" data-fakt="{self.name}" data-arten="{kinds}"'
