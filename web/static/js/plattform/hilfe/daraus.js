@@ -3,6 +3,7 @@
 
 import { callAll } from "../api.js";
 import { el, patiently, startPage, switcher } from "../bausteine.js";
+import { entryOf, linkTo } from "../fragen/suchlogik.js";
 import { openHelp } from "./fenster.js";
 import { placeOfSpot } from "./stellen.js";
 
@@ -13,8 +14,9 @@ const monthInWords = (text) => month.format(new Date(`${text}-15T12:00:00.000Z`)
 
 const { t, place } = await startPage("hilfe");
 
-async function outcomeRow({ code, spot, outcome, result, month: at, version }) {
+async function outcomeRow({ code, spot, outcome, result, month: at, version, decision }) {
   const about = spot ? await placeOfSpot(spot).catch(() => null) : null;
+  const why = decision ? await entryOf(decision.toLowerCase()).catch(() => null) : null;
   return el(
     "li",
     { id: code },
@@ -30,6 +32,7 @@ async function outcomeRow({ code, spot, outcome, result, month: at, version }) {
     el(
       "p",
       { class: "p-hint" },
+      why ? [el("a", { href: linkTo(why.link) }, t("daraus.entscheid", { nummer: decision })), ", "] : null,
       [version ? t("daraus.version", { version }) : null, t("daraus.meldung", { kennung: code })].filter(Boolean).join(", "),
     ),
   );
