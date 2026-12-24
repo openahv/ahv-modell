@@ -27,7 +27,7 @@ Cloudflare sagt zu, Fragen und Antworten nicht zu speichern und kein Modell dami
 
 ## Meldungen und Rückmeldungen <!--wenn meldung-->
 
-Dafür braucht es kein Konto. Wir speichern Ihren Text und die Angaben, die Sie vor dem Senden sehen. Ein Jahr nach dem Abschluss löschen wir den Text, bei Beleidigung, Drohung und anderen Rechtsfällen nach drei Jahren. Ihre Mail-Adresse löschen wir schon 30 Tage nach dem Abschluss. Der betroffenen Person sagen wir von uns aus nicht, wer gemeldet hat. <!--wenn meldung-->
+Dafür braucht es kein Konto. Wir speichern Ihren Text und die Angaben, die Sie vor dem Senden sehen, dazu unsere Antworten und welche davon Sie gelesen haben. Ein Jahr nach dem Abschluss löschen wir den Text, bei Beleidigung, Drohung und anderen Rechtsfällen nach drei Jahren. Ihre Mail-Adresse löschen wir schon 30 Tage nach dem Abschluss. Der betroffenen Person sagen wir von uns aus nicht, wer gemeldet hat. <!--wenn meldung-->
 
 Nach dem Senden ohne Konto steht ein Haken bei «Auf diesem Gerät merken». Lassen Sie ihn stehen, merkt sich Ihr Browser Kennung, Schlüssel, Art und Datum der Meldung, damit Sie die Antwort wiederfinden. An einem Gerät, das Sie beim Anmelden als fremd bezeichnet haben, ist er nicht gesetzt. Öffnen Sie «Hilfe» oder «Meine Meldungen», fragt er damit bei uns nach neuen Antworten. Was Sie schreiben und noch nicht gesendet haben, bleibt in Ihrem Browser, bis Sie das Fenster schliessen oder sich darin abmelden. <!--wenn meldung-->
 
@@ -35,15 +35,18 @@ Nach dem Senden ohne Konto steht ein Haken bei «Auf diesem Gerät merken». Las
 
 <dl class="p-facts">
 <div><dt>Mail-Adresse</dt><dd>Zum Anmelden und für wichtige Nachrichten. Sie erscheint nirgends auf der Seite. <strong>Bis Sie das Konto löschen</strong></dd></div>
-<div><dt>Zugang</dt><dd>Fingerabdruck, Gesicht und PIN bleiben auf Ihrem Gerät. Ein Passwort steht bei uns nur als Prüfwert, nie im Wortlaut. Ob es in einem bekannten Datenleck vorkommt, fragen wir beim Dienst Have I Been Pwned. Dorthin gehen nur fünf Zeichen eines Prüfwerts, nie das Passwort und nie Ihre Adresse. <strong>Bis Sie den Zugang entfernen</strong></dd></div>
-<div><dt>Vorschläge, Notizen, Folien</dt><dd>Ihre Arbeit. Privat, bis Sie sie teilen oder veröffentlichen. <strong>Bis Sie sie löschen.</strong> Danach liegen Entwürfe und Notizen noch 30 Tage im Papierkorb, nur für Sie</dd></div> <!--ab 2-->
-<div><dt>Name, Tätigkeit, Interessenbindungen</dt><dd>Ihr Profil. Andere sehen es nur, solange ein Vorschlag von Ihnen öffentlich ist. <strong>Bis Sie das Konto löschen</strong></dd></div> <!--ab 2-->
+<div><dt>Zugang</dt><dd>Fingerabdruck, Gesicht und PIN bleiben auf Ihrem Gerät. Wir haben davon nur einen öffentlichen Schlüssel, den Namen und die Art des Geräts. Der Schlüssel Ihrer App liegt verschlüsselt bei uns. Passwort und Ersatzcodes stehen nur als Prüfwert da, nie im Wortlaut. Ob ein Passwort in einem bekannten Datenleck vorkommt, fragen wir beim Dienst Have I Been Pwned. Dorthin gehen nur fünf Zeichen eines Prüfwerts, nie das Passwort und nie Ihre Adresse. <strong>Bis Sie den Zugang entfernen</strong></dd></div>
+<div><dt>Vorschläge, Notizen, Folien, Merkliste</dt><dd>Ihre Arbeit. Privat, bis Sie sie teilen oder veröffentlichen. <strong>Bis Sie sie löschen.</strong> Danach liegen Entwürfe und Notizen noch 30 Tage im Papierkorb, nur für Sie</dd></div> <!--ab 2-->
+<div><dt>Name, Tätigkeit, Interessenbindungen</dt><dd>Ihr Profil. Dazu gehören die Adresse Ihrer Webseite, für wen Sie sprechen und was Sie über sich schreiben. Schaut das Team eine neue Angabe zuerst an, speichern wir auch diese und seine Antwort. Andere sehen das Profil nur, solange ein Vorschlag von Ihnen öffentlich ist. <strong>Bis Sie das Konto löschen</strong></dd></div>
+<div><dt>Ihr Ja</dt><dd>Wozu Sie Ja gesagt haben, zu welchem Wortlaut und wann, auch wann Sie es zurückgezogen haben. So lässt es sich später nachweisen. <strong>Bis Sie das Konto löschen</strong></dd></div>
+<div><dt>Angaben zum Konto</dt><dd>Wann Sie es eröffnet haben, der Tag Ihres letzten Besuchs, welche Hinweise Sie schon kennen und ob es gesperrt ist oder zum Team gehört. <strong>Bis Sie das Konto löschen</strong></dd></div>
 <div><dt>Adresse bei Ihrer Organisation</dt><dd>Zeigt, dass Sie es sind. Einen Ausweis brauchen wir nie. <strong>Bis zum Entscheid, höchstens 30 Tage</strong></dd></div> <!--ab 2-->
-<div><dt>Adresse Ihrer Webseite</dt><dd>Unser Server schaut dort nach, ob der Link zu Ihrem Profil steht. <strong>Solange die Bestätigung gilt, höchstens 24 Monate</strong></dd></div> <!--ab 2-->
+<div><dt>Seite mit Ihrem Link</dt><dd>Unser Server schaut dort nach, ob der Link zu Ihrem Profil steht. <strong>Solange die Bestätigung gilt, höchstens 24 Monate</strong></dd></div> <!--ab 2-->
+<div><dt>Ihre Bestätigung</dt><dd>Wann und auf welchem Weg Sie das Team bestätigt hat, unter welchem Namen und bei welcher Domain. Weg und Monat stehen öffentlich bei Ihrem Namen. <strong>Bis Sie das Konto löschen</strong></dd></div> <!--ab 2-->
 <div><dt>Ein Nein zu Ihrer Bestätigung</dt><dd>Mit dem Grund, damit Sie ihn nachlesen können. <strong>12 Monate</strong></dd></div> <!--ab 2-->
-<div><dt>Anmeldungen und Änderungen am Konto</dt><dd>Mit dem Namen des Browsers, ohne IP-Adresse. So bemerken Sie Fremdes. <strong>12 Monate</strong></dd></div>
-<div><dt>Handlungen des Teams</dt><dd>Zum Nachprüfen, wer was entschieden hat. Darin stehen Kennungen statt Namen. <strong>3 Jahre</strong></dd></div>
-<div><dt>Einladungen</dt><dd>Die Adresse, an die wir geschrieben haben. <strong>Bis Sie die Einladung einlösen, höchstens 14 Tage</strong></dd></div>
+<div><dt>Anmeldungen und Änderungen am Konto</dt><dd>Mit Zeit und Namen des Browsers, ohne IP-Adresse. So bemerken Sie Fremdes. <strong>12 Monate</strong></dd></div>
+<div><dt>Handlungen des Teams</dt><dd>Zum Nachprüfen, wer was entschieden hat und warum. Darin stehen Kennungen statt Namen. <strong>3 Jahre</strong></dd></div>
+<div><dt>Einladungen</dt><dd>Die Adresse, an die wir geschrieben haben. <strong>Bis Sie die Einladung einlösen, höchstens 14 Tage</strong>. Welche Organisation wir eingeladen haben, bleibt 60 Tage stehen</dd></div>
 <div><dt>Sicherungen</dt><dd>Damit nichts verloren geht, lässt sich die Datenbank zurücksetzen, und jede Nacht entsteht eine verschlüsselte Kopie in der Schweiz. <strong>Höchstens 30 Tage</strong></dd></div>
 <div><dt>Liste des Gelöschten</dt><dd>Damit nichts davon mit einer Sicherung zurückkommt. Darin stehen nur Kennungen, nie ein Name. <strong>60 Tage</strong></dd></div>
 </dl>
@@ -53,6 +56,8 @@ Brechen Sie das Eröffnen ab, löschen wir Ihre Adresse nach spätestens zwei St
 ## Cookies mit einem Konto
 
 Melden Sie sich an, setzt die Seite zwei Cookies. Das eine hält Sie angemeldet. Das andere sagt dem Browser nur, dass hier jemand angemeldet ist, nie wer. Darin stehen «eigen» oder «fremd» für das Gerät und eine Zufallszahl. Auf Ihrem eigenen Gerät gelten sie höchstens 30 Tage, auf einem fremden höchstens 12 Stunden. Beim Abmelden verschwinden beide.
+
+Nehmen Sie dafür den Finger, das Gesicht oder die PIN, kommt kurz vorher ein drittes dazu. Darin steht nur eine Zufallszahl. Es verschwindet nach der Anmeldung, spätestens nach fünf Minuten.
 
 ## Wer es sehen kann
 

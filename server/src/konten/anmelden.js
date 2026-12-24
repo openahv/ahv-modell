@@ -11,7 +11,7 @@ import { clock, db, mail, queueMail } from "../plattform/index.js";
 import { reply } from "../rahmen/antwort.js";
 import { ApiError } from "../rahmen/fehler.js";
 import * as library from "./bibliothek.js";
-import { askForMail, checkCode, checkRecoveryCode, cleanMail, MOST_WRONG, renewCodes, sendCode, useCode } from "./codes.js";
+import { askForMail, checkCode, checkRecoveryCode, cleanMail, hint, MOST_WRONG, renewCodes, sendCode, useCode } from "./codes.js";
 import { event } from "./ereignisse.js";
 import { checkPassword } from "./regeln.js";
 import { deviceFrom, looksLikePasskey, stateOf, withSession } from "./stand.js";
@@ -75,17 +75,18 @@ export const routes = {
   async signIn({ body, member, firstStep, connection, origin, header, later }) {
     const email = cleanMail(body.email);
     const device = deviceFrom(header);
-    // Mit dem Code aus der Mail zählen nur seine eigenen fünf Versuche. So hält niemand die echte Person mit falschen Passwörtern draussen.
+    // Mit dem Code aus der Mail zählen nur seine eigenen fünf Versuche, alle Anschlüsse zusammen. So hält niemand die echte Person mit falschen Passwörtern
+    // draussen, und wer nur das Postfach liest, kann trotzdem nicht durchprobieren.
     const opened = body.mail_code
       ? await checkCode({ purpose: "unlock", code: body.mail_code, connection, email, most: MOST_WRONG.helps, field: "mail_code" })
       : null;
-    const giveBack = opened ? null : await count("sign_in", { address: email, connection });
+    const giveBack = await (opened ? count("code", { code: `password ${opened.id}` }) : count("sign_in", { address: email, connection }));
     const session = await library.passwordSignIn(origin, { email, password: body.password, device, ownDevice: body.own_device });
     if (!session) {
       later(noteFailure(email, device));
       throw new ApiError("sign_in_failed");
     }
-    await giveBack?.();
+    await giveBack();
     await db.batch([opened && useCode(opened), endSession((member ?? firstStep)?.session)]);
     return withSession(session, { ownDevice: body.own_device });
   },
@@ -135,21 +136,14 @@ export const routes = {
   /** Ein Code nach zu vielen Versuchen oder nach einem verlorenen Gerät. Antwortet immer gleich. */
   async requestMailCode({ body: { email: given, purpose }, connection, later }) {
     const email = cleanMail(given);
-    await askForMail(
-      { purpose, email, connection, later },
-      {
-        async send() {
-          const person = await memberByMail(email);
-          if (!person) return false;
-          // Ohne Passwort gibt es nichts zu entsperren, und während der Wartefrist nach dem Zurücksetzen hilft kein Code. Beides steht in der Mail.
-          if (purpose === "unlock" && !person.password) await mail.send({ to: email, template: "no_password" });
-          else if (person.reset_from > clock.now()) await mail.send({ to: email, template: "factors_reset", data: { from: person.reset_from } });
-          else await sendCode({ purpose, email, memberId: person.id });
-          return true;
-        },
-        renew: () => renewCodes(purpose, email),
-      },
-    );
+    await askForMail({ purpose, email, connection, later }, async () => {
+      const person = await memberByMail(email);
+      if (!person) return null;
+      // Ohne Passwort gibt es nichts zu entsperren, und während der Wartefrist nach dem Zurücksetzen hilft kein Code. Beides steht in der Mail.
+      if (purpose === "unlock" && !person.password) return hint(email, "no_password");
+      if (person.reset_from > clock.now()) return hint(email, "factors_reset", { from: person.reset_from });
+      return { kind: "code", send: () => sendCode({ purpose, email, memberId: person.id }), renew: () => renewCodes(email, person.id) };
+    });
     return reply(202);
   },
 
@@ -197,24 +191,19 @@ export const routes = {
   /** Der Link hilft nur, wenn es ein Passwort und eine App gibt. Ein Konto mit Passkey bekommt einen Hinweis statt eines Links. */
   async forgotPassword({ body, connection, origin, later }) {
     const email = cleanMail(body.email);
-    await askForMail(
-      { purpose: "password", email, connection, later },
-      {
+    await askForMail({ purpose: "password", email, connection, later }, async () => {
+      const person = await memberByMail(email);
+      if (!person) return null;
+      if (!person.password || !person.app) return hint(email, "no_password");
+      return {
+        kind: "link",
         async send() {
-          const person = await memberByMail(email);
-          if (!person) return false;
-          if (person.password && person.app) {
-            const token = await library.newResetToken(origin, person.id);
-            await mail.send({ to: email, template: "password_reset", data: { token, minutes: library.RESET_MINUTES } });
-          } else await mail.send({ to: email, template: "no_password" });
-          return true;
+          const token = await library.newResetToken(origin, person.id);
+          await mail.send({ to: email, template: "password_reset", data: { token, minutes: library.RESET_MINUTES } });
         },
-        async renew() {
-          const person = await memberByMail(email);
-          if (person) await library.renewResets(person.id);
-        },
-      },
-    );
+        renew: () => library.renewResets(person.id),
+      };
+    });
     return reply(202);
   },
 

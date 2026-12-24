@@ -34,7 +34,7 @@ const MONTHS = (days) => Math.round((days / 365) * 12);
 
 test("die Fristen auf der Datenschutzseite sind die im Code", () => {
   assert.equal(kept("Adresse bei Ihrer Organisation"), `Bis zum Entscheid, höchstens ${KEEP.proof} Tage`);
-  assert.equal(kept("Adresse Ihrer Webseite"), `Solange die Bestätigung gilt, höchstens ${MONTHS(CONFIRMED_FOR.days)} Monate`);
+  assert.equal(kept("Seite mit Ihrem Link"), `Solange die Bestätigung gilt, höchstens ${MONTHS(CONFIRMED_FOR.days)} Monate`);
   assert.equal(kept("Ein Nein zu Ihrer Bestätigung"), `${MONTHS(KEEP.refused)} Monate`);
   assert.equal(kept("Anmeldungen und Änderungen am Konto"), `${MONTHS(KEEP.event)} Monate`);
   assert.equal(kept("Einladungen"), `Bis Sie die Einladung einlösen, höchstens ${INVITED_FOR.days} Tage`);

@@ -1,5 +1,6 @@
 // Die Texte der Mails rund um das Konto. Reiner Text, kurz, und immer mit dem, was zu tun ist, falls man es nicht selbst war.
-// Kein Name und kein Inhalt aus dem Konto steht je in einer Mail, denn sie geht unverschlüsselt durchs Netz.
+// Kein Name und kein Inhalt aus dem Konto steht je in einer Mail, denn sie geht unverschlüsselt durchs Netz. Nur den Grund für einen Entscheid über den
+// Zugang schreibt das Team selbst, und er steht wörtlich da (entscheide.js).
 
 import { setup } from "../plattform/index.js";
 
@@ -24,8 +25,16 @@ export const letter = (subject, ...paragraphs) => ({
 
 const NOT_YOU = () =>
   `Waren Sie das nicht? Dann melden Sie sich sofort an und wählen Sie unter «Konto und Sicherheit» den Knopf «Überall abmelden»: ${pageUrl("/konto")}\nKommen Sie nicht mehr hinein, schreiben Sie uns: ${pageUrl("/meldung")}`;
+const REASON = (reason) => (reason ? `Der Grund: ${reason}` : "");
+const DISAGREE = () => `Sind Sie nicht einverstanden? Schreiben Sie uns, dann sieht es sich eine zweite Person an: ${pageUrl("/meldung")}`;
 const RULE = (rule) => (rule ? ` Es geht um diese Regel: ${pageUrl(`/regeln#${rule}`)}` : "");
 const KEEP_SECRET = "Geben Sie den Code niemandem weiter. Auch das Team fragt nie danach.";
+
+// Nach zu vielen Versuchen oder mit einem verlorenen Gerät. Beides sagt dasselbe, denn geht keine Mail mehr hinaus, gilt der letzte Code für beides.
+const BACK_IN = {
+  use: "Geben Sie ihn dort ein, wo Sie ihn verlangt haben. So kommen Sie wieder in Ihr Konto.",
+  otherwise: `Haben Sie den Code nicht verlangt? Dann hat jemand versucht, in Ihr Konto zu kommen. ${KEEP_SECRET}`,
+};
 
 const CODES = {
   signup: {
@@ -33,14 +42,8 @@ const CODES = {
     otherwise:
       "Haben Sie kein Konto eröffnet? Dann brauchen Sie nichts zu tun. Ohne den Code entsteht kein Konto, und wir löschen Ihre Adresse von selbst.",
   },
-  unlock: {
-    use: "Damit können Sie sich wieder mit Ihrem Passwort anmelden.",
-    otherwise: `Haben Sie den Code nicht verlangt? Dann hat jemand versucht, sich mit Ihrer Adresse anzumelden. Ihr Konto bleibt geschützt. ${KEEP_SECRET}`,
-  },
-  recovery: {
-    use: "Damit richten Sie den Zugang zu Ihrem Konto neu ein. Halten Sie dazu einen Ihrer Ersatzcodes bereit.",
-    otherwise: `Haben Sie den Code nicht verlangt? Dann hat jemand versucht, in Ihr Konto zu kommen. Ohne Ersatzcode geht das nicht. ${KEEP_SECRET}`,
-  },
+  unlock: BACK_IN,
+  recovery: BACK_IN,
   change_email: {
     use: "Damit bestätigen Sie, dass diese Adresse Ihnen gehört.",
     otherwise: "Haben Sie den Code nicht verlangt? Dann brauchen Sie nichts zu tun.",
@@ -109,19 +112,22 @@ export const mails = {
       `Waren Sie das nicht? Dann schreiben Sie uns sofort: ${pageUrl("/meldung")}`,
     ),
 
-  sessions_ended: () =>
+  sessions_ended: ({ rule, reason }) =>
     letter(
       "Alle Geräte sind abgemeldet",
-      "Das Team hat alle Anmeldungen Ihres Kontos bei OpenAHV beendet, zu Ihrem Schutz. Melden Sie sich einfach neu an.",
-      `Anmelden: ${pageUrl("/anmelden")}`,
+      `Das Team hat alle Anmeldungen Ihres Kontos bei OpenAHV beendet, zu Ihrem Schutz.${RULE(rule)}`,
+      REASON(reason),
+      `Sie können sich gleich wieder anmelden: ${pageUrl("/anmelden")}`,
+      DISAGREE(),
     ),
 
-  account_blocked: ({ rule }) =>
+  account_blocked: ({ rule, reason }) =>
     letter(
       "Ihr Konto bei OpenAHV ist gesperrt",
       `Das Team hat Ihr Konto gesperrt. Was von Ihnen öffentlich war, ist nicht mehr zu sehen.${RULE(rule)}`,
+      REASON(reason),
       `Ihre Daten können Sie weiterhin herunterladen und löschen: ${pageUrl("/konto")}`,
-      `Sind Sie nicht einverstanden? Schreiben Sie uns, dann sieht es sich eine zweite Person an: ${pageUrl("/meldung")}`,
+      DISAGREE(),
     ),
 
   invitation: ({ token, organisation, days }) =>
@@ -168,7 +174,7 @@ export const mails = {
       "Ihre Bestätigung bei OpenAHV gilt nicht mehr",
       `Das Team hat die Bestätigung Ihrer Person entzogen. Was von Ihnen öffentlich war, ist nicht mehr zu sehen.${RULE(rule)}`,
       `Den Grund sehen Sie nach dem Anmelden: ${pageUrl("/konto#person")}`,
-      `Sind Sie nicht einverstanden? Schreiben Sie uns, dann sieht es sich eine zweite Person an: ${pageUrl("/meldung")}`,
+      DISAGREE(),
     ),
 
   profile_approved: () =>
@@ -185,11 +191,7 @@ export const mails = {
     ),
 
   profile_hidden: ({ rule }) =>
-    letter(
-      "Ihr Profil bei OpenAHV ist verborgen",
-      `Ihr öffentliches Profil ist zurzeit nicht zu sehen.${RULE(rule)}`,
-      `Sind Sie nicht einverstanden? Schreiben Sie uns, dann sieht es sich eine zweite Person an: ${pageUrl("/meldung")}`,
-    ),
+    letter("Ihr Profil bei OpenAHV ist verborgen", `Ihr öffentliches Profil ist zurzeit nicht zu sehen.${RULE(rule)}`, DISAGREE()),
 
   profile_shown: () =>
     letter("Ihr Profil bei OpenAHV ist wieder zu sehen", "Das Team hat noch einmal hingeschaut. Ihr öffentliches Profil ist wieder da."),
@@ -231,17 +233,19 @@ export const mails = {
       "Was dann zu tun ist, steht im Repo unter server/betrieb/README.md. Diese Mail kommt jeden Tag einmal, bis es wieder eine Kopie gibt.",
     ),
 
-  account_unblocked: () =>
+  account_unblocked: ({ reason }) =>
     letter(
       "Ihr Konto bei OpenAHV ist wieder offen",
       "Das Team hat die Sperre aufgehoben. Sie können alles wieder benutzen.",
+      REASON(reason),
       `Anmelden: ${pageUrl("/anmelden")}`,
     ),
 
-  factors_reset: ({ from }) =>
+  factors_reset: ({ from, rule, reason }) =>
     letter(
       "Der Zugang zu Ihrem Konto bei OpenAHV wird neu eingerichtet",
-      "Das Team hat alle bisherigen Zugänge zu Ihrem Konto entfernt, weil Sie nicht mehr hineinkamen.",
+      `Das Team hat alle bisherigen Zugänge zu Ihrem Konto entfernt.${RULE(rule)}`,
+      REASON(reason),
       `Ab ${moment(from)} richten Sie einen neuen ein. Wählen Sie dann beim Anmelden «Ich komme nicht mehr hinein»: ${pageUrl("/anmelden")}`,
       `Haben Sie das nicht verlangt? Dann schreiben Sie uns vor diesem Zeitpunkt: ${pageUrl("/meldung")}`,
     ),
