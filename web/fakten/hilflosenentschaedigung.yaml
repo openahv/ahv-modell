@@ -51,13 +51,13 @@ typed:
   "80": Prozent der Mindestrente bei schwerem Grad (Art. 43bis Abs. 3 AHVG)
 about:
   measure: Personen mit einer Hilflosenentschädigung der AHV, die im Dezember ausbezahlt wurde, nach Grad, 2009 bis 2025
-  reading: "Hilflos heisst: Jemand braucht im Alltag dauernd Hilfe, zum Beispiel beim Anziehen oder Essen. Je nach Grad gibt es 20, 50 oder 80 Prozent der Mindestrente im Monat."
+  reading: "Hilflos heisst: Jemand braucht im Alltag dauernd Hilfe, zum Beispiel beim Anziehen oder Essen. Je nach Grad gibt es 20, 50 oder 80 Prozent der Mindestrente im Monat. Wer vorher eine Entschädigung der IV hatte, erhält mindestens gleich viel wie bisher."
   misreading: >-
     Gezählt sind nicht alle, die Hilfe brauchen. Die Entschädigung der AHV gibt es nur in der Schweiz und frühestens nach sechs Monaten. Bei leichtem
     Grad entfällt sie im Heim. Entschädigungen der Invalidenversicherung sind nicht dabei.
-  note: 2011 änderte die Regel für den leichten Grad, 2024 die Frist, sechs Monate statt ein Jahr.
+  note: Den leichten Grad gibt es zu Hause seit 2011. Seit 2024 genügen sechs statt zwölf Monate Hilflosigkeit.
   breaks:
-    - {from: 2011, to: 2011, kind: changed, short: "ab 2011 neue Regel", text: "2011 trat die neue Pflegefinanzierung in Kraft. Seither gilt auch die Regel für den leichten Grad (Art. 43bis Abs. 1bis AHVG)."}
+    - {from: 2011, to: 2011, kind: changed, short: "ab 2011 auch leichter Grad", text: "Seit 2011 gibt es die Entschädigung der AHV auch bei leichtem Grad, wenn jemand zu Hause lebt (Art. 43bis Abs. 1 und 1bis AHVG)."}
     - {from: 2024, to: 2024, kind: changed, short: "ab 2024 kürzere Frist", text: "Seit 2024 entsteht der Anspruch, wenn jemand sechs Monate lang hilflos war. Vorher brauchte es ein ganzes Jahr (Art. 43bis Abs. 2 AHVG)."}
   sources: [bfs_ahv_hilflosenentschaedigung_alter]
   words: [

@@ -3,7 +3,7 @@ rank: 52
 content:
   form: stacked
   title: Wie viele Ehepaare erhalten zusammen den Höchstbetrag?
-  statement: "Im Dezember 2025 erhielten {genau@2025} Prozent der Ehepaare mit zwei Altersrenten zusammen genau {grenze@2025} Franken, den Höchstbetrag für Ehepaare. {mehr@2025} Prozent erhielten mehr, {weniger@2025} Prozent weniger."
+  statement: "Im Dezember 2025 erhielten in der Schweiz {genau@2025} Prozent der Ehepaare mit zwei Altersrenten zusammen genau {grenze@2025} Franken, den Höchstbetrag für Ehepaare. {mehr@2025} Prozent erhielten mehr, {weniger@2025} Prozent weniger."
   x: {from: 2009, to: 2025}
   series: [weniger, genau, mehr]
   marks: [{x: 2025}]
@@ -41,8 +41,8 @@ extra:
     label: Höchstbetrag für ein Ehepaar im Monat
     unit: Franken
     decimals: 0
-    value: 1.5 * betrag
-    from: {betrag: {table: rentenhoehe, quantity: maximum, last: 2025}}
+    value: betrag
+    from: {betrag: {table: rentenhoehe_verteilung, quantity: limit_couples}}
   paare:
     label: Ehepaare mit zwei Altersrenten
     unit: Ehepaare
@@ -55,15 +55,15 @@ typed:
   "88": Prozent der Ehepaare mit zwei Altersrenten (BSV, AHV-Statistik 2025, S. 8)
 about:
   measure: Ehepaare in der Schweiz, bei denen beide eine Altersrente beziehen, nach der Summe ihrer Renten, jeweils im Dezember, 2009 bis 2025, ohne Paare mit einer IV-Rente
-  reading: "Die beiden Renten eines Ehepaars betragen zusammen höchstens 150 Prozent der Höchstrente. Von hundert Ehepaaren lagen 2025 rund {genau@2025|0} genau auf dieser Grenze."
+  reading: "Ergeben zwei Renten zusammen mehr als 150 Prozent der Höchstrente, kürzt sie die AHV in der Regel auf diese Grenze. Von hundert Ehepaaren lagen 2025 rund {genau@2025|0} genau darauf."
   misreading: >-
     Die Grenze betrifft mehr Paare als jene mit dem vollen Höchstbetrag. Laut BSV waren 2025 bei 88 Prozent die Renten begrenzt, denn wer Beitragsjahre
     verpasst hat, hat auch eine tiefere Grenze. Ob die Regel für Ehepaare gerecht ist, sagt die Grafik nicht.
-  note: Seit 2025 gibt es für Frauen ab Jahrgang 1961 einen Zuschlag, der nicht unter die Grenze fällt.
+  note: Für Frauen der Jahrgänge 1961 bis 1969 gibt es seit 2025 einen Zuschlag ausserhalb dieser Grenze.
   breaks:
-    - {from: 2025, to: 2025, kind: event, short: "2025 Zuschlag für Frauen", text: "Seit 2025 erhalten Frauen der Jahrgänge 1961 bis 1969 einen Zuschlag, wenn sie die Rente nicht früher beziehen. Er fällt nicht unter die Grenze für Ehepaare (Art. 34bis AHVG)."}
+    - {from: 2025, to: 2025, kind: event, short: "2025 Zuschlag für Frauen", text: "Seit 2025 erhalten Frauen der Jahrgänge 1961 bis 1969 zur Rente einen Zuschlag, wenn sie diese nicht vorbeziehen. Er fällt nicht unter die Grenze für Ehepaare (Art. 34bis AHVG). Der Anteil darüber stieg 2025 von {mehr@2024} auf {mehr@2025} Prozent. Einen Grund nennt die Statistik nicht."}
     - {from: 2009, to: 2025, kind: changed, text: "Der Höchstbetrag steigt mit jeder Rentenanpassung. 2009 waren es {grenze@2009} Franken, 2025 {grenze@2025}. Mehr gibt es zum Beispiel, wenn jemand die Rente aufschiebt."}
-  sources: [bfs_ahv_t08_3_rentenhoehe_ehepaare, bsv_svs_2026_ahv_renten_entwicklung]
+  sources: [bfs_ahv_t08_3_rentenhoehe_ehepaare]
   words: [
     Ehepaar, Ehepaarrente, Verheiratete, Plafonierung, Plafond, plafonierte Rente, Obergrenze, gekürzte Rente, zwei Renten, Heiratsstrafe,
     Rentensumme, gemeinsame Rente, verheiratet, Paar

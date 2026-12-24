@@ -3,7 +3,7 @@ rank: 54
 content:
   form: line
   title: Wie viele Menschen beziehen vor und nach 80 Ergänzungsleistungen?
-  statement: "Ende 2025 bezogen {ab80@2025} Prozent der Menschen mit Altersrente ab 80 Jahren Ergänzungsleistungen, von 65 bis 79 waren es {bis79@2025} Prozent. Ende 2008 waren es {ab80@2008} und {bis79@2008} Prozent."
+  statement: "Ende 2025 bezogen in der Schweiz {ab80@2025} Prozent der Menschen mit Altersrente ab 80 Jahren Ergänzungsleistungen, von 65 bis 79 waren es {bis79@2025} Prozent. Ende 2008 waren es {ab80@2008} und {bis79@2008} Prozent."
   x: {from: 2008, to: 2025}
   series: [ab80, bis79]
   marks: [{x: 2008}, {x: 2025}]
@@ -39,7 +39,7 @@ about:
   misreading: >-
     Die Zahl misst, wer Ergänzungsleistungen bezieht, nicht, wer Anspruch hätte oder wer arm ist. Die Leistungen gibt es, wenn Rente und übriges
     Einkommen die anerkannten Ausgaben nicht decken, auch für ein Heim. Warum sich die beiden Linien nähern, sagt die Statistik nicht.
-  note: Die Statistik kennt nur diese zwei Altersklassen.
+  note: Menschen unter 65, die ihre Altersrente vorbeziehen, zeigt die Grafik nicht.
   breaks:
     - {from: 2021, to: 2023, kind: changed, short: "EL-Reform", text: "Seit 2021 gilt die EL-Reform, mit einer Übergangsfrist bis Ende 2023."}
   sources: [bfs_el_quote_alter]

@@ -298,11 +298,15 @@ def test_the_new_counts_add_up_to_the_printed_totals() -> None:
     ]
     # Printed in the statistics of the social insurances 2026, table AHV 3.3
     assert sum(extra[kind, 2025] for kind in kinds) == 46098
-    amounts = table("rentenhoehe_verteilung")
+    amounts, limits = table("rentenhoehe_verteilung"), table("rentenhoehe")
     for year in range(2009, 2026):
         for people in ("men", "women", "couples"):
             top = amounts[f"{people}_maximum", year] + amounts[f"{people}_above", year]
             assert 0 < top < amounts[f"{people}_total", year], (people, year)
+        # The limits in the statistics are those of the law, and there are none before its first year
+        assert amounts["limit", year] == limits["maximum", year], year
+        assert amounts["limit_couples", year] == 1.5 * limits["maximum", year], year
+    assert ("limit_couples", 2008) not in amounts
 
 
 def test_the_pension_index_begins_with_the_wages_and_prices_of_1979() -> None:

@@ -1439,21 +1439,26 @@ def rentenhoehe_verteilung(registry: SourceRegistry, root: Path) -> pd.DataFrame
 
     def add(source: str, sheet: Worksheet, quantity: str, label: str, cell: str) -> float:
         value = sheet[cell].value
-        if not isinstance(value, int | float):
-            raise LayoutError(f"{source}, Blatt «{sheet.title}», Zelle {cell}: keine Zahl")
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            raise LayoutError(
+                f"{source}, Blatt «{sheet.title}», Zelle {cell}: keine Zahl"
+            ) from None
+        unit = "Ehepaare" if quantity.startswith("couples") else "Personen"
         rows.append(
             {
                 "quantity": quantity,
                 "label": label,
                 "scenario": "actual",
                 "year": int(sheet.title),
-                "value": float(value),
-                "unit": "Ehepaare" if quantity.startswith("couples") else "Personen",
+                "value": number,
+                "unit": "Franken pro Monat" if quantity.startswith("limit") else unit,
                 "source_id": source,
                 "at": f"Blatt «{sheet.title}», Zelle {cell}",
             }
         )
-        return float(value)
+        return number
 
     for quantity, people, source, title in (
         ("men", "Männer", "bfs_ahv_t08_1_rentenhoehe_maenner", "T8.1 Männer, ohne Ehepartnerin"),
@@ -1470,6 +1475,8 @@ def rentenhoehe_verteilung(registry: SourceRegistry, root: Path) -> pd.DataFrame
                 raise LayoutError(f"{where}: der Höchstbetrag steht nicht über dem Total")
             if highest.setdefault(int(sheet.title), top) != top:
                 raise LayoutError(f"{where}: anderer Höchstbetrag als bei den Männern")
+            if quantity == "men":
+                add(source, sheet, "limit", "Höchstrente", f"A{total - 2}")
             counted = add(source, sheet, f"{quantity}_total", people, f"G{total}")
             label = f"{people} mit der Höchstrente"
             add(source, sheet, f"{quantity}_maximum", label, f"G{total - 2}")
@@ -1496,6 +1503,8 @@ def rentenhoehe_verteilung(registry: SourceRegistry, root: Path) -> pd.DataFrame
             or names[total] != "Total"
         ):
             raise LayoutError(f"{where}: der Höchstbetrag steht nicht über dem Total")
+        amount = top if sheet[f"A{top}"].value is not None else top + 1
+        add(source, sheet, "limit_couples", "Höchstbetrag für Ehepaare", f"A{amount}")
         both = "Ehepaare mit zwei Altersrenten"
         counted = add(source, sheet, "couples_total", both, f"C{total}")
         add(source, sheet, "couples_maximum", f"{both}, genau der Höchstbetrag", f"C{top}")

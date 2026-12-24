@@ -57,7 +57,7 @@ typed:
   "25": Alter (Art. 25 Abs. 5 AHVG)
 about:
   measure: Laufende Kinderrenten zu Altersrenten der AHV im Dezember, Wohnsitz Schweiz und Ausland, 2001 bis 2025
-  reading: "Eine Kinderrente gibt es, wenn jemand mit Altersrente ein Kind unter 18 hat oder eines bis 25 in Ausbildung. {vater@2025} Prozent der Kinderrenten gehörten 2025 zur Rente des Vaters."
+  reading: "Eine Kinderrente gibt es, wenn jemand mit Altersrente ein Kind unter 18 hat oder eines bis 25 in Ausbildung. Beim Vorbezug gibt es keine. {vater@2025} Prozent der Kinderrenten gehörten 2025 zur Rente des Vaters."
   misreading: >-
     Gezählt sind Renten und nicht Kinder. Haben Vater und Mutter eine Altersrente, gibt es für dasselbe Kind zwei Kinderrenten. Waisenrenten nach
     einem Todesfall und Kinderrenten der Invalidenversicherung sind nicht dabei.

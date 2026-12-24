@@ -3,7 +3,7 @@ rank: 51
 content:
   form: line
   title: Wie viele Frauen und Männer erhalten die Höchstrente?
-  statement: "Im Dezember 2025 erhielten {frauen@2025} Prozent der Frauen und {maenner@2025} Prozent der Männer die Höchstrente von {grenze@2025} Franken oder mehr. Ehepaare, bei denen beide eine Rente haben, sind nicht dabei."
+  statement: "In der Schweiz erhielten im Dezember 2025, ohne Ehepaare mit zwei Renten gerechnet, {frauen@2025} Prozent der Frauen und {maenner@2025} Prozent der Männer mit Altersrente die Höchstrente von {grenze@2025} Franken oder mehr."
   x: {from: 2009, to: 2025}
   series: [maenner, frauen]
   marks: [{x: 2009, of: maenner}, {x: 2025}]
@@ -32,7 +32,7 @@ extra:
     unit: Franken
     decimals: 0
     value: betrag
-    from: {betrag: {table: rentenhoehe, quantity: maximum, last: 2025}}
+    from: {betrag: {table: rentenhoehe_verteilung, quantity: limit}}
   personen:
     label: Alle Altersrenten, die diese Statistik zählt, mit Ehepaaren
     unit: Personen
@@ -55,8 +55,8 @@ about:
   note: Die Höchstrente selbst steigt mit jeder Rentenanpassung.
   breaks:
     - {from: 2009, to: 2025, kind: changed, text: "2009 betrug die Höchstrente {grenze@2009} Franken, 2025 waren es {grenze@2025}. Jedes Jahr zählt die Statistik mit der Grenze dieses Jahres."}
-    - {from: 2025, to: 2025, kind: event, text: "Seit 2025 erhalten Frauen der Jahrgänge 1961 bis 1969 einen Zuschlag, wenn sie die Rente nicht früher beziehen (Art. 34bis AHVG)."}
-  sources: [bfs_ahv_t08_1_rentenhoehe_maenner, bfs_ahv_t08_2_rentenhoehe_frauen, bfs_ahv_t08_3_rentenhoehe_ehepaare, bsv_svs_2026_ahv_renten_entwicklung]
+    - {from: 2025, to: 2025, kind: event, text: "Seit 2025 erhalten Frauen der Jahrgänge 1961 bis 1969 zur Rente einen Zuschlag, wenn sie diese nicht vorbeziehen (Art. 34bis AHVG). Ob er hier mitzählt, sagt die Statistik nicht."}
+  sources: [bfs_ahv_t08_1_rentenhoehe_maenner, bfs_ahv_t08_2_rentenhoehe_frauen, bfs_ahv_t08_3_rentenhoehe_ehepaare]
   words: [
     Höchstrente, Maximalrente, maximale Rente, volle Höchstrente, Anteil Höchstrente, Rentenhöhe, Verteilung der Renten, Frauen, Männer, Ledige,
     Verwitwete, Geschiedene, Rentenaufschub, hohe Rente
