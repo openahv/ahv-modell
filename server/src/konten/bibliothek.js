@@ -206,7 +206,7 @@ export async function readResetToken(origin, token) {
   return found && found.expiresAt.toISOString() > clock.now() ? found.value : null;
 }
 
-/** Sind die drei Mails der Stunde verbraucht, gelten ihre Links dafür wieder zehn Minuten. */
+/** Kein Platz mehr für eine Mail: Die Links der letzten Stunde gelten dafür wieder zehn Minuten. */
 export const renewResets = (memberId) =>
   db.run(
     "UPDATE auth_token SET expiresAt = ? WHERE value = ? AND createdAt > ?",

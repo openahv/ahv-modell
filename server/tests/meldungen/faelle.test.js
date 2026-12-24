@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { urgentOpen } from "../../src/meldungen/offen.js";
+import { emptyTicketsFrom, urgentOpen } from "../../src/meldungen/offen.js";
 import { clock, db } from "../../src/plattform/index.js";
 import { advanceClock } from "../../src/plattform/uhr.js";
 import { addMember, signIn } from "../hilfe/anmeldung.js";
@@ -17,7 +17,7 @@ test("hundert Meldungen gegen dasselbe sind ein Fall mit einem Zähler", async (
   const team = await teamMember(server);
   // Gründe zu einem Inhalt gehören zusammen, egal welcher Grund und welche Fassung
   await many(100, (i) => send(server, { kind: i % 2 ? "insult" : "threat", subject: `vorschlag:K7M2QX/${1 + (i % 3)}`, body: `Grund ${i}` }));
-  await many(20, (i) => send(server, { subject: "grafik:fonds", body: `Falsch ${i}` }));
+  await many(20, (i) => send(server, { subject: "grafik:fonds", body: i % 2 ? "Falsch" : " falsch " }));
   await many(3, () => send(server, { kind: "data_request", subject: "", body: "Bitte meine Daten löschen." }));
   const { items, total, minutes } = await team.inbox();
   assert.equal(total, 5, "ein Vorschlag, eine Grafik, und jede Bitte um Daten für sich");
@@ -30,6 +30,20 @@ test("hundert Meldungen gegen dasselbe sind ein Fall mit einem Zähler", async (
     items.reduce((sum, one) => sum + one.minutes, 0),
   );
   assert.ok(items.find(({ count }) => count === 100).minutes < 20, "hundert gleiche kosten nicht hundertmal so viel Zeit");
+});
+
+test("verschiedene Meldungen zur selben Grafik sind verschiedene Fälle, zur selben Zahl oder Störung einer", async () => {
+  const server = await newServer({ stage: 1 });
+  const team = await teamMember(server);
+  const counts = async (more) => {
+    for (const body of ["Die Farbe fehlt.", "2030 ist zu hoch.", "Die Quelle ist alt.", "Der Titel verspricht zu viel."])
+      await send(server, { ...more, body });
+    return (await team.inbox()).items.filter(({ details }) => details.subject === more.subject).map(({ count }) => count);
+  };
+  assert.deepEqual(await counts({ kind: "wrong_number", subject: "grafik:fonds" }), [1, 1, 1, 1]);
+  assert.deepEqual(await counts({ kind: "barrier", subject: "seite:rechner" }), [1, 1, 1, 1]);
+  assert.deepEqual(await counts({ kind: "wrong_number", subject: "wert:fund_ratio/base/2050" }), [4]);
+  assert.deepEqual(await counts({ kind: "broken", subject: "seite:daten" }), [4], "sonst weckte eine Störung nie jemanden");
 });
 
 test("dieselbe Stelle, aber ein anderer Grund, ist ein anderer Fall", async () => {
@@ -113,7 +127,7 @@ test("der Eingang steht nach Fristen, und jede Art hat die Frist aus dem Konzept
 test("in den Ferien rückt eine Frist auf den Tag danach, Dringendes nie", async () => {
   const server = await newServer({ stage: 1 });
   const team = await teamMember(server);
-  assert.equal((await team.call("PUT", "/admin/settings/away_until", { value: "2027-03-20" })).status, 204);
+  assert.equal((await team.call("PUT", "/admin/settings/away_until", { value: "2027-03-20", reason: "Ferien" })).status, 204);
   const normal = await send(server);
   const urgent = await send(server, { kind: "threat", subject: "person:a" });
   assert.equal(normal.due_at, "2027-03-21T00:00:00.000Z", "die Quittung sagt es schon");
@@ -131,8 +145,8 @@ test("was vor den Ferien fällig ist, bleibt vorher fällig", async () => {
   const due = (await send(server)).due_at.slice(0, 10);
   const day = (days) => clock.plus({ days }, `${due}T00:00:00.000Z`).slice(0, 10);
   const away = async (from, until) => {
-    await team.call("PUT", "/admin/settings/away_from", { value: from });
-    await team.call("PUT", "/admin/settings/away_until", { value: until });
+    await team.call("PUT", "/admin/settings/away_from", { value: from, reason: "Ferien" });
+    await team.call("PUT", "/admin/settings/away_until", { value: until, reason: "Ferien" });
     return (await team.inbox()).items[0].due_at.slice(0, 10);
   };
   assert.equal(await away(day(1), day(5)), due, "beginnt am Tag danach");
@@ -145,7 +159,7 @@ test("was vor den Ferien fällig ist, bleibt vorher fällig", async () => {
 test("eine Drohung versteckt sich nie hinter einer harmlosen Meldung, auch nicht in den Ferien", async () => {
   const server = await newServer({ stage: 1 });
   const team = await teamMember(server);
-  await team.call("PUT", "/admin/settings/away_until", { value: clock.plus({ days: 20 }).slice(0, 10) });
+  await team.call("PUT", "/admin/settings/away_until", { value: clock.plus({ days: 20 }).slice(0, 10), reason: "Ferien" });
   await send(server, { kind: "rule", subject: "vorschlag:K7M2QX/1", body: "Das ist Werbung." });
   advanceClock({ minutes: 1 });
   const threat = await send(server, { kind: "threat", subject: "vorschlag:K7M2QX/2", body: "Darin steht eine Drohung." });
@@ -616,6 +630,48 @@ test("der Fall zeigt, was es zur selben Stelle schon gab, damit niemand dasselbe
     details.alike.map(({ code, answer, state }) => ({ code, answer, state })),
     [{ code: old.code, answer: "Der Wert ist teuerungsbereinigt.", state: "closed" }],
   );
+});
+
+test("einen Fall öffnen und übernehmen steht im Protokoll, nochmals laden nicht", async () => {
+  const server = await newServer({ stage: 1 });
+  const [a, b] = [await teamMember(server), await teamMember(server, "team2")];
+  const { code } = await send(server);
+  const take = (who, over) => who.call("POST", `/admin/tickets/${code}`, { do: "take", ...(over ? { over } : {}) });
+  assert.equal((await take(a)).status, 200);
+  assert.equal((await take(a)).status, 200);
+  assert.equal((await take(b)).status, 409);
+  assert.equal((await take(b, true)).status, 200);
+  const seen = [
+    { actor_id: "team", action: "ticket.take", object: `meldung:${code}`, reason: "" },
+    { actor_id: "team2", action: "ticket.take_over", object: `meldung:${code}`, reason: "war bei jemand anderem offen" },
+  ];
+  assert.deepEqual(await log(), seen, "abgewiesen steht nichts da");
+  advanceClock({ minutes: 16 });
+  assert.equal((await take(a)).status, 200);
+  assert.deepEqual((await log()).at(-1), seen[0], "nach fünfzehn Minuten ist er frei");
+});
+
+test("wer das Konto löscht, nimmt auch mit, was ohne Anmeldung mit derselben Adresse kam", async () => {
+  const server = await newServer({ stage: 1 });
+  const team = await teamMember(server);
+  const mine = { reply_email: "Person@beispiel.test", body: "Ich heisse Beispielperson A." };
+  const about = { kind: "insult", subject: "vorschlag:K7M2QX/1" };
+  const sent = [];
+  for (const more of [mine, { ...mine, ...about, reporter_name: "Beispielperson A" }, { ...mine, reply_email: "andere@beispiel.test" }])
+    sent.push(await send(server, more));
+  await team.decide(sent[0].code, { do: "answer", message: "Guten Tag Beispielperson A" });
+  await db.batch(emptyTicketsFrom("person@beispiel.test"));
+  const rows = await db.all(
+    "SELECT code, body, context, reporter_name, reply_email, wants_reply, (SELECT count(*) FROM ticket_message m WHERE m.ticket_id = ticket.id) AS messages FROM ticket",
+  );
+  const of = ({ code }) => {
+    const { code: _, ...row } = rows.find((one) => one.code === code);
+    return row;
+  };
+  const gone = { reporter_name: null, reply_email: null, wants_reply: 0, messages: 0 };
+  assert.deepEqual(of(sent[0]), { ...gone, body: null, context: "{}" });
+  assert.deepEqual({ ...of(sent[1]), context: "" }, { ...gone, body: mine.body, context: "" }, "ein offener Rechtsfall braucht den Text noch");
+  assert.deepEqual([of(sent[2]).body, of(sent[2]).reply_email], [mine.body, "andere@beispiel.test"]);
 });
 
 test("Kontaktangaben gibt es nur mit einem Grund, und beides steht im Protokoll", async () => {

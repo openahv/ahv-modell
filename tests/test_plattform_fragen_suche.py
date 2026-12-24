@@ -508,7 +508,7 @@ def test_the_index_loads_with_the_first_question_and_only_once(
     assert answer["again"] == 0, "the index was loaded twice"
     assert answer["asked"][1:3] == ["../daten/stand.json", "../daten/wissen/index-abc1234.json"]
     first = answer["first"][0]
-    assert set(first) == {"id", "kind", "page", "title", "sentence", "link", "earlier"}
+    assert set(first) == {*("id", "kind", "page", "title", "sentence", "link", "earlier", "unread")}
     assert first["link"] == "../fragen.html#leer", "the link does not work from a folder"
     assert answer["place"] == {"id": "antwort.leer"}
 
@@ -516,7 +516,10 @@ def test_the_index_loads_with_the_first_question_and_only_once(
 def test_the_search_stands_alone() -> None:
     """The help, the library and the reports all load it, so it may pull nothing else along."""
     loaded = re.findall(r'^import .* from "([^"]+)";$', LOGIC.read_text(encoding="utf-8"), re.M)
-    assert loaded == ["../../suchlogik.js", "../daten.js"], "how to fold a word and to load a file"
+    assert loaded == ["../../suchlogik.js", "../daten.js", "./gueltig.js"], (
+        "how to fold a word, to load a file and to tell whether something still holds"
+    )
+    assert "import " not in (LOGIC.parent / "gueltig.js").read_text(encoding="utf-8")
 
 
 # --------------------------------------------------------------------------------------

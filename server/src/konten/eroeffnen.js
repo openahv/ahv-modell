@@ -2,11 +2,11 @@
 // Stunden verschwindet. Bis Stufe 3 geht es nur mit einer Einladung, und die gilt nur zusammen mit der Adresse, an die sie ging.
 
 import { audit, count } from "../kern/index.js";
-import { clock, db, hash, mail, random, setup } from "../plattform/index.js";
+import { clock, db, hash, random, setup } from "../plattform/index.js";
 import { reply } from "../rahmen/antwort.js";
 import { ApiError } from "../rahmen/fehler.js";
 import { mailWorks, openSession } from "./bibliothek.js";
-import { askForMail, checkCode, MOST_WRONG, cleanMail, reuseLastCode, sendCode, useCode } from "./codes.js";
+import { askForMail, checkCode, cleanMail, hint, MOST_WRONG, reuseLastCode, sendCode, useCode } from "./codes.js";
 import { proofFromInvitation } from "./belege.js";
 import { checkWording, consentStep } from "./einwilligung.js";
 import { deviceFrom, withSession } from "./stand.js";
@@ -43,17 +43,14 @@ export const routes = {
       invitation: invitation?.id ?? null,
       domain: invitation?.role === "member" ? invitation.org_domain : null, // Im Team braucht es keine öffentliche Bestätigung
     };
-    await askForMail(
-      { purpose: "signup", email, connection, later },
-      {
-        async send() {
-          if ((await db.value("SELECT id FROM auth_user WHERE email = ?", email)) !== null)
-            await mail.send({ to: email, template: "account_exists" });
-          else await sendCode({ purpose: "signup", email, id: registration, data });
-          return true;
-        },
-        renew: () => reuseLastCode({ id: registration, email, data }),
-      },
+    await askForMail({ purpose: "signup", email, connection, later }, async () =>
+      (await db.value("SELECT id FROM auth_user WHERE email = ?", email)) !== null
+        ? hint(email, "account_exists")
+        : {
+            kind: "code",
+            send: () => sendCode({ purpose: "signup", email, id: registration, data }),
+            renew: () => reuseLastCode({ id: registration, email, data }),
+          },
     ).catch(async (error) => {
       await giveBack?.(); // Ging gar keine Mail hinaus, zählt es auch nicht als neues Konto. Sonst verbrauchte ein einziger Anschluss die vierzig des Tages
       throw error;

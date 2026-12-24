@@ -22,8 +22,11 @@ async function isInside(browser) {
   const setup = await browser.call("POST", "/account/factors/passkey/start");
   return setup.status === 200;
 }
+// Kommt auf die Bitte keine Mail, weil es in dieser Stunde schon drei waren, scheiterte der Versuch danach aus dem falschen Grund
 const mailedCode = async (server, browser, purpose) => {
+  const before = server.mail.box.length;
   await browser.call("POST", "/session/code", { email: MAIL, purpose });
+  assert.ok(server.mail.box.length > before, "auf diese Bitte kam keine Mail");
   return lastMail(server, MAIL, "code")?.data.code;
 };
 const recover = (browser, mail_code, recovery_code) => browser.call("POST", "/session/recovery", { email: MAIL, mail_code, recovery_code });
@@ -105,6 +108,8 @@ for (const [name, attack] of Object.entries(ATTACKS)) {
     const server = await newServer({ stage: 2 });
     const onlyPasskey = name.includes("nur mit Passkey");
     const person = await newAccount(server, MAIL, { app: !onlyPasskey, codes: true });
+    advanceClock({ minutes: 61 }); // die Mail vom Eröffnen zählt nicht mehr mit
+    await passkeySignIn(person.browser, person.device);
     server.mail.box.length = 0;
     const thief = elsewhere(server);
     await attack({ server, thief, person });
@@ -118,8 +123,10 @@ test("Gerät verloren: Code aus der Mail und ein Ersatzcode zusammen, danach ist
   const server = await newServer({ stage: 2 });
   const { browser, device, id, recovery } = await newAccount(server, MAIL, { app: true, codes: true });
   const phone = elsewhere(server);
-  const answer = await recover(phone, await mailedCode(server, phone, "recovery"), recovery[3].toLowerCase().replaceAll("-", " "));
+  const mailed = await mailedCode(server, phone, "recovery");
+  const answer = await recover(phone, mailed, recovery[3].toLowerCase().replaceAll("-", " "));
   assert.deepEqual([answer.status, answer.body.stage, answer.body.needs], [200, "first_step", ["set_up_factor"]]);
+  assert.equal(code(await recover(elsewhere(server, 4), mailed, recovery[4])), "code_wrong", "auch der Code aus der Mail gilt nur einmal");
   assert.equal((await browser.call("GET", "/session")).body.signed_in, false, "alle anderen Geräte sind abgemeldet");
   assert.equal(code(await passkeySignIn(elsewhere(server, 1), device)), "sign_in_failed", "der alte Passkey gilt nicht mehr");
   assert.equal(code(await passwordSignIn(elsewhere(server, 2), MAIL)), "sign_in_failed", "das Passwort allein genügte sonst für einen neuen Faktor");
@@ -138,6 +145,7 @@ test("Einrichten abgebrochen: Mit dem Code aus der Mail geht es weiter, solange 
   const answer = await recover(browser, await mailedCode(server, browser, "recovery"), "");
   assert.deepEqual([answer.status, answer.body.needs], [200, ["set_up_factor"]]);
   await addPasskey(browser);
+  advanceClock({ minutes: 61 }); // sonst käme auf die nächste Bitte keine Mail mehr
   const thief = elsewhere(server, 1);
   assert.equal(code(await recover(thief, await mailedCode(server, thief, "recovery"), "")), "code_wrong", "danach nicht mehr");
 });
@@ -228,7 +236,7 @@ test("öffnet der Code allein ein Konto, zählt jede falsche Eingabe bei allen C
   await decidePerson(id, { decision: "reset_factors", reason: "im Gespräch neu erkannt" }, { id: "team" });
   advanceClock({ hours: 73 });
   const codes = [];
-  for (let i = 0; i < 3; i += 1) codes.push(await mailedCode(server, elsewhere(server), "recovery"));
+  for (let i = 0; i < 2; i += 1) codes.push(await mailedCode(server, elsewhere(server), "recovery")); // mehr gibt es in einer Stunde nicht
   let wrong = 0;
   while (codes.includes(String(wrong).padStart(6, "0"))) wrong += 1;
   for (let i = 0; i < 50; i += 1) await recover(elsewhere(server, 20 + Math.floor(i / 5)), String(wrong).padStart(6, "0"), "");
@@ -284,6 +292,6 @@ test("hat jemand die drei Mails der Stunde verbraucht, gilt der letzte Link für
   const browser = elsewhere(server, 1);
   await browser.call("POST", "/password/forgot", { email: MAIL });
   const { token } = lastMail(server, MAIL, "password_reset").data;
-  assert.equal(server.mail.box.filter((mail) => mail.template === "password_reset").length, 3);
+  assert.equal(server.mail.box.filter((mail) => mail.template === "password_reset").length, 2, "der dritte Platz bleibt für einen Code frei");
   assert.equal((await browser.call("POST", "/password/reset", { token, password: OTHER })).status, 204);
 });

@@ -181,6 +181,10 @@ async function protectOpenAccounts() {
       ["DELETE FROM auth_account WHERE userId = ?", id],
       ["UPDATE member SET reset_from = ? WHERE id = ?", from, id],
       event(id, "factor_removed", "Team OpenAHV"),
-      queueMail("factors_reset", { member: id }, { from }),
+      queueMail(
+        "factors_reset",
+        { member: id },
+        { from, reason: "Nach einer Störung mussten wir eine Sicherung zurückspielen. Dabei ging Ihr jetziger Zugang verloren." },
+      ),
     ]);
 }

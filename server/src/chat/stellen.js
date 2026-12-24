@@ -1,6 +1,7 @@
 // Liest die Stellen der Wissensbasis, die der Browser nennt, und macht daraus den Text für die KI. Der Browser schickt nur Kennungen. So kann niemand der
 // KI eine falsche Stelle unterschieben.
 
+import { withoutPast } from "../../../web/static/js/plattform/fragen/gueltig.js";
 import { markOf, withMarks } from "../../../web/static/js/plattform/fragen/marken.js";
 import { files } from "../plattform/index.js";
 import { ApiError } from "../rahmen/fehler.js";
@@ -80,11 +81,12 @@ function numberText(place, years) {
   return lines.join("\n");
 }
 
-/** Die Stellen als nummerierter Text. */
-export function placesText(places, question) {
+/** Die Stellen als nummerierter Text. day: der heutige Tag. Was vorher ablief, bekommt die KI nicht */
+export function placesText(places, question, day) {
   const words = [...new Set(wordsOf(question))];
   const years = [...new Set((question.match(/(?<!\d)(?:20\d\d|21[0-3]\d)(?!\d)/g) ?? []).map(Number))];
   return places
+    .map((place) => withoutPast(place, day))
     .map((place, at) => {
       const isCard = place.kind === "number" && place.series?.length > 0;
       const text = isCard ? numberText(place, years) : bestPieces(place.pieces, words, at === 0 ? FIRST : LONGEST).join("\n");

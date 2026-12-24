@@ -48,6 +48,10 @@ rueckmeldung.titel: "Rückmeldung"
 rueckmeldung.text: "Was möchten Sie uns sagen?"
 rueckmeldung.antwort: "Ich möchte eine Antwort"
 rueckmeldung.antwort_satz: "Ohne Haken lesen wir es und antworten nicht. Das spart dem kleinen Team viel Zeit."
+rueckmeldung.eigene: "Geht es um Ihre eigenen Daten? Dann schauen wir es innert 24 Stunden an."
+rueckmeldung.eigene_knopf: "Ja, es geht um meine Daten"
+rueckmeldung.eigene_ja: "Es geht um Ihre eigenen Daten. Das kommt zuerst dran, und Sie bekommen eine Antwort."
+rueckmeldung.eigene_zurueck: "Doch nur eine Rückmeldung"
 
 # --- Was mitgeht ---
 anhang.titel: "Wird mitgeschickt"
@@ -137,6 +141,7 @@ gesendet.gelesen: "Ein Mensch liest es. Möchten Sie es später wieder löschen,
 gesendet.kopieren: "Kopieren"
 gesendet.merken: "Auf diesem Gerät merken"
 gesendet.merken_satz: "Sie finden die Meldung dann unter «Hilfe». In einem privaten Fenster nur, bis Sie es schliessen. An einem fremden Gerät den Haken bitte entfernen."
+gesendet.merken_fremd: "Beim Anmelden haben Sie gesagt, dass dieses Gerät nicht Ihnen gehört. Kopieren Sie darum lieber den Link. Setzen Sie den Haken, sieht die nächste Person an diesem Gerät Ihre Meldung."
 gesendet.merken_geht_nicht: "Dieser Browser merkt sich nichts. Kopieren Sie den Link, sonst finden Sie die Meldung nicht wieder."
 gesendet.ohne_konto: "Ihre Anmeldung war abgelaufen. Die Meldung ist angekommen, hängt aber nicht an Ihrem Konto. Nur mit diesem Link kommen Sie wieder zu ihr."
 gesendet.fertig: "Fertig"

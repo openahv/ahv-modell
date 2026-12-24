@@ -24,7 +24,7 @@ const isTooFar = (question, [, last]) => (question.match(/(?<!\d)2\d{3}(?!\d)/g)
  * @returns {Promise<object[]>}
  */
 export async function placesFor(index, { question, terms = [], earlier = [], page = "", language = "de", today }, load) {
-  const search = (text, more) => hitsFor(index, text, page, { weak: true, ...(today ? { today } : {}), ...more }).map(({ id }) => id);
+  const search = (text, more) => hitsFor(index, text, page, { weak: true, fresh: true, ...(today ? { today } : {}), ...more }).map(({ id }) => id);
   const whole = earlier.length ? `${earlier.at(-1)} ${question}` : question;
   // Steht die Frage in Mundart oder in einer anderen Sprache, ist das erste Suchwort ihre Übersetzung, ein ganzer Satz.
   const translated = terms[0]?.trim().split(/\s+/).length > 3 ? terms[0] : "";

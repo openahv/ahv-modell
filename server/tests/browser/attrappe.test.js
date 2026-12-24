@@ -154,7 +154,7 @@ const TOUR = [
   ["cancelInvitation", { who: TEAM, at: (kept) => ({ id: kept.invitation.id }) }],
   ["getStatus", { who: TEAM }],
   ["setSwitch", { who: TEAM, at: { name: "chat" } }],
-  ["setSetting", { who: TEAM, at: { name: "chat_per_day" }, body: { value: "50" } }],
+  ["setSetting", { who: TEAM, at: { name: "chat_per_day" }, body: { value: "50", reason: "Beispiel" } }],
   ["getAuditLog", { who: TEAM }],
   ["deleteAccount", { who: "beispiel-i" }],
 ];

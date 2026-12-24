@@ -37,9 +37,19 @@ export async function allSettings() {
   return Object.fromEntries(Object.entries(SETTINGS).map(([name, { preset }]) => [name, known.get(name) ?? preset]));
 }
 
-/** Setzt einen Wert. Er steht mit Person und Zeit im Protokoll, der neue Wert als Grund. */
-export async function changeSetting(name, text, by) {
-  const value = text.trim();
+const NOTHING = "leer";
+/** Der neue Wert und der Grund, wie sie im Protokoll stehen. Ein Wert enthält nie ein Komma. */
+export const settingEntry = (value, why) => `${value || NOTHING}, ${why}`;
+/** Liest beides wieder heraus. */
+export function readSettingEntry(entry) {
+  const [, value, why] = /^([^,]*)(?:, (.*))?$/s.exec(entry);
+  return { value: value === NOTHING ? "" : value, why: why ?? "" };
+}
+
+/** Setzt einen Wert. Er steht mit Person, Zeit und Grund im Protokoll. */
+export async function changeSetting(name, { value: text, reason }, by) {
+  const [value, why] = [text.trim(), reason.trim()];
+  if (!why) throw new ApiError("invalid", { field: "reason" });
   if (!(await SETTINGS[name].fits(value))) throw new ApiError("invalid", { field: "value" });
   await db.batch([
     [
@@ -50,7 +60,7 @@ export async function changeSetting(name, text, by) {
       clock.now(),
       by.id,
     ],
-    audit(by, "setting.set", `einstellung:${name}`, value),
+    audit(by, "setting.set", `einstellung:${name}`, settingEntry(value, why)),
   ]);
 }
 

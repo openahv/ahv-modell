@@ -234,16 +234,20 @@ export const handlers = {
     record(state, { action: "switch.set", object: `schalter:${path.name}`, reason: `${body.on ? "an" : "aus"}, ${reason}` });
   },
   setSetting({ state, path, body }) {
-    const value = body.value.trim();
+    const [value, reason] = [body.value.trim(), body.reason.trim()];
+    if (!reason) throw invalid("reason");
     if (!FITS[path.name](value, state)) throw invalid("value");
     state.settings[path.name] = value;
-    record(state, { action: "setting.set", object: `einstellung:${path.name}`, reason: value });
+    record(state, { action: "setting.set", object: `einstellung:${path.name}`, reason: `${value || "leer"}, ${reason}` });
   },
   getAuditLog: ({ state }) =>
     list(
       state.log.map(({ actor, object, ...entry }) => {
-        const about = /^konto:(.+)$/.exec(object)?.[1] ?? (/^einstellung:(?:on_duty|deputy)$/.test(object) ? entry.reason : null);
-        return { ...entry, object, actor: nameOf(state, actor), about: about ? nameOf(state, about) || "Konto gelöscht" : null };
+        const isPerson = /^einstellung:(?:on_duty|deputy)$/.test(object) && !entry.reason.startsWith("leer, ");
+        const [first, ...rest] = isPerson ? entry.reason.split(", ") : [null];
+        const about = /^konto:(.+)$/.exec(object)?.[1] ?? first;
+        const reason = isPerson ? rest.join(", ") : entry.reason;
+        return { ...entry, object, reason, actor: nameOf(state, actor), about: about ? nameOf(state, about) || "Konto gelöscht" : null };
       }),
     ),
 };

@@ -9,7 +9,7 @@ import { setOutside } from "../../src/plattform/abruf.js";
 import { clock, db, secondDb } from "../../src/plattform/index.js";
 import { advanceClock } from "../../src/plattform/uhr.js";
 import { addMember, signIn } from "../hilfe/anmeldung.js";
-import { invitationTo, lastMail, newAccount } from "../hilfe/konto.js";
+import { elsewhere, invitationTo, lastMail, newAccount } from "../hilfe/konto.js";
 import { newServer } from "../hilfe/server.js";
 
 const TEAM = { id: "team" };
@@ -29,7 +29,11 @@ async function start({ name = NAME, stage = 2, ...more } = {}) {
   await addMember("p1");
   await db.run("UPDATE profile SET display_name = ?, headline = '' WHERE member_id = 'p1'", name);
   const cookie = await signIn("p1");
-  const call = (method, path, body = null, more = {}) => server.call(method, path, body, { cookie, ...more });
+  const call = async (method, path, body = null, more = {}) => {
+    const answer = await server.call(method, path, body, { cookie, ...more });
+    await server.settle(); // die Mail mit dem Code geht erst nach der Antwort hinaus
+    return answer;
+  };
   return {
     server,
     call,
@@ -102,6 +106,7 @@ test("die Domain einer Organisation muss das Team nur einmal ansehen", async () 
   await addMember("p2");
   const cookie = await signIn("p2");
   const { body } = await server.call("POST", "/verifications", { method: "org_email", address: "b@beispiel-hochschule.test" }, { cookie });
+  await server.settle();
   await server.call("POST", `/verifications/${body.id}/complete`, { code: lastMail(server, "b@beispiel-hochschule.test").data.code }, { cookie });
   const { checks } = await caseOf("verification", "p2");
   assert.equal(checks.find((entry) => entry.label === "Domain").ok, true);
@@ -196,7 +201,23 @@ test("nach fünf falschen Codes oder zehn Minuten beginnt die Person neu, und de
   assert.equal(code(await done(second.id, { code: sent() })), "code_expired", "nach zehn Minuten gilt auch der richtige nicht mehr");
   const { body: third } = await begin({ method: "org_email", address });
   advanceClock({ minutes: 9 });
+  assert.equal(server.mail.box.filter((mail) => mail.to === address).length, 1, "in dieser Stunde ging nur eine Mail hinaus, ihr Code gilt wieder");
   assert.equal((await done(third.id, { code: sent() })).body.next.do, "wait_for_team");
+});
+
+test("wer sich über eine Adresse bestätigen will, erfährt nie, ob sie zu einem anderen Konto gehört", async () => {
+  const { server, begin } = await start();
+  await addMember("fremd");
+  const answers = [];
+  for (const address of ["fremd@beispiel.test", "niemand@beispiel.test"]) {
+    // Mit solchen Bitten füllt jemand die Plätze, wenn es das Konto gibt
+    for (let i = 0; i < 4; i += 1)
+      await elsewhere(server, 20 + i).call("POST", "/session/code", { email: address, purpose: i % 2 ? "unlock" : "recovery" });
+    const { status, body } = await begin({ method: "org_email", address });
+    answers.push(JSON.stringify([status, { ...body, id: "", address: "" }]));
+  }
+  assert.equal(answers[0], answers[1]);
+  assert.match(answers[0], /enter_code/);
 });
 
 // ---- Weg 2: Link zurück ---------------------------------------------------------------------------------------------------------------------
@@ -243,6 +264,7 @@ test("ein Postfach bei einer Unterdomain ist nicht dasselbe wie eines bei der Ho
   const cookie = await signIn("p2");
   const address = "b@student.beispiel-hochschule.test";
   const { body } = await server.call("POST", "/verifications", { method: "org_email", address }, { cookie });
+  await server.settle();
   await server.call("POST", `/verifications/${body.id}/complete`, { code: lastMail(server, address).data.code }, { cookie });
   const { ok, detail } = (await caseOf("verification", "p2")).checks.find((entry) => entry.label === "Domain");
   assert.deepEqual([ok, /Wer bekommt dort ein Postfach/.test(detail)], [null, true]);
