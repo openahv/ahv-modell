@@ -571,8 +571,6 @@ PLATFORM_LINE = re.compile(r"(?m)^[ \t]*(?:@(?:offen|zu) )?@(?:mit|ohne) |^<!--/
 PLATFORM_BLOCK = re.compile(r"(?ms)^<!--plattform-->\n(.*?)^<!--/plattform-->\n")
 """Paragraphs of a decision that hold only with the platform. GitHub shows them in any case."""
 
-GITHUB_LINK = re.compile(r'<a\b[^>]*\bhref="https://github\.com/[^"]*"[^>]*>(.*?)</a>', re.S)
-
 CLOSED_TEXTS = {
     "fuss.kontakt": "fuss.kontakt_zu",
     "rechner.selbsttest_schlecht": "rechner.selbsttest_schlecht_zu",
@@ -603,7 +601,8 @@ METHOD_LINK = re.compile(r'<a\b[^>]*href="(?:\.\./|/)?methode/[^"]*"[^>]*>(.*?)<
 
 def without_github_links(page: str) -> str:
     """A page without its links to github.com: the text of each link stays, the link goes."""
-    return GITHUB_LINK.sub(r"\1", page)
+    without: str = plattform.GITHUB_LINK.sub(r"\1", page)
+    return without
 
 
 # --------------------------------------------------------------------------------------
@@ -1425,6 +1424,8 @@ def build_pages(site: Site, dist: Path, names: Iterable[str] = ()) -> None:
         raise BuildError(f"Seiten, die es nicht gibt: {', '.join(missing)}")
     for source in sources or sorted(folder_of_texts.glob("*.md")):
         fields, body = front_matter(source.read_text(encoding="utf-8"))
+        # A page that no longer has a second wording must not keep the one of an earlier build.
+        (plattform.store(dist) / "mit" / f"{source.stem}.html").unlink(missing_ok=True)
         for platform, folder in wordings(body, dist):
             content = page_content(
                 site, fields, choose_variants(body, public, platform), source.stem
@@ -3218,17 +3219,16 @@ def read_state(config: dict[str, Any]) -> Any:
 
 
 def add_platform(site: Site, dist: Path, state: Any) -> list[str]:
-    """The platform on top of the finished website; nothing at all with ``plattform: aus``.
+    """The platform on top of the finished website.
 
-    Charts (``web/fakten/``) and the way of a proposal into law (``web/recht/``) come before the
-    pages of the platform, the knowledge base (``web/wissen/``) after them, because it reads every
-    finished page. A part that does not exist yet is left out.
+    With ``plattform: aus`` nothing at all comes in, and what an earlier build of the same folder
+    left goes out. Charts (``web/fakten/``) and the way of a proposal into law (``web/recht/``)
+    come before the pages of the platform, the knowledge base (``web/wissen/``) after them, because
+    it reads every finished page. A part that does not exist yet is left out.
     """
-    if state.mode == "aus":
-        return []
 
     def run(name: str) -> None:
-        if (WEB_DIR / name / "bauen.py").is_file():
+        if state.mode != "aus" and (WEB_DIR / name / "bauen.py").is_file():
             web_script(f"{name}/bauen").build(dist, site.data)
 
     try:

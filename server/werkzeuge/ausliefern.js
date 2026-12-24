@@ -8,7 +8,7 @@
 // an derselben Stelle und liefert nur aus, was dazu passt.
 
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -16,14 +16,16 @@ import { parseArgs } from "node:util";
 import { parse } from "yaml";
 
 const NOT_YET = /^0{8}-/; // Kennung einer Datenbank, die es noch nicht gibt
+const PREVIEW = /^(?:attrappe|vorschau|beispiele)\b/; // der nachgestellte Server und die erfundenen Personen
 
 /**
  * Was ausgeliefert würde und was dagegen spricht.
- * @param {{ target: "echt" | "test", stage?: string, site: object, page: string | null, stand: object | null, head: string, changed: boolean, databases: { database_id: string }[] }} facts
- *   site: web/site.yaml. page: die gebaute Startseite. stand: daten/stand.json der gebauten Seite. head: Commit des Repos
+ * @param {{ target: "echt" | "test", stage?: string, site: object, page: string | null, scripts: string[], stand: object | null, head: string, changed: boolean, databases: { database_id: string }[] }} facts
+ *   site: web/site.yaml. page: die gebaute Startseite. scripts: was in js/plattform/ der gebauten Seite liegt. stand: daten/stand.json der gebauten Seite.
+ *   head: Commit des Repos
  * @returns {{ mode: string, stage: string, problems: string[], missing: string[] }} missing: was erst ein Konto braucht, eine Probe geht trotzdem
  */
-export function planOf({ target, stage, site, page, stand, head, changed, databases }) {
+export function planOf({ target, stage, site, page, scripts, stand, head, changed, databases }) {
   const mode = target === "test" ? "an" : site.plattform;
   const chosen = target === "test" ? (stage ?? "3") : String(site.plattform_stufe);
   const problems = [];
@@ -38,6 +40,8 @@ export function planOf({ target, stage, site, page, stand, head, changed, databa
         `Die gebaute Seite steht auf «${built}» ${builtStage}, ausgeliefert würde «${mode}» ${mode === "an" ? chosen : ""}. Bitte neu bauen.`,
       );
     if (stand.commit !== head || stand.changed) problems.push("Die gebaute Seite ist älter als der Stand des Repos. Bitte neu bauen.");
+    const foreign = mode === "aus" ? scripts : scripts.filter((name) => PREVIEW.test(name));
+    if (foreign.length) problems.push(`In der gebauten Seite liegt, was dort nicht hingehört: ${foreign.slice(0, 3).join(", ")}. Bitte neu bauen.`);
   }
   if (changed) problems.push("Im Repo liegen Änderungen, die nicht festgehalten sind. Zuerst committen.");
   const missing = databases.some((entry) => NOT_YET.test(entry.database_id)) ? ["Die Kennungen der Datenbanken fehlen noch in wrangler.jsonc."] : [];
@@ -69,6 +73,7 @@ function main() {
   const root = fileURLToPath(new URL("../../", import.meta.url));
   const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
   const read = (name) => (existsSync(join(root, name)) ? readFileSync(join(root, name), "utf8") : null);
+  const scripts = join(root, "web/dist/js/plattform");
   const settings = JSON.parse(read("server/wrangler.jsonc").replace(/^\s*\/\/.*$/gm, ""));
   const stand = read("web/dist/daten/stand.json");
   const plan = planOf({
@@ -76,6 +81,7 @@ function main() {
     stage: values.stufe,
     site: parse(read("web/site.yaml")),
     page: read("web/dist/index.html"),
+    scripts: existsSync(scripts) ? readdirSync(scripts) : [],
     stand: stand && JSON.parse(stand),
     head: git("rev-parse", "HEAD"),
     changed: git("status", "--porcelain", "--untracked-files=no") !== "",

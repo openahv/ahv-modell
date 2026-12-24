@@ -293,8 +293,10 @@ zu jeder Zahl Quelle und Entscheid und rechnet eigene Einstellungen im Browser m
 10. **Ohne Konto bleibt alles, wie es ist.** Die bisherigen Seiten bleiben statische Dateien, der Rechner läuft im Browser, und
     beim Rechnen verlässt keine Einstellung das Gerät. Ohne Konto setzt die Seite kein Cookie. Die bisherigen Seiten fragen den
     Server nie von selbst. Einzige Ausnahme ist die Startseite, die ab der dritten Stufe einmal drei Vorschläge holt.
-11. Wer ein Konto hat, speichert Entwürfe und Notizen auf einem Server und kann Vorschläge veröffentlichen. Dafür setzt die
-    Seite nach dem Anmelden ein einziges Cookie. Der Server steht in `server/` und rechnet nichts.
+11. Wer ein Konto hat, speichert Entwürfe und Notizen auf einem Server und kann Vorschläge veröffentlichen. Cookies setzt die
+    Seite erst beim Anmelden und nur dafür: eines für die Sitzung, eines, das sich merkt, dass auf diesem Gerät jemand
+    angemeldet ist, und beim Passkey für fünf Minuten eines für die Aufgabe an das Gerät. In keinem steht, wer es ist. Der
+    Server steht in `server/` und rechnet nichts.
 12. Zahlen eines Vorschlags nimmt der Server nie von der Person an, die ihn einreicht. Eine zweite Person rechnet ihn beim
     Freigeben in ihrem Browser nach, mit demselben Kern und nach einem Vergleich mit vorgerechneten Läufen.
 13. Eine Frage an die KI geht erst hinaus, wenn die Person sie abschickt. Sie geht an Cloudflare und wird auch ausserhalb der

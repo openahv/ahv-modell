@@ -49,12 +49,13 @@ for (const stage of [1, 2, 3]) {
 
 test("Antwort Stück für Stück: Schliesst die Person das Fenster, erfährt es der Baustein sofort, und niemand meldet eine Störung", async (context) => {
   const call = CALLS.find((entry) => entry.stream);
-  let signal = null;
-  const slow = async function* () {
+  let left = null; // das Signal, das der Baustein bekommen hat
+  const slow = async function* (signal) {
+    left = signal;
     yield exampleOf(call.stream);
     await new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
   };
-  const parts = { [call.part]: { routes: { [call.id]: async (given) => ({ signal } = given) && events(slow()) } } };
+  const parts = { [call.part]: { routes: { [call.id]: async ({ signal }) => events(slow(signal)) } } };
   await newServer({ parts });
   await db.run("UPDATE switch SET is_on = 1");
   const report = context.mock.method(console, "error", () => {});
@@ -65,10 +66,10 @@ test("Antwort Stück für Stück: Schliesst die Person das Fenster, erfährt es 
   const reader = response.body.getReader();
   assert.match(new TextDecoder().decode((await reader.read()).value), /^data: \{/);
   const next = reader.read(); // hängt am Baustein
-  assert.equal(signal.aborted, false);
+  assert.equal(left.aborted, false);
   await reader.cancel();
   await next;
-  assert.equal(signal.aborted, true);
+  assert.equal(left.aborted, true);
   await new Promise((resolve) => setTimeout(resolve, 10));
   assert.equal(report.mock.callCount(), 0);
 });

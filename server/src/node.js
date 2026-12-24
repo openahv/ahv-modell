@@ -64,7 +64,7 @@ const localHtml = (body, headers = {}) =>
 
 // Eine angemeldete Person braucht zwei Dinge: das Cookie vom Server und die Marke im Browser, ohne die sitzung.js den Server gar nicht fragt.
 const LOCAL_SCRIPT = `import { forgetSignIn, rememberSignIn } from "/js/plattform/sitzung.js";
-if (document.querySelector("[data-angemeldet]")) rememberSignIn(true); else forgetSignIn();
+if (document.querySelector("[data-angemeldet]")) rememberSignIn(true); else forgetSignIn({ signedOut: true });
 location.replace(document.querySelector("a").href);`;
 
 async function becomePerson(id, url) {
@@ -118,8 +118,11 @@ const rewrites = () =>
     .map((line) => line.split(" "))
     .map(([from, to]) => [from.replace("*", ""), to]);
 
+// Die echte Seite trägt keine erfundenen Vorschläge. Was noch «VORLÄUFIG» ist, braucht sie auf dem Laptop trotzdem.
+const SAMPLES = "/js/plattform/beispiele.js";
+
 async function staticFile(path) {
-  const file = findFile(options.seite, path);
+  const file = findFile(options.seite, path) ?? (path === SAMPLES ? fileURLToPath(new URL(`../../web/static${SAMPLES}`, import.meta.url)) : null);
   const found = file ?? findFile(options.seite, "/404.html");
   if (found === null) return new Response("Nicht gefunden. Ist die Seite gebaut? uv run python web/build.py", { status: 404 });
   return new Response(await readFile(found), { status: file ? 200 : 404, headers: { ...HEADERS, "Content-Type": typeOf(found) } });

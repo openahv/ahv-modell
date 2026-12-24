@@ -260,7 +260,10 @@ die anderen Zustände dient der Server ([server/README.md](../server/README.md))
 - **Seiten, die es schon gibt,** haben ihre zweite Fassung in derselben Datei. Zeilen mit `@ohne ` gelten ohne Plattform, Zeilen mit `@mit ` nur mit
   ihr. In den Entscheiden stehen solche Absätze zwischen `<!--plattform-->` und `<!--/plattform-->`. Auf GitHub sieht man sie immer.
 - **Zeilen, die vom Bau abhängen,** tragen am Ende `<!--ab 2-->` (ab dieser Stufe), `<!--wenn grafiken-->` oder `<!--ohne grafiken-->` (je nachdem,
-  ob es die Seite in diesem Bau gibt). Das gilt für Seiten der Plattform, `@mit`-Zeilen und Vorlagen.
+  ob es die Seite in diesem Bau gibt). `<!--wenn quellcode-->` gilt, solange der Quellcode öffentlich ist. Das alles gilt für Seiten der Plattform,
+  `@mit`-Zeilen und Vorlagen.
+- **Der nachgestellte Server und die erfundenen Personen** (`attrappe.js`, `vorschau.js`, `beispiele.js`) gibt es nur in der Vorschau. Die echte Seite
+  trägt sie nicht.
 - **Tests:** `tests/test_web_plattform.py` für den Einbau, `tests/test_web_plattform_ganz.py` für die ganze Seite in jedem Zustand.
 
 ## Ausliefern

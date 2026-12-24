@@ -81,6 +81,7 @@
 }
 .p-danger:hover { background: #7f1810; }
 .p-danger:disabled { opacity: 0.55; cursor: not-allowed; }
+[data-plattform] button[aria-disabled="true"] { opacity: 0.55; cursor: progress; }
 .p-link { padding: 0.15rem 0; font: inherit; text-align: left; color: var(--akzent-dunkel); text-decoration: underline; text-underline-offset: 0.15em; background: none; border: 0; cursor: pointer; }
 .p-link:hover { color: var(--tinte); }
 .p-switcher { display: inline-flex; flex-wrap: wrap; overflow: hidden; background: var(--karte); border: 1px solid var(--linie-stark); border-radius: 5px; }

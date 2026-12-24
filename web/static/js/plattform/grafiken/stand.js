@@ -1,6 +1,6 @@
 // VORLÄUFIG (132): eine erfundene Reihe, die mit keiner echten Zahl zu verwechseln ist.
 
-import { MODEL } from "../beispiele.js";
+import { currentModel } from "../modell.js";
 
 /**
  * Die gezeigten Werte einer Grafik oder von Folien, je Reihe. Die Freigabe legt sie ab, damit eine Fassung bleibt, wie sie war.
@@ -9,7 +9,7 @@ import { MODEL } from "../beispiele.js";
  */
 export async function computeValues(_content) {
   return {
-    model: MODEL,
+    model: await currentModel(),
     series: { beispiel: { x: [2025, 2030, 2035, 2040], y: [1, 2, 3, 4], unit: "Beispiel" } },
     computed_at: new Date().toISOString(),
   };

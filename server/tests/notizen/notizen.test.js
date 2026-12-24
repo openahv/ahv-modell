@@ -175,7 +175,13 @@ test("was beim Abgleich noch unterwegs in die Datenbank ist, geht beim nächsten
   const late = new Promise((resolve) => {
     arrive = resolve;
   });
-  server.environment.driver = { ...driver, query: async (step) => (step.sql.startsWith("INSERT INTO note") && (await late), driver.query(step)) };
+  server.environment.driver = {
+    ...driver,
+    async query(step) {
+      if (step.sql.startsWith("INSERT INTO note")) await late;
+      return driver.query(step);
+    },
+  };
   const saving = p1("PUT", `/notes/${ID}`, note()); // die Zeit der Notiz entsteht jetzt
   await new Promise((resolve) => setTimeout(resolve, 50));
   advanceClock({ seconds: 5 });
