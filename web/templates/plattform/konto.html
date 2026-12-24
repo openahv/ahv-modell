@@ -1,13 +1,13 @@
     <div class="p-account">
       <a class="p-account-button" id="p-sign-in" href="/anmelden">{{konto.anmelden}}</a>
       <details id="p-account" hidden>
-        <summary class="p-account-button"><span class="p-initial" aria-hidden="true"></span><span id="p-account-name"></span></summary>
+        <summary class="p-account-button"><span class="p-initial" aria-hidden="true"></span><span id="p-account-name"></span><span class="p-dot" id="p-news" hidden><span class="nur-vorlesen">{{konto.neues}}</span></span></summary>
         <ul>
-          <li><a href="/arbeitsplatz"><strong>{{konto.arbeitsplatz}}</strong></a></li> <!--wenn arbeitsplatz-->
+          <li data-p-news="new_model edition_decided"><a href="/arbeitsplatz"><strong>{{konto.arbeitsplatz}}</strong><span class="p-dot" hidden><span class="nur-vorlesen">{{konto.neu}}</span></span></a></li> <!--wenn arbeitsplatz-->
           <li data-p-only="team"><a href="/verwaltung">{{konto.verwaltung}}</a></li> <!--wenn verwaltung-->
-          <li><a href="/meldung">{{konto.meldungen}}</a></li> <!--wenn meldung-->
+          <li data-p-news="ticket_answered"><a href="/meldung">{{konto.meldungen}}<span class="p-dot" hidden><span class="nur-vorlesen">{{konto.neu}}</span></span></a></li> <!--wenn meldung-->
           <li data-p-only="profile"><a id="p-profile" href="/person">{{konto.profil}}</a></li> <!--wenn person-->
-          <li><a href="/konto">{{konto.sicherheit}}</a></li> <!--wenn konto-->
+          <li data-p-news="verification_ends"><a href="/konto">{{konto.sicherheit}}<span class="p-dot" hidden><span class="nur-vorlesen">{{konto.neu}}</span></span></a></li> <!--wenn konto-->
           <li><button type="button" class="p-link" id="p-sign-out">{{konto.abmelden}}</button><span class="p-error" id="p-sign-out-problem" role="alert" hidden>{{konto.abmelden_ging_nicht}}</span></li>
         </ul>
       </details>

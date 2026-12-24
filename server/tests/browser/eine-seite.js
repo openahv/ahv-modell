@@ -1,7 +1,7 @@
 // Öffnet eine Seite der Plattform in einem nachgebauten Browser und meldet, was schiefging. Läuft je Fall in einem eigenen Thread, damit keine Seite
 // etwas von der vorigen erbt. Aufgerufen von seiten-oeffnen.js.
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { parentPort, workerData } from "node:worker_threads";
 import { Window } from "happy-dom";
 import { parse } from "yaml";
@@ -18,7 +18,13 @@ process.on("unhandledRejection", (error) => note(error?.stack ?? error));
 process.on("uncaughtException", (error) => note(error?.stack ?? error));
 console.error = (...parts) => note(parts.map((part) => part?.stack ?? part).join(" "));
 
+const isBuilt = !existsSync(new URL(`seiten/${page}.md`, TEXTS)); // aus web/dist, von einem Baustein geschrieben
 function readPage() {
+  if (isBuilt) {
+    const whole = readFileSync(new URL(`dist/${page}.html`, web), "utf8");
+    const scripts = [...whole.matchAll(/<script type="module" src="\/js\/plattform\/([\w/-]+)\.js">/g)].map(([, name]) => name);
+    return { scripts: scripts.filter((name) => !["rahmen", "vorschau"].includes(name)), html: /<main[^>]*>([\s\S]*)<\/main>/.exec(whole)[1] };
+  }
   const [, head, body] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(readFileSync(new URL(`seiten/${page}.md`, TEXTS), "utf8").replaceAll("\r\n", "\n"));
   const fields = Object.fromEntries(head.split("\n").map((line) => line.split(/: (.*)/s, 2)));
   // Der Bau macht aus Markdown HTML. Hier genügt es, wenn Überschriften und eigenes HTML ankommen.
@@ -48,6 +54,7 @@ Object.assign(globalThis, {
   window,
   addEventListener: window.addEventListener.bind(window),
   removeEventListener: window.removeEventListener.bind(window),
+  matchMedia: window.matchMedia.bind(window),
 });
 
 const { MODEL } = await import(new URL("static/js/plattform/beispiele.js", web));
@@ -56,6 +63,7 @@ globalThis.fetch = async (address) => {
   const text = /^\/daten\/plattform\/texte-([a-z-]+)\.json$/.exec(path)?.[1];
   if (text) return Response.json(parse(readFileSync(new URL(`${text}.yaml`, TEXTS), "utf8")));
   if (path === "/daten/plattform/modell.json") return Response.json(MODEL);
+  if (isBuilt && existsSync(new URL(`dist${path}`, web))) return new Response(readFileSync(new URL(`dist${path}`, web)));
   if (/^\/daten\/[\w-]+\.json$/.test(path)) return Response.json({});
   if (path.startsWith("/daten/wissen/index-")) return Response.json({ places: [] }); // der Index der Suche, leer
   note(`unerwartete Anfrage an ${path}`);

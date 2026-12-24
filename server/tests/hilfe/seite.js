@@ -140,6 +140,12 @@ export async function until(check, what, patience = 5000) {
     await new Promise((resolve) => setTimeout(resolve, 10));
   }
 }
+// Steht irgendwo «null» oder «undefined» auf der Seite, hat jemand einen leeren Wert angehängt. Das prüft jeder Test von selbst mit.
+function noStrayWords() {
+  const texts = [...place().querySelectorAll("*")].flatMap((node) => [...node.childNodes].filter((child) => child.nodeType === 3));
+  const stray = texts.map((node) => node.textContent.trim()).filter((text) => /^(?:null|undefined|true|false|NaN)$|\[object /.test(text));
+  assert.deepEqual(stray, [], "Auf der Seite steht ein Wort aus dem Code");
+}
 const isWaiting = () => place().querySelector(".p-wait, [aria-busy=true], [aria-disabled=true]") !== null;
 
 function fieldOf(label) {
@@ -182,7 +188,10 @@ export async function openPage(name, { who = "", stage = 3, hash = "", keep = fa
     /** Alles, was gerade da steht. */
     text: () => squeeze(place().textContent),
     /** Wartet, bis der Satz da steht und nichts mehr lädt. */
-    see: (text) => until(() => !isWaiting() && squeeze(place().textContent).includes(text), `«${text}» erscheint nicht`),
+    async see(text) {
+      await until(() => !isWaiting() && squeeze(place().textContent).includes(text), `«${text}» erscheint nicht`);
+      noStrayWords();
+    },
     /** Wartet, bis der Satz weg ist. */
     async vanishes(text) {
       await until(() => !isWaiting() && !squeeze(place().textContent).includes(text), `«${text}» bleibt stehen`);

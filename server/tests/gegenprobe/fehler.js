@@ -3,6 +3,7 @@
 
 import { SIGN_IN } from "./fehler-anmelden.js";
 import { DATA } from "./fehler-daten.js";
+import { CHARTS } from "./fehler-grafiken.js";
 import { REPORTS } from "./fehler-meldungen.js";
 import { PERSON } from "./fehler-person.js";
 import { PAGES } from "./fehler-seiten.js";
@@ -169,6 +170,7 @@ export const MISTAKES = [
   ...SIGN_IN,
   ...PERSON,
   ...DATA,
+  ...CHARTS,
   ...PAGES,
   ...REPORTS,
 ];

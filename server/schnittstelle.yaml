@@ -1330,7 +1330,7 @@ paths:
               schema:
                 type: object
                 required: [items]
-                properties: { items: { type: array, maxItems: 200, items: { type: string, maxLength: 120 } } }
+                properties: { items: { type: array, maxItems: 200, items: { $ref: "#/components/schemas/ShelfRef" } } }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
@@ -1351,7 +1351,7 @@ paths:
               type: object
               additionalProperties: false
               required: [items]
-              properties: { items: { type: array, maxItems: 200, items: { type: string, maxLength: 120 } } }
+              properties: { items: { type: array, maxItems: 200, items: { $ref: "#/components/schemas/ShelfRef" } } }
       responses:
         "204": { description: "Gespeichert" }
         "401": { $ref: "#/components/responses/Error" }
@@ -2591,6 +2591,11 @@ components:
         years: { type: object, properties: { from: { type: integer }, to: { type: integer } } }
         yearly: { type: object, additionalProperties: { type: array, items: { type: [number, "null"] } } }
         landmarks: { type: object, additionalProperties: { type: [integer, "null"] } }
+    ShelfRef:
+      type: string
+      maxLength: 120
+      description: "Ein Verweis auf der Merkliste: «fakt:<name>», «grafik:<code>» oder «vorschlag:<code>», bei den letzten beiden auch mit der Nummer einer Fassung"
+      pattern: "^(?:fakt:[a-z0-9]+(?:-[a-z0-9]+)*|(?:grafik|vorschlag):[2-9A-HJKMNP-TV-Z]{6}(?:/[1-9][0-9]{0,3})?)$"
     ChartValues:
       type: object
       description: "Stand einer Grafik oder von Folien: die gezeigten Werte je Reihe beim Freigeben. Ändert das BFS später eine Zahl, bleibt die Fassung, wie sie war."
@@ -2599,9 +2604,27 @@ components:
         model: { $ref: "#/components/schemas/Model" }
         series:
           type: object
+          description: |
+            Je Reihe ein Eintrag «s1», «s2», … in der Reihenfolge von content.series. Bei Folien steht die Kennung der Folie davor: «b.s1».
+            Alles, was der Zeichner braucht, steht dabei. So sagt eine Fassung auch in zehn Jahren noch, woher ihre Zahlen stammen.
           additionalProperties:
             type: object
-            properties: { x: { type: array, items: { type: number } }, y: { type: array, items: { type: [number, "null"] } }, unit: { type: string } }
+            required: [x, y]
+            properties:
+              x: { type: array, items: { type: number }, description: "Jahre. Beginnt eine Stufe mitten im Jahr, 1975.5" }
+              y: { type: array, items: { type: [number, "null"] }, description: "null ist eine Lücke und bleibt eine" }
+              label: { type: string }
+              short: { type: string, description: "Name für schmale Bilder" }
+              unit: { type: string, description: "Wort nach der Zahl. «Prozent» wird zum Zeichen" }
+              decimals: { type: integer, minimum: 0, maximum: 3 }
+              measured_to: { type: [number, "null"], description: "Letztes gemessenes Jahr. Alles danach ist gestrichelt. Fehlt es, ist die ganze Reihe gestrichelt" }
+              kind: { type: string, enum: [fact, federal, computed], description: "Was nach measured_to kommt. Daraus entsteht das Etikett im Bild" }
+              guide: { type: object, required: [y, text], properties: { y: { type: number }, text: { type: string } }, description: "Richtwert, zum Beispiel was das Gesetz verlangt" }
+              breaks: { type: array, items: { type: object, properties: { from: { type: number }, to: { type: number }, kind: { type: string }, short: { type: string } } } }
+              steps: { type: boolean, description: "Ein Wert gilt, bis der nächste kommt" }
+              until: { type: [number, "null"], description: "Bei Stufen: bis wann der letzte Wert sicher gilt" }
+              sources: { type: array, items: { type: string }, description: "Herausgeber, Titel und Adresse, so wie sie im Bild stehen" }
+              as_of: { type: string, description: "Wann die Zahlen beim Amt abgerufen wurden, «3.12.2026». Bei Gerechnetem fehlt es, dort gilt computed_at" }
         computed_at: { type: string }
     ResultNew:
       type: object

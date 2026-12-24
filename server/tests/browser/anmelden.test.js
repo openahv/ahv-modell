@@ -156,11 +156,13 @@ test("während die Seite lädt, meldet sich im anderen Fenster jemand ab: Die al
   const heard = new Promise((resolve) => here.onSessionChange(resolve));
   const loading = here.startPage("gemeinsam", { needs: "member" });
   await until(() => asked === 1);
+  assert.match(place().textContent, /geladen/, "eine leere Seite hielte jemand für «nicht angemeldet»");
   other.forgetSignIn({ signedOut: true });
   await heard;
   answerNow();
   assert.ok((await loading) === null, "die Seite zeigt noch die Person von vorhin"); // «equal» schriebe beim Scheitern den ganzen Baum der Seite aus
   assert.match(place().textContent, /anmelden/i);
+  assert.doesNotMatch(place().textContent, /geladen/);
   await pause();
   assert.deepEqual(reloads, []);
 });

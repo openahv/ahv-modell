@@ -335,11 +335,14 @@ export function showError(form, error, text = errorText(error)) {
     place = form.querySelector(".p-form-error") ?? el("p", { class: "p-error p-form-error", role: "alert" });
     if (!place.isConnected) (form.querySelector(".p-buttons") ?? form.lastElementChild)?.before(place);
   }
+  const input = box?.querySelector("input, textarea, select");
+  // Springt der Fokus ins Feld, liest ein Vorleseprogramm den Fehler mit dem Feld vor. Steht er schon dort, liest es nur, was sich meldet.
+  if (input && input === document.activeElement) place.setAttribute("role", "alert");
+  else if (input) place.removeAttribute("role");
   place.textContent = text;
   if (SIGN_IN.has(error.code))
     place.append(" ", el("a", { href: "/anmelden", target: "_blank" }, say("anmelden.neues_fenster")), " ", say("anmelden.text_bleibt"));
   place.hidden = false;
-  const input = box?.querySelector("input, textarea, select");
   input?.setAttribute("aria-invalid", "true");
   input?.focus();
 }
@@ -386,7 +389,7 @@ const rounds = new WeakMap();
  * Lädt derselbe Platz inzwischen etwas Neueres, zählt die alte Antwort nicht mehr.
  * @param {HTMLElement} host Platz auf der Seite, wird geleert. Nie page.place selbst, wenn dort noch anderes steht
  * @param {() => Promise<T>} load
- * @param {(data: T) => unknown} show gibt Knoten oder null zurück. Null heisst leer
+ * @param {(data: T) => unknown} show gibt Knoten oder null zurück. Null heisst leer. In einer Liste fällt Leeres weg, wie bei el()
  * @param {{ empty?: unknown, patience?: number }} [more]
  * @template T
  */
@@ -421,7 +424,7 @@ export async function patiently(host, load, show, { empty = null, patience = 300
   }
   if (rounds.get(host) !== round) return;
   host.removeAttribute("aria-busy");
-  clear(host).append(...[content].flat());
+  clear(host).append(...el("div", {}, content).childNodes); // el() lässt Leeres weg, append() schriebe dafür «null» auf die Seite
 }
 
 /**
@@ -436,12 +439,17 @@ export async function startPage(part, { needs = null } = {}) {
   const place = document.querySelector("[data-platz]");
   if (!place) throw new Error("Auf der Seite fehlt <div data-platz></div>");
   const [t] = await Promise.all([textsOf(part), ready()]);
+  // Antwortet der Server langsam, soll niemand die leere Seite für eine Antwort halten, zum Beispiel für «nicht angemeldet».
+  const status = place.firstChild ? null : el("p", { class: "p-wait", role: "status" }, say("laden.laeuft"));
+  if (status) place.append(status);
   let member = null;
   let problem = null;
   try {
     member = await session();
   } catch (error) {
     problem = errorText(error);
+  } finally {
+    status?.remove();
   }
   // Meldet sich in einem anderen Fenster jemand ab oder jemand anderes an, stimmt nichts mehr, was hier für diese Person steht. Es verschwindet sofort und
   // nicht erst, wenn die neue Seite da ist.
