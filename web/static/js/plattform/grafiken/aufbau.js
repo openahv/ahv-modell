@@ -264,6 +264,9 @@ function drawStack(series, scale, size) {
 
 // ---- Beschriftungen ----------------------------------------------------------------------------------------------------------------------------------
 
+/** Im Bild steht 63 und nicht 63,00. In der Tabelle bleiben die Stellen, damit die Zahlen untereinander passen. */
+const shownValue = (one, value) => valueText(one, value, one.decimals > 1 && Number.isInteger(value) ? { decimals: 0 } : {});
+
 /** Eine Beschriftung aus einer fetten Zeile und kleineren Zeilen darunter. */
 function block(lines, size) {
   const sizes = lines.map(([, strong]) => (strong ? size : size * 0.9));
@@ -310,7 +313,7 @@ function drawMarks(content, series, scale, size, board, { notes, told, lost }) {
           ? null
           : shape("circle", { cx: spot[0], cy: spot[1], r: size * 0.36, fill: one.colour, stroke: INK.ground, "stroke-width": size * 0.13 });
       board.block({ x: spot[0] - size * 0.4, y: spot[1] - size * 0.4, w: size * 0.8, h: size * 0.8 });
-      const head = `${yearText(mark.x)}: ${valueText(one, value)}`;
+      const head = `${yearText(mark.x)}: ${shownValue(one, value)}`;
       const key = `${head} ${Math.round(spot[1])}`;
       if (said.has(key) || (told.has(one.id) && mark.x === one.points.at(-1)[0])) {
         marks.push(dot); // sein Wert steht schon da, beim anderen Punkt oder am Ende der Linie
@@ -326,7 +329,7 @@ function drawMarks(content, series, scale, size, board, { notes, told, lost }) {
       );
       if (!place && series.length > 1) {
         // Am richtigen Ort ist kein Platz. Woanders darf sie nur stehen, wenn sie sagt, zu welcher Linie sie gehört.
-        text = block([[`${yearText(mark.x)}: ${one.short} ${valueText(one, value)}`, true]], size);
+        text = block([[`${yearText(mark.x)}: ${one.short} ${shownValue(one, value)}`, true]], size);
         place = board.place(spotsFor(text), { limit: 90 });
       }
       if (!place) {
@@ -410,7 +413,7 @@ export function buildPlot(content, values, { width, height, size, texts, notes =
     return { shapes: shapes.flat().filter(Boolean), scale: null, series, legend: [], left: [], lost: [] };
   }
   const { from, to } = content.x;
-  const main = shown.filter((one) => one.role !== "range" || form === "stacked"); // jede ausser den Rändern eines Bands bekommt einen Namen
+  const main = shown.filter((one) => one.role !== "range" || form === "stacked");
   const boundary = boundaryOf(shown);
   const guesses = shown.flatMap(guessesOf).filter((entry) => entry.to >= from && entry.from <= to);
   // Eine Fläche, die vor dem rechten Rand aufhört oder auf null fällt, hat dort keinen Platz für ihren Namen. Er steht über ihr.
@@ -426,17 +429,18 @@ export function buildPlot(content, values, { width, height, size, texts, notes =
   const left = Math.max(...tickTexts.map((text) => textWidth(text, size))) + size * 0.75;
 
   // Namen am Ende der Linien, mit dem letzten Wert, wenn der Satz der Grafik ihn nennt. Auf schmalen Bildern kürzer, zuletzt als Legende.
-  const several = main.length > 1 && form !== "bar";
+  // Auch die Ränder eines Bands tragen ihren Namen. Sonst weiss niemand, was die Spanne bedeutet und welcher Rand welcher Fall ist.
+  const several = shown.length > 1 && form !== "bar";
   const lastMarked = (one) => (content.marks ?? []).some((mark) => mark.x === one.points.at(-1)[0] && isFor(mark, one));
   const endText = (one, name) => {
     const value = one.points.at(-1)[1];
-    return (form === "stacked" && value !== 0) || lastMarked(one) ? `${name} ${valueText(one, value)}` : name;
+    return (form === "stacked" && value !== 0) || lastMarked(one) ? `${name} ${shownValue(one, value)}` : name;
   };
-  const ending = several ? main.filter((one) => reaches(one) && !over.includes(one)) : [];
+  const ending = several ? shown.filter((one) => reaches(one) && !over.includes(one)) : [];
   // Neben gestapelten Flächen steht vor jedem Namen noch ein Farbfeld, mit einer Linie von der Fläche dorthin.
   const room = (names) => Math.max(0, ...names.map((text) => textWidth(text, size, "strong"))) + size * (form === "stacked" ? 2.2 : 1.1);
   // Ist es für Namen zu schmal, steht am Rand der Wert oder eine Nummer, und in der Legende beim Namen dasselbe. So erkennt man jede Reihe auch ohne Farbe.
-  const lastValues = ending.map((one) => valueText(one, one.points.at(-1)[1]));
+  const lastValues = ending.map((one) => shownValue(one, one.points.at(-1)[1]));
   const numbers = ending.map((_, index) => String(index + 1));
   let keys = ending.map((one, index) => (lastMarked(one) ? lastValues[index] : numbers[index]));
   if (new Set(keys).size < keys.length) keys = numbers;
@@ -452,7 +456,7 @@ export function buildPlot(content, values, { width, height, size, texts, notes =
   let right = size * 0.8;
   if (several) right = room(names);
   else if (main.length === 1 && lastMarked(main[0]) && width >= size * 38) {
-    const w = textWidth(`${main[0].points.at(-1)[0]}: ${valueText(main[0], main[0].points.at(-1)[1])}`, size, "strong");
+    const w = textWidth(`${main[0].points.at(-1)[0]}: ${shownValue(main[0], main[0].points.at(-1)[1])}`, size, "strong");
     right = form === "bar" ? w + size * 0.8 : w / 2 + size * 0.5; // neben dem letzten Balken, denn darüber stünde der Wert auch über dem Balken davor
   }
 
@@ -553,9 +557,10 @@ export function buildPlot(content, values, { width, height, size, texts, notes =
           marks.push(
             shape("line", { x1: x + size * 0.35, y1: wanted[index], x2: x + size * 0.95, y2: spots[index], stroke: INK.axis, "stroke-width": 1 }),
           );
-        marks.push(label(x + size * 1, spots[index] + size * 0.35, names[index], size, { strong: true, colour: INK.ink }));
+        const quiet = one.role === "range" && names !== keys;
+        marks.push(label(x + size * 1, spots[index] + size * 0.35, names[index], size, { strong: !quiet, colour: quiet ? INK.soft : INK.ink }));
       });
-      const unnamed = names === keys ? main : main.filter((one) => !ending.includes(one));
+      const unnamed = names === keys ? shown : shown.filter((one) => !ending.includes(one));
       legend.push(...unnamed.map((one) => ({ label: inLegend(one), colour: one.colour })));
     }
   }

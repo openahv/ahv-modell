@@ -5,7 +5,7 @@ content:
   title: Welches Rentenalter galt seit 1948?
   statement: "1948 galt für alle das Alter {frauen@1948|0}. Für Frauen lag es ab 1957 bei {frauen@1957|0} Jahren, ab 1964 bei {frauen@1964|0}, ab 2001 bei {frauen@2001|0}, ab 2005 bei {frauen@2005|0}. Seit 2025 steigt es, ab 2028 gilt wieder für alle {frauen@2028|0}."
   x: {from: 1948, to: 2028}
-  series: [maenner, frauen]
+  series: [frauen, maenner]
   marks: [{x: 1957, of: frauen}, {x: 1964, of: frauen}, {x: 2005, of: frauen}, {x: 2028, of: frauen}]
 series:
   maenner:

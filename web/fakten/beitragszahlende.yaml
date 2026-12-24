@@ -6,7 +6,7 @@ content:
   statement: "2025 zahlten {zahlende@2025} Millionen Menschen Beiträge an die AHV. Im Jahr 2000 waren es {zahlende@2000} Millionen und 1960, nach einer Schätzung des Bundes, {zahlende@1960} Millionen."
   x: {from: 1948, to: 2025}
   series: [zahlende]
-  marks: [{x: 1960}, {x: 2000}, {x: 2025}]
+  marks: [{x: 2000}, {x: 2025}]
 series:
   zahlende:
     label: AHV-Beitragszahlende

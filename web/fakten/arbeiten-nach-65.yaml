@@ -5,7 +5,7 @@ content:
   title: Wie viele Menschen ab 65 arbeiten noch?
   statement: "2025 waren {alle@2025} Prozent der Menschen ab 65 Jahren erwerbstätig oder auf Arbeitssuche, 2010 waren es {alle@2010} Prozent. 2025 waren es bei den Männern {maenner@2025} und bei den Frauen {frauen@2025} Prozent."
   x: {from: 2010, to: 2025}
-  series: [maenner, frauen]
+  series: [frauen, maenner]
   marks: [{x: 2010}, {x: 2025}]
 series:
   maenner:

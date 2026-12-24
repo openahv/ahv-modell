@@ -316,6 +316,41 @@ test("das Band zwischen zwei Reihen hat eine Lücke, wo Zahlen fehlen", () => {
   assert.equal(bands.length, 2);
 });
 
+test("beide Ränder eines Bands tragen ihren Namen, breit am Rand und schmal in der Legende", () => {
+  const years = span(2020, 2025);
+  const edge = (label, more) =>
+    invented(
+      years,
+      years.map((year) => year - 2018 + more),
+      { label, short: label, entry: { role: "range" } },
+    );
+  const middle = invented(
+    years,
+    years.map((year) => year - 2018),
+    { label: "Mitte", short: "Mitte" },
+  );
+  const { content, values } = chart("line", 2020, 2025, [middle, edge("tief", -1), edge("hoch", 3)]);
+  const wide = all(buildPlot(content, values, box).shapes, "text").map((text) => text.children.join(""));
+  assert.ok(
+    ["Mitte", "tief", "hoch"].every((name) => wide.some((text) => text.startsWith(name))),
+    wide.join(" | "),
+  );
+  const long = structuredClone(values);
+  for (const one of Object.values(long.series)) one.label = one.short = `${one.label}, ein sehr langer Name für ein schmales Bild`;
+  const narrow = buildPlot(content, long, { ...box, width: 300 });
+  assert.equal(narrow.legend.length, 3);
+});
+
+test("im Bild steht 63 und nicht 63,00", () => {
+  const ages = invented(span(2020, 2025), [63, 63, 64, 64.25, 64.5, 65], { decimals: 2 });
+  const { content, values } = chart("line", 2020, 2025, [ages], { marks: [{ x: 2020 }, { x: 2023 }, { x: 2025 }] });
+  const said = all(buildPlot(content, values, box).shapes, "text").map((text) => text.children.join(""));
+  assert.ok(
+    ["2020: 63", "2023: 64,25", "2025: 65"].every((one) => said.includes(one)),
+    said.join(" | "),
+  );
+});
+
 test("ohne Zahlen oder mit lauter Nullen gibt es nie ein kaputtes Bild", () => {
   const years = span(2020, 2025);
   const same = (value) => years.map(() => value);

@@ -297,4 +297,6 @@ export const CHARTS = [
   library("Bibliothek: der Fokus geht verloren", "    if (focused) (", "    if (false) ("),
   library("Bibliothek: ein ganzes Buch im Link", '(values.get("suche") ?? "").trim().slice(0, LONGEST)', '(values.get("suche") ?? "").trim()'),
   library("Bibliothek: wartet ewig auf die Suche", "await inTime(siteSearch())", "await siteSearch()"),
+  plot("Band: die Ränder haben keinen Namen", "const several = shown.length > 1 && form", "const several = main.length > 1 && form"),
+  plot("Marke: 63,00 statt 63", "one.decimals > 1 && Number.isInteger(value) ? { decimals: 0 } : {}", "{}"),
 ];

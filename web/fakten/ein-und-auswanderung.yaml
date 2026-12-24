@@ -41,6 +41,8 @@ extra:
     decimals: 0
     value: n
     from: {n: {table: wanderung, quantity: emigration_swiss}}
+typed:
+  "10": Seite der Publikation des BFS
 about:
   measure: Ein- und Auswanderung der ständigen Wohnbevölkerung je Jahr, 1981 bis 2025
   reading: "Der Abstand zwischen den Linien ist der Saldo. Liegt die Einwanderung oben, zogen mehr Menschen zu als weg."
@@ -48,6 +50,7 @@ about:
     Gezählt sind alle Nationalitäten: 2025 wanderten {ein_ch@2025} Schweizerinnen und Schweizer ein und {aus_ch@2025} aus. Einwanderung allein
     ist nicht das Wachstum, denn viele ziehen auch wieder weg.
   breaks:
+    - {from: 2023, to: 2023, kind: event, short: "2023: Schutzstatus S zählt mit", text: "Die Einwanderung von 2022 und 2023 hat laut BFS zwei Gründe. Es kamen viele Arbeitskräfte aus dem Europäischen Wirtschaftsraum. Und 2023 zählten Menschen mit Schutzstatus S, die 2022 vor dem Krieg in der Ukraine geflohen waren, zum ersten Mal zur ständigen Wohnbevölkerung, weil sie nun länger als ein Jahr hier waren (BFS, Szenarien zur Bevölkerungsentwicklung 2025 bis 2055, S. 10)."}
     - {from: 2011, to: 2011, kind: changed, short: "neue Zählweise", text: "Ab 2011 gelten ein neues Verfahren und eine neue Definition der ständigen Wohnbevölkerung. Vorher und nachher sind nicht voll vergleichbar."}
     - {from: 1981, to: 2010, kind: changed, text: "Bis 2010 zählen auch Statuswechsel und Übertritte aus dem Asylprozess mit, ab 2011 Übertritte aus der nichtständigen Wohnbevölkerung."}
   sources: [bfs_wanderung_staatsangehoerigkeit]
