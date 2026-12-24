@@ -54,9 +54,16 @@ export const PERSON = [
   mistake(
     "Code der Organisation: jeder gilt",
     "belege",
-    'if (!sameText(await codeHash(row.id, code), row.code_hash)) throw new ApiError("code_wrong", { field: "code" });',
+    'if (!sameText(await codeHash(row.member_id, row.pending_email, code), row.code_hash)) throw new ApiError("code_wrong", { field: "code" });',
     "",
     "Mail der Organisation",
+  ),
+  mistake(
+    "Code der Organisation: der letzte gilt nicht wieder, wenn keine Mail mehr hinausgeht",
+    "belege",
+    "renew: async () => last && db.run(",
+    "renew: async () => false && db.run(",
+    "nach fünf falschen",
   ),
   mistake(
     "Code der Organisation: beliebig viele Versuche",
