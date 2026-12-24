@@ -67,8 +67,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import yaml
 from markdown_it import MarkdownIt
+
+from ahv_model.yaml_io import YamlError, read_yaml
 
 WEB_DIR = Path(__file__).resolve().parent
 DIST_DIR = WEB_DIR / "dist"
@@ -170,6 +171,15 @@ class Page:
     preview_only: bool
     replaces: bool
     body: str
+
+
+def read_mapping(path: Path) -> dict[str, Any]:
+    """The entries of a YAML file, ``{}`` if it is empty."""
+    try:
+        content: dict[str, Any] = read_yaml(path) or {}
+    except YamlError as error:
+        raise PlatformError(f"{path.name}: {error}") from error
+    return content
 
 
 def read_state(config: Mapping[str, Any], environment: Mapping[str, str] = os.environ) -> State:
@@ -324,7 +334,7 @@ def write_texts(dist: Path, language: str) -> None:
     """Every ``<part>.yaml`` as ``daten/plattform/texte-<part>.json``."""
     target = dist / "daten" / FOLDER
     for path in sorted((TEXTS_DIR / language / FOLDER).glob("*.yaml")):
-        texts = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        texts = read_mapping(path)
         if not all(isinstance(key, str) and isinstance(text, str) for key, text in texts.items()):
             raise PlatformError(f'{path.name}: jeder Eintrag ist «schlüssel: "Text"»')
         content = json.dumps(texts, ensure_ascii=False, separators=(",", ":"))
@@ -434,16 +444,14 @@ def frame_of(dist: Path, state: State, pages: list[Page], language: str) -> Fram
         )
         return content
 
-    own = yaml.safe_load(
-        (TEXTS_DIR / language / FOLDER / "rahmen.yaml").read_text(encoding="utf-8")
-    )
+    own = read_mapping(TEXTS_DIR / language / FOLDER / "rahmen.yaml")
     today = {path.relative_to(dist).with_suffix("").as_posix() for path in finished_pages(dist)}
     return Frame(
         state=state,
         pages=tuple(pages),
         names=frozenset(today | {page.name for page in pages}),
         texts={**read("texte"), **own},
-        facts={"s": read("stand"), "u": yaml.safe_load(SITE_FILE.read_text(encoding="utf-8"))},
+        facts={"s": read("stand"), "u": read_mapping(SITE_FILE)},
         public=read("seite")["quellcode_oeffentlich"],
     )
 
@@ -610,8 +618,8 @@ def main() -> int:
     if not (arguments.dist / FRAME_PAGE).is_file():
         print("Zuerst die ganze Seite bauen: uv run python web/build.py", file=sys.stderr)
         return 1
-    config = yaml.safe_load(SITE_FILE.read_text(encoding="utf-8"))
     try:
+        config = read_mapping(SITE_FILE)
         state = read_state(config)
         names = build(arguments.dist, state, str(config["language"]))
     except PlatformError as error:
