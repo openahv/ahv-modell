@@ -74,3 +74,4 @@ if (account) {
 }
 
 if (byId("p-cards")) import("./start.js");
+if (byId("suche")) import("./suchen.js"); // bis sie da ist, sucht das Fenster wie ohne Plattform

@@ -145,6 +145,7 @@ web/
 ├── texts/de/herkunft.md      Kasten «Woher die Zahlen stammen» (steht, wo eine Seite <!--herkunft--> hat)
 ├── texts/de/pages/     Seiten als Markdown mit HTML-Blöcken; 404.md: die Seite für Adressen, die es nicht gibt (Links ab «/»)
 ├── texts/de/plattform/ Seiten und Texte der Plattform
+├── wissen/             Suche und fertige Antworten der Plattform, mit eigener Anleitung (wissen/README.md)
 └── static/             CSS, Skripte, Zeichen; js/plattform/ und css/plattform/ nur mit der Plattform
 ```
 
