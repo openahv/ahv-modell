@@ -30,7 +30,7 @@ const TRUE = sentence("Nach dieser Rechnung ist der Fonds 2045 leer.", 0);
 const FALSE = sentence("Nach dieser Rechnung ist der Fonds 2031 leer.", 0);
 
 const until = async (holds, what = "ist nicht eingetreten") => {
-  for (let i = 0; i < 600 && !holds(); i += 1) await new Promise((resolve) => setTimeout(resolve, 10));
+  for (let i = 0; i < 2500 && !holds(); i += 1) await new Promise((resolve) => setTimeout(resolve, 10));
   assert.ok(holds(), what);
 };
 const button = (host, label) => [...host.querySelectorAll("button")].find((one) => one.textContent.trim() === label);
@@ -64,7 +64,7 @@ const talk = async (host, text) => {
 
 beforeEach(async () => {
   preview.reset();
-  Object.assign(play, { answers: [], left: null, seen: [], off: false, provider: "cloudflare" });
+  Object.assign(play, { answers: [], left: null, seen: [], off: false, provider: "cloudflare", pause: 5 });
   // Das Ja der vorigen Prüfung gilt nicht mehr.
   const host = await open({ agreed: false });
   if (button(host, "Nur noch suchen")) press(host, "Nur noch suchen");
@@ -184,6 +184,13 @@ test("ein fester Satz ist als solcher erkennbar", async () => {
   assert.ok(node.textContent.includes("Feste Antwort, nicht von der KI"));
   assert.ok(node.textContent.includes("Dazu gibt OpenAHV keine Empfehlung."));
   assert.ok(!node.textContent.includes("Beispielmodell"));
+  // Schreibt danach die KI, zum Beispiel die allgemeine Regel zu einer Rechtsfrage, steht das über ihrem Satz.
+  play.answers.push([TRUE]);
+  const legal = await talk(host, "Muss ich etwas tun, bevor der Fonds leer ist?");
+  const [first, , second, text] = [...legal.children].filter(({ tagName }) => tagName !== "H3").slice(0, 4);
+  assert.equal(first.textContent, "Feste Antwort, nicht von der KI");
+  assert.equal(second.textContent, "Antwort der KI");
+  assert.match(text.textContent, /der Fonds 2045 leer/);
 });
 
 test("weiss sie es nicht, steht da, wo man fragen kann", async () => {

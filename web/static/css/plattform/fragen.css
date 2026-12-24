@@ -43,6 +43,7 @@
 .q-ki { scroll-margin-top: 0.6rem; border-left: 4px solid var(--akzent-dunkel); }
 .q-ki h3 { overflow-wrap: anywhere; } /* eine Frage kann ein einziges endloses Wort sein */
 .q-badge { margin: 0 0 0.3rem; font-size: 0.85rem; font-weight: 600; color: var(--akzent-dunkel); }
+.q-fixed { margin: 0 0 0.6rem; }
 .q-text { margin: 0 0 0.6rem; overflow-wrap: anywhere; }
 .q-text:empty { margin: 0; }
 .q-text sup { line-height: 0; }

@@ -112,6 +112,8 @@ export function askAndShow(t, { question, earlier, page, settings = null, status
     onReport(what, { question, answer, citations: listed.slice(0, 10), runs: runs.slice(0, 3), model: author, knowledge: commit });
   };
   let held = 0;
+  let isFixed = false; // gerade steht nur der feste Satz da
+  let isChecked = false; // es steht ein Satz der KI da
   let isEmpty = true; // es steht noch nichts da, was die Frage beantwortet
 
   const show = {
@@ -122,7 +124,8 @@ export function askAndShow(t, { question, earlier, page, settings = null, status
     fixed({ text: sentence, place }) {
       badge.textContent = t("ki.marke_fest");
       said.push(sentence);
-      text.append(el("span", {}, sentence), " ");
+      text.before(el("p", { class: "q-fixed" }, sentence));
+      isFixed = true;
       if (place) more.append(el("p", {}, targetOf(place, onOpen, {}, t("ki.mehr_dazu", { titel: place.title }))));
     },
     sentence({ parts, places: cited, language }) {
@@ -131,6 +134,10 @@ export function askAndShow(t, { question, earlier, page, settings = null, status
         if (typeof part === "string") return part;
         return [part.origin ? number(t, [part.label, part.origin]) : part.label, noteOf(part)];
       });
+      // Nach dem festen Satz zu einer Rechtsfrage schreibt die KI die allgemeine Regel. Was von wem ist, muss man sehen.
+      if (isFixed) text.before(el("p", { class: "q-badge" }, t("ki.marke")));
+      isFixed = false;
+      isChecked = true;
       text.append(el("span", { lang: language === "de" ? null : language }, pieces, cited.map(mark)), " ");
       const plain = parts.map((part) => (typeof part === "string" ? part : part.label + noteOf(part))).join("");
       said.push(`${plain} ${cited.map((place) => `[${numberOf(place)}]`).join("")}`);
@@ -156,8 +163,9 @@ export function askAndShow(t, { question, earlier, page, settings = null, status
     },
     limits({ name, min, max, step, percent }) {
       const scale = percent ? 100 : 1;
-      const digits = decimalsOf(Number((step * scale).toPrecision(6)));
-      const [low, high, by] = [min, max, step].map((value) => formatNumber(value * scale, digits));
+      const [low, high, by] = [min, max, step]
+        .map((value) => Number((value * scale).toPrecision(6)))
+        .map((value) => formatNumber(value, decimalsOf(value)));
       note(t("ki.grenzen", { name, von: low, bis: high, schritt: by }));
     },
     options({ entries }) {
@@ -183,7 +191,7 @@ export function askAndShow(t, { question, earlier, page, settings = null, status
       const isSmall = status.stage === "small" || model !== status.model;
       const words = { modell: model, dienst: SERVICES[provider] ?? provider, zeit: clock(nextDay()) };
       node.append(
-        el("p", { class: "klein" }, t("ki.geprueft"), " ", t(isSmall ? "ki.modell_klein" : "ki.modell", words)),
+        el("p", { class: "klein" }, isChecked ? `${t("ki.geprueft")} ` : "", t(isSmall ? "ki.modell_klein" : "ki.modell", words)),
         el(
           "div",
           { class: "p-buttons" },

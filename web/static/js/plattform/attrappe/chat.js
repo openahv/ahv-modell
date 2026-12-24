@@ -18,9 +18,9 @@ const MODELS = { smart: "Beispielmodell", small: "Kleines Beispielmodell", searc
 
 /**
  * Für Tests. answers: Listen von Ereignissen, mit denen die KI auf die nächsten Fragen antwortet. Steht ein Fehler darin, bricht die Leitung dort ab.
- * left: so viele Antworten bleiben heute noch. seen: was bisher bei ihr ankam
+ * left: so viele Antworten bleiben heute noch. seen: was bisher bei ihr ankam. pause: Millisekunden zwischen zwei Sätzen, nur im Browser
  */
-export const play = { answers: [], left: null, seen: [], provider: "cloudflare" };
+export const play = { answers: [], left: null, seen: [], provider: "cloudflare", pause: 300 };
 
 export function seed(state) {
   state.chat = { left: PER_DAY, permits: {} };
@@ -164,7 +164,7 @@ export const handlers = {
     if (stage === "search") throw pause();
     chat.left -= 1;
     const found = play.answers.shift() ?? written({ question: body.question, earlier: body.previous_questions ?? [], places, facts });
-    const wait = globalThis.document?.documentElement ? 300 : 0;
+    const wait = globalThis.document?.documentElement ? play.pause : 0;
     async function* events() {
       for (const event of [...found, { type: "done", provider: play.provider, model: MODELS[stage] }]) {
         await new Promise((resolve) => setTimeout(resolve, wait));

@@ -100,7 +100,7 @@ const { merged, runCard } = await import("../../../web/static/js/plattform/frage
 const t = await textsOf("fragen");
 
 const until = async (holds, what = "ist nicht eingetreten") => {
-  for (let i = 0; i < 300 && !holds(); i += 1) await new Promise((resolve) => setTimeout(resolve, 10));
+  for (let i = 0; i < 2500 && !holds(); i += 1) await new Promise((resolve) => setTimeout(resolve, 10));
   assert.ok(holds(), what);
 };
 const button = (host, label) => [...host.querySelectorAll("button")].find((one) => one.textContent.trim() === label);

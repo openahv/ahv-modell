@@ -169,6 +169,7 @@ export const QUESTIONS = [
     'text.append(el("span", { lang: language === "de" ? null : language }, pieces), " ");',
     "nach dem Ja",
   ),
+  answer("nach dem festen Satz steht nicht da, dass nun die KI schreibt", "if (isFixed) text.before(", "if (false) text.before(", "ein fester Satz"),
   answer("ein fester Satz sieht aus wie von der KI", 'badge.textContent = t("ki.marke_fest");', "", "ein fester Satz"),
   // ---- Rechnen und Übernehmen
   card(
