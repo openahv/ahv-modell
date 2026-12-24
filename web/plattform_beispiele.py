@@ -122,10 +122,8 @@ def fingerprint() -> str:
     site = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = site
     spec.loader.exec_module(site)
-    root, rules = paths.REPO_ROOT, site.web_script("recht/bauen").load_rules()
+    root = paths.REPO_ROOT
     files = {path.relative_to(root).as_posix(): path.read_bytes() for path in site.model_files()}
-    files["web_result.py"] = Path(web_result.__file__).read_bytes()
-    files["huerden.json"] = site.plattform.sorted_json(json.dumps(rules).encode())
     return site.plattform.fingerprint(files)
 
 

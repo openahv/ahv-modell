@@ -82,9 +82,10 @@ TEMPLATES_DIR = WEB_DIR / "templates" / "plattform"
 SITE_FILE = WEB_DIR / "site.yaml"
 MOVES = WEB_DIR / "anker-umzug.yaml"
 
-MODEL_FILES = ("modell/ahv-modell.zip", "daten/recht/web_result.py", "daten/recht/huerden.json")
-"""Everything a stored result depends on, as the website delivers it: the model with its parameters
-and data, the code that computes a proposal, and which way into law a value needs."""
+MODEL_BUNDLE = "modell/ahv-modell.zip"
+RESULT_FILE = WEB_DIR.parent / "src" / "ahv_model" / "web_result.py"
+LAW_FILE = WEB_DIR / "recht" / "huerden.yaml"
+"""Which way into law a value needs. It is part of every stored result."""
 
 MODES = ("aus", "vorschau", "an")
 STAGES = ("1", "2", "3")
@@ -359,31 +360,28 @@ def drop_preview(dist: Path, pages: list[Page]) -> None:
             target.unlink(missing_ok=True)
 
 
-def fingerprint(files: Mapping[str, bytes]) -> str:
-    """Fingerprint of the model: SHA-256 over the name and the content of every file.
+def fingerprint(model: Mapping[str, bytes]) -> str:
+    """Fingerprint of everything a stored result depends on: SHA-256 over names and contents.
 
-    The same fingerprint means the same numbers, whatever commit the website was built from. The
-    order of the files and the packing of the archive do not count.
+    That is the model with its parameters and data (``model``, name of the file -> content), the
+    code that computes a proposal, and which way into law a value needs. The same fingerprint means
+    the same numbers, whatever commit the website was built from. The packing of the archive, the
+    order of the files, and comments and the order of the fields in ``huerden.yaml`` do not count.
     """
+    rules = json.dumps(read_mapping(LAW_FILE), sort_keys=True).encode()
+    files = {**model, RESULT_FILE.name: RESULT_FILE.read_bytes(), LAW_FILE.name: rules}
     whole = hashlib.sha256()
     for name in sorted(files):
         whole.update(f"{name}\n{hashlib.sha256(files[name]).hexdigest()}\n".encode())
     return whole.hexdigest()
 
 
-def files_of_model(dist: Path) -> dict[str, bytes]:
-    """The files behind :data:`MODEL_FILES` in a finished website, name -> content."""
-    if missing := [name for name in MODEL_FILES if not (dist / name).is_file()]:
-        raise PlatformError(f"{', '.join(missing)} fehlt. Zuerst die ganze Seite bauen")
-    bundle, code, rules = (dist / name for name in MODEL_FILES)
-    with zipfile.ZipFile(bundle) as archive:
-        files = {name: archive.read(name) for name in archive.namelist()}
-    return {**files, code.name: code.read_bytes(), rules.name: sorted_json(rules.read_bytes())}
-
-
-def sorted_json(content: bytes) -> bytes:
-    """The same JSON with its fields in alphabetical order, so moving a field changes nothing."""
-    return json.dumps(json.loads(content), sort_keys=True).encode()
+def bundled_model(dist: Path) -> dict[str, bytes]:
+    """The model as the browser gets it, name of the file -> content."""
+    if not (dist / MODEL_BUNDLE).is_file():
+        raise PlatformError(f"{MODEL_BUNDLE} fehlt. Zuerst die ganze Seite bauen")
+    with zipfile.ZipFile(dist / MODEL_BUNDLE) as archive:
+        return {name: archive.read(name) for name in archive.namelist()}
 
 
 def write_model(dist: Path) -> None:
@@ -398,7 +396,7 @@ def write_model(dist: Path) -> None:
     model = {
         "version": stand["version"],
         "commit": stand["commit"],
-        "fingerprint": fingerprint(files_of_model(dist)),
+        "fingerprint": fingerprint(bundled_model(dist)),
         "data_as_of": f"{runs['model']['base_year']}-12-31",
     }
     write(dist / "daten" / FOLDER / "modell.json", json.dumps(model))
