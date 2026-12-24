@@ -702,7 +702,6 @@ def catalogue() -> dict[str, dict[str, str]]:
     return {path.stem: read_yaml(path) for path in sorted(TEXTS.glob("*.yaml"))}
 
 
-<<<<<<< HEAD
 def test_a_page_names_the_scripts_it_always_needs(tmp_path: Path) -> None:
     """Then the browser fetches them at once, and what loads later on purpose stays out."""
     files = {
@@ -725,7 +724,6 @@ def test_a_page_names_the_scripts_it_always_needs(tmp_path: Path) -> None:
     ]
 
 
-=======
 def own_scripts() -> list[Path]:
     """Every script of the platform that we wrote."""
     return [
@@ -742,7 +740,6 @@ def test_a_library_from_others_is_named_and_unchanged() -> None:
         assert hashlib.sha256(path.read_bytes()).hexdigest() == FOREIGN.get(name), name
 
 
->>>>>>> origin/claude/plattform
 def test_every_text_is_used_and_every_used_text_exists() -> None:
     """A missing sentence would break a page, an unused one would grow old unseen."""
     texts = {key for entries in catalogue().values() for key in entries}
