@@ -174,6 +174,7 @@ phone?.addEventListener("change", coverPage);
 export function openPanel(title, content, { back = null, footer = null, onClose = null } = {}) {
   const caller = panel ? panel.caller : document.activeElement;
   panel?.node.remove();
+  panel?.watcher?.destroy();
   const id = nextId("panel");
   const button = (label, name, run) => el("button", { type: "button", "aria-label": label, onclick: run }, icon(name, 20));
   const node = el(
@@ -192,7 +193,10 @@ export function openPanel(title, content, { back = null, footer = null, onClose 
   node.addEventListener("keydown", (event) => {
     if (event.key === "Escape") closePanel();
   });
-  panel = { node, caller, onClose };
+  // Auf dem Telefon schliesst die Zurück-Taste das Fenster und nicht die Seite. Browser ohne CloseWatcher blättern wie immer zurück.
+  const watcher = phone?.matches && globalThis.CloseWatcher ? new globalThis.CloseWatcher() : null;
+  watcher?.addEventListener("close", closePanel);
+  panel = { node, caller, onClose, watcher };
   document.body.append(node);
   coverPage();
   node.querySelector("h2").focus({ preventScroll: true });
@@ -201,8 +205,9 @@ export function openPanel(title, content, { back = null, footer = null, onClose 
 
 export function closePanel() {
   if (!panel) return;
-  const { node, caller, onClose } = panel;
+  const { node, caller, onClose, watcher } = panel;
   panel = null;
+  watcher?.destroy();
   node.remove();
   coverPage();
   caller?.focus?.();

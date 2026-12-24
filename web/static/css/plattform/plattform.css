@@ -24,6 +24,20 @@
 
 .p-icon { display: block; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
+/* ---- Spalten auf kleinen Bildschirmen ----
+   In site.css hat jede Spalte eine feste Mindestbreite. Bei 320 Pixel oder doppelt grosser Schrift ist sie breiter als der Bildschirm, und die ganze Seite wird zu breit.
+   Hier gelten dieselben Breiten, aber nie mehr als der Platz, den es gibt. */
+.kacheln:not(.gross) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+.inhalt > ul.kacheln:not(.gross), .karten { grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
+.katalog-teile { grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+.fuss-spalten { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+.varianten-liste.alle { grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.6rem), 1fr)); }
+.kachel-wert .zahl { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 24rem) { .kacheln:not(.kennzahlen, .gross) .kachel-wert { font-size: 1.5rem; } } /* «0,55 Prozentpunkte» hat so auf einer Zeile Platz */
+.art { white-space: normal; }
+.tabellenrahmen .entscheid { display: inline-block; min-height: 1.5rem; } /* sonst liegen zwei Links in einer Tabelle zu eng für den Finger */
+.herkunft-zeichen + span { min-width: 0; overflow-wrap: anywhere; }
+
 /* ---- Kopf und Fuss jeder Seite ---- */
 .nav a[aria-current="true"] { border-bottom-color: var(--akzent); font-weight: 600; }
 .p-account { position: relative; margin-left: auto; }
@@ -181,7 +195,8 @@
 .p-panel-head button:hover { background: var(--amtlich); }
 .p-panel-body { flex: 1; padding: 1.1rem; overflow-y: auto; overscroll-behavior: contain; }
 .p-panel-foot { padding: 0.8rem 1.1rem calc(0.8rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--linie); }
-@media (max-width: 48rem) { .p-panel { width: 100vw; border-left: 0; } }
+/* Von links gemessen: Ist die Seite dahinter bei grosser Schrift breiter als das Telefon, läge das Fenster sonst rechts ausserhalb des Bilds. */
+@media (max-width: 48rem) { .p-panel { inset: 0 auto 0 0; width: 100vw; border-left: 0; } }
 @media (prefers-reduced-motion: no-preference) and (min-width: 48.01rem) {
   .p-panel { animation: p-slide-in 0.12s ease-out; }
   @keyframes p-slide-in { from { transform: translateX(1.2rem); opacity: 0.6; } }
@@ -197,8 +212,8 @@
 .p-preview { position: relative; z-index: 6; font-size: 0.85rem; line-height: 1.3; color: #fff; background: #1d2430; }
 .p-preview .breite { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; padding-block: 0.35rem; }
 .p-preview p { flex: 1 1 16rem; margin: 0; }
-.p-preview label { display: inline-flex; align-items: center; gap: 0.4rem; }
-.p-preview select { max-width: 15rem; min-height: 1.9rem; padding: 0.1rem 0.4rem; font: inherit; color: #1d2430; background: #fff; border: 0; border-radius: 4px; }
+.p-preview label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; max-width: 100%; }
+.p-preview select { max-width: min(15rem, 100%); min-height: 1.9rem; padding: 0.1rem 0.4rem; font: inherit; color: #1d2430; background: #fff; border: 0; border-radius: 4px; }
 .p-preview button { min-height: 1.9rem; padding: 0.1rem 0.7rem; font: inherit; color: #fff; background: none; border: 1px solid #8b93a1; border-radius: 999px; cursor: pointer; }
 .p-preview :focus-visible { outline-color: #9cc2ff; }
 
