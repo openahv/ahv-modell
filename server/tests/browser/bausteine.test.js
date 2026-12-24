@@ -200,8 +200,17 @@ test("«Wer zahlt?»: fünf Gruppen, beide Zeiträume, «Übriges» nur wenn es 
   assert.match(rows(table)[0], /\+1,2\+1,5/);
   data["2030_2050"].other = 0.2;
   assert.ok(rows(parts.whoPays(data)).some((text) => text.startsWith("Übriges")));
-  // Alle Balken bleiben im Bild, auch die Summe.
-  for (const bar of table.querySelectorAll("i[style], u[style]")) {
+  // Zahlt der Bund einen Topf selbst, steht das unter der Summe und zählt nicht dazu.
+  data["2051_2070"].other = -2.9;
+  data["2030_2050"].outside = { federal: 2.5, cantons: 0 };
+  const more = parts.whoPays(data, { sum: true });
+  assert.deepEqual(
+    [...more.querySelectorAll("tfoot tr")].map((row) => row.textContent),
+    ["Bund, ausserhalb der AHV+2,50,0"],
+  );
+  assert.equal(rows(more).at(-1), "Zusammen für den Fonds+5,1+4,4");
+  // Alle Balken bleiben im Bild, auch die Summe und die seltenen Zeilen.
+  for (const bar of [table, more].flatMap((one) => [...one.querySelectorAll("i[style], u[style]")])) {
     const left = Number.parseFloat(bar.style.left);
     assert.ok(left >= 0 && left + (Number.parseFloat(bar.style.width) || 0) <= 100.01, bar.outerHTML);
   }

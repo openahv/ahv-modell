@@ -82,6 +82,8 @@ traeger.consumption: "Konsum"
 traeger.pensioners: "Pensionierte"
 traeger.other: "Übriges"
 traeger.sum: "Zusammen für den Fonds"
+traeger.outside_federal: "Bund, ausserhalb der AHV"
+traeger.outside_cantons: "Kantone, ausserhalb der AHV"
 traeger.2030_2050: "2030 bis 2050"
 traeger.2051_2070: "2051 bis 2070"
 
