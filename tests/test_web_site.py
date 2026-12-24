@@ -202,10 +202,6 @@ def broken_reference(
     return None
 
 
-PLACEHOLDER_LINKS = {("entscheide/vorlage.html", "index.html#x-name-des-modellteils")}
-"""The template for new decisions links to a heading that stands for the one to be written."""
-
-
 def test_every_internal_link_and_anchor_of_every_page_exists(
     built: Built, pages: dict[str, PageParser]
 ) -> None:
@@ -215,7 +211,7 @@ def test_every_internal_link_and_anchor_of_every_page_exists(
         for tag, value in page.references():
             if value.lower().startswith(OUTSIDE):
                 outside += 1  # counted, never fetched
-            elif value.lower().startswith("data:") or (name, value) in PLACEHOLDER_LINKS:
+            elif value.lower().startswith("data:"):
                 continue
             elif SCHEME.match(value):
                 problems.append(f"{name}: <{tag}> {value}: scheme the site does not use")
@@ -292,7 +288,7 @@ def test_an_address_that_does_not_exist_shows_a_page_of_the_site(built: Built) -
     """Without ``404.html`` the web server answers every wrong address with the start page, under
     ``/entscheide/`` even without its styles. The local server does the same as the real one."""
     text = (built.dist / "404.html").read_text(encoding="utf-8")
-    assert '<body data-page="404" data-root="/">' in text
+    assert '<body data-page="404" data-root="/" ' in text
     assert 'href="/css/site.css"' in text and 'src="/js/kopf.js"' in text
     assert "404.html" not in (built.dist / "daten" / "suche.json").read_text(encoding="utf-8")
     answers = local_answers(built.dist, "/entscheide/gibt-es-nicht.html", "/index.html")
@@ -1240,6 +1236,50 @@ def test_the_bundle_computes_the_base_run_when_unpacked_alone(built: Built, tmp_
     assert answer["fund_ratio"] == laeufe["runs"]["base"]["yearly"]["fund_ratio"]
 
 
+def test_a_table_with_umlauts_says_that_it_is_utf_8(built: Built) -> None:
+    """Without the mark Excel shows «Ã¼» for «ü». Our own readers and pandas still find the first
+    column."""
+    folder = built.dist / "daten"
+    marked = []
+    for table in sorted(folder.glob("*.csv")):
+        content = table.read_bytes()
+        has_mark = content.startswith(b"\xef\xbb\xbf")
+        assert has_mark == any(byte > 127 for byte in content), table.name
+        if has_mark:
+            marked.append(table.name)
+            assert "\ufeff" not in pd.read_csv(table, nrows=2).columns[0]
+    assert marked == ["annahmenblatt.csv", "beobachtet.csv", "bsv.csv"]
+    assert pd.read_csv(folder / "annahmenblatt.csv", nrows=2).columns[0] == "id"
+    scripts = {
+        name: (JS_DIR / name).read_text(encoding="utf-8") for name in ("grafik.js", "vorstellen.js")
+    }
+    for name, script in scripts.items():
+        assert re.search(r'new Blob\(\[CSV_MARK, .+\], \{ type: "text/csv', script), name
+
+
+def test_words_nobody_explained_have_an_explanation(built: Built) -> None:
+    pages = {path.name: path.read_text(encoding="utf-8") for path in built.dist.glob("*.html")}
+    for page, words in {
+        "fragen.html": ("Mischindex", "Schuldzins", "Vorbezug", "compenswiss", "Repo"),
+        "index.html": ("Monte-Carlo-Simulation", "Mischindex", "Vorbezug"),
+        "szenarien.html": ("Repo", "BFS"),
+        "daten.html": ("compenswiss",),
+    }.items():
+        for word in words:
+            assert f'data-erklaerung="{word}: ' in pages[page], (page, word)
+
+
+def test_a_page_is_called_by_its_name(built: Built) -> None:
+    """Two texts called the page «Annahmen und Quellen»; its title is another one."""
+    [title] = re.findall(
+        r"(?m)^title: (.+)$",
+        (build.TEXTS_DIR / "de" / "pages" / "annahmen.md").read_text(encoding="utf-8"),
+    )
+    for path in built.dist.glob("*.html"):
+        assert "Annahmen und Quellen" not in path.read_text(encoding="utf-8"), path.name
+    assert f">{title}</a> zeigt jeden" in (built.dist / "index.html").read_text(encoding="utf-8")
+
+
 # --------------------------------------------------------------------------------------
 # The decision catalog as pages
 # --------------------------------------------------------------------------------------
@@ -1263,8 +1303,11 @@ def test_the_changes_show_what_matters_most_and_fold_the_rest(built: Built) -> N
 
 
 def test_every_file_of_the_catalog_is_a_page_and_every_page_a_file(built: Built) -> None:
-    files = sorted(CATALOG_DIR.glob("*.md"))
+    """The pattern for new decisions is no page: The index links to its file in the repo."""
+    files = sorted(path for path in CATALOG_DIR.glob("*.md") if path.name != "vorlage.md")
     assert len(files) > 25
+    index = (built.dist / "entscheide" / "index.html").read_text(encoding="utf-8")
+    assert "/blob/main/docs/entscheidungen/vorlage.md" in index
     expected = {"index.html" if path.name == "README.md" else path.stem + ".html" for path in files}
     written = {path.name for path in (built.dist / "entscheide").glob("*.html")}
     assert written == expected
@@ -1439,6 +1482,7 @@ def test_the_data_files_hold_every_run_and_the_selection_of_sliders(built: Built
         **read_yaml(SLIDERS_FILE),
         "without_effect": list(web_export.sliders_without_effect()),
         "real_returns": web_export.default_pot_returns(),
+        "measured_start": web_export.measured_start_levels(),
         "examples": read_json(folder / "regler.json")["examples"],  # checked in test_web_ux.py
         "prepared": read_json(folder / "regler.json")["prepared"],  # in test_web_vorab.py
     }
