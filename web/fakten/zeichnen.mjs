@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { cardPlot, pagePlot } from "../static/js/plattform/grafiken/flaeche.js";
 import { toFile, toMarkup } from "../static/js/plattform/grafiken/knoten.js";
 import { fillNumbers, lookupIn } from "../static/js/plattform/grafiken/saetze.js";
+import { seriesOf, undrawable } from "../static/js/plattform/grafiken/reihen.js";
 import { headingsOf, rowsOf, tableFile } from "../static/js/plattform/grafiken/tabelle.js";
 import { badgesOf, buildPicture } from "../static/js/plattform/grafiken/tafel.js";
 import { fill } from "../static/js/plattform/texte.js";
@@ -36,6 +37,7 @@ function filled(part, lookup) {
 function draw(fact) {
   const lookup = lookupFor(fact);
   const { content, about } = filled({ content: fact.content, about: fact.about }, lookup);
+  if (undrawable(seriesOf(content, fact.values), content.form)) throw new Error("diese Zahlen lassen sich nicht zeichnen");
   const card = { content, values: fact.values, ...about, sources: fact.source_texts, as_of: fact.as_of, address: fact.address };
   const pictures = Object.fromEntries(
     ["wide", "square"].map((form) => {

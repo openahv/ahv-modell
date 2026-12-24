@@ -80,19 +80,20 @@ function drawMark(right, y, size) {
 function drawLegend(legend, left, x, y, width, size) {
   const shapes = [];
   let [at, row] = [x, y];
-  const entries = [
-    ...legend.map((entry) => ({ ...entry, w: textWidth(entry.label, size) })),
-    ...left.map((text) => ({ label: text, w: textWidth(text, size) })),
-  ];
-  for (const { label: text, colour, w } of entries) {
-    if (at > x && at + w + size * 1.6 > x + width) [at, row] = [x, row + size * 1.5];
+  const entries = [...legend, ...left.map((text) => ({ label: text }))].map((entry) => {
+    const rows = wrapText(entry.label, width - size * 1.6, size); // ein sehr langer Name bekommt mehrere Zeilen
+    return { ...entry, rows, w: Math.max(...rows.map((text) => textWidth(text, size))) };
+  });
+  for (const { rows, colour, w } of entries) {
+    if (at > x && (rows.length > 1 || at + w + size * 1.6 > x + width)) [at, row] = [x, row + size * 1.5];
     shapes.push(
       colour
         ? shape("rect", { x: at, y: row - size * 0.62, width: size * 0.7, height: size * 0.7, rx: 2, fill: colour })
         : shape("line", { x1: at, x2: at + size * 0.8, y1: row - size * 0.3, y2: row - size * 0.3, stroke: INK.soft, "stroke-width": 1.5 }),
-      label(at + size * 1.1, row, text, size),
+      lines(rows, at + size * 1.1, row, size),
     );
     at += w + size * 2.4;
+    if (rows.length > 1) [at, row] = [x + width, row + (rows.length - 1) * size * ROW];
   }
   return { shapes, height: entries.length ? row - y + size * 1.7 : 0 };
 }
@@ -211,7 +212,7 @@ export function buildPicture(card, t, form = "wide") {
   foot -= tall + look.text * 1.1;
 
   // Die Grafik bekommt, was dazwischen bleibt. Braucht sie eine Legende, steht diese darüber.
-  const box = { width: inner, size: look.plot, texts: { boundary: (year, kind) => boundaryTexts(year, kind, t) } };
+  const box = { width: inner, size: look.plot, texts: plotTexts(t) };
   let plot = buildPlot(card.content, card.values, { ...box, height: foot - y });
   const legend = drawLegend(plot.legend, plot.left, margin, y + look.plot * 1.1, inner, look.plot * 0.95);
   if (legend.height) {
@@ -242,4 +243,7 @@ export function buildPicture(card, t, form = "wide") {
 }
 
 /** Die Worte links und rechts der Grenze zwischen Gemessenem und allem danach. */
-export const boundaryTexts = (year, kind, t) => [t("grafik.gemessen_bis", { jahr: year }), t(`danach.${kind}`)];
+const boundaryTexts = (year, kind, t) => [t("grafik.gemessen_bis", { jahr: year }), t(`danach.${kind}`)];
+
+/** Alle Worte, die der Zeichner in die Fläche schreibt. */
+export const plotTexts = (t) => ({ boundary: (year, kind) => boundaryTexts(year, kind, t), nothing: (why) => t(`grafik.${why}`) });

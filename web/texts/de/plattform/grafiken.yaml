@@ -14,6 +14,8 @@ bild.erlaubnis: "Grafik: OpenAHV, ein unabhängiges Projekt, keine Stelle des Bu
 bild.erlaubnis_lang: "Grafik von OpenAHV, einem unabhängigen Projekt und keiner Stelle des Bundes. Frei verwendbar mit Quellenangabe (Creative Commons BY 4.0). Die Zahlen stammen aus den genannten Quellen."
 bild.nicht_von_uns: "Auswahl und Titel stammen von {name}, nicht von OpenAHV"
 grafik.gemessen_bis: "gemessen bis {jahr}"
+grafik.leer: "Zu diesen Jahren gibt es keine Zahlen."
+grafik.minus: "Flächen aufeinander gehen nur ohne Minuswerte. Linien oder Balken zeigen diese Zahlen."
 danach.federal: "Szenario des Bundes"
 danach.computed: "gerechnet"
 danach.estimated: "geschätzt"
@@ -58,6 +60,7 @@ merken.gemerkt: "Gemerkt"
 merken.fuer: "{wort}: {titel}"
 merken.dazu: "Auf Ihrer Merkliste"
 merken.weg: "Von der Merkliste genommen"
+merken.voll: "Ihre Merkliste ist voll. Mehr als {zahl} Einträge gehen nicht."
 
 # --- Bibliothek ---
 bibliothek.suchen: "Welche Frage haben Sie?"

@@ -24,14 +24,14 @@ about:
   reading: "{anteil@2025} Prozent heisst: Auf 100 Franken Wirtschaftsleistung kommen {anteil@2025|0} Franken Ausgaben der AHV."
   misreading: >-
     Seit 1995 lag der Anteil zwischen {anteil@2008} und {anteil@2020} Prozent. Das sagt nichts über die Zukunft, denn die grössten Jahrgänge
-    der Babyboomer gehen erst noch in Rente. Bis 1975 stieg er vor allem wegen höherer Renten. Die Mindestrente stieg von 1969 bis 1975 von
-    {mindest-und-hoechstrente/minimum@1969} auf {mindest-und-hoechstrente/minimum@1975} damalige Franken.
+    der Babyboomer gehen erst noch in Rente. Von 1969 bis 1975 stieg er vor allem wegen höherer Renten. Die Mindestrente stieg in diesen
+    Jahren von {mindest-und-hoechstrente/minimum@1969} auf {mindest-und-hoechstrente/minimum@1975} damalige Franken.
   note: 2024 und 2025 werden noch revidiert.
   breaks:
     - {from: 1948, to: 1994, kind: estimated, text: "Das Bruttoinlandprodukt vor 1995 hat das BFS zurückgerechnet."}
     - {from: 2020, to: 2020, kind: event, short: "2020: Covid-19", text: "2020 sank die Wirtschaftsleistung in der Pandemie. Darum stieg der Anteil der AHV."}
     - {from: 2024, to: 2025, kind: preliminary, text: "Das Bruttoinlandprodukt für 2024 und 2025 wird noch revidiert."}
-  sources: [bfs_ahv_finanzen, bfs_bip_lange_serie]
+  sources: [bfs_ahv_finanzen, bfs_bip_lange_serie, bsv_svs_2026_ahv_renten_entwicklung]
   words: [
     BIP, Bruttoinlandprodukt, Bruttoinlandsprodukt, Wirtschaftsleistung, Volkswirtschaft, Kosten, Rentenkosten, Ausgaben, teuer, teurer, bezahlbar,
     leisten, Belastung, Kostenexplosion, Wohlstand, Anteil
@@ -51,6 +51,7 @@ about:
 holds:
   - {lowest: anteil, in: 2008, from: 1995}
   - {highest: anteil, in: 2020, from: 1995}
+  - {rises: anteil, from: 1969, to: 1975} # Anteil mal 1,7, Zahl der Renten mal 1,1, Ausgaben je Rente gegenüber den Löhnen mal 1,5
 checks:
   - {of: bip, year: 1960, value: 45737, within: 0.01, source: "EU-Kommission, AMECO, UVGD Switzerland"}
   - {of: bip, year: 2000, value: 476794, within: 0.01, source: "EU-Kommission, AMECO, UVGD Switzerland"}

@@ -18,7 +18,7 @@ import operator
 import re
 from collections import Counter
 from collections.abc import Callable, Iterable, Iterator, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cache
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -357,6 +357,8 @@ class Chart:
     fact: Fact
     series: dict[str, Series]
     numbers: dict[str, int] = field(default_factory=dict)
+    borrowed: tuple[tuple[Series, float], ...] = ()
+    """Series of other charts whose value a sentence quotes, each with the year."""
 
     @property
     def steps(self) -> bool:
@@ -410,8 +412,9 @@ def does_hold(rule: Mapping[str, Any], chart: Chart) -> bool:
     ``{lowest: a, in: 2025}`` and ``{highest: a, in: 2029, from: 2026, to: 2045}``: the year of the
     extreme. ``{above: a, than: b, from: 2020}``: every year; instead of a series ``than`` may be a
     number, and ``below`` works the same way. ``{last: a, below: 0, in: 2019}``: the last year under
-    a value. ``{rises: a, from: 2041, to: 2055}``: higher at the end, ``falls``: lower. ``{ratio: a,
-    to_series: b, is: 2, from: 1969}``: always that many times as high.
+    a value. ``{rises: a, from: 2041, to: 2055}``: higher at the end, ``falls``: lower.
+    ``{steady: a, from: 2017}``: always the same. ``{ratio: a, to_series: b, is: 2, from: 1969}``:
+    always that many times as high.
     """
     kind = next(iter(rule))
     if rule[kind] not in chart.series:
@@ -440,6 +443,8 @@ def does_hold(rule: Mapping[str, Any], chart: Chart) -> bool:
             max((year for year, value in found if value < rule["below"]), default=None)
             == (rule["in"])
         )
+    if kind == "steady":
+        return all(math.isclose(value, found[0][1], rel_tol=0.001) for _, value in found)
     if kind in ("rises", "falls"):
         return (found[-1][1] > found[0][1]) == (kind == "rises")
     raise FactError(f"unbekannte Bedingung {dict(rule)}")
@@ -499,6 +504,20 @@ def check_problems(chart: Chart) -> Iterator[str]:
             yield f"stimmt nicht mehr: {dict(rule)}"
 
 
+BORROWED = re.compile(r"\{([a-z0-9-]+)/([a-z][a-z0-9_]*)@([\d.]+)")
+"""A mark that quotes another chart: ``{zahlende-je-rente/verhaeltnis@2025}``."""
+
+
+def with_borrowed(chart: Chart, charts: Mapping[str, Chart]) -> Chart:
+    """The chart with the numbers its sentences quote from other charts."""
+    found = []
+    for name, series, year in BORROWED.findall(" ".join(sentences_of(chart.fact))):
+        if name not in charts or series not in charts[name].series:
+            raise FactError(f"diese Reihe gibt es nicht: «{name}/{series}»")
+        found.append((charts[name].series[series], float(year)))
+    return replace(chart, borrowed=tuple(found))
+
+
 def chart_of(fact: Fact) -> Chart:
     """Calculate everything a description needs."""
     texts = {**fact.series, **fact.extra}
@@ -521,8 +540,12 @@ def load_facts(folder: Path = FAKTEN_DIR) -> dict[str, Chart]:
         if path.stem in SHARED:
             continue
         try:
-            fact = Fact.model_validate({"name": path.stem, **read_yaml(path)})
+            raw = read_yaml(path)
+            if "name" in raw:
+                raise FactError("der Name steht schon im Dateinamen, «name» gehört nicht hinein")
+            fact = Fact.model_validate({"name": path.stem, **raw})
             chart = chart_of(fact)
+            found = list(check_problems(chart))
         except ValidationError as error:
             for one in error.errors():
                 where = ".".join(str(part) for part in one["loc"])
@@ -531,10 +554,17 @@ def load_facts(folder: Path = FAKTEN_DIR) -> dict[str, Chart]:
         except FactError as error:
             problems.append(f"{path.name}: {error}")
             continue
-        problems += [f"{path.name}: {problem}" for problem in check_problems(chart)]
+        except (KeyError, TypeError) as error:
+            problems.append(f"{path.name}: unter «holds» oder «numbers» fehlt etwas: {error}")
+            continue
+        problems += [f"{path.name}: {problem}" for problem in found]
         charts[fact.name] = chart
     names = set(charts)
     for name, chart in charts.items():
+        try:
+            charts[name] = with_borrowed(chart, charts)
+        except FactError as error:
+            problems.append(f"{name}.yaml: {error}")
         for other in chart.fact.about.see_also:
             if other == name:
                 problems.append(f"{name}.yaml: verweist auf sich selbst")
@@ -637,6 +667,12 @@ def source_problems(chart: Chart, sources: Sources) -> Iterator[str]:
         for series in chart.series.values()
         for column in series.inputs.values()
         for place in column.places.values()
+    }
+    used |= {
+        column.places[year][0]
+        for series, year in chart.borrowed
+        for column in series.inputs.values()
+        if year in column.places
     }
     named = set(chart.fact.about.sources)
     if used - named:

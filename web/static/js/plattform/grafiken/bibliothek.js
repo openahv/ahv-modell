@@ -7,10 +7,12 @@
 import { fold } from "../../suchlogik.js";
 import { announce, clear, copyText, el, errorText, icon, ready, switcher } from "../bausteine.js";
 import { textsOf } from "../texte.js";
-import { changeShelf, isOnShelf, onShelfChange, shelfButton, shelfItems } from "./merkliste.js";
+import { changeShelf, isOnShelf, onShelfChange, shelfButton, shelfItems, shelfOwner } from "./merkliste.js";
 
 const PATIENCE = 250; // Millisekunden nach dem letzten Buchstaben
 const SLOW = 500; // Dauert eine Suche länger, steht da, dass sie läuft
+const TOO_SLOW = 8000; // Dann zählen vorerst die Wörter auf den Karten
+const LONGEST = 500; // Zeichen einer Frage. Bei einem ganzen Buch im Link stünde die Seite sonst still
 const BEST = 6;
 const NEAR = 3;
 const SHARE = 1 / 3; // So viel der Punkte der besten braucht eine Grafik, damit auch sie passt. Sonst käme mit, was nur das Wort «AHV» enthält
@@ -33,6 +35,15 @@ async function siteSearch() {
   } catch {
     return null;
   }
+}
+
+/** Was `work` ergibt, oder null, wenn es zu lange dauert. Hängt die Leitung, meldet sie sonst nie einen Fehler. */
+function inTime(work) {
+  let timer = null;
+  const late = new Promise((done) => {
+    timer = setTimeout(done, TOO_SLOW, null);
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
 }
 
 /**
@@ -59,7 +70,7 @@ function byWords(text) {
  * @returns {Promise<{ names: string[], how: "fits" | "near" | "words" }>} near: Nichts passt, diese kommen der Frage am nächsten. words: ohne die Suche
  */
 async function find(text) {
-  const search = await siteSearch();
+  const search = await inTime(siteSearch());
   if (!search) return { names: byWords(text).slice(0, BEST), how: "words" };
   const found = search
     .ranked(text)
@@ -76,7 +87,14 @@ async function start() {
   let round = 0; // Kommt eine ältere Suche nach einer neueren an, gilt sie nicht mehr
   heading.tabIndex = -1;
 
-  const input = el("input", { type: "search", id: "gf-search", placeholder: t("bibliothek.beispiel"), autocomplete: "off", enterkeyhint: "search" });
+  const input = el("input", {
+    type: "search",
+    id: "gf-search",
+    placeholder: t("bibliothek.beispiel"),
+    autocomplete: "off",
+    enterkeyhint: "search",
+    maxlength: LONGEST,
+  });
   const status = el("p", { class: "gf-status", role: "status" });
   const hits = el("ul", { class: "gf-cards" });
   const found = el("section", { class: "gf-hits", hidden: true }, el("h2", { class: "nur-vorlesen" }, t("bibliothek.treffer")), hits);
@@ -107,16 +125,19 @@ async function start() {
     }
   }
 
+  let slow = null;
   async function show() {
     round += 1;
     const mine = round;
-    const slow = setTimeout(() => {
+    clearTimeout(slow); // jener der letzten Suche. Sonst stünde «Einen Moment» noch da, wenn sie niemanden mehr interessiert
+    slow = setTimeout(() => {
       status.textContent = t("bibliothek.sucht");
     }, SLOW);
     const all = { names: null, how: "all" };
     const result = state.picked ? { names: state.picked, how: "picked" } : state.text ? await find(state.text) : all;
-    clearTimeout(slow);
     if (mine !== round) return;
+    clearTimeout(slow);
+    const focused = document.activeElement?.closest("[data-fakt]") ? document.activeElement : null; // wer schon auf einer Karte ist, soll dort bleiben
     putBack();
     const chosen = (result.names ?? []).map((name) => cards.get(name)).filter(right);
     const nothing = result.names !== null && !chosen.length && !state.picked;
@@ -125,6 +146,7 @@ async function start() {
     found.hidden = !chosen.length;
     list.hidden = !everything;
     document.querySelector(".gf-themes").hidden = !everything;
+    if (focused) (focused.closest("[hidden]") ? heading : focused).focus({ preventScroll: true });
     status.textContent = result.names === null ? "" : inWords(result.how, chosen.length);
     clear(more);
     if (result.names === null) return;
@@ -150,7 +172,7 @@ async function start() {
   let timer = null;
   function search() {
     clearTimeout(timer);
-    const text = input.value.trim();
+    const text = input.value.trim().slice(0, LONGEST);
     if (text === state.text && !state.picked) return;
     Object.assign(state, { text, picked: null });
     history.replaceState(null, "", text ? `#${new URLSearchParams({ suche: text })}` : location.pathname);
@@ -212,10 +234,12 @@ async function start() {
   const look = el("a", { class: "knopf-leise p-small" }, t("merkliste.ansehen"));
   const copy = button(t("merkliste.link"), () => copyText(new URL(look.getAttribute("href"), location.href).href, t("merkliste.link_kopiert")));
   const empty = button(t("merkliste.leeren"), async () => {
-    const before = shelfItems();
+    const [before, person] = [shelfItems(), shelfOwner()];
     const mine = refs(kept());
     if (!(await change((items) => items.filter((ref) => !mine.includes(ref))))) return;
-    announce(t("merkliste.geleert"), { label: t("merkliste.zurueck"), run: () => change((items) => [...before, ...items]) });
+    // Hat sich seither jemand an- oder abgemeldet, gehört die geleerte Liste nicht mehr hierher.
+    const undo = (items) => (shelfOwner() === person ? [...before, ...items] : items);
+    announce(t("merkliste.geleert"), { label: t("merkliste.zurueck"), run: () => change(undo) });
   });
   const bar = document.querySelector("[data-merkliste]");
   bar.append(count, el("div", {}, look, copy, empty));
@@ -233,10 +257,11 @@ async function start() {
 
   function fromAddress() {
     const values = new URLSearchParams(location.hash.slice(1));
-    const text = (values.get("suche") ?? "").trim();
+    if (location.hash.length > 1 && !values.has("suche") && !values.has("gemerkt")) return false; // ein Sprung auf der Seite, zum Beispiel zum Inhalt
+    const text = (values.get("suche") ?? "").trim().slice(0, LONGEST);
     const names = [...new Set((values.get("gemerkt") ?? "").split(","))].filter((name) => cards.has(name));
     const picked = names.length ? names : null;
-    if (text === state.text && String(picked) === String(state.picked)) return false; // zum Beispiel ein Sprung zu einem Thema
+    if (text === state.text && String(picked) === String(state.picked)) return false;
     Object.assign(state, { text, picked });
     input.value = text;
     show();

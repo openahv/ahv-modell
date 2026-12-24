@@ -8,7 +8,20 @@
 //   · Gemessenes ist durchgezogen, alles andere gestrichelt. Das gilt auch für Jahre, die ein Amt selbst nur geschätzt hat.
 
 import { around, boardFor, spread } from "./platz.js";
-import { boundaryOf, guessesOf, isGuessed, isMeasured, kindsOf, seriesOf, tickText, valueAt, valueText, yearText } from "./reihen.js";
+import {
+  boundaryOf,
+  guessesOf,
+  isGuessed,
+  isMeasured,
+  kindsOf,
+  piecesOf,
+  seriesOf,
+  tickText,
+  undrawable,
+  valueAt,
+  valueText,
+  yearText,
+} from "./reihen.js";
 import { FONTS, textWidth, wrapText } from "./schrift.js";
 import { shape } from "./knoten.js";
 
@@ -38,8 +51,9 @@ const MONTH_STEPS = [1, 2, 3, 6, 12];
 const monthStep = (raw) => MONTH_STEPS.find((one) => one >= raw) ?? 12 * 2 ** Math.ceil(Math.log2(raw / 12)); // 24, 48, 96, …
 
 /** Runde Werte an der Achse, die den ganzen Bereich abdecken. Monate zählen in Zwölfern. */
-export function ticksFor(low, high, wanted, unit = "") {
-  const raw = ((high - low || 1) / wanted) * 0.8; // lieber eine Linie mehr als eine halb leere Fläche
+export function ticksFor(low, most, wanted, unit = "") {
+  const high = most === low ? low + 1 : most; // ist alles null, hat die Achse trotzdem eine Höhe
+  const raw = ((high - low) / wanted) * 0.8; // lieber eine Linie mehr als eine halb leere Fläche
   const power = 10 ** Math.floor(Math.log10(raw));
   const steps = power >= 10 ? QUARTERS : DECIMAL_STEPS;
   const step = unit === "Monate" ? monthStep(raw) : steps.map((one) => one * power).find((one) => one >= raw - 1e-12);
@@ -75,13 +89,15 @@ function extentOf(series, form) {
 
 const pathOf = (points) => points.map(([x, y], index) => `${index ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join("");
 
+const isSolid = (series, year) => isMeasured(series, year) && !isGuessed(series, year);
+const dashes = (size) => `${(size * 0.5).toFixed(1)} ${(size * 0.36).toFixed(1)}`;
+
 /** Teilt ein Stück dort, wo das Gemessene beginnt oder aufhört. Durchgezogen ist nur, was zwischen zwei gemessenen Jahren liegt. */
 function byOrigin(piece, series) {
-  const isSolid = ([year]) => isMeasured(series, year) && !isGuessed(series, year);
-  if (piece.length === 1) return [[piece, isSolid(piece[0])]];
+  if (piece.length === 1) return [[piece, isSolid(series, piece[0][0])]];
   const parts = [];
   piece.slice(1).forEach((point, index) => {
-    const solid = isSolid(piece[index]) && isSolid(point);
+    const solid = isSolid(series, piece[index][0]) && isSolid(series, point[0]);
     if (parts.at(-1)?.[1] === solid) parts.at(-1)[0].push(point);
     else parts.push([[piece[index], point], solid]);
   });
@@ -101,7 +117,17 @@ function drawLine(series, form, scale, size, board) {
   for (const piece of series.pieces) {
     if (piece.length === 1 && form !== "step") {
       const [x, y] = [scale.x(piece[0][0]), scale.y(piece[0][1])];
-      marks.push(shape("circle", { cx: x, cy: y, r: size * 0.32, fill: INK.ground, stroke: series.colour, "stroke-width": width }));
+      marks.push(
+        shape("circle", {
+          cx: x,
+          cy: y,
+          r: size * 0.32,
+          fill: INK.ground,
+          stroke: series.colour,
+          "stroke-width": width,
+          "stroke-dasharray": isSolid(series, piece[0][0]) ? null : `${(size * 0.2).toFixed(1)} ${(size * 0.16).toFixed(1)}`,
+        }),
+      );
       board.track([[x, y]]);
       continue;
     }
@@ -124,7 +150,7 @@ function drawLine(series, form, scale, size, board) {
           "stroke-width": width,
           "stroke-linejoin": "round",
           "stroke-linecap": measured ? "round" : "butt",
-          "stroke-dasharray": measured ? null : `${(size * 0.5).toFixed(1)} ${(size * 0.36).toFixed(1)}`,
+          "stroke-dasharray": measured ? null : dashes(size),
         }),
       );
     }
@@ -132,14 +158,27 @@ function drawLine(series, form, scale, size, board) {
   return marks;
 }
 
-/** Das Band zwischen zwei Reihen mit der Rolle «range», zum Beispiel zwischen dem tiefen und dem hohen Szenario. */
-function drawRange(series, scale) {
+/** Das Band zwischen zwei Reihen mit der Rolle «range», zum Beispiel zwischen dem tiefen und dem hohen Szenario. Fehlt ein Jahr, hat es dort eine Lücke. */
+function drawRange(series, form, scale) {
   const [a, b] = series.filter((one) => one.role === "range");
   if (!a || !b) return null;
-  const shared = a.points.filter(([year]) => b.points.some(([other]) => other === year)).map(([year]) => year);
-  if (shared.length < 2) return null;
-  const side = (one) => shared.map((year) => [scale.x(year), scale.y(valueAt(one, year))]);
-  return shape("path", { d: `${pathOf([...side(a), ...side(b).reverse()])}Z`, fill: "#dfe3e8" });
+  const shared = a.points.filter(([year]) => b.points.some(([other]) => other === year));
+  return piecesOf(shared, form).map((piece) => {
+    const side = (one) =>
+      cornersOf(
+        piece.map(([year]) => [year, valueAt(one, year)]),
+        form,
+        scale,
+      );
+    const [upper, lower] =
+      piece.length > 1
+        ? [side(a), side(b)]
+        : [side(a), side(b)].map(([[x, y]]) => [
+            [x - 2, y],
+            [x + 2, y],
+          ]);
+    return shape("path", { d: `${pathOf([...upper, ...lower.reverse()])}Z`, fill: "#dfe3e8" });
+  });
 }
 
 // ---- Balken ------------------------------------------------------------------------------------------------------------------------------------------
@@ -152,7 +191,7 @@ function drawBars(series, scale, board) {
       const [top, bottom] = [Math.min(scale.y(value), scale.y(0)), Math.max(scale.y(value), scale.y(0))];
       board.block({ x, y: top, w: wide, h: bottom - top });
       const colour = value < 0 && series.length === 1 ? LESS : one.colour;
-      const measured = isMeasured(one, year);
+      const measured = isSolid(one, year);
       return shape("rect", {
         x,
         y: top,
@@ -169,26 +208,57 @@ function drawBars(series, scale, board) {
 
 // ---- Gestapelte Flächen ------------------------------------------------------------------------------------------------------------------------------
 
-/** Flächen aufeinander, dazwischen ein heller Spalt. Unten die erste Reihe. */
-function drawStack(series, scale) {
+/**
+ * Flächen aufeinander, dazwischen ein heller Spalt. Unten die erste Reihe. Fehlt in einem Jahr eine Zahl, weiss niemand, wie hoch der Stapel ist. Dort hat er
+ * eine Lücke. Was nicht gemessen ist, ist durchscheinend und oben gestrichelt.
+ */
+function drawStack(series, scale, size) {
   const years = [...new Set(series.flatMap((one) => one.points.map(([year]) => year)))].sort((a, b) => a - b);
+  const lasts = (one, year) => year >= one.points[0][0] && year <= one.points.at(-1)[0];
+  const whole = years.filter((year) => series.every((one) => !lasts(one, year) || valueAt(one, year) !== null));
+  const runs = piecesOf(
+    whole.map((year) => [year]),
+    "stacked",
+  );
   const floor = new Map(years.map((year) => [year, 0]));
   return series.map((one) => {
-    const own = years.filter((year) => valueAt(one, year) !== null);
-    const [first, last] = [own[0], own.at(-1)];
-    const span = years.filter((year) => year >= first && year <= last);
-    const bottom = span.map((year) => [scale.x(year), scale.y(floor.get(year))]);
-    const middle = span.map((year) => ({ year, low: floor.get(year), value: valueAt(one, year) ?? 0 }));
-    for (const { year, value } of middle) floor.set(year, floor.get(year) + value);
-    const top = span.map((year) => [scale.x(year), scale.y(floor.get(year))]);
-    const node = shape("path", {
-      d: `${pathOf([...top, ...bottom.reverse()])}Z`,
-      fill: one.colour,
-      stroke: INK.ground,
-      "stroke-width": 1.5,
-      "stroke-linejoin": "round",
-    });
-    return { one, node, middle };
+    const pieces = runs
+      .map((run) =>
+        run
+          .filter(([year]) => lasts(one, year))
+          .map(([year]) => {
+            const [low, value] = [floor.get(year), valueAt(one, year)];
+            floor.set(year, low + value);
+            return [year, low, value];
+          }),
+      )
+      .filter((piece) => piece.length);
+    const node = pieces
+      .flatMap((piece) => byOrigin(piece, one))
+      .map(([points, measured]) => {
+        const side = (level) => {
+          const corners = points.map((point) => [scale.x(point[0]), scale.y(level(point))]);
+          const [x, y] = corners[0];
+          return corners.length > 1
+            ? corners
+            : [
+                [x - 2, y],
+                [x + 2, y],
+              ];
+        };
+        const top = side(([, low, value]) => low + value);
+        const area = shape("path", {
+          d: `${pathOf([...top, ...side(([, low]) => low).reverse()])}Z`,
+          fill: one.colour,
+          opacity: measured ? null : 0.45,
+          stroke: INK.ground,
+          "stroke-width": 1.5,
+          "stroke-linejoin": "round",
+        });
+        const edge = { d: pathOf(top), fill: "none", stroke: one.colour, "stroke-width": Math.max(1.4, size / 8), "stroke-dasharray": dashes(size) };
+        return measured ? area : [area, shape("path", edge)];
+      });
+    return { one, node, middle: pieces.flat().map(([year, low, value]) => ({ year, low, value })) };
   });
 }
 
@@ -322,21 +392,30 @@ function drawGuides(series, scale, size, board) {
  * Zeichnet die Fläche einer Grafik.
  * @param {object} content Form Content, Art «chart»
  * @param {object} values Form ChartValues
- * @param {{ width: number, height: number, size: number, texts: { boundary: (year: number, kind: string) => [string, string] }, notes?: boolean }} box
+ * @param {{ width: number, height: number, size: number, texts: Words, notes?: boolean }} box
  *   size: Schriftgrösse in Pixel. notes: mit den Erklärungen an einzelnen Punkten
+ * @typedef {{ boundary: (year: number, kind: string) => [string, string], nothing: (why: "leer" | "minus") => string }} Words
  * @returns {{ shapes: object[], scale: object, series: object[], legend: { label: string, colour: string }[], left: string[] }}
- *   legend: Namen, die am Rand keinen Platz haben. left: Richtwerte ohne Platz. Beides schreibt der Aufrufer neben das Bild
+ *   legend: Namen, die am Rand keinen Platz haben. left: Richtwerte ohne Platz. Beides schreibt der Aufrufer neben das Bild. Lässt sich nichts zeichnen, steht
+ *   ein Satz da, und scale ist null
  */
 export function buildPlot(content, values, { width, height, size, texts, notes = true }) {
   const form = content.form;
   const series = seriesOf(content, values);
   const shown = series.filter((one) => one.points.length);
+  const why = undrawable(shown, form);
+  if (why) {
+    const words = wrapText(texts.nothing(why), width - size * 2, size);
+    const shapes = words.map((text, index) => label(width / 2, height / 2 + index * size * ROW, text, size, { anchor: "middle" }));
+    return { shapes: shapes.flat().filter(Boolean), scale: null, series, legend: [], left: [], lost: [] };
+  }
   const { from, to } = content.x;
   const main = shown.filter((one) => one.role !== "range" || form === "stacked"); // jede ausser den Rändern eines Bands bekommt einen Namen
   const boundary = boundaryOf(shown);
   const guesses = shown.flatMap(guessesOf).filter((entry) => entry.to >= from && entry.from <= to);
-  // Eine Fläche, die vor dem rechten Rand auf null fällt, hat dort keinen Platz für ihren Namen. Er steht über ihr.
-  const over = form === "stacked" ? main.filter((one) => !one.points.at(-1)[1]) : [];
+  // Eine Fläche, die vor dem rechten Rand aufhört oder auf null fällt, hat dort keinen Platz für ihren Namen. Er steht über ihr.
+  const reaches = (one) => one.points.at(-1)[0] >= to - (to - from) * 0.02;
+  const over = form === "stacked" ? main.filter((one) => !one.points.at(-1)[1] || !reaches(one)) : [];
 
   const [low, high] = extentOf(shown, form);
   const top = boundary === null && !guesses.length && !over.length ? size * 0.7 : size * 1.9;
@@ -353,7 +432,7 @@ export function buildPlot(content, values, { width, height, size, texts, notes =
     const value = one.points.at(-1)[1];
     return (form === "stacked" && value !== 0) || lastMarked(one) ? `${name} ${valueText(one, value)}` : name;
   };
-  const ending = several ? main.filter((one) => one.points.at(-1)[0] >= to - (to - from) * 0.02 && !over.includes(one)) : [];
+  const ending = several ? main.filter((one) => reaches(one) && !over.includes(one)) : [];
   // Neben gestapelten Flächen steht vor jedem Namen noch ein Farbfeld, mit einer Linie von der Fläche dorthin.
   const room = (names) => Math.max(0, ...names.map((text) => textWidth(text, size, "strong"))) + size * (form === "stacked" ? 2.2 : 1.1);
   // Ist es für Namen zu schmal, steht am Rand der Wert oder eine Nummer, und in der Legende beim Namen dasselbe. So erkennt man jede Reihe auch ohne Farbe.
@@ -399,7 +478,7 @@ export function buildPlot(content, values, { width, height, size, texts, notes =
 
   const shapes = [];
   if (boundary !== null && boundary < to) {
-    const at = scale.x(boundary);
+    const at = boundary < from ? left : scale.x(boundary); // beginnt das Bild erst nach dem letzten gemessenen Jahr, liegt alles auf hellem Grund
     shapes.push(shape("rect", { x: at, y: top, width: scale.right - at, height: plot.bottom - top, fill: INK.later }));
   }
   for (const guess of guesses) {
@@ -434,9 +513,10 @@ export function buildPlot(content, values, { width, height, size, texts, notes =
       label(anchor === "end" ? width : at, plot.bottom + size * 1.6, year, size, { anchor }),
     );
   }
-  if (boundary !== null && boundary < to) {
+  const border = [];
+  if (boundary !== null && boundary >= from && boundary < to) {
     const taken = guesses.map((guess) => guessBox(guess, scale, size)).reduce((end, { x, w }) => Math.max(end, x + w), 0);
-    shapes.push(drawBoundary(boundary, kindsOf(content, values), scale, size, texts, taken));
+    border.push(drawBoundary(boundary, kindsOf(content, values), scale, size, texts, taken));
     board.track([
       [scale.x(boundary), top],
       [scale.x(boundary), plot.bottom],
@@ -448,15 +528,19 @@ export function buildPlot(content, values, { width, height, size, texts, notes =
   const legend = [];
   const marks = [];
   if (form === "stacked") {
-    const layers = drawStack(shown, scale);
-    shapes.push(layers.map((layer) => layer.node));
-    marks.push(nameLayers(layers, ending, names, scale, size), nameOver(layers, over, scale, size, legend, boundary !== null));
+    const layers = drawStack(shown, scale, size);
+    shapes.push(
+      layers.map((layer) => layer.node),
+      border, // über den Flächen, sonst deckten sie die Linie zu
+    );
+    const isTaken = boundary !== null || guesses.length > 0;
+    marks.push(nameLayers(layers, ending, names, scale, size), nameOver(layers, over, scale, size, legend, isTaken));
     if (names === keys) legend.push(...ending.map((one) => ({ label: inLegend(one), colour: one.colour })));
   } else if (form === "bar") {
-    shapes.push(drawBars(shown, scale, board));
+    shapes.push(border, drawBars(shown, scale, board));
     if (shown.length > 1) legend.push(...shown.map(({ label: name, colour }) => ({ label: name, colour })));
   } else {
-    shapes.push(drawRange(shown, scale));
+    shapes.push(border, drawRange(shown, form, scale));
     for (const one of [...shown].reverse()) shapes.push(drawLine(form === "step" ? held(one, to) : one, form, scale, size, board));
     if (several) {
       const wanted = ending.map((one) => scale.y(one.points.at(-1)[1]));
@@ -527,7 +611,7 @@ function drawGuess(guess, scale, size) {
 function nameLayers(layers, ending, names, scale, size) {
   const marks = [];
   const wanted = ending.map((one) => {
-    const { low, value } = layers.find((layer) => layer.one.id === one.id).middle.at(-1);
+    const { low, value } = layers.find((layer) => layer.one.id === one.id).middle.at(-1) ?? { low: 0, value: 0 };
     return scale.y(low + value / 2);
   });
   const spots = spread(wanted, size * ROW, scale.top + size * 0.4, scale.bottom);
@@ -557,10 +641,10 @@ function nameOver(layers, over, scale, size, legend, isTaken) {
     const { middle } = layers.find((layer) => layer.one.id === one.id);
     const most = Math.max(...middle.map(({ value }) => value));
     const thick = middle.filter(({ value }) => value > most * 0.8);
-    const { year, low, value } = thick[Math.floor(thick.length / 2)];
+    const { year, low, value } = thick[Math.floor(thick.length / 2)] ?? { year: scale.from, low: 0, value: 0 };
     const [w, at] = [textWidth(one.label, size, "strong"), scale.x(year)];
     const x = Math.max(free, Math.min(at - w / 2, scale.right - w));
-    if (isTaken || !most || x + w > scale.right + 0.5 || at < x || at > x + w) {
+    if (isTaken || !thick.length || x + w > scale.right + 0.5 || at < x || at > x + w) {
       legend.push({ label: one.label, colour: one.colour });
       continue;
     }
@@ -585,6 +669,7 @@ function nameOver(layers, over, scale, size, legend, isTaken) {
 export function buildMini(content, values, { width = 280, height = 84 } = {}) {
   const form = content.form;
   const series = seriesOf(content, values).filter((one) => one.points.length);
+  if (undrawable(series, form)) return { shapes: [], width, height };
   const [low, high] = extentOf(series, form);
   const [gap, from, to] = [5, content.x.from, content.x.to];
   const band = form === "bar" ? (width - 2 * gap) / (to - from + 1) : 0;
@@ -599,10 +684,10 @@ export function buildMini(content, values, { width = 280, height = 84 } = {}) {
   for (const one of series)
     if (one.guide)
       shapes.push(shape("line", { x1: 0, x2: width, y1: scale.y(one.guide.y), y2: scale.y(one.guide.y), stroke: INK.axis, "stroke-width": 1 }));
-  if (form === "stacked") shapes.push(drawStack(series, scale).map((layer) => layer.node));
+  if (form === "stacked") shapes.push(drawStack(series, scale, size).map((layer) => layer.node));
   else if (form === "bar") shapes.push(drawBars(series, scale, still));
   else {
-    shapes.push(drawRange(series, scale));
+    shapes.push(drawRange(series, form, scale));
     const alone = series.filter((one) => one.role === "main").length === 1;
     for (const one of [...series].reverse())
       shapes.push(drawLine(form === "step" ? held(one, to) : one, alone && form === "line" ? "area" : form, scale, size, still));

@@ -44,6 +44,8 @@ about:
     - Sind die Lohnabzüge gestiegen?
     - Wie hoch waren die Abzüge vom Lohn früher?
   see_also: [wer-bezahlt-die-ahv, zahlende-je-rente, umlageergebnis]
+holds:
+  - {last: satz, below: 100, in: 2020} # «Seit 2020» gilt nur, solange kein neuer Satz dazukommt
 checks:
   - {of: satz, year: 1969, value: 5.2, within: 0.01, source: "BSV, Sozialversicherungsstatistik 2026, Tabelle AHV 5.2"}
   - {of: satz, year: 1973, value: 7.8, within: 0.01, source: "BSV, Sozialversicherungsstatistik 2026, Tabelle AHV 5.2"}

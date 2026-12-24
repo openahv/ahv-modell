@@ -30,7 +30,7 @@ about:
     - {from: 1961, to: 1961, kind: odd, text: "1961 ist die Zahl der Renten in der Quelle auffällig tief, darum die Spitze. Den Grund nennt sie nicht."}
     - {from: 1970, to: 1974, kind: missing, short: "ohne Zahl", text: "Für 1970 bis 1974 fehlt die Zahl der Renten."}
     - {from: 2023, to: 2025, kind: preliminary, text: "Die Beitragszahlenden der letzten Jahre steigen in späteren Ausgaben meist noch etwas, weil Meldungen nachkommen."}
-  sources: [bsv_svs_2026_rahmendaten, bsv_svs_2026_ahv_beziehende]
+  sources: [bsv_svs_2026_rahmendaten, bsv_svs_2026_ahv_beziehende, bsv_svs_2026_ahv_finanzen]
   words: [
     einzahlen, Einzahler, Beitragszahler, Beitragszahlende, Erwerbstätige, Berufstätige, Arbeitende, Büezer, Rentner, Pensionierte, Rentenbezüger,
     Verhältnis, finanzieren, Schultern, Generationenvertrag, Umlageverfahren

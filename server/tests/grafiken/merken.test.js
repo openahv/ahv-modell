@@ -25,10 +25,11 @@ globalThis.fetch = async (address, { method = "GET", body } = {}) => {
   if (texts) return Response.json(parse(readFileSync(new URL(`${texts}.yaml`, TEXTS), "utf8")));
   const request = `${method} ${path.replace("/api/v1", "")}`;
   server.calls.push(request);
+  const list = [...server.shelf]; // was der Server bei der Anfrage wusste, auch wenn die Antwort lange braucht
   if (server.slow?.on.test(request)) await server.slow.answer;
   if (server.down) throw new TypeError("Failed to fetch");
   if (path.endsWith("/session")) return Response.json({ signed_in: true, stage: "full", needs: [], ends_at: null, member: MEMBER });
-  if (method === "GET") return Response.json({ items: server.shelf });
+  if (method === "GET") return Response.json({ items: list });
   server.shelf = JSON.parse(body).items;
   return new Response(null, { status: 204 });
 };
@@ -220,22 +221,74 @@ test("speichert der Server es nicht, springt der Knopf zurück und sagt, warum",
   await settled(() => button.getAttribute("aria-pressed") === "true");
 });
 
-test("schweigt der Server schon beim Öffnen, gilt die Liste des Browsers, und nichts geht verloren", async () => {
+test("schweigt der Server beim Öffnen, sagt es der Knopf, und die nächste Änderung versucht es nochmals", async () => {
   localStorage.setItem(PLACE, '["fakt:a"]');
   const page = await openSignedIn();
   server.down = true;
-  await page.changeShelf(add("fakt:b"));
-  assert.deepEqual(
-    [page.shelfItems(), inBrowser()],
-    [
-      ["fakt:a", "fakt:b"],
-      ["fakt:a", "fakt:b"],
-    ],
-  );
+  await assert.rejects(page.changeShelf(add("fakt:b")), { code: "offline" });
+  assert.deepEqual([page.shelfItems(), inBrowser()], [["fakt:a"], ["fakt:a"]], "nach dem Abmelden bliebe es sonst auf dem Gerät liegen");
   server.down = false;
-  const next = await open(); // die nächste Seite
-  await next.startShelf();
-  assert.deepEqual([server.shelf, inBrowser()], [["fakt:a", "fakt:b"], []]);
+  await page.changeShelf(add("fakt:b"));
+  assert.deepEqual([server.shelf, page.shelfItems(), inBrowser()], [["fakt:a", "fakt:b"], ["fakt:a", "fakt:b"], []]);
+});
+
+test("meldet sich in einem anderen Fenster jemand an, kommt Gemerktes auch hier ins Konto", async () => {
+  const page = await open(); // noch ohne Konto
+  await page.startShelf();
+  (await open()).rememberSignIn(true);
+  await page.changeShelf(add("fakt:a"));
+  assert.deepEqual([server.shelf, page.shelfItems(), inBrowser()], [["fakt:a"], ["fakt:a"], []]);
+});
+
+test("zwei Fenster merken im selben Augenblick, und beides bleibt", async () => {
+  const [first, second] = [await openSignedIn(), await open()];
+  await Promise.all([first.startShelf(), second.startShelf()]);
+  await Promise.all([first.changeShelf(add("fakt:a")), second.changeShelf(add("fakt:b"))]);
+  assert.deepEqual(server.shelf.toSorted(), ["fakt:a", "fakt:b"]);
+});
+
+test("eine alte Antwort überschreibt nie, was jemand inzwischen gemerkt hat", async () => {
+  const page = await openSignedIn();
+  await page.startShelf();
+  const go = hold(/^GET .shelf/);
+  server.calls = [];
+  page.tell("pageshow", { persisted: true });
+  await settled(() => server.calls.includes("GET /shelf"));
+  server.slow = null;
+  await page.changeShelf(add("fakt:neu"));
+  go();
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  assert.deepEqual(page.shelfItems(), ["fakt:neu"]);
+});
+
+test("hatte der Speicher einmal keinen Platz, gilt danach wieder, was darin steht", async () => {
+  const page = await open();
+  const usual = globalThis.localStorage;
+  globalThis.localStorage = {
+    getItem: (key) => usual.getItem(key),
+    removeItem: (key) => usual.removeItem(key),
+    setItem() {
+      throw new Error("voll");
+    },
+  };
+  try {
+    await page.changeShelf(add("fakt:a"));
+    await page.changeShelf(() => []);
+    await page.changeShelf(add("fakt:b"));
+    assert.deepEqual(page.shelfItems(), ["fakt:b"]);
+  } finally {
+    globalThis.localStorage = usual;
+  }
+});
+
+test("ist die Liste voll, sagt es der Knopf, statt den Eintrag still wegzulassen", async () => {
+  const full = Array.from({ length: 200 }, (_, index) => `fakt:a${index}`);
+  localStorage.setItem(PLACE, JSON.stringify(full));
+  const page = await open();
+  const button = page.shelfButton("fakt:neu", "Titel", page.t);
+  button.click();
+  await settled(() => /voll/.test(said() ?? ""));
+  assert.ok(button.getAttribute("aria-pressed") === "false" && inBrowser().length === 200);
 });
 
 test("wer klickt, bevor der Server geantwortet hat, verliert den Klick nicht", async () => {

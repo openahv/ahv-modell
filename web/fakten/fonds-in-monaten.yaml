@@ -81,6 +81,7 @@ holds:
   - {below: ohne_iv, than: monate}
   - {falls: schuld, from: 2011, to: 2017}
   - {highest: schuld, in: 2010}
+  - {steady: schuld, from: 2017}
 checks:
   - {of: kapital, year: 1960, value: 5607.2, within: 0.01, source: "Historische Statistik der Schweiz, T 13.3.2.1"}
   - {of: kapital, year: 1975, value: 11001.7, within: 0.01, source: "Historische Statistik der Schweiz, T 13.3.2.1"}

@@ -16,7 +16,7 @@ import { cardPlot, pagePlot } from "./flaeche.js";
 import { shape, toFile, toNode } from "./knoten.js";
 import { isGuessed, isMeasured, kindAfter, kindsOf, valueAt, valueText, yearText } from "./reihen.js";
 import { allDays, dateLine, fillNumbers, lookupIn, originLine } from "./saetze.js";
-import { rowsOf, tableFile } from "./tabelle.js";
+import { headingsOf, rowsOf, tableFile } from "./tabelle.js";
 import { badgesOf, buildPicture } from "./tafel.js";
 
 const INK = "#1d2430";
@@ -172,13 +172,18 @@ export function livePlot(host, card, t, { height = null, onSpot = null } = {}) {
     const { svg, plot } = pagePlot(card.content, card.values, width, t, { height, measure: card.measure });
     const figure = toNode({
       ...svg,
-      attributes: { ...svg.attributes, tabindex: 0, "aria-label": `${describe(card.content, card.measure)} ${t("ablesen.tasten")}` },
+      attributes: {
+        ...svg.attributes,
+        tabindex: plot.scale ? 0 : null,
+        "aria-label": `${describe(card.content, card.measure)} ${t("ablesen.tasten")}`,
+      },
     });
     const legend = [
       ...plot.legend.map((entry) => el("li", {}, el("i", { class: `gf-dot gf-c-${entry.colour.slice(1)}` }), entry.label)),
       ...plot.left.map((text) => el("li", {}, el("i", { class: "gf-rule" }), text)),
     ];
-    clear(host).append(...(legend.length ? [el("ul", { class: "gf-legend" }, legend)] : []), figure, readout(figure, card, plot, t, onSpot));
+    clear(host).append(...(legend.length ? [el("ul", { class: "gf-legend" }, legend)] : []), figure);
+    if (plot.scale) host.append(readout(figure, card, plot, t, onSpot)); // ohne Zahlen gibt es nichts abzulesen, der Satz dazu steht in der Fläche
   };
   redraw();
   if (globalThis.ResizeObserver) new ResizeObserver(redraw).observe(host);
@@ -194,8 +199,7 @@ const badgesFor = (card, t) =>
 
 /** Die Zahlen als Tabelle, in einem Rahmen, der sich seitlich schieben lässt. */
 function tableOf(card, t) {
-  const series = card.content.series.map((_, index) => card.values.series[`s${index + 1}`]);
-  const heads = [t("tabelle.jahr"), ...series.map((one, index) => card.content.series[index].label ?? one.label)];
+  const heads = headingsOf(card.content, card.values, t);
   return el(
     "div",
     { class: "gf-scroll", role: "region", tabindex: 0, "aria-label": t("tabelle.name", { frage: card.content.title }) },

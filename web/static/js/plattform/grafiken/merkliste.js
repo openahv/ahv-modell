@@ -6,7 +6,7 @@
 
 import { call } from "../api.js";
 import { announce, el, errorText, fromStage, icon } from "../bausteine.js";
-import { onSessionChange, session } from "../sitzung.js";
+import { isRemembered, onSessionChange, session } from "../sitzung.js";
 
 const PLACE = "openahv.merkliste";
 const MOST = 200; // wie in der Schnittstelle, die Form auch (ShelfRef)
@@ -17,6 +17,7 @@ let shown = null; // was gerade gilt
 let stored = []; // was sicher im Konto steht
 let owner = null; // Kennung der angemeldeten Person, sobald ihre Liste geladen ist
 let waiting = 0; // so viele Änderungen sind zum Server unterwegs
+let changes = 0; // so viele gab es bisher in diesem Fenster
 let queue = Promise.resolve();
 
 /** Nur Verweise, die es geben kann, jeder einmal. Aus einer Adresse oder dem Speicher kommt sonst irgendetwas herein. */
@@ -36,6 +37,7 @@ function toBrowser(list) {
   try {
     if (list.length) localStorage.setItem(PLACE, JSON.stringify(list));
     else localStorage.removeItem(PLACE);
+    locked = null;
   } catch {
     locked = list;
   }
@@ -47,6 +49,8 @@ export function shelfItems() {
   return [...shown];
 }
 export const isOnShelf = (ref) => shelfItems().includes(ref);
+/** Wem die Liste gerade gehört: die Kennung der angemeldeten Person, oder null für die Liste dieses Browsers. */
+export const shelfOwner = () => owner;
 
 /** Ruft `listener(liste)` bei jeder Änderung auf, auch wenn sie aus einem anderen Fenster kommt. Gibt eine Funktion zurück, die das beendet. */
 export function onShelfChange(listener) {
@@ -62,6 +66,9 @@ function show(list) {
 // ---- Konto ----------------------------------------------------------------------------------------------------------------------------------------------
 
 const read = async () => cleaned((await call("GET", "/shelf")).items);
+
+// Lesen und Schreiben gehören zusammen. Merkt jemand in zwei Fenstern zugleich, wartet das eine auf das andere. Alte Browser können das nicht.
+const alone = (work) => (globalThis.navigator?.locks ? navigator.locks.request(PLACE, work) : work());
 
 // Legt die Liste des Browsers zu jener des Kontos. Wegnehmen tut das nie etwas.
 async function moveIn(meeting) {
@@ -79,14 +86,14 @@ async function moveIn(meeting) {
 let current = { id: null, done: Promise.resolve() };
 function meet(member) {
   const id = member && fromStage(2) ? member.id : null;
-  if (id === current.id) return current.done;
+  if (id === current.id && !current.failed) return current.done;
   const meeting = { id, done: Promise.resolve() };
   current = meeting;
   owner = null;
   show(fromBrowser());
   if (id !== null)
-    meeting.done = moveIn(meeting).catch(() => {
-      meeting.id = null; // Der Server schweigt oder das Konto ist gesperrt. Es gilt die Liste des Browsers, das nächste Mal klappt es vielleicht
+    meeting.done = alone(() => moveIn(meeting)).catch((error) => {
+      meeting.failed = error; // Der Server schweigt oder das Konto ist gesperrt. Zu sehen ist die Liste des Browsers, die nächste Änderung versucht es nochmals
     });
   return meeting.done;
 }
@@ -102,12 +109,21 @@ export async function startShelf() {
   await current.done;
 }
 
+// Eine Seite ohne Konto erfährt nicht, wenn sich in einem anderen Fenster jemand anmeldet. Das Merkzeichen dazu sieht sie, und dann fragt sie nach. Sonst
+// bliebe Gemerktes im Browser liegen und käme später ins Konto der nächsten Person, die sich hier anmeldet.
+async function findOwner() {
+  if (owner !== null || !isRemembered()) return;
+  await meet(await session());
+  if (current.failed) throw current.failed;
+}
+
 // Kommt die Seite wieder nach vorn, kann sich in einem anderen Fenster oder auf einem anderen Gerät etwas geändert haben.
 async function lookAgain() {
+  await findOwner();
   if (owner === null) return show(fromBrowser());
-  const who = owner;
+  const [who, before] = [owner, changes];
   const list = await read();
-  if (who !== owner || waiting) return;
+  if (who !== owner || waiting || before !== changes) return; // seither hat hier jemand etwas geändert, und das ist neuer
   stored = list;
   show(list);
 }
@@ -133,10 +149,12 @@ async function save(edit, who) {
 /**
  * Ändert die Liste: `edit(liste)` bekommt den neusten Stand und gibt den neuen zurück. So geht nichts verloren, wenn jemand in mehreren Fenstern merkt.
  * @param {(list: string[]) => string[]} edit
- * @returns {Promise<void>} Speichert der Server es nicht, wirft es ApiError, und es gilt wieder, was vorher galt
+ * @returns {Promise<void>} Speichert der Server es nicht, wirft es ApiError, und es gilt wieder, was vorher galt. Ist jemand angemeldet und der Server
+ *   schweigt, kommt nichts in den Browser: Dort bliebe es nach dem Abmelden liegen
  */
 export async function changeShelf(edit) {
   await startShelf();
+  await findOwner();
   if (owner === null) {
     const next = cleaned(edit(fromBrowser()));
     toBrowser(next);
@@ -146,7 +164,8 @@ export async function changeShelf(edit) {
   const who = owner;
   show(cleaned(edit(shelfItems()))); // gleich sichtbar, gespeichert der Reihe nach
   waiting += 1;
-  const mine = queue.then(() => save(edit, who));
+  changes += 1;
+  const mine = queue.then(() => alone(() => save(edit, who)));
   queue = mine.catch(() => {});
   await mine;
 }
@@ -163,6 +182,7 @@ export function shelfButton(ref, title, t) {
   };
   button.addEventListener("click", async () => {
     const on = !isOnShelf(ref);
+    if (on && shelfItems().length >= MOST) return announce(t("merken.voll", { zahl: MOST }));
     try {
       await changeShelf((list) => [...list.filter((one) => one !== ref), ...(on ? [ref] : [])]);
       announce(t(on ? "merken.dazu" : "merken.weg"));
