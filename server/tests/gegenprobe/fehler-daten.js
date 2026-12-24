@@ -22,6 +22,13 @@ export const DATA = [
   queue("Nachrichten: ein Konto füllt das Postfach", "{ member: memberId, all }", "{ all }", "füllen das Postfach nie"),
   queue("Nachrichten: alle zusammen füllen es", "{ member: memberId, all }", "{ member: memberId }", "füllen das Postfach nie"),
   queue("Nachrichten: das Team wartet mit", "!(memberId && (await isTeam(memberId)))", "true", "was ans Team geht"),
+  queue("Nachrichten: das Team steht hinten an", "DESC, id LIMIT", "ASC, id LIMIT", "kommt vor allem"),
+  queue(
+    "Nachrichten: ohne Konto geht vor",
+    'coalesce(member_id IN (${team.map(() => "?").join()}), 0)',
+    'coalesce(member_id IN (${team.map(() => "?").join()}), 2)',
+    "kommt vor allem",
+  ),
   queue("Nachrichten: das Team hat keine Grenze", "{ member: memberId, all }", "{ member: all && memberId, all }", "was ans Team geht"),
   queue(
     "Nachrichten: über der Grenze gehen sie verloren",

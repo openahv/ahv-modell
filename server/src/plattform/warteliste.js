@@ -6,7 +6,7 @@
 // Codes für die Anmeldung stehen nie hier. Die gehen sofort über mail.send().
 
 import { count } from "../kern/grenzen.js";
-import { contactOf, isTeam } from "../konten/personen.js";
+import { contactOf, isTeam, teamIds } from "../konten/personen.js";
 import { contactOfTicket } from "../meldungen/offen.js";
 import { reasonOf, task } from "./aufgaben.js";
 import { clock, db, mail } from "./index.js";
@@ -59,9 +59,13 @@ async function room(memberId, { id, next_try_at }) {
 export async function sendQueued() {
   // Brach ein Lauf mitten im letzten Versuch ab, kümmert sich niemand mehr um diese Zeile.
   const left = await db.all("DELETE FROM mail_queue WHERE attempts >= 8 AND next_try_at <= ? RETURNING id", clock.now());
+  // Was ans Team geht, kommt zuerst: Eine Drohung soll nicht hinter hundert Antworten warten.
+  const team = await teamIds();
   const due = await db.all(
-    "SELECT id, member_id, next_try_at FROM mail_queue WHERE next_try_at <= ? AND attempts < 8 ORDER BY id LIMIT ?",
+    `SELECT id, member_id, next_try_at FROM mail_queue WHERE next_try_at <= ? AND attempts < 8
+      ORDER BY coalesce(member_id IN (${team.map(() => "?").join()}), 0) DESC, id LIMIT ?`,
     clock.now(),
+    ...team,
     PER_RUN,
   );
   let problem = left.length ? "nach dem achten Versuch aufgegeben" : null;

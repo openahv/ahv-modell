@@ -15,7 +15,7 @@ fehler.conflict: "Inzwischen hat sich hier etwas geändert. Kopieren Sie zuerst,
 fehler.outdated: "Die Seite ist nicht mehr auf dem neusten Stand. Bitte laden Sie sie neu."
 fehler.invalid: "Diese Eingabe stimmt noch nicht."
 fehler.consent_missing: "Dafür braucht es Ihr ausdrückliches Ja."
-fehler.interests_missing: "Bitte beantworten Sie zuerst die Frage zu Ihren Interessen."
+fehler.interests_missing: "Bitte beantworten Sie zuerst die Frage zu Ihren Interessenbindungen."
 fehler.invitation_needed: "Ein Konto gibt es zurzeit nur mit einer Einladung."
 fehler.blocked: "Dieses Konto ist gesperrt. Ihre Daten können Sie weiterhin herunterladen und löschen."
 fehler.sign_in_failed: "Mail oder Passwort stimmt nicht."
