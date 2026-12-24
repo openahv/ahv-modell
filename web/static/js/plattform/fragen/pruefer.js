@@ -86,7 +86,7 @@ const NEUTRAL =
 // Verben und kleine Wörter, die nichts Neues behaupten. Jedes andere Wort mit Inhalt muss an der Stelle stehen, sonst hiesse es plötzlich «erhielten» statt
 // «zahlten» oder «Monatsausgabe» statt «Jahresausgabe».
 const PLAIN = words(
-  "beträgt|betragen|betrug|beläuft|liegt|liegen|lag|lagen|steht|stehen|stand|gilt|gelten|galt|z[aä]hlt|zählen|gezählt|erfahren|nennt|nennen|umfasst|umfassen|enthält|enthalten|heisst|heissen|bedeutet|bedeuten|beschreibt|zeigt|zeigen|regelt|regeln|setzt|setzen|fest|festgelegt|legt|fehlt|fehlen|genügt|genügen|braucht|brauchen|verteilt|ausgenommen|alternativ|zudem|ausserdem|ebenfalls|bereits|insgesamt|zusammen|jeweils|pro|neben|trotz|früher|damals|bisher|vorher|innerhalb|anderen?|andere[mrs]?|änder\\p{L}*|leben|lebt|wohnen|wohnt|folgt|folgen|stammt|stammen|finden|finde[nt]|sehen|sieht|ausprobieren|einstellen|rechnerisch|heutige[mnrs]?|bisherige[mnrs]?|genaue[mnrs]?|genau|abs|bst|ihre[mnrs]?|seine[mnrs]?|deren|dessen",
+  "beträgt|betragen|betrug|beläuft|liegt|liegen|lag|lagen|steht|stehen|stand|gilt|gelten|galt|z[aä]hlt|zählen|gezählt|erfahren|nennt|nennen|umfasst|umfassen|enthält|enthalten|heisst|heissen|bedeutet|bedeuten|beschreibt|zeigt|zeigen|regelt|regeln|setzt|setzen|fest|festgelegt|legt|fehlt|fehlen|genügt|genügen|braucht|brauchen|verteilt|ausgenommen|alternativ|zudem|ausserdem|ebenfalls|bereits|insgesamt|zusammen|jeweils|pro|neben|trotz|früher|damals|bisher|vorher|innerhalb|anderen?|andere[mrs]?|änder\\p{L}*|leben|lebt|wohnen|wohnt|folgt|folgen|stammt|stammen|finden|finde[nt]|sehen|sieht|ausprobieren|einstellen|rechnerisch|heutige[mnrs]?|bisherige[mnrs]?|genaue[mnrs]?|genau|abs|bst|zahlen|zahlt|ihre[mnrs]?|seine[mnrs]?|deren|dessen",
 );
 
 // Wovon ein Satz spricht. Widerspricht das der Grösse, die eine Zahl hat, steht sie im falschen Satz.
@@ -992,7 +992,10 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
     const fitting = partsOf(text, rules).map((part) => topicalFor(part.text));
     const here = [...rated.keys()].filter((passage) => topical(passage) || (!isStrict && fitting.some((fits) => fits(passage))));
     const around = new Set(here.flatMap(({ near: close, stems: just, title }) => [...(isStrict ? just : close), ...title]));
-    const just = new Set(here.flatMap(({ stems: own, title }) => [...own, ...title]));
+    // Ein Satz der Stelle mit drei Wörtern dieses Satzes zählt auch dann, wenn ein anderer noch besser passt.
+    const shares = (passage) => stems.filter((word) => passage.stems.has(word)).length >= 3;
+    const close = [...new Set([...here, ...(isStrict ? [] : [...rated.keys()].filter(shares))])];
+    const just = new Set(close.flatMap(({ stems: own, title }) => [...own, ...title]));
     // Eine Karte mit Zahlen hat nur wenige kurze Sätze. Dort zählt jedes Wort.
     for (const { isCard, stems: all } of set) if (isCard) for (const word of all) for (const known of [around, just]) known.add(word);
     if (hasStrangeNoun(text, around, set)) return "noun";
