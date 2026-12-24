@@ -193,6 +193,7 @@ export const INDEX = {
   cases: {
     politics: { text: "Dazu gibt OpenAHV keine Empfehlung.", place: "antwort.wie_weit" },
     personal: { text: "Auskunft gibt Ihre Ausgleichskasse.", place: "antwort.wie_weit" },
+    off_topic: { text: "Dazu weiss diese Seite nichts.", place: "antwort.wie_weit" },
     legal: { text: "Rechtsrat gibt OpenAHV nicht. Fragen Sie Ihre Ausgleichskasse.", place: "gesetz.ahvg-107" },
     unknown: { text: "Das steht nicht auf dieser Seite.", place: "antwort.wie_weit" },
   },

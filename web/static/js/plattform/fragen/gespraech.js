@@ -5,8 +5,8 @@
 import { ApiError, call, stream } from "../api.js";
 import { loadData } from "../daten.js";
 import { placesFor } from "./auswahl.js";
+import { released } from "./freigabe.js";
 import { personalIn } from "./persoenlich.js";
-import { checkerOf, leans } from "./pruefer.js";
 import { entryOf, hitsFor, knowledge, placeOf } from "./suchlogik.js";
 
 const PATIENCE = 10_000; // So lange wartet jemand auf das erste Wort. Danach gilt, was die Suche gefunden hat
@@ -53,14 +53,11 @@ async function optionsFor(ids, index, question, page) {
  *
  *   { type: "personal", kind }              in der Frage steht zum Beispiel eine Telefonnummer. Nichts ging hinaus
  *   { type: "fixed", name, text, place }    ein fester Satz, zum Beispiel weil jemand eine Empfehlung will
- *   { type: "sentence", parts, places, language }  ein geprüfter Satz. parts: Text und { label, origin, note }. places: die Stellen, die ihn belegen
- *   { type: "run", scenario, values, megabytes }   eine Einstellung mit genau den Werten der Frage. megabytes: so gross ist das Modell
- *   { type: "limits", name, min, max, step }  so weit und in solchen Schritten geht der Regler, den die Frage meint
  *   { type: "options", entries }            fertige Antworten, wenn die Frage keinen Wert nennt
- *   { type: "unknown", text }               die Seite weiss es nicht, und wo man sonst fragen kann
- *   { type: "held" }                        ein Satz liess sich nicht belegen und fehlt
  *   { type: "late" }                        nach zehn Sekunden war noch nichts da, oder die Antwort bricht hier ab
  *   { type: "done", provider, model }       fertig. Ohne model hat keine KI geantwortet
+ *
+ * Dazu kommen «sentence», «run», «limits», «unknown» und «held», siehe freigabe.js.
  *
  * @param {{ question: string, earlier?: string[], page?: string, settings?: object | null, signal?: AbortSignal | null }} asked
  * @throws {ApiError} wenn der Server nicht will oder die Leitung abbricht. Was schon dasteht, bleibt richtig
@@ -111,34 +108,14 @@ async function* events({ question, earlier, page, settings }, { wait, signal, on
     if (plan.case !== "legal") return yield { type: "done", provider: "none", model: "" };
   }
   const places = await wait(placesFor(index, { question, terms: plan.terms, earlier, page, language: plan.language }, placeOf));
-  const unknown = { type: "unknown", text: index.cases.unknown.text };
   if (!places.length) {
     onEvent();
-    yield unknown;
+    yield { type: "unknown", text: index.cases.unknown.text };
     return yield { type: "done", provider: "none", model: "" };
   }
-
-  const check = checkerOf({ index, facts, places, question, earlier, language: plan.language });
-  let hasGap = false; // Es fehlt schon ein Satz. Zeigt ein späterer auf ihn, sagt er vielleicht etwas anderes, als er sollte
   const reply = stream("/chat", { ...asked, permit: plan.permit, knowledge: index.commit, places: places.map(({ id }) => id), settings }, { signal });
-  for await (const event of inTime(reply, wait)) {
+  for await (const event of released(inTime(reply, wait), { index, facts, places, question, earlier, language: plan.language })) {
     onEvent();
-    if (event.type === "sentence") {
-      const checked = check.sentence(event);
-      if (checked.ok && !(hasGap && leans(event.text)))
-        yield { type: "sentence", parts: checked.parts, places: checked.places.map((number) => places[number]), language: plan.language };
-      else {
-        hasGap = true;
-        yield { type: "held" };
-      }
-    } else if (event.type === "run") {
-      const checked = check.run(event);
-      const slider = facts.sliders[checked.slider];
-      if (checked.ok) yield { type: "run", scenario: checked.scenario, values: checked.values, megabytes: facts.megabytes };
-      else if (["range", "step"].includes(checked.reason)) yield { type: "limits", ...slider };
-      else yield { type: "held" };
-    } else if (event.type === "options") yield { type: "options", entries: await optionsFor(event.ids, index, question, page) };
-    else if (event.type === "unknown") yield unknown;
-    else if (event.type === "done") yield { type: "done", provider: event.provider, model: event.model };
+    yield event.type === "options" ? { type: "options", entries: await optionsFor(event.ids, index, question, page) } : event;
   }
 }

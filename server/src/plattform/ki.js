@@ -5,6 +5,7 @@
 //   answer.provider, answer.model                   wer wirklich antwortet. Das steht unter jeder Antwort
 //   for await (const piece of answer.pieces) …      Text, so wie er ankommt. Prüfen und zerlegen tut der Baustein
 //   answer.usage                                    Verbrauch laut Anbieter, erst nach dem letzten Stück, sonst null
+//   answer.named                                    wie sich das Modell in seiner Antwort selbst nennt. Dienste leiten alte Namen still um
 //
 //   models       der Reihe nach, zum Beispiel [{ provider: "cloudflare", model: "@cf/…", options: { … } }, { provider: "cloudflare", model: "@cf/…" }]
 //                options geht unverändert an den Dienst, zum Beispiel, dass das Modell nicht lange nachdenken soll
@@ -54,7 +55,8 @@ async function nextWord(source, patience, signal) {
 /**
  * Macht aus den Anbietern den Aufruf `ask()`.
  * @param {Record<string, (request: object) => AsyncIterable<string>>} providers je Anbieter eine Funktion. Sie bekommt die Anfrage mit `model`, dazu
- *   `signal` (bricht ab, was niemand mehr liest) und `used(usage)` für den Verbrauch, und gibt den Text Stück für Stück
+ *   `signal` (bricht ab, was niemand mehr liest), `used(usage)` für den Verbrauch und `named(name)` für den Namen, den der Dienst nennt, und gibt den
+ *   Text Stück für Stück
  */
 export function aiOf(providers) {
   return {
@@ -65,11 +67,14 @@ export function aiOf(providers) {
         signal?.throwIfAborted();
         if (!(await before({ provider, model }))) continue;
         const stop = new AbortController();
-        const answer = { provider, model, usage: null, pieces: null };
+        const answer = { provider, model, named: null, usage: null, pieces: null };
         const used = (usage) => {
           answer.usage = usage;
         };
-        const source = providers[provider]({ ...request, model, options, signal: stop.signal, used })[Symbol.asyncIterator]();
+        const named = (name) => {
+          answer.named ??= name;
+        };
+        const source = providers[provider]({ ...request, model, options, signal: stop.signal, used, named })[Symbol.asyncIterator]();
         // Erst das Zeichen, dann das Ende: So hört der Anbieter auf zu zählen und räumt auch auf, wenn er gerade an einem Stück steht.
         const end = () => {
           stop.abort();
@@ -119,8 +124,9 @@ const bodyOf = ({ instruction, messages, maxTokens, options }) => ({
  * Liest einen Strom aus Zeilen «data: {…}». Was ein Modell laut nachdenkt (reasoning), gehört nie zur Antwort. Der Verbrauch steht in einem der letzten Stücke.
  * @param {ReadableStream<Uint8Array>} stream
  * @param {(usage: { input: number, output: number }) => void} used
+ * @param {(name: string) => void} [named]
  */
-export async function* readStream(stream, used) {
+export async function* readStream(stream, used, named = () => {}) {
   const reader = stream.pipeThrough(new TextDecoderStream()).getReader();
   let rest = "";
   try {
@@ -134,6 +140,7 @@ export async function* readStream(stream, used) {
         const chunk = JSON.parse(data);
         // Dienste melden eine Störung auch mitten im Strom. Ihr Text kommt nicht ins Protokoll, er könnte die Frage enthalten.
         if (chunk.error) throw new Error("Der Dienst meldet einen Fehler");
+        if (typeof chunk.model === "string") named(chunk.model);
         if (chunk.usage) used({ input: chunk.usage.prompt_tokens ?? 0, output: chunk.usage.completion_tokens ?? 0 });
         const text = chunk.choices?.[0]?.delta?.content ?? chunk.response ?? "";
         if (typeof text === "string" && text) yield text;
@@ -146,13 +153,13 @@ export async function* readStream(stream, used) {
 
 /** Workers AI. Ohne AI Gateway, denn das speichert Fragen und Antworten. */
 export const workersAi = (binding) =>
-  async function* ({ model, signal, used, ...request }) {
-    yield* readStream(await binding.run(model, bodyOf(request), { signal }), used);
+  async function* ({ model, signal, used, named, ...request }) {
+    yield* readStream(await binding.run(model, bodyOf(request), { signal }), used, named);
   };
 
 /** Ein Dienst mit der Schnittstelle von OpenAI, zum Beispiel Infomaniak. secret: gibt den Schlüssel erst im Moment des Aufrufs. */
 export const openAiLike = (address, secret, more = {}) =>
-  async function* ({ model, signal, used, ...request }) {
+  async function* ({ model, signal, used, named, ...request }) {
     const response = await fetch(typeof address === "function" ? address(model) : address, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${secret()}` },
@@ -164,19 +171,20 @@ export const openAiLike = (address, secret, more = {}) =>
       response.body?.cancel().catch(() => {});
       throw new Error(`Der Dienst antwortet mit ${response.status}`);
     }
-    yield* readStream(response.body, used);
+    yield* readStream(response.body, used, named);
   };
 
 /**
  * Nachgestellte KI für Tests und für den Laptop. Gibt der Reihe nach die Antworten zurück, die der Test hineinlegt, sonst einen festen Satz.
- * `down` sind Modelle, die nicht antworten, `fail` ist ein Fehler für alle. `reply` schreibt eine Antwort zu einer Anfrage, zum Beispiel auf dem Laptop.
+ * `down` sind Modelle, die nicht antworten, `calledAs` ist der Name, unter dem ein anderes Modell antwortet, `fail` ist ein Fehler für alle. `reply` schreibt eine Antwort zu einer Anfrage, zum Beispiel auf dem Laptop.
  */
 export function fakeAi() {
-  const fake = { requests: [], answers: [], fail: null, down: new Set(), reply: null };
-  async function* answer({ signal, used, options: _, ...request }) {
+  const fake = { requests: [], answers: [], fail: null, down: new Set(), reply: null, calledAs: null };
+  async function* answer({ signal, used, named, options: _, ...request }) {
     fake.requests.push(request);
     if (fake.fail) throw fake.fail;
     if (fake.down.has(request.model)) throw new Error("Dieses Modell antwortet nicht");
+    named(fake.calledAs ?? request.model);
     const text = fake.answers.shift() ?? fake.reply?.(request) ?? "Das ist eine nachgestellte Antwort.";
     for (const piece of text.match(/.{1,12}/gsu) ?? []) {
       if (signal.aborted) return;

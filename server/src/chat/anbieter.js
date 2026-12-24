@@ -5,12 +5,16 @@
 
 import { setup } from "../plattform/index.js";
 
-/** Die Modelle. price: Neuronen je Million Tokens hinein und hinaus. options: was das Modell braucht, damit es nicht lange nachdenkt. */
+/**
+ * Die Modelle. price: Neuronen je Million Tokens hinein und hinaus. options: was das Modell braucht, damit es nicht lange nachdenkt. named: So nennt es sich
+ * selbst in seinen Antworten. Die Messung zeigt es, dann trägt es jemand hier ein. Nennt es sich eines Nachts anders, schaltet sich die KI ab (nacht.js)
+ */
 export const MODELS = {
   deepseek: {
     provider: "cloudflare",
     model: "@cf/deepseek-ai/deepseek-v4.1-flash-1214",
     name: "DeepSeek V4.1 Flash",
+    named: null,
     price: { input: 27_273, output: 109_091 },
     options: { reasoning_effort: "none" },
   },
@@ -18,6 +22,7 @@ export const MODELS = {
     provider: "cloudflare",
     model: "@cf/google/gemma-4-26b-a4b-it",
     name: "Gemma 4 26B",
+    named: null,
     price: { input: 9_091, output: 27_273 },
     options: { chat_template_kwargs: { enable_thinking: false } },
   },
@@ -25,6 +30,7 @@ export const MODELS = {
     provider: "infomaniak",
     model: "google/gemma-4-31b-it",
     name: "Gemma 4 31B",
+    named: null,
     price: { input: 0, output: 0 },
     options: { chat_template_kwargs: { enable_thinking: false } },
   },
