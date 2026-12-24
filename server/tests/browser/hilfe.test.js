@@ -14,7 +14,9 @@ const FILES = {
 const { HANDLERS } = await import("../../../web/static/js/plattform/attrappe.js");
 const { closePanel } = await import("../../../web/static/js/plattform/bausteine.js");
 Object.assign(globalThis, { innerWidth: 1280, innerHeight: 800 });
-const { openHelp } = await import("../../../web/static/js/plattform/hilfe/fenster.js");
+const { openHelp, receipt } = await import("../../../web/static/js/plattform/hilfe/fenster.js");
+const { forgetSignIn, rememberSignIn } = await import("../../../web/static/js/plattform/sitzung.js");
+const { textsOf } = await import("../../../web/static/js/plattform/texte.js");
 afterEach(() => {
   closePanel();
   localStorage.clear();
@@ -362,6 +364,91 @@ test("die Quittung zeigt Kennung und Link, und dieses Gerät merkt sich nur, was
   assert.ok(!localStorage.getItem("openahv.meldungen").includes("Text"));
   await page.fill("Auf diesem Gerät merken", false);
   assert.equal(localStorage.getItem("openahv.meldungen"), null);
+});
+
+test("was mit dem Konto gesendet ist, liegt nie im Browser. Die Antwort meldet sich trotzdem", async (t) => {
+  const { page } = await help(t, "report", "", { who: "beispiel-g" });
+  await page.fill("Was stimmt nicht?", "Mit meinem Konto");
+  await page.press("Senden");
+  await page.see("Angemeldet finden Sie die Antwort auch unter «Meine Meldungen».");
+  assert.equal(page.has("Auf diesem Gerät merken"), false);
+  assert.equal(page.has("Dieser Browser merkt sich nichts"), false);
+  assert.equal(localStorage.length, 0, "sonst läse es nach dem Abmelden die nächste Person");
+  const real = HANDLERS.getSession;
+  t.mock.method(HANDLERS, "getSession", (request) => {
+    const answer = structuredClone(real(request));
+    answer.member.notices = [{ kind: "ticket_answered", code: "NEUE22" }];
+    return answer;
+  });
+  await openPage("meldungen", { files: FILES, stage: 1, who: "beispiel-g" });
+  await openHelp();
+  await page.see("1 neue Antwort");
+});
+
+/** Führt aus, was nur im echten Betrieb geschieht. In der Vorschau ist es immer das eigene Gerät. */
+function forReal(run) {
+  document.body.dataset.plattform = "";
+  try {
+    return run();
+  } finally {
+    document.body.dataset.plattform = "vorschau";
+  }
+}
+
+test("auf einem fremden Gerät bleibt nur etwas liegen, wenn jemand den Haken selbst setzt", async (t) => {
+  const { page } = await help(t);
+  const [texts, sent] = [await textsOf("hilfe"), { code: "NEUE22", secret: "a".repeat(32), kind: "broken", due_at: "2027-06-08T10:00:00.000Z" }];
+  const show = (ownDevice) => {
+    localStorage.clear();
+    document.querySelector("main").replaceChildren(
+      ...forReal(() => {
+        if (ownDevice === null) forgetSignIn();
+        else rememberSignIn(ownDevice);
+        return receipt(texts, sent);
+      }).filter(Boolean),
+    );
+    closePanel();
+    return page.fieldOf("Auf diesem Gerät merken");
+  };
+  t.after(() => forReal(() => forgetSignIn()));
+  for (const ownDevice of [true, null]) {
+    assert.equal(show(ownDevice).checked, true);
+    assert.ok(localStorage.getItem("openahv.meldungen").includes("NEUE22"));
+  }
+  assert.equal(show(false).checked, false);
+  assert.equal(localStorage.length, 0);
+  await page.see("dass dieses Gerät nicht Ihnen gehört");
+  await page.fill("Auf diesem Gerät merken", true);
+  assert.ok(localStorage.getItem("openahv.meldungen").includes("NEUE22"), "wer es ausdrücklich will, darf");
+});
+
+test("wer sich abmeldet, lässt keinen angefangenen Text zurück. Läuft nur die Sitzung ab, bleibt er", async (t) => {
+  const { page } = await help(t, "report", "");
+  await page.fill("Was stimmt nicht?", "Noch nicht fertig");
+  forReal(() => forgetSignIn());
+  assert.ok(sessionStorage.getItem("openahv.entwuerfe").includes("Noch nicht fertig"));
+  forReal(() => forgetSignIn({ signedOut: true }));
+  assert.equal(sessionStorage.getItem("openahv.entwuerfe"), null);
+});
+
+test("wer in einer Rückmeldung eigene Daten löschen will, kommt mit einem Klick zur Frist von 24 Stunden", async (t) => {
+  const { page, sent } = await help(t, "feedback", "");
+  await page.fill("Was möchten Sie uns sagen?", "Die neue Grafik gefällt mir.");
+  assert.equal(page.has("Ihre eigenen Daten"), false);
+  await page.fill("Was möchten Sie uns sagen?", "Bitte löschen Sie alle meine Daten.");
+  await page.see("Dann schauen wir es innert 24 Stunden an.");
+  await page.press("Ja, es geht um meine Daten");
+  await page.see("Wir schauen das innert 24 Stunden an.");
+  assert.equal(page.has("Ich möchte eine Antwort"), false, "die bekommt sie auf jeden Fall");
+  await page.press("Doch nur eine Rückmeldung");
+  await page.see("Eine Antwort bekommen Sie nicht.");
+  await page.press("Ja, es geht um meine Daten");
+  closePanel();
+  await openHelp("feedback", "");
+  await page.see("Das kommt zuerst dran");
+  await page.press("Senden");
+  await page.see("Danke");
+  assert.deepEqual([sent().kind, sent().wants_reply, sent().body], ["data_request", true, "Bitte löschen Sie alle meine Daten."]);
 });
 
 test("der Eingang der Hilfe nennt alle Wege, und «Meine Meldungen» erst, wenn es welche geben kann", async (t) => {

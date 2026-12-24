@@ -36,7 +36,10 @@ function listen() {
   if (windows || isPreview() || typeof BroadcastChannel !== "function") return;
   windows = new BroadcastChannel("openahv.sitzung");
   // Schweigt der Server jetzt, bleibt alles stehen. Meist hat sich dieselbe Person neu angemeldet, weil hier ein Text wartet.
-  windows.addEventListener("message", () => lookAgain().catch(() => {}));
+  windows.addEventListener("message", ({ data }) => {
+    if (data === "abgemeldet") forgetTexts();
+    lookAgain().catch(() => {});
+  });
   windows.unref?.(); // gibt es nur in Node. Ohne das endeten die Tests nie
 }
 
@@ -50,6 +53,14 @@ export const isOwnDevice = () => isPreview() || (markNow()?.startsWith("eigen") 
 
 // Was dem Konto gehört und auf diesem Gerät liegt, zum Beispiel ein Entwurf, der noch nicht ankam (arbeitsplatz/geraet.js).
 const forgetDevice = () => globalThis.indexedDB?.deleteDatabase("openahv.konto");
+// Eine angefangene Meldung liegt in jedem Fenster für sich (hilfe/gemerkt.js). Sonst läse sie, wer sich als Nächstes an den Computer setzt.
+function forgetTexts() {
+  try {
+    sessionStorage.removeItem("openahv.entwuerfe");
+  } catch {
+    // Ohne Speicher ist auch nichts da
+  }
+}
 
 function tell(member, elsewhere = false) {
   const same = JSON.stringify(member) === JSON.stringify(known);
@@ -82,6 +93,7 @@ export function forgetSignIn({ signedOut = false } = {}) {
   forgetAnswer();
   if (signedOut) {
     if (!isPreview()) forgetDevice();
+    forgetTexts();
     listen();
     windows?.postMessage("abgemeldet");
   } else shown = null;

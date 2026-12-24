@@ -178,22 +178,31 @@ export function status({ t }, host) {
   // ---- Einstellungen ------------------------------------------------------------------------------------------------------------------------
   /** Ein Formular aus mehreren Einstellungen. Gespeichert wird nur, was sich geändert hat, damit im Protokoll nichts Leeres steht. */
   function settingsForm(settings, inputs, { extra = null, check = () => null } = {}) {
+    const reason = el("input", { maxlength: 300, autocomplete: "off" });
+    const why = field(t("schalter.grund"), reason, { hint: t("schalter.grund_satz"), name: "reason" });
+    // Ein halb getipptes Datum gibt der Browser als leer weiter, und leer hiesse: keine Ferien
+    const isHalf = ({ input }) => input.validity?.badInput === true;
+    const changed = () => Object.entries(inputs).filter(([name, one]) => one.input.value !== settings[name] || isHalf(one));
+    const askWhy = () => {
+      why.hidden = !changed().length;
+    };
     const form = el(
       "form",
-      { novalidate: "" },
+      { novalidate: "", oninput: askWhy, onchange: askWhy },
       Object.entries(inputs).map(([name, { input, label, hint = null }]) => field(label, input, { hint, name })),
+      why,
       el("div", { class: "p-buttons" }, el("button", { type: "submit", class: "knopf-leise" }, t("einstellung.speichern")), extra),
     );
     onSubmit(form, async () => {
       const wrong = check(inputs);
       if (wrong) return showError(form, new ApiError("invalid", { field: wrong.name }), wrong.text);
-      for (const [name, { input }] of Object.entries(inputs)) {
-        // Ein halb getipptes Datum gibt der Browser als leer weiter, und leer hiesse: keine Ferien
-        const isHalf = input.validity?.badInput === true;
-        if (input.value === settings[name] && !isHalf) continue;
+      askWhy();
+      const [half] = changed().filter(([, one]) => isHalf(one));
+      if (half) return showError(form, new ApiError("invalid", { field: half[0] }), t("einstellung.geht_nicht"));
+      if (changed().length && !reason.value.trim()) return showError(form, new ApiError("invalid", { field: "reason" }), t("person.grund_fehlt"));
+      for (const [name, { input }] of changed()) {
         try {
-          if (isHalf) throw new ApiError("invalid");
-          await call("PUT", `/admin/settings/${name}`, { value: input.value });
+          await call("PUT", `/admin/settings/${name}`, { value: input.value, reason: reason.value.trim() });
         } catch (error) {
           if (error.code !== "invalid") throw error;
           return showError(form, new ApiError("invalid", { field: name }), t("einstellung.geht_nicht"));
@@ -202,6 +211,7 @@ export function status({ t }, host) {
       }
       await saved(t("einstellung.gespeichert"));
     });
+    askWhy();
     return form;
   }
   const choose = (value, options) => {
@@ -259,7 +269,7 @@ export function status({ t }, host) {
     const days = { away_from: day("away_from"), away_until: day("away_until") };
     const end = async () => {
       try {
-        for (const name of Object.keys(days)) await call("PUT", `/admin/settings/${name}`, { value: "" });
+        for (const name of Object.keys(days)) await call("PUT", `/admin/settings/${name}`, { value: "", reason: t("ferien.geloescht") });
         await saved(t("einstellung.gespeichert"));
       } catch (error) {
         announce(sentenceFor(t, error));

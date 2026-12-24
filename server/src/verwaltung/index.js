@@ -60,6 +60,6 @@ export const routes = {
   decidePerson: ({ path, body, member }) => nothing(decidePerson(path.id, body, member)),
   getStatus,
   setSwitch,
-  setSetting: ({ path, body, member }) => nothing(changeSetting(path.name, body.value, member)),
+  setSetting: ({ path, body, member }) => nothing(changeSetting(path.name, body, member)),
   getAuditLog,
 };

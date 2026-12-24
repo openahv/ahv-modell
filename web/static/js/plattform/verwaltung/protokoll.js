@@ -41,7 +41,7 @@ export function log({ t }, host) {
       ),
       el("td", {}, objectOf(entry)),
       // Bei Dienst und Vertretung ist der neue Wert eine Person. Gespeichert ist nur ihre Kennung
-      el("td", {}, entry.object.startsWith("einstellung:") && entry.about !== null ? entry.about : entry.reason),
+      el("td", {}, entry.object.startsWith("einstellung:") && entry.about !== null ? `${entry.about}, ${entry.reason}` : entry.reason),
     );
 
   const body = el("tbody", {});
