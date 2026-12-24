@@ -59,6 +59,7 @@ export async function openDesk(host, { t, draft, notes, isWritable, onSelect, on
     stellen.draw();
     drawTrouble();
     drawOwn();
+    if (setting.isCurrent) notes.refresh(); // die Zahlen an einem Jahr der Grafik sind neu
   }
   // Die Begründung und die Seite des Vorschlags rechnen immer mit den Annahmen des Bundes (W-42), die Grafik hier mit der Einstellung, wie sie ist.
   function drawOwn() {
@@ -90,7 +91,7 @@ export async function openDesk(host, { t, draft, notes, isWritable, onSelect, on
       status.dataset.phase = phase;
       clear(status).append(
         el("span", {}, text),
-        phase === "laedt" ? progress : el("button", { type: "button", class: "p-link", onclick: load }, t("rechnen.nochmals")),
+        phase === "laedt" ? progress : el("button", { type: "button", class: "p-link", onclick: load }, t("sehen.nochmals")),
       );
     }
     progress.value = share;
@@ -125,6 +126,7 @@ export async function openDesk(host, { t, draft, notes, isWritable, onSelect, on
   const settingsOf = (step) => step.levers.filter((id) => id in draft.content.settings.values);
   drawStatus();
   load();
+  stellen.allow(isWritable());
   onDraw("neu");
   return {
     node,
@@ -228,7 +230,7 @@ export async function openDesk(host, { t, draft, notes, isWritable, onSelect, on
     /** Der Vorschlag hat sich geändert, vielleicht auch die Einstellung darin. */
     follow() {
       setting.sync();
-      left.inert = !isWritable();
+      stellen.allow(isWritable());
       if (!setting.isMoving) stellen.draw();
       fund.draw();
       drawOwn();

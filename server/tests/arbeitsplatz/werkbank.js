@@ -4,12 +4,17 @@
 import assert from "node:assert/strict";
 import { afterEach } from "node:test";
 import { openPage, preview, textsOf } from "../hilfe/seite.js";
+import { FILES, machine, SAMPLE } from "./rechner.js";
 
 const modules = "../../../web/static/js/plattform/";
 const { PACE } = await import(`${modules}arbeitsplatz/speichern.js`);
 const { call, callAll } = await import(`${modules}api.js`);
 Object.assign(PACE, { device: 5, account: 40, foreign: 40, retry: [60, 60, 60, 60] });
-export { call, callAll, preview };
+export { call, callAll, machine, preview };
+// Was die Seite als unseren Fehler meldet, lässt die Prüfung scheitern, auch wenn die Person nur «lädt nicht» liest.
+const faults = [];
+globalThis.reportError = (error) => faults.push(error);
+window.addEventListener("error", ({ error, message }) => faults.push(error ?? message)); // auch in einem Klick
 
 export const T = textsOf("arbeitsplatz");
 export const N = textsOf("notizen");
@@ -19,7 +24,8 @@ export const MODEL = { version: "2.0.0", commit: "0".repeat(40), data_as_of: "20
 
 /** Auf einem breiten Bildschirm steht die Spalte neben der Arbeit, auf einem schmalen liegt sie darüber. */
 export const screen = { isWide: true };
-globalThis.matchMedia = (query) => ({ matches: query === "(min-width: 62rem)" && screen.isWide, addEventListener: () => {} });
+const WIDE = ["(min-width: 62rem)", "(min-width: 72rem)"];
+globalThis.matchMedia = (query) => ({ matches: WIDE.includes(query) && screen.isWide, addEventListener() {}, removeEventListener() {} });
 globalThis.DOMParser ??= window.DOMParser;
 globalThis.getSelection ??= () => document.getSelection();
 Object.assign(globalThis, { scrollX: 0, scrollY: 0, innerWidth: 1280, innerHeight: 800 });
@@ -78,9 +84,12 @@ const SEARCH = {
     entry("annahme", "Referenzalter Männer", "annahmen.html#p-reference_age_men", "rentenalter"),
   ],
 };
+const { parameters } = SAMPLE.annahmen;
 const ASSUMPTIONS = {
+  ...SAMPLE.annahmen,
   parameters: {
-    reference_age_men: { label: "Referenzalter Männer", description: "Ab wann ohne Kürzung.", rationale: "So steht es im Gesetz.", unit: "Jahre" },
+    ...parameters,
+    reference_age_men: { ...parameters.reference_age_men, description: "Ab wann ohne Kürzung.", rationale: "So steht es im Gesetz." },
   },
   sources: {
     bsv_fp: {
@@ -96,6 +105,8 @@ const ASSUMPTIONS = {
 };
 /** Alles, wonach die Seiten seit dem letzten Öffnen fragten. */
 export const asked = [];
+/** Dateien des Modells, die gerade nicht ankommen. */
+export const lost = new Set();
 const readTexts = globalThis.fetch;
 globalThis.fetch = async (address, ...more) => {
   const path = String(address);
@@ -104,6 +115,8 @@ globalThis.fetch = async (address, ...more) => {
   if (path.endsWith("/plattform/anker.json")) return Response.json({ "quelle:alt": "quelle:bsv_fp", "quelle:weg": null });
   if (path.endsWith("/daten/suche.json")) return Response.json(SEARCH);
   if (path.endsWith("/daten/annahmen.json")) return Response.json(ASSUMPTIONS);
+  if (path in FILES && !lost.has(path)) return Response.json(FILES[path]);
+  if (path in FILES) return new Response("", { status: 503 });
   const html = { "/index.html": START, "/entscheide/C-1-erwerb.html": DECISIONS }[path];
   return html ? new Response(html, { headers: { "content-type": "text/html" } }) : readTexts(address, ...more);
 };
@@ -128,7 +141,14 @@ export async function open(hash = "", options = {}) {
   return openPage("arbeitsplatz", { who: "beispiel-g", hash, ...options });
 }
 export const isOpen = () => until(() => document.querySelector(".p-reason"), "Der Vorschlag öffnet sich nicht");
+// Eine Seite, die noch speichert, hält ihren Vorschlag besetzt. Die nächste Prüfung ist hier ein neues Fenster und müsste sonst zuerst übernehmen.
+const RESTING = ["gespeichert", "neu", "papierkorb", "anderswo"].map((name) => T[`stand.${name}`]);
+async function rest() {
+  const isBusy = () => head() !== null && !RESTING.includes(head().querySelector(".a-saved").textContent);
+  for (let count = 0; count < 80 && isBusy(); count += 1) await new Promise((resolve) => setTimeout(resolve, 10));
+}
 async function toList() {
+  await rest();
   for (const dialog of document.querySelectorAll("dialog[open]")) dialog.close();
   goTo("#");
   await until(() => document.querySelector(".a-head") === null, "Der Vorschlag bleibt offen");
@@ -137,7 +157,10 @@ async function toList() {
 afterEach(async () => {
   preview.break("");
   screen.isWide = true;
+  lost.clear();
+  machine.reset();
   await toList();
+  assert.deepEqual(faults.splice(0), [], "Die Seite meldet einen Fehler im Code");
 });
 
 export const head = () => document.querySelector(".a-head");

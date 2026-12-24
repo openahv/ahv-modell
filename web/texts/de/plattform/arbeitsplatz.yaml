@@ -377,6 +377,7 @@ paar.lohnbeitrag: "Beitragssatz, je Hälfte"
 # --- Rechnen: in der Mitte sehen ---
 sehen.laedt: "Die Regler laden."
 sehen.regler_fehlen: "Die Regler laden nicht. Vermutlich fehlt die Verbindung. Schreiben können Sie trotzdem."
+sehen.nochmals: "Nochmals laden"
 sehen.modell_laedt: "Das Modell lädt. Stellen Sie ruhig schon ein, die Zahlen folgen."
 sehen.modell_fehlt: "Das Modell lädt nicht. Vermutlich fehlt die Verbindung. Ihre Einstellungen bleiben gespeichert."
 sehen.geht_nicht: "Damit kann das Modell nicht rechnen."

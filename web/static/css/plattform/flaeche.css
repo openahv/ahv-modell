@@ -19,7 +19,8 @@
 }
 
 /* ---- Links ---- */
-.w-set { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.8rem; }
+.w-set { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.8rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.w-set:disabled { opacity: 0.75; }
 .w-box { background: var(--karte); border: 1px solid var(--linie); border-radius: 8px; }
 .w-box > h2 { padding: 0.6rem 0.9rem 0.45rem; }
 .w-box > h2 :is(.p-hint, kbd) { margin: 0 0 0 auto; font-size: 0.8125rem; font-weight: 400; }

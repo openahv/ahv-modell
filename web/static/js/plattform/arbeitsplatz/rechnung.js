@@ -9,12 +9,13 @@
 
 import { ApiError } from "../api.js";
 import { marksOf } from "./inhalt.js";
-import { compute as computeHere } from "./rechenwerk.js";
 import { textOf } from "./zusammenfuehren.js";
 
 const PAUSE = 700; // Millisekunden ohne Änderung, bevor der lange Lauf beginnt
 const MOST_KEPT = 12; // so viele Ergebnisse bleiben liegen. Damit ist «Zurück» sofort fertig
 const kept = new Map();
+/** Der Rechner dieser Seite. Er lädt erst, wenn es etwas zu rechnen gibt. */
+const computeHere = async (...what) => (await import("./rechenwerk.js")).compute(...what);
 
 /**
  * Alles, wovon das Ergebnis abhängt, und sonst nichts. Wer nur einen Satz ändert oder die Massnahmen umordnet, löst keine Rechnung aus.

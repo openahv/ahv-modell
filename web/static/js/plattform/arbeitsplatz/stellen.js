@@ -17,14 +17,16 @@ import { swatch } from "./teile.js";
 
 const NARROW = "(max-width: 40rem)";
 
-/** Ordnet Knoten, ohne die zu bewegen, die schon richtig stehen. Sonst verlöre eine offene Karte beim Einordnen den Fokus. */
+/** Ordnet Knoten, ohne die zu bewegen, die schon richtig stehen. Muss eine Karte doch an einen anderen Platz, behält sie den Fokus. */
 function arrange(host, nodes) {
+  const { activeElement } = document;
   const wanted = new Set(nodes);
   nodes.forEach((node, index) => {
     while (host.children[index] && !wanted.has(host.children[index])) host.children[index].remove();
     if (host.children[index] !== node) host.insertBefore(node, host.children[index] ?? null);
   });
   while (host.children.length > nodes.length) host.lastElementChild.remove();
+  if (document.activeElement !== activeElement && host.contains(activeElement)) activeElement.focus({ preventScroll: true });
 }
 
 /**
@@ -356,7 +358,7 @@ export function showLevers(host, { t, draft, setting, levers, notesAt, onNote, o
   // ---- Zusammen --------------------------------------------------------------------------------------------------------------------------------------------
 
   const box = el(
-    "div",
+    "fieldset", // sperrt alles auf einmal, lesen und aufklappen geht trotzdem
     { class: "w-set" },
     el("section", { class: "w-box" }, el("h2", {}, t("stellen.titel"), count), used),
     el("section", { class: "w-box" }, el("h2", {}, t("stellen.dazu"), el("kbd", {}, "R")), search, found, groups),
@@ -384,6 +386,9 @@ export function showLevers(host, { t, draft, setting, levers, notesAt, onNote, o
   for (const name of ends) addEventListener(name, onEnd);
   return {
     draw,
+    allow(isWritable) {
+      box.disabled = !isWritable;
+    },
     /** Während jemand zieht: nur die offene Karte folgt. */
     drawOpen() {
       if (opened !== null) frameOf(opened).card.draw();

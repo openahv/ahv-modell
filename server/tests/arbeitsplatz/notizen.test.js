@@ -7,7 +7,7 @@ import { call, callAll, column, FIRST, G, inHead, MODEL, N, open as openPage, pa
 
 let page = null;
 async function open(options) {
-  page = await openPage(`#${G}`, options);
+  page = await openPage(`#${G}/bild`, options);
   await until(() => document.querySelector(".r-objection .r-note"), "Der Vorschlag öffnet sich nicht");
 }
 

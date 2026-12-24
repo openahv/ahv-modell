@@ -72,6 +72,7 @@ export async function startNotes({
   const { version, commit } = model;
   const looked = new Map(); // Kennung der Notiz -> { of: Anker und Wortlaut, news }
   let panel = null; // die offene Liste
+  const sheets = new Set(); // Blätter an einem festen Platz, zum Beispiel neben den Reglern
   let counts = notebook.countAt(draft.id);
 
   const isHere = (note) => note.document === draft.id;
@@ -199,7 +200,22 @@ export async function startNotes({
   const shared = { t: words, notebook, model: { version, commit }, news: newsOf, onGo: go, onRemove };
   return {
     /** Nur die Notizen zu einem Ort, in einem Platz, der jemand anderem gehört, zum Beispiel unter einer Quelle. isNamed: mit dem Namen des Orts */
-    at: (host, place, { isNamed = false } = {}) => showNotes(host, { ...shared, mayWrite: mayWrite(), groups: [], place, isNamed }),
+    at(host, place, { isNamed = false } = {}) {
+      const sheet = showNotes(host, { ...shared, mayWrite: mayWrite(), groups: [], place, isNamed });
+      sheets.add(sheet);
+      return {
+        ...sheet,
+        stop() {
+          sheets.delete(sheet);
+          sheet.stop();
+        },
+      };
+    },
+    /** Am Vorschlag oder an seinen Zahlen hat sich etwas geändert. Vielleicht gilt an einem Ort jetzt etwas anderes als damals. */
+    refresh() {
+      panel?.draw();
+      for (const sheet of sheets) sheet.draw();
+    },
     /** Zeigt eine bestimmte Notiz. */
     openNote(note) {
       open({ anchor: note.anchor, label: note.anchor_label || words("blatt.ohne_ort"), document: note.document });

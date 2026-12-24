@@ -69,6 +69,7 @@ export function showFund(host, { t, setting, levers, contentNow, notesAt, onNote
   // ---- Kennzahlen -------------------------------------------------------------------------------------------------------------------------------
 
   const tiles = el("dl", { class: "w-tiles" });
+  const said = el("p", { class: "nur-vorlesen", role: "status" }); // was eine fertige Einstellung ergibt, für Vorleseprogramme
   const monthsIn = (run, year) => monthsOf(valueAt(run.yearly[FUND], year));
   const usedUp = (run) => {
     const { fund_used_up_first: year, fund_debt_interest_first: idle } = run.landmarks;
@@ -447,12 +448,17 @@ export function showFund(host, { t, setting, levers, contentNow, notesAt, onNote
     drawTable();
     if (hasSpan) computeSpan();
     box.classList.toggle("w-old", !setting.isCurrent && !setting.isMoving);
+    if (setting.isCurrent && !setting.isMoving) {
+      const words = [...tiles.children].map((one) => `${[...one.children].map((part) => part.textContent).join(", ")}.`).join(" ");
+      if (said.textContent !== words) said.textContent = words;
+    }
   }
 
   const box = el(
     "div",
     { class: "w-see" },
     tiles,
+    said,
     el(
       "div",
       { class: "w-chart" },

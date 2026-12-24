@@ -21,15 +21,16 @@ function search(words) {
   input().dispatchEvent(new Event("input", { bubbles: true }));
 }
 async function openG() {
-  const page = await open(`#${G}`);
+  const page = await open(`#${G}/bild`);
   await isOpen();
+  await until(() => document.querySelector(".w-desk"), "Die Regler laden nicht");
   return page;
 }
 
 test("Strg K findet Notizen, Teile der Begründung, Quellen und Entscheide, das Eigene zuerst", async () => {
   await openG();
   await find("rentenalter");
-  assert.deepEqual(kinds(), [T["finden.notiz"], T["finden.begruendung"], T["finden.entscheid"], T["finden.seite"]]);
+  assert.deepEqual(kinds(), [T["finden.regler"], T["finden.notiz"], T["finden.begruendung"], T["finden.entscheid"], T["finden.seite"]]);
   assert.ok(hits().includes("C-1.4 Wirkung") && hits().includes("Referenzalter Männer"), "auch über das Alltagswort");
   search("FINANZperspektiven bsv");
   assert.deepEqual(hits(), ["Finanzperspektiven des Bundes"], "gross, klein und in jeder Reihenfolge");

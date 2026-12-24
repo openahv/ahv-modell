@@ -118,12 +118,15 @@ test("die Ansicht steht in der Adresse", async () => {
   assert.equal(location.hash, `#${G}/text`);
   assert.ok(document.querySelector(".r-view-text"));
   inHead(T["darstellung.bild"]).click();
-  assert.equal(location.hash, `#${G}`);
+  assert.equal(location.hash, `#${G}/bild`);
   assert.ok(document.querySelector(".r-sheet"));
+  inHead(T["darstellung.rechnen"]).click();
+  assert.equal(location.hash, `#${G}`, "die Arbeitsfläche ist die erste Ansicht");
+  assert.ok(column().contains(document.querySelector(".p-reason")), "die Begründung steht dort rechts neben den Reglern");
 });
 
 test("ohne Verbindung: weiterschreiben geht, die Seite sagt, wo es liegt, und nachher ist alles im Konto", async () => {
-  await open(`#${FIRST}`);
+  await open(`#${FIRST}/bild`);
   await opened();
   preview.break("offline");
   type("goal.text", "Ohne Netz geschrieben.");
@@ -135,6 +138,7 @@ test("ohne Verbindung: weiterschreiben geht, die Seite sagt, wo es liegt, und na
   assert.ok(rows()[0].includes(T["liste.nur_hier"]));
   await page.press("Erste Idee");
   await opened();
+  await until(() => field("goal.text"), "Das Ziel fehlt");
   assert.equal(field("goal.text").textContent, "Ohne Netz geschrieben.");
   type("goal.text", " Und noch etwas.");
   preview.break("");
@@ -170,7 +174,7 @@ test("ohne Verbindung und ohne Platz auf dem Gerät: Zurück in der Liste ist es
 });
 
 test("ein anderes Gerät schreibt an derselben Stelle: beide Fassungen stehen da, die Person wählt", async () => {
-  await open(`#${FIRST}`);
+  await open(`#${FIRST}/bild`);
   await opened();
   type("goal.text", "Von hier.");
   // Bevor es im Konto ist, kommt das Handy dazwischen
@@ -199,7 +203,7 @@ test("ein anderes Gerät schreibt an derselben Stelle: beide Fassungen stehen da
 });
 
 test("die Sitzung läuft ab: Der Text bleibt, und ein Link führt zum Anmelden in einem neuen Fenster", async (t) => {
-  await open(`#${FIRST}`);
+  await open(`#${FIRST}/bild`);
   await opened();
   const { HANDLERS, Refusal } = await import(`${modules}attrappe.js`);
   const { mock } = t.mock.method(HANDLERS, "saveDocument", () => {
@@ -288,7 +292,7 @@ test("eine Kennung, die es nicht gibt, führt zurück zur Liste", async () => {
 });
 
 test("der Verlauf: benennen, ansehen, holen, und auch das lässt sich zurücknehmen", async () => {
-  await open(`#${FIRST}`);
+  await open(`#${FIRST}/bild`);
   await opened();
   type("goal.text", "Früher.");
   await isSaved();

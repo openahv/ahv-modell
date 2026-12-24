@@ -163,10 +163,12 @@ export async function showWork({ t, member, place, draft, notebook, view, toList
         onMove: numbers.hold,
       });
     } catch (error) {
-      if (!(error instanceof ApiError)) throw error;
+      if (!(error instanceof ApiError)) globalThis.reportError?.(error);
+      if (closed) return;
+      waiting.className = "a-situation";
       clear(waiting).append(
         el("p", {}, t("sehen.regler_fehlen")),
-        el("button", { type: "button", class: "knopf-leise", onclick: startDesk }, t("rechnen.nochmals")),
+        el("button", { type: "button", class: "knopf-leise p-small", onclick: startDesk }, t("sehen.nochmals")),
       );
       return;
     }
@@ -464,7 +466,10 @@ export async function showWork({ t, member, place, draft, notebook, view, toList
   };
   let seen = draft.content;
   function follow() {
-    if (seen !== draft.content) undoNote = null; // «Zurück» nimmt immer das Letzte zurück
+    if (seen !== draft.content) {
+      undoNote = null; // «Zurück» nimmt immer das Letzte zurück
+      notes.refresh();
+    }
     seen = draft.content;
     head.draw();
     document.title = `${draft.title || t("liste.ohne_titel")} · OpenAHV`;
