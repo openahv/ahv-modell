@@ -79,7 +79,7 @@ export async function editDeck(host, { t, draft, member, isWritable, actions, of
     } catch (error) {
       if (isLate()) return;
       delete place.dataset.drawn;
-      const text = error instanceof MissingSeries ? t(`bild.fehlt_${error.reason}`) : errorText(error);
+      const text = error instanceof MissingSeries ? t(`bild_fehlt.${error.reason}`) : errorText(error);
       clear(place).append(el("p", { class: "p-empty", role: "alert" }, text));
     }
   };
@@ -321,7 +321,7 @@ export async function editDeck(host, { t, draft, member, isWritable, actions, of
           "ul",
           {},
           cards.map(({ id, title }) =>
-            el("li", {}, el("button", { type: "button", onclick: () => take(id) }, el("b", {}, title || t("ohne_titel")))),
+            el("li", {}, el("button", { type: "button", onclick: () => take(id) }, el("b", {}, title || t("titel.ohne")))),
           ),
         ),
       ),
@@ -420,7 +420,7 @@ export async function editDeck(host, { t, draft, member, isWritable, actions, of
     );
     const fields = [
       field(t("folie.vorlage"), change),
-      line("title", t("folie.titel"), { max: LENGTH.title, hint: t(`titel_hinweis.${layout === "chart" ? "chart" : "andere"}`) }),
+      line("title", t("folie.titel"), { max: LENGTH.title, hint: layout === "chart" ? t("titel_hinweis.chart") : t("titel_hinweis.andere") }),
     ];
     if (layout !== "sources" && layout !== "two_charts")
       fields.push(
@@ -473,7 +473,7 @@ export async function editDeck(host, { t, draft, member, isWritable, actions, of
     try {
       return await composeDeck(draft.content, about());
     } catch (error) {
-      announce(error instanceof MissingSeries ? t(`bild.fehlt_${error.reason}`) : errorText(error));
+      announce(error instanceof MissingSeries ? t(`bild_fehlt.${error.reason}`) : errorText(error));
       return null;
     }
   }

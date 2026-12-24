@@ -57,6 +57,8 @@ function split(series, values, years) {
   };
 }
 const isAny = (values) => values.some((value) => value !== null);
+const NONE = "none"; // so heisst es bei PptxGenJS, wenn es keine Hilfslinien gibt
+
 /** Hat eine Reihe ein Jahr ohne Nachbarn, braucht sie Punkte. Eine Linie aus einem Punkt sieht man nicht. */
 const isLonely = (values) =>
   values.some((value, index) => value !== null && (values[index - 1] ?? null) === null && (values[index + 1] ?? null) === null);
@@ -97,7 +99,7 @@ export function chartData(content, values, t) {
       if (parts.length < 2 || isShared) return parts;
       // Mehrere Reihen stehen nebeneinander, und jede halbe hätte ihren eigenen Platz. Darum bleibt es eine, und ihr Name sagt, ab wann gerechnet ist.
       const ends = Math.floor(one.measured_to ?? from);
-      const since = ends < to ? t("bild.ab", { art: word(one), jahr: ends + 1 }) : t("folie.teils", { art: word(one) });
+      const since = ends < to ? t("bild.ab", { art: word(one), jahr: ends + 1 }) : t("folienbild.teils", { art: word(one) });
       return [{ ...look, name: `${name}, ${since}`, values: all, isLater }];
     }
     const { measured, later } = split(one, all, years);
@@ -225,7 +227,7 @@ function addChart(slide, box, t, name) {
       catAxisLabelColor: plain(INK.soft),
       catAxisLabelFrequency: String(Math.max(1, Math.ceil(labels.length / (box.width / (size * 4))))),
       catAxisLabelPos: "low",
-      catGridLine: { style: "none" },
+      catGridLine: { style: NONE },
       valAxisLabelFontFace: TEXT,
       valAxisLabelFontSize: size * POINT * 0.9,
       valAxisLabelColor: plain(INK.soft),
@@ -310,7 +312,7 @@ export async function deckFile(pages, { t, title, author, withNotes = false, loa
   const deck = new PptxGenJS();
   deck.defineLayout({ name: "FOLIE", width: PAGE.width / INCH, height: PAGE.height / INCH });
   deck.layout = "FOLIE";
-  Object.assign(deck, { title, author, company: "", subject: t("folie.von", { name: author }) });
+  Object.assign(deck, { title, author, company: "", subject: t("folienbild.von", { name: author }) });
   deck.theme = { headFontFace: TITLE, bodyFontFace: TEXT };
   const charts = [];
   for (const [index, page] of pages.entries()) {
@@ -321,7 +323,7 @@ export async function deckFile(pages, { t, title, author, withNotes = false, loa
       else if (box.kind === "badges") addBadges(slide, drawBadges(box.badges, box.x, box.y, box.size, box.width));
       else if (box.kind === "line")
         slide.addShape("line", { x: inch(box.x), y: inch(box.y), w: inch(box.width), h: 0, line: { color: plain(INK.grid), width: 1 } }); // prettier-ignore
-      else charts.push(addChart(slide, { ...box, alt: spokenText(page, t) }, t, `${t("folie.grafik")} ${index + 1}`));
+      else charts.push(addChart(slide, { ...box, alt: spokenText(page, t) }, t, `${t("folienbild.grafik")} ${index + 1}`));
     }
     if (withNotes && page.notes) slide.addNotes(page.notes);
   }

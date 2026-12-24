@@ -63,7 +63,7 @@ export function present({ t, words, content, pages: composed, about, first = nul
     next.disabled = at === pages.length - 1;
     clear(choice);
     if (page.scenario) {
-      const options = ["low", "base", "high"].map((name) => [name, words(`szenario.${name}`)]);
+      const options = ["low", "base", "high"].map((name) => [name, words(`bfs.${name}`)]);
       choice.append(switcher(options, scenarios[page.id] ?? page.scenario, change, t("zeigen.szenario")));
     }
     drawSpeaker();

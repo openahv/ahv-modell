@@ -24,8 +24,8 @@ export async function saveDeck(pages, { t, words, title, author, withNotes = fal
   announce(t("datei_pp.laeuft"));
   try {
     const { deckFile } = await import("./powerpoint.js");
-    const file = await deckFile(pages, { t: words, title: title || t("ohne_titel"), author, withNotes });
-    saveFile(file, `${fileName(title, t("datei_vortrag"))}.pptx`);
+    const file = await deckFile(pages, { t: words, title: title || t("titel.ohne"), author, withNotes });
+    saveFile(file, `${fileName(title, t("datei.vortrag"))}.pptx`);
     announce(t("nehmen.fertig"));
   } catch (error) {
     globalThis.reportError?.(error);

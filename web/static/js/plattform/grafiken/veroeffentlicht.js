@@ -35,7 +35,7 @@ async function showChart(host, view, t, address) {
   const picture = el("div", {});
   const save = async (type) => {
     try {
-      saveFile(await chartFile(drawn, shown.values, type, around), `${fileName(title, t("datei"))}.${type}`);
+      saveFile(await chartFile(drawn, shown.values, type, around), `${fileName(title, t("datei.grafik"))}.${type}`);
       announce(t("nehmen.fertig"));
     } catch {
       announce(t("nehmen.ging_nicht"));
@@ -101,7 +101,7 @@ export async function showView(host, view, { t, address }) {
     el(
       "div",
       { class: "gd-from" },
-      el("p", { class: "gf-foreign" }, t("oeffentlich.von", { name: view.author.name })),
+      el("p", { class: "gf-foreign" }, t(`oeffentlich_von.${view.kind}`, { name: view.author.name })),
       byline(view.author),
       view.published_at ? el("p", { class: "p-hint" }, t("oeffentlich.stand", { tag: formatDay(view.published_at), nummer: view.edition })) : null,
       view.newest ? el("a", { href: `/${view.kind === "chart" ? "grafik" : "folien"}/${view.code}` }, t("oeffentlich.neuer")) : null,
@@ -121,7 +121,8 @@ export async function openPublished({ code, kind, edition }, { t, place }) {
   await patiently(host, load, (view) => {
     const isThere = view.kind === kind && view.content;
     heading.textContent = isThere ? view.title : t("oeffentlich.nichts");
-    if (!isThere) return el("p", {}, t(view.kind === kind ? `oeffentlich.${view.state}` : "oeffentlich.falsch"));
+    if (view.kind !== kind) return el("p", {}, t("oeffentlich.falsch"));
+    if (!isThere) return el("p", {}, view.state === "withdrawn" ? t(`oeffentlich_withdrawn.${kind}`) : t(`oeffentlich_hidden.${kind}`));
     const body = el("div", {});
     showView(body, view, { t, address: siteAddress(location.pathname) }).catch((error) => {
       if (!(error instanceof MissingSeries)) globalThis.reportError?.(error);

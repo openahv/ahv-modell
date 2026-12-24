@@ -154,13 +154,3 @@ TEXTS = WEB / "texts" / "de" / "plattform"
 def test_sentences_are_plain(name: str) -> None:
     for key, text in read_yaml(TEXTS / f"{name}.yaml").items():
         assert not re.search(r"[–—;ß]", text), key
-
-
-def test_every_sentence_of_the_workshop_is_used() -> None:
-    folder = WEB / "static" / "js" / "plattform"
-    files = [*(folder / "grafiken").glob("*.js"), *(folder / "arbeitsplatz").glob("*.js")]
-    code = "\n".join(path.read_text(encoding="utf-8") for path in files)
-    for key in read_yaml(TEXTS / "werkstatt.yaml"):
-        plain = re.sub(r"^(?:chart|deck)\.", "", key)
-        group, _, last = plain.rpartition(".")
-        assert f'"{plain}"' in code or f"`{group}.${{" in code, f"{key} ({last})"

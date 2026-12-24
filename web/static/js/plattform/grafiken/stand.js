@@ -65,7 +65,7 @@ async function runSeries({ ref, label, setting }, { model }) {
   const [yearly, { model: about }, stand, t] = await Promise.all([runOf(setting), loadData("laeufe"), loadData("stand"), textsOf("grafiken")]);
   const values = yearly[size.column];
   // Der eigene Name kommt dazu und ersetzt nie, was die Linie misst. Sonst hiesse sie «Reform X», und niemand wüsste, ob das Ausgaben sind.
-  const name = label || t(hasValues(setting) ? "eigen.reihe_eigene" : `szenario.${setting.scenario}`);
+  const name = label || t(hasValues(setting) ? "eigen.reihe_eigene" : `bfs.${setting.scenario}`);
   return {
     x: about.years,
     y: values.map((value) => (value === null ? null : value * size.times)),

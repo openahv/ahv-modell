@@ -353,8 +353,8 @@ export const CHARTS = [
   // ---- Folien
   slide(
     "Der Absender fehlt",
-    `const maker = author ? t("folie.von", { name: author }) : t("folie.ohne_name");`,
-    `const maker = t("folie.ohne_name");`,
+    `const maker = author ? t("folienbild.von", { name: author }) : t("folienbild.ohne_name");`,
+    `const maker = t("folienbild.ohne_name");`,
   ),
   slide("Langes ragt hinaus", "if (tall <= height || size === sizes.at(-1))", "if (true)"),
   slide("Ein langes Wort ragt hinaus", "if (textWidth(word, size, face) <= width) return word;", "return word;"),
@@ -375,7 +375,7 @@ export const CHARTS = [
   show("Nach dem Drucken bleiben die Seiten liegen", "    sheet.remove();\n", ""),
   show("Das zweite Fenster bleibt offen", "speaker?.close();", ""),
   show("Das Szenario wechselt nur zum Schein", "pages.splice(place, 1, ...fresh);", ""),
-  seen("Die Seite sagt nicht, von wem es ist", `t("oeffentlich.von", { name: view.author.name })`, `""`),
+  seen("Die Seite sagt nicht, von wem es ist", "t(`oeffentlich_von.${view.kind}`, { name: view.author.name })", `""`),
   // ---- Was das Gegenlesen fand
   state("Eine Marke zeigt nach dem Umordnen auf eine andere Reihe", "[id, `s${index + 1}`]", "[id, `s${content.series.length - index}`]"),
   state("Eine Marke nach dem Platz geht durch", "(name in names ? lookup(name, year) : null)", "lookup(name, year)"),
@@ -393,6 +393,6 @@ export const CHARTS = [
   seen("Zwei Einheiten auf einer Achse, öffentlich", `if (blockedBy(content, offers)) throw`, "if (false) throw"),
   office("In der Legende stehen Jahre statt Namen", "if (parts.length < 2 || isShared) return parts;", "if (parts.length < 2) return parts;"),
   office("Eine ganz gerechnete Reihe hat volle Balken", "if (isHatched) next", "if (false) next"),
-  beside("In Grau weiss niemand, welcher Balken zu welcher Reihe gehört", '${order || ""}', ""),
+  beside("In Grau weiss niemand, welcher Balken zu welcher Reihe gehört", `order ?? "eigen.gezeigt"`, `"eigen.gezeigt"`),
   show("Ein verbotenes zweites Fenster bleibt unbemerkt", `note.textContent = t("zeigen.kein_fenster");`, ""),
 ];

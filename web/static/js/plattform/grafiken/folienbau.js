@@ -165,7 +165,7 @@ const originOf = (charts, t) =>
 /** Der Fuss: Quelle links, Adresse rechts, darunter wer das sagt. Gibt zurück, wo er beginnt. */
 function footOf(origin, { author, address, t }) {
   const boxes = [];
-  const maker = author ? t("folie.von", { name: author }) : t("folie.ohne_name");
+  const maker = author ? t("folienbild.von", { name: author }) : t("folienbild.ohne_name");
   let y = PAGE.height - 26 - FOOT * ROW;
   boxes.push({
     kind: "text",
@@ -208,14 +208,19 @@ const chartBox = (chart, box) => ({ kind: "chart", ...box, content: chart.conten
 
 const LAYOUTS = {
   title(slide, { foot, author, t }) {
-    const title = fitted(slide.title || t("folie.ohne_titel"), { y: 0, height: 230, sizes: [60, 52, 44, 38, 32, 26, 22], face: "title" });
+    const title = fitted(slide.title || t("folienbild.ohne_titel"), { y: 0, height: 230, sizes: [60, 52, 44, 38, 32, 26, 22], face: "title" });
     title.y = 300 - title.height;
     const text = fitted(slide.text ?? "", { y: 330, height: foot.top - 410, sizes: [28, 24, 20, 17], colour: INK.soft });
     return [title, text, fitted(author, { y: foot.top - 60, height: 40, sizes: [24, 18], face: "strong" })];
   },
   chart(slide, { charts: [chart], foot, missing, t }) {
     if (!chart) return empty(slide, missing, t);
-    const title = fitted(slide.title || chart.content.title || t("folie.ohne_titel"), { y: 34, height: 92, sizes: [36, 32, 28, 24], face: "title" });
+    const title = fitted(slide.title || chart.content.title || t("folienbild.ohne_titel"), {
+      y: 34,
+      height: 92,
+      sizes: [36, 32, 28, 24],
+      face: "title",
+    });
     let y = title.y + title.height + 4;
     const parts = [title];
     const sentence = slide.text || chart.content.statement;
@@ -228,7 +233,7 @@ const LAYOUTS = {
     return [...parts, chartBox(chart, { x: EDGE, y, width: INNER, height: foot.top - y })];
   },
   two_charts(slide, { charts, foot, missing, t }) {
-    const title = fitted(slide.title || t("folie.ohne_titel"), { y: 34, height: 84, sizes: [34, 30, 26, 22], face: "title" });
+    const title = fitted(slide.title || t("folienbild.ohne_titel"), { y: 34, height: 84, sizes: [34, 30, 26, 22], face: "title" });
     const top = title.y + title.height + 10;
     const width = (INNER - 48) / 2;
     const parts = [title];
@@ -238,7 +243,7 @@ const LAYOUTS = {
         parts.push(fitted(missing, { x, y: top + 120, width, height: 60, sizes: [20], colour: INK.soft }));
         continue;
       }
-      const name = fitted(chart.content.title || t("folie.ohne_titel"), { x, y: top, width, height: 56, sizes: [21, 18, 16], face: "strong" });
+      const name = fitted(chart.content.title || t("folienbild.ohne_titel"), { x, y: top, width, height: 56, sizes: [21, 18, 16], face: "strong" });
       const measure = fitted(chart.around.measure ?? "", {
         x,
         y: name.y + name.height + 2,
@@ -253,12 +258,12 @@ const LAYOUTS = {
     return parts;
   },
   number(slide, { number, missing, t }) {
-    const title = fitted(slide.title || t("folie.ohne_titel"), { y: 60, height: 130, sizes: [40, 34, 28], face: "title" });
+    const title = fitted(slide.title || t("folienbild.ohne_titel"), { y: 60, height: 130, sizes: [40, 34, 28], face: "title" });
     if (!number) return [title, fitted(missing, { y: 320, height: 60, sizes: [24], colour: INK.soft })];
     const { series, value, year } = number;
     const words = fitted(valueText(series, value, { words: true }), { y: 0, height: 150, sizes: [130, 104, 84, 64], face: "title" });
     words.y = 220;
-    const about = fitted(t("folie.zahl", { name: series.label, jahr: yearText(year) }), {
+    const about = fitted(t("folienbild.zahl", { name: series.label, jahr: yearText(year) }), {
       y: words.y + words.height + 8,
       height: 70,
       sizes: [26, 22, 18],
@@ -278,7 +283,7 @@ const LAYOUTS = {
     return [title, words, about, badges, text];
   },
   text(slide, { foot, t }) {
-    const title = fitted(slide.title || t("folie.ohne_titel"), { y: 60, height: 130, sizes: [40, 34, 28], face: "title" });
+    const title = fitted(slide.title || t("folienbild.ohne_titel"), { y: 60, height: 130, sizes: [40, 34, 28], face: "title" });
     const top = title.y + title.height + 26;
     const points = (slide.points ?? []).filter((point) => point.trim());
     // Text und Punkte werden zusammen kleiner, bis beides Platz hat.
@@ -298,7 +303,7 @@ const LAYOUTS = {
   },
 };
 const empty = (slide, missing, t) => [
-  fitted(slide.title || t("folie.ohne_titel"), { y: 34, height: 92, sizes: [36, 32, 28, 24], face: "title" }),
+  fitted(slide.title || t("folienbild.ohne_titel"), { y: 34, height: 92, sizes: [36, 32, 28, 24], face: "title" }),
   fitted(missing, { y: 320, height: 60, sizes: [24], colour: INK.soft }),
 ];
 
@@ -337,7 +342,7 @@ async function pageOf(slide, about) {
       ? originOf(there, t)
       : "";
   const foot = footOf(origin, { author, address, t });
-  const missing = t(why ? `folie.fehlt_${why}` : slide.layout === "number" ? "folie.zahl_fehlt" : "folie.grafik_fehlt");
+  const missing = why ? t(`folie_fehlt.${why}`) : slide.layout === "number" ? t("folienbild.zahl_fehlt") : t("folienbild.grafik_fehlt");
   const boxes = LAYOUTS[slide.layout](slide, { charts, number, foot, author, missing, t }).filter((box) => box.kind !== "text" || box.lines.length);
   return {
     id: slide.id,
@@ -356,10 +361,10 @@ function sourcePages(slide, sources, about) {
   const foot = footOf("", { author, address, t });
   const pages = [];
   const start = () => {
-    const title = fitted(slide.title || t("folie.quellen"), { y: 60, height: 90, sizes: [36, 30, 26], face: "title" });
+    const title = fitted(slide.title || t("folienbild.quellen"), { y: 60, height: 90, sizes: [36, 30, 26], face: "title" });
     pages.push({
       id: slide.id,
-      title: slide.title || t("folie.quellen"),
+      title: slide.title || t("folienbild.quellen"),
       boxes: [title],
       notes: slide.notes ?? "",
       hints: [],
@@ -369,7 +374,7 @@ function sourcePages(slide, sources, about) {
     return title.y + title.height + 20;
   };
   let y = start();
-  for (const source of sources.length ? sources : [t("folie.keine_quellen")]) {
+  for (const source of sources.length ? sources : [t("folienbild.keine_quellen")]) {
     const one = fitted(source, { y, height: Infinity, sizes: [17] });
     if (y + one.height > foot.top) y = start();
     pages.at(-1).boxes.push({ ...one, y });
@@ -442,7 +447,7 @@ function chartInWords({ content, values }, t) {
     if (!first) return [];
     const words = ([year, value]) => [yearText(year), valueText(one, value, { words: true })];
     const [[from, start], [to, end]] = [words(first), words(last)];
-    return [t(from === to ? "folie.werte_eines" : "folie.werte", { name: one.label, von: from, anfang: start, bis: to, ende: end })];
+    return [t(from === to ? "folienbild.werte_eines" : "folienbild.werte", { name: one.label, von: from, anfang: start, bis: to, ende: end })];
   });
 }
 

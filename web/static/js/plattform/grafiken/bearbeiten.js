@@ -67,7 +67,7 @@ export function editChart(host, { t, offers, author, address, isWritable, conten
       axes: () => [button(t("sperre.als_index"), () => setIndex(true))],
       stack: () => [button(t("form.line"), () => setForm("line"))],
       index: () => [button(t("sperre.ohne_index"), () => setIndex(false))],
-      years: () => [button(t("zeit.ganz"), wholeSpan)],
+      years: () => [button(t("jahre.ganz"), wholeSpan)],
     }[reason]();
     clear(picture).append(el("div", { class: "gw-empty" }, el("p", {}, text), isWritable() ? el("div", { class: "p-buttons" }, actions) : null));
     clear(hints);
@@ -99,7 +99,7 @@ export function editChart(host, { t, offers, author, address, isWritable, conten
       const resolved = await resolve(now);
       const around = await aroundOwn(now, resolved, { axis: axis(), author, address });
       if (mine !== round || stopped) return;
-      shown = { content: { ...resolved.content, title: title() || t("ohne_titel") }, values: resolved.values, around };
+      shown = { content: { ...resolved.content, title: title() || t("titel.ohne") }, values: resolved.values, around };
       await drawChart(picture, shown.content, shown.values, { ...around, heading: 2 });
       showHints(now, resolved);
       showFiles();
@@ -108,7 +108,7 @@ export function editChart(host, { t, offers, author, address, isWritable, conten
       shown = null;
       clear(hints);
       clear(files);
-      const text = error instanceof MissingSeries ? t(`bild.fehlt_${error.reason}`) : errorText(error);
+      const text = error instanceof MissingSeries ? t(`bild_fehlt.${error.reason}`) : errorText(error);
       clear(picture).append(el("div", { class: "gw-empty" }, el("p", { role: "alert" }, text), button(t("bild.nochmals"), draw)));
     } finally {
       if (mine === round) showBusy(false);
@@ -146,7 +146,7 @@ export function editChart(host, { t, offers, author, address, isWritable, conten
     const save = async (kind) => {
       const { content: drawn, values, around } = shown;
       try {
-        saveFile(await chartFile(drawn, values, kind, around), `${fileName(title(), t("datei"))}.${kind}`);
+        saveFile(await chartFile(drawn, values, kind, around), `${fileName(title(), t("datei.grafik"))}.${kind}`);
         announce(t("nehmen.fertig"));
       } catch {
         announce(t("nehmen.ging_nicht"));
@@ -216,7 +216,7 @@ export function editChart(host, { t, offers, author, address, isWritable, conten
         ? el(
             "optgroup",
             { label: t("einstellung.vorschlaege") },
-            proposals.map(({ id, title: name }) => el("option", { value: `id:${id}` }, name || t("ohne_titel"))),
+            proposals.map(({ id, title: name }) => el("option", { value: `id:${id}` }, name || t("titel.ohne"))),
           )
         : null,
     );
@@ -445,24 +445,24 @@ export function editChart(host, { t, offers, author, address, isWritable, conten
       const [opinion] = words("opinion", t("text.name"), t("text.hinweis"), { rows: 4, max: LENGTH.opinion });
       parts.push(
         group(
-          t("zeit.titel"),
+          t("jahre.titel"),
           el(
             "div",
             { class: "gw-years" },
-            yearField("x.from", t("zeit.von"), now.x.from, wide, (year) =>
+            yearField("x.from", t("jahre.von"), now.x.from, wide, (year) =>
               edit((draft) => {
                 draft.x = { from: Math.min(year, draft.x.to - 1), to: draft.x.to };
               }),
             ),
-            yearField("x.to", t("zeit.bis"), now.x.to, wide, (year) =>
+            yearField("x.to", t("jahre.bis"), now.x.to, wide, (year) =>
               edit((draft) => {
                 draft.x = { from: draft.x.from, to: Math.max(year, draft.x.from + 1) };
               }),
             ),
           ),
           now.x.from !== span.from || now.x.to !== span.to
-            ? button(t("zeit.ganz_jahre", { von: span.from, bis: span.to }), wholeSpan)
-            : el("p", { class: "p-hint" }, t("zeit.alles")),
+            ? button(t("jahre.ganz_jahre", { von: span.from, bis: span.to }), wholeSpan)
+            : el("p", { class: "p-hint" }, t("jahre.alles")),
         ),
         group(
           t("form.titel"),

@@ -10,7 +10,7 @@ const MOST_WORDS = 4; // so viele Einstellungen stehen ausgeschrieben da
 
 /** Eine Einstellung in Worten: «BFS Referenz, Rentenalter 66». */
 export async function settingWords(t, { scenario, values }) {
-  const base = t(`szenario.${scenario}`);
+  const base = t(`bfs.${scenario}`);
   if (!Object.keys(values).length) return base;
   const { annahmen } = await (await import("../arbeitsplatz/hebel.js")).loadLevers(); // eine halbe MB, darum erst wenn es sie braucht
   const words = describeSettings(annahmen, values, scenario).map(({ text }) => text);
@@ -32,8 +32,8 @@ export function measureOf(t, { content, whole }, axis) {
   const isPart = shown.von > first || shown.bis < last;
   const names = Object.values(whole.series).map(({ label }) => label);
   // Balken und Flächen haben keinen Namen neben sich. In Grau gedruckt sagt nur die Reihenfolge, welche welche ist.
-  const order = names.length > 1 && { bar: "_balken", stacked: "_flaechen" }[content.form];
-  const sentences = [t(`eigen.gezeigt${order || ""}`, { reihen: names.join(" · ") }), t("eigen.mass", { mass: unit, ...shown })];
+  const order = names.length > 1 ? { bar: "eigen.gezeigt_balken", stacked: "eigen.gezeigt_flaechen" }[content.form] : null;
+  const sentences = [t(order ?? "eigen.gezeigt", { reihen: names.join(" · ") }), t("eigen.mass", { mass: unit, ...shown })];
   if (isPart) sentences.push(t("eigen.auswahl", { von: first, bis: last }));
   return sentences.join(" ");
 }

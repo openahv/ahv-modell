@@ -16,15 +16,47 @@ import { LENGTH, rules } from "./regeln.js";
 
 const WAY = /^#([\w-]{20,40})$/;
 
+/** Beim Arbeitsplatz heisst es «Vorschlag», hier Grafik oder Vortrag. Links der Satz des Arbeitsplatzes, rechts unserer. */
+const INSTEAD = {
+  chart: {
+    "liste.vorspann": "meine_grafiken.vorspann",
+    "liste.neu": "meine_grafiken.neu",
+    "liste.erster": "meine_grafiken.erster",
+    "liste.willkommen": "meine_grafiken.willkommen",
+    "liste.willkommen_text": "meine_grafiken.willkommen_text",
+    "liste.weg_text": "meine_grafiken.weg_text",
+    "kopf.titel": "meine_grafiken.kopf_titel",
+    "kopf.liste": "meine_grafiken.kopf_liste",
+    "lage.zur_liste": "meine_grafiken.lage_zur_liste",
+    "lage.papierkorb": "meine_grafiken.lage_papierkorb",
+    "lage.papierkorb_text": "meine_grafiken.lage_papierkorb_text",
+    "lage.anderswo": "meine_grafiken.lage_anderswo",
+    "lage.anderswo_text": "meine_grafiken.lage_anderswo_text",
+  },
+  deck: {
+    "liste.vorspann": "meine_vortraege.vorspann",
+    "liste.neu": "meine_vortraege.neu",
+    "liste.erster": "meine_vortraege.erster",
+    "liste.willkommen": "meine_vortraege.willkommen",
+    "liste.willkommen_text": "meine_vortraege.willkommen_text",
+    "liste.weg_text": "meine_vortraege.weg_text",
+    "kopf.titel": "meine_vortraege.kopf_titel",
+    "kopf.liste": "meine_vortraege.kopf_liste",
+    "lage.zur_liste": "meine_vortraege.lage_zur_liste",
+    "lage.papierkorb": "meine_vortraege.lage_papierkorb",
+    "lage.anderswo": "meine_vortraege.lage_anderswo",
+  },
+};
+
 /**
- * Die Sätze: zuerst jene für diese Art (`chart.…` oder `deck.…`), dann die gemeinsamen der Werkstatt, dann die des Arbeitsplatzes.
+ * Die Sätze der Werkstatt und des Arbeitsplatzes, passend zu dieser Art.
  * @param {"chart" | "deck"} kind
  */
 export async function wordsFor(kind) {
   const [own, desk, known] = await Promise.all([textsOf("werkstatt"), textsOf("arbeitsplatz"), loadData("plattform/texte-werkstatt")]);
   return (key, values) => {
-    if (`${kind}.${key}` in known) return own(`${kind}.${key}`, values);
-    return (key in known ? own : desk)(key, values);
+    const name = INSTEAD[kind][key] ?? key;
+    return (name in known ? own : desk)(name, values);
   };
 }
 
@@ -209,7 +241,7 @@ export async function startBench({ kind, member, place, empty, show }) {
     }
     const refresh = () => {
       bar.draw();
-      heading.textContent = draft.title || t("ohne_titel");
+      heading.textContent = draft.title || t("titel.ohne");
       showSituation(
         situation,
         situationOf(t, draft, {
