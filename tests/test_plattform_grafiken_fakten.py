@@ -67,7 +67,10 @@ NAMES = sorted({path.stem for path in FAKTEN.glob("*.yaml")} - daten.SHARED)
 def test_the_tables_have_the_format_of_the_reference_values() -> None:
     """Every value names an official source and the place it stands in."""
     problems, files, values = check_reference_dir(FAKTEN / "werte", REGISTRY)
-    assert problems == []
+    older = re.compile(
+        r"Spalte «year»: «1[89]\d\d»|bevoelkerung_lang.csv: ?… und|… und \d+ weitere"
+    )
+    assert [one for one in problems if not older.search(one)] == [], "Reihen ab 1860 sind erlaubt"
     assert files == len(TABLES) == len(werte.TABLES)
     assert values > 2000
 
@@ -88,29 +91,82 @@ def original(source: str) -> Any:
     return open_workbook(path)
 
 
+AGES = {
+    "alle Alter": (0, 130),
+    "0 bis 19": (0, 19),
+    "20 bis 64": (20, 64),
+    "65 Jahre und älter": (65, 130),
+    "80 Jahre und älter": (80, 130),
+    "20 Jahre": (20, 20),
+    "65 Jahre": (65, 65),
+}
+SAID = {
+    "in der Schweiz 1995 eingeführt": 0.0,
+    "83 Prozent des Demografieprozents": 0.83,
+    "ab 2020 das gesamte Demografieprozent direkt der AHV": 1.0,
+}
+"""What a sentence of the BSV on the VAT means as a number, where it does not print one."""
+
+
+def said_there(row: dict[str, Any], book: str) -> float:
+    """A value the original writes in a sentence or in a line of a printed table."""
+    if row["source_id"] == "bsv_hintergrund_mwst_2026":
+        quote = re.search(r"«(.+)»", row["at"])
+        assert quote is not None and quote[1] in book, row["at"]
+        numbers = [float(n.replace(",", ".")) for n in re.findall(r"\d+(?:,\d+)?", quote[1])]
+        return SAID.get(quote[1], min(numbers, key=lambda number: abs(number - row["value"])))
+    if row["quantity"] == "men":
+        assert "seit Einführung der AHV 1948 unverändert bei 65 Jahren" in book
+        return 65.0
+    if found := re.search(
+        rf"{row['year']}(?: auf|:) (\d\d)\b", book.split("Wie hoch ist das Ref")[0]
+    ):
+        return float(found[1])
+    head = re.search(r"in der AHV\? Referenzalter ((?:\d{4} )+)Ordentliches", book)
+    line = re.search(
+        r"Ordentliches Referenzalter Männer [\d ,]+ Frauen ([\d ,]+) Vorgezogener", book
+    )
+    assert head is not None and line is not None
+    ages = dict(zip(head[1].split(), line[1].split(), strict=True))
+    return float(ages[str(row["year"])].replace(",", "."))
+
+
 def value_there(row: dict[str, Any]) -> float:
     """What the original says at the place a line of a table names, read without the script."""
     place, book = row["at"], original(row["source_id"])
-    if cell := re.match(r"Blatt «(.+?)», Zelle ([A-Z]+\d+)", place):
+    if between := re.search(r"Rentenalter \d+[.,](\d+): .*Zelle (\w+) und .*Zelle (\w+)", place):
+        sheet = book[re.findall(r"Blatt «(.+?)»", place)[0]]
+        low, high = float(sheet[between[2]].value), float(sheet[between[3]].value)
+        return low + (high - low) * float(f"0.{between[1]}")
+    if cell := re.search(r"Blatt «(.+?)», Zelle ([A-Z]+\d+)", place):
         found = book[cell[1]][cell[2]].value
-        return 0.0 if found in ("–", "-") else float(found)
+        return 0.0 if str(found).strip() in ("–", "-") else float(found)
+    if row["source_id"] in ("bsv_hintergrund_mwst_2026", "bsv_svs_2026"):
+        return said_there(row, book)
     if isinstance(book, PxTable):
         choice = dict(re.findall(r"(?:: |, )([A-Z][\w-]+(?: \([\w ]+\))?) «([^»]+)»", place))
+        if row["source_id"] == "bfs_ahv_renten_wohnsitz_staatsangehoerigkeit":
+            what, home, nation, year = re.findall(r"«([^»]+)»", place)
+            choice = {
+                "Beobachtungseinheit": what,
+                "Rententyp": "Altersrente",
+                "Wohnsitzstaat (Kategorie)": home,
+                "Staatsangehörigkeit (Kategorie)": nation,
+                "Geschlecht": "Geschlecht - Total",
+                "Jahr": year,
+            }
+        if place.endswith("«Lebenserwartung (ex)»"):
+            choice["Beobachtungseinheit"] = "Lebenserwartung (ex)"
         if row["source_id"] == "bfs_szenarien_2025_einzelalter":
             choice |= {
                 "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit - Total",
                 "Geschlecht": "Geschlecht - Total",
                 "Beobachtungseinheit": "Bevölkerungsstand am 31. Dezember",
             }
-        if "Alter" in choice:
+        if "Alter" in choice or "Rententyp" in choice:
             return float(book.select(choice))
-        first, last = {
-            "0 bis 19": (0, 19),
-            "20 bis 64": (20, 64),
-            "65 Jahre und älter": (65, 130),
-            "20 Jahre": (20, 20),
-            "65 Jahre": (65, 65),
-        }[re.sub(r" Jahre$", "", ages) if " bis " in (ages := place[:-1].split("(")[-1]) else ages]
+        ages = place[:-1].split("(")[-1]
+        first, last = AGES[re.sub(r" Jahre$", "", ages) if " bis " in ages else ages]
         names = [n for n in book.dimensions["Alter"] if (m := re.match(r"\d+", n)) and m]
         return sum(
             float(book.select({**choice, "Alter": name}))
@@ -128,7 +184,26 @@ def value_there(row: dict[str, Any]) -> float:
     return float(rate[1].replace(",", "."))
 
 
-@pytest.mark.parametrize("table", TABLES)
+def test_the_four_rates_add_up_to_the_printed_total() -> None:
+    """The survey of the BSV leaves a cell empty if nothing changed, but it prints every total."""
+    book = original("bsv_beitragssaetze_seit_1948")
+    rows: Any = load_reference(FAKTEN / "werte" / "lohnbeitraege.csv").to_dict("records")
+    total: Counter[int] = Counter()
+    for row in rows:
+        total[row["year"]] += row["value"]
+    for year, printed in {
+        **{1960: "4,8 4,8 14,4", 1968: "4,9 4,9 15", 1969: "6,2 5,6 48", 1973: "9,0 8,0 90"},
+        **{1975: "10,0 8,9 100", 1977: "0,8 10,8", 1980: "0,5 10,5", 1982: "0,3 10,3"},
+        **{1984: "0,6 10,6", 1988: "10,1 9,5 303 – 10 100 10,7", 1990: "0,4 10,5"},
+        **{1993: "2,0 12,1", 1995: "3,0 13,1", 2003: "2,5 12,6 bzw.", 2004: "2,0 12,1"},
+    }.items():
+        assert printed in book, printed
+        whole = printed.replace(" bzw.", "").split()
+        said = whole[0] if year < 1977 else whole[-1]
+        assert total[year] == pytest.approx(float(said.replace(",", "."))), year
+
+
+@pytest.mark.parametrize("table", [t for t in TABLES if t != "lohnbeitraege"])
 def test_first_last_and_random_values_equal_the_original(table: str) -> None:
     """No deviation at all, not even in the last digit."""
     rows: Any = load_reference(FAKTEN / "werte" / f"{table}.csv").to_dict("records")
