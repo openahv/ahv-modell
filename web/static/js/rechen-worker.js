@@ -11,6 +11,7 @@ let scenarioFileJson = null;
 let paceSupportJson = null;
 let fan = null; // Fächer einer eigenen Einstellung (web_stochastic): start, step, result
 let effectsJson = null;
+let runtime = null; // Pyodide, für ein Modul, das erst auf Wunsch dazukommt (zusatz)
 
 const step = (name) => postMessage({ type: "status", step: name });
 
@@ -35,6 +36,7 @@ async function start({ bytecode }) {
   let translated = null;
   if (bytecode && fast) load("uebersetzt.zip", { priority: "low", signal: late.signal }).then((content) => (translated = content)).catch(() => {});
   const pyodide = await loadPyodide({ indexURL: new URL("../pyodide/", import.meta.url).href, packages: PACKAGES });
+  runtime = pyodide;
   step("pakete");
   pyodide.FS.mkdirTree("/repo");
   pyodide.unpackArchive(await model, "zip", { extractDir: "/repo" });
@@ -60,6 +62,30 @@ async function start({ bytecode }) {
   const module = pyodide.globals.get("web_stochastic");
   fan = { start: module.fan_start_json, step: module.fan_step_json, result: module.fan_result_json };
   postMessage({ type: "bereit" });
+}
+
+// Eine Stelle zum Anknüpfen für die Plattform der Fachleute: Ein Modul des Modells, das der Rechner nicht braucht, kommt mit seinem ersten
+// Aufruf dazu (daten/recht/<modul>.py). Ohne Plattform sendet niemand diese Nachricht. Kommt keine Antwort des Moduls zustande, sagt «fault»,
+// warum: «offline», es kam nicht an, oder «failed», im Code ging etwas schief.
+const extras = new Map(); // Name -> Versprechen des Quelltexts
+async function loadExtra(name) {
+  const response = await fetch(new URL(`../daten/recht/${name}.py`, import.meta.url));
+  const source = await response.text();
+  if (!response.ok || source.startsWith("<")) throw new Error(`${name}: ${response.status}`); // «<»: eine Seite statt der Datei
+  runtime.FS.writeFile(`/repo/src/ahv_model/${name}.py`, source);
+  await runtime.runPythonAsync("import importlib\nimportlib.invalidate_caches()\n");
+}
+async function extra({ module, call, request }) {
+  let fault = "offline";
+  try {
+    if (!extras.has(module)) extras.set(module, loadExtra(module));
+    await extras.get(module);
+    fault = "failed";
+    return JSON.parse(runtime.pyimport(`ahv_model.${module}`)[call](JSON.stringify(request)));
+  } catch (error) {
+    if (fault === "offline") extras.delete(module); // der nächste Aufruf versucht es nochmals
+    return { ok: false, fault, message: String(error.message ?? error) };
+  }
 }
 
 self.onmessage = (event) => {
@@ -90,6 +116,8 @@ self.onmessage = (event) => {
     } catch (error) {
       postMessage({ type: "tempo", id: message.id, answer: { ok: false, message: String(error.message ?? error) } });
     }
+  } else if (message.type === "zusatz") {
+    extra(message).then((answer) => postMessage({ type: "zusatz", id: message.id, answer }));
   } else if (message.type === "faecher") {
     // Ein Schritt des Fächers (Entscheid L-4.6): start, schritt oder ergebnis; die Seite ruft Schritt für
     // Schritt auf und kann so den Fortschritt zeigen und abbrechen.

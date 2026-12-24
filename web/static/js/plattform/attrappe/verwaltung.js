@@ -177,7 +177,7 @@ export const handlers = {
     limits: [
       { name: "Anfragen an den Server", used: 8200, of: 100_000 },
       { name: "Mails", used: 41, of: 3000 },
-      { name: "Fragen an die KI", used: 180 - state.questionsLeft, of: 180 },
+      { name: "Fragen an die KI", used: 120 - state.chat.left, of: 120 },
     ],
     waiting_results: 0,
   }),

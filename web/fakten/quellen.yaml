@@ -1,10 +1,10 @@
 # Wie eine Quelle im Bild und auf der Seite einer Grafik heisst. Alles andere (Datei, Prüfsumme, Abrufdatum) steht in data/sources.yaml.
+# Benutzt das Modell die Quelle nicht, steht es in web/fakten/data/sources.yaml.
 #
 #   name:        Herausgeber und Titel, kurz genug für ein Bild
 #   link:        Seite des Datensatzes beim Herausgeber. Im Bild steht sie ohne https://
 #   permission:  Schlüssel unter «permissions»
 #   shown:       Adresse im Bild, falls der Link zum Abtippen zu lang ist
-#   charts_only: true, wenn das Modell die Quelle nicht benutzt. Dann fehlt sie in der Liste «Alle Quellen» der Webseite, denn die sagt, worauf das Modell beruht
 #
 # Das BFS verlangt für jede Nutzung Autor, Titel und Link zum Datensatz. Darum steht alles drei auch im Bild.
 
@@ -72,17 +72,14 @@ sources:
     name: BFS, Lebenserwartung nach Alter, Männer (su-d-01.04.02.03.02)
     link: https://statistik.admin.ch/de/asset/36837731
     permission: bfs
-    charts_only: true
   bfs_lebenserwartung_alter_frauen:
     name: BFS, Lebenserwartung nach Alter, Frauen (su-d-01.04.02.03.03)
     link: https://statistik.admin.ch/de/asset/36837732
     permission: bfs
-    charts_only: true
   bfs_geburtenziffer_seit_1876:
     name: BFS, Zusammengefasste Geburtenziffer, 1876 bis 2025 (su-d-01.04.01.02.10)
     link: https://statistik.admin.ch/de/asset/36837690
     permission: bfs
-    charts_only: true
   bfs_lik_indexierungstabellen:
     name: BFS, Landesindex der Konsumentenpreise, Indexierungstabellen (cc-d-05.02.08)
     link: https://statistik.admin.ch/de/asset/37071043
@@ -115,7 +112,6 @@ sources:
     name: BSV, Entwicklung der Beitragssätze seit 1948, Ausgabe 2026
     link: https://www.bsv.admin.ch/dam/de/sd-web/p1k1Z4DTI902/Entwicklung_Beitragss%C3%A4tze_2026.pdf
     permission: bund
-    charts_only: true
     shown: bsv.admin.ch
   bsv_hintergrund_mwst_2026:
     name: BSV, Mehrwertsteuer und Finanzierung der Sozialversicherungen (5.10.2026)
@@ -126,7 +122,6 @@ sources:
     name: BFS, AHV-Rentensummen (T 13.04.01.02), Daten vom BSV
     link: https://statistik.admin.ch/de/asset/36530143
     permission: bfs
-    charts_only: true
   rentenanpassung_2027:
     name: Bundesrat, Verordnung über die Rentenanpassung ab 2027 (AS 2026 542)
     link: https://www.fedlex.admin.ch/eli/oc/2026/542/de
@@ -135,7 +130,6 @@ sources:
     name: BSV, AHV-Renten im Dezember nach Wohnsitzstaat, seit 1948
     link: https://www.bsv.admin.ch/de/statistik-ahv
     permission: bund
-    charts_only: true
   bfs_ahv_renten_wohnsitz_staatsangehoerigkeit:
     name: BFS, AHV-Renten nach Wohnsitz (px-x-1305000000_101), Daten vom BSV
     link: https://statistik.admin.ch/de/asset/36569357
@@ -144,33 +138,27 @@ sources:
     name: BFS, Erwerbsquoten nach Geschlecht und Alter (T 03.02.00.01.02)
     link: https://www.bfs.admin.ch/asset/de/je-d-03.02.00.01.02
     permission: bfs
-    charts_only: true
   bfs_sake_erwerbsquoten_vzae:
     name: BFS, Erwerbsquoten in Vollzeitäquivalenten (T 03.02.00.01.03)
     link: https://www.bfs.admin.ch/asset/de/je-d-03.02.00.01.03
     permission: bfs
-    charts_only: true
   bfs_bilanz_wohnbevoelkerung:
     name: BFS, Bilanz der ständigen Wohnbevölkerung (su-d-01.02.04.05)
     link: https://statistik.admin.ch/de/asset/36681813
     permission: bfs
-    charts_only: true
   bfs_wanderung_staatsangehoerigkeit:
     name: BFS, Internationale Wanderung (su-d-01.05.04.01.01)
     link: https://statistik.admin.ch/de/asset/36681881
     permission: bfs
-    charts_only: true
   openahv_modell:
     name: OpenAHV, offenes Rechenmodell der AHV
     link: https://openahv.pages.dev/annahmen
     permission: openahv
     own: Rechenmodell der AHV-Finanzen. Alle Annahmen, Quellen und Formeln liegen offen
-    charts_only: true
   bsv_svs_2026:
     name: BSV, Sozialversicherungsstatistik 2026, Tabellen AHV 4.1 und GRSV 11
     link: https://www.bsv.admin.ch/de/svs
     permission: svs
-    charts_only: true
   bsv_svs_2026_el_beziehende:
     name: BSV, Sozialversicherungsstatistik 2026, Tabelle EL 3.3
     link: https://www.bsv.admin.ch/de/svs
@@ -187,7 +175,6 @@ sources:
     name: "BSV, Finanzperspektiven der AHV bis 2040, Variante 13. Altersrente (Juli 2026)"
     link: https://www.bsv.admin.ch/de/finanzen-ahv
     permission: bund
-    charts_only: true
   bsv_fp_2016:
     name: BSV, Finanzperspektiven der AHV 2016
     link: https://www.bsv.admin.ch/de/finanzen-ahv
@@ -208,9 +195,7 @@ sources:
     name: BFS, Szenarien zur Bevölkerungsentwicklung 2015 (px-x-0104000000_102)
     link: https://statistik.admin.ch/de/asset/329270
     permission: bfs
-    charts_only: true
   bfs_szenarien_2020_einzelalter:
     name: BFS, Szenarien zur Bevölkerungsentwicklung 2020 (px-x-0104000000_102)
     link: https://statistik.admin.ch/de/asset/12947668
     permission: bfs
-    charts_only: true

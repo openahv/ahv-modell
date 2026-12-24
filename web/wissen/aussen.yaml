@@ -143,6 +143,11 @@ laws:
             dem 31. Dezember vor Eintritt des Versicherungsfalles (Referenzalter oder Tod) berücksichtigt."
           - "Abs. 3: Hat die rentenberechtigte Person nach Erreichen des Referenzalters AHV-Beiträge entrichtet, so kann sie
             einmal eine neue Berechnung ihrer Rente verlangen."
+          - "Abs. 4: Beitragslücken können geschlossen werden mit den Beiträgen, die die rentenberechtigte Person zwischen dem
+            Erreichen des Referenzalters und fünf Jahre danach einzahlt, wenn sie in dieser Zeit:"
+          - "a. ein Einkommen erzielt, das mindestens 40 Prozent des ungeteilten Erwerbseinkommens entspricht, das in der
+            Periode nach Absatz 2 durchschnittlich erzielt wurde; und"
+          - "b. Beiträge aus diesem Einkommen einzahlt, die dem jährlichen Mindestbeitrag entsprechen."
       "29ter":
         title: Vollständige Beitragsdauer
         text:
@@ -232,11 +237,20 @@ laws:
         text:
           - "Abs. 1: Personen, welche die Voraussetzungen für den Anspruch auf eine Altersrente erfüllen, können ab dem
             vollendeten 63. Altersjahr die ganze Rente oder einen Anteil zwischen 20 und 80 Prozent davon vorbeziehen."
+      "40a":
+        title: Kürzung bei Vorbezug der Altersrente
+        text:
+          - "Abs. 1: Die vorbezogene Altersrente wird um den versicherungsmathematischen Gegenwert der vorbezogenen Leistung
+            gekürzt."
       "40c":
         title: Kürzungssätze für Frauen der Übergangsgeneration bei der vorbezogenen Altersrente
+        table: true
         text:
-          - "Frauen der Übergangsgeneration können die Rente nach den Modalitäten der Artikel 40 und 40b ab dem vollendeten 62.
-            Altersjahr vorbeziehen."
+          - "Frauen der Übergangsgeneration, also der Jahrgänge 1961 bis 1969, können die Rente schon ab dem vollendeten 62.
+            Altersjahr vorbeziehen. Für sie gelten eigene Kürzungssätze, je nach dem durchschnittlichen Einkommen."
+          - "Bei einem tiefen Einkommen sind es für ein Jahr Vorbezug 0 Prozent, für zwei Jahre 2 und für drei Jahre 3 Prozent.
+            Als tief gilt hier höchstens die vierfache jährliche Minimalrente."
+          - "Bei einem mittleren Einkommen sind es 2,5, 4,5 und 6,5 Prozent, bei einem höheren 3,5, 6,5 und 10,5 Prozent."
       "43bis":
         title: Hilflosenentschädigung
         text:
@@ -273,6 +287,14 @@ laws:
         text:
           - "Abs. 3: Der AHV-Ausgleichsfonds darf in der Regel nicht unter den Betrag einer Jahresausgabe sinken."
 
+      "153a":
+        title: Verhältnis zum europäischen Recht
+        text:
+          - "Abs. 1: In Bezug auf Personen, für die die Rechtsvorschriften der sozialen Sicherheit der Schweiz oder eines oder
+            mehrerer EU-Mitgliedstaaten gelten oder galten und die Staatsangehörige der Schweiz oder eines EU-Mitgliedstaates
+            sind, … sind auf die Leistungen im Geltungsbereich des vorliegenden Gesetzes folgende Erlasse in der für die Schweiz
+            verbindlichen Fassung von Anhang II, Abschnitt A, des Abkommens vom 21. Juni … über die Freizügigkeit
+            (Freizügigkeitsabkommen) anwendbar:"
       "154":
         title: Inkrafttreten und Vollzug
         text:
@@ -392,6 +414,11 @@ laws:
           - "Abs. 3: Nicht angerechnet werden:"
           - "h. der Rentenzuschlag nach Artikel 34bis AHVG;"
           - "i. die 13. Altersrente nach Artikel 34ter AHVG."
+      "12":
+        title: Beginn und Ende des Anspruchs auf jährliche Ergänzungsleistungen
+        text:
+          - "Abs. 1: Der Anspruch auf eine jährliche Ergänzungsleistung besteht ab Beginn des Monats, in dem die Anmeldung
+            eingereicht worden ist, sofern sämtliche gesetzlichen Voraussetzungen erfüllt sind."
       "21":
         title: Organisation und Verfahren
         text:
@@ -632,3 +659,108 @@ offices:
     text: >-
       Alle Einkünfte aus der Alters-, Hinterlassenen- und Invalidenversicherung zählen zum steuerbaren Einkommen, ebenso jene
       aus der Pensionskasse und der Säule 3a. So steht es in der Fassung vom 2. September 2026.
+  beitraege-ohne-arbeit:
+    title: Merkblatt 2.03, Beiträge der Nichterwerbstätigen
+    publisher: Informationsstelle AHV/IV
+    link: https://www.ahv-iv.ch/p/2.03.d
+    read_on: 2026-12-24
+    text: >-
+      Wer kein Einkommen aus Arbeit hat, zahlt selbst Beiträge. Nötig ist das nicht, wenn der Ehepartner arbeitet und im Jahr
+      mindestens den doppelten Mindestbeitrag bezahlt, 1’060 Franken mit IV und EO. Ein Anspruch auf Gutschriften für Erziehung
+      oder Betreuung befreit dagegen nicht von der Pflicht, Beiträge zu zahlen. Der Mindestbeitrag von 530 Franken im Jahr
+      entspricht den Beiträgen auf einem Jahreslohn von 5’000 Franken. Stand 1. Januar 2026.
+  altersrente:
+    title: Merkblatt 3.01, Altersrenten der AHV
+    publisher: Informationsstelle AHV/IV
+    link: https://www.ahv-iv.ch/p/3.01.d
+    read_on: 2026-12-24
+    text: >-
+      Die Anmeldung geht an die Ausgleichskasse, die zuletzt die Beiträge bekommen hat. Bezieht der Ehepartner schon eine
+      Rente, ist jene Kasse zuständig, die diese auszahlt. Wer nie Beiträge bezahlt hat, meldet sich bei der Ausgleichskasse des
+      Wohnkantons. Die beiden Renten eines Ehepaars geben zusammen höchstens 150 Prozent der Maximalrente. Der Rentenzuschlag
+      für Frauen der Jahrgänge 1961 bis 1969 zählt dabei nicht mit. Stand 1. Januar 2026.
+  rentenbezug:
+    title: Merkblatt 3.04, Flexibler Rentenbezug
+    publisher: Informationsstelle AHV/IV
+    link: https://www.ahv-iv.ch/p/3.04.d
+    read_on: 2026-12-24
+    text: >-
+      Wer die Rente aufschieben will, muss das spätestens ein Jahr nach dem Referenzalter anmelden. Wer sich später meldet,
+      bekommt die Rente ohne Zuschlag. Schon ausbezahlte Renten lassen sich nicht mehr aufschieben. Einen Vorbezug muss man
+      anmelden, bevor er beginnt, rückwirkend geht es nicht. Für Frauen der Jahrgänge 1961 bis 1969 gelten beim Vorbezug eigene,
+      vorteilhaftere Kürzungen. Stand 1. Januar 2026.
+  ergaenzungsleistungen:
+    title: Merkblatt 5.01, Ergänzungsleistungen zur AHV und IV
+    publisher: Informationsstelle AHV/IV
+    link: https://www.ahv-iv.ch/p/5.01.d
+    read_on: 2026-12-24
+    text: >-
+      Anspruch kann haben, wer in der Schweiz wohnt und Bürgerin oder Bürger der Schweiz oder eines Landes der EU oder EFTA ist.
+      Andere müssen seit mindestens zehn Jahren ohne Unterbruch in der Schweiz leben, Flüchtlinge und Staatenlose seit fünf.
+      Der Anspruch beginnt in der Regel mit dem Monat, in dem die Anmeldung eintrifft. Stand 1. Januar 2025.
+  ahv-statistik:
+    title: AHV-Statistik 2025
+    publisher: Bundesamt für Sozialversicherungen
+    link: https://www.bsv.admin.ch/dam/de/sd-web/mPTCwJdi8uqN/ahv_stat_2025_d.pdf
+    read_on: 2026-12-24
+    text: >-
+      Im Dezember 2025 gingen 2’635’200 Altersrenten an Personen in der Schweiz und im Ausland. In der Schweiz war die
+      Altersrente im Mittel 1’977 Franken im Monat für Frauen und 1’960 Franken für Männer (Tabelle T5). Verwitwete bekommen
+      einen Zuschlag von 20 Prozent, und Frauen sind öfter verwitwet. Eine Witwen- oder Witwerrente beträgt 80 Prozent der
+      Altersrente der verstorbenen Person. Von 51’804 Millionen Franken für Renten im Jahr 2025 gingen 1’913 an Witwen, 63 an
+      Witwer und 232 an Waisen (Tabelle T3). Ausländerinnen und Ausländer bezahlten 2023 35 Prozent der Beiträge und bezogen 18
+      Prozent der Leistungen. Dieser zweite Anteil ist seit 2013 leicht gestiegen. Personen aus der Schweiz, der EU, der EFTA
+      oder einem Vertragsstaat können ihre Rente in jedes Land mitnehmen. Wer die Altersrente aufschiebt, kann mehr bekommen als
+      die Maximalrente.
+  rente-im-ausland:
+    title: Anspruch auf AHV-Rentenzahlungen ausserhalb der Schweiz
+    publisher: Zentrale Ausgleichsstelle
+    link: https://www.zas.admin.ch/de/anspruch-auf-ahv-rentenzahlungen-ausserhalb-der-schweiz
+    read_on: 2026-12-24
+    text: >-
+      Wer den Schweizer Pass hat oder aus der EU, der EFTA oder einem Staat mit einem Abkommen über die Sozialversicherungen
+      kommt, behält die Rente auch beim Wegzug. Die Schweizerische Ausgleichskasse in Genf zahlt sie aus. Staatsangehörige von
+      Israel bekommen sie nur, wenn sie in Israel oder in der Schweiz wohnen. Wer aus einem Staat ohne Abkommen kommt, verliert
+      den Anspruch beim Wegzug, kann aber grundsätzlich die Beiträge zurückverlangen. Schon bezogene Renten werden davon
+      abgezogen.
+  lohn-und-dividende:
+    title: Wegleitung über den massgebenden Lohn in der AHV, IV und EO (WML)
+    publisher: Bundesamt für Sozialversicherungen
+    link: https://sozialversicherungen.admin.ch/de/d/6944/download
+    read_on: 2026-12-24
+    text: >-
+      Dividenden gehören in der Regel nicht zum Lohn, auf dem es Beiträge gibt. Bekommt eine Person in der eigenen Firma keinen
+      oder einen unangemessen tiefen Lohn und zugleich eine offensichtlich überhöhte Dividende, zählt die Ausgleichskasse einen
+      Teil der Dividende zum Lohn. Sie geht dabei höchstens bis zu einem Lohn, wie er in der Branche üblich ist (Randziffern
+      2010 bis 2014). Stand 1. Januar 2027.
+  renteninitiative:
+    title: Erläuterungen des Bundesrates zur Volksabstimmung vom 3. März 2024
+    publisher: Bundesrat
+    link: https://www.bsv.admin.ch/dam/de/sd-web/3ulVVyBoZ99F/erlaeuterungen-20240303.pdf
+    read_on: 2026-12-24
+    text: >-
+      Die Renteninitiative wollte das Rentenalter bis 2033 auf 66 Jahre erhöhen und danach an die Lebenserwartung binden. Das
+      Initiativkomitee war dafür: Die Menschen leben länger, immer weniger Erwerbstätige bezahlen die Renten von immer mehr
+      Pensionierten, und so brauche es weder tiefere Renten noch höhere Steuern. Bundesrat und Parlament waren dagegen: Eine
+      Formel sei zu starr, denn auch die Wirtschaft, der Arbeitsmarkt und die Gesundheit müssten zählen. Ein höheres
+      Rentenalter gehöre in eine Reform mit anderen Massnahmen. Die Invalidenversicherung hätte es rund 200 Millionen Franken im
+      Jahr mehr gekostet.
+  grosse-jahrgaenge:
+    title: "AHV 21: demografische Herausforderungen und finanzielle Lage"
+    publisher: Bundesamt für Sozialversicherungen
+    link: https://www.bsv.admin.ch/dam/de/sd-web/pm1RftgMOyhL/ahv21-higru-ausgangslage.pdf
+    read_on: 2026-12-24
+    text: >-
+      Von 1954 bis 1964 stieg die Zahl der Geburten in der Schweiz von rund 84’000 auf fast 113’000 im Jahr, bis 1974 sank sie
+      wieder auf 84’000. Diese grossen Jahrgänge heissen Babyboomer und kommen jetzt ins Rentenalter. Zugleich leben die
+      Menschen länger, und es gibt weniger Kinder je Frau. Darum wächst die Zahl der Pensionierten schneller als jene der
+      Menschen im Erwerbsalter. Stand 22. August 2022.
+  iv-schuld:
+    title: Botschaft zum Ausgleichsfondsgesetz, Ziffer 1.2.6 Schuldenrückzahlung der IV an die AHV
+    publisher: Bundesrat
+    link: https://www.newsd.admin.ch/newsd/message/attachments/42311.pdf
+    read_on: 2026-12-24
+    text: >-
+      Bis 2011 deckte der Fonds der AHV die Defizite der Invalidenversicherung. Dann bekam die IV einen eigenen Fonds, und was
+      bis dahin fehlte, wurde zu ihrer Schuld bei der AHV. Damals waren es knapp 15 Milliarden Franken, Ende 2014 noch 12,8
+      Milliarden.

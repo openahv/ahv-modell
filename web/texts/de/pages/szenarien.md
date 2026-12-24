@@ -2,6 +2,7 @@
 title: Szenarien
 description: Die drei Bevölkerungsszenarien des BFS im Modell OpenAHV und die zusätzlichen Parametersätze, je mit Quelle, Entscheid und Ergebnis.
 script: szenarien
+begriffe: ja
 ---
 
 # Szenarien
@@ -32,7 +33,7 @@ Das BFS veröffentlicht seine Szenarien bis [[h total_fertility_rate]], und zwar
 
 Die Wirtschaftsannahmen sind in allen drei Szenarien gleich, ausser dort, wo das BSV je Szenario einen eigenen Wert nennt; das BSV veröffentlicht sie bis [[h inflation]]. Alle drei rechnen mit demselben Recht: jenem, mit dem das BSV seine Finanzperspektiven vom 2.7.2026 gerechnet hat ([[d L-1.2]]). Reformen und Reaktionen der Politik sind nicht enthalten ([[d L-1.4]]).
 
-<div id="szenario-unterschiede"><p>Die Tabelle wird geladen …</p></div>
+<div id="szenario-unterschiede"><p data-laedt>Die Tabelle wird geladen …</p></div>
 
 Die Tabelle zeigt jeden Parameter, dessen Wert sich zwischen den Szenarien unterscheidet, mit dem Wert im letzten Jahr seiner Reihe. Ein Klick auf die Bezeichnung zeigt Quelle und Entscheid.
 
@@ -52,6 +53,6 @@ Die Parametersätze sind keine Empfehlungen und keine Vorhersagen. Sie zeigen, w
 
 <div id="parametersatz-grafik"></div>
 
-<div id="parametersaetze"><p>Die Parametersätze werden geladen …</p></div>
+<div id="parametersaetze"><p data-laedt>Die Parametersätze werden geladen …</p></div>
 
 Nicht hier gezeigt sind die Parametersätze der Rückrechnung 2015 bis 2025 und der Prüfung an der Vergangenheit: Sie rechnen andere Jahre und dienen nur der Prüfung des Modells ([[d V-2.1]], [[d V-3.1]]). Eigene Werte für jede Annahme setzen Sie im [Rechner](rechner.html).

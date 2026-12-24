@@ -3,9 +3,11 @@
 
 import { SIGN_IN } from "./fehler-anmelden.js";
 import { DATA } from "./fehler-daten.js";
+import { QUESTIONS } from "./fehler-fragen.js";
 import { CHARTS } from "./fehler-grafiken.js";
 import { PERSON } from "./fehler-person.js";
 import { PAGES } from "./fehler-seiten.js";
+import { PROPOSALS } from "./fehler-vorschlaege.js";
 
 const RIGHTS = ["tests/kern/vertrag.test.js"];
 const SESSION = ["tests/kern/sitzung.test.js"];
@@ -171,4 +173,6 @@ export const MISTAKES = [
   ...DATA,
   ...CHARTS,
   ...PAGES,
+  ...PROPOSALS,
+  ...QUESTIONS,
 ];

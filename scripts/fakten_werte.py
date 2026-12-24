@@ -39,10 +39,11 @@ from openpyxl.worksheet.worksheet import Worksheet
 from pypdf import PdfReader
 
 from ahv_model import paths
+from ahv_model.chart_sources import load_chart_sources, raw_file
 from ahv_model.excel import get_sheet, normalise_text, open_workbook
 from ahv_model.px import PxTable, read_px
-from ahv_model.reference import LayoutError, load_reference, raw_file, reference_csv
-from ahv_model.sources import SourceRegistry, load_sources
+from ahv_model.reference import LayoutError, load_reference, reference_csv
+from ahv_model.sources import SourceRegistry
 
 TARGET = Path("web/fakten/werte")
 FIRST, LAST = 1948, 2025
@@ -1734,7 +1735,7 @@ def main(argv: list[str] | None = None) -> int:
     if unknown := set(arguments.names) - set(TABLES):
         print(f"FEHLER  diese Tabellen gibt es nicht: {', '.join(sorted(unknown))}")
         return 1
-    registry = load_sources(paths.SOURCES_FILE)
+    registry = load_chart_sources()
     failed = False
     for name in arguments.names or TABLES:
         path = paths.REPO_ROOT / TARGET / f"{name}.csv"

@@ -75,6 +75,21 @@ export function parseNumber(text) {
   return cleaned === "" || !/^-?\d*\.?\d+$/.test(cleaned) ? NaN : Number(cleaned);
 }
 
+// Das Jahr aus einem Feld, mit dem gerechnet wird: leer oder keine Zahl, dann bleibt das bisherige; ausserhalb des Bereichs das nächste mögliche.
+export function yearToUse(text, from, to, current) {
+  const wanted = String(text).trim() === "" ? NaN : Math.round(Number(text));
+  return Number.isFinite(wanted) ? Math.min(to, Math.max(from, wanted)) : current;
+}
+
+// Der heutige Tag in der Schweiz, «2026-12-03». Die Weltzeit liegt eine oder zwei Stunden zurück: Kurz nach Mitternacht nennt sie noch gestern.
+export function today(now = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Zurich", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
+  return ["year", "month", "day"].map((name) => parts.find((part) => part.type === name).value).join("-");
+}
+
+// Die Kennung für UTF-8 am Anfang einer CSV-Datei: Ohne sie zeigt Excel die Umlaute falsch.
+export const CSV_MARK = "\ufeff";
+
 // «2026-12-03» -> «03.12.2026»
 export function formatDate(iso) {
   if (!iso) return "";

@@ -4937,7 +4937,7 @@ parameters:
     kind: official
     value: 0.0168
     scenarios: {}
-    slider: {min: 0.0, max: 0.05, step: 0.0006}
+    slider: {min: 0.0, max: 0.05, step: 0.0004}
     sources:
       - {id: ahvv_2026, at: "Art. 6quater Abs. 1 (Arbeitnehmende) und Abs. 4 (Selbstständigerwerbende), S. 8 (Freibetrag von 16 800 Franken im Jahr)"}
       - {id: ahvg_2026, at: "Art. 4 Abs. 2 Bst. b, S. 5 (Ermächtigung des Bundesrates, höchstens das Anderthalbfache der Mindestrente)"}

@@ -12,4 +12,4 @@ script: vorstellen
 
 </div>
 
-<div id="vorstellen"><p>Die Varianten werden geladen …</p></div>
+<div id="vorstellen"><p data-laedt>Die Varianten werden geladen …</p></div>

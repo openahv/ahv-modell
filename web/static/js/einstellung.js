@@ -137,8 +137,8 @@ const OTHER_KEYS = new Set(["s", "v", "von", "bis", "bsv", "rueck", "regler", "t
 
 // Alle Einstellungen und das Ausgangsszenario aus dem Teil einer Adresse nach «#». «v» ist die Version des Modells,
 // mit der der Link entstand. «dropped» nennt die Angaben, die der Rechner weglässt: Regler, die es nicht (mehr) gibt,
-// Werte, die er nicht lesen kann oder die ausserhalb des Reglerbereichs liegen, und jeden Namen, den er nicht kennt. So
-// verschwindet auch ein Tippfehler in einem Link nicht still.
+// Werte, die er nicht lesen kann oder die ausserhalb des Reglerbereichs liegen, und jeden Namen, den er nicht kennt.
+// «unknownScenario» heisst: Der Link nennt ein Szenario, das es nicht gibt. So verschwindet auch ein Tippfehler in einem Link nicht still.
 export function readSettings(annahmen, scenarios, hash) {
   const query = new URLSearchParams(isTarget(hash) ? "" : hash.replace(/^#/, ""));
   const values = {};
@@ -162,12 +162,13 @@ export function readSettings(annahmen, scenarios, hash) {
     else dropped.push(id);
   }
   bothPassThroughs(annahmen, query, values);
-  const scenario = scenarios.includes(query.get("s")) ? query.get("s") : "base";
+  const unknownScenario = query.has("s") && !scenarios.includes(query.get("s"));
+  const scenario = query.has("s") && !unknownScenario ? query.get("s") : "base";
   for (const id of unfitting(annahmen, scenario, values)) {
     delete values[id];
     dropped.push(id);
   }
-  return { scenario, values, version: query.get("v"), dropped };
+  return { scenario, unknownScenario, values, version: query.get("v"), dropped };
 }
 
 // Derselbe Text für dieselbe Einstellung, gleich wie sie geschrieben ist: in fester Reihenfolge und ohne leere Angaben («per_year: null» heisst

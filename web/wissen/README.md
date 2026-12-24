@@ -1,9 +1,10 @@
 # Wissensbasis
 
-Daraus antworten die Suche, die Seite «Fragen», das Fenster «Hilfe» und später die KI. Der Bau liest die fertigen Seiten und den Export des Modells und schreibt nach `web/dist/daten/wissen/`:
+Daraus antworten die Suche, die Seite «Fragen», das Fenster «Hilfe» und die KI. Der Bau liest die fertigen Seiten und den Export des Modells und schreibt nach `web/dist/daten/wissen/`:
 
 - `index-<Stand>.json`: der Index der Suche. Er lädt erst, wenn jemand sucht (rund 400 kB gepackt).
 - `<Stand>/<Kennung>.json`: je Stelle eine kleine Datei mit ihrem ganzen Text. Die Seite holt nur jene, die sie zeigt.
+- `chat-<Stand>.json`: die Regler, die die KI vorschlagen darf, mit Grenzen und Schritten, und die Jahre, die der Prüfer kennen muss.
 
 Ist die Plattform eingeschaltet, baut `web/build.py` sie am Schluss selbst. Von Hand geht es so:
 
@@ -19,12 +20,26 @@ uv run python web/wissen/bauen.py     # dann die Wissensbasis, unter einer Minut
 | `antworten.yaml` | fertige Antworten auf die häufigsten Fragen, die Rechnungen dafür und drei Beispielfragen je Seite |
 | `alltag.yaml` | wie Laien nach einer Stelle fragen. Nur für die Suche, die Seite zeigt es nicht |
 | `aussen.yaml` | Artikel aus Gesetzen im Wortlaut und Seiten der Ämter, auf die sich Antworten stützen |
-| `begriffe.yaml` | Begriffe, die im Verzeichnis des Entscheidkatalogs fehlen |
+| `begriffe.yaml` | Begriffe, die im Verzeichnis des Entscheidkatalogs fehlen oder dort nur kurz stehen. Bei beiden gilt dieser Eintrag |
 | `zahlen.yaml` | je Gruppe von Reihen eine Karte. Sie kennt jedes Jahr, «AHV Defizit 2037» zeigt genau dieses |
-| `faelle.yaml` | feste Sätze, zum Beispiel wenn jemand eine Empfehlung will |
+| `faelle.yaml` | feste Sätze, zum Beispiel wenn jemand eine Empfehlung will. Hier schreibt nie eine KI |
+| `regler.yaml` | wie jeder Regler für die KI heisst. Grenzen und heutige Werte setzt der Bau ein |
 | `suchwoerter.yaml` | Alltagswort und das Wort, unter dem die Seite die Sache führt. Dazu kommen jene aus `../texts/de/suchwoerter.yaml`, die auch die Seite ohne Plattform braucht |
 | `bauen.py`, `stellen.py`, `suchindex.py` | Bau, Zerlegung der Seiten in Stellen, Gewichte der Suche |
 | `../static/js/plattform/fragen/suchlogik.js` | die Suche im Browser. Sie zerlegt Wörter genau gleich wie `suchindex.py` |
+
+## Wie die KI damit antwortet
+
+1. Der Browser schickt die Frage. Ein kleines Modell ordnet sie ein und nennt Suchwörter (`server/src/chat/`).
+2. Der Browser sucht damit bis zu zehn Stellen und schickt nur ihre Kennungen. Den Text liest der Server aus denselben Dateien.
+3. Die KI schreibt Satz für Satz und nennt zu jedem die Stelle. Eine Zahl des Modells schreibt sie als Marke: `{fund_ratio@2040: 29,8 %}`.
+4. Der Prüfer im Browser (`../static/js/plattform/fragen/pruefer.js`) vergleicht jeden Satz mit den Stellen und setzt die Zahl selbst ein. Was er nicht findet, erscheint nicht.
+
+Darum trägt jede Zahl in einer Stelle ihre Herkunft und ihren Platz im Text (`marks`: Zahl, Herkunft, Anfang). Wie gut die KI antwortet, misst `server/betrieb/ki/`. Die 240 Prüffragen dafür füllt dieser Bau mit den Zahlen der Seite:
+
+```bash
+uv run python web/wissen/bauen.py --pruefsatz server/.lokal/ki/pruefsatz.json
+```
 
 ## Eine Antwort schreiben
 
@@ -36,6 +51,7 @@ Ein Eintrag in `antworten.yaml`, mehr braucht es nicht. Was die Felder heissen, 
 4. **Kurze Sätze, einfache Wörter, kein Urteil** über eine Reform. Keine Gedankenstriche und keine Semikolons.
 5. **Gilt etwas nur bis zu einem Tag,** zum Beispiel vor einer Abstimmung, steht er unter `until`. Danach zeigt die Suche die Antwort nicht mehr, auch wenn die Seite seither nicht neu gebaut ist.
 6. **Unter `also`** ein paar andere Arten, dasselbe zu fragen. Das hilft der Suche mehr als alles andere.
+7. **Ein Knopf oder eine Seite** steht in «» genau so da, wie sie auf der Seite heisst. Ein Test vergleicht die Namen.
 
 ## Ein Gesetz zitieren
 

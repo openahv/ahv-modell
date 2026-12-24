@@ -33,8 +33,9 @@ from pydantic import (
 )
 
 from ahv_model import paths
+from ahv_model.chart_sources import load_chart_sources
 from ahv_model.reference import load_reference
-from ahv_model.sources import SourceRegistry, load_sources
+from ahv_model.sources import SourceRegistry
 from ahv_model.yaml_io import read_yaml
 
 FAKTEN_DIR = Path(__file__).resolve().parent
@@ -630,9 +631,7 @@ class SourceText(Strict):
     shown: str = ""
     """Address in the picture if the link itself is too long to type."""
     own: str = ""
-    """What our own model is. It has no entry in ``data/sources.yaml``, because it is no source."""
-    charts_only: bool = False
-    """The model does not use it: it stays out of the list of sources on the website."""
+    """What our own model is. It is in neither register of sources, because it is no source."""
 
 
 @dataclass(frozen=True)
@@ -674,14 +673,14 @@ def load_everyday_words(names: Iterable[str], folder: Path = FAKTEN_DIR) -> dict
 
 
 def load_source_texts(folder: Path = FAKTEN_DIR) -> Sources:
-    """Read ``quellen.yaml`` together with ``data/sources.yaml``."""
+    """Read ``quellen.yaml`` together with the two registers (``ahv_model.chart_sources``)."""
     raw = read_yaml(folder / "quellen.yaml")
-    registry = load_sources(paths.SOURCES_FILE)
+    registry = load_chart_sources()
     texts = {key: SourceText.model_validate(entry) for key, entry in raw["sources"].items()}
     permissions = {k: Permission.model_validate(entry) for k, entry in raw["permissions"].items()}
     for key, text in texts.items():
         if key not in registry and not text.own:
-            raise FactError(f"quellen.yaml: «{key}» steht nicht in data/sources.yaml")
+            raise FactError(f"quellen.yaml: «{key}» steht in keinem der beiden sources.yaml")
         if text.permission not in permissions:
             raise FactError(f"quellen.yaml: die Erlaubnis «{text.permission}» gibt es nicht")
     return Sources(registry, texts, permissions)

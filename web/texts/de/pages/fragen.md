@@ -47,7 +47,7 @@ Die Kurve liegt höher, weil in jedem Jahr weniger Menschen eine Rente beziehen 
 
 **Was unsicher ist:** Wie viele wirklich länger arbeiten, und wie stark die Rente gekürzt wird, wenn jemand früher geht. Mit dem Satz von heute ([[b satz]] pro Jahr, ein Leben lang) steht der Fonds [[b jahr]] bei [[b gesetz]]. Mit einem Satz, bei dem die AHV weder gewinnt noch verliert ([[b satz_neutral]]), sind es [[b neutral]], ohne Kürzung [[b ohne]]. Der Satz von heute rechnet auf lange Sicht eher zu günstig: Er stammt von 1997, und seither leben die Menschen länger.
 
-Das Beispiel steht auf der [Startseite unter «Was wäre, wenn …?»](index.html#was-wäre-wenn-). Im [Rechner](rechner.html) stellen Sie das Alter, die «Weitergabe» beim Bezug und beim Erwerb und das Mindestalter des Vorbezugs selbst ein. [[d C-1.4]]
+Das Beispiel steht auf der [Startseite unter «Was wäre, wenn …?»](index.html#was-wäre-wenn-). Im [Rechner](rechner.html) stellen Sie das Alter, die «Weitergabe» beim Bezug und beim Erwerb und das Mindestalter für den Vorbezug selbst ein. [[d C-1.4]]
 
 ## Wer zahlt was: AHV, Ergänzungsleistungen und die zwei Töpfe?
 

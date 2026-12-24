@@ -1,0 +1,34 @@
+# Die Regler, die die KI vorschlagen darf: alle der Hauptansicht des Rechners, dazu die Minimalrente. Grenzen und heutige
+# Werte setzt der Bau aus dem Export ein, hier steht keiner. Fehlt ein Regler der Hauptansicht, bricht der Bau ab.
+#
+# name   so beschreibt ihn der Server der KI. Bei einem Anteil gehört «in Prozent» dazu, die Umrechnung macht der Server
+# off    welcher Wert «abschaffen» heisst, falls es nicht 0 ist
+# half   Ein Prozentpunkt für beide Seiten zusammen ist für jede ein halber
+
+sliders:
+  reference_age_men: {name: Rentenalter der Männer in Jahren}
+  reference_age_women: {name: Rentenalter der Frauen in Jahren}
+  life_expectancy_at_birth_men: {name: Lebenserwartung der Männer bei der Geburt in Jahren}
+  life_expectancy_at_birth_women: {name: Lebenserwartung der Frauen bei der Geburt in Jahren}
+  contribution_rate_employee: {name: AHV-Beitrag der Angestellten in Prozent des Lohns, half: true}
+  contribution_rate_employer: {name: AHV-Beitrag der Arbeitgebenden in Prozent des Lohns, half: true}
+  vat_ahv_standard_rate_points: {name: Mehrwertsteuer für die AHV in Prozentpunkten}
+  federal_contribution_rate: {name: Anteil des Bundes an den Ausgaben der AHV in Prozent}
+  immigration: {name: Einwanderungen pro Jahr in Personen}
+  emigration: {name: Auswanderungen pro Jahr in Personen}
+  total_fertility_rate: {name: Geburten in Kindern je Frau}
+  real_wage_growth: {name: Wachstum der Löhne über die Preise hinaus in Prozent pro Jahr}
+  inflation: {name: Teuerung in Prozent pro Jahr}
+  structural_factor_men: {name: Strukturfaktor der Männer in Prozent pro Jahr}
+  structural_factor_women: {name: Strukturfaktor der Frauen in Prozent pro Jahr}
+  fund_real_return: {name: Rendite des Fonds über die Preise hinaus in Prozent pro Jahr}
+  fund_debt_real_interest: {name: Schuldzins über die Preise hinaus in Prozent pro Jahr}
+  thirteenth_pension_twelfths: {name: "Zusätzliche Monatsrenten im Jahr: 1 ist die 13. Altersrente, 0 heisst abgeschafft, 2 heisst auch eine 14."}
+  minimum_pension: {name: Kleinste volle Rente in Franken pro Monat}
+  pension_index_wage_weight: {name: Gewicht der Löhne bei der Anpassung der Renten in Prozent}
+  full_pension_contribution_years: {name: Beitragsjahre für eine volle Rente}
+  contribution_years_earlier: {name: Beitragsjahre zählen so viele Jahre früher}
+  credit_effect_factor: {name: "Erziehungs- und Betreuungsgutschriften: 1 wie heute, 0 heisst abgeschafft, 2 heisst doppelt"}
+  couple_pension_cap_factor: {name: "Höchstbetrag der Renten eines Ehepaars in Prozent der Maximalrente, 200 heisst keine Kürzung mehr", off: 2}
+  birth_capital_amount: {name: Kapital pro Geburt in Franken}
+  solidarity_fund_amount: {name: Solidaritätsfonds in Franken pro Geburt}

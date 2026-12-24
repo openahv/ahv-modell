@@ -37,6 +37,7 @@ data/.update-cache/
 
 # Originaldateien ohne Erlaubnis zur Weitergabe (redistributable: false), nur lokal
 data/raw-local/
+web/fakten/data/raw-local/
 
 # Webseite: gebaute Seite und die geholte Laufzeit fürs Rechnen im Browser (web/fetch_pyodide.py)
 web/dist/
