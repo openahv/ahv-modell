@@ -5,11 +5,40 @@
 # text      die Antwort. Zahlen des Modells stehen als Marken ([[q …]], [[m …]], siehe web/README.md). Als Lauf geht
 #           auch ein vorbereitetes Beispiel, zum Beispiel «beispiel-referenzalter_66». Jede andere Zahl muss an einer
 #           der Stellen unter «read» stehen, sonst bricht der Bau ab
+# setting   was der Knopf «Im Rechner ansehen» einstellt: der Name einer Rechnung oder die Einstellung selbst
 # read      Stellen zum Nachlesen, die wichtigste zuerst. Zu ihr führt der Link
 # holds     was im Export gelten muss, damit die Antwort stimmt. Gilt es nicht mehr, bricht der Bau ab
 # only_if   Schalter in web/site.yaml, der an sein muss
 #
 # Schreibweise: einfache Wörter, kurze Sätze, keine Gedankenstriche, keine Semikolons, kein Urteil über Reformen.
+
+# Rechnungen für die Texte unten: Name -> Einstellungen des Rechners. Der Bau rechnet sie mit dem Modell. Dazu kommen die
+# Beispiele der Seite (web/beispiele.yaml), zum Beispiel «beispiel-referenzalter_66».
+runs:
+  beispiel-rentenalter_67:
+    reference_age_men: {reform: {value: 67, start: 2030, per_year: 0.25}}
+    reference_age_women: {reform: {value: 67, start: 2030, per_year: 0.25}}
+  beispiel-rentenalter_64:
+    reference_age_men: {reform: {value: 64, start: 2030, per_year: 0.25}}
+    reference_age_women: {reform: {value: 64, start: 2030, per_year: 0.25}}
+  beispiel-ohne_plafond: {couple_pension_cap_factor: {reform: {value: 2, start: 2030}}}
+  beispiel-vierzehnte: {thirteenth_pension_twelfths: {reform: {value: 2, start: 2030}}}
+  beispiel-nur_preise: {pension_index_wage_weight: {reform: {value: 0, start: 2030}}}
+  beispiel-bund_25: {federal_contribution_rate: {reform: {value: 0.25, start: 2030}}}
+  beispiel-keine_einwanderung: {immigration: {support: 0}}
+  beispiel-mehr_kinder: {total_fertility_rate: {support: 2.1}}
+  beispiel-loehne_schneller: {real_wage_growth: {support: 0.01}}
+  beispiel-loehne_stehen: {real_wage_growth: {support: 0}}
+  beispiel-teuerung_2: {inflation: {support: 0.02}}
+  beispiel-rendite_0: {fund_real_return: {support: 0}}
+  beispiel-vorsichtig:
+    assumption.neue_renten: lang
+    assumption.strukturfaktor: tiefer
+    assumption.mehrwertsteuer: langsamer
+    assumption.stellen_2026: bsv
+    assumption.zins_der_iv: ein_prozent
+    assumption.rendite: tiefer
+    assumption.spielbanken: fest
 
 answers:
   # --- Der Fonds ---------------------------------------------------------------------------------------------------
@@ -101,6 +130,36 @@ answers:
       an die Invalidenversicherung. Damit lassen sich keine Renten zahlen. Der ganze Fonds entspricht
       [[q fund_ratio base 2025]] der Ausgaben eines Jahres.
     read: [index.der-fonds-in-franken, d-2.1]
+
+  schulden:
+    question: Hat die AHV Schulden?
+    also:
+      - Wie viel Schulden hat die AHV?
+      - Wie hoch ist die AHV verschuldet?
+      - Muss die AHV Geld ausleihen?
+      - Darf die AHV Schulden machen?
+    text: >-
+      Nein, heute nicht. Ende 2025 waren [[q fund base 2025]] im AHV-Fonds. Schulden hat die Invalidenversicherung bei der
+      AHV, nämlich [[a darlehen base 2025]]. Ändert sich nichts, müsste sich die AHV nach dieser Rechnung ab
+      [[m fund_debt_interest_first base]] Geld leihen, um alle Renten zu zahlen.
+    read: [fragen.wann-ist-der-fonds-der-ahv-leer, d-2.1, d-2.5]
+
+  schlimmster_fall:
+    question: Wie sieht es im schlimmsten Fall aus?
+    also:
+      - Was ist das ungünstigste Szenario?
+      - Wie schlimm kann es für die AHV kommen?
+      - Worst Case AHV
+      - Was, wenn alles schlechter läuft als angenommen?
+    text: >-
+      Den schlimmsten Fall kennt niemand. Wächst die Bevölkerung weniger als erwartet, ist das Geld im Fonds
+      [[m fund_used_up_first low]] aufgebraucht statt [[m fund_used_up_first base]]. Rechnet man bei den unsicheren Annahmen
+      des Modells überall vorsichtig, ist es [[m fund_used_up_first beispiel-vorsichtig]]. Wie stark der Zufall wirkt, zeigt
+      der Fächer im Rechner.
+    read: [grenzen.annahmen-die-am-starksten-wirken, szenarien.die-drei-szenarien-des-bfs, l-3.6, fragen.wie-wahrscheinlich-ist-es-dass-der-fonds-leer-wird]
+    holds:
+      - m fund_used_up_first low < m fund_used_up_first beispiel-vorsichtig
+      - m fund_used_up_first beispiel-vorsichtig < m fund_used_up_first base
 
   fonds_2040:
     question: Wie viel ist 2040 noch im Fonds?
@@ -347,6 +406,22 @@ answers:
       und die Schuldenbremse heisst, rechnet es nicht.
     read: [d-1.1, p.federal_contribution_rate]
 
+  bund_mehr:
+    question: Was, wenn der Bund mehr bezahlt?
+    also:
+      - Der Bund könnte doch einfach mehr an die AHV zahlen
+      - Was bringt ein höherer Bundesbeitrag?
+      - Kann der Staat das Loch in der AHV stopfen?
+      - Mehr Steuergeld für die AHV
+    text: >-
+      Zahlt er ab 2030 einen Anteil von 25 Prozent der Ausgaben statt [[p federal_contribution_rate base 2025 1%]], stehen
+      Ende 2040 [[q fund_ratio beispiel-bund_25 2040]] der Ausgaben eines Jahres im Fonds statt [[q fund_ratio base 2040]].
+      Das Geld reicht dann bis 2130. Woher der Bund dieses Geld nimmt, rechnet die Seite nicht.
+    setting: beispiel-bund_25
+    read: [d-1.1, p.federal_contribution_rate]
+    holds:
+      - m fund_used_up_first beispiel-bund_25 > 2130
+
   spielbanken:
     question: Bekommt die AHV Geld aus Glücksspiel, Tabak und Alkohol?
     also:
@@ -530,9 +605,24 @@ answers:
       Im ersten Jahr, 2026, kostet sie 4’138 Millionen Franken. Ausbezahlt wird sie im Dezember. Ohne die 13.
       Altersrente stünden Ende 2040 [[q fund_ratio beispiel-ohne_13_altersrente 2040]] der Ausgaben eines Jahres im
       Fonds statt [[q fund_ratio base 2040]].
+    setting: beispiel-ohne_13_altersrente
     read: [c-5.3, index.was-ware-wenn]
     holds:
       - q fund_ratio beispiel-ohne_13_altersrente 2040 > q fund_ratio base 2040
+
+  vierzehnte:
+    question: Was würde eine 14. AHV-Rente kosten?
+    also:
+      - Können wir uns eine 14. Rente leisten?
+      - Noch eine Monatsrente mehr für alle
+      - Was, wenn die Renten um einen Zwölftel steigen?
+    text: >-
+      Käme sie ab 2030 dazu, wäre das Geld im Fonds [[m fund_used_up_first beispiel-vierzehnte]] aufgebraucht statt
+      [[m fund_used_up_first base]]. Ende 2040 stünde der Fonds dann bei [[q fund_ratio beispiel-vierzehnte 2040]] der
+      Ausgaben eines Jahres statt bei [[q fund_ratio base 2040]]. Im Rechner sind höchstens zwei zusätzliche Monatsrenten
+      möglich.
+    setting: beispiel-vierzehnte
+    read: [p.thirteenth_pension_twelfths, c-5.3]
 
   dreizehnte_finanzierung:
     question: Wer bezahlt die 13. AHV-Rente?
@@ -558,10 +648,13 @@ answers:
       - Was heisst Plafonierung?
       - Sind Konkubinatspaare besser gestellt als Verheiratete?
       - Heiratsstrafe bei der AHV
+      - Was kostet es, wenn Ehepaare zwei volle Renten bekommen?
+      - Was passiert, wenn die Plafonierung wegfällt?
     text: >-
-      Die zwei Altersrenten eines Ehepaars betragen zusammen höchstens 150 Prozent der Maximalrente. Liegt die Summe
-      darüber, werden beide gekürzt. Das heisst Plafonierung. Im Rechner können Sie den Höchstbetrag ändern und sehen,
-      was das für die AHV bedeutet.
+      Die zwei Altersrenten eines Ehepaars betragen zusammen höchstens 150 Prozent der Maximalrente. Liegt die Summe darüber,
+      werden beide gekürzt. Das heisst Plafonierung. Fällt dieser Höchstbetrag ab 2030 für alle weg, ist das Geld im Fonds
+      [[m fund_used_up_first beispiel-ohne_plafond]] aufgebraucht statt [[m fund_used_up_first base]].
+    setting: beispiel-ohne_plafond
     read: [annahmen.plafonierung, c-3.11]
 
   rentenalter_heute:
@@ -591,9 +684,11 @@ answers:
       - Bekommen Zugewanderte, die spät in die Schweiz kommen, eine volle Rente?
       - Was passiert, wenn mir Beitragsjahre fehlen?
     text: >-
-      Heute sind es [[p full_pension_contribution_years base 2025 0]] Jahre, wenn das Referenzalter 65 ist. Wer weniger
-      Jahre hat, bekommt eine Teilrente. Was eine andere Zahl für die AHV ändert, zeigt der Rechner.
-    read: [c-3.9, p.full_pension_contribution_years]
+      Heute sind es [[p full_pension_contribution_years base 2025 0]] Jahre, wenn das Referenzalter 65 ist. Wer weniger Jahre
+      hat, bekommt eine Teilrente. Braucht es ab 2030 schrittweise 45 Jahre, stehen Ende 2040
+      [[q fund_ratio beispiel-beitragsjahre_45 2040]] der Ausgaben eines Jahres im Fonds statt [[q fund_ratio base 2040]].
+    setting: beispiel-beitragsjahre_45
+    read: [p.full_pension_contribution_years, c-3.9, index.was-ware-wenn]
 
   ahv21:
     question: Was hat die Reform AHV 21 geändert?
@@ -673,10 +768,13 @@ answers:
       - Wie hoch sind die Kosten der Hinterlassenenrenten?
       - Kosten Witwen und Waisen AHV
       - Wie viele Milliarden gehen an Witwen?
+      - Wie viel spart die AHV, wenn man die Witwenrenten kürzt?
+      - Was bringt die Reform der Hinterlassenenrenten?
     text: >-
       Die Grafiken zeigen sie nicht einzeln, sie stecken in den Ausgaben der AHV. In der Jahrestabelle stehen sie für jedes
-      Jahr. Diese Tabelle können Sie als CSV-Datei herunterladen.
-    read: [ueber.technik, c-2.1]
+      Jahr. Diese Tabelle können Sie als CSV-Datei herunterladen. Wie viel eine Kürzung spart, rechnet diese Seite nicht. Das
+      Parlament berät eine Reform dazu.
+    read: [ueber.technik, grenzen.gesetze-die-noch-nicht-in-der-rechnung-sind, c-2.1]
 
   renten_ausland:
     question: Wie viele Renten gehen ins Ausland?
@@ -748,6 +846,18 @@ answers:
       und Ausländer oder Alt und Jung. Es kennt weder die Verteilung der Einkommen noch die Staatsangehörigkeit. Darum sagt es
       auch nicht, wen eine höhere Steuer oder ein höherer Abzug stärker trifft.
     read: [grenzen.vereinfachungen-und-offene-punkte, b-4.4, a-1.2]
+
+  berufe:
+    question: Leben Menschen in harten Berufen weniger lang?
+    also:
+      - Habt ihr bedacht, dass Leute auf dem Bau früher sterben?
+      - Sterben Arme früher als Reiche?
+      - Lebenserwartung nach Beruf
+      - Lebenserwartung nach Einkommen
+    text: >-
+      Das zeigt diese Seite nicht. Das Modell rechnet mit der Lebenserwartung aller Männer und aller Frauen. Beruf, Ausbildung
+      und Einkommen kennt es nicht. Darum sagt es auch nicht, wen ein höheres Rentenalter härter trifft.
+    read: [b-4.4, grenzen.vereinfachungen-und-offene-punkte, a-2.3]
 
   meine_rente:
     question: Wie hoch wird meine eigene Rente?
@@ -891,6 +1001,7 @@ answers:
       [[m fund_used_up_first beispiel-referenzalter_66]] statt [[m fund_used_up_first base]]. Unter den Ausgaben eines
       Jahres, dem Richtwert im Gesetz, bleibt der Fonds noch lange. Mehrkosten in anderen Kassen sind nicht
       eingerechnet. Ein anderes Alter stellen Sie im Rechner ein.
+    setting: beispiel-referenzalter_66
     read: [index.was-ware-wenn, fragen.nur-rentenalter-66-und-die-ganze-kurve-steigt-reicht-das, c-1.4]
     holds:
       - q fund_ratio beispiel-referenzalter_66 2040 > q fund_ratio base 2040
@@ -904,10 +1015,41 @@ answers:
       - Rente mit 67
       - Kann ich Rentenalter 67 ausrechnen?
     text: >-
-      Das können Sie im Rechner selbst ansehen. Dort lässt sich jedes Rentenalter von 60 bis 70 Jahren einstellen. Fertig
-      gerechnet ist Rentenalter 66 ab 2030. Damit stehen Ende 2040 [[q fund_ratio beispiel-referenzalter_66 2040]] der
-      Ausgaben eines Jahres im Fonds statt [[q fund_ratio base 2040]]. Ein höheres Alter bringt mehr.
-    read: [c-1.1, index.was-ware-wenn, rechner.beispiele-zum-ausprobieren]
+      Steigt es ab 2030 in Schritten auf 67 Jahre, stehen Ende 2040 [[q fund_ratio beispiel-rentenalter_67 2040]] der Ausgaben
+      eines Jahres im Fonds statt [[q fund_ratio base 2040]]. Mit 66 Jahren sind es
+      [[q fund_ratio beispiel-referenzalter_66 2040]]. In beiden Fällen reicht das Geld bis 2130. Das Modell nimmt an, dass
+      nur ein Teil wirklich länger arbeitet. Mehrkosten in anderen Kassen sind nicht eingerechnet.
+    setting: beispiel-rentenalter_67
+    read: [c-1.4, c-1.1, index.was-ware-wenn]
+    holds:
+      - m fund_used_up_first beispiel-rentenalter_67 > 2130
+      - m fund_used_up_first beispiel-referenzalter_66 > 2130
+
+  ohne_hoeheres_rentenalter:
+    question: Geht es auch ohne höheres Rentenalter?
+    also:
+      - Reicht das Geld auch ohne Rentenalter 66?
+      - Welche anderen Wege gibt es, ausser länger zu arbeiten?
+      - Muss das Rentenalter wirklich steigen?
+      - Kann man die AHV sanieren, ohne dass alle länger arbeiten?
+    text: >-
+      Rechnerisch ja. Damit der Fonds Ende 2050 so gross ist wie die Ausgaben eines Jahres, braucht es ab 2030 zum Beispiel
+      [[need vat_points base 2050]] mehr Mehrwertsteuer oder [[need contribution_points base 2050]] mehr Lohnbeitrag. Auch
+      tiefere Ausgaben sind ein Weg. Welcher Weg besser ist, sagt OpenAHV nicht.
+    read: [d-3.2, szenarien.wie-gross-ist-die-finanzierungslucke, index.was-ware-wenn]
+
+  arbeitsjahre:
+    question: Kann das Modell eine Rente nach 44 Arbeitsjahren rechnen?
+    also:
+      - Was wäre, wenn man nach 44 Jahren Arbeit aufhören darf?
+      - Lebensarbeitszeit statt Rentenalter
+      - Wer früh angefangen hat, soll früher aufhören dürfen
+      - Rentenalter nach Arbeitsjahren
+    text: >-
+      Nein. Im Modell hängt das Rentenalter nur vom Jahrgang ab, nicht davon, wie lange jemand gearbeitet hat. Im Gesetz sagen
+      die 44 Jahre, wie viele Beitragsjahre es für die volle Rente braucht. Im Rechner können Sie das Rentenalter für alle
+      ändern und ebenso die Zahl der Beitragsjahre.
+    read: [c-1.1, p.full_pension_contribution_years, c-3.9]
 
   aeltere_arbeit:
     question: Finden ältere Menschen Arbeit, wenn das Rentenalter steigt?
@@ -954,8 +1096,10 @@ answers:
       - Rentenalter senken
       - Können wir uns Rentenalter 60 leisten?
     text: >-
-      Dann beginnen alle Renten früher, und ein Teil der Menschen hört früher auf zu arbeiten. Das kostet die AHV Geld. Wie viel,
-      zeigt der Rechner. Er rechnet jedes Rentenalter von 60 bis 70 Jahren.
+      Sinkt es ab 2030 in Schritten auf 64 Jahre, ist das Geld im Fonds [[m fund_used_up_first beispiel-rentenalter_64]]
+      aufgebraucht statt [[m fund_used_up_first base]]. Dann beginnen alle Renten früher, und ein Teil der Menschen hört
+      früher auf zu arbeiten. Der Rechner rechnet jedes Rentenalter von 60 bis 70 Jahren.
+    setting: beispiel-rentenalter_64
     read: [c-1.5, c-1.1]
 
   kopplung:
@@ -981,6 +1125,7 @@ answers:
       eines Jahres statt auf [[q fund_ratio base 2040]]. Ein Punkt heisst: Der Normalsatz steigt um einen
       Prozentpunkt, die tieferen Sätze im gleichen Verhältnis. Damit der Fonds Ende 2050 so gross ist wie die Ausgaben
       eines Jahres, braucht es ab 2030 einen Zusatz von [[need vat_points base 2050]].
+    setting: beispiel-mehrwertsteuer
     read: [index.was-ware-wenn, fragen.was-bringt-ein-mehrwertsteuer-punkt-oder-ein-lohnprozent, d-3.2]
     holds:
       - q fund_ratio beispiel-mehrwertsteuer 2040 > q fund_ratio base 2040
@@ -1002,6 +1147,7 @@ answers:
       [[q fund_ratio beispiel-lohnbeitraege 2040]] der Ausgaben eines Jahres im Fonds statt [[q fund_ratio base 2040]].
       Damit der Fonds Ende 2050 so gross ist wie die Ausgaben eines Jahres, braucht es ab 2030 zusätzlich
       [[need contribution_points base 2050]], beide zusammen.
+    setting: beispiel-lohnbeitraege
     read: [index.was-ware-wenn, fragen.was-bringt-ein-mehrwertsteuer-punkt-oder-ein-lohnprozent, d-3.2]
     holds:
       - q fund_ratio beispiel-lohnbeitraege 2040 > q fund_ratio base 2040
@@ -1023,10 +1169,27 @@ answers:
       120’000 Personen im Jahr, stehen Ende 2040 [[q fund_ratio beispiel-weniger_zuwanderung 2040]] der Ausgaben eines
       Jahres im Fonds statt [[q fund_ratio base 2040]]. Wer zuwandert, zahlt Beiträge und bekommt später auch eine
       Rente. Beides rechnet das Modell mit.
+    setting: beispiel-weniger_zuwanderung
     read: [grenzen.annahmen-die-am-starksten-wirken, index.was-ware-wenn, c-6.6]
     holds:
       - q fund_ratio beispiel-weniger_zuwanderung 2040 < q fund_ratio base 2040
       - q fund_ratio beispiel-weniger_zuwanderung 2070 < q fund_ratio base 2070
+
+  ohne_zuwanderung:
+    question: Reicht das Geld auch ohne Zuwanderung?
+    also:
+      - Was, wenn niemand mehr einwandert?
+      - Braucht die AHV die Zuwanderung?
+      - Grenzen zu, was passiert mit der AHV?
+      - Zuwanderung stoppen und die AHV
+    text: >-
+      Nein, dann reicht es weniger lang. Sinkt die Einwanderung bis 2055 auf null, ist das Geld im Fonds
+      [[m fund_used_up_first beispiel-keine_einwanderung]] aufgebraucht statt [[m fund_used_up_first base]]. Danach wird die
+      Lücke immer grösser, denn es zahlen weniger Menschen Beiträge. Das ist ein extremer Fall und keine Prognose. Die Auswanderung bleibt dabei lange gleich hoch.
+    setting: beispiel-keine_einwanderung
+    read: [p.immigration, a-1.9, grenzen.annahmen-die-am-starksten-wirken]
+    holds:
+      - m fund_used_up_first beispiel-keine_einwanderung < m fund_used_up_first base
 
   geburten:
     question: Was, wenn weniger Kinder geboren werden?
@@ -1035,11 +1198,29 @@ answers:
       - Brauchen wir mehr Kinder für die AHV?
       - Was passiert mit der AHV, wenn wir weniger Babys bekommen?
     text: >-
-      Geburten wirken erst nach rund 20 Jahren auf die Beiträge. Bis 2040 ändert sich darum fast nichts. Später wird die
-      Lücke grösser. Wie gross, zeigt das Beispiel im Rechner.
+      Geburten wirken erst nach rund 20 Jahren auf die Beiträge. Bis 2040 ändert sich darum fast nichts. Später wird die Lücke
+      grösser. Sinkt die Zahl der Kinder pro Frau bis 2055 auf 1,2, steht der Fonds Ende 2070 bei
+      [[q fund_ratio beispiel-weniger_geburten 2070]] der Ausgaben eines Jahres statt bei [[q fund_ratio base 2070]].
+    setting: beispiel-weniger_geburten
     read: [index.was-ware-wenn, p.total_fertility_rate]
     holds:
       - q fund_ratio beispiel-weniger_geburten 2070 < q fund_ratio base 2070
+
+  mehr_kinder:
+    question: Würden mehr Kinder die AHV retten?
+    also:
+      - Hilft es der AHV, wenn mehr Kinder geboren werden?
+      - Mehr Babys für die AHV
+      - Was bringt eine höhere Geburtenrate?
+    text: >-
+      In den nächsten Jahrzehnten nicht. Steigt die Zahl der Kinder pro Frau bis 2055 auf 2,1, ist das Geld im Fonds trotzdem
+      [[m fund_used_up_first beispiel-mehr_kinder]] aufgebraucht. Kinder zahlen erst nach rund 20 Jahren Beiträge. Auf lange
+      Sicht hilft es: Ende 2070 steht der Fonds bei [[q fund_ratio beispiel-mehr_kinder 2070]] der Ausgaben eines Jahres statt
+      bei [[q fund_ratio base 2070]].
+    setting: beispiel-mehr_kinder
+    read: [p.total_fertility_rate, index.was-ware-wenn]
+    holds:
+      - m fund_used_up_first beispiel-mehr_kinder = m fund_used_up_first base
 
   laenger_leben:
     question: Was, wenn wir immer länger leben?
@@ -1051,6 +1232,7 @@ answers:
       Dann beziehen mehr Menschen länger eine Rente, und das Geld reicht weniger lang. Steigt die Lebenserwartung wie im
       Szenario «hoch» des BFS, ist es [[m fund_used_up_first beispiel-laenger_leben]] aufgebraucht statt
       [[m fund_used_up_first base]].
+    setting: beispiel-laenger_leben
     read: [index.was-ware-wenn, p.life_expectancy_at_birth_women, p.life_expectancy_at_birth_men]
     holds:
       - m fund_used_up_first beispiel-laenger_leben < m fund_used_up_first base
@@ -1067,6 +1249,7 @@ answers:
       Zählen die Löhne ab 2030 nur noch zu einem Viertel statt zur Hälfte, stehen Ende 2040
       [[q fund_ratio beispiel-mischindex_viertel 2040]] der Ausgaben eines Jahres im Fonds statt
       [[q fund_ratio base 2040]]. Der Unterschied wächst mit jedem Jahr, weil jede Erhöhung etwas kleiner ausfällt.
+    setting: beispiel-mischindex_viertel
     read: [index.was-ware-wenn, fragen.wie-viel-bringt-ein-anderes-gewicht-der-lohne-im-mischindex, c-4.6]
     holds:
       - q fund_ratio beispiel-mischindex_viertel 2040 > q fund_ratio base 2040
@@ -1078,10 +1261,14 @@ answers:
       - Was, wenn die Renten nicht mehr an die Teuerung angepasst werden?
       - Kein Teuerungsausgleich für Renten
     text: >-
-      Je weniger die Renten steigen, desto weniger gibt die AHV aus, und desto weniger ist eine Rente im Vergleich zu den
-      Löhnen wert. Im Rechner stellen Sie ein, wie stark die Löhne dabei zählen, von gar nicht bis ganz. Zählen sie gar
-      nicht, folgen die Renten nur noch den Preisen. Den Ausgleich der Teuerung kann man dort nicht abschalten.
+      Folgen die Renten ab 2030 nur noch den Preisen und nicht mehr den Löhnen, stehen Ende 2040
+      [[q fund_ratio beispiel-nur_preise 2040]] der Ausgaben eines Jahres im Fonds statt [[q fund_ratio base 2040]]. Das Geld
+      reicht dann bis 2130. Eine Rente ist dafür im Vergleich zu den Löhnen jedes Jahr etwas weniger wert. Den Ausgleich der
+      Teuerung kann man im Rechner nicht abschalten.
+    setting: beispiel-nur_preise
     read: [c-4.2, p.pension_index_wage_weight, c-4.6]
+    holds:
+      - m fund_used_up_first beispiel-nur_preise > 2130
 
   rendite:
     question: Was, wenn die Börse einbricht?
@@ -1091,11 +1278,16 @@ answers:
       - Was passiert, wenn der Fonds weniger Rendite macht?
       - Wie viel Zins bringt das Geld der AHV?
       - Mit welchem Zinssatz rechnet ihr?
+      - Verspekuliert die AHV unser Geld an der Börse?
+      - Hat die AHV Aktien?
     text: >-
-      Das Geld der AHV legt der Ausgleichsfonds compenswiss an. Das Modell rechnet in jedem Jahr mit derselben Rendite, [[p fund_real_return base 2025 0%]] über der Teuerung.
-      Schwankungen der Märkte zeigt die Linie nicht. Der Fächer «Unsicherheit (Monte-Carlo)» im Rechner lässt auch die
-      Rendite zufällig schwanken. Eine andere Rendite können Sie selbst einstellen.
-    read: [d-2.3, p.fund_real_return, l-4.1, begriff.compenswiss]
+      Dann verliert auch der AHV-Fonds an Wert. Der Ausgleichsfonds compenswiss legt sein Geld in Aktien, Obligationen und
+      Immobilien an. Das Modell rechnet in jedem Jahr mit derselben Rendite, [[p fund_real_return base 2025 0%]] über der
+      Teuerung. Sinkt sie bis 2040 auf null, ist das Geld [[m fund_used_up_first beispiel-rendite_0]] aufgebraucht statt
+      [[m fund_used_up_first base]]. Einzelne schlechte Jahre zeigt die Linie nicht, aber der Fächer «Unsicherheit
+      (Monte-Carlo)» im Rechner.
+    setting: beispiel-rendite_0
+    read: [d-2.3, d-2.5, p.fund_real_return, l-4.1]
 
   loehne:
     question: Was, wenn die Löhne stärker oder schwächer steigen?
@@ -1108,10 +1300,11 @@ answers:
       - Was bringen gleiche Löhne für Frauen und Männer?
       - Was macht eine Lohnerhöhung mit den AHV-Einnahmen?
     text: >-
-      Aus den Löhnen kommt der grösste Teil der Einnahmen. Steigen die Löhne, steigen die Beiträge gleich
-      stark mit. Steigen sie weniger, kommt weniger herein. Die Renten folgen den Löhnen nur zur Hälfte, zur anderen Hälfte den Preisen. Auf
-      lange Sicht hilft ein stärkerer Anstieg dem Fonds darum deutlich. Wie viel, zeigt im Rechner der Regler «Reales
-      Lohnwachstum».
+      Aus den Löhnen kommt der grösste Teil der Einnahmen. Die Renten folgen ihnen nur zur Hälfte, zur anderen Hälfte den
+      Preisen. Wachsen die Löhne bis 2040 schrittweise um 1 Prozent im Jahr stärker als die Preise statt um 0,6 Prozent, ist
+      das Geld im Fonds [[m fund_used_up_first beispiel-loehne_schneller]] aufgebraucht statt [[m fund_used_up_first base]].
+      Wachsen sie am Schluss gar nicht mehr stärker als die Preise, ist es [[m fund_used_up_first beispiel-loehne_stehen]].
+    setting: beispiel-loehne_schneller
     read: [p.real_wage_growth, b-1.3, c-4.2]
     holds:
       - p pension_index_wage_weight base = 0.5
@@ -1123,8 +1316,10 @@ answers:
       - Ist eine Rezession eingerechnet?
       - Was, wenn die Wirtschaft einbricht?
       - Was, wenn wieder eine Pandemie kommt?
+      - Was, wenn wieder eine Pandemie wie Corona kommt?
+      - Sind Corona und andere Krisen eingerechnet?
     text: >-
-      Die Linie in der Grafik rechnet ohne Krisen. In der Simulation mit Zufall schwanken Löhne, Teuerung und Rendite so stark wie
+      Die Linie in der Grafik rechnet ohne Krisen, auch ohne eine neue Pandemie. In der Simulation mit Zufall schwanken Löhne, Teuerung und Rendite so stark wie
       in den gemessenen Jahren. Noch grössere Krisen fehlen auch dort. Was tiefere Löhne oder weniger Rendite bewirken, zeigt der
       Rechner. Einen Regler für Arbeitslosigkeit gibt es nicht.
     read: [l-4.1, fragen.wie-wahrscheinlich-ist-es-dass-der-fonds-leer-wird, p.real_wage_growth]
@@ -1138,9 +1333,13 @@ answers:
       - Was macht die Teuerung mit den Renten und der Kasse?
     text: >-
       Mit den Preisen steigen auch die Löhne, die Beiträge und die Renten. Bis 2040 rechnet das Modell mit der Teuerung, die
-      der Bund annimmt, danach mit [[p inflation_after_2040 base 2045 0%]] pro Jahr. Eine andere Teuerung können Sie im
-      Rechner einstellen.
+      der Bund annimmt, danach mit [[p inflation_after_2040 base 2045 0%]] pro Jahr. Steigt sie bis 2040 auf 2 Prozent, ist
+      das Geld im Fonds [[m fund_used_up_first beispiel-teuerung_2]] aufgebraucht statt [[m fund_used_up_first base]]. Mehr
+      Teuerung schadet der AHV in dieser Rechnung also nicht.
+    setting: beispiel-teuerung_2
     read: [b-1.3, b-1.1, p.inflation]
+    holds:
+      - m fund_used_up_first beispiel-teuerung_2 > m fund_used_up_first base
 
   mehr_arbeit:
     question: Was, wenn mehr Menschen arbeiten?
@@ -1149,9 +1348,12 @@ answers:
       - Was, wenn alle Teilzeitler ihr Pensum erhöhen?
       - Mit wie vielen Arbeitenden rechnet das Modell?
       - Was bringt die Individualbesteuerung der AHV?
+      - Löst es das Problem, wenn Mütter mehr arbeiten?
+      - Reicht das Geld, wenn alle Vollzeit arbeiten?
     text: >-
       Mehr Arbeit bringt der AHV mehr Beiträge. Wie viele Menschen arbeiten und mit welchem Pensum, übernimmt das Modell vom
-      Bundesamt für Statistik. Einen eigenen Regler dafür gibt es nicht.
+      Bundesamt für Statistik. Einen eigenen Regler dafür gibt es nicht. Ob mehr Arbeit die Lücke schliessen würde, rechnet
+      diese Seite darum nicht.
     read: [b-2.1, grenzen.gesetze-die-noch-nicht-in-der-rechnung-sind]
 
   teilzeit:
@@ -1207,6 +1409,8 @@ answers:
       - Wie viel müsste man ändern, damit der Fonds nicht leer wird?
       - Was braucht es, damit die AHV gesichert ist?
       - Wie viel muss ich mehr bezahlen, damit die AHV saniert ist?
+      - Wie stark muss die Mehrwertsteuer steigen, damit die AHV nicht ins Minus rutscht?
+      - Wie stark müssen die Lohnabzüge steigen, damit das Geld reicht?
     text: >-
       OpenAHV empfiehlt keine Reform, zeigt aber die Grösse. Damit der Fonds Ende 2050 so gross ist wie die Ausgaben
       eines Jahres, braucht es ab 2030 zum Beispiel [[need vat_points base 2050]] mehr Mehrwertsteuer oder
@@ -1231,6 +1435,19 @@ answers:
       ist das Geld im Fonds im mittleren Szenario in [[w zehntel bis 2050 base]] von 10 Läufen aufgebraucht. Neue
       Gesetze und sehr grosse Krisen sind darin nicht enthalten.
     read: [fragen.wie-wahrscheinlich-ist-es-dass-der-fonds-leer-wird, index.wie-sicher-ist-das, l-4.1]
+
+  fruehere_prognosen:
+    question: Warum ist die AHV nicht schon früher bankrottgegangen?
+    also:
+      - Schon vor 30 Jahren hiess es, die AHV gehe bankrott. Warum ist das nie passiert?
+      - Wie gut waren frühere Prognosen?
+      - Frühere Prognosen waren doch immer falsch
+      - Haben sich die Fachleute früher schon geirrt?
+      - Die AHV wird seit Jahren totgesagt
+    text: >-
+      Frühere Prognosen lagen beim Fonds meist zu tief. Ab dem vierten Jahr stand er jedes Mal besser da als vorausgesagt. Ein Teil davon kommt von neuen Gesetzen, die eine Prognose nicht kennen kann. Dazu stiegen die Renten langsamer oder die Einnahmen
+      schneller als gedacht. Das heisst nicht, dass es wieder so kommt.
+    read: [fragen.wie-gut-waren-fruhere-prognosen, v-5.1, l-4.3]
 
   wo_ungenau:
     question: Wo ist das Modell ungenau?
@@ -1258,16 +1475,18 @@ answers:
     read: [annahmen.teil-1, annahmen, l-1.5]
 
   wirtschaftswachstum:
-    question: Welches Wirtschaftswachstum nimmt das Modell an?
+    question: Wie stark wachsen Löhne und Wirtschaft im Modell?
     also:
       - Wie viel Prozent der Wirtschaftsleistung kostet die AHV?
       - AHV im Verhältnis zum BIP
       - Mit welchem Lohnwachstum rechnet das Modell?
       - Annahme Löhne und Produktivität
+      - Welches Wirtschaftswachstum nimmt das Modell an?
+      - Wie stark steigen die Löhne in eurer Rechnung?
+      - Welches Lohnwachstum nehmt ihr an?
     text: >-
-      Das Modell rechnet kein Bruttoinlandprodukt (BIP). Massgebend sind die Löhne. 2030 wachsen sie um
-      [[p real_wage_growth base 2030]] stärker als die Preise. Diese Annahme stammt bis 2040 vom Bund. Danach lässt das Modell
-      sie gleich.
+      Massgebend sind die Löhne. 2030 wachsen sie um [[p real_wage_growth base 2030 1%]] stärker als die Preise. Diese Annahme
+      stammt bis 2040 vom Bund. Danach lässt das Modell sie gleich. Ein Bruttoinlandprodukt (BIP) rechnet es nicht.
     read: [b-1.1, p.real_wage_growth, d-1.5, p.real_wage_growth_after_2040]
     holds:
       - p real_wage_growth_after_2040 base = 0.006
@@ -1290,11 +1509,13 @@ answers:
       - Annahmen Lebenserwartung
       - Wie alt werden Männer und Frauen im Modell?
       - Wie entwickelt sich die Lebenserwartung?
+      - Wie alt werden die Leute im Jahr 2100?
     text: >-
       Für 2030 rechnet es bei der Geburt mit [[p life_expectancy_at_birth_men base 2030 1]] Jahren für Männer und
       [[p life_expectancy_at_birth_women base 2030 1]] für Frauen. 2055 sind es [[p life_expectancy_at_birth_men base 2055 1]]
-      und [[p life_expectancy_at_birth_women base 2055 1]] Jahre. So nimmt es das Bundesamt für Statistik im mittleren Szenario
-      an. Danach steigt sie langsam weiter.
+      und [[p life_expectancy_at_birth_women base 2055 1]] Jahre. So nimmt es das Bundesamt für Statistik im mittleren
+      Szenario an. Danach steigt sie langsam weiter, bis 2100 auf [[c life_expectancy_at_birth_men base 2100]] und
+      [[c life_expectancy_at_birth_women base 2100]] Jahre.
     read: [p.life_expectancy_at_birth_women, p.life_expectancy_at_birth_men, a-3.6]
 
   annahme_geburten:
@@ -1385,10 +1606,13 @@ answers:
       - Was ist in der Rechnung nicht enthalten?
       - Ist die Individualbesteuerung eingerechnet?
       - Was ist mit der Renteninitiative?
+      - Welche Abstimmungen sind in den Zahlen schon drin?
+      - Ist die Abstimmung vom November eingerechnet?
     text: >-
-      Keine künftigen. Die Rechnung zeigt das heutige Gesetz, mit der 13. Altersrente. Noch nicht darin sind zum Beispiel
-      die Individualbesteuerung und die Reform der Hinterlassenenrenten. Eine eigene Reform stellen Sie im Rechner ein.
-    read: [grenzen.gesetze-die-noch-nicht-in-der-rechnung-sind, l-1.2, l-1.4]
+      Die Rechnung zeigt das heutige Gesetz, mit der Reform AHV 21 und der 13. Altersrente. Mehr Mehrwertsteuer für die AHV
+      haben Volk und Stände am 29.11.2026 abgelehnt. Noch nicht darin sind zum Beispiel die Individualbesteuerung und die
+      Reform der Hinterlassenenrenten. Eine eigene Reform stellen Sie im Rechner ein.
+    read: [grenzen.gesetze-die-noch-nicht-in-der-rechnung-sind, l-1.2, l-1.4, c-5.3, c-1.1]
 
   ahv_2030:
     question: Was plant der Bundesrat mit der Reform AHV 2030?

@@ -45,6 +45,7 @@ import stellen  # noqa: E402
 import suchindex  # noqa: E402
 from stellen import Piece, Place  # noqa: E402
 
+from ahv_model import web_export  # noqa: E402
 from ahv_model.yaml_io import read_yaml  # noqa: E402
 
 BUILD_FILE = WEB_DIR / "build.py"
@@ -65,6 +66,8 @@ GENERATED = {
 
 TOKEN = re.compile(r"\[\[[^\]]*\]\]")
 NEED = re.compile(r"\[\[need (\w+) (\w+) (\d{4})\]\]")
+CARD = re.compile(r"\[\[c (\w+) (\w+) (\d{4})\]\]")
+PARAMETER = re.compile(r"\[\[p (\w+) ([^\]]*)\]\]")
 TYPED = re.compile(r"\d+(?:[.,’]\d+)*")
 COMPARE: dict[str, Callable[[float, float], bool]] = {
     "<": operator.lt,
@@ -131,6 +134,8 @@ class Workshop:
     """``Site`` of ``web/build.py``: fills the tokens of a text."""
     content: dict[str, dict[str, Any]]
     """The files of :data:`CONTENT` by name."""
+    settings: dict[str, dict[str, Any]] = field(default_factory=dict)
+    """Name of a run the texts may name, besides those of the website -> its settings."""
     problems: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
 
@@ -151,7 +156,40 @@ class Workshop:
             language="de",
         )
         content = {name: read_yaml(WISSEN_DIR / f"{name}.yaml") for name in CONTENT}
-        return cls(dist, builder, data, stellen.read_pages(dist), site, content)
+        work = cls(dist, builder, data, stellen.read_pages(dist), site, content)
+        work.calculate_runs()
+        return work
+
+    def calculate_runs(self) -> None:
+        """Calculate the runs that ``antworten.yaml`` names, as the calculator does.
+
+        The model of this repository must say what the pages say, or an answer would mix two states
+        (acceptance 133.11). The base run tells.
+        """
+        for example in read_json(self.dist / "daten" / "regler.json")["examples"]:
+            _, self.settings[f"{EXAMPLE}{example['id']}"] = self.builder.settings_of(
+                example["address"]
+            )
+        shown = self.data["runs"][web_export.BASE]["yearly"]["fund_ratio"]
+        own = web_export.calculate(web_export.BASE, {})["yearly"]["fund_ratio"]
+        if any(abs(a - b) > 1e-6 for a, b in zip(shown, own, strict=True)):
+            self.problems.append("Das Modell rechnet heute anders als beim Bau der Seite")
+        for name, values in self.content["antworten"]["runs"].items():
+            if not name.startswith(EXAMPLE):
+                raise KnowledgeError(f"antworten.yaml, runs: «{name}» beginnt nicht mit {EXAMPLE}")
+            self.settings[name] = values
+            try:
+                self.data["runs"][name] = web_export.calculate(web_export.BASE, values)
+            except (ValueError, AssertionError) as error:
+                raise KnowledgeError(f"antworten.yaml, runs, {name}: {error}") from error
+
+    def calculator(self, setting: str | Mapping[str, Any]) -> str:
+        """The address that opens the calculator with the settings of a run or with others."""
+        values = self.settings[setting] if isinstance(setting, str) else setting
+        parameters = web_export.inputs().parameter_set
+        if problems := web_export.slider_problems(parameters, web_export.BASE, values):
+            raise KnowledgeError(f"der Rechner nimmt die Einstellung nicht an: {problems}")
+        return f"rechner.html#{self.builder.address_of(web_export.BASE, values)}"
 
     @property
     def commit(self) -> str:
@@ -174,7 +212,14 @@ class Workshop:
             texts = self.site.texts
             return self.builder.format_quantity(found[kind], "percentage_points", texts)
 
-        rendered = self.site.fill(self.builder.html.escape(NEED.sub(need, text), quote=False), "")
+        def card(match: re.Match[str]) -> str:  # a value of a card of the calculator in any year
+            name, run_id, year = match.groups()
+            values = self.data["runs"][run_id]["cards"][name]["values"]
+            label = self.builder.format_number(values[self.site.year_index(int(year))], 1)
+            return self.site.number_button(label, f"p|{name}")
+
+        escaped = self.builder.html.escape(NEED.sub(need, text), quote=False)
+        rendered = self.site.fill(CARD.sub(card, escaped), "")
         return stellen.PageReader(f"<main><p>{rendered}</p></main>").sections[-1].text
 
     def alive(self, link: str) -> bool:
@@ -207,12 +252,25 @@ def numbers_in(text: str) -> set[str]:
     return {found.replace("’", "") for found in TYPED.findall(text)}
 
 
-def typed_problems(name: str, text: str, sources: Iterable[Place]) -> list[str]:
+def setting_numbers(setting: Any) -> set[str]:
+    """The numbers of settings as a text writes them: 0.25 is «0,25» or, in percent, «25»."""
+    if isinstance(setting, Mapping):
+        return {number for value in setting.values() for number in setting_numbers(value)}
+    if isinstance(setting, bool) or not isinstance(setting, int | float):
+        return set()
+    return {f"{value:g}".replace(".", ",") for value in (setting, 100 * setting)}
+
+
+def typed_problems(
+    name: str, text: str, sources: Iterable[Place], settings: Iterable[Any] = ()
+) -> list[str]:
     """Numbers typed by hand into a text that stand at none of the places it names.
 
-    A year that a token of the text names as well says which value is meant and is allowed.
+    A year that a token of the text names as well says which value is meant and is allowed, and so
+    are the numbers of the ``settings`` whose runs the text speaks of.
     """
     stated = numbers_in(" ".join(TOKEN.findall(text)))
+    stated |= {number for setting in settings for number in setting_numbers(setting)}
     known = {
         number
         for place in sources
@@ -369,6 +427,18 @@ class Answer(Place):
     parts: list[Any] = field(default_factory=list)
     """The text in the order it is shown: words, and ``[number, address of «Woher?»]``."""
     read: list[str] = field(default_factory=list)
+    calculator: str = ""
+    """Address that opens the calculator with the setting the answer speaks of."""
+
+
+def share_problems(work: Workshop, name: str, text: str) -> list[str]:
+    """Shares that a text shows as a bare number: «0,01» where a reader expects «0,6 %»."""
+    return [
+        f"{name}: der Anteil {parameter_id} braucht ein Prozentzeichen ({rest}%)"
+        for parameter_id, rest in PARAMETER.findall(text)
+        if work.data["parameters"][parameter_id]["unit"].startswith("Anteil")
+        and not rest.endswith("%")
+    ]
 
 
 def answer_parts(filled: str) -> list[Any]:
@@ -401,7 +471,10 @@ def answer_places(
         sources = [known[place] for place in entry["read"] if place in known]
         if not sources:
             continue
-        work.problems += typed_problems(name, entry["text"], sources)
+        named = set(re.findall(rf"{EXAMPLE}\w+", entry["text"]))
+        runs = [values for run, values in work.settings.items() if run in named]
+        work.problems += typed_problems(name, entry["text"], sources, runs)
+        work.problems += share_problems(work, name, entry["text"])
         work.problems += [
             f"{name}: im Export gilt nicht mehr: {condition}"
             for condition in entry.get("holds", ())
@@ -409,7 +482,8 @@ def answer_places(
         ]
         try:
             filled = work.filled(entry["text"])
-        except ValueError as error:  # a token the export does not answer any more
+            calculator = work.calculator(entry["setting"]) if "setting" in entry else ""
+        except (ValueError, KeyError) as error:  # what the export does not know any more
             work.problems.append(f"{name}: {error}")
             continue
         places.append(
@@ -422,6 +496,7 @@ def answer_places(
                 page="Fragen",
                 parts=answer_parts(filled),
                 read=[place.id for place in sources],
+                calculator=calculator,
             )
         )
     return places
@@ -584,6 +659,8 @@ def file_of(place: Place, known: Mapping[str, Place]) -> dict[str, Any]:
             {"id": known[key].id, "title": known[key].title, "link": known[key].link}
             for key in place.read
         ]
+        if place.calculator:
+            content["calculator"] = place.calculator
     return content
 
 
