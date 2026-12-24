@@ -1,6 +1,7 @@
 // Liest die Stellen der Wissensbasis, die der Browser nennt, und macht daraus den Text für die KI. Der Browser schickt nur Kennungen. So kann niemand der
 // KI eine falsche Stelle unterschieben.
 
+import { markOf, withMarks } from "../../../web/static/js/plattform/fragen/marken.js";
 import { files } from "../plattform/index.js";
 import { ApiError } from "../rahmen/fehler.js";
 
@@ -33,26 +34,6 @@ const SMALL = new Set(
 );
 const wordsOf = (text) =>
   (text.toLowerCase().match(/[\p{L}\d]{3,}/gu) ?? []).filter((word) => !SMALL.has(word)).map((word) => (word.length > 6 ? word.slice(0, 6) : word));
-
-// Zahlen des Modells stehen als Marke da: {fund_ratio@2040: 29,8 %}. Die KI schreibt sie mitsamt den Klammern ab, die Seite setzt den Wert ein.
-function markOf(label, origin) {
-  const [kind, name, run, year] = origin.split("|");
-  if (kind === "q") return `{${name}@${year}${run === "base" ? "" : `|${run}`}: ${label}}`;
-  if (kind === "b") return `{${name}@${year}|${run}: ${label}}`;
-  if (kind === "m") return `{${name}${run === "base" ? "" : `|${run}`}: ${label}}`;
-  return label;
-}
-
-function withMarks({ text, marks }) {
-  let out = "";
-  let from = 0;
-  for (const [label, origin, at] of marks) {
-    if (at + label.length > text.length) break; // in einem gekürzten Text
-    out += text.slice(from, at) + markOf(label, origin);
-    from = at + label.length;
-  }
-  return out + text.slice(from);
-}
 
 // Aus einer langen Stelle die Stücke, die am besten zur Frage passen, in ihrer Reihenfolge. Das erste gehört immer dazu, dort steht, worum es geht.
 function bestPieces(pieces, words, room) {

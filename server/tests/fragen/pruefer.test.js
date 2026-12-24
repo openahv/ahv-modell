@@ -55,6 +55,13 @@ test("fehlt im Satz das Jahr oder das Szenario, schreibt die Seite es dazu", () 
   passes("zahl.ausgaben", "Die AHV gibt 2030 {expenditure@2030|low} aus.", "Die AHV gibt 2030 [65,9 Mrd. Fr.|laufende Preise, BFS tief] aus.");
 });
 
+test("fehlt bei einem Betrag aus einer fertigen Antwort, zu welchen Preisen er gilt, schreibt die Seite es dazu", () => {
+  const priced = "Käme sie ab 2030 dazu, würde die AHV im Jahr 2040 rund [5,3 Milliarden Franken|Preise von 2025] mehr ausgeben.";
+  passes("antwort.vierzehnte", "Käme sie ab 2030 dazu, würde die AHV im Jahr 2040 rund 5,3 Milliarden Franken mehr ausgeben.", priced);
+  passes("antwort.vierzehnte", "Käme sie ab 2030 dazu, würde die AHV im Jahr 2040 rund 5,3 Milliarden Franken mehr ausgeben, zu Preisen von 2025.");
+  passes("antwort.vierzehnte", "Die Kantone zahlten 2025 zusammen 2’528 Millionen Franken."); // ein Betrag der Statistik braucht keinen Zusatz
+});
+
 test("eine falsche Zahl bleibt hängen, auch wenn nur eine Ziffer, die Einheit oder das Vorzeichen nicht stimmt", () => {
   stops("antwort.rentenalter_66", "Ohne Änderung stehen Ende 2040 28,8 % der Ausgaben eines Jahres im Fonds.", "number");
   stops("antwort.rentenalter_66", "Ohne Änderung stehen Ende 2040 298 % der Ausgaben eines Jahres im Fonds.", "number");

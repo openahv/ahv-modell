@@ -15,6 +15,7 @@
 import { stem, wordsOf } from "./suchlogik.js";
 import { checkRun } from "./einstellen.js";
 import { acronymsIn, evenly, lawsIn, numbersIn, quotesIn, referencesIn } from "./lesen.js";
+import { MARK } from "./marken.js";
 import {
   boundOf,
   clauseAt,
@@ -183,9 +184,10 @@ const NO_TIME =
   /(?<!\p{L})(?:vor allem|nach (?=art|gesetz|geltend|dies\p{L}* rechnung|de[mr] (?:gesetz|modell|referenz|verfassung|bundesverfassung|verordnung)))/giu;
 const countOf = (pattern, text) => (text.match(pattern) ?? []).length;
 const PRICES = /preisen? (?:von|des jahres) (\d{4})/i;
+const RUNNING = /laufende[nr]? preise/i;
+const NAMES_PRICES = /preis|teuerung/i;
+const MONEY = /^\s*(?:Mrd\.|Mio\.|Milliarden?|Millionen?)(?:\s+(?:Franken|Fr\.|CHF))?/u; // was nach der Zahl noch zum Betrag gehört
 const BELOW = words("unter null|im minus|ins minus|ein minus|negativ\\p{L}*|sous zéro|sotto zero|below zero");
-
-const MARK = /\{([a-z0-9_]+)(?:@(\d{4}))?(?:\|([a-z0-9_-]+))?(?:\s*[:=]\s*([^{}]*))?\}/g;
 
 // Dieses Zeichen hält in einem Text den Platz einer Marke frei.
 const HOLE = "\ue010";
@@ -446,7 +448,7 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
     }
     // Unsere eigenen Zahlen gehören nie dem BSV: «Das BSV rechnet mit 29,8 %» wäre falsch.
     if ((kind === "q" || kind === "m") && OFFICIAL.test(clause) && SAYS.test(text) && !OWN.test(clause)) return null;
-    if (kind === "q" && isMoney && !/preis|teuerung/i.test(text)) notes.push(name.endsWith("_2025_prices") ? "Preise von 2025" : "laufende Preise");
+    if (kind === "q" && isMoney && !NAMES_PRICES.test(text)) notes.push(name.endsWith("_2025_prices") ? "Preise von 2025" : "laufende Preise");
     if (kind === "m") {
       const events = Object.keys(EVENTS).filter((event) => EVENTS[event].test(text));
       if ((events.length && !events.includes(name)) || TURNED_EVENTS[name]?.test(text)) return null;
@@ -618,11 +620,21 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
   // Beträge der Zukunft brauchen den Zusatz, zu welchen Preisen sie gelten.
   const isAmount = (label, origin) => /(?:Mrd|Mio)\. Fr/.test(label) && Number(origin.split("|")[3]) >= facts.years.first;
 
+  // «rund 5,3 Milliarden Franken» aus einer fertigen Antwort: Lässt die KI «zu Preisen von 2025» weg, schreibt es die Seite dazu.
+  function priced(number, { text }, source) {
+    const [, year = ""] = PRICES.exec(source) ?? [];
+    const note = year ? `Preise von ${year}` : RUNNING.test(source) ? "laufende Preise" : "";
+    const rest = MONEY.exec(text.slice(number.end));
+    if (!note || !rest || NAMES_PRICES.test(text)) return [];
+    const end = number.end + rest[0].length;
+    return [{ at: number.at, end, unit: "", part: { label: text.slice(number.at, end), origin: "", note }, told: number.value }];
+  }
+
   // Ein abgeschriebener Satz braucht nur noch die Zahlen der Seite an ihrem Platz.
   function copied(passage, sentence) {
     const pieces = sentence.every.flatMap((number, i) => {
       const { label, origin, unit } = passage.numbers[i];
-      if (!origin) return [];
+      if (!origin) return priced(number, sentence, passage.text);
       const note = noteFor(origin, sentence, number.at, isAmount(label, origin), true);
       return [{ at: number.at, end: number.end, unit, part: { label, origin, note }, told: number.value }];
     });
@@ -707,7 +719,9 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
         }
         for (const one of taken) used.add(one);
         needed.forEach((number, i) => {
-          if (!number.origins && taken[i].origin.startsWith("p|")) put(number, taken[i]);
+          if (number.origins) return;
+          if (taken[i].origin.startsWith("p|")) put(number, taken[i]);
+          else pieces.push(...priced(number, sentence, passage.text));
         });
         for (const { number, good } of others) {
           const { one, label, origin, note, turned } = good.find((other) => other.passage === passage) ?? good[0];
