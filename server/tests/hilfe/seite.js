@@ -131,7 +131,7 @@ const nameOf = (node) => squeeze(node.getAttribute("aria-label") ?? node.textCon
 /** Wo der Mensch gerade ist: im obersten offenen Fenster, im Fenster rechts, sonst auf der Seite. */
 const place = () => [...document.querySelectorAll("dialog[open]")].at(-1) ?? document.querySelector(".p-panel") ?? document.querySelector("main");
 const isShown = (node) => !node.closest("[hidden]") && !(node.closest("details:not([open])") && !node.closest("summary"));
-async function until(check, what, patience = 5000) {
+export async function until(check, what, patience = 5000) {
   const started = Date.now();
   for (;;) {
     const found = check();

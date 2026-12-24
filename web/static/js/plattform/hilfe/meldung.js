@@ -10,7 +10,7 @@ import { hasAhvNumber } from "./angaben.js";
 import { attachedList } from "./anhang.js";
 import { KEPT_LONGER } from "./arten.js";
 import { openHelp, wayTo } from "./fenster.js";
-import { addressOf, forget, remembered, statesOf } from "./gemerkt.js";
+import { addressOf, draftFor, forget, keepDraft, remembered, statesOf } from "./gemerkt.js";
 
 const LINK = /^#([2-9A-HJKMNP-TV-Z]{6})(?:\.([0-9A-Za-z-]{8,80}))?$/;
 const heading = document.querySelector("main h1");
@@ -65,6 +65,9 @@ async function talkOf(t, ticket) {
 /** «Noch etwas dazu?» Öffnet eine erledigte Meldung wieder. */
 function answerForm(t, ticket, { path, secret, show }) {
   const body = el("textarea", { maxlength: 4000, "aria-required": "true" });
+  const place = { what: "answer", spot: ticket.code };
+  body.value = draftFor(place)?.body ?? "";
+  body.addEventListener("input", () => keepDraft({ ...place, body: body.value }));
   const isOver = ticket.state === "closed";
   const isAsked = ticket.state === "waiting" && ticket.github_issue === null;
   const hint = isOver ? "meldung.noch_etwas_zu" : isAsked ? "meldung.frage_hinweis" : "meldung.noch_etwas_offen";
@@ -85,6 +88,7 @@ function answerForm(t, ticket, { path, secret, show }) {
       if (error.code !== "offline") throw error;
       return showError(form, error, t("senden.offline"));
     }
+    keepDraft({ ...place, body: "" });
     announce(t("meldung.gesendet"));
     show(next);
   });
@@ -177,7 +181,14 @@ async function allTickets(member) {
 function ticketRow(t, ticket, reload) {
   const { code, kind, at, state, new_answer: isNew, isKept, href } = ticket;
   const isGone = state === null;
-  const drop = () => {
+  const drop = async () => {
+    // Ohne Konto ist der gemerkte Link für viele der einzige Weg zur Antwort
+    const isOnlyWay = !isGone && href.includes(".");
+    if (
+      isOnlyWay &&
+      !(await askYesNo(t("meine.vergessen_frage", { kennung: code }), t("meine.vergessen_text"), { yes: t("meine.vergessen"), danger: true }))
+    )
+      return;
     forget(code);
     reload();
   };

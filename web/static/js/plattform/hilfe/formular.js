@@ -13,6 +13,7 @@ import { draftFor, keepDraft } from "./gemerkt.js";
 const LONGEST = 4000;
 const PAUSE = 500; // Millisekunden ohne Taste, bis passende Stellen erscheinen
 const ENOUGH = 12; // ab so vielen Zeichen
+const ADDRESS = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 // Was man melden kann, und wie es heisst. Der zweite Satz steht nur, wo er hilft. Um ein Konto kann es erst gehen, wenn es Konten für alle gibt.
 const KINDS = [
@@ -38,24 +39,27 @@ const kindsFor = (chat) => (chat ? [{ kind: "wrong_answer" }, ...KINDS.slice(1)]
 export function ticketForm(t, { what, spot = "", chat = null, text = "", onSent }) {
   const isFeedback = what === "feedback";
   const kinds = kindsFor(chat);
-  const draft = draftFor(what, spot);
-  const removed = new Set();
+  const place = { what, spot, chat };
+  const draft = draftFor(place);
+  const removed = new Set(draft?.removed); // wer eine Zeile entfernt hat, findet sie beim nächsten Öffnen nicht wieder darin
   let key = draft?.key ?? newId();
   let kind = isFeedback ? "feedback" : (kinds.find((one) => one.kind === draft?.kind)?.kind ?? kinds[0].kind);
   let rows = [];
+  let loading = null; // solange die Zeilen zu dem laden, was gewählt ist
 
   // ---- Felder -------------------------------------------------------------------------------------------------------------------------------
   const body = el("textarea", { maxlength: LONGEST, "aria-required": "true" });
   body.value = draft?.body ?? text;
   const wish = el("input", { type: "checkbox", checked: draft?.wish ? "" : null });
   const mail = el("input", { type: "email", autocomplete: "email", maxlength: 254 });
+  mail.value = draft?.mail ?? "";
   const wantsReply = () => !isFeedback || wish.checked;
 
   const choice = ({ kind: value, word = value, more = false }) =>
     el(
       "label",
       { class: "h-choice" },
-      el("input", { type: "radio", name: "kind", value, checked: value === kind ? "" : null, onchange: () => choose(value) }),
+      el("input", { type: "radio", name: "kind", value, checked: value === kind ? "" : null, onchange: () => change(value) }),
       el("span", {}, t(`melden.${word}`), more ? el("small", {}, t(`melden.${word}_satz`)) : null),
     );
   const hint = el("p", { class: "p-hint" });
@@ -91,17 +95,20 @@ export function ticketForm(t, { what, spot = "", chat = null, text = "", onSent 
         attachmentRow(t, row, () => {
           removed.add(row.id);
           showAll();
+          keep();
           heading.focus(); // die Zeile mit dem Knopf ist weg
           const back = () => {
             removed.delete(row.id);
             showAll();
+            keep();
             heading.focus();
           };
           announce(t("anhang.entfernt", { was: row.name }), { label: t("anhang.wieder"), run: back });
         }),
       ),
     );
-    nothing.textContent = rows.some(isShown) ? t("anhang.mehr_nicht") : `${t("anhang.nichts")} ${t("anhang.mehr_nicht")}`;
+    if (loading) nothing.textContent = t("anhang.laedt");
+    else nothing.textContent = rows.some(isShown) ? t("anhang.mehr_nicht") : `${t("anhang.nichts")} ${t("anhang.mehr_nicht")}`;
   }
   const withAccount = () => rows.some((row) => row.id === "account" && isShown(row));
   function showAll() {
@@ -116,16 +123,21 @@ export function ticketForm(t, { what, spot = "", chat = null, text = "", onSent 
     kind = value;
     latest += 1;
     const mine = latest;
-    showAll();
-    keep();
+    loading = attachmentsFor(t, { kind, spot, chat });
     list.setAttribute("aria-busy", "true");
-    const found = await attachmentsFor(t, { kind, spot, chat });
+    showAll();
+    const found = await loading;
     if (mine !== latest) return; // inzwischen ist etwas anderes gewählt
     rows = found;
+    loading = null;
     list.removeAttribute("aria-busy");
     showAll();
   }
-  const keep = () => keepDraft({ what, spot, kind, key, wish: wish.checked, body: body.value });
+  const keep = () => keepDraft({ ...place, kind, key, wish: wish.checked, mail: mail.value, removed: [...removed], body: body.value });
+  const change = (value) => {
+    choose(value);
+    keep();
+  };
   const checkNumber = () => {
     number.hidden = !hasAhvNumber(body.value);
   };
@@ -169,11 +181,12 @@ export function ticketForm(t, { what, spot = "", chat = null, text = "", onSent 
     showAll();
     keep();
   });
+  mail.addEventListener("input", keep);
 
   // ---- Zusammensetzen und senden ------------------------------------------------------------------------------------------------------------
   const form = el(
     "form",
-    { class: "h-form" },
+    { class: "h-form", novalidate: "" }, // die Prüfung des Browsers fände ein halbes Feld auch dort, wo es zugeklappt ist
     isFeedback ? null : el("fieldset", { class: "h-choices" }, el("legend", { class: "h-label" }, t("melden.was")), kinds.map(choice)),
     bodyField,
     number,
@@ -188,11 +201,20 @@ export function ticketForm(t, { what, spot = "", chat = null, text = "", onSent 
     deadline,
     el("div", { class: "p-buttons" }, send),
   );
-  const refuse = (sentence) => showError(form, new ApiError("invalid", { field: "body" }), t(sentence));
+  const refuse = (sentence, name = "body") => showError(form, new ApiError("invalid", { field: name }), t(sentence));
 
   onSubmit(form, async () => {
     if (body.value.trim().length < 3) return refuse("senden.leer");
     if (hasAhvNumber(body.value)) return refuse("senden.ahv");
+    if (!mailBox.hidden && mail.value.trim() && !ADDRESS.test(mail.value.trim())) {
+      mailBox.open = true;
+      return refuse("senden.mail_falsch", "reply_email");
+    }
+    if (loading) {
+      // Gesendet wird nur, was jemand gesehen hat. Bis hier stand noch nicht alles da
+      while (loading) await loading;
+      return showError(form, new ApiError("outdated"), t("senden.zuerst_schauen"));
+    }
     // Genau die Zeilen, die gerade dastehen
     const ticket = { client_key: key, kind, body: body.value.trim(), context: {}, wants_reply: wantsReply() };
     for (const row of rows.filter(isShown)) row.put(ticket);
@@ -201,13 +223,22 @@ export function ticketForm(t, { what, spot = "", chat = null, text = "", onSent 
     try {
       answer = await call("POST", "/tickets", ticket);
     } catch (error) {
+      if (error.field === "reply_email") mailBox.open = true;
       if (!OWN_SENTENCE[error.code]) throw error;
       send.textContent = t("senden.nochmals");
       return showError(form, error, t(OWN_SENTENCE[error.code]));
     }
-    keepDraft(null);
+    keepDraft({ ...place, body: "" });
     key = newId();
-    onSent({ ...answer, kind, wants_reply: ticket.wants_reply, mail: Boolean(ticket.reply_email), account: ticket.with_account === true });
+    const { with_account: account } = answer;
+    onSent({
+      ...answer,
+      kind,
+      wants_reply: ticket.wants_reply,
+      mail: Boolean(ticket.reply_email),
+      account,
+      isSignedOut: ticket.with_account === true && !account,
+    });
   });
 
   choose(kind);

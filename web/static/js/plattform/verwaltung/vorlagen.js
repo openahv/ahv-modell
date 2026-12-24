@@ -39,8 +39,8 @@ const FOR = {
   appeal: ["mehr_zeit"],
 };
 export const templatesFor = (kind) => FOR[kind] ?? CONTENT;
-/** Ist die Entwicklung fertig, passt fast immer dieselbe Vorlage: Bei einer Zahl steht darin vorher und nachher, sonst nur, dass es behoben ist. */
-export const templateWhenFixed = (kind) => ["behoben", "geloest"].find((name) => templatesFor(kind).includes(name)) ?? "";
+/** Diese Vorlagen stehen zuoberst, sobald die Entwicklung fertig ist. */
+export const whenFixed = (kind) => templatesFor(kind).filter((name) => name === "behoben" || name === "geloest");
 /** Hier hilft beim Antworten vielleicht eine Stelle unserer Seite. */
 export const ANSWERED_ON_SITE = new Set(["feedback", "wrong_number", "wrong_answer", "barrier"]);
 

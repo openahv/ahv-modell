@@ -25,7 +25,7 @@ test("wie lange Text, Verlauf und Adresse bleiben, steht überall gleich da", ()
   assert.match(HELP["meldung.loeschtag_spaeter"], /^Ein Jahr nach dem Abschluss/);
   assert.match(HELP["meldung.loeschtag_drei"], /^Drei Jahre nach dem Abschluss/);
   assert.match(HELP["senden.mail_hinweis"], /30 Tage nach dem Abschluss löschen wir die Adresse/);
-  assert.match(TEAM["vorlage.auskunft_text"], /die Adresse nach 30 Tagen und der Text nach einem Jahr/);
+  assert.match(TEAM["vorlage.auskunft_text"], /die Adresse nach 30 Tagen und der Rest nach einem Jahr/);
 });
 
 test("bis wann eine Antwort kommt, steht vor dem Senden richtig da", () => {

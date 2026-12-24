@@ -11,12 +11,23 @@ import { hasAhvNumber } from "../hilfe/angaben.js";
 import { settingInWords } from "../hilfe/anhang.js";
 import { placeOfSpot } from "../hilfe/stellen.js";
 import { sentenceFor } from "./fall-meldung.js";
-import { hasContact, quoted } from "./oeffentlich.js";
-import { ANSWERED_ON_SITE, hasGap, resultsFor, selectGap, TEMPLATES, templatesFor, templateWhenFixed } from "./vorlagen.js";
+import { hasContact, isOwnDevice, isOwnModel, isOwnSetting, quoted } from "./oeffentlich.js";
+import { ANSWERED_ON_SITE, hasGap, resultsFor, selectGap, TEMPLATES, templatesFor, whenFixed } from "./vorlagen.js";
 
 const LONGEST = { message: 4000, outcome: 600, title: 200, issue: 1500 };
 const PAUSE = 300; // Millisekunden ohne Taste, bis die Suche antwortet
 const drafts = new Map(); // Kennung des Falls und Formular -> Text. Nur in diesem Fenster, nie gespeichert
+
+/** Merkt sich, was in einem Feld steht. «Zurück» und ein anderer Fall löschen es nicht. */
+function keepIn(key, input, start = "") {
+  input.value = drafts.get(key) ?? start;
+  input.addEventListener("input", () => drafts.set(key, input.value));
+  return input;
+}
+/** Der Fall ist entschieden. Was dazu noch gemerkt war, braucht niemand mehr. */
+function forgetDrafts(ref) {
+  for (const key of drafts.keys()) if (key.startsWith(`${ref} `)) drafts.delete(key);
+}
 
 const wants = (reports) => reports.some((report) => report.wants_reply);
 /** Alle Texte der Menschen in diesem Fall. Davon darf nichts wörtlich öffentlich werden. */
@@ -50,9 +61,9 @@ function formOf(t, { content, submit, cancel, run }) {
 
 /** Der Satz an die Person mit dem, was dabei hilft: Er bleibt gemerkt, und eine AHV-Nummer oder eine offene Klammer hält ihn auf. */
 function messageField(t, { key, label, preset = "", hint = null }) {
-  const input = el("textarea", { maxlength: LONGEST.message, class: "v-message" });
-  input.value = preset || drafts.get(key) || "";
-  input.addEventListener("input", () => drafts.set(key, input.value));
+  const input = keepIn(key, el("textarea", { maxlength: LONGEST.message, class: "v-message" }));
+  // Eigene Worte verschwinden nie. Steht schon etwas da, kommt die übernommene Antwort darunter
+  if (preset && !input.value.includes(preset)) input.value = [input.value.trim(), preset].filter(Boolean).join("\n\n");
   return {
     input,
     node: field(label, input, { hint, name: "message" }),
@@ -71,7 +82,6 @@ function messageField(t, { key, label, preset = "", hint = null }) {
       if (hasAhvNumber(text)) throw refuse("message", t("antwort.ahv"));
       return text;
     },
-    sent: () => drafts.delete(key),
   };
 }
 
@@ -84,15 +94,16 @@ function publicProblem(t, text, reports) {
 
 /** Der Haken für «Was wurde daraus?» und der Satz dazu, den alle lesen. */
 function outcomeField(t, { found, chosen, label }) {
+  const isPublicKey = `${found.ref} public`;
   const check = el("input", { type: "checkbox" });
-  const input = el("textarea", { maxlength: LONGEST.outcome, class: "v-outcome" });
-  input.value = found.details.outcome;
+  const input = keepIn(`${found.ref} outcome`, el("textarea", { maxlength: LONGEST.outcome, class: "v-outcome" }), found.details.outcome);
   const box = field(t("antwort.satz"), input, { name: "outcome" });
   const show = () => {
     box.hidden = !check.checked;
   };
-  check.checked = found.details.outcome_public;
+  check.checked = drafts.get(isPublicKey) ?? found.details.outcome_public;
   check.addEventListener("change", () => {
+    drafts.set(isPublicKey, check.checked);
     show();
     if (check.checked) input.focus();
   });
@@ -169,7 +180,10 @@ export function answerForm(page, { found, chosen, decide, preset, cancel }) {
     "select",
     { onchange: ({ target }) => choose(target.value) },
     el("option", { value: "" }, t("antwort.eigene")),
-    templatesFor(kind).map((name) => el("option", { value: name }, t(`vorlage.${name}`))),
+    // Ist die Entwicklung fertig, steht die passende Vorlage zuoberst. Eingefüllt wird sie nicht: Ein Eintrag kann auch ohne Lösung geschlossen sein
+    [...new Set([...(reason === "issue_closed" ? whenFixed(kind) : []), ...templatesFor(kind)])].map((name) =>
+      el("option", { value: name }, t(`vorlage.${name}`)),
+    ),
   );
 
   // Passende Stellen unserer Seite. Zuerst zu dem, was gemeldet wurde, danach zu dem, was hier jemand sucht
@@ -236,7 +250,7 @@ export function answerForm(page, { found, chosen, decide, preset, cancel }) {
         ...(isEnd ? { result: what, ...outcome?.read() } : {}),
         ...(what === "fixed" && version.value.trim() ? { fixed_version: version.value.trim() } : {}),
       });
-      message.sent();
+      forgetDrafts(found.ref);
     },
   });
   if (preset.result && resultsFor(kind).includes(preset.result)) after.value = preset.result;
@@ -245,11 +259,7 @@ export function answerForm(page, { found, chosen, decide, preset, cancel }) {
     node,
     refresh: showAfter,
     begin() {
-      const likely = reason === "issue_closed" ? templateWhenFixed(kind) : "";
-      if (likely && !message.input.value) {
-        template.value = likely;
-        choose(likely);
-      } else if (message.input.value) message.input.focus();
+      if (message.input.value) message.input.focus();
       else template.focus();
       if (ANSWERED_ON_SITE.has(kind)) showLikely();
     },
@@ -260,14 +270,17 @@ export function answerForm(page, { found, chosen, decide, preset, cancel }) {
 
 const ISSUE = /^\s*(?:#|https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/issues\/)?(\d{1,7})(?:[#?/]\S*)?\s*$/;
 
-/** Was unter dem Text von selbst steht: Stelle, Modell, Einstellung, Gerät und die Kennung, damit die Entwicklung den Fall wiederfindet. */
+/**
+ * Was unter dem Text von selbst steht: Stelle, Modell, Einstellung, Gerät und die Kennung, damit die Entwicklung den Fall wiederfindet. Diese Angaben kommen
+ * aus der Meldung. Öffentlich wird davon nur, was genau so aussieht, wie unsere Seite es schreibt.
+ */
 async function footOf(t, { code, context }, place) {
-  const link = context.setting && (await settingInWords(context.setting)).link;
+  const link = isOwnSetting(context.setting) && (await settingInWords(context.setting)).link;
   return [
     place && t("github.fuss_stelle", { stelle: place.label }),
-    context.model_version && t("github.fuss_modell", { modell: context.model_version }),
+    isOwnModel(context.model_version) && t("github.fuss_modell", { modell: context.model_version }),
     link && t("github.fuss_einstellung", { adresse: new URL(link, location.href).href }),
-    context.device && t("github.fuss_geraet", { geraet: context.device }),
+    isOwnDevice(context.device) && t("github.fuss_geraet", { geraet: context.device }),
     t("github.fuss_meldung", { kennung: code }),
   ].filter(Boolean);
 }
@@ -275,19 +288,18 @@ async function footOf(t, { code, context }, place) {
 export function issueForm(page, { found, chosen, decide, path, cancel }) {
   const { t } = page;
   const { reports, may_publish: mayPublish } = found.details;
-  const title = el("input", { maxlength: LONGEST.title, autocomplete: "off" });
-  const text = el("textarea", { maxlength: LONGEST.issue, class: "v-issue" });
+  const title = keepIn(`${found.ref} title`, el("input", { maxlength: LONGEST.title, autocomplete: "off" }));
+  const text = keepIn(`${found.ref} text`, el("textarea", { maxlength: LONGEST.issue, class: "v-issue" }));
   const foot = el("p", { class: "v-foot" });
   let footLines = [];
   let start = ""; // Der Titel beginnt mit der Stelle, dahinter kommt nur noch, was nicht stimmt
-  const [{ subject }] = reports;
+  const [first = reports[0]] = chosen();
+  const { subject } = first;
   const placed = subject ? placeOfSpot(subject).catch(() => ({ label: subject })) : Promise.resolve(null);
   placed.then(async (place) => {
-    if (place && !title.value) {
-      start = `${place.label}: `;
-      title.value = start;
-    }
-    footLines = await footOf(t, reports[0], place);
+    if (place) start = `${place.label}: `;
+    title.value ||= start;
+    footLines = await footOf(t, first, place);
     foot.replaceChildren(...footLines.flatMap((entry) => [entry, el("br", {})]));
   });
   const ownTitle = () => (title.value.startsWith(start) ? title.value.slice(start.length) : title.value).trim();
@@ -336,7 +348,7 @@ export function issueForm(page, { found, chosen, decide, path, cancel }) {
     .catch(() => {});
 
   // ---- Danach: die Nummer und ein Satz an die Person ----
-  const number = el("input", { inputmode: "text", autocomplete: "off", maxlength: 200 });
+  const number = keepIn(`${found.ref} number`, el("input", { inputmode: "text", autocomplete: "off", maxlength: 200 }));
   const message = messageField(t, {
     key: `${found.ref} issue`,
     label: t("github.satz"),
@@ -354,7 +366,7 @@ export function issueForm(page, { found, chosen, decide, path, cancel }) {
       if (!issue) throw refuse("number", t("github.nummer_falsch"));
       const words = message.read({ required: wants(chosen()) });
       await decide({ number: issue, ...(words ? { message: words } : {}), ...outcome?.read() }, `${path}/issue`);
-      message.sent();
+      forgetDrafts(found.ref);
     },
   });
   const begin = () => {
@@ -362,6 +374,25 @@ export function issueForm(page, { found, chosen, decide, path, cancel }) {
     placed.then(() => title.setSelectionRange(title.value.length, title.value.length));
   };
   return { node: el("div", {}, opener, form), begin };
+}
+
+// ---- Nur die öffentliche Zeile ------------------------------------------------------------------------------------------------------------------
+
+/** Im erledigten Fall bleibt eines zu tun: die Zeile in «Was wurde daraus?» ändern, zeigen oder wegnehmen. */
+export function outcomeForm({ t }, { found, saveOutcome, cancel }) {
+  const outcome = outcomeField(t, { found, chosen: () => found.details.reports, label: t("antwort.oeffentlich") });
+  const form = formOf(t, {
+    content: outcome.node,
+    submit: el("button", { type: "submit", class: "knopf" }, t("zeile.speichern")),
+    cancel,
+    async run() {
+      const change = outcome.read();
+      if (!Object.keys(change).length) return cancel();
+      await saveOutcome(change);
+      forgetDrafts(found.ref);
+    },
+  });
+  return { node: form, begin: () => form.querySelector("input").focus() };
 }
 
 // ---- Zu einem anderen Fall ------------------------------------------------------------------------------------------------------------------
@@ -402,7 +433,7 @@ export function mergeForm(page, { found, others, decide, preset, titleOf, cancel
       if (!into) throw refuse("into", t("dazu.waehlen"));
       const words = message.read({ required: false });
       await decide({ do: "merge", into, ...(words ? { message: words } : {}) });
-      message.sent();
+      forgetDrafts(found.ref);
     },
   });
   return { node, begin: () => node.querySelector("input[name=into]")?.focus() };

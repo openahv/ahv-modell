@@ -33,7 +33,7 @@ Schauen Sie zweimal in der Woche hinein. Bei Dringendem bekommen Sie eine Mail. 
 | Auskunft oder Löschen | Vorlage «Auskunft». Ob ein Konto dazugehört, steht unter «Kontakt anzeigen». Löschen kann die Person selbst, die Vorlage sagt wie | 24 Stunden | 2 |
 | Zugang verloren | Zuerst sicher sein, wer es ist, auf einem Weg, den Sie selbst kennen. Dann unter «Finden» den Zugang zurücksetzen | 24 Stunden | 10 |
 | Sicherheitslücke | Danken, Fall offen lassen, sofort der Person sagen, die die Technik betreut. Sind Sie unsicher, gilt es als Lücke. Sonst mit einem Grund abschliessen. Geld gibt es nie | 24 Stunden | 5 |
-| Die Entwicklung ist fertig | Selbst ausprobieren, dann die Vorlage, die schon dasteht. Die Version des Modells steht zuunterst auf jeder Seite | 7 Tage | 1 |
+| Die Entwicklung ist fertig | Selbst ausprobieren, dann die oberste Vorlage. Die Version des Modells steht zuunterst auf jeder Seite | 7 Tage | 1 |
 
 Schreibt jemand nochmals, schauen Sie nochmals hin. Bringt die Person eine Quelle, prüfen Sie zuerst, für welches Jahr beide gelten. Bleibt es dabei, sagen Sie warum.
 

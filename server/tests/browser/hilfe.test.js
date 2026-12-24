@@ -192,10 +192,112 @@ test("geht die Antwort des Servers verloren, entsteht beim zweiten Mal keine zwe
   await page.see("Nochmals senden");
   await page.press("Nochmals senden");
   await page.see("Danke");
-  const { items } = await HANDLERS.getInbox({ state: JSON.parse(sessionStorage.getItem("openahv.vorschau")) });
+  const { items } = await HANDLERS.getInbox({ query: {}, state: JSON.parse(sessionStorage.getItem("openahv.vorschau")) });
   const mine = items.filter(({ title }) => title === "Verloren unterwegs");
   assert.equal(mine.length, 1);
   assert.equal(mine[0].count, 1);
+});
+
+test("wer zwischendurch etwas anderes öffnet, verliert seinen Text nicht und findet ihn in der Hilfe wieder", async (t) => {
+  const { page } = await help(t, "report", "grafik:fonds");
+  await page.fill("Was stimmt nicht?", "Ein langer Text zur Grafik, an dem ich schon lange schreibe");
+  await openHelp("feedback", "");
+  assert.equal(page.fieldOf("Was möchten Sie uns sagen?").value, "");
+  await page.fill("Was möchten Sie uns sagen?", "Und noch eine Idee");
+  await openHelp("report", "");
+  assert.equal(page.fieldOf("Was stimmt nicht?").value, "", "zu einer anderen Stelle gehört ein anderer Text");
+  await openHelp();
+  await page.press("Weiterschreiben");
+  assert.equal(page.fieldOf("Was möchten Sie uns sagen?").value, "Und noch eine Idee", "der neuste zuerst");
+  await openHelp("report", "grafik:fonds");
+  assert.equal(page.fieldOf("Was stimmt nicht?").value, "Ein langer Text zur Grafik, an dem ich schon lange schreibe");
+  await page.see("Grafik «fonds»");
+});
+
+test("eine Frage an die KI erbt nie den Text zu einer anderen", async (t) => {
+  const about = (question) => ({ chat: { question, answer: "Ja.", citations: [], runs: [] } });
+  const { page } = await help(t, "report", "ki:antwort", { more: about("Reicht das Geld?") });
+  await page.fill("Was stimmt nicht?", "Es reicht nicht.");
+  await openHelp("report", "ki:antwort", about("Steigt das Rentenalter?"));
+  assert.equal(page.fieldOf("Was stimmt nicht?").value, "");
+  await openHelp();
+  await page.press("Weiterschreiben");
+  await page.see("Reicht das Geld?");
+  assert.equal(page.fieldOf("Was stimmt nicht?").value, "Es reicht nicht.");
+});
+
+test("eine entfernte Zeile bleibt entfernt, auch wer das Fenster zumacht und wiederkommt", async (t) => {
+  const { page, rows, sent } = await help(t, "report", "", { who: "beispiel-g" });
+  await page.see("Beispielperson G");
+  await page.press("Ihr Konto entfernen");
+  await page.fill("Was stimmt nicht?", "Ohne meinen Namen");
+  closePanel();
+  await openHelp("report", "");
+  await page.see("Version 2.0.0");
+  assert.equal("Ihr Konto" in rows(), false);
+  await page.press("Senden");
+  await page.see("Danke");
+  assert.equal("with_account" in sent(), false);
+});
+
+test("wer schneller ist als die Leitung, sieht zuerst, was mitgeht, und sendet dann", async (t) => {
+  let arrive;
+  const stand = new Promise((resolve) => {
+    arrive = resolve;
+  });
+  const { page, panel, received, rows, sent } = await help(t, "report", "antwort:fonds_leer", { files: { ...FILES, stand } });
+  // see() und press() warten, bis nichts mehr lädt. Dieser Mensch wartet nicht
+  const isLoading = panel().textContent.includes("Wird noch geladen.");
+  page.fieldOf("Was stimmt nicht?").value = "Zu hoch";
+  panel().querySelector("[type=submit]").click();
+  arrive({ commit_short: "abc" });
+  assert.ok(isLoading);
+  await page.see("Jetzt steht unter «Das geht mit», was mitgeht.");
+  assert.equal(received.length, 0);
+  assert.equal(rows().Stelle, "Antwort «fonds_leer»");
+  await page.press("Senden");
+  await page.see("Danke");
+  assert.equal(sent().subject, "antwort:fonds_leer");
+});
+
+test("ist die Anmeldung beim Schreiben abgelaufen, verspricht die Quittung kein Konto", async (t) => {
+  const { page } = await help(t, "report", "", { who: "beispiel-g" });
+  await page.see("Beispielperson G");
+  await page.fill("Was stimmt nicht?", "Lange geschrieben");
+  preview.be("");
+  await page.press("Senden");
+  await page.see("Ihre Anmeldung war abgelaufen.");
+  page.hides("Angemeldet finden Sie die Antwort");
+});
+
+test("merkt sich der Browser nichts, sagt es die Quittung", async (t) => {
+  const { page } = await help(t, "report", "");
+  await page.fill("Was stimmt nicht?", "Im strengen Browser");
+  const real = globalThis.localStorage;
+  const refused = () => {
+    throw new Error("nicht erlaubt");
+  };
+  globalThis.localStorage = { getItem: refused, setItem: refused, removeItem: refused };
+  try {
+    await page.press("Senden");
+    await page.see("Dieser Browser merkt sich nichts. Kopieren Sie den Link");
+    assert.equal(page.has("Auf diesem Gerät merken"), false);
+  } finally {
+    globalThis.localStorage = real;
+  }
+});
+
+test("eine halbe Mail-Adresse hält das Senden auf, und das Feld geht auf", async (t) => {
+  const { page, panel, received } = await help(t, "report", "");
+  await page.see("Version 2.0.0");
+  await page.fill("Was stimmt nicht?", "Bitte antworten");
+  await page.press("Antwort auch per Mail bekommen");
+  await page.fill("Mail-Adresse, freiwillig", "privat@");
+  panel().querySelector(".h-mail").open = false;
+  await page.press("Senden");
+  await page.see("Diese Mail-Adresse stimmt noch nicht.");
+  assert.equal(panel().querySelector(".h-mail").open, true);
+  assert.equal(received.length, 0);
 });
 
 test("macht das Team Pause, sagt es die Seite, und der Text bleibt", async (t) => {
@@ -306,6 +408,33 @@ test("eine Meldung: Verlauf, Stand und Link zur Entwicklung, und «Team OpenAHV�
   assert.equal(document.querySelector(".h-remark a").getAttribute("href"), "https://github.com/beispiel/modell/issues/41");
   await page.press("Dazu gesendet");
   await page.see("Chrome 151 auf Android");
+});
+
+test("wer eine Meldung aus der Liste nimmt, verliert den Weg zur Antwort, darum fragt die Seite nach", async () => {
+  keep("Y6DM5E");
+  const page = await openPage("meldung", { files: FILES, stage: 1 });
+  await page.see("Meldung Y6DM5E");
+  await page.press("Meldung Y6DM5E aus der Liste nehmen");
+  await page.see("Ohne ihren Link kommen Sie danach nicht mehr zur Antwort.");
+  await page.press("Abbrechen");
+  assert.ok(localStorage.getItem("openahv.meldungen").includes("Y6DM5E"));
+  await page.press("Meldung Y6DM5E aus der Liste nehmen");
+  await page.press("Aus der Liste nehmen");
+  await page.vanishes("Meldung Y6DM5E");
+  assert.equal(localStorage.getItem("openahv.meldungen"), null);
+});
+
+test("eine begonnene Antwort steht nach dem Neuladen noch da", async () => {
+  let page = await openTicket("N8SB6Q");
+  await page.see("wir haben eine Frage");
+  await page.fill("Ihre Antwort", "2035, mittlerer");
+  page = await openTicket("N8SB6Q", { keep: true });
+  await page.see("wir haben eine Frage");
+  assert.equal(page.fieldOf("Ihre Antwort").value, "2035, mittlerer");
+  await page.press("Senden");
+  await page.says("Ihre Nachricht ist angekommen.");
+  await page.see("Noch etwas dazu?");
+  assert.equal(page.fieldOf("Noch etwas dazu?").value, "");
 });
 
 test("auf eine Frage des Teams antworten, und nach dem Abschluss nochmals schreiben", async (t) => {

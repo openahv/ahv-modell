@@ -90,9 +90,23 @@ export function inbox(page, host) {
       ...Object.entries(groups)
         .filter(([, cases]) => cases.length)
         .flatMap(([name, cases]) => [el("h3", {}, t(`eingang.${name}`)), el("ul", { class: "v-cases" }, cases.map(row))]),
+      ...(box.next ? [el("button", { type: "button", class: "knopf-leise", onclick: loadMore }, t("eingang.weitere"))] : []),
     );
     page.count(total);
     practice?.draw();
+  }
+  /** Nach einem Ansturm steht nicht alles in der ersten Ladung. Dringendes ist immer dabei, es kommt zuerst. */
+  async function loadMore() {
+    try {
+      const more = await call("GET", `/admin/inbox?cursor=${encodeURIComponent(box.next)}`);
+      const shown = new Set(box.items.map(keyOf));
+      const added = more.items.filter((item) => !shown.has(keyOf(item)));
+      box = { ...box, items: [...box.items, ...added], next: more.next };
+      draw();
+      list.querySelector(`a[href="#eingang/${CSS.escape(added.map(keyOf)[0] ?? "")}"]`)?.focus();
+    } catch (error) {
+      announce(errorText(error));
+    }
   }
   async function load() {
     box = await call("GET", "/admin/inbox");

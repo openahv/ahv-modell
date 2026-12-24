@@ -12,7 +12,7 @@ export const HELD = { minutes: 15 };
 const heldSince = () => clock.plus({ minutes: -HELD.minutes });
 export const MOST = 50; // so viele Meldungen zeigt ein Fall auf einmal, Dringendes zuerst, danach die ältesten
 // Zum selben Inhalt kommen verschiedene Gründe zusammen. Den Fall bestimmt der dringendste, sonst steckte eine Drohung hinter einer harmlosen Meldung
-const URGENT_FIRST = `kind IN (${[...URGENT].map((name) => `'${name}'`).join(", ")}) DESC, created_at, id`;
+const URGENT_KINDS = JSON.stringify([...URGENT]);
 
 /** Alles, was auf das Team wartet, ein Eintrag je Fall. */
 export async function cases() {
@@ -22,10 +22,11 @@ export async function cases() {
          count(*) OVER one AS count, min(due_at) OVER one AS due_at, sum(created_at > ?) OVER one AS today, max(updated_at) OVER one AS changed_at,
          max(wants_reply) OVER one AS wants_reply,
          (SELECT author FROM ticket_message m WHERE m.ticket_id = ticket.id ORDER BY created_at DESC, rowid DESC LIMIT 1) AS last_author,
-         row_number() OVER (PARTITION BY coalesce(case_key, id) ORDER BY ${URGENT_FIRST}) AS place
+         row_number() OVER (PARTITION BY coalesce(case_key, id) ORDER BY kind IN (SELECT value FROM json_each(?)) DESC, created_at, id) AS place
        FROM ticket WHERE state IN ('new', 'in_progress') WINDOW one AS (PARTITION BY coalesce(case_key, id))
      ) WHERE place = 1 ORDER BY due_at`,
     clock.plus({ hours: -24 }),
+    URGENT_KINDS,
   );
   const [shift, names] = await Promise.all([shiftedByHolidays(), displayNames(new Set(rows.map((row) => row.handled_by).filter(Boolean)))]);
   return rows.map((row) => ({
@@ -53,8 +54,9 @@ function reasonOf({ last_author: last, issue_closed: isIssueClosed }) {
 export const openInCase = (row, most = MOST) =>
   db.all(
     `SELECT *, (SELECT owner_id FROM document WHERE id = ticket.document_id) AS owner_id FROM ticket
-     WHERE state IN ('new', 'in_progress') AND coalesce(case_key, id) = ? ORDER BY ${URGENT_FIRST} LIMIT ?`,
+     WHERE state IN ('new', 'in_progress') AND coalesce(case_key, id) = ? ORDER BY kind IN (SELECT value FROM json_each(?)) DESC, created_at, id LIMIT ?`,
     row.case_key ?? row.id,
+    URGENT_KINDS,
     most,
   );
 

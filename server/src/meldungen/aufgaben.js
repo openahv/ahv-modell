@@ -12,18 +12,18 @@ const ago = (days) => clock.plus({ days: -days });
 
 // ---- Dringendes -----------------------------------------------------------------------------------------------------------------------------
 
-const KINDS = `kind IN (${[...URGENT].map((name) => `'${name}'`).join(", ")})`;
-
 /**
  * Offene dringende Fälle. level: wer schon eine Mail dazu hat, siehe ticket.alarms. Kommt eine neue Drohung in einen Fall, der schon offen ist, zählt sie wie
  * ein neuer. Weitere Meldungen zur selben Störung wecken dagegen niemanden nochmals. since: seit wann niemand hineingeschaut hat, sonst null
  */
 const urgentCases = () =>
   db.all(
-    `SELECT coalesce(case_key, id) AS id, iif(max(${KINDS}) = 1, min(iif(${KINDS}, alarms, NULL)), max(alarms)) AS level,
+    `SELECT id, iif(max(urgent) = 1, min(iif(urgent = 1, alarms, NULL)), max(alarms)) AS level,
        min(iif(handled_at IS NULL OR handled_at < updated_at, updated_at, NULL)) AS since
-     FROM ticket WHERE state IN ('new', 'in_progress') GROUP BY coalesce(case_key, id)
-     HAVING max(${KINDS}) = 1 OR (max(kind = 'broken') = 1 AND sum(created_at > ?) >= ?)`,
+     FROM (SELECT coalesce(case_key, id) AS id, kind, kind IN (SELECT value FROM json_each(?)) AS urgent, alarms, handled_at, updated_at, created_at
+           FROM ticket WHERE state IN ('new', 'in_progress'))
+     GROUP BY id HAVING max(urgent) = 1 OR (max(kind = 'broken') = 1 AND sum(created_at > ?) >= ?)`,
+    JSON.stringify([...URGENT]),
     ago(1),
     ALARMING,
   );
@@ -68,21 +68,21 @@ export async function wakeTeam() {
 
 // ---- Fristen --------------------------------------------------------------------------------------------------------------------------------
 
-// Es wartet auf die Person, nicht auf die Entwicklung. Über einen Einspruch entscheidet immer ein Mensch, auch wenn keine Antwort kommt
-const WAITS_FOR_PERSON = "state = 'waiting' AND (github_issue IS NULL OR issue_closed = 1) AND kind <> 'appeal' AND updated_at < ?";
-
-/** Schliesst, was auf eine Antwort der Person wartet und seit vierzehn Tagen keine bekam. Schreibt sie später doch, ist die Meldung wieder offen. */
+/**
+ * Schliesst, was auf eine Antwort der Person wartet und seit vierzehn Tagen keine bekam. Schreibt sie später doch, ist die Meldung wieder offen. Was noch bei
+ * der Entwicklung liegt, bleibt, und über einen Einspruch entscheidet immer ein Mensch.
+ */
 export const closeUnanswered = () =>
   db.batch([
     [
       `INSERT INTO audit_log (at, actor_id, action, object, reason) SELECT ?, 'system', 'ticket.close', 'meldung:' || code, 'ohne Folge, keine Antwort auf unsere Frage'
-       FROM ticket WHERE ${WAITS_FOR_PERSON}`,
+       FROM ticket WHERE state = 'waiting' AND (github_issue IS NULL OR issue_closed = 1) AND kind <> 'appeal' AND updated_at < ?`,
       clock.now(),
       ago(UNANSWERED),
     ],
     [
       `UPDATE ticket SET state = 'closed', result = iif(result = 'hidden', result, 'no_action'), decided_by = 'system', closed_at = ?, updated_at = ?,
-         delete_on = iif(kind IN (SELECT value FROM json_each(?)), ?, ?) WHERE ${WAITS_FOR_PERSON}`,
+         delete_on = iif(kind IN (SELECT value FROM json_each(?)), ?, ?) WHERE state = 'waiting' AND (github_issue IS NULL OR issue_closed = 1) AND kind <> 'appeal' AND updated_at < ?`,
       clock.now(),
       clock.now(),
       JSON.stringify([...KEPT_LONGER]),

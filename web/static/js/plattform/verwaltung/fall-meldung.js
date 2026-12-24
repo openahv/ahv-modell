@@ -10,7 +10,7 @@ import { attachedList } from "../hilfe/anhang.js";
 import { FOR_ALL_TO_READ } from "../hilfe/arten.js";
 import { placeOfSpot } from "../hilfe/stellen.js";
 import { formatMoment } from "../zahlen.js";
-import { answerForm, issueForm, mergeForm } from "./antworten.js";
+import { answerForm, issueForm, mergeForm, outcomeForm } from "./antworten.js";
 import { agoInWords, dueInWords } from "./zeit.js";
 
 const NOW_WHY = { person_wrote: "fall.person_wrote", issue_closed: "fall.issue_closed", open: "fall.open" };
@@ -36,9 +36,9 @@ export async function showTicket(page, host, code, { now, quiet, items, titleOf,
   async function read() {
     const before = found;
     found = await call("GET", path);
+    // Zu Beginn haben alle einen Haken. Was später dazukommt, hat noch niemand gelesen
     const codes = found.details.reports.map((report) => report.code);
-    const known = before?.details.reports.map((report) => report.code) ?? [];
-    picked = new Set(codes.filter((one) => picked.has(one) || !known.includes(one)));
+    picked = new Set(before ? codes.filter((one) => picked.has(one)) : codes);
   }
 
   // ---- Was geschrieben wurde ----------------------------------------------------------------------------------------------------------------
@@ -179,15 +179,14 @@ export async function showTicket(page, host, code, { now, quiet, items, titleOf,
    * der geschriebene Text bleibt.
    */
   async function decide(decision, target = path) {
-    const { reports, seen } = found.details;
     if (!picked.size) throw new ApiError("invalid", { field: "codes" });
-    const codes = picked.size < reports.length ? { codes: [...picked] } : {};
     try {
-      await call("POST", target, { ...decision, seen, ...codes });
+      await call("POST", target, { ...decision, seen: found.details.seen, codes: [...picked] });
     } catch (error) {
       if (error.code === "conflict") {
         await read();
         await drawCase();
+        form?.refresh?.();
       }
       throw error;
     }
@@ -253,7 +252,7 @@ export async function showTicket(page, host, code, { now, quiet, items, titleOf,
           : null,
         sharedPlace(reports),
         isOnly ? null : el("p", {}, t("fall.haken")),
-        count > reports.length ? el("p", { class: "p-hint" }, t("fall.mehr", { zahl: reports.length })) : null,
+        count > reports.length ? el("p", {}, t("fall.mehr", { zahl: reports.length, alle: count })) : null,
         el("ul", { class: `v-reports${isOnly ? "" : " v-many"}` }, reportNodes(reports)),
         isDone ? null : knownNodes(step),
       ].filter(Boolean),
@@ -265,10 +264,18 @@ export async function showTicket(page, host, code, { now, quiet, items, titleOf,
       ({ kind, ref, details }) =>
         kind === "ticket" && ref !== found.ref && FOR_ALL_TO_READ.has(details.kind) === FOR_ALL_TO_READ.has(found.details.kind),
     );
-  const FORMS = { answer: answerForm, issue: issueForm, merge: mergeForm };
+  const FORMS = { answer: answerForm, issue: issueForm, merge: mergeForm, outcome: outcomeForm };
+  /** Die öffentliche Zeile lässt sich auch ändern, wenn der Fall zu ist. Er bleibt es, und hier steht der neue Stand. */
+  async function saveOutcome(change) {
+    await call("POST", path, { do: "outcome", ...change });
+    await read();
+    await drawCase();
+    announce(t("zeile.gespeichert"));
+    startButtons(true);
+  }
   /** Zeigt statt der Knöpfe ein Formular. «Zurück» zeigt wieder die Knöpfe, der Text bleibt gemerkt. */
   function step(name, preset = {}) {
-    form = FORMS[name](page, { found, chosen, others, decide, preset, path, titleOf, cancel: () => startButtons(true) });
+    form = FORMS[name](page, { found, chosen, others, decide, saveOutcome, preset, path, titleOf, cancel: () => startButtons(true) });
     clear(actions).append(form.node);
     actions.classList.add("v-step");
     form.begin();
@@ -277,10 +284,21 @@ export async function showTicket(page, host, code, { now, quiet, items, titleOf,
     form = null;
     actions.classList.remove("v-step");
     clear(actions);
-    if (!isMine || found.details.reason === "done") return;
-    const { kind, reports } = found.details;
-    const isReading = kind === "feedback" && reports.every((one) => !one.wants_reply);
+    const { kind, reports, reason, state, may_publish: mayPublish } = found.details;
     const button = (label, run, look = "knopf-leise") => el("button", { type: "button", class: look, onclick: run }, label);
+    if (reason === "done" && state === "closed" && mayPublish)
+      actions.append(
+        el(
+          "div",
+          { class: "p-buttons" },
+          button(t("zeile.aendern"), () => step("outcome")),
+        ),
+      );
+    if (!isMine || reason === "done") {
+      if (hasFocus) actions.querySelector("button")?.focus();
+      return;
+    }
+    const isReading = kind === "feedback" && reports.every((one) => !one.wants_reply);
     const problem = el("p", { class: "p-error p-form-error", role: "alert", hidden: true });
     const allRead = async () => {
       try {

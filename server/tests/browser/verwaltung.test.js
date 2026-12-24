@@ -4,7 +4,7 @@
 
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
-import { openPage, preview, refuse, textsOf } from "../hilfe/seite.js";
+import { openPage, preview, refuse, textsOf, until } from "../hilfe/seite.js";
 
 const FILES = {
   "plattform/modell": { version: "2.0.0", commit: "a".repeat(40), data_as_of: "2025-12-31" },
@@ -30,7 +30,7 @@ const FILES = {
     asking: {},
   },
 };
-const { answer, HANDLERS } = await import("../../../web/static/js/plattform/attrappe.js");
+const { answer, HANDLERS, Refusal } = await import("../../../web/static/js/plattform/attrappe.js");
 const { closePanel } = await import("../../../web/static/js/plattform/bausteine.js");
 
 const WORDS = textsOf("verwaltung");
@@ -130,7 +130,7 @@ test("nach dem Senden öffnet sich der nächste Fall, und die Zahl stimmt", asyn
   await done(page, "Erledigt: Funktioniert nicht");
   assert.deepEqual(
     sent().map(({ seen, ...rest }) => ({ ...rest, seen: typeof seen })),
-    [{ do: "ask", message: WORDS["vorlage.welches_geraet_text"], seen: "string" }],
+    [{ do: "ask", message: WORDS["vorlage.welches_geraet_text"], codes: ["F9TB4M"], seen: "string" }],
   );
   await page.see("Die 13. Altersrente gibt es schon seit Dezember 2026");
   assert.equal(page.address(), "/verwaltung#eingang/H5VQ2A");
@@ -157,7 +157,7 @@ test("eine offene Klammer geht nie hinaus, und die Lücke ist schon markiert", a
   await done(page);
   assert.equal(sent().length, 1);
   assert.equal(sent()[0].result, "explained");
-  assert.equal("codes" in sent()[0], false, "alle, auch jene, die hier keinen Platz hatten");
+  assert.deepEqual(sent()[0].codes, ["T8WK3C", "W2NC6J"], "genau jene, die hier stehen und einen Haken haben");
 });
 
 test("eine Stelle unserer Seite suchen und ihren Link dort einsetzen, wo die Klammer steht", async () => {
@@ -227,6 +227,53 @@ test("schreibt die Person dazwischen, steht das Neue da, und der Text bleibt", a
   assert.equal(sent().length, 2);
 });
 
+test("kommt beim Schreiben eine Meldung dazu, geht die Antwort nicht auch an sie", async (t) => {
+  const page = await admin("#eingang/F9TB4M");
+  await page.press("Antworten");
+  await page.fill("Antwort", "Danke, wir schauen es an.");
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  await meanwhile("", "POST", "/tickets", {
+    client_key: "c".repeat(26),
+    kind: "broken",
+    subject: "seite:rechner",
+    body: "Bei mir fehlt die Karte.",
+    context: {},
+  });
+  const real = HANDLERS.handleTicket;
+  const sent = [];
+  t.mock.method(HANDLERS, "handleTicket", (request) => {
+    if (request.body.do !== "take") sent.push(request.body);
+    if (sent.length === 1 && request.body.do !== "take") throw new Refusal("conflict");
+    return real(request);
+  });
+  await page.press("Senden und weiter");
+  await page.see("Kam eine Meldung dazu, hat sie noch keinen Haken.");
+  await page.see("Bei mir fehlt die Karte.");
+  assert.deepEqual(buttons().at(0), "Senden und weiter", "nur eine hat einen Haken");
+  await page.press("Senden und weiter");
+  await done(page);
+  assert.deepEqual(sent.at(-1).codes, ["F9TB4M"]);
+});
+
+test("nach einem Ansturm zeigt ein Knopf die weiteren Fälle", async () => {
+  await admin();
+  for (let i = 0; i < 50; i += 1)
+    await meanwhile("", "POST", "/tickets", {
+      client_key: `d${i}`.padEnd(26, "x"),
+      kind: "wrong_number",
+      subject: `seite:s${i}`,
+      body: `Beobachtung ${i}`,
+      context: {},
+    });
+  const page = await admin("", { keep: true });
+  await page.see("56 Fälle, etwa");
+  await page.see("Hier stehen die 50 dringendsten.");
+  assert.equal(inList().length, 50);
+  await page.press("Weitere Fälle zeigen");
+  await until(() => inList().length === 56, "alle Fälle stehen da");
+  assert.equal(document.querySelectorAll(".v-list > button").length, 0);
+});
+
 test("hat jemand den Fall offen, sieht man wer, und entscheidet erst nach dem Übernehmen", async () => {
   const page = await admin();
   await meanwhile(OTHER, "POST", "/admin/tickets/F9TB4M", { do: "take" });
@@ -266,7 +313,7 @@ test("was niemand beantwortet haben will, liest man zusammen und mit einem Klick
   await done(page, "Erledigt: Rückmeldungen zum Lesen");
   assert.deepEqual(
     sent().map(({ seen: _seen, ...rest }) => rest),
-    [{ do: "close", result: "no_action" }],
+    [{ do: "close", result: "no_action", codes: ["J2XV8D", "K9ME4T", "P3GA7W"] }],
   );
 });
 
@@ -276,7 +323,7 @@ test("lehnt der Server ab, steht der Grund da, und nichts verschwindet", async (
   await page.fill("Antwort", "Danke für die Meldung.");
   refuse(t, "handleTicket", "not_allowed");
   await page.press("Senden und weiter");
-  await page.see("Über die eigene Meldung entscheidet eine andere Person im Team.");
+  await page.see("Darüber entscheidet eine andere Person im Team.");
   refuse(t, "handleTicket", "offline");
   await page.press("Senden und weiter");
   await page.see("Der Server antwortet gerade nicht.");
@@ -330,7 +377,89 @@ test("in «Was wurde daraus?» kommt nur ein eigener Satz", async (t) => {
     fixed_version: "2.0.2",
     outcome: "Auf Telefonen lässt sich der Rechner wieder bedienen.",
     outcome_public: true,
+    codes: ["F9TB4M"],
   });
+});
+
+test("steht aus Versehen ein Name in der öffentlichen Liste, ist er mit drei Klicks weg", async (t) => {
+  const sent = received(t, "handleTicket");
+  const page = await admin("#eingang/M4XR7N");
+  await page.see("abgeschlossen");
+  assert.deepEqual(buttons(), ["Zeile in «Was wurde daraus?» ändern"]);
+  await page.press("Zeile in «Was wurde daraus?» ändern");
+  await page.fill("Satz für alle", "Die Grafik nennt jetzt Franken.");
+  await page.press("Speichern");
+  await page.says("Gespeichert. Auf der Seite steht es sofort so.");
+  await page.see("Die Grafik nennt jetzt Franken.");
+  await page.press("Zeile in «Was wurde daraus?» ändern");
+  await page.fill("Auch in «Was wurde daraus?» zeigen", false);
+  await page.press("Speichern");
+  await until(() => sent().length === 2, "gespeichert");
+  assert.deepEqual(sent(), [
+    { do: "outcome", outcome: "Die Grafik nennt jetzt Franken.", outcome_public: true },
+    { do: "outcome", outcome_public: false },
+  ]);
+});
+
+test("was in einem Formular steht, überlebt «Zurück», auch der Titel für GitHub und der Satz für alle", async () => {
+  const page = await admin("#eingang/F9TB4M");
+  await page.press("An die Entwicklung");
+  await page.fill("Titel", "Seite «rechner»: Regler gehen nicht");
+  await page.fill("Mehr dazu", "Nur auf schmalen Bildschirmen.");
+  await page.fill("Nummer oder Adresse", "57");
+  await page.fill("In «Was wurde daraus?» als bekannt zeigen", true);
+  await page.fill("Satz für alle", "Auf Telefonen fehlt der Rechner.");
+  await page.press("Zurück", 1); // der erste führt zurück zur Liste
+  await page.press("An die Entwicklung");
+  for (const [name, value] of Object.entries({
+    Titel: "Seite «rechner»: Regler gehen nicht",
+    "Mehr dazu": "Nur auf schmalen Bildschirmen.",
+    "Nummer oder Adresse": "57",
+    "Satz für alle": "Auf Telefonen fehlt der Rechner.",
+  }))
+    assert.equal(page.fieldOf(name).value, value, name);
+  assert.equal(page.fieldOf("In «Was wurde daraus?» als bekannt zeigen").checked, true);
+  await page.press("Vermerken und weiter");
+  await done(page); // jetzt ist auch alles Gemerkte weg, der nächste Test beginnt leer
+});
+
+test("ins öffentliche GitHub geht vom Gerät nur, was unsere Seite so schreibt", async () => {
+  await openPage("meldungen", { who: "", files: FILES });
+  const page = await admin();
+  await meanwhile("", "POST", "/tickets", {
+    client_key: "b".repeat(26),
+    kind: "broken",
+    subject: "seite:fragen",
+    body: "Die Suche antwortet nicht.",
+    context: {
+      device: "Beispielperson M, 079 123 45 67",
+      model_version: "Beispielperson M",
+      setting: { scenario: "base", values: { x: "Beispielperson M" } },
+    },
+  });
+  const { items } = await meanwhile(TEAM, "GET", "/admin/inbox", null);
+  location.hash = `#eingang/${items.find(({ title }) => title.startsWith("Die Suche antwortet")).ref}`;
+  await page.see("Die Suche antwortet nicht.");
+  await page.press("An die Entwicklung");
+  await until(() => page.fieldOf("Titel").value, "die Stelle steht im Titel");
+  await page.fill("Titel", "Seite «fragen»: leere Trefferliste");
+  await page.press("Auf GitHub öffnen");
+  const body = new URL(opened.at(-1)).searchParams.get("body");
+  assert.match(body, /^Stelle: Seite «fragen»\nMeldung \w{6}$/);
+});
+
+test("ist die Entwicklung fertig, steht die passende Vorlage zuoberst, aber niemand hat sie schon eingefüllt", async (t) => {
+  const real = HANDLERS.getTicketCase;
+  t.mock.method(HANDLERS, "getTicketCase", (request) => {
+    const found = structuredClone(real(request));
+    Object.assign(found.details, { reason: "issue_closed", github_issue: 41 });
+    return found;
+  });
+  const page = await admin("#eingang/F9TB4M");
+  await page.see("Der Eintrag 41 auf GitHub ist nicht mehr offen.");
+  await page.press("Antworten");
+  assert.equal(page.fieldOf("Vorlage").options[1].textContent, "Der Fehler ist behoben");
+  assert.equal(page.fieldOf("Antwort").value, "");
 });
 
 test("GitHub öffnet sich erst mit eigenen Worten, und kein Wort der Meldung geht mit", async (t) => {
@@ -372,7 +501,7 @@ test("GitHub öffnet sich erst mit eigenen Worten, und kein Wort der Meldung geh
   await page.press("Vermerken und weiter");
   await done(page);
   const { seen: _seen, ...decision } = sent()[0];
-  assert.deepEqual(decision, { number: 57, message: WORDS["github.satz_vorgabe"] });
+  assert.deepEqual(decision, { number: 57, message: WORDS["github.satz_vorgabe"], codes: ["F9TB4M"] });
 });
 
 test("was die Entwicklung schon hat, legt man mit zwei Klicks dazu", async (t) => {
@@ -631,7 +760,7 @@ test("eine erledigte Meldung lässt sich lesen, aber nicht nochmals entscheiden"
   const page = await admin("#eingang/M4XR7N");
   await page.see("abgeschlossen");
   await page.see("Danke, das stimmt. Die Grafik sagt jetzt «von 100 Franken».");
-  assert.deepEqual(buttons(), []);
+  assert.deepEqual(buttons(), ["Zeile in «Was wurde daraus?» ändern"]);
   page.hides("Trotzdem übernehmen");
 });
 

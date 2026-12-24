@@ -14,7 +14,8 @@ import { isRemembered } from "../sitzung.js";
 import { textsOf } from "../texte.js";
 import { formatDay } from "../zahlen.js";
 import { ticketForm } from "./formular.js";
-import { addressOf, forget, remember, remembered, statesOf } from "./gemerkt.js";
+import { beginningOf } from "./arten.js";
+import { addressOf, drafts, forget, remember, remembered, statesOf } from "./gemerkt.js";
 
 const root = () => document.body.dataset.root ?? "";
 // Der Stil kommt mit dem Fenster. «Meine Meldungen» und «Was wurde daraus?» haben ihn schon.
@@ -45,12 +46,14 @@ function start(t, spot) {
   const questions = el("div", {});
   const news = el("span", {}, icon("right"));
   const known = remembered().length > 0 || isRemembered();
+  const [begun] = drafts().filter(({ what }) => what === "report" || what === "feedback");
   openPanel(t("hilfe.titel"), [
     questions,
     el("p", { class: "h-or" }, t("hilfe.oder")),
     el(
       "ul",
       { class: "h-ways", "aria-label": t("hilfe.wege") },
+      begun ? wayTo("pen", t("hilfe.weiter"), `«${beginningOf(begun.body)}»`, () => write(t, begun.what, begun.spot, { chat: begun.chat })) : null,
       wayTo("warning", t("hilfe.melden"), t("hilfe.melden_satz"), () => write(t, "report", spot)),
       wayTo("speech", t("hilfe.rueckmeldung"), t("hilfe.rueckmeldung_satz"), () => write(t, "feedback", spot)),
       known ? wayTo("inbox", t("hilfe.meine"), t("hilfe.meine_satz"), `${root()}meldung`, news) : null,
@@ -75,10 +78,10 @@ function write(t, what, spot, more = {}) {
 
 /** Die Quittung. Auch die Seite «Meine Meldungen» zeigt sie. */
 export function receipt(t, sent) {
-  const { code, secret, kind, due_at: due, wants_reply: wants, mail, account } = sent;
+  const { code, secret, kind, due_at: due, wants_reply: wants, mail, account, isSignedOut } = sent;
   const link = new URL(addressOf(sent), location.origin).href;
   const entry = { code, secret, kind, at: new Date().toISOString() };
-  remember(entry);
+  const isKept = remember(entry);
   const keep = el("input", { type: "checkbox", checked: "", onchange: ({ target }) => (target.checked ? remember(entry) : forget(code)) });
   const step = (label, text, isDone = false) => el("li", { class: isDone ? "h-done" : null }, label, text ? el("small", {}, text) : null);
   return [
@@ -101,7 +104,10 @@ export function receipt(t, sent) {
       el("button", { type: "button", class: "knopf-leise p-small", onclick: () => copyText(link) }, t("gesendet.kopieren")),
     ),
     el("p", { class: "p-hint" }, t("gesendet.link_satz"), mail ? ` ${t("gesendet.link_mail")}` : "", account ? ` ${t("gesendet.link_konto")}` : ""),
-    el("label", { class: "p-check h-keep" }, keep, el("span", {}, t("gesendet.merken"), el("small", {}, t("gesendet.merken_satz")))),
+    isSignedOut ? el("p", { class: "hinweis wichtig" }, t("gesendet.ohne_konto")) : null,
+    isKept
+      ? el("label", { class: "p-check h-keep" }, keep, el("span", {}, t("gesendet.merken"), el("small", {}, t("gesendet.merken_satz"))))
+      : el("p", { class: "hinweis wichtig" }, t("gesendet.merken_geht_nicht")),
   ];
 }
 

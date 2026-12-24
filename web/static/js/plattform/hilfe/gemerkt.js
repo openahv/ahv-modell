@@ -16,12 +16,14 @@ export function remembered() {
   }
 }
 
+/** @returns {boolean} ob es geklappt hat. Manche Browser erlauben das Speichern nicht. Der Link gilt trotzdem */
 function write(list) {
   try {
     if (list.length) localStorage.setItem(PLACE, JSON.stringify(list.slice(0, MOST)));
     else localStorage.removeItem(PLACE);
+    return true;
   } catch {
-    // Der Browser erlaubt das Speichern nicht. Der Link gilt trotzdem
+    return false;
   }
 }
 
@@ -41,24 +43,34 @@ export async function statesOf(list = remembered()) {
 /** Die Adresse einer Meldung. Was nach dem «#» steht, erfährt kein Server. */
 export const addressOf = ({ code, secret }) => `/meldung#${code}.${secret}`;
 
-// ---- Entwurf --------------------------------------------------------------------------------------------------------------------------------
+// ---- Angefangene Texte ------------------------------------------------------------------------------------------------------------------------
 
-// Wer das Fenster schliesst oder die Seite wechselt, findet seinen Text wieder, solange dieses Fenster des Browsers offen ist.
-const DRAFT = "openahv.meldung";
+// Wer das Fenster schliesst oder die Seite wechselt, findet seinen Text wieder, solange dieses Fenster des Browsers offen ist. Jeder Weg und jede Stelle hat
+// einen eigenen Platz. Wer zwischendurch etwas anderes öffnet, verliert nichts.
+const DRAFTS = "openahv.entwuerfe";
+const MOST_DRAFTS = 5;
 
-/** Der angefangene Text zu genau diesem Weg und dieser Stelle, sonst null. */
-export function draftFor(what, spot) {
+const isSame = (a, b) => a.what === b.what && a.spot === b.spot && (a.chat?.question ?? "") === (b.chat?.question ?? "");
+
+/** Alle angefangenen Texte, der neuste zuerst. */
+export function drafts() {
   try {
-    const draft = JSON.parse(sessionStorage.getItem(DRAFT));
-    return draft?.what === what && draft.spot === spot ? draft : null;
+    const list = JSON.parse(sessionStorage.getItem(DRAFTS));
+    return Array.isArray(list) ? list.filter((entry) => entry?.body) : [];
   } catch {
-    return null;
+    return [];
   }
 }
+/** @param {{ what: string, spot: string, chat?: object | null }} place Weg und Stelle, bei einer Antwort der KI auch die Frage */
+export const draftFor = (place) => drafts().find((entry) => isSame(entry, place)) ?? null;
+
+/** Ein leerer Text gibt nur seinen eigenen Platz frei. */
 export function keepDraft(draft) {
+  const others = drafts().filter((entry) => !isSame(entry, draft));
+  const list = draft.body?.trim() ? [draft, ...others].slice(0, MOST_DRAFTS) : others;
   try {
-    if (draft?.body) sessionStorage.setItem(DRAFT, JSON.stringify(draft));
-    else sessionStorage.removeItem(DRAFT);
+    if (list.length) sessionStorage.setItem(DRAFTS, JSON.stringify(list));
+    else sessionStorage.removeItem(DRAFTS);
   } catch {
     // Ohne Speicher bleibt der Text, solange das Fenster offen ist
   }
