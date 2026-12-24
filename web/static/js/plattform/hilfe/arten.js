@@ -1,22 +1,24 @@
 // Die vierzehn Arten einer Meldung: bis wann das Team antwortet, wie dringend es ist, wie viele Minuten ein Fall etwa kostet, was zusammengehört und wie
 // lange ein Text bleibt. Der Server, der nachgestellte Server und die Verwaltung benutzen dieselbe Datei. Dieselben Fristen stehen in /datenschutz.
+//
+// Die Minuten für Rückmeldung, Zahl, KI, Fehler, Bedienung und eigene Daten sind aus der Übung gerechnet (attrappe/uebung.js), die anderen geschätzt.
 
 const DAY = 86_400_000; // Millisekunden
 const kind = (within, urgency, minutes) => ({ ...within, urgency, minutes });
 
 export const KINDS = {
-  feedback: kind({ days: 14 }, "low", 2),
-  wrong_number: kind({ days: 7 }, "normal", 3),
-  wrong_answer: kind({ days: 7 }, "normal", 3),
+  feedback: kind({ days: 14 }, "low", 1),
+  wrong_number: kind({ days: 7 }, "normal", 2),
+  wrong_answer: kind({ days: 7 }, "normal", 2),
   broken: kind({ days: 7 }, "normal", 2),
-  barrier: kind({ days: 7 }, "normal", 2),
+  barrier: kind({ days: 7 }, "normal", 3),
   insult: kind({ workdays: 2 }, "soon", 3),
   rule: kind({ workdays: 2 }, "soon", 3),
   unlawful: kind({ workdays: 2 }, "soon", 4),
   threat: kind({ days: 1 }, "now", 4),
   private_data: kind({ days: 1 }, "now", 4),
   identity: kind({ days: 1 }, "now", 4),
-  data_request: kind({ days: 1 }, "now", 5),
+  data_request: kind({ days: 1 }, "now", 3),
   security: kind({ days: 1 }, "now", 5),
   appeal: kind({ days: 14 }, "normal", 5),
 };

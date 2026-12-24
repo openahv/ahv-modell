@@ -155,7 +155,7 @@ test("ein Entscheid gilt für alle gleichen Meldungen, und jede Person bekommt d
       actor_id: "team",
       action: "ticket.close",
       object: `meldung:${(await db.one("SELECT code FROM ticket ORDER BY created_at, id")).code}`,
-      reason: "explained, 30 Meldungen",
+      reason: "erklärt, 30 Meldungen",
     },
   ]);
 });
@@ -346,6 +346,18 @@ test("zusammenlegen: Die zweite gehört danach zum ersten Fall, auch wenn die En
   const ticket = await read(server, third);
   assert.deepEqual([ticket.state, ticket.github_issue, ticket.messages.length], ["waiting", 41, 1]);
   assert.equal((await team.inbox()).total, 0);
+
+  // Der häufigste Fall: Zu derselben Stelle, an der die Entwicklung schon arbeitet, kommt noch eine Meldung. Sie steht allein im Eingang
+  const again = await send(server, { subject: "grafik:fonds" });
+  const known = await team.look(again.code);
+  assert.deepEqual([known.count, known.details.alike[0].github_issue], [1, 41]);
+  const put = await team.decide(again.code, { do: "merge", into: known.details.alike[0].code, message: "Das ist schon bekannt." });
+  assert.equal(put.status, 200, put.text);
+  assert.equal((await read(server, again)).github_issue, 41);
+  assert.equal((await team.inbox()).total, 0);
+  // Mit sich selbst geht es nicht, und zwei Meldungen, die beide im Eingang liegen, sind schon ein Fall
+  const [one, two] = [await send(server, { subject: "grafik:alter" }), await send(server, { subject: "grafik:alter" })];
+  assert.equal((await team.decide(one.code, { do: "merge", into: two.code })).body.error.field, "into");
 });
 
 test("zusammenlegen geht nicht mit sich selbst, nicht mit Unbekanntem und nicht mit etwas ganz anderem", async () => {
@@ -407,7 +419,7 @@ test("jede Handlung steht mit Person, Zeit und Grund im Protokoll, und niemand k
   await team.decide(sent.code, { do: "close", result: "fixed", message: "Behoben.", fixed_version: "2.1.0" });
   const { body } = await team.call("GET", "/admin/log");
   assert.deepEqual(body.items, [
-    { at: clock.now(), actor: "Beispielperson team", action: "ticket.close", object: `meldung:${sent.code}`, about: null, reason: "fixed" },
+    { at: clock.now(), actor: "Beispielperson team", action: "ticket.close", object: `meldung:${sent.code}`, about: null, reason: "behoben" },
     { at: clock.now(), actor: "Beispielperson team", action: "ticket.answer", object: `meldung:${sent.code}`, about: null, reason: "" },
   ]);
   await assert.rejects(db.run("UPDATE audit_log SET reason = 'anders'"));

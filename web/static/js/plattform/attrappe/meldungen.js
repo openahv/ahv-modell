@@ -5,6 +5,7 @@ import { inDays, list, newCode, newId, now, Refusal } from "../attrappe.js";
 import { hasAhvNumber } from "../hilfe/angaben.js";
 import { ABOUT_CONTENT, beginningOf, caseOf, deleteOn, dueAt, FOR_ALL_TO_READ, LEGAL, minutesOf, URGENT, urgencyOf } from "../hilfe/arten.js";
 import { secretOf, TICKETS } from "./beispiele-meldungen.js";
+import { exerciseTickets, heldInExercise } from "./uebungsfaelle.js";
 
 const HELD = 15 / 1440; // so lange hält jemand im Team einen Fall, in Tagen
 const invalid = (field) => new Refusal("invalid", { field });
@@ -38,7 +39,11 @@ const EMPTY = {
 };
 
 export function seed(state) {
-  state.tickets = TICKETS.map(({ at, read = false, messages = [], closed_at: closed = null, ...example }) => {
+  // Wer übt, bekommt die Übungsfälle, dazu, was schon erledigt ist oder bei der Entwicklung liegt
+  const exercise = exerciseTickets(newCode);
+  const examples = exercise ? [...TICKETS.filter((one) => one.closed_at !== undefined || one.state === "waiting"), ...exercise] : TICKETS;
+  const held = exercise ? heldInExercise() : new Set();
+  state.tickets = examples.map(({ at, due_from = at, read = false, messages = [], closed_at: closed = null, ...example }) => {
     const created_at = ago(at);
     const talk = messages.map((message) => ({ author: message.author, body: message.body, created_at: ago(message.at) }));
     const updated_at = talk.at(-1)?.created_at ?? created_at;
@@ -49,7 +54,8 @@ export function seed(state) {
       secret: secretOf(example.code),
       case_key: keyFor({ ...EMPTY, ...example }),
       state: closed === null ? (example.state ?? "new") : "closed",
-      due_at: dueAt(example.kind, created_at),
+      due_at: dueAt(example.kind, ago(due_from)),
+      ...(held.has(example.code) ? { handled_by: "beispiel-team-2", handled_at: now() } : {}),
       created_at,
       updated_at,
       closed_at: closed === null ? null : ago(closed),
@@ -346,6 +352,14 @@ function chosenFrom(state, ticket, { seen, codes = null }, by) {
   return others;
 }
 
+const RESULTS = {
+  fixed: "behoben",
+  explained: "erklärt",
+  as_intended: "bewusst so",
+  hidden: "verborgen",
+  kept: "bleibt sichtbar",
+  no_action: "ohne Folge",
+};
 const howMany = (tickets, word = "") => [word, tickets.length > 1 ? `${tickets.length} Meldungen` : ""].filter(Boolean).join(", ");
 
 /** Was sich ändert und welcher Grund im Protokoll steht, je Entscheid. */
@@ -362,7 +376,7 @@ const DECISIONS = {
   close(tickets, { result, fixed_version }, text) {
     if (!result) throw invalid("result");
     if (!text && tickets.some(({ wants_reply }) => wants_reply)) throw invalid("message");
-    return { state: "closed", result, fixed_version: fixed_version?.trim() || null, reason: howMany(tickets, result) };
+    return { state: "closed", result, fixed_version: fixed_version?.trim() || null, reason: howMany(tickets, RESULTS[result]) };
   },
   issue(tickets, { number }, text) {
     if (!tickets.every(({ kind }) => FOR_ALL_TO_READ.has(kind))) throw invalid("number");
@@ -399,9 +413,10 @@ export function decideTicket(state, code, decision, by) {
 
 function merge(state, ticket, decision, text, by) {
   const target = state.tickets.find((entry) => entry.code === decision.into && entry.state !== "closed");
-  if (!target || keyOf(target) === keyOf(ticket) || FOR_ALL_TO_READ.has(target.kind) !== FOR_ALL_TO_READ.has(ticket.kind)) throw invalid("into");
+  const waits = target?.state === "waiting" && target.github_issue !== null;
+  if (!target || (!waits && keyOf(target) === keyOf(ticket)) || FOR_ALL_TO_READ.has(target.kind) !== FOR_ALL_TO_READ.has(ticket.kind))
+    throw invalid("into");
   const tickets = chosenFrom(state, ticket, decision, by);
-  const waits = target.state === "waiting" && target.github_issue !== null;
   for (const entry of tickets) {
     if (text) entry.messages.push({ author: "team", body: text, created_at: now() });
     Object.assign(entry, {

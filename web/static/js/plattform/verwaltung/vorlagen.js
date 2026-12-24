@@ -6,11 +6,13 @@
 export const TEMPLATES = {
   stimmt: "explained",
   behoben: "fixed",
+  geloest: "fixed",
   bewusst: "as_intended",
   welche_zahl: "ask",
   welches_geraet: "ask",
   anderer_weg: "explained",
   ki_falsch: "explained",
+  ki_richtig: "explained",
   frage: "explained",
   idee: "no_action",
   rente: "explained",
@@ -27,16 +29,20 @@ export const TEMPLATES = {
 
 const CONTENT = ["bleibt", "mehr_zeit", "nichts_zu_tun"];
 const FOR = {
-  feedback: ["frage", "idee", "rente", "nichts_zu_tun", "mehr_zeit"],
+  feedback: ["frage", "idee", "bewusst", "rente", "nichts_zu_tun", "mehr_zeit"],
   wrong_number: ["stimmt", "bewusst", "welche_zahl", "behoben", "rente", "mehr_zeit"],
-  wrong_answer: ["ki_falsch", "stimmt", "welche_zahl", "behoben", "rente", "mehr_zeit"],
-  broken: ["welches_geraet", "behoben", "bewusst", "mehr_zeit"],
-  barrier: ["anderer_weg", "welches_geraet", "behoben", "mehr_zeit"],
+  wrong_answer: ["ki_falsch", "ki_richtig", "welche_zahl", "behoben", "rente", "mehr_zeit"],
+  broken: ["welches_geraet", "geloest", "bewusst", "mehr_zeit"],
+  barrier: ["anderer_weg", "welches_geraet", "geloest", "mehr_zeit"],
   data_request: ["auskunft", "auskunft_konto", "zugang", "mehr_zeit"],
   security: ["luecke", "luecke_zu", "keine_luecke"],
   appeal: ["mehr_zeit"],
 };
 export const templatesFor = (kind) => FOR[kind] ?? CONTENT;
+/** Ist die Entwicklung fertig, passt fast immer dieselbe Vorlage: Bei einer Zahl steht darin vorher und nachher, sonst nur, dass es behoben ist. */
+export const templateWhenFixed = (kind) => ["behoben", "geloest"].find((name) => templatesFor(kind).includes(name)) ?? "";
+/** Hier hilft beim Antworten vielleicht eine Stelle unserer Seite. */
+export const ANSWERED_ON_SITE = new Set(["feedback", "wrong_number", "wrong_answer", "barrier"]);
 
 const SETTLED = ["explained", "fixed", "as_intended", "no_action"];
 /** Mit welchen Ergebnissen ein Fall dieser Art endet. Verborgen wird nicht hier, sondern beim Inhalt selbst. */

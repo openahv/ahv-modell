@@ -98,6 +98,13 @@ export const REPORTS = [
     "in den Ferien",
   ),
   cases("zwei halten denselben Fall", "meldungen/entscheide", "over,\n      heldSince(),", "true,\n      heldSince(),", "zwei Personen"),
+  cases(
+    "eine neue Meldung lässt sich nicht zu Bekanntem an derselben Stelle legen",
+    "meldungen/entscheide",
+    "(!waits && (target.case_key",
+    "((target.case_key",
+    "zusammenlegen",
+  ),
   // ---- Von selbst
   alone("Dringendes meldet sich nie", "meldungen/aufgaben", "  await tell(fresh, 1, await onDuty());\n", "", "nach fünf Minuten"),
   alone("die Vertretung erfährt nichts", "meldungen/aufgaben", "  await tell(late, 2, await dutyAndDeputy());\n", "", "sechs Stunden"),

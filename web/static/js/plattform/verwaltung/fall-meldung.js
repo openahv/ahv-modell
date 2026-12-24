@@ -5,6 +5,7 @@
 
 import { ApiError, call } from "../api.js";
 import { announce, clear, el, errorText, patiently } from "../bausteine.js";
+import { loadData } from "../daten.js";
 import { attachedOf, attachmentRow } from "../hilfe/anhang.js";
 import { FOR_ALL_TO_READ } from "../hilfe/arten.js";
 import { placeOfSpot } from "../hilfe/stellen.js";
@@ -78,11 +79,43 @@ export async function showTicket(page, host, code, { now, quiet, items, titleOf,
     return el("details", { class: "v-contact" }, el("summary", {}, t("fall.kontakt")), place);
   }
 
-  async function reportNode(report, isOnly) {
-    const attached = await attachedOf(h, report);
-    const rows = attached.map((row) => attachmentRow(h, row));
-    for (const details of rows.flatMap((row) => [...row.querySelectorAll("details")])) details.open = isOnly; // eine Antwort der KI steht gleich da
-    const list = rows.length ? el("ul", { class: "h-attached" }, rows) : null;
+  /** Stelle und Einstellung holen ihre Namen aus grossen Dateien. Darauf wartet der Text der Person nicht, sie kommen dazu, sobald sie da sind. */
+  function attachedList(report, isOnly) {
+    if (!report.subject && !Object.keys(report.context).length) return null;
+    const list = el("ul", { class: "h-attached", "aria-busy": "true" });
+    attachedOf(h, report).then((attached) => {
+      list.append(...attached.map((row) => attachmentRow(h, row)));
+      for (const details of list.querySelectorAll("details")) details.open = isOnly; // eine Antwort der KI steht gleich da
+      list.removeAttribute("aria-busy");
+    });
+    return list;
+  }
+  /** Bei hundert Meldungen mit demselben Text steht er einmal da, die anderen sind zugeklappt. Wer mehr geschrieben hat, steht immer offen. */
+  function reportNodes(reports) {
+    const groups = new Map();
+    for (const report of reports) {
+      const words = report.messages.length ? report.code : (report.body ?? report.code).toLowerCase().replace(/\s+/g, " ").trim();
+      groups.set(words, [...(groups.get(words) ?? []), report]);
+    }
+    return [...groups.values()].flatMap(([first, ...same]) => {
+      const nodes = same.map((report) => reportNode(report, false));
+      const more =
+        nodes.length > 1 &&
+        el("details", {}, el("summary", {}, t("fall.gleicher_text", { zahl: nodes.length })), el("ul", { class: "v-reports v-many" }, nodes));
+      return [reportNode(first, reports.length === 1), ...(more ? [el("li", {}, more)] : nodes)];
+    });
+  }
+  /** Bei mehreren Meldungen steht die gemeinsame Stelle oben. Bei einer steht sie in ihren Angaben. */
+  function sharedPlace(reports) {
+    const [{ subject }] = reports;
+    if (reports.length === 1 || !subject || reports.some((report) => report.subject !== subject)) return null;
+    const place = el("p", {});
+    placeOfSpot(subject).then(({ label, link }) => place.append(link ? el("a", { href: link, target: "_blank", rel: "noopener" }, label) : label));
+    return place;
+  }
+
+  function reportNode(report, isOnly) {
+    const list = attachedList(report, isOnly);
     const name = t("fall.meldung", { kennung: report.code, wann: agoInWords(t, report.created_at, now()) });
     const check = el("input", {
       type: "checkbox",
@@ -193,9 +226,10 @@ export async function showTicket(page, host, code, { now, quiet, items, titleOf,
       startButtons();
       heading.focus({ preventScroll: true });
     };
-    const nodes = await Promise.all(reports.map((report) => reportNode(report, isOnly)));
-    // Bei mehreren Meldungen steht die gemeinsame Stelle oben. Bei einer steht sie in ihren Angaben
-    const place = !isOnly && reports.every(({ subject }) => subject && subject === oldest.subject) ? await placeOfSpot(oldest.subject) : null;
+    const site = issue === null ? null : await loadData("seite").catch(() => null);
+    const entry =
+      site?.quellcode_oeffentlich &&
+      el("a", { href: `${site.repo_url}/issues/${issue}`, target: "_blank", rel: "noopener noreferrer" }, t("fall.eintrag", { nummer: issue }));
     clear(top).append(
       ...[
         el("p", { class: "v-back" }, el("a", { href: "#eingang" }, t("eingang.zurueck"))),
@@ -216,7 +250,9 @@ export async function showTicket(page, host, code, { now, quiet, items, titleOf,
             t(count > 1 ? "fall.meldungen" : "fall.meldung", { zahl: count, kennung: oldest.code, wann: agoInWords(t, oldest.created_at, now()) }),
           ),
         ),
-        NOW_WHY[reason] ? el("p", { class: "hinweis" }, t(NOW_WHY[reason], { nummer: issue })) : null,
+        NOW_WHY[reason]
+          ? el("p", { class: "hinweis" }, t(NOW_WHY[reason], { nummer: issue }), reason === "issue_closed" ? [" ", entry] : null)
+          : null,
         isDone ? el("p", { class: "hinweis" }, stateOf(details), details.outcome ? `. ${details.outcome}` : "") : null,
         !isMine && !isDone
           ? el(
@@ -226,10 +262,10 @@ export async function showTicket(page, host, code, { now, quiet, items, titleOf,
               el("button", { type: "button", class: "knopf-leise p-small", onclick: over }, t("fall.uebernehmen")),
             )
           : null,
-        place ? el("p", {}, place.link ? el("a", { href: place.link, target: "_blank", rel: "noopener" }, place.label) : place.label) : null,
+        sharedPlace(reports),
         isOnly ? null : el("p", {}, t("fall.haken")),
         count > reports.length ? el("p", { class: "p-hint" }, t("fall.mehr", { zahl: reports.length })) : null,
-        el("ul", { class: `v-reports${isOnly ? "" : " v-many"}` }, nodes),
+        el("ul", { class: `v-reports${isOnly ? "" : " v-many"}` }, reportNodes(reports)),
         isDone ? null : knownNodes(step),
       ].filter(Boolean),
     );

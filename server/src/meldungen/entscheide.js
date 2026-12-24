@@ -135,6 +135,14 @@ const textOf = (decision) => {
   if (hasAhvNumber(text)) throw invalid("message");
   return text;
 };
+const RESULTS = {
+  fixed: "behoben",
+  explained: "erklärt",
+  as_intended: "bewusst so",
+  hidden: "verborgen",
+  kept: "bleibt sichtbar",
+  no_action: "ohne Folge",
+};
 const howMany = (rows, word = "") => [word, rows.length > 1 ? `${rows.length} Meldungen` : ""].filter(Boolean).join(", ");
 
 // Jeder gibt zurück, was sich ändert, welche Mail hinausgeht und was als Grund im Protokoll steht.
@@ -158,7 +166,7 @@ const DECISIONS = {
     return {
       change: { state: "closed", result: decision.result, version, by },
       mail: "ticket_answered",
-      reason: howMany(rows, decision.result),
+      reason: howMany(rows, RESULTS[decision.result]),
     };
   },
   /** An die Entwicklung. Der Fall wartet, bis der Eintrag auf GitHub geschlossen ist. */
@@ -199,11 +207,12 @@ async function decide(row, name, decision, by) {
 async function merge(row, decision, by) {
   if (!decision.seen) throw invalid("seen");
   const target = await db.one("SELECT * FROM ticket WHERE code = ? AND state <> 'closed'", decision.into ?? "");
-  if (!target || (target.case_key ?? target.id) === (row.case_key ?? row.id)) throw invalid("into");
+  const waits = target?.state === "waiting" && target.github_issue !== null;
+  // Arbeitet die Entwicklung schon an derselben Stelle, liegt jener Fall nicht mehr im Eingang, und dies ist eine neue Meldung dazu. Sonst sind es dieselben
+  if (!target || (!waits && (target.case_key ?? target.id) === (row.case_key ?? row.id))) throw invalid("into");
   if (FOR_ALL_TO_READ.has(target.kind) !== FOR_ALL_TO_READ.has(row.kind)) throw invalid("into"); // Fristen und Folgen sind zu verschieden
   const text = textOf(decision);
   const rows = await chosenFrom(row, decision, by);
-  const waits = target.state === "waiting" && target.github_issue !== null;
   try {
     await db.batch([
       unchanged(rows, decision.seen),

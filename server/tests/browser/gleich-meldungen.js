@@ -149,6 +149,12 @@ export const TICKETS = [
   ["Drohung öffentlich", TEAM, seen({ kind: "threat", subject: "person:x" }), decide({ ...close, outcome: "x", outcome_public: true })],
   ["zusammenlegen", TEAM, seen(), decide({ do: "merge", into: "F9TB4M", message: "Das gehört zusammen." })],
   ["zusammenlegen mit Bekanntem", TEAM, seen(), decide({ do: "merge", into: "Y6DM5E" })],
+  [
+    "zusammenlegen mit Bekanntem zur selben Stelle",
+    TEAM,
+    seen({ kind: "broken", subject: "seite:szenarien" }),
+    decide({ do: "merge", into: "Y6DM5E" }),
+  ],
   ["zusammenlegen mit sich selbst", TEAM, seen(), decide({ do: "merge", into: "NEUE" })],
   ["zusammenlegen mit Erledigtem", TEAM, seen(), decide({ do: "merge", into: "M4XR7N" })],
   ["an die Entwicklung", TEAM, seen(), ["POST", "/admin/tickets/NEUE/issue", { number: 7, seen: "GESEHEN", message: "Ist bei der Entwicklung." }]],

@@ -1,6 +1,6 @@
 // Der Eingang: links alle Fälle nach Fristen, rechts einer nach dem andern. Auf dem Telefon steht entweder die Liste da oder der Fall.
 
-import { ApiError, call } from "../api.js";
+import { ApiError, call, isPreview } from "../api.js";
 import { announce, clear, el, errorText, icon, patiently } from "../bausteine.js";
 import { showTicket } from "./fall-meldung.js";
 import { daysUntil, dueInWords } from "./zeit.js";
@@ -34,6 +34,7 @@ export function inbox(page, host) {
   let loadedAt = 0;
   let current = "";
   let wanted = "";
+  let practice = null; // Üben mit der Stoppuhr, nur in der Vorschau
 
   const title = el("h2", { tabindex: -1 });
   const hint = el("p", {});
@@ -91,6 +92,7 @@ export function inbox(page, host) {
         .flatMap(([name, cases]) => [el("h3", {}, t(`eingang.${name}`)), el("ul", { class: "v-cases" }, cases.map(row))]),
     );
     page.count(total);
+    practice?.draw();
   }
   async function load() {
     box = await call("GET", "/admin/inbox");
@@ -124,6 +126,7 @@ export function inbox(page, host) {
   async function finished(said) {
     list.setAttribute("aria-busy", "true");
     announce(said);
+    practice?.finished(current);
     const before = box.items.map(keyOf);
     const place = before.indexOf(current);
     try {
@@ -158,7 +161,13 @@ export function inbox(page, host) {
   patiently(host, loadFirst, (found) => {
     if (!found) return pause();
     queueMicrotask(() => begin(wanted, { quiet: true })); // sobald es auf der Seite steht
-    return [el("div", { class: "v-today" }, title, hint), el("div", { class: "v-inbox" }, list, file)];
+    const above = el("div", {});
+    if (isPreview())
+      import("../attrappe/uebung.js").then(({ exercise }) => {
+        practice = exercise(t, above);
+        practice.draw();
+      });
+    return [above, el("div", { class: "v-today" }, title, hint), el("div", { class: "v-inbox" }, list, file)];
   });
   document.addEventListener("visibilitychange", () => {
     if (!host.isConnected || document.visibilityState !== "visible" || !loadedAt || Date.now() - loadedAt < STALE) return;

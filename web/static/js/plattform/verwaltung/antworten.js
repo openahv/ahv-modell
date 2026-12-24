@@ -12,9 +12,10 @@ import { settingInWords } from "../hilfe/anhang.js";
 import { placeOfSpot } from "../hilfe/stellen.js";
 import { sentenceFor } from "./fall-meldung.js";
 import { hasContact, quoted } from "./oeffentlich.js";
-import { hasGap, resultsFor, selectGap, TEMPLATES, templatesFor } from "./vorlagen.js";
+import { ANSWERED_ON_SITE, hasGap, resultsFor, selectGap, TEMPLATES, templatesFor, templateWhenFixed } from "./vorlagen.js";
 
-const LONGEST = { message: 4000, outcome: 600, title: 120, issue: 1500 };
+const LONGEST = { message: 4000, outcome: 600, title: 200, issue: 1500 };
+const PAUSE = 300; // Millisekunden ohne Taste, bis die Suche antwortet
 const drafts = new Map(); // Kennung des Falls und Formular -> Text. Nur in diesem Fenster, nie gespeichert
 
 const wants = (reports) => reports.some((report) => report.wants_reply);
@@ -171,44 +172,46 @@ export function answerForm(page, { found, chosen, decide, preset, cancel }) {
     templatesFor(kind).map((name) => el("option", { value: name }, t(`vorlage.${name}`))),
   );
 
-  const links = el("div", { class: "v-links", hidden: true });
+  // Passende Stellen unserer Seite. Zuerst zu dem, was gemeldet wurde, danach zu dem, was hier jemand sucht
+  const search = el("input", { type: "search", maxlength: 200, autocomplete: "off" });
+  const hits = el("ul", {});
+  const links = el("div", { class: "v-links", hidden: !ANSWERED_ON_SITE.has(kind) }, field(t("fall.auf_der_seite"), search), hits);
   const insert = (address) => {
     const { input } = message;
     const text = input.value;
     message.set(text.includes("[Link]") ? text.replace("[Link]", address) : `${text}${text && !/\s$/.test(text) ? " " : ""}${address}`);
     if (!selectGap(input)) input.setSelectionRange(input.value.length, input.value.length);
   };
-  async function showLinks() {
-    const { body, subject, context } = reports[0];
-    const place = subject ? await placeOfSpot(subject).catch(() => null) : null;
-    const words = context.chat?.question ?? body ?? "";
-    const hits = await searchSite([words, place?.label ?? ""].join(" "), "", { count: 3 });
-    links.hidden = !hits.length;
-    clear(links).append(
-      el("p", { class: "h-label" }, t("fall.auf_der_seite")),
+  const hitRow = ({ title, link }) => {
+    const add = () => insert(new URL(link, location.href).href);
+    return el(
+      "li",
+      {},
+      el("a", { href: link, target: "_blank", rel: "noopener" }, title),
+      " ",
       el(
-        "ul",
-        {},
-        hits.map(({ title, link }) =>
-          el(
-            "li",
-            {},
-            el("a", { href: link, target: "_blank", rel: "noopener" }, title),
-            " ",
-            el(
-              "button",
-              {
-                type: "button",
-                class: "p-link",
-                "aria-label": t("fall.link_einfuegen_zu", { titel: title }),
-                onclick: () => insert(new URL(link, location.href).href),
-              },
-              t("fall.link_einfuegen"),
-            ),
-          ),
-        ),
+        "button",
+        { type: "button", class: "p-link", "aria-label": t("fall.link_einfuegen_zu", { titel: title }), onclick: add },
+        t("fall.link_einfuegen"),
       ),
     );
+  };
+  let asked = 0;
+  async function showLinks(words) {
+    asked += 1;
+    const mine = asked;
+    const found = await searchSite(words, "", { count: 3 });
+    if (mine === asked) clear(hits).append(...(found.length ? found.map(hitRow) : [el("li", { class: "p-hint" }, t("fall.nichts_auf_der_seite"))]));
+  }
+  let timer = 0;
+  search.addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => showLinks(search.value), PAUSE);
+  });
+  async function showLikely() {
+    const [{ body, subject, context }] = reports;
+    const place = subject ? await placeOfSpot(subject).catch(() => null) : null;
+    await showLinks([context.chat?.question ?? body ?? "", place?.label ?? ""].join(" "));
   }
 
   const node = formOf(t, {
@@ -242,13 +245,13 @@ export function answerForm(page, { found, chosen, decide, preset, cancel }) {
     node,
     refresh: showAfter,
     begin() {
-      // Ist die Entwicklung fertig, passt fast immer dieselbe Antwort
-      if (reason === "issue_closed" && !message.input.value) {
-        template.value = "behoben";
-        choose("behoben");
+      const likely = reason === "issue_closed" ? templateWhenFixed(kind) : "";
+      if (likely && !message.input.value) {
+        template.value = likely;
+        choose(likely);
       } else if (message.input.value) message.input.focus();
       else template.focus();
-      showLinks();
+      if (ANSWERED_ON_SITE.has(kind)) showLikely();
     },
   };
 }
@@ -258,8 +261,7 @@ export function answerForm(page, { found, chosen, decide, preset, cancel }) {
 const ISSUE = /^\s*(?:#|https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/issues\/)?(\d{1,7})(?:[#?/]\S*)?\s*$/;
 
 /** Was unter dem Text von selbst steht: Stelle, Modell, Einstellung, Gerät und die Kennung, damit die Entwicklung den Fall wiederfindet. */
-async function footOf(t, { code, subject, context }) {
-  const place = subject ? await placeOfSpot(subject).catch(() => ({ label: subject })) : null;
+async function footOf(t, { code, context }, place) {
   const link = context.setting && (await settingInWords(context.setting)).link;
   return [
     place && t("github.fuss_stelle", { stelle: place.label }),
@@ -277,14 +279,22 @@ export function issueForm(page, { found, chosen, decide, path, cancel }) {
   const text = el("textarea", { maxlength: LONGEST.issue, class: "v-issue" });
   const foot = el("p", { class: "v-foot" });
   let footLines = [];
-  footOf(t, reports[0]).then((lines) => {
-    footLines = lines;
-    foot.replaceChildren(...lines.flatMap((entry) => [entry, el("br", {})]));
+  let start = ""; // Der Titel beginnt mit der Stelle, dahinter kommt nur noch, was nicht stimmt
+  const [{ subject }] = reports;
+  const placed = subject ? placeOfSpot(subject).catch(() => ({ label: subject })) : Promise.resolve(null);
+  placed.then(async (place) => {
+    if (place && !title.value) {
+      start = `${place.label}: `;
+      title.value = start;
+    }
+    footLines = await footOf(t, reports[0], place);
+    foot.replaceChildren(...footLines.flatMap((entry) => [entry, el("br", {})]));
   });
+  const ownTitle = () => (title.value.startsWith(start) ? title.value.slice(start.length) : title.value).trim();
 
   // ---- Die Prüfung läuft beim Tippen mit und hält das Öffnen auf ----
   const isClean = el("ul", { class: "v-checks" });
-  const problem = () => publicProblem(t, `${title.value}\n${text.value}`, reports);
+  const problem = () => publicProblem(t, `${ownTitle()}\n${text.value}`, reports);
   const check = () => {
     const found_ = problem();
     clear(isClean).append(
@@ -308,7 +318,7 @@ export function issueForm(page, { found, chosen, decide, path, cancel }) {
   );
   onSubmit(opener, async () => {
     try {
-      if (title.value.trim().length < 5) throw refuse("title", t("github.titel_leer"));
+      if (ownTitle().length < 5) throw refuse("title", t("github.titel_leer"));
       const bad = problem();
       if (bad) throw refuse("text", bad);
     } catch (error) {
@@ -347,7 +357,11 @@ export function issueForm(page, { found, chosen, decide, path, cancel }) {
       message.sent();
     },
   });
-  return { node: el("div", {}, opener, form), begin: () => title.focus() };
+  const begin = () => {
+    title.focus();
+    placed.then(() => title.setSelectionRange(title.value.length, title.value.length));
+  };
+  return { node: el("div", {}, opener, form), begin };
 }
 
 // ---- Zu einem anderen Fall ------------------------------------------------------------------------------------------------------------------

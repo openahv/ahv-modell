@@ -10,6 +10,25 @@ const FILES = {
   "plattform/modell": { version: "2.0.0", commit: "a".repeat(40), data_as_of: "2025-12-31" },
   texte: { "groesse.fund_ratio": "Stand des Fonds", "lauf.base": "mittlerer Verlauf" },
   seite: { repo_url: "https://github.com/beispiel/modell", quellcode_oeffentlich: true },
+  stand: { commit_short: "abc1234" },
+  // Ein Index der Suche mit einer einzigen Stelle
+  "wissen/index-abc1234": {
+    commit: "abc1234",
+    rules: { years: [2015, 2130], stop: ["was"], endings: [[], []], kept: [], stem: 4, compound: 10, part: 0.5, unknown: 100 },
+    words: {},
+    places: [
+      {
+        id: "antwort.teuerung",
+        kind: "answer",
+        page: "Fragen",
+        title: "Was macht die Teuerung mit der AHV?",
+        text: "Satz",
+        link: "fragen.html#teuerung",
+      },
+    ],
+    terms: { teuerung: [0, 100] },
+    asking: {},
+  },
 };
 const { answer, HANDLERS } = await import("../../../web/static/js/plattform/attrappe.js");
 const { closePanel } = await import("../../../web/static/js/plattform/bausteine.js");
@@ -74,7 +93,7 @@ test("der Eingang nennt Zahl und Minuten, und Dringendes steht zuoberst", async 
     "Rückmeldung",
   ]);
   await page.see("noch 11 Stunden");
-  await page.see("4 Min., 2 Meldungen, ein Fall");
+  await page.see("3 Min., 2 Meldungen, ein Fall");
   assert.equal(document.querySelector(".v-nav a").textContent, "Eingang (6)");
 });
 
@@ -139,6 +158,17 @@ test("eine offene Klammer geht nie hinaus, und die Lücke ist schon markiert", a
   assert.equal(sent().length, 1);
   assert.equal(sent()[0].result, "explained");
   assert.equal("codes" in sent()[0], false, "alle, auch jene, die hier keinen Platz hatten");
+});
+
+test("eine Stelle unserer Seite suchen und ihren Link dort einsetzen, wo die Klammer steht", async () => {
+  const page = await admin("#eingang/T8WK3C");
+  await page.press("Antworten");
+  await page.fill("Vorlage", "bewusst");
+  await page.fill("Dazu auf unserer Seite", "Teuerung");
+  await page.press("Link einfügen: Was macht die Teuerung mit der AHV?");
+  assert.match(page.fieldOf("Antwort").value, /stehen hier: https:\/\/openahv\.test\/fragen\.html#teuerung\./);
+  await page.fill("Dazu auf unserer Seite", "Quittenbaum");
+  await page.see("Dazu haben wir nichts gefunden.");
 });
 
 test("eine Vorlage löscht nie, was schon dasteht", async () => {
@@ -308,18 +338,22 @@ test("GitHub öffnet sich erst mit eigenen Worten, und kein Wort der Meldung geh
   const page = await admin("#eingang/F9TB4M");
   await page.press("An die Entwicklung");
   await page.see("Gerät: Safari 26 auf iPhone, Fenster 375 mal 667");
-  await page.fill("Titel", "Regler auf dem Telefon");
-  await page.fill("Text", "Ich tippe darauf, und nichts geschieht. So steht es in der Meldung.");
+  // Der Titel beginnt mit der Stelle. Sie allein sagt noch nicht, was nicht stimmt
+  assert.equal(page.fieldOf("Titel").value, "Seite «rechner»: ");
+  await page.press("Auf GitHub öffnen");
+  await page.see("Bitte schreiben Sie hinter die Stelle, was nicht stimmt.");
+  await page.fill("Titel", "Seite «rechner»: Regler auf dem Telefon");
+  await page.fill("Mehr dazu", "Ich tippe darauf, und nichts geschieht. So steht es in der Meldung.");
   await page.see("Diese Worte stehen auch in der Meldung: «Ich tippe darauf und nichts»");
   await page.press("Auf GitHub öffnen");
   assert.deepEqual(opened, []);
-  await page.fill("Text", "Auf schmalen Bildschirmen reagieren die Schieber nicht auf Berührung.");
+  await page.fill("Mehr dazu", "Auf schmalen Bildschirmen reagieren die Schieber nicht auf Berührung.");
   await page.see("Kein Satz aus der Meldung");
   await page.press("Auf GitHub öffnen");
   assert.equal(opened.length, 1);
   const address = new URL(opened[0]);
   assert.equal(address.origin + address.pathname, "https://github.com/beispiel/modell/issues/new");
-  assert.equal(address.searchParams.get("title"), "Regler auf dem Telefon");
+  assert.equal(address.searchParams.get("title"), "Seite «rechner»: Regler auf dem Telefon");
   assert.equal(
     address.searchParams.get("body"),
     [
@@ -347,7 +381,7 @@ test("was die Entwicklung schon hat, legt man mit zwei Klicks dazu", async (t) =
   const page = await admin();
   await meanwhile("", "POST", "/tickets", {
     client_key: "a".repeat(26),
-    kind: "wrong_number",
+    kind: "broken", // gleiche Art und gleiche Stelle wie das, woran die Entwicklung schon arbeitet
     subject: "seite:szenarien",
     body: "Man kann die Legende nicht lesen.",
     context: {},
@@ -599,4 +633,50 @@ test("eine erledigte Meldung lässt sich lesen, aber nicht nochmals entscheiden"
   await page.see("Danke, das stimmt. Die Grafik sagt jetzt «von 100 Franken».");
   assert.deepEqual(buttons(), []);
   page.hides("Trotzdem übernehmen");
+});
+
+// ---- Üben, nur in der Vorschau --------------------------------------------------------------------------------------------------------------
+
+test("die Übung: fünf Fälle, eine Stoppuhr, und am Schluss Ihr Entscheid neben dem guten Ende", async () => {
+  const first = await admin();
+  await first.press("Eine Woche, 5 Fälle");
+  assert.equal(await first.leaves(), "neu laden");
+  const page = await admin("", { keep: true });
+  await page.see("5 Fälle, etwa");
+  await page.see("Übung: 0 erledigt in 0 Sek.");
+  await page.press("Rückmeldungen zum Lesen");
+  await page.see("5 Meldungen in einem Fall");
+  await page.see("4 weitere mit demselben Text"); // fünfmal derselbe Satz steht einmal da, die anderen sind zugeklappt
+  assert.equal(document.querySelectorAll(".v-reports > li > .v-words").length - document.querySelectorAll("details .v-words").length, 1);
+  assert.equal(document.querySelectorAll('.v-reports input[type="checkbox"]:checked').length, 5);
+  for (let left = 5; left > 0; left -= 1) {
+    if (buttons().includes("Alle gelesen")) await page.press("Alle gelesen");
+    else {
+      await page.press("Antworten");
+      await page.fill("Antwort", "Danke für Ihre Meldung.");
+      await page.press("Senden und weiter");
+    }
+    await done(page);
+  }
+  await page.see("Fertig: 5 Fälle in ");
+  const rows = [...document.querySelectorAll(".v-part tbody tr")].map((row) => [...row.children].map((cell) => cell.textContent));
+  assert.equal(rows.length, 5);
+  assert.deepEqual(
+    [rows[0][0], rows[0][2], rows[0][3]],
+    ["Super gemacht, endlich verstehe ich das.", "abgeschlossen: ohne Folge, 5 Meldungen", "Alle gelesen."],
+  );
+  await page.press("Übung beenden");
+  const after = await admin();
+  await after.see("6 Fälle");
+});
+
+test("jeder Übungsfall hat ein gutes Ende und eine eigene Kennung, und eine Woche sind fünf", async () => {
+  const { EXERCISE } = await import("../../../web/static/js/plattform/attrappe/uebungsfaelle.js");
+  assert.equal(EXERCISE.length, 20);
+  assert.equal(EXERCISE.filter(({ week }) => week).length, 5);
+  assert.equal(new Set(EXERCISE.map(({ code }) => code)).size, 20);
+  for (const { code, right } of EXERCISE) {
+    assert.match(code, /^[2-9A-HJKMNP-TV-Z]{6}$/);
+    assert.ok(right.length > 5, code);
+  }
 });
