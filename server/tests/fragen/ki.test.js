@@ -100,6 +100,35 @@ test("schweigt der Server, stehen die Treffer trotzdem da", async () => {
   assert.equal(host.querySelector(".q-about").childNodes.length, 0);
 });
 
+test("schwieg der Server einmal, fragt die Seite beim nächsten Absenden wieder", async () => {
+  preview.break("offline");
+  const host = el("div", {});
+  document.body.replaceChildren(host);
+  await showQuestions(host, { page: "fragen" });
+  reach(host);
+  type(host, "Rentenalter");
+  send(host);
+  await until(() => host.querySelector(".q-found li, .q-found article"));
+  preview.break("");
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  send(host);
+  await until(() => button(host, "Einverstanden und fragen"), "die KI bleibt bis zum Neuladen weg");
+});
+
+test("wer weitertippt, während der Server noch schweigt, behält sein neues Wort und bekommt nicht die alte Frage", async () => {
+  const host = el("div", {});
+  document.body.replaceChildren(host);
+  await showQuestions(host, { page: "fragen" });
+  type(host, "Wann ist der AHV-Fonds leer?");
+  send(host);
+  type(host, "Rentenalter");
+  await until(() => button(host, "Einverstanden und fragen"));
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  assert.equal(host.querySelector("input").value, "Rentenalter");
+  assert.ok(!host.querySelector(".q-found").textContent.includes("Dazu gibt es schon eine fertige Antwort."));
+  assert.ok(document.activeElement !== button(host, "Einverstanden und fragen"), "der Fokus springt nicht weg");
+});
+
 test("vor dem Ja geht keine Frage hinaus: Enter sucht nur und führt zum Knopf", async () => {
   const host = await open({ agreed: false });
   const about = host.querySelector(".q-about").textContent;
