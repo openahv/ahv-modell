@@ -194,7 +194,11 @@ function show({ t, member, place }) {
 
   async function showConsents() {
     const host = el("div", {});
-    openDialog(t("daten.einwilligungen"), host);
+    const dialog = openDialog(t("daten.einwilligungen"), host);
+    const eraseInstead = () => {
+      dialog.close();
+      erase();
+    };
     const load = async () => {
       const [consents, documents] = await Promise.all([callAll("/consents"), fromStage(3) ? callAll("/documents").catch(() => []) : []]);
       return consents.map((entry) => ({ ...entry, title: documents.find((document) => document.id === entry.document)?.title }));
@@ -207,9 +211,9 @@ function show({ t, member, place }) {
             {},
             el("h3", {}, purpose === "account" ? t("daten.speichern") : t("daten.veroeffentlichen", { titel: title || t("daten.ein_vorschlag") })),
             el("p", { class: "p-hint" }, t("daten.seit", { datum: formatDay(given_at) })),
-            el("p", {}, `«${t(`einwilligung.${purpose}`)}»`),
+            el("p", {}, `«${t(`einwilligung.${purpose}`)} ${t(`einwilligung.${purpose}_mehr`)}»`),
             purpose === "account"
-              ? el("p", { class: "p-hint" }, t("daten.speichern_zurueck"))
+              ? [el("p", { class: "p-hint" }, t("daten.speichern_zurueck")), quietButton(t("daten.konto_loeschen"), eraseInstead)]
               : quietButton(
                   t("daten.zurueckziehen"),
                   doing(async () => {
@@ -241,8 +245,8 @@ function show({ t, member, place }) {
     );
     const dialog = openDialog(t("loeschen.titel"), [
       el("p", {}, t("loeschen.was")),
-      el("p", {}, t("loeschen.vorher")),
       el("p", { class: "p-hint" }, t("loeschen.ausnahme")),
+      el("p", {}, quietButton(t("loeschen.vorher"), download)),
       form,
     ]);
     onSubmit(form, async () => {

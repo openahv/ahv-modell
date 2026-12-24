@@ -18,6 +18,13 @@ async function show({ t, member, place }) {
   const steps = el("ol", { class: "p-steps", "aria-label": t("schritt.alle") });
   const host = el("div", {});
   let state = progress.read();
+  if (state.again) {
+    // Wer vom Anmelden kommt, hat schon ein Konto. Dass hier eines entsteht, soll dann auch nicht dastehen
+    const heading = document.querySelector("main h1");
+    if (heading) heading.textContent = t("verloren.neuer_zugang");
+    document.title = document.title.replace(/^[^·]+/, `${t("verloren.neuer_zugang")} `);
+    document.querySelector("main .vorspann")?.remove();
+  }
   const keep = (next) => {
     state = next;
     progress.keep(state);
@@ -87,7 +94,7 @@ async function show({ t, member, place }) {
         explain(form, error, "code_wrong", t(error.field === "recovery_code" ? "weiter.hat_zugang" : "fehler.code_wrong"));
         return;
       }
-      keep({ step: "zugang", email: state.email });
+      keep({ step: "zugang", again: state.again, email: state.email });
       setUp();
     });
     go(
@@ -165,7 +172,7 @@ async function show({ t, member, place }) {
     }
     const mail = mailInput(state.email);
     const send = formOf(field(t("mail.feld"), mail, { name: "email" }), t("mail.senden"), async () => {
-      keep({ step: "code", back: true, email: mail.value.trim() });
+      keep({ step: "code", back: true, again: state.again, email: mail.value.trim() });
       await sendAgain();
       askCode();
     });
@@ -177,17 +184,19 @@ async function show({ t, member, place }) {
     progress.forget();
     const person = await session().catch(() => null);
     const isTeam = person?.role === "team";
+    // Hat das Team den Zugang zurückgesetzt, braucht es keinen Ersatzcode. Am Namen sieht man, dass es das Konto schon länger gibt
+    const isBack = state.lost || (state.again && person && person.name !== t("profil.noch_ohne_namen"));
     const way = (address, title, text) => el("li", { class: "p-card" }, el("h3", {}, el("a", { href: address }, title)), el("p", {}, text));
     go(
       "fertig",
-      t("fertig.titel"),
-      el("p", {}, t(isTeam ? "fertig.team" : "fertig.text")),
+      t(isBack ? "fertig.titel_zurueck" : "fertig.titel"),
+      el("p", {}, t(isBack ? "fertig.text_zurueck" : isTeam ? "fertig.team" : "fertig.text")),
       el(
         "ul",
         { class: "p-ways" },
         isTeam && hasPage("/verwaltung") ? way("/verwaltung", t("fertig.verwaltung"), t("fertig.verwaltung_text")) : null,
         !isTeam && hasPage("/arbeitsplatz") ? way("/arbeitsplatz", t("fertig.arbeitsplatz"), t("fertig.arbeitsplatz_text")) : null,
-        !isTeam && fromStage(2) ? way("/konto#person", t("fertig.person"), t("fertig.person_text")) : null,
+        !isTeam && fromStage(2) && !person?.verified ? way("/konto#person", t("fertig.person"), t("fertig.person_text")) : null,
         way("/konto#zugang", t("fertig.konto"), t("fertig.konto_text")),
       ),
     );

@@ -138,7 +138,8 @@ test("neu geladen, bevor die Ersatzcodes abgelegt sind: Die Seite fragt danach",
   await page.see("Haben Sie Ihre Ersatzcodes abgelegt?");
   page.hides("BEISP-IEL");
   await page.press("Neu erstellen");
-  await page.see("BEISP-IEL09");
+  await page.see("BEISP-IEL19");
+  await page.see("Ihre bisherigen Ersatzcodes gelten nicht mehr");
   page = await openPage("konto-erstellen", { keep: true });
   await page.press("Ja, sie sind abgelegt");
   await page.see("Ihr Konto ist da");

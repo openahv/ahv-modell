@@ -102,15 +102,16 @@ export function recoveryCodes(t, { label = t("schritt.weiter"), cancel = null } 
   patiently(
     host,
     async () => {
-      const { email } = await call("GET", "/account/factors"); // zuerst, damit danach nichts mehr schiefgeht
-      return { email, ...(await call("POST", "/account/factors/recovery")) };
+      const { email, recovery_codes_left: old } = await call("GET", "/account/factors"); // zuerst, damit danach nichts mehr schiefgeht
+      return { email, old, ...(await call("POST", "/account/factors/recovery")) };
     },
-    ({ email, codes, made_at }) => {
+    ({ email, old, codes, made_at }) => {
       leave?.remove();
-      const what = t("codes.wofuer", { mail: email, datum: formatDay(new Date().toISOString()) });
+      const what = t("codes.wofuer", { mail: email, datum: formatDay(made_at) });
       const text = `${what}\n\n${codes.join("\n")}\n\n${t("codes.datei")}\n`;
       const safe = el("input", { type: "checkbox", required: true });
       return [
+        old > 0 ? el("p", { class: "hinweis" }, t("codes.alte_weg")) : null,
         el(
           "div",
           { class: "p-codes" },
