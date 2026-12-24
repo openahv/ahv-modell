@@ -88,6 +88,10 @@ answers:
       - Geht die AHV konkurs?
       - Wie lange reicht das Geld noch?
       - Stimmt es, dass die AHV schon pleite ist?
+      - Ist die AHV pleite?
+      - Pleite
+      - Bankrott
+      - Fonds leer
     text: >-
       Nach dieser Rechnung [[m fund_used_up_first base]], wenn das Gesetz bleibt, wie es ist. Die Renten verschwinden
       damit nicht. Die laufenden Einnahmen decken auch in diesem Jahr [[a gedeckt base]] der Ausgaben. Im Szenario
@@ -246,6 +250,8 @@ answers:
       - Wie viele Milliarden fehlen der AHV im Jahr 2030?
       - Macht die AHV Verlust?
       - Wie gross ist die Finanzierungslücke der AHV?
+      - AHV-Loch
+      - Finanzierungslücke
     text: >-
       Einnahmen minus Ausgaben ergeben 2030 [[q pay_as_you_go_result_2025_prices base 2030]] und 2040
       [[q pay_as_you_go_result_2025_prices base 2040]], zu Preisen von 2025. Ein Minus heisst: So viel fehlt allein
@@ -278,6 +284,9 @@ answers:
       - Die AHV hat doch immer Überschüsse gemacht, warum kippt das?
       - Macht die AHV Gewinn oder Verlust?
       - Die AHV macht doch Gewinn, stimmt das?
+      - Defizit
+      - Ab wann macht die AHV Defizit?
+      - Rote Zahlen
     text: >-
       2025 nahm die AHV noch [[q pay_as_you_go_result base 2025]] mehr ein, als sie ausgab. Nach dieser Rechnung ist
       es ab [[m pay_as_you_go_negative_first base]] umgekehrt. Von da an kosten die Renten mehr, als aus Beiträgen,
@@ -310,6 +319,11 @@ answers:
     also:
       - Warum gibt es einen Ausgleichsfonds für die AHV?
       - Warum hat die AHV einen Fonds?
+      - AHV-Fonds
+      - Fonds
+      - Was ist der AHV-Fonds?
+      - Was ist der Ausgleichsfonds?
+      - Ausgleichsfonds
     text: >-
       Er gleicht gute und schlechte Jahre aus. Nimmt die AHV mehr ein, als sie ausgibt, wächst er. Gibt sie mehr aus, kommt
       der Rest aus dem Fonds. Das Geld legt der Ausgleichsfonds compenswiss an, in Aktien, Obligationen und Immobilien.
@@ -438,6 +452,9 @@ answers:
       - Was muss ich über die AHV wissen?
       - Kernzahlen zur AHV
       - Wie steht es um die AHV, kurz gesagt?
+      - Lage der AHV
+      - Zukunft der AHV
+      - Wie sieht die Zukunft der AHV aus?
     text: >-
       Ende [[j base_year]] waren [[q fund base 2025]] im Fonds, das sind [[q fund_ratio base 2025]] der Ausgaben eines
       Jahres. Auf 100 Personen von 20 bis 64 Jahren kamen [[q old_age_dependency_ratio base 2025]] Personen ab 65,
@@ -493,6 +510,26 @@ answers:
       anderes brauchen. Ihre Rente überweist Ihnen nicht compenswiss, sondern Ihre Ausgleichskasse.
     read: [gesetz.fondsgesetz-1, gesetz.fondsgesetz-3, d-2.5, gesetz.ahvv-72]
 
+  fonds_2050:
+    question: Wie steht es um die AHV im Jahr 2050?
+    also:
+      - AHV 2050
+      - Wie viel ist 2050 noch im Fonds?
+      - Wie sieht die AHV 2050 aus?
+      - Prognose AHV 2050
+    text: >-
+      Im mittleren Szenario ist das Geld im Fonds dann aufgebraucht. Ohne Änderung steht er Ende 2050 bei
+      [[q fund_ratio base 2050]] der Ausgaben eines Jahres. Das Minus zeigt, was bis dahin fehlt. Mit weniger
+      Bevölkerung sind es [[q fund_ratio low 2050]], mit mehr [[q fund_ratio high 2050]]. Auf 100 Personen von 20 bis
+      64 Jahren kommen dann im mittleren Szenario [[q old_age_dependency_ratio base 2050]] Personen ab 65, heute sind
+      es [[q old_age_dependency_ratio base 2025]].
+    read: [index.wie-sicher-ist-das, index.die-wichtigsten-zahlen, zahl.fonds_prozent]
+    holds:
+      - q fund_ratio base 2050 < 0
+      - q fund_ratio low 2050 < q fund_ratio base 2050
+      - q fund_ratio high 2050 > 0
+      - m fund_used_up_first base < 2051
+
   # --- Einnahmen und Ausgaben --------------------------------------------------------------------------------------
   ausgaben:
     question: Wie viel gibt die AHV pro Jahr aus?
@@ -501,6 +538,8 @@ answers:
       - Wie viele Milliarden zahlt die AHV jährlich aus?
       - Wie teuer ist die AHV?
       - Wie viel Geld fliesst in die Renten?
+      - Ausgaben
+      - Ausgaben der AHV pro Jahr
     text: >-
       [[j base_year]] waren es [[q expenditure base 2025]]. Für 2030 rechnet das Modell mit [[q expenditure base 2030]],
       für 2040 mit [[q expenditure base 2040]]. Ein Teil davon ist Teuerung. Zu Preisen von 2025 sind es 2040
@@ -530,6 +569,9 @@ answers:
       - Warum braucht die AHV mehr Geld?
       - Was haben die Babyboomer mit der AHV zu tun?
       - Warum reicht das Geld plötzlich nicht mehr, früher gab es doch Überschüsse?
+      - Warum hat die AHV zu wenig Geld?
+      - Warum fehlt der AHV Geld?
+      - Warum reicht das Geld der AHV nicht?
     text: >-
       Mehr Menschen erreichen das Rentenalter, und sie leben länger. Dazu steigen die Renten mit den Löhnen und Preisen.
       Seit 2026 kommt die 13. Altersrente dazu.
@@ -544,6 +586,7 @@ answers:
       - Wird es besser, wenn die grossen Jahrgänge gestorben sind?
       - Sind die Babyboomer schuld am Defizit?
       - Hört die Alterung einmal auf?
+      - Babyboomer
     text: >-
       Heute kommen [[q old_age_dependency_ratio base 2025]] Personen ab 65 auf 100 Personen von 20 bis 64 Jahren.
       2040 sind es nach dieser Rechnung [[q old_age_dependency_ratio base 2040]], weil die grossen Jahrgänge ins
@@ -565,6 +608,9 @@ answers:
       - Wer zahlt in die AHV ein?
       - Wie viel kommt aus Lohnbeiträgen, Bund und Steuern?
       - Zahlen die Kantone und Gemeinden auch an die AHV?
+      - Einnahmen
+      - Finanzierung der AHV
+      - Wer finanziert die AHV?
     text: >-
       [[j base_year]] kamen [[q contributions base 2025]] aus Beiträgen der Versicherten und der Arbeitgebenden. Vom
       Bund kamen [[q federal_contribution base 2025]], aus der Mehrwertsteuer [[q vat_revenue base 2025]]. Dazu kommen
@@ -586,6 +632,8 @@ answers:
       - Was passiert mit meinem Geld, wenn ich früh sterbe?
       - Wird mein Geld für mich auf die Seite gelegt, bis ich alt bin?
       - Habe ich ein eigenes AHV-Konto mit Geld darauf?
+      - Umlageverfahren
+      - Generationenvertrag
     text: >-
       Was heute einbezahlt wird, geht zum grössten Teil gleich als Rente an die Pensionierten von heute. Für die einzelne
       Person wird kein Geld angespart. Reichen die Einnahmen eines Jahres nicht, kommt der Rest aus dem AHV-Fonds.
@@ -621,6 +669,9 @@ answers:
       - In welchem Gesetz steht, was der Bund an die AHV zahlt?
       - Schuldenbremse Bund AHV
       - Muss der Bund wegen der AHV sparen?
+      - Bundesbeitrag
+      - Bund
+      - Beitrag des Bundes
     text: >-
       Das Gesetz legt einen festen Anteil fest: [[p federal_contribution_rate base 2025 1%]] der Ausgaben der AHV
       (Art. 103 AHVG). [[j base_year]] waren das [[q federal_contribution base 2025]]. Steigen die Ausgaben, steigt
@@ -672,6 +723,11 @@ answers:
       - Zahlt der Arbeitgeber auch AHV?
       - Beitragssatz AHV aktuell
       - Wie hoch ist der AHV-Beitrag?
+      - Lohnabzug
+      - AHV-Abzug vom Lohn
+      - AHV-Beitrag
+      - Beitragssatz
+      - Was zahlt der Arbeitgeber an die AHV?
     text: >-
       Arbeitnehmende zahlen [[p contribution_rate_employee base 2025 2%]] ihres Lohns. Die Arbeitgebenden zahlen gleich
       viel dazu.
@@ -761,6 +817,8 @@ answers:
       - Wie viele Rentnerinnen und Rentner gibt es in Zukunft?
       - Wie viele Alte gibt es im Verhältnis zu den Jungen?
       - Wie viele Pensionierte leben in der Schweiz?
+      - Alterung
+      - Alterung der Bevölkerung
     text: >-
       Ende [[j base_year]] lebten [[q population_65_plus base 2025]] Menschen ab 65 Jahren in der Schweiz. 2040 sind es
       nach dieser Rechnung [[q population_65_plus base 2040]]. Auf 100 Personen von 20 bis 64 Jahren kommen dann
@@ -1003,6 +1061,7 @@ answers:
       - Zahlen Zugezogene mehr ein, als sie später bekommen?
       - Profitieren Ausländer von der AHV?
       - Nützen Ausländer die AHV aus?
+      - Ausländer
     text: >-
       Das rechnet dieses Modell nicht, denn nach Staatsangehörigkeit unterscheidet es nicht. Für alle gelten die
       gleichen Regeln: Wer mit 35 Jahren kommt, hat mit 65 erst 30 Beitragsjahre und bekommt darum eine kleinere
@@ -1023,6 +1082,13 @@ answers:
       - Wie viel AHV gibt es höchstens?
       - Wie hoch ist die kleinste Rente im Jahr 2030?
       - Was ist die Minimalrente?
+      - Minimalrente
+      - Maximalrente
+      - Mindestrente
+      - Maximale AHV-Rente
+      - Minimale AHV-Rente
+      - Höchste AHV-Rente
+      - Was ist die maximale AHV-Rente?
     text: >-
       Eine volle Altersrente beträgt 2025 und 2026 mindestens [[p minimum_pension base 2025 0]] Franken im Monat,
       2027 und 2028 mindestens [[p minimum_pension base 2027 0]] Franken. Die höchste ist doppelt so hoch. 2030 sind
@@ -1042,6 +1108,10 @@ answers:
       - Bekommen Frauen weniger AHV als Männer?
       - Mittlere Altersrente
       - Durchschnittsrente Schweiz
+      - AHV-Rente
+      - Rente
+      - Durchschnittliche AHV-Rente
+      - Wie hoch ist die AHV-Rente?
     text: >-
       Wer in der Schweiz wohnt, bekam Ende 2025 im Mittel rund [[calc 1.563 0 q minimum_pension base 2025]] Franken
       Altersrente im Monat. Bei den 65-Jährigen waren es rund [[calc 1.591 0 q minimum_pension base 2025]] Franken
@@ -1089,6 +1159,10 @@ answers:
       - Wie stark belastet die 13. Rente den Fonds?
       - Wann wird die 13. AHV-Rente zum ersten Mal ausbezahlt?
       - Was kostet die 13. AHV-Rente im Jahr 2040?
+      - 13. Rente
+      - 13. AHV
+      - 13. AHV-Rente
+      - Was ist die 13. AHV-Rente?
     text: >-
       Im ersten Jahr, 2026, kostet sie 4’138 Millionen Franken. Zu Preisen von 2025 rechnet das Modell für 2030 mit
       [[calc 0.001 1 q expenditure_2025_prices base 2030 - q expenditure_2025_prices beispiel-ohne_13_altersrente 2030]]
@@ -1146,6 +1220,9 @@ answers:
       - Was kostet es, wenn Ehepaare zwei volle Renten bekommen?
       - Was passiert, wenn die Plafonierung wegfällt?
       - Was kostet es, die Heiratsstrafe bei der AHV abzuschaffen?
+      - Ehepaar
+      - Heiratsstrafe
+      - AHV im Konkubinat
     text: >-
       Weil das Gesetz es so vorschreibt. Die zwei Altersrenten eines Ehepaars betragen zusammen höchstens 150
       Prozent der Maximalrente. Liegt die Summe darüber, werden beide gekürzt. Das heisst Plafonierung. Fällt dieser
@@ -1169,6 +1246,14 @@ answers:
       - Muss ich am Ende doch bis 67 arbeiten?
       - Ist Rentenalter 67 schon beschlossen?
       - Kommt ein höheres Rentenalter?
+      - Rentenalter
+      - Referenzalter
+      - Pensionsalter
+      - Rentenalter Frauen
+      - Wann werde ich pensioniert?
+      - Âge de la retraite
+      - Età di pensionamento
+      - Retirement age
     text: >-
       Das Referenzalter ist 65 Jahre für Männer und für Frauen ab Jahrgang 1964. Für Frauen mit Jahrgang 1961 bis 1963
       liegt es etwas tiefer, zwischen 64,25 und 64,75 Jahren. Ein höheres Alter steht heute nicht im Gesetz. Ob es einmal steigt,
@@ -1207,6 +1292,8 @@ answers:
       - Warum müssen Frauen jetzt bis 65 arbeiten?
       - Warum wurde das Rentenalter der Frauen erhöht?
       - Wann wurde über AHV 21 abgestimmt?
+      - AHV 21
+      - Was ist AHV 21?
     text: >-
       Sie bringt Frauen und Männern das gleiche Rentenalter. Jenes der Frauen steigt dafür in Schritten auf 65
       Jahre. Volk und Stände haben die Reform am 25. September 2022 angenommen. Sie soll die Finanzen der AHV für
@@ -1363,6 +1450,9 @@ answers:
       - Ist die Schweizer Altersvorsorge besser als die deutsche Rente?
       - Wie machen es andere Länder?
       - Wie hoch ist das Rentenalter im Ausland?
+      - Rentenalter in anderen Ländern
+      - Rentenalter im Ausland
+      - Rentenalter in Deutschland
     text: >-
       Nein. Diese Seite rechnet nur die AHV. Zahlen aus anderen Ländern dienen nur dazu, einzelne Annahmen zu vergleichen.
     read: [ueber.was-openahv-ist-und-was-nicht, methode.f-unsicherheit.annahmen-nach-dem-amtlichen-horizont]
@@ -1384,6 +1474,8 @@ answers:
       - Ist die AHV ungerecht gegenüber den Jungen?
       - Trifft eine höhere Mehrwertsteuer ärmere Haushalte stärker?
       - Kommen die Rentner besser weg als die Jungen?
+      - Bekomme ich zurück, was ich einzahle?
+      - Bekomme ich heraus, was ich einbezahlt habe?
     text: >-
       Das rechnet dieses Modell nicht. Es zeigt die Finanzen der ganzen AHV, nicht von Gruppen wie Arm und Reich,
       Schweizer und Ausländer oder Alt und Jung. Es kennt weder die Verteilung der Einkommen noch die
@@ -1412,6 +1504,8 @@ answers:
       - Ich habe Jahrgang 1968 und verdiene 80'000 Franken, wie viel Rente gibt das?
       - Wo sehe ich, was mir zusteht?
       - Wie viel bekomme ich, wenn ich pensioniert werde?
+      - Wie viel AHV bekomme ich?
+      - Wieviel AHV bekomme ich?
     text: >-
       Das kann dieses Modell nicht sagen. Es rechnet mit Durchschnitten, nicht mit einzelnen Personen. Wie hoch Ihre
       eigene Rente wird, sagt Ihnen Ihre Ausgleichskasse.
@@ -1426,6 +1520,10 @@ answers:
       - Was passiert mit meiner AHV bei einer Scheidung?
       - Kann ich mir die AHV-Beiträge auszahlen lassen, wenn ich die Schweiz verlasse?
       - Welche Ausgleichskasse ist für mich zuständig?
+      - AHV-Nummer
+      - Wo finde ich meine AHV-Nummer?
+      - Ausgleichskasse
+      - Kontoauszug der AHV bestellen
     text: >-
       Bei Ihrer Ausgleichskasse. Sie sagt Ihnen, wie hoch Ihre Rente wird, ob Ihnen Beitragsjahre fehlen und wie Sie sich
       anmelden. Diese Seite zeigt die Finanzen der ganzen AHV, nicht den Anspruch einzelner Personen.
@@ -1452,6 +1550,11 @@ answers:
       - Wie viel verliere ich, wenn ich mich frühpensionieren lasse?
       - Wie stark wird die Rente bei einem Vorbezug gekürzt?
       - Was kostet mich ein Jahr früher Rente?
+      - Frühpensionierung
+      - Frührente
+      - Vorbezug
+      - Früher in Pension
+      - Mit 60 aufhören zu arbeiten
     text: >-
       Nach dem Gesetz ist der Vorbezug ab 63 Jahren möglich, für Frauen der Jahrgänge 1961 bis 1969 ab 62. Die Rente
       ist dann ein Leben lang gekürzt, heute um [[p early_withdrawal_reduction_rate base 2025 1%]] pro Jahr und für
@@ -1523,6 +1626,9 @@ answers:
       - Spart die AHV, wenn weniger Leute Ergänzungsleistungen brauchen?
       - Was passiert, wenn die Rente nicht zum Leben reicht?
       - Sind die Ergänzungsleistungen hier mitgerechnet?
+      - Ergänzungsleistungen
+      - EL
+      - Was sind Ergänzungsleistungen?
     text: >-
       Nein. Ergänzungsleistungen bekommt, wem die Rente nicht zum Leben reicht. Bund und Kantone zahlen sie aus Steuern, nicht
       die AHV. In der Rechnung der AHV stehen sie darum nicht, und den AHV-Fonds verändern sie nicht.
@@ -1572,6 +1678,9 @@ answers:
       - Bekommen alle gleich viel AHV?
       - Warum ist meine Rente so klein?
       - Wie hoch ist die höchste AHV-Rente?
+      - AHV-Rente berechnen
+      - Wie viel AHV bekomme ich bei 5000 Franken Lohn?
+      - Rentenberechnung
     text: >-
       Es zählen die Beitragsjahre, das durchschnittliche Einkommen und die Gutschriften für Erziehung oder
       Betreuung. Wer ab dem Jahr nach dem 20. Geburtstag keine Lücke hat, bekommt eine volle Rente. Sie beträgt ab
@@ -1617,6 +1726,8 @@ answers:
       - Wann wird die 13. Rente ausbezahlt?
       - Wie hoch ist meine 13. AHV-Rente?
       - Bekommen IV-Rentner auch eine 13. Rente?
+      - Wie hoch ist die 13. AHV-Rente?
+      - Wann kommt die 13. AHV-Rente?
     text: >-
       Alle, die im Dezember Anspruch auf eine Altersrente haben. Schweizerinnen und Schweizer bekommen sie auch im
       Ausland, bei anderen hängt es dort vom Abkommen ab. Sie kommt von selbst mit der Rente vom Dezember und ist
@@ -1662,6 +1773,8 @@ answers:
       - Was bringt ein Jahr Aufschub?
       - Bekomme ich mehr Rente, wenn ich bis 70 warte?
       - Kann ich die AHV-Rente aufschieben?
+      - Aufschub
+      - Rente aufschieben
     text: >-
       Man kann den Bezug um mindestens ein Jahr und höchstens fünf Jahre aufschieben. Nach einem Jahr ist die Rente
       um 5,2 Prozent höher, nach 2 Jahren um 10,8 Prozent. Nach 3 Jahren sind es 17,1, nach 4 Jahren 24,0 und nach 5
@@ -1676,6 +1789,7 @@ answers:
       - Muss ich als Rentner noch AHV zahlen?
       - Darf man mit 65 weiterarbeiten?
       - Was ist der Freibetrag für Rentner?
+      - Kann ich nach 65 weiterarbeiten?
     text: >-
       So viel Sie wollen, die Altersrente wird deswegen nicht kleiner. Nach dem Rentenalter zahlen Sie AHV-Beiträge
       nur auf dem Lohn über 16’800 Franken im Jahr, bei jedem Arbeitgeber einzeln. Auf Wunsch zahlen Sie auf dem
@@ -1691,6 +1805,8 @@ answers:
       - Wo melde ich mich für die Rente an?
       - Wann muss ich die AHV beantragen?
       - Wie bekomme ich meine Altersrente?
+      - Pensionierung
+      - AHV anmelden
     text: >-
       Ja, die Rente kommt nicht von selbst. Melden Sie sich 3 bis 4 Monate vor dem Rentenalter bei Ihrer
       Ausgleichskasse an. Das ist in der Regel jene, an die Sie zuletzt Beiträge bezahlt haben. Wer die Rente früher
@@ -1775,6 +1891,9 @@ answers:
       - Wie hoch ist die Witwenrente?
       - Bekommen Männer auch eine Witwenrente?
       - Wie lange gibt es die Witwerrente?
+      - Witwenrente
+      - Witwerrente
+      - Witwenrente in der Schweiz
     text: >-
       Witwen und Witwer, die beim Tod des Ehepartners Kinder haben. Witwen ohne Kinder bekommen sie, wenn sie dann
       mindestens 45 Jahre alt und mindestens fünf Jahre verheiratet waren. Im Gesetz endet die Rente für Witwer,
@@ -1803,7 +1922,6 @@ answers:
       - Bekommen Asylanten AHV, ohne dass sie je einbezahlt haben?
       - Wie lange muss man einzahlen, bis man AHV bekommt?
       - Bekommen Ausländer die volle AHV?
-      - Ab wann hat man Anspruch auf AHV?
     text: >-
       Nur wenn trotzdem ein Jahr zählt. Für eine ordentliche Rente braucht es mindestens ein volles Beitragsjahr.
       Als Beitragsjahr zählt auch eines, in dem der Ehepartner genug bezahlt hat oder in dem es eine Gutschrift für
@@ -1856,6 +1974,7 @@ answers:
       - Muss man auf die AHV Steuern zahlen?
       - Ist die 13. Rente steuerfrei?
       - Zählt die AHV zum Einkommen?
+      - Steuern
     text: >-
       Ja. Die AHV-Rente zählt ganz zum steuerbaren Einkommen, auch die 13. Rente. Wie viel Steuern das ausmacht,
       hängt von Ihrem Wohnort und Ihrem übrigen Einkommen ab. Auskunft gibt das Steueramt. OpenAHV rechnet keine
@@ -1934,6 +2053,8 @@ answers:
       - Kann ich mir mit der AHV in zwanzig Jahren noch gleich viel kaufen?
       - Ist die Rente später noch gleich viel wert?
       - Frisst die Teuerung die Rente auf?
+      - Gleicht die AHV die Teuerung aus?
+      - Kaufkraft
     text: >-
       Nach dieser Rechnung ja. Die Renten folgen zur Hälfte den Preisen und zur Hälfte den Löhnen. Steigen die Löhne
       stärker als die Preise, wächst auch die Kaufkraft der Renten, aber langsamer als die Löhne. Die Verfassung
@@ -1989,6 +2110,9 @@ answers:
       - Was ist der Unterschied zwischen AHV und Pensionskasse?
       - Was ist die zweite Säule?
       - Was ist die Säule 3a?
+      - Drei Säulen
+      - Was sind die 3 Säulen?
+      - Pensionskasse
     text: >-
       Die erste Säule ist die AHV zusammen mit der Invalidenversicherung. Ihre Renten sollen den Existenzbedarf
       angemessen decken. Reicht das nicht, gibt es unter Bedingungen Ergänzungsleistungen. Die zweite Säule ist die
@@ -2069,6 +2193,10 @@ answers:
       - Wann ist die nächste AHV-Abstimmung?
       - Gibt es bald wieder eine Abstimmung über die AHV?
       - Welche Initiativen zur AHV sind hängig?
+      - Abstimmung
+      - AHV-Abstimmung
+      - Volksabstimmung
+      - Worum geht es bei der Abstimmung?
     text: >-
       Ein Termin steht noch nicht fest. Am 28. Februar 2027 ist keine Vorlage zur AHV dabei. Hängig ist zum Beispiel
       eine Volksinitiative, nach der die Renten von Ehepaaren nicht mehr gekürzt werden. Sie lag Ende 2026 beim
@@ -2099,6 +2227,7 @@ answers:
       - AHV Auszahlungstermine
       - Bis wann im Monat muss die Rente da sein?
       - Wer zahlt mir die Rente aus?
+      - Auszahlung
     text: >-
       Jeden Monat, spätestens am 20. Tag. Das Geld überweist Ihre Ausgleichskasse. Die 13. Altersrente kommt mit der
       Rente vom Dezember. Die genauen Tage nennt Ihnen Ihre Ausgleichskasse.
@@ -2111,12 +2240,31 @@ answers:
       - Was ist die IV?
       - Zahle ich AHV und IV zusammen?
       - Hat die IV eine eigene Kasse?
+      - IV
     text: >-
       Es sind zwei Versicherungen mit getrennten Kassen. Die AHV zahlt Renten im Alter und an Hinterbliebene, die IV
       an Menschen mit einer Invalidität. Die Beiträge für beide zieht der Arbeitgeber zusammen vom Lohn ab. Von den
       10,6 Prozent, die Sie und er zusammen zahlen, gehen 1,4 an die IV. Von früher schuldet die IV der AHV noch
       [[a darlehen base 2025]]. OpenAHV rechnet nur die AHV.
     read: [amt.lohnbeitraege, gesetz.bv-112, gesetz.fondsgesetz-3, d-2.2]
+
+  wer_bekommt:
+    question: Wer bekommt eine AHV-Rente?
+    also:
+      - Wer bekommt AHV?
+      - Wer hat Anspruch auf eine Altersrente?
+      - Bekommt jeder AHV?
+      - Habe ich ein Recht auf AHV?
+    text: >-
+      Alle, die das Referenzalter erreicht und mindestens ein volles Jahr lang Beiträge bezahlt haben. Das
+      Referenzalter ist 65 Jahre, für Frauen mit Jahrgang 1961 bis 1963 etwas tiefer. Als Beitragsjahr zählt auch
+      eines mit einer Gutschrift für Kinder oder für gepflegte Angehörige. Dazu gibt es Renten für Witwen, Witwer
+      und Waisen. Wer keinen Schweizer Pass hat und im Ausland wohnt, bekommt die Rente nur, wenn ein Abkommen es
+      vorsieht. Wie hoch sie ist, hängt von den Beitragsjahren und vom Einkommen ab.
+    read: [gesetz.ahvg-21, gesetz.ahvg-29, gesetz.ahvg-18, c-1.1]
+    holds:
+      - p reference_age_men base = 65
+      - p reference_age_women base = 65
 
   # --- Was wäre, wenn … --------------------------------------------------------------------------------------------
   rentenalter_66:
@@ -2128,6 +2276,9 @@ answers:
       - Löst ein höheres Rentenalter das Problem der AHV?
       - Was, wenn alle länger arbeiten müssen?
       - Wie viel spart die AHV, wenn man später in Pension geht?
+      - Rentenalter erhöhen
+      - Länger arbeiten
+      - Rentenalter 66
     text: >-
       Steigt es ab 2030 in Schritten auf 66 Jahre, stehen Ende 2040 [[q fund_ratio beispiel-referenzalter_66 2040]]
       der Ausgaben eines Jahres im Fonds statt [[q fund_ratio base 2040]]. Das Geld geht dann bis 2130 nicht aus.
@@ -2152,6 +2303,7 @@ answers:
       - Kann ich Rentenalter 67 ausrechnen?
       - Wie viele Milliarden bringt Rentenalter 67 pro Jahr?
       - Wie viel spart die AHV mit Rentenalter 67?
+      - Rentenalter 67
     text: >-
       Steigt es ab 2030 in Schritten auf 67 Jahre, stehen Ende 2040 [[q fund_ratio beispiel-rentenalter_67 2040]] der
       Ausgaben eines Jahres im Fonds statt [[q fund_ratio base 2040]]. Mit 66 Jahren sind es
@@ -2301,6 +2453,10 @@ answers:
       - Wie viele Milliarden bringt ein Prozent Mehrwertsteuer?
       - Wie lange reicht das Geld mit einem Prozent mehr Mehrwertsteuer?
       - Was braucht es, damit die AHV bis 2130 gesichert ist und nicht nur bis 2050?
+      - Mehrwertsteuer
+      - MWST
+      - Mehrwertsteuer erhöhen
+      - Was bringt 1 Prozent mehr Mehrwertsteuer?
     text: >-
       Ein Punkt mehr ab 2030 bringt den Fonds Ende 2040 auf [[q fund_ratio beispiel-mehrwertsteuer 2040]] der
       Ausgaben eines Jahres statt auf [[q fund_ratio base 2040]]. Das Geld geht dann bis 2130 nicht aus. Im Jahr 2040
@@ -2330,6 +2486,10 @@ answers:
       - Reichen höhere Lohnbeiträge, damit niemand länger arbeiten muss?
       - Kann man die AHV nur mit höheren Beiträgen sanieren?
       - Was bringt ein Prozent mehr Lohnabzug?
+      - Lohnbeitrag
+      - Lohnbeiträge
+      - Lohnprozente
+      - AHV-Beiträge erhöhen
     text: >-
       Ein Prozentpunkt mehr, je zur Hälfte bei Arbeitnehmenden und Arbeitgebenden, bringt der AHV im Jahr 2031 rund
       [[g lohnprozent 2031]] und im Jahr 2040 rund [[g lohnprozent 2040]], zu Preisen von 2025. Ein halber Punkt wirkt
@@ -2354,6 +2514,9 @@ answers:
       - Was, wenn die Personenfreizügigkeit endet?
       - Was, wenn die Schweiz bei 10 Millionen Einwohnern die Grenze schliesst?
       - Kann Zuwanderung die AHV auf Dauer retten, oder werden die Zugewanderten auch alt?
+      - Zuwanderung
+      - Einwanderung
+      - Migration
     text: >-
       Auf den Fonds von 2040 und 2070 wirkt die Einwanderung von allen Annahmen am stärksten. Sinkt sie bis 2055 auf
       120’000 Personen im Jahr statt auf [[p immigration base 2055 0]], stehen Ende 2040
@@ -2391,6 +2554,7 @@ answers:
       - Hängt die AHV von der Geburtenrate ab?
       - Brauchen wir mehr Kinder für die AHV?
       - Was passiert mit der AHV, wenn wir weniger Babys bekommen?
+      - Geburten
     text: >-
       Geburten wirken erst nach rund 20 Jahren auf die Beiträge. Bis 2040 ändert sich darum fast nichts. Später wird die Lücke
       grösser. Sinkt die Zahl der Kinder pro Frau bis 2055 auf 1,2, steht der Fonds Ende 2070 bei
@@ -2480,6 +2644,10 @@ answers:
       - Mit welchem Zinssatz rechnet ihr?
       - Verspekuliert die AHV unser Geld an der Börse?
       - Hat die AHV Aktien?
+      - Rendite
+      - Börse
+      - Zinsen
+      - Rendite des AHV-Fonds
     text: >-
       Dann verliert auch der AHV-Fonds an Wert. Der Ausgleichsfonds compenswiss legt sein Geld in Aktien,
       Obligationen und Immobilien an. Das Modell rechnet in jedem Jahr mit derselben Rendite,
@@ -2500,6 +2668,9 @@ answers:
       - Was, wenn die Wirtschaft stagniert?
       - Was bringen gleiche Löhne für Frauen und Männer?
       - Was macht eine Lohnerhöhung mit den AHV-Einnahmen?
+      - Löhne
+      - Lohnwachstum
+      - Was bringen höhere Löhne der AHV?
     text: >-
       Aus den Löhnen kommt der grösste Teil der Einnahmen. Die Renten folgen ihnen nur zur Hälfte, zur anderen
       Hälfte den Preisen. Das Modell nimmt an, dass die Löhne jedes Jahr um 0,6 Prozent stärker steigen als die
@@ -2535,6 +2706,8 @@ answers:
       - Mit welcher Inflation rechnet ihr?
       - Schadet Inflation der AHV?
       - Was macht die Teuerung mit den Renten und der Kasse?
+      - Teuerung
+      - Inflation
     text: >-
       Mit den Preisen steigen auch die Löhne, die Beiträge und die Renten. Bis 2040 rechnet das Modell mit der
       Teuerung, die der Bund annimmt, danach mit [[p inflation_after_2040 base 2045 0%]] pro Jahr. Steigt sie bis
@@ -2618,6 +2791,9 @@ answers:
       - Wie viel muss ich mehr bezahlen, damit die AHV saniert ist?
       - Wie stark muss die Mehrwertsteuer steigen, damit die AHV nicht ins Minus rutscht?
       - Wie stark müssen die Lohnabzüge steigen, damit das Geld reicht?
+      - AHV retten
+      - AHV sichern
+      - Wie kann man die AHV sichern?
     text: >-
       OpenAHV empfiehlt keine Reform, zeigt aber, wie gross eine Änderung sein müsste. Damit der Fonds Ende 2050 so
       gross ist wie die Ausgaben eines Jahres, braucht es ab 2030 zum Beispiel [[need vat_points base 2050]] mehr
@@ -2963,6 +3139,7 @@ answers:
       - Welche Partei will was bei der AHV?
       - Wer ist für ein höheres Rentenalter?
       - Was schlagen die Verbände vor?
+      - Parteien
     text: >-
       Das stellt diese Seite nicht zusammen. OpenAHV ist an keine Partei gebunden und empfiehlt keine Reform. Viele
       Vorschläge können Sie aber selbst nachrechnen. Im Rechner stellen Sie zum Beispiel das Rentenalter, die
@@ -2998,6 +3175,8 @@ answers:
       - Wie genau ist die Prognose?
       - Wie gross ist die Unsicherheit bei den Zahlen für 2060?
       - Wie weit liegen die Szenarien auseinander?
+      - Unsicherheit
+      - Genauigkeit
     text: >-
       Niemand kennt die Zukunft. Das Modell rechnet darum drei Szenarien und jedes davon 1000-mal mit Zufall. Unter
       seinen Annahmen ist das Geld im Fonds bis 2050 im mittleren Szenario in [[w zehntel bis 2050 base]] von 10
@@ -3057,6 +3236,7 @@ answers:
       - Womit rechnet das Modell?
       - Wer hat die Annahmen festgelegt?
       - Kann ich die Annahmen ändern?
+      - Annahmen
     text: >-
       Die wichtigsten sind Geburten, Lebenserwartung, Zu- und Abwanderung, Löhne, Preise und die Rendite des Fonds. Bis 2040
       stammen sie von BFS und BSV, für die Bevölkerung bis 2055. Danach gelten eigene Annahmen. Alle stehen mit Quelle auf der
@@ -3100,6 +3280,10 @@ answers:
       - Wie entwickelt sich die Lebenserwartung?
       - Wie alt werden die Leute im Jahr 2100?
       - Werden die Kinder von heute 100 Jahre alt?
+      - Lebenserwartung
+      - Lebenserwartung in der Schweiz
+      - Wie alt wird man in der Schweiz?
+      - Espérance de vie
     text: >-
       Für 2030 rechnet es bei der Geburt mit [[p life_expectancy_at_birth_men base 2030 2]] Jahren für Männer und
       [[p life_expectancy_at_birth_women base 2030 2]] für Frauen. 2055 sind es
@@ -3117,6 +3301,9 @@ answers:
       - Geburtenziffer in der Rechnung
       - Es gibt doch nur noch 1,3 Kinder pro Frau. Warum rechnet ihr mit 1,4?
       - Warum rechnet ihr mit 1,4 Kindern pro Frau, wenn es heute weniger sind?
+      - Geburtenrate
+      - Geburtenrate in der Schweiz
+      - Kinder pro Frau
     text: >-
       Für 2030 mit [[p total_fertility_rate base 2030 2]] Kindern pro Frau, für 2055 mit
       [[p total_fertility_rate base 2055 2]]. So nimmt es das Bundesamt für Statistik im mittleren Szenario an.
@@ -3146,6 +3333,8 @@ answers:
       - Was ist der Unterschied zwischen BFS tief und BFS hoch?
       - Welches Szenario ist das richtige?
       - Was bedeuten die drei Linien in der Grafik?
+      - Szenario
+      - Szenarien
     text: >-
       Das sind drei Annahmen des Bundesamts für Statistik, wie sich die Bevölkerung entwickelt. «Hoch» heisst mehr
       Geburten, mehr Zuwanderung und längeres Leben, nicht «gut für die AHV». Bei den Löhnen und der Mehrwertsteuer
@@ -3164,6 +3353,9 @@ answers:
       - Was sagen Fachleute oder der Bund zu eurer Rechnung?
       - Wurde das Modell geprüft, bevor es veröffentlicht wurde?
       - Wer hat das Modell geprüft?
+      - Kann ich den Zahlen vertrauen?
+      - Stimmen die Zahlen?
+      - Sind die Zahlen seriös?
     text: >-
       Zum Teil. Bisher hat nur KI das Modell geprüft, eine Prüfung durch Fachleute steht aus. Einnahmen, Ausgaben
       und Bevölkerung sind mit den Zahlen des Bundes verglichen. Einige Ziele, die vorher festgelegt waren, verfehlt
@@ -3236,6 +3428,8 @@ answers:
       - Ab wann gilt die Reform AHV 2030?
       - Reicht die Reform AHV 2030 des Bundesrats?
       - Was steht im Vorentwurf zur AHV 2030?
+      - AHV 2030
+      - Reform der AHV
     text: >-
       Er will der AHV mehr Geld geben und freiwilliges Arbeiten nach dem Rentenalter fördern. Das Referenzalter
       bleibt gleich. Im Vorentwurf steigt die Mehrwertsteuer um 0,7 oder 0,9 Prozentpunkte, vielleicht zusammen mit
@@ -3481,6 +3675,8 @@ answers:
       - Wie wurde das Modell gebaut?
       - Welche künstliche Intelligenz steckt dahinter?
       - Kann ich einer KI bei der AHV vertrauen?
+      - KI
+      - Künstliche Intelligenz
     text: >-
       Ja. OpenAHV ist mit der KI Claude gebaut. Jede Änderung braucht bestandene Tests, die Prüfung durch ein anderes
       KI-Modell und die Freigabe durch einen Menschen. Eine Prüfung durch Fachleute steht noch aus.
@@ -3507,6 +3703,7 @@ answers:
       - Woher habt ihr die Daten?
       - Kann man die Zahlen nachprüfen?
       - Wo steht, woher eine Zahl kommt?
+      - Quellen
     text: >-
       Die Daten stammen aus öffentlichen Quellen offizieller Herausgeber, vor allem vom Bundesamt für Statistik und
       vom Bundesamt für Sozialversicherungen. Die Zahlen ab 2026 rechnet OpenAHV daraus selbst, zum Teil mit eigenen
@@ -3543,6 +3740,9 @@ answers:
       - Kann ich das Modell selbst laufen lassen?
       - Kann ich das bei mir zuhause lokal nachrechnen?
       - Kann ich die Resultate reproduzieren?
+      - Quellcode
+      - GitHub
+      - Open Source
     text: >-
       Der ganze Code, die Parameter, die Daten und alle Entscheide sind öffentlich, unter
       github.com/openahv/ahv-modell. Wer alles herunterlädt, kann dieselben Zahlen selbst nachrechnen.
@@ -3558,6 +3758,9 @@ answers:
       - Kann ich das Ergebnis als Bild speichern?
       - Wie mache ich einen Screenshot der Grafik?
       - Gibt es eine API oder eine Schnittstelle?
+      - Daten herunterladen
+      - Download
+      - CSV
     text: >-
       Zu jeder Grafik gibt es die Zahlen als Tabelle und als CSV-Datei. Die ganze Jahrestabelle eines Laufs steht
       unter «Woher?». Klicken Sie dafür auf eine unterstrichene Zahl. Eine Schnittstelle für Programme (API) gibt es
@@ -3589,6 +3792,12 @@ answers:
       - C'è una versione italiana?
       - Is there an English version?
       - Kann ich die Sprache wechseln?
+      - Français
+      - Italiano
+      - English
+      - Französisch
+      - Italienisch
+      - Englisch
     text: >-
       Noch nicht, die Seite ist auf Deutsch. Vom Methodenbericht gibt es eine englische Kurzfassung. Französisch folgt
       später, Italienisch bei Bedarf.
@@ -3626,6 +3835,9 @@ answers:
       - Setzt die Seite Cookies?
       - Werde ich hier verfolgt?
       - Wer sieht meine Eingaben?
+      - Datenschutz
+      - Speichert ihr meine Daten?
+      - Cookies
     text: >-
       Beim Lesen und Rechnen nichts. Ohne Konto setzt die Seite keine Cookies, und eine Zählung der Besuche gibt es
       nie. Beim Rechnen wird nichts gesendet. Ihre Einstellung geht erst mit, wenn Sie etwas im Konto speichern,
@@ -3641,6 +3853,7 @@ answers:
       - Wie erreiche ich euch?
       - Gibt es eine Kontaktadresse?
       - Ich habe eine falsche Zahl gefunden
+      - Fehler melden
     text: >-
       Öffnen Sie «Hilfe» und wählen Sie «Etwas stimmt nicht». Fragen, Fehlermeldungen und Einwände nimmt das Projekt auch
       über GitHub entgegen.
@@ -3666,6 +3879,8 @@ answers:
       - Wen kann ich für ein Interview oder eine Rückfrage erreichen?
       - Gibt es einen Kontakt für Medien?
       - An wen wende ich mich mit einer Frage?
+      - Kontakt
+      - Wie kann ich euch erreichen?
     text: >-
       Klicken Sie oben rechts auf «Hilfe» und schreiben Sie uns. Dafür braucht es kein Konto, und es gilt auch für
       Medien. Wer verantwortlich ist und wie man uns erreicht, steht im Impressum. Fachliche Fragen und Einwände
@@ -3678,6 +3893,7 @@ answers:
       - Gibt es AHV-Zahlen für Zürich?
       - Wie viele AHV-Renten gibt es in meinem Kanton?
       - Rechnet das Modell auch für einzelne Kantone?
+      - Kanton
     text: >-
       Nein. Das Modell rechnet nur die ganze Schweiz. Wie viele AHV-Renten es in Ihrem Kanton gibt und wie hoch sie
       im Mittel sind, zeigt das Bundesamt für Statistik in einer Tabelle.
@@ -3757,6 +3973,8 @@ answers:
       - Wo kann ich eine eigene Reform ausprobieren?
       - Was bedeuten die Regler?
       - Wie benutze ich den Rechner?
+      - Rechner
+      - Selbst rechnen
     text: >-
       Öffnen Sie «Selbst rechnen» und klicken Sie auf ein Beispiel, oder ändern Sie auf einer Karte einen Wert. Die Grafik
       zeigt sofort, wie viel Geld im Fonds bleibt. Grau ist die Ausgangslage, blau Ihre Einstellung.
@@ -3850,6 +4068,8 @@ answers:
       - Kann ich meine Rechnung jemandem schicken?
       - Wie bekomme ich einen Link zu meinem Szenario?
       - Bleiben meine Varianten gespeichert?
+      - Teilen
+      - Szenario speichern
     text: >-
       Ihre Einstellung steht in der Adresse der Seite. Kopieren Sie die Adresse und geben Sie sie weiter. Ohne Konto
       bleibt eine gespeicherte Variante nur in Ihrem Browser. Sie ist auch nach dem Schliessen der Seite noch da,
@@ -3879,6 +4099,12 @@ answers:
       - Wer bekommt Geld von der AHV?
       - Kannst du mir die AHV einfach erklären?
       - Ist die AHV eine Versicherung oder eine Steuer?
+      - AHV
+      - AVS
+      - Was heisst AHV?
+      - Warum gibt es die AHV?
+      - Wozu gibt es die AHV?
+      - Was heisst AVS?
     text: >-
       AHV heisst Alters- und Hinterlassenenversicherung. Sie gehört zur ersten Säule der Altersvorsorge in der
       Schweiz und zahlt Renten an Pensionierte, Hinterbliebene und Kinder. Bezahlt wird sie vor allem von den

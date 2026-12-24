@@ -3183,6 +3183,27 @@ places:
       - Reserve 2040 Szenarien
       - AHV Vermögen künftig
     words: [Restbetrag, Kontostand, Rücklage, Stand, Vorrat, Bestand, Batzen, Ersparnisse]
+  antwort.fonds_2050:
+    questions:
+      - Wie viel Geld hat die AHV 2050?
+      - Ist die AHV 2050 noch da?
+      - Wo steht der Fonds im Jahr 2050?
+      - Stand der AHV Mitte des Jahrhunderts
+      - Was ist in 25 Jahren mit der AHV?
+      - AHV in 25 Jahren
+      - "Ich gehe 2050 in Pension, ist dann noch Geld da?"
+      - Wie schlimm ist es 2050?
+      - AHV-Kasse 2050
+      - Fonds Ende 2050 in Prozent
+      - Reicht das Geld bis 2050?
+      - Wie gross ist das Loch 2050?
+      - Minus 2050
+      - Ausblick 2050
+      - Wie sieht es in der Mitte des Jahrhunderts aus?
+      - Wie geht es der Altersvorsorge 2050?
+      - Zustand der AHV in einem Vierteljahrhundert
+      - Prognose für 2050
+    words: [Jahrhundertmitte]
   antwort.fonds_2100:
     questions:
       - Wie sieht die Altersvorsorge in fünfzig Jahren aus?
@@ -8904,6 +8925,30 @@ places:
       - Unabhängigkeit Projekt
       - politische Bindung Seite
     words: [unabhängig, Betreiber, Urheber, Interessen, Organisation, Team, Gründer, Parteifarbe]
+  antwort.wer_bekommt:
+    questions:
+      - Wem steht eine Altersrente zu?
+      - Kriege ich auch eine AHV?
+      - Voraussetzungen AHV-Rente
+      - "Was muss man erfüllen, um AHV zu bekommen?"
+      - Wer ist rentenberechtigt?
+      - Anspruch Altersrente Schweiz
+      - Bekomme ich als Angestellter automatisch AHV?
+      - Haben alle über 65 eine AHV-Rente?
+      - Ab wann bin ich rentenberechtigt?
+      - Muss man Schweizer sein für die AHV?
+      - Wie viele Jahre muss ich mindestens einzahlen?
+      - Reicht ein Jahr Beitrag für eine Rente?
+      - "Bekommt man AHV, wenn man nur kurz gearbeitet hat?"
+      - Wer kriegt Geld von der AHV?
+      - Welche Renten gibt es bei der AHV?
+      - Bekommen Waisen auch AHV?
+      - "Ich 65, bekommen ich Rente?"
+      - Bedingungen für die Altersrente
+      - Wer hat Recht auf Rente
+      - ahv berechtigung
+      - Ab wann hat man Anspruch auf AHV?
+    words: [Anspruch, rentenberechtigt, Voraussetzungen, Bedingungen, Berechtigung, Bezüger]
   antwort.wer_verwaltet:
     questions:
       - Wo liegt das Geld der AHV?

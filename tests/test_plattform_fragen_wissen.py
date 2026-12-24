@@ -543,8 +543,72 @@ QUESTIONS = {
     "Ausgaben 2060": "zahl.ausgaben",
     "Bevölkerung 2040": "zahl.bevoelkerung",
     "Wie viel zahlt der Bund 2045?": "zahl.bundesbeitrag",
+    "was ist die ahv": "antwort.was_ist_ahv",
+    "wer bekommt ahv": "antwort.wer_bekommt",
+    "ahv 2050": "antwort.fonds_2050",
+    "Warum hat die AHV zu wenig Geld?": "antwort.ausgaben_steigen",
+    "Was sind die grössten Risiken für die AHV?": "antwort.risiken",
+    "Wer verwaltet das Geld der AHV?": "antwort.wer_verwaltet",
+    "unterschied ahv iv": "antwort.iv_unterschied",
+    "wann wird die ahv ausbezahlt": "antwort.auszahlung",
+    "zahlen ausländer in die ahv ein": "antwort.auslaender",
+    "gleicht die ahv die teuerung aus": "antwort.kaufkraft",
+    "kann ich den zahlen vertrauen": "antwort.vertrauen",
+    "AHV Kontoauszug bestellen": "antwort.persoenliche_fragen",
 }
 """Question -> the place that answers it. Written by AI agents that had not seen the website."""
+
+WORDS = {
+    "rentenalter": "antwort.rentenalter_heute",
+    "zuwanderung": "antwort.zuwanderung",
+    "mwst": "antwort.mehrwertsteuer",
+    "lohnbeitrag": "antwort.lohnbeitraege",
+    "Lohnabzug": "antwort.beitragssatz",
+    "AHV": "antwort.was_ist_ahv",
+    "AVS": "antwort.was_ist_ahv",
+    "Fonds": "antwort.wozu_fonds",
+    "Defizit": "antwort.defizit_ab",
+    "Einnahmen": "antwort.einnahmen",
+    "Ausgaben": "antwort.ausgaben",
+    "Rendite": "antwort.rendite",
+    "Teuerung": "antwort.teuerung",
+    "Löhne": "antwort.loehne",
+    "Geburten": "antwort.geburten",
+    "Lebenserwartung": "antwort.annahme_lebenserwartung",
+    "Babyboomer": "antwort.babyboomer",
+    "13. Rente": "antwort.dreizehnte",
+    "Witwenrente": "antwort.witwenrente_wer",
+    "Ergänzungsleistungen": "antwort.ergaenzungsleistungen",
+    "Heiratsstrafe": "antwort.ehepaare",
+    "Frühpensionierung": "antwort.frueher_aufhoeren",
+    "Mindestrente": "antwort.minimalrente",
+    "Abstimmung": "antwort.naechste_abstimmung",
+    "AHV 21": "antwort.ahv21",
+    "Umlageverfahren": "antwort.umlageverfahren",
+    "Mischindex": "begriff.mischindex",
+    "Szenarien": "antwort.szenarien",
+    "Quellen": "antwort.quellen",
+    "Datenschutz": "antwort.datenschutz",
+    "Kontakt": "antwort.kontakt",
+}
+"""What people type into the field in the head of the page: a single word -> the first hit."""
+
+
+def hits_of(
+    dist: Path, tmp_path: Path, result: dict[str, Any], asked: list[str]
+) -> list[list[str]]:
+    index = read_json(dist / "daten" / "wissen" / f"index-{result['commit']}.json")
+    script = 'answer(data.asked.map((q) => logic.hitsFor(data.index, q, "").map((h) => h.id)));'
+    return run_node(tmp_path, script, {"index": index, "asked": asked})
+
+
+def test_a_single_word_leads_to_its_main_place(
+    dist: Path, tmp_path: Path, result: dict[str, Any]
+) -> None:
+    """Many places name «Rentenalter». The answer to the plain question stands first."""
+    found = hits_of(dist, tmp_path, result, list(WORDS))
+    first = {word: hits[:1] for word, hits in zip(WORDS, found, strict=True)}
+    assert first == {word: [place] for word, place in WORDS.items()}
 
 
 def test_everyday_questions_find_their_answer(
@@ -555,10 +619,7 @@ def test_everyday_questions_find_their_answer(
     The questions are known, so this is no measurement of the search (that takes new questions,
     see the acceptance plan). It tells when a change makes the search worse.
     """
-    path = dist / "daten" / "wissen" / f"index-{result['commit']}.json"
-    index = read_json(path)
-    script = 'answer(data.asked.map((q) => logic.hitsFor(data.index, q, "").map((h) => h.id)));'
-    found = run_node(tmp_path, script, {"index": index, "asked": list(QUESTIONS)})
+    found = hits_of(dist, tmp_path, result, list(QUESTIONS))
     missed = [
         q for (q, place), hits in zip(QUESTIONS.items(), found, strict=True) if place not in hits
     ]
