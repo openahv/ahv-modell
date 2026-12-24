@@ -431,7 +431,7 @@ def law_places(work: Workshop) -> list[Place]:
                     title=f"Art. {article} {law['name']}: {entry['title']}",
                     pieces=law_pieces(law, entry, names),
                     page=f"Gesetz, {'gilt ab' if 'from' in law else 'Stand'} {law['stand']}"
-                    f", geprüft bis {day_in_words(law['checked'])}",
+                    f", verglichen am {day_in_words(law['compared'])}",
                     checked=str(law["checked"]),
                     exceptions=[f"gesetz.{other}" for other in entry.get("exceptions", [])],
                 )
