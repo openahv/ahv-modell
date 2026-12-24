@@ -2,7 +2,7 @@
 // den Inhalt, damit alle Tests mit echten Sitzungen laufen. Die zwei Funktionen und ihre Angaben bleiben.
 
 import { clock, db, random } from "../../src/plattform/index.js";
-import { COOKIE } from "../../src/kern/index.js";
+import { COOKIE, endOf, signed } from "../../src/kern/sitzung.js";
 
 /**
  * Legt ein Konto an. Der Name beginnt immer mit «Beispielperson».
@@ -46,22 +46,26 @@ export async function addMember(id, { role = "member", status = "active", verifi
 }
 
 /**
- * Meldet ein Konto an und gibt den Wert der Kopfzeile Cookie zurück.
+ * Meldet ein Konto an und gibt den Wert der Kopfzeile Cookie zurück. Die Sitzung gilt so lange wie im Betrieb, im Team also eine Stunde ohne Nutzung.
  * @param {string} id
- * @param {{ full?: boolean, fresh?: boolean }} [more] full: false ist der erste Schritt ohne zweiten Faktor, fresh: false heisst, er ist älter als zehn Minuten
+ * @param {{ full?: boolean, fresh?: boolean, ownDevice?: boolean }} [more] full: false ist der erste Schritt ohne zweiten Faktor, fresh: false heisst,
+ *   er ist älter als zehn Minuten, ownDevice: false ist ein fremdes Gerät
  */
-export async function signIn(id, { full = true, fresh = true } = {}) {
+export async function signIn(id, { full = true, fresh = true, ownDevice = true } = {}) {
   const token = random.token();
   const now = clock.now();
+  const factorAt = full ? (fresh ? now : clock.plus({ minutes: -11 })) : null;
+  const role = await db.value("SELECT role FROM member WHERE id = ?", id);
   await db.run(
-    "INSERT INTO auth_session (id, expiresAt, token, createdAt, updatedAt, userId, factorAt) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    "INSERT INTO auth_session (id, expiresAt, token, createdAt, updatedAt, userId, factorAt, ownDevice) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
     random.id(),
-    clock.plus({ days: 7 }),
+    endOf({ role, factorAt, ownDevice, createdAt: now }),
     token,
     now,
     now,
     id,
-    full ? (fresh ? now : clock.plus({ minutes: -11 })) : null,
+    factorAt,
+    ownDevice,
   );
-  return `${COOKIE}=${token}`;
+  return `${COOKIE}=${await signed(token)}`;
 }

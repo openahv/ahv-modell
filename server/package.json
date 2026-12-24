@@ -15,6 +15,7 @@
     "test:workerd": "node --disable-warning=ExperimentalWarning tests/werk/in-workerd.js",
     "test:seiten": "node tests/browser/seiten-oeffnen.js",
     "test:gegenprobe": "node --disable-warning=ExperimentalWarning tests/datenmodell/gegenprobe.js",
+    "test:fehler": "node tests/gegenprobe/starten.js",
     "erzeugen": "node werkzeuge/schnittstelle.js",
     "ausliefern": "node werkzeuge/ausliefern.js",
     "pruefen": "biome check . ../web/static/js/plattform",

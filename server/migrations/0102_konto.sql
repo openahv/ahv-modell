@@ -6,6 +6,7 @@ CREATE TABLE member (
   role               TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('member', 'team')),
   created_at         TEXT NOT NULL,
   notice_seen        TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(notice_seen)), -- welche Hinweise schon weggeklickt sind («Ihr Vorschlag ergibt neu …»). Setzt PUT /account/notices
+  reset_from         TEXT,                                   -- das Team hat alle Faktoren entfernt. Ab dann genügt der Code aus der Mail, um neue einzurichten, vorher nichts. Leer, sobald wieder einer da ist
   last_seen_on       TEXT                                    -- nur der Tag. Nach 24 Monaten ohne Besuch und nach zwei Mails löscht die nächtliche Aufgabe Konten, von denen nichts öffentlich ist
 ) STRICT;
 

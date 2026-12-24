@@ -20,7 +20,8 @@ CREATE TABLE auth_session (
   ipAddress          TEXT CHECK (ipAddress IS NULL OR ipAddress = ''), -- nie füllen (disableIpTracking)
   userAgent          TEXT,                                   -- vor dem Speichern kürzen: «Firefox auf Windows»
   userId             TEXT NOT NULL REFERENCES auth_user (id) ON DELETE CASCADE,
-  factorAt           TEXT                                    -- eigenes Feld: wann in dieser Sitzung zuletzt ein Faktor gezeigt wurde. Leer = nur Vorstufe, die nichts lesen darf
+  factorAt           TEXT,                                   -- eigenes Feld: wann in dieser Sitzung zuletzt ein Faktor gezeigt wurde. Leer = nur Vorstufe, die nichts lesen darf
+  ownDevice          INTEGER NOT NULL DEFAULT 0 CHECK (ownDevice IN (0, 1)) -- eigenes Feld: «Das ist mein Gerät». Sonst endet die Sitzung mit dem Fenster, spätestens nach 12 Stunden
 );
 CREATE INDEX auth_session_user ON auth_session (userId);
 

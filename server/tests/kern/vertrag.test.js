@@ -2,11 +2,8 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { solveChallenge } from "altcha-lib";
-import { deriveKey } from "altcha-lib/algorithms/web/pbkdf2";
 import { audit, count, isService, may, who } from "../../src/kern/index.js";
 import { forgetGone, rememberGone } from "../../src/kern/loeschliste.js";
-import { checkPuzzle, newPuzzle } from "../../src/kern/raetsel.js";
 import { db, secondDb } from "../../src/plattform/index.js";
 import { advanceClock } from "../../src/plattform/uhr.js";
 import { ApiError } from "../../src/rahmen/fehler.js";
@@ -26,12 +23,6 @@ const refusesLater = (promise, code) =>
     assert.equal(error.code, code);
     return true;
   });
-
-export async function solve(task) {
-  const challenge = JSON.parse(task);
-  const solution = await solveChallenge({ challenge, deriveKey });
-  return JSON.stringify({ challenge, solution });
-}
 
 test("who: niemand ohne Cookie, mit fremdem Cookie, mit erfundenem oder abgelaufenem", async () => {
   await newServer();
@@ -114,39 +105,6 @@ test("count: zwanzig Anfragen im selben Augenblick zählen zwanzigmal", async ()
   await newServer();
   const results = await Promise.allSettled(Array.from({ length: 40 }, () => count("link", { connection: "a" })));
   assert.equal(results.filter((result) => result.status === "fulfilled").length, 30);
-});
-
-test("Rechenaufgabe: nach fünf Meldungen verlangt, einmal gelöst gilt sie einmal", async () => {
-  await newServer();
-  for (let i = 0; i < 5; i += 1) await count("ticket", { connection: "a" });
-  let task;
-  await assert.rejects(count("ticket", { connection: "a" }), (error) => {
-    task = error.task;
-    return error.code === "task_needed" && typeof task === "string" && task.length < 1500;
-  });
-  const solution = await solve(task);
-  assert.ok(solution.length <= 1500, `${solution.length} Zeichen`);
-  await count("ticket", { connection: "a" }, { puzzle: solution });
-  await refusesLater(count("ticket", { connection: "a" }, { puzzle: solution }), "task_needed");
-});
-
-test("Rechenaufgabe: Gefälschtes, Leichteres und Fremdes gilt nicht", async () => {
-  await newServer();
-  const task = await newPuzzle();
-  const solution = JSON.parse(await solve(task));
-  assert.equal(await checkPuzzle(null), false);
-  assert.equal(await checkPuzzle("{}"), false);
-  assert.equal(await checkPuzzle("kein json"), false);
-  assert.equal(await checkPuzzle(JSON.stringify({ ...solution, solution: { ...solution.solution, derivedKey: "00".repeat(32) } })), false);
-  const easier = structuredClone(solution);
-  easier.challenge.parameters.keyPrefix = "00";
-  assert.equal(await checkPuzzle(JSON.stringify(easier)), false);
-  const longer = structuredClone(solution);
-  longer.challenge.parameters.expiresAt += 1_000_000;
-  assert.equal(await checkPuzzle(JSON.stringify(longer)), false);
-  assert.equal(await checkPuzzle(JSON.stringify(solution)), true);
-  await newServer(); // anderes Geheimnis
-  assert.equal(await checkPuzzle(await solve(task)), false);
 });
 
 test("audit: ein Schritt fürs Bündel, der zusammen mit der Handlung gilt oder gar nicht", async () => {

@@ -2,7 +2,6 @@
 // Andere Bausteine greifen nie selbst in member, profile, verification oder consent. Dafür gibt es diese Funktionen.
 
 import { clock, db, random } from "../plattform/index.js";
-import { ApiError } from "../rahmen/fehler.js";
 
 /**
  * Name, Tätigkeit, «spricht für» und Interessen, wie sie jetzt bestätigt sind. So frieren sie mit einer Fassung ein.
@@ -59,14 +58,4 @@ export async function findPeople(text) {
 /** Mail-Adresse eines Kontos. Nur für den Versand von Mails, nie für eine Antwort des Servers. Null, wenn es das Konto nicht mehr gibt. */
 export const contactOf = (memberId) => db.value("SELECT email FROM auth_user WHERE id = ?", memberId);
 
-/**
- * Jeder Entscheid des Teams über ein Konto, eine Bestätigung oder ein Profil. Prüft selbst, dass niemand über sich entscheidet, schreibt ins Protokoll
- * und in die Löschliste.
- * @param {string} id member.id
- * @param {object} decision Form Decision: confirm, reject, revoke, approve, hide, show, block, unblock, end_sessions, reset_factors, text_ok
- * @param {{ id: string }} by wer entscheidet
- */
-export async function decidePerson(id, decision, by) {
-  if (id === by.id) throw new ApiError("not_allowed");
-  throw new ApiError("unavailable", { headers: { "X-Kommt-Noch": `decidePerson ${decision.decision}` } });
-}
+export { decidePerson } from "./entscheide.js";

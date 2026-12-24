@@ -1,7 +1,8 @@
 // VORLÄUFIG, gehört dem Baustein «konten» (129). Beantwortet nur, wer angemeldet ist, damit alle anderen gegen den Server auf dem Laptop bauen können.
 // Was ein Baustein abgeben kann, steht in ../rahmen/bausteine.js.
 
-import { db } from "../plattform/index.js";
+import { compareLists } from "../kern/loeschliste.js";
+import { db, task } from "../plattform/index.js";
 import { noticesOf } from "../rahmen/bausteine.js";
 
 /** Aufrufe aus der Schnittstelle. Der Name ist die operationId, die Funktion bekommt { path, query, body, member, … }. */
@@ -25,3 +26,5 @@ export const routes = {
     };
   },
 };
+
+task("loeschliste", "night", compareLists);
