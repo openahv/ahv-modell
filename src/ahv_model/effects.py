@@ -25,7 +25,7 @@ so the module shows it as a line of its own and does not distribute it (the alte
 Shapley values or the effect of a lever on top of all others, need many more runs or give another
 answer for each order; decision L-3.5).
 
-**What is shown** (Entscheid L-3.5, point 4). Three things are kept apart, because a reader mixed
+**What is shown** (Entscheid L-3.5, point 4). Three things are kept apart, because one easily mixes
 them up: the change *in one year* (expenditure :math:`A`, revenue :math:`E`, interest of the fund
 :math:`Z^{\text{F}}`, result), the change *added up* since the first year with an effect, and the
 *level* of the quantity of the figure without and with the setting. The three fit together in both
