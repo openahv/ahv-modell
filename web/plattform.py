@@ -81,6 +81,9 @@ SITE_FILE = WEB_DIR / "site.yaml"
 MODES = ("aus", "vorschau", "an")
 STAGES = ("1", "2", "3")
 FOLDER = "plattform"
+PARTS = ("fakten", "recht", "wissen")
+"""Folders in ``daten/`` that the other parts of the platform write (``web/<name>/bauen.py``)."""
+
 PREVIEW_ONLY = tuple(
     f"js/{FOLDER}/{name}" for name in ("attrappe", "attrappe.js", "vorschau.js", "beispiele.js")
 )
@@ -294,6 +297,12 @@ def remove(dist: Path) -> None:
         raise PlatformError(
             f"{store(dist).name} fehlt. Bitte die ganze Seite neu bauen: uv run python web/build.py"
         )
+
+
+def remove_parts(dist: Path) -> None:
+    """Take out what the other parts wrote in an earlier build, before they write it anew."""
+    for name in PARTS:
+        shutil.rmtree(dist / "daten" / name, ignore_errors=True)
 
 
 def copy_static(dist: Path) -> None:
@@ -568,6 +577,7 @@ def build(
     """
     remove(dist)
     if state.mode == "aus":
+        remove_parts(dist)
         return []
     copy_static(dist)
     write_model(dist)

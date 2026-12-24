@@ -115,8 +115,9 @@ WHEN NEW.state = 'public' AND OLD.state <> 'public' AND NOT EXISTS (
 BEGIN SELECT RAISE(ABORT, 'edition: Person oder Organisation nicht bestätigt'); END;
 
 -- Zwei Wege führen in die Öffentlichkeit. Entweder hat jemand aus dem Team neu entschieden. Oder nur der Text unterscheidet sich von der Fassung,
--- die gerade öffentlich ist, seither wurde nichts abgelehnt, und weder zum Vorschlag noch zur Person ist eine dringende Meldung offen. Was zählt, ist der
--- Zeitpunkt der Ablehnung und nicht die Nummer: Eine ältere Fassung kann noch warten, während eine neuere schon erschienen ist.
+-- die gerade öffentlich ist, seither wurde nichts abgelehnt, und weder zum Vorschlag noch zur Person ist eine dringende Meldung offen. «Seither» heisst
+-- nach der Nummer oder nach dem Zeitpunkt, denn das Team kann in beiden Reihenfolgen entscheiden. Es zählt der Tag des Erscheinens. Der letzte Entscheid
+-- taugt nicht dafür: Verborgen und wieder gezeigt, wäre er jünger als die Ablehnung.
 CREATE TRIGGER edition_needs_approval BEFORE UPDATE OF state ON edition
 WHEN NEW.state = 'public' AND OLD.state <> 'public'
  AND NOT (NEW.decided_at IS NOT OLD.decided_at
@@ -125,7 +126,7 @@ WHEN NEW.state = 'public' AND OLD.state <> 'public'
             SELECT 1 FROM document d JOIN edition e ON e.document_id = d.id AND e.number = d.public_edition
             WHERE d.id = NEW.document_id AND e.basis = NEW.basis AND e.title = NEW.title AND e.author_name = NEW.author_name
               AND e.author_headline = NEW.author_headline AND e.author_speaks_for = NEW.author_speaks_for
-              AND NOT EXISTS (SELECT 1 FROM edition x WHERE x.document_id = d.id AND x.state = 'rejected' AND x.decided_at >= coalesce(e.decided_at, e.published_at))
+              AND NOT EXISTS (SELECT 1 FROM edition x WHERE x.document_id = d.id AND x.state = 'rejected' AND (x.number > e.number OR x.decided_at >= e.published_at))
               AND NOT EXISTS (SELECT 1 FROM ticket t WHERE (t.document_id = d.id OR t.about_id = d.owner_id) AND t.state <> 'closed' AND t.kind IN ('threat', 'private_data', 'identity'))))
 BEGIN SELECT RAISE(ABORT, 'edition: wartet auf das Team'); END;
 
@@ -137,7 +138,7 @@ BEGIN SELECT RAISE(ABORT, 'edition: zurückgezogen bleibt zurückgezogen'); END;
 
 -- Verbergen trifft immer alle erschienenen Fassungen zusammen. Sonst bliebe dieselbe Stelle in einer älteren lesbar. Zurückziehen trifft auch, was noch
 -- wartet oder abgelehnt ist. Sonst gäbe das Team etwas frei, obwohl die Person nichts mehr öffentlich haben will. Danach steht in document.public_edition
--- die neuste, die noch gilt.
+-- die neuste, die noch gilt, und in document.hidden_at, ob etwas verborgen ist.
 CREATE TRIGGER edition_moves AFTER UPDATE OF state, withdrawn_at ON edition
 BEGIN
   UPDATE edition SET state = 'hidden', decided_by = NEW.decided_by, decided_at = NEW.decided_at, reason_code = NEW.reason_code, reason = NEW.reason
@@ -147,6 +148,7 @@ BEGIN
       AND document_id = NEW.document_id AND withdrawn_at IS NULL;
   UPDATE document SET public_edition = (SELECT max(number) FROM edition WHERE document_id = NEW.document_id AND state = 'public' AND withdrawn_at IS NULL)
     WHERE id = NEW.document_id;
+  UPDATE document SET hidden_at = CASE NEW.state WHEN 'hidden' THEN NEW.decided_at END WHERE id = NEW.document_id AND NEW.state IN ('hidden', 'public') AND NEW.state <> OLD.state;
 END;
 CREATE TRIGGER document_public_edition BEFORE UPDATE OF public_edition ON document
 WHEN NEW.public_edition IS NOT (SELECT max(number) FROM edition WHERE document_id = NEW.id AND state = 'public' AND withdrawn_at IS NULL)
@@ -238,6 +240,8 @@ CREATE TRIGGER document_gone BEFORE DELETE ON document
 BEGIN
   INSERT OR REPLACE INTO tombstone (code, number, kind, gone_on)
     SELECT OLD.code, number, OLD.kind, date('now') FROM edition WHERE document_id = OLD.id AND published_at IS NOT NULL;
+  -- Löscht die Person später das Konto, wüsste sonst niemand mehr, um wen es in dieser Meldung ging. Beim Löschen des Kontos selbst ist sie schon weg.
+  UPDATE ticket SET about_id = OLD.owner_id WHERE document_id = OLD.id AND about_id IS NULL AND EXISTS (SELECT 1 FROM member WHERE id = OLD.owner_id);
   UPDATE ticket SET evidence = NULL WHERE document_id = OLD.id
     AND NOT (kind IN ('insult', 'threat', 'private_data', 'identity', 'unlawful') AND (state <> 'closed' OR result = 'hidden'));
 END;

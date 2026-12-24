@@ -7,6 +7,7 @@
 
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import "../tests/hilfe/speicherwacht.js";
 
 const [mode] = process.argv.splice(2, 1);
 const place = process.argv.indexOf("--stufe");

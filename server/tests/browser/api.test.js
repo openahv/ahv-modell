@@ -139,8 +139,22 @@ test("gemerkt wird nie ein Name: auf dem eigenen Gerät einen Monat, auf einem f
     await session();
     const [mark, ...more] = kept();
     const days = mark.expires === null ? null : Math.round((mark.expires.getTime() - Date.now()) / 86_400_000);
-    assert.deepEqual([mark.key, mark.value, days, mark.secure, mark.path], ["__Host-openahv-da", value, own ? 30 : null, true, "/"]);
+    assert.deepEqual([mark.key, days, mark.secure, mark.path], ["__Host-openahv-da", own ? 30 : null, true, "/"]);
+    assert.match(mark.value, new RegExp(`^${value}\\.[0-9a-z]{8}$`));
     assert.deepEqual(more, []);
+    answers = [signedIn()];
+    await session({ renew: true });
+    assert.equal(kept()[0].value, mark.value, "bei derselben Anmeldung bleibt es dasselbe");
+    if (own) {
+      // Kurz vor Ablauf kommt die Person wieder. Danach gilt das Merkzeichen von Neuem dreissig Tage.
+      // biome-ignore lint/suspicious/noDocumentCookie: So sieht es aus, wenn der Browser es fast vergessen hat.
+      document.cookie = `__Host-openahv-da=${mark.value}; Path=/; Secure; Max-Age=60`;
+      answers = [signedIn()];
+      await session({ renew: true });
+      assert.ok(kept()[0].expires.getTime() - Date.now() > 29 * 86_400_000);
+    }
+    rememberSignIn(own);
+    assert.notEqual(kept()[0].value, mark.value, "jedes Anmelden bekommt eine neue Zufallszahl");
     forgetSignIn();
     assert.deepEqual(kept(), []);
   }
@@ -199,6 +213,11 @@ test("die KI schreibt Stück für Stück, auch wenn das Netz mitten im Zeichen t
   );
   assert.equal(events[0].text, "Für alle");
   assert.equal(await codeOf(stream("/chat", {}).next()), "paused");
+  assert.equal(await codeOf(stream("/chat", {}).next()), "offline");
+});
+
+test("bricht die Leitung mitten in der Begründung ab, warum die KI nicht antwortet, heisst es «offline»", async () => {
+  answers = [() => new Response('{"error":{"co', { status: 503, headers: { "Content-Type": "application/json" } })];
   assert.equal(await codeOf(stream("/chat", {}).next()), "offline");
 });
 

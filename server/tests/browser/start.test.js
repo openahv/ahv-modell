@@ -88,7 +88,7 @@ test("kein Vorschlag oder kein Server: Der Abschnitt fehlt, sonst nichts", async
     await settled(() => asked.length === 1);
     await new Promise((resolve) => setTimeout(resolve, 30));
     assert.equal(section().hidden, true);
-    assert.equal(document.querySelector(".p-toast"), null);
+    assert.ok(document.querySelector(".p-toast") === null);
   }
 });
 

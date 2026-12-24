@@ -170,6 +170,9 @@ def test_off_leaves_no_trace(dist: Path) -> None:
     assert contents(dist) == before
     for mode in MODES:
         assert plattform.build(dist, State(mode, 3))
+        for name in plattform.PARTS:  # what ``web/build.py`` lets the other parts write
+            (dist / "daten" / name).mkdir()
+            (dist / "daten" / name / "etwas.json").write_text("{}", encoding="utf-8")
         assert contents(dist) != before
         plattform.build(dist, State("aus", 1))
         assert contents(dist) == before
@@ -478,8 +481,11 @@ from pathlib import Path
 
 def build(dist, export):
     dressed = "data-plattform" in (dist / "index.html").read_text(encoding="utf-8")
+    name = Path(__file__).parent.name
     with (dist / "folge.txt").open("a", encoding="utf-8") as file:
-        file.write(f"{Path(__file__).parent.name} {export} {dressed}\\n")
+        file.write(f"{name} {export} {dressed}\\n")
+    (dist / "daten" / name).mkdir(exist_ok=True)
+    (dist / "daten" / name / "etwas.json").write_text("{}", encoding="utf-8")
 """
     for name in ("fakten", "wissen"):  # the third part, «recht», does not exist yet
         (parts / name).mkdir(parents=True)
@@ -493,6 +499,11 @@ def build(dist, export):
     assert "quellen.html" in build.add_platform(site, dist, build.plattform.State("an", 1))
     written = (dist / "folge.txt").read_text(encoding="utf-8")
     assert written.splitlines() == ["fakten export False", "wissen export True"]
+    data = [dist / "daten" / name for name in ("fakten", "wissen")]
+    assert all((folder / "etwas.json").is_file() for folder in data)
+    (data[0] / "alt.json").write_text("von einem früheren Bau", encoding="utf-8")
+    build.add_platform(site, dist, build.plattform.State("an", 1))
+    assert [path.name for folder in data for path in folder.iterdir()] == ["etwas.json"] * 2
     # Switched off again in the same folder: Nothing of the platform stays behind.
     (dist / "folge.txt").unlink()
     assert build.add_platform(site, dist, build.plattform.State("aus", 1)) == []

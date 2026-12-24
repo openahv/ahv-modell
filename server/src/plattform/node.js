@@ -3,6 +3,7 @@
 
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { extname, join, normalize, resolve, sep } from "node:path";
+import { pipeline, Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { fakeAi } from "./ki.js";
 import { fakeMail } from "./mail.js";
@@ -35,6 +36,39 @@ function localSecrets() {
       mode: 0o600,
     });
   return JSON.parse(readFileSync(path, "utf8"));
+}
+
+/**
+ * Verbindet node:http mit einer Funktion, die eine Request nimmt und eine Response gibt, wie bei Cloudflare. Schliesst die Person das Fenster, bricht
+ * `request.signal` ab, auch wenn noch nichts geantwortet ist, und ein Strom hört auf. Sonst schriebe die KI ins Leere weiter.
+ * @param {string} host nur diese eine Adresse, damit keine fremde Webseite den Server über einen eigenen Namen erreicht
+ * @param {(request: Request, address: string) => Promise<Response>} handle
+ */
+export const listener = (host, handle) => async (incoming, outgoing) => {
+  const gone = new AbortController();
+  outgoing.once("close", () => outgoing.writableFinished || gone.abort());
+  try {
+    const response =
+      incoming.headers.host === host
+        ? await handle(requestOf(incoming, host, gone.signal), incoming.socket.remoteAddress ?? "")
+        : new Response("Falsche Adresse", { status: 421 });
+    if (gone.signal.aborted) return void response.body?.cancel().catch(() => {});
+    const cookies = response.headers.getSetCookie();
+    outgoing.writeHead(response.status, { ...Object.fromEntries(response.headers), ...(cookies.length ? { "set-cookie": cookies } : {}) });
+    if (response.body) pipeline(Readable.fromWeb(response.body), outgoing, () => {});
+    else outgoing.end();
+  } catch (error) {
+    // Auf dem Laptop soll ein Fehler auffallen. Im Betrieb steht hier nie eine Einzelheit.
+    console.error(error);
+    if (!outgoing.headersSent) outgoing.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
+    outgoing.end(String(error?.stack ?? error));
+  }
+};
+
+function requestOf(incoming, host, signal) {
+  const headers = new Headers(Object.entries(incoming.headers).flatMap(([name, value]) => (value === undefined ? [] : [[name, String(value)]])));
+  const body = ["GET", "HEAD"].includes(incoming.method) ? {} : { body: Readable.toWeb(incoming), duplex: "half" };
+  return new Request(new URL(incoming.url, `http://${host}`), { method: incoming.method, headers, signal, ...body });
 }
 
 /** Sucht eine Datei der gebauten Seite, wie Cloudflare es tut: genauer Name, dann mit .html, dann index.html im Ordner. */

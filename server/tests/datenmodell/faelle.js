@@ -150,6 +150,15 @@ const report = (id, kind, { about = "p1", from = null, doc = DOC, ...more } = {}
     ...more,
   });
 
+const message = (id, ticket, body, author = "sender") => [
+  "INSERT INTO ticket_message (id, ticket_id, author, body, created_at) VALUES (?, ?, ?, ?, ?)",
+  id,
+  ticket,
+  author,
+  body,
+  NOW,
+];
+
 const EXPIRED = ["UPDATE verification SET status = 'expired'"];
 const SHARE = ["UPDATE document SET share_token = 'geheim' WHERE id = ?", DOC];
 const TRASH = ["UPDATE document SET deleted_at = ? WHERE id = ?", NOW, DOC];
@@ -252,6 +261,31 @@ blocks(
   compute(3, { copyOf: 1 }),
   publishAlone(3),
   reject(2),
+  submit(4),
+  compute(4, { copyOf: 3 }),
+  publishAlone(4),
+);
+blocks(
+  "die neuere Fassung abgelehnt, dann die ältere wartende freigegeben, danach nur Text neu",
+  submit(1),
+  compute(1),
+  submit(2),
+  reject(2),
+  approve(1, { at: LATER }),
+  submit(3),
+  compute(3, { copyOf: 1 }),
+  publishAlone(3),
+);
+blocks(
+  "eine ältere Fassung abgelehnt, die öffentliche verborgen und wieder gezeigt, danach nur Text neu",
+  ...FIRST,
+  submit(2, { title: "Neuer Titel" }),
+  submit(3),
+  compute(3, { copyOf: 1 }),
+  publishAlone(3),
+  reject(2),
+  hide(3),
+  approve(3, { at: "2027-03-10T10:00:00.000Z" }),
   submit(4),
   compute(4, { copyOf: 3 }),
   publishAlone(4),
@@ -664,6 +698,32 @@ works(
   [SHARE, ...FIRST, hide(1), submit(2), compute(2), approve(2)],
   [[LINK, "geheim"]],
 );
+const TAKEN_BACK = ["UPDATE consent SET withdrawn_at = ?", LATER];
+const RESTORED = ["UPDATE document SET deleted_at = NULL"];
+const PRECAUTION = ["INSERT INTO precaution (document_id, number, hidden_at) VALUES (?, 1, ?)", DOC, NOW];
+const RELEASED = ["UPDATE precaution SET released_at = ?", LATER];
+works("verborgen, danach alles zurückgenommen: Der Link zeigt weiterhin nichts", [SHARE, ...FIRST, hide(1), TAKEN_BACK], [[LINK, null]]);
+works("verborgen, dann durch den Papierkorb: Auch ein neuer Link zeigt nichts", [...FIRST, hide(1), TRASH, RESTORED, SHARE], [[LINK, null]]);
+works(
+  "verborgen, eine neue Fassung frei und später zurückgezogen: Der Link geht",
+  [SHARE, ...FIRST, hide(1), submit(2), compute(2), approve(2), withdraw(2)],
+  [[LINK, "geheim"]],
+);
+works(
+  "verborgen, eine neue Fassung frei, dann die alte zurückgezogen: Der Link geht",
+  [SHARE, ...FIRST, hide(1), submit(2), compute(2), approve(2), withdraw(1)],
+  [[LINK, "geheim"]],
+);
+works(
+  "vorläufig verborgen, alles zurückgenommen, das Team sagt «bleibt sichtbar»: Der Link geht wieder",
+  [SHARE, ...FIRST, hide(1, { by: "system" }), PRECAUTION, TAKEN_BACK, RELEASED],
+  [[LINK, "geheim"]],
+);
+works(
+  "«bleibt sichtbar» allein öffnet den Link nicht, solange die Fassung verborgen ist",
+  [SHARE, ...FIRST, hide(1, { by: "system" }), PRECAUTION, RELEASED],
+  [[LINK, null]],
+);
 const HIDE_PROFILE = ["UPDATE profile SET hidden_at = ?, hidden_by = 't1', hidden_rule = 'regel' WHERE member_id = 'p1'", NOW];
 works(
   "verborgenes Profil: Tätigkeit und Interessen fehlen auch hinter dem geheimen Link",
@@ -765,7 +825,7 @@ works(
       reply_email: "p1@beispiel.test",
       body: "Freundliche Grüsse, Beispielperson p1",
     }),
-    ["INSERT INTO ticket_message VALUES ('n1', 'm4', 'sender', 'Grüsse, Beispielperson p1', ?)", NOW],
+    message("n1", "m4", "Grüsse, Beispielperson p1"),
     ["DELETE FROM auth_user WHERE id = 'p1'"],
   ],
   [
@@ -816,7 +876,7 @@ works(
 
 // Was aus Meldungen wird, wenn die Person ihr Konto löscht (W-41)
 const DELETED = ["DELETE FROM auth_user WHERE id = 'p1'"];
-const ANSWERED = ["INSERT INTO ticket_message VALUES ('n1', 'm1', 'sender', 'Beispielperson p1 sagt …', ?)", NOW];
+const ANSWERED = message("n1", "m1", "Beispielperson p1 sagt …");
 const close = (result) => [
   "UPDATE ticket SET state = 'closed', result = ?, decided_by = 't1', closed_at = ?, delete_on = '2030-03-01' WHERE id = 'm1'",
   result,
@@ -850,6 +910,42 @@ works(
     [LEFT[0], null],
     [LEFT[1], 0],
   ],
+);
+works(
+  "zuerst den Vorschlag endgültig gelöscht, später das Konto: Auch dann bleibt nichts",
+  [report("m1", "rule", { about: null, body: "Beispielperson p1 schreibt …" }), ANSWERED, TRASH, ["DELETE FROM document"], DELETED],
+  [
+    [LEFT[0], null],
+    [LEFT[1], 0],
+  ],
+);
+works(
+  "der Rechtsfall endet ohne Verbergen: Wer gemeldet hat, liest trotzdem noch, was das Team danach schrieb",
+  [report("m1", "threat", { from: "p2" }), ANSWERED, DELETED, message("n2", "m1", "Wir haben es geprüft.", "team"), close("no_action")],
+  [
+    [LEFT[0], null],
+    ["SELECT group_concat(id, ' ') FROM ticket_message", "n2"],
+  ],
+);
+works(
+  "löscht danach auch die Person ihr Konto, die gemeldet hat, geht auch das",
+  [
+    report("m1", "threat", { from: "p2" }),
+    DELETED,
+    message("n2", "m1", "Danke, Beispielperson p2"),
+    close("no_action"),
+    ["DELETE FROM auth_user WHERE id = 'p2'"],
+  ],
+  [[LEFT[1], 0]],
+);
+const OUTCOME_LATER = ["UPDATE ticket SET outcome = 'Beispielperson p1 hat recht' WHERE id = 'm1'"];
+blocks("«Was wurde daraus?» zu einer Person, die ihr Konto gelöscht hat", THREAT, DELETED, OUTCOME_LATER);
+blocks(
+  "«Was wurde daraus?» zu ihr, nachdem auch die Person weg ist, die gemeldet hat",
+  report("m1", "threat", { from: "p2" }),
+  DELETED,
+  ["DELETE FROM auth_user WHERE id = 'p2'"],
+  OUTCOME_LATER,
 );
 const OUTCOME = { state: "closed", result: "fixed", decided_by: "t1", closed_at: NOW, delete_on: NOW, outcome_public: 1 };
 works(
