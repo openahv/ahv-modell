@@ -124,9 +124,19 @@ test("Bedingung 2 und 3: nur einmal je Fassung, und nach «bleibt sichtbar» nie
 });
 
 test("bleibt eine neuere Fassung sichtbar, geht es auch über eine ältere nicht nochmals", async () => {
-  const { server, one, spot } = await published();
-  await db.run("INSERT INTO precaution (document_id, number, ticket_id, released_at) VALUES (?, 2, 'frueher', '2027-01-01T00:00:00.000Z')", one.id);
-  await confirmed(server, spot);
+  const { server, team, one, spot } = await published();
+  advanceClock({ minutes: 1 });
+  await one.edit((now) => {
+    now.title = "Ein neuer Titel";
+  });
+  const { body } = await one.submit();
+  if (body.state === "waiting") await approve(server, team, one.code, body.number);
+  assert.equal(body.number, 2);
+  const newer = await confirmed(server, `vorschlag:${one.code}/2`);
+  const { details } = (await team("GET", `/admin/tickets/${newer.code}`)).body;
+  const kept = { do: "close", result: "kept", message: "Das ist harte Kritik, aber keine Drohung.", seen: details.seen };
+  assert.equal((await team("POST", `/admin/tickets/${newer.code}`, kept)).status, 200);
+  await confirmed(server, spot, { reply_email: "andere@beispiel.test" });
   await wait(48);
   assert.equal(await stateOf(server, one.code), "public");
 });
