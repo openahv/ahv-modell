@@ -810,7 +810,9 @@ def index_of(
         cases[key] = {"text": case["text"], "place": case["read"]}
     asked = asked_about(work, places, others)
     answers = work.content["antworten"]["answers"]
+    # Other ways to ask for a ready answer or a chart: who types one nearly word for word means it.
     also = {f"antwort.{key}": entry["also"] for key, entry in answers.items() if entry.get("also")}
+    also |= {key: list(entry["questions"]) for key, entry in others.items() if "questions" in entry}
     return {
         "commit": work.commit,
         "rules": suchindex.rules(
