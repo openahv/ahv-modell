@@ -184,5 +184,8 @@ npm run ausliefern -- --probe
 ```
 
 `npm run ausliefern -- test --stufe 2` geht in die Testumgebung, `npm run ausliefern` ist die echte Seite. Schalter und Stufe liest der Befehl aus
-`web/site.yaml` und gibt sie dem Server mit. Er weigert sich, wenn die gebaute Seite nicht dazu passt, älter ist als der Code oder wenn etwas nicht
-festgehalten ist.
+`web/site.yaml` und gibt sie dem Server mit. Er weigert sich, wenn die gebaute Seite nicht dazu passt, älter ist als der Code, wenn etwas nicht
+festgehalten ist oder in `wrangler.jsonc` noch eine Angabe fehlt.
+
+Zuerst spielt er neue Dateien aus `migrations/` ein, dann kommt der Server. Einige Sekunden lang arbeitet also noch der alte Server mit den neuen
+Tabellen. Sobald es die echte Seite gibt, legt eine neue Datei darum nur etwas dazu. Was wegfällt, nimmt erst das nächste Ausliefern weg.

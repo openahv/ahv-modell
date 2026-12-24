@@ -70,11 +70,11 @@ x-limits:
     counted_by: part
     rules: [{ per: code, max: 1, seconds: 300 }]
   mail:
-    text: 3 Mails je Adresse, Zweck und Stunde, 10 Bitten je Anschluss und Stunde, 80 Mails am Tag für alle zusammen, denn das Postfach schafft 100. Kommt für eine Adresse die vierte Bitte, gilt der Code aus der letzten Mail wieder 10 Minuten.
+    text: 3 Mails je Adresse, Zweck und Stunde, 10 Bitten je Anschluss und Stunde, 80 Mails am Tag für alle zusammen, denn das Postfach schafft laut Infomaniak 200 in 24 Stunden. Kommt für eine Adresse die vierte Bitte, gilt der Code aus der letzten Mail wieder 10 Minuten.
     counted_by: part
     rules: [{ per: address, max: 3, seconds: 3600 }, { per: connection, max: 10, seconds: 3600 }, { per: all, max: 80, seconds: 86400 }]
   notice:
-    text: 10 Nachrichten je Konto und 50 für alle zusammen am Tag, also alles, was kein Code ist. So bleibt im Postfach immer Platz für die Codes zum Anmelden. Was darüber hinausgeht, wartet bis zum nächsten Tag.
+    text: 10 Nachrichten je Konto und 50 für alle zusammen am Tag, also alles, was kein Code ist. So bleibt im Postfach immer Platz für die Codes zum Anmelden. Was darüber hinausgeht, wartet bis zum nächsten Tag. Nachrichten ans Team zählen nicht zu den 50, sonst hielte ein Ansturm eine dringende auf.
     counted_by: part
     rules: [{ per: member, max: 10, seconds: 86400 }, { per: all, max: 50, seconds: 86400 }]
   signup:
@@ -82,7 +82,7 @@ x-limits:
     counted_by: part
     rules: [{ per: connection, max: 3, seconds: 3600, then: puzzle }, { per: all, max: 40, seconds: 86400 }]
   change:
-    text: 30 Änderungen am Zugang je Konto und Tag. Fast jede löst eine Mail an die Person aus, und das Postfach schafft 100 am Tag für alle.
+    text: 30 Änderungen am Zugang je Konto und Tag. Fast jede löst eine Mail an die Person aus, und davon gehen nur wenige am Tag hinaus, siehe «notice».
     rules: [{ per: member, max: 30, seconds: 86400 }]
   new_address:
     text: 5 Bitten um eine neue Mail-Adresse je Konto und Tag. Sonst schickte ein einziges Konto Codes an fremde Adressen, bis die Mails des Tages verbraucht sind.

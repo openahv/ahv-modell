@@ -18,8 +18,10 @@ const EACH = "jede Art fällt";
 
 export const DATA = [
   // ---- Nachrichten
-  queue("Nachrichten: ein Konto füllt das Postfach", "{ member: memberId, all: true }", "{ all: true }", "füllen das Postfach nie"),
-  queue("Nachrichten: alle zusammen füllen es", "{ member: memberId, all: true }", "{ member: memberId }", "füllen das Postfach nie"),
+  queue("Nachrichten: ein Konto füllt das Postfach", "{ member: memberId, all }", "{ all }", "füllen das Postfach nie"),
+  queue("Nachrichten: alle zusammen füllen es", "{ member: memberId, all }", "{ member: memberId }", "füllen das Postfach nie"),
+  queue("Nachrichten: das Team wartet mit", "!(memberId && (await isTeam(memberId)))", "true", "was ans Team geht"),
+  queue("Nachrichten: das Team hat keine Grenze", "{ member: memberId, all }", "{ member: all && memberId, all }", "was ans Team geht"),
   queue(
     "Nachrichten: über der Grenze gehen sie verloren",
     'db.run("UPDATE mail_queue SET next_try_at = ? WHERE id = ? AND next_try_at = ?", later, id, next_try_at)',

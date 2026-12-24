@@ -45,7 +45,7 @@ code.andere_mail: "Andere Adresse nehmen"
 
 # --- Zugang ---
 zugang.titel: "So melden Sie sich an"
-zugang.warum: "Unter Ihrem Konto spricht eine echte Person. Darum schützen wir jedes Konto so gut wie ein Bankkonto."
+zugang.warum: "Unter Ihrem Konto spricht eine echte Person. Darum genügt ein Passwort allein nicht."
 zugang.passkey: "Fingerabdruck, Gesicht oder PIN"
 zugang.passkey_text: "Das ist am einfachsten und am sichersten. Ihr Gerät fragt gleich nach. Den Fingerabdruck behält das Gerät, wir bekommen ihn nie."
 zugang.passkey_knopf: "Einrichten"

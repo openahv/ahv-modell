@@ -6,7 +6,7 @@
 // Codes für die Anmeldung stehen nie hier. Die gehen sofort über mail.send().
 
 import { count } from "../kern/grenzen.js";
-import { contactOf } from "../konten/personen.js";
+import { contactOf, isTeam } from "../konten/personen.js";
 import { contactOfTicket } from "../meldungen/offen.js";
 import { reasonOf, task } from "./aufgaben.js";
 import { clock, db, mail } from "./index.js";
@@ -41,10 +41,12 @@ async function sendOne(row) {
 }
 
 // Hat das Postfach heute noch Platz für Nachrichten? Sonst wartet die Zeile, ohne dass es als Fehlversuch zählt. Ohne diese Grenze könnte ein einziges
-// Konto mit immer neuen Änderungen das Postfach füllen, und niemand bekäme mehr einen Code zum Anmelden.
+// Konto mit immer neuen Änderungen das Postfach füllen, und niemand bekäme mehr einen Code zum Anmelden. Was ans Team geht, eine Drohung oder eine
+// fehlende Sicherung, wartet nie darauf, dass andere weniger Nachrichten auslösen. Für jede Person im Team gelten nur ihre eigenen zehn.
 async function room(memberId, { id, next_try_at }) {
+  const all = !(memberId && (await isTeam(memberId)));
   try {
-    return await count("notice", { member: memberId, all: true });
+    return await count("notice", { member: memberId, all });
   } catch (error) {
     if (error.code !== "too_many") throw error;
     const later = clock.plus({ seconds: error.retryAfter });

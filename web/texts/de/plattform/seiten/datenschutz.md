@@ -26,7 +26,7 @@ Cloudflare sagt zu, Fragen und Antworten nicht zu speichern und kein Modell dami
 
 ## Meldungen und Rückmeldungen <!--wenn meldung-->
 
-Dafür braucht es kein Konto. Wir speichern Ihren Text und die Angaben, die Sie vor dem Senden sehen. Ein Jahr nach dem Abschluss löschen wir den Text, bei Beleidigung, Drohung und anderen Rechtsfällen nach drei Jahren. Ihre Mail-Adresse löschen wir schon 30 Tage nach dem Abschluss. Wer gemeldet hat, erfährt die betroffene Person nie. <!--wenn meldung-->
+Dafür braucht es kein Konto. Wir speichern Ihren Text und die Angaben, die Sie vor dem Senden sehen. Ein Jahr nach dem Abschluss löschen wir den Text, bei Beleidigung, Drohung und anderen Rechtsfällen nach drei Jahren. Ihre Mail-Adresse löschen wir schon 30 Tage nach dem Abschluss. Der betroffenen Person sagen wir von uns aus nicht, wer gemeldet hat. <!--wenn meldung-->
 
 ## Mit einem Konto
 

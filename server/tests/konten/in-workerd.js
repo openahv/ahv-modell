@@ -11,11 +11,11 @@ import { readMail } from "../hilfe/postfach.js";
 const PASSWORD = "drei blaue Velos im Regen";
 
 /**
- * @param {{ send: Function, origin: string, postbox: { mails: object[] }, runHour: () => Promise<void>, reader: string }} server
- *   runHour: führt aus, was jede Stunde läuft. reader: geheimer Schlüssel, der die Kopie öffnet
+ * @param {{ send: Function, origin: string, postbox: { mails: object[] }, runCopy: () => Promise<void>, reader: string }} server
+ *   runCopy: der eigene Lauf der Sicherung. reader: geheimer Schlüssel, der die Kopie öffnet
  * @returns Prüfungen als [Name, Funktion]
  */
-export function accountChecks({ send, origin, postbox, runHour, reader }) {
+export function accountChecks({ send, origin, postbox, runCopy, reader }) {
   // Der Prüfstand nimmt https an und reicht die Anfrage ohne weiter. Der Server sieht darum http, und das Gerät muss dieselbe Adresse nennen.
   const seen = { origin: origin.replace("https:", "http:"), host: new URL(origin).host };
   const post = async (path, body, cookie = null) => {
@@ -77,7 +77,7 @@ export function accountChecks({ send, origin, postbox, runHour, reader }) {
     [
       "die nächtliche Kopie entsteht hier, und in Node lässt sie sich öffnen",
       async () => {
-        await runHour();
+        await runCopy();
         assert.equal(await db.value("SELECT last_error FROM job_run WHERE name = 'sicherung-lauf'"), "");
         const [copy, ...more] = await listCopies();
         assert.ok(copy && !more.length);
