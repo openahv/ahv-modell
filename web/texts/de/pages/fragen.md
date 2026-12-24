@@ -8,7 +8,7 @@ abschnitte: zu
 
 # Häufige Fragen
 
-<p class="vorspann">Kurze Antworten auf die Fragen, die man zuerst stellt. Jede Antwort führt mit einem Klick zu den Einzelheiten. Weitere Fragen beantwortet die Suche.</p>
+<p class="vorspann">Kurze Antworten auf die Fragen, die man zuerst stellt. Jede Antwort führt mit einem Klick zu den Einzelheiten. Weitere Fragen beantwortet die Suche. Nur eine beantwortet diese Seite nicht, nämlich wie hoch Ihre eigene Rente wird. Das sagt Ihnen Ihre Ausgleichskasse.</p>
 
 ## Wann ist der Fonds der AHV leer?
 
@@ -40,7 +40,7 @@ Schatten und Fächer sind zwei verschiedene Dinge: Der Schatten ist Erfahrung un
 
 ## Nur Rentenalter 66, und die ganze Kurve steigt? Reicht das?
 
-Die Kurve liegt höher, weil in jedem Jahr weniger Menschen eine Rente beziehen und viele länger Beiträge zahlen. Das bringt jedes Jahr rund [[b gewinn_von]] bis [[b gewinn_bis]] Prozent der Ausgaben. Ohne Reform fehlen [[b luecke_von]] bis [[b luecke_bis]] Prozent. Am Anfang genügt der Gewinn darum nicht ganz: Der Fonds sinkt noch bis [[b tief_jahr]] auf [[b tief]] einer Jahresausgabe. Erst danach steigt er langsam. Ganz reicht es nicht: Der Fonds bleibt zwar über null, liegt aber bis [[b bis]] unter einer Jahresausgabe, dem Richtwert im Gesetz (Art. 107 Abs. 3 AHVG). Zudem zahlen andere Kassen mehr, vor allem die Invalidenversicherung: netto rund 350 Mio. Franken pro Jahr (BSV, Hintergrunddokument vom 20.5.2026, S. 11). Das rechnet dieses Modell nicht.
+Die Kurve liegt höher, weil in jedem Jahr weniger Menschen eine Rente beziehen und viele länger Beiträge zahlen. Das bringt von [[b von]] bis [[b jahr]] jedes Jahr rund [[b gewinn_von]] bis [[b gewinn_bis]] Prozent der Ausgaben. Ohne Reform fehlen in diesen Jahren [[b luecke_von]] bis [[b luecke_bis]] Prozent. Am Anfang genügt der Gewinn darum nicht ganz: Der Fonds sinkt noch bis [[b tief_jahr]] auf [[b tief]] einer Jahresausgabe. Erst danach steigt er langsam. Ganz reicht es nicht: Der Fonds bleibt zwar über null, liegt aber bis [[b bis]] unter einer Jahresausgabe, dem Richtwert im Gesetz (Art. 107 Abs. 3 AHVG). Zudem zahlen andere Kassen mehr, vor allem die Invalidenversicherung: netto rund 350 Mio. Franken pro Jahr (BSV, Hintergrunddokument vom 20.5.2026, S. 11). Das rechnet dieses Modell nicht.
 
 **Was unsicher ist:** Wie viele wirklich länger arbeiten, und wie stark die Rente gekürzt wird, wenn jemand früher geht. Mit dem Satz von heute ([[b satz]] pro Jahr, ein Leben lang) steht der Fonds [[b jahr]] bei [[b gesetz]]. Mit einem Satz, bei dem die AHV weder gewinnt noch verliert ([[b satz_neutral]]), sind es [[b neutral]], ohne Kürzung [[b ohne]]. Der Satz von heute rechnet auf lange Sicht eher zu günstig: Er stammt von 1997, und seither leben die Menschen länger.
 
@@ -65,6 +65,8 @@ Nein. Die EL stehen nicht in der Rechnung der AHV. Sinken sie, sparen Bund und K
 100 % sind alle Ausgaben des jeweiligen Jahres: die Zahl der Renten, die Anpassung der Renten an Preise und Löhne (der Mischindex), die 13. Altersrente und alles Übrige. Wächst die Rente mit den Löhnen, wächst darum auch das, was 100 % bedeutet. Im [Rechner](rechner.html) zeigt «Woher?» bei jedem Wert des Fonds in Prozent, woraus das Wachstum der Ausgaben besteht ([[d C-4.6]]).
 
 ## Was bringt ein Mehrwertsteuer-Punkt oder ein Lohnprozent?
+
+Im Jahr 2031 bringt ein Mehrwertsteuer-Punkt der AHV [[g mehrwertsteuer 2031]] und ein Lohnprozent [[g lohnprozent 2031]] (in Preisen von [[j base_year]]). Bis 2040 wachsen die Beträge auf [[g mehrwertsteuer 2040]] und [[g lohnprozent 2040]] pro Jahr.
 
 Der [Rechner](rechner.html) sagt unter «Wie viel fehlt?», wie viele Prozentpunkte es zusätzlich braucht, damit der Fonds ein Ziel erreicht. Ein Mehrwertsteuer-Punkt heisst dabei: Der Normalsatz steigt um 1 Punkt, die tieferen Sätze steigen im gleichen Verhältnis. Ein Lohnprozent ist 1 Prozentpunkt des Beitragssatzes, je zur Hälfte bei Arbeitnehmenden und Arbeitgebenden. Beide Erträge sind mit den Zahlen des Bundesrates zu AHV 2030 verglichen und stimmen auf rund 1 Prozent ([[d D-3.2]]).
 

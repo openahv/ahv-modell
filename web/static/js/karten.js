@@ -5,7 +5,7 @@
 // und stellt ein, sie rechnet keine AHV-Grösse. Das Tempo, das Sie tippen, rechnet das Modell in einen Stützpunkt um.
 
 import { lawText, startsAtMeasured, valueText } from "./beschreibung.js";
-import { hasValue, settingNumber, startFlag } from "./einstellung.js";
+import { hasValue, settingId, settingNumber, startFlag } from "./einstellung.js";
 import { formatNumber, formatQuantity, formatSigned, parseNumber } from "./format.js";
 import { artBadge, choiceText, el, formatParameter, laeufe, openWoher, parameterDetails, parameterDisplay, startInfo, stand, t, texts, valueAt } from "./kern.js";
 import { createForecast } from "./prognose.js";
@@ -31,6 +31,8 @@ const MIGRATION = new Set(["immigration", "emigration"]);
 
 // Was der Regler bedeutet, in zwei, drei Sätzen zuoberst auf der Karte, wo der Name allein nicht reicht.
 const CARD_MEANINGS = {
+  contribution_rate_employee: "karte.heisst.contribution_rate_employee",
+  contribution_rate_employer: "karte.heisst.contribution_rate_employer",
   total_fertility_rate: "karte.heisst.total_fertility_rate",
   pension_index_wage_weight: "karte.heisst.pension_index_wage_weight",
   full_pension_contribution_years: "karte.heisst.full_pension_contribution_years",
@@ -41,6 +43,14 @@ const CARD_MEANINGS = {
   structural_factor_women: "karte.heisst.structural_factor",
   reference_age_pass_through: "karte.heisst.reference_age_pass_through",
   reference_age_pass_through_labour: "karte.heisst.reference_age_pass_through_labour",
+};
+
+// Zwei Regler für je eine Hälfte: Wer «ein halbes Lohnprozent mehr» will und nur den einen stellt, bekommt die halbe Wirkung. Unter der
+// Einstellung steht darum, was die andere Seite zahlt, und ein Knopf überträgt den Wert.
+export const PARTNERS = { contribution_rate_employee: "contribution_rate_employer", contribution_rate_employer: "contribution_rate_employee" };
+const PARTNER_TEXTS = {
+  contribution_rate_employee: ["karte.partner.contribution_rate_employee", "karte.partner_knopf.contribution_rate_employee"],
+  contribution_rate_employer: ["karte.partner.contribution_rate_employer", "karte.partner_knopf.contribution_rate_employer"],
 };
 
 // Rendite und Schuldzins (Entscheide D-2.4 und D-2.5): Der Hinweis nennt das erste Jahr, in dem das Modell Schuldzins statt
@@ -182,6 +192,24 @@ export function createCards(ctx) {
     }));
     // Die zwei Töpfe (toepfe.js): Gruppen der Einstellungen, die Rechnung der Rendite und wer was zahlt.
     const pot = lever ? potCard(id, { annahmen, shown, realReturn: ctx.realReturn }) : null;
+    const partner = PARTNERS[id] ?? null;
+    const partnerBox = partner ? el("p", { class: "annahme-hinweis karte-partner", role: "status", hidden: true }) : null;
+    let partnerWords = "";
+    function drawPartner() {
+      const [here, there] = [own(id), own(partner)];
+      const same = settingId("", { wert: here }) === settingId("", { wert: there });
+      const other = there === undefined ? lawText(annahmen, partner, state.scenario) : valueText(annahmen, partner, there);
+      const [sentence, button] = PARTNER_TEXTS[id];
+      const words = here === undefined ? "" : same ? t("karte.partner_gleich") : t(sentence, { wert: other });
+      if (words === partnerWords) return; // sonst tauschte ein neues Ergebnis den Knopf unter dem Klick aus
+      partnerWords = words;
+      partnerBox.hidden = !words;
+      const copy = () => {
+        ctx.change(partner, structuredClone(own(id)));
+        summary.focus({ preventScroll: true }); // Der Knopf ist danach weg, mit der Tastatur geht es bei dieser Karte weiter.
+      };
+      partnerBox.replaceChildren(words, ...(words && !same ? [" ", el("button", { type: "button", class: "knopf-leise", onclick: copy }, t(button))] : []));
+    }
     const cardNote = CARD_NOTES[id] || FUND_NOTES[id] ? el("p", { class: "klein karte-hinweis" }, CARD_NOTES[id] ? t(CARD_NOTES[id]) : "") : null;
     // Eine unsichere Annahme (unsicher.js) kann den Wert dieser Karte ändern, solange hier nichts eingestellt ist.
     const behindNote = el("p", { class: "annahme-hinweis", hidden: true });
@@ -262,6 +290,7 @@ export function createCards(ctx) {
       }
       drawEffect(changed);
       if (FUND_NOTES[id]) cardNote.textContent = fundNote();
+      if (partner) drawPartner();
       drawPicks();
       if (card.open) forecast?.draw();
       classification.textContent = classify();
@@ -369,6 +398,7 @@ export function createCards(ctx) {
         picks,
         forecast?.chart ?? null,
         forecast?.editor ?? el("div", { class: "karte-steuerung" }, primary.node, settingsBox),
+        partnerBox,
         noEffect,
         classification,
         cardNote,

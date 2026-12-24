@@ -9,6 +9,7 @@ a slider knows the everyday words of the search of the whole website. Both run w
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -167,3 +168,119 @@ console.log(JSON.stringify(labels.filter((label) => matches(fold(label), word, w
         assert any(name.startswith(label) for name in found), found
     calculator = (JS_DIR / "rechner.js").read_text(encoding="utf-8")
     assert 'loadJson("gruppen")' in calculator and "matches(fold(" in calculator
+
+
+def test_each_half_of_the_contribution_says_that_it_is_a_half(tmp_path: Path) -> None:
+    """«Die Arbeitgebenden zahlen gleich viel dazu» stood on a slider that changes one half only.
+    Whoever wanted half a percent more and set 4.6 there got half of the effect without a word."""
+    employee, employer = "contribution_rate_employee", "contribution_rate_employer"
+    cards = (JS_DIR / "karten.js").read_text(encoding="utf-8")
+    [line] = [one for one in cards.splitlines() if one.startswith("export const PARTNERS")]
+    assert json.loads(re.sub(r"(\w+):", r'"\1":', line.split("= ")[1].rstrip(";"))) == {
+        employee: employer,
+        employer: employee,
+    }
+    # Both cards are drawn when one of them changes, during a pull and after it.
+    assert (JS_DIR / "rechner.js").read_text(encoding="utf-8").count("key === PARTNERS[id]") == 2
+    texts = build.load_texts("de", True)
+    for name in (employee, employer):
+        assert "ändert nur den Satz" in texts[f"karte.heisst.{name}"]
+        assert "{wert}" in texts[f"karte.partner.{name}"] and texts[f"karte.partner_knopf.{name}"]
+    described = web_export.inputs().parameter_set[employee].description
+    assert "zahlen gleich viel dazu" not in described
+
+    def gain(values: dict[str, Any]) -> float:
+        yearly = web_export.calculate("base", values)["yearly"]
+        return yearly["contributions"][15]  # 2040
+
+    reform = {"reform": {"value": 0.046, "start": 2030}}
+    none, one, both = (
+        gain(v) for v in ({}, {employee: reform}, {employee: reform, employer: reform})
+    )
+    assert (one - none) / (both - none) == pytest.approx(0.5, abs=0.02)
+    # The same setting in another order of its parts is the same setting («zahlen gleich viel»).
+    script = """
+import { readFileSync } from "node:fs";
+import { settingId } from "./einstellung.js";
+readFileSync(process.argv[2]);
+const [a, b] = [{ reform: { value: 0.046, start: 2030 } }, { reform: { start: 2030, value: 0.046, per_year: null } }];
+console.log(JSON.stringify(settingId("", { wert: a }) === settingId("", { wert: b })));
+"""
+    assert run_script(tmp_path, script, {}, ("einstellung.js",)) is True
+
+
+def test_the_page_says_how_much_of_a_result_comes_from_the_measured_start() -> None:
+    """Fewer immigrants seemed to help the fund: 32.0 percent in 2040 instead of 29.8. Alone they
+    lower it to 15.8; the own line starts at the measured 204,261 instead of 180,000."""
+    given = {"immigration": {"support": 120000}}
+    effects = web_export.effects("base", given)
+    place = effects["years"].index(2040)
+    alone = {lever["id"]: lever["level"][place] for lever in effects["levers"]}
+    plain = effects["reference"]["level"][place]
+    together = web_export.calculate("base", given)["yearly"]["fund_ratio"][place]
+    assert alone["immigration"] < plain - 10 < plain + 10 < alone["immigration:measured_start"]
+    assert together > plain
+    text = build.load_texts("de", True)["rechner.start_anteil"]
+    script = (JS_DIR / "rechner.js").read_text(encoding="utf-8")
+    body = script.split("function startNotes()")[1].split("\n}\n")[0]
+    [words] = re.findall(r"const words = \{(.+?)\};", body)
+    named = {part.split(":")[0].strip() for part in re.split(r",(?![^(]*\))", words)}
+    assert set(re.findall(r"\{(\w+)\}", text)) == named
+    assert ":measured_start" in body and "START_POINTS" in body
+
+
+def test_a_fund_above_the_benchmark_of_the_law_says_so() -> None:
+    texts = build.load_texts("de", True)
+    assert "Richtwert im Gesetz" in texts["rechner.kachel_ueber_richtwert"]
+    script = (JS_DIR / "rechner.js").read_text(encoding="utf-8")
+    assert 'value > 100 ? "rechner.kachel_ueber_richtwert"' in script
+
+
+WRITING = re.compile(r"\.(?:append|prepend|before|after|replaceChildren|replaceWith)\(")
+OPEN, CLOSE = "([{", ")]}"
+
+
+def written_parts(script: str, start: int) -> list[str]:
+    """The arguments of the call whose bracket opens before ``start``, as text."""
+    parts, begin, depth, quote, place = [], start, 1, "", start
+    while depth:
+        sign = script[place]
+        if quote:
+            place += sign == "\\"
+            quote = "" if script[place] == quote else quote
+        elif sign in "\"'`":
+            quote = sign
+        elif sign in OPEN:
+            depth += 1
+        elif sign in CLOSE:
+            depth -= 1
+        if (not quote and sign == "," and depth == 1) or not depth:
+            parts.append(script[begin:place].strip())
+            begin = place + 1
+        place += 1
+    return [part for part in parts if part]
+
+
+def writes_null(script: str) -> list[str]:
+    """Parts a script gives to ``append()`` and the like that can be ``null``."""
+    return [
+        part
+        for match in WRITING.finditer(script)
+        for part in written_parts(script, match.end())
+        if re.search(r"(?::|\?\?)\s*null$", part)
+    ]
+
+
+def test_no_script_writes_the_word_null_into_the_page() -> None:
+    """``append(null)`` writes «null»: between the groups of the search on every page and on the
+    page «Annahmen». Only ``el()`` leaves out what is ``null``."""
+    assert writes_null('host.append(a, b ? el("p", {}, "x, y") : null, c);') == [
+        'b ? el("p", {}, "x, y") : null'
+    ]
+    assert writes_null('host.append(el("p", {}, b ? c : null), d ? e : "");') == []
+    found = {
+        path.name: parts
+        for path in sorted(JS_DIR.glob("*.js"))
+        if (parts := writes_null(path.read_text(encoding="utf-8")))
+    }
+    assert found == {}

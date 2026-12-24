@@ -47,8 +47,8 @@ class Assumption(BaseModel):
     base_sources : list of SourceRef
         What supports the value of the base case, each source with its location.
     base_only : bool
-        Whether the values fit the base scenario only, because they were measured against the
-        reference scenario of the BFS.
+        Whether the values fit the base scenario only: They were measured against the reference
+        scenario of the BFS, or low and high have values of their own there.
     overlap : str or None
         Assumptions with the same name describe partly the same gap: nobody adds their effects.
     alternatives : dict of str to dict of str to Override

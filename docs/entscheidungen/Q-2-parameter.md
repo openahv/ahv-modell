@@ -770,7 +770,10 @@ den Stützpunkten geht.
    `measured` des amtlichen Parameters; Quelle und Fundstelle stehen in
    `validation/reference/bfs_annahmen_1981_2025.csv` (Quellen `bfs_geburten_geburtenziffer`, `bfs_lebenserwartung`,
    `bfs_wanderung_staatsangehoerigkeit` in `data/sources.yaml`, mit Prüfsumme), und ein Test vergleicht beide. Die Karte
-   der Webseite nennt unter dem Diagramm, wo die Linie beginnt.
+   der Webseite nennt unter dem Diagramm, wo die Linie beginnt. Macht der Start allein beim Fonds 2040 mindestens einen Punkt einer
+   Jahresausgabe aus, steht unter den Kennzahlen des Rechners, was der eigene Wert und was der Start je allein ergeben. Ohne diesen
+   Satz schien weniger Zuwanderung dem Fonds zu helfen (120’000 im Jahr 2055: Fonds 2040 32,0 statt 29,8 Prozent, der Wert allein 15,8,
+   der Start allein 45,9).
 7. **Weitere Stützpunkte.** Zusätzlich zum Stützpunkt am Horizont kann man beliebig viele Punkte in anderen Jahren
    setzen, zum Beispiel 2030 und 2040, um den Verlauf genau zu formen, vor dem Horizont und danach. In der Einstellung
    heissen sie `near: [{year, level}, …]`, beim amtlichen Parameter mit Jahren nach dem Basisjahr und vor dem Horizont,

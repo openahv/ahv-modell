@@ -360,8 +360,8 @@ die Prüfung durch Fachleute
 
 ## Was fehlt
 
-- **Die Prüfung durch Fachleute.** Sie ist die letzte Stufe der Prüfung und läuft ab Version 1.0 am veröffentlichten
-  Repo
+- **Die Prüfung durch Fachleute.** Sie ist die letzte Stufe der Prüfung. Möglich ist sie ab Version 1.0 am veröffentlichten
+  Repo, und sie steht aus
   ([Entscheid G-4.8 (Qualitätssicherung am Endstand)](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-8),
   [Entscheid G-1.6 (Zeitpunkt der Veröffentlichung)](entscheidungen/G-1-offenheit-name-und-veroeffentlichung.md#g-1-6)).
 - **Eine Vorlage zur Nachrechnung eines Stichjahres** für Fachleute (siehe oben).

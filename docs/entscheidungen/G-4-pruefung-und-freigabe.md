@@ -391,8 +391,8 @@ Verfehlte Ziele stehen genauso offen da wie erreichte.
 
 Der Hinweis zur Prüfung durch Fachleute ist nötig, weil alle Prüfungen am Endstand von KI-Modellen, Tests und
 Nachrechnungen stammen. Die Prüfung durch Fachleute ist die letzte Stufe der Validierung (Kapitel «Validierung»,
-Stufe 6) und läuft ab Version 1.0, am veröffentlichten Repo
-([Entscheid G-1.6 (Zeitpunkt der Veröffentlichung)](G-1-offenheit-name-und-veroeffentlichung.md#g-1-6)). Die
+Stufe 6). Sie ist ab Version 1.0 möglich, am veröffentlichten Repo
+([Entscheid G-1.6 (Zeitpunkt der Veröffentlichung)](G-1-offenheit-name-und-veroeffentlichung.md#g-1-6)), und steht aus. Die
 Nachrechnung eines Stichjahres ohne Code ist dafür ein Einstieg: Sie braucht nur Methodenbericht, Parameter und Daten
 ([Entscheid G-3.5 (Zwischengrössen für die Nachrechnung)](G-3-technik-und-aufbau.md#g-3-5)).
 

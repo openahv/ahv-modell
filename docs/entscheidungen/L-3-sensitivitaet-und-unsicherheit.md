@@ -403,7 +403,9 @@ Wert und rechnet ihn auf Wunsch, allein, mit jeder Reform zusammen und in zwei G
    Frage offen ist, stehen in `parameters/assumptions.yaml`; die Regeln sind jene einer Szenariodatei.
 2. Eine Alternative ist eine Einstellung wie jeder Regler (`assumption.<kennung>`). Sie gilt darum auch für die Wirkung je
    Einstellung, die Szenariodatei und den Link. Stellt jemand einen Regler derselben Annahme selbst ein, gilt der Regler.
-3. Werte, die am Referenzszenario des BFS gemessen sind (`base_only`), gibt es nur im Szenario Basis.
+3. Werte, die nur zum Szenario Basis passen (`base_only`), gibt es nur dort: Sie sind am Referenzszenario des BFS gemessen, oder
+   «tief» und «hoch» rechnen dort mit eigenen Werten. 0,3 Prozent beim Strukturfaktor ist tiefer als im Szenario Basis
+   (0,408), aber höher als in «tief» (0,044).
 4. Die Auswahl ist neutral: Sie zeigt auch Alternativen, die den Fonds heben. Gibt es Belege in beide Richtungen, stehen
    beide.
 5. Wirkungen zählt niemand zusammen. Wo zwei Annahmen zum Teil dieselbe Lücke beschreiben (`overlap`), steht ein Hinweis.
