@@ -167,18 +167,12 @@ def format_quantity(value: float | None, unit: str, texts: dict[str, str]) -> st
 
 
 def format_months(ratio: float) -> str:
-    """A fund in percent of a year's expenditure as months of expenditure, e.g. «3½» or «13».
+    """A fund in percent of a year's expenditure as months of expenditure, e.g. «13,6» or «−13».
 
-    Below ten in halves, above in whole months; the computation is no more exact than that.
-    ``formatMonths`` in ``static/js/plattform/zahlen.js`` writes the same.
+    One decimal as in the charts, none for a whole number. ``formatMonths`` in
+    ``static/js/plattform/zahlen.js`` writes the same.
     """
-    size = abs(ratio) * 0.12
-    halves = math.floor(2 * size + 0.5) if size < 9.75 else 2 * math.floor(size + 0.5)
-    whole, half = divmod(halves, 2)
-    if halves == 0:
-        return "0"
-    number = (format_number(whole) if whole else "") + ("½" if half else "")
-    return MINUS + number if ratio < 0 else number
+    return format_number(ratio * 0.12, 1).removesuffix(",0")
 
 
 def tenths(share: float, texts: dict[str, str]) -> str:

@@ -51,10 +51,10 @@
 
 /* ---- Seite einer Grafik ---- */
 .gf-back { margin: 0 0 0.6rem; }
-.gf-page { display: grid; gap: 1.6rem 2.5rem; align-items: start; }
+.gf-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.6rem 2.5rem; align-items: start; }
 .gf-page > * { min-width: 0; }
 @media (min-width: 66rem) { .gf-page { grid-template-columns: minmax(0, 1fr) 18.5rem; } }
-.gf-read { display: grid; gap: 1rem 2rem; margin: 1.4rem 0 1.2rem; }
+.gf-read { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem 2rem; margin: 1.4rem 0 1.2rem; }
 @media (min-width: 48rem) { .gf-read { grid-template-columns: 1fr 1fr; } }
 .gf-read h2 { margin: 0 0 0.25rem; font: 700 1rem/1.4 var(--schrift); }
 .gf-read :is(p, ul) { margin: 0; }
@@ -109,7 +109,7 @@
 .inhalt ul.gf-cards { max-width: none; }
 .gf-cards { display: grid; gap: 1rem; margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr)); }
 .gf-card {
-  position: relative; display: grid; gap: 0.5rem; grid-template-rows: subgrid; grid-row: span 4; margin: 0; padding: 0.9rem 1rem 0.7rem; background: var(--karte);
+  position: relative; display: grid; gap: 0.5rem; grid-template-columns: minmax(0, 1fr); grid-template-rows: subgrid; grid-row: span 4; margin: 0; padding: 0.9rem 1rem 0.7rem; background: var(--karte);
   border: 1px solid var(--linie); border-radius: 6px;
 }
 .gf-card > * { margin: 0; }
