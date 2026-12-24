@@ -259,7 +259,13 @@ def test_the_script_still_writes_the_same_table(table: str) -> None:
     path = FAKTEN / "werte" / f"{table}.csv"
     for source in sorted(set(load_reference(path)["source_id"])):
         original(source)  # skips the test if the file lies on another computer only
-    text = werte.table_text(table, REGISTRY, paths.REPO_ROOT)
+    try:
+        text = werte.table_text(table, REGISTRY, paths.REPO_ROOT)
+    except ReferenceValueError as error:
+        # The script may read more than the lines of the table name
+        if "data/raw-local/" not in str(error):
+            raise
+        pytest.skip(str(error))
     assert path.read_bytes().decode("utf-8") == text
 
 
