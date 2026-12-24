@@ -100,15 +100,23 @@ async function askServer(method, path, body, { signal, patience }) {
   return content;
 }
 
+// Lässt sich ein Skript nicht nachladen, ist die Leitung weg. Für die Person ist das dasselbe wie ein fehlender Server.
+const part = (loading) =>
+  loading.catch(() => {
+    throw new ApiError("offline");
+  });
+
 // Holt nach, was der Server verlangt. Gibt den neuen Inhalt der Anfrage zurück oder null, wenn es nichts zu tun gibt.
 async function satisfy(error, body) {
   if (error.code === "fresh_factor_needed") {
-    const { freshFactor } = await import("./konten/frisch.js");
+    const { freshFactor } = await part(import("./konten/frisch.js"));
     return (await freshFactor()) ? { body } : null;
   }
   if (error.code === "task_needed" && error.task && body) {
-    const { solvePuzzle } = await import("./raetsel.js");
-    return { body: { ...body, task: await solvePuzzle(error.task) } };
+    const { solvePuzzle } = await part(import("./raetsel.js"));
+    // Löst dieser Browser sie nicht, bleibt es beim Fehler «task_needed». Dazu gibt es einen Satz.
+    const task = await solvePuzzle(error.task).catch(() => null);
+    return task && { body: { ...body, task } };
   }
   return null;
 }
@@ -150,9 +158,12 @@ export async function callAll(path, more = {}) {
   return items;
 }
 
+const LAST = new Set(["done", "unknown"]); // damit endet eine Antwort
+
 /**
  * Wie call(), aber die Antwort kommt Stück für Stück. Nur für die KI.
- * @returns {AsyncGenerator<object>} ein Ereignis nach dem anderen, Form ChatEvent. Bricht die Verbindung ab, endet es mit ApiError «offline»
+ * @returns {AsyncGenerator<object>} ein Ereignis nach dem anderen, Form ChatEvent. Bricht die Verbindung ab oder hört die Antwort mittendrin auf, endet es
+ *   mit ApiError «offline». Eine halbe Antwort sieht so nie aus wie eine ganze
  */
 export async function* stream(path, body, { signal = null, patience = PATIENCE } = {}) {
   if (isPreview()) {
@@ -180,12 +191,18 @@ export async function* stream(path, body, { signal = null, patience = PATIENCE }
   // Mit einem Leser statt mit «for await», denn das kennt Safari bei einem Datenstrom nicht.
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let rest = "";
+  let finished = false;
   try {
     for (let piece = await reader.read(); !piece.done; piece = await reader.read()) {
       const parts = (rest + piece.value).split("\n\n");
       rest = parts.pop();
-      for (const part of parts) if (part.startsWith("data: ")) yield JSON.parse(part.slice(6));
+      for (const line of parts.filter((text) => text.startsWith("data: "))) {
+        const event = JSON.parse(line.slice(6));
+        finished ||= LAST.has(event.type);
+        yield event;
+      }
     }
+    if (!finished) throw new ApiError("offline");
   } catch (error) {
     if (signal?.aborted) throw error;
     throw new ApiError("offline");

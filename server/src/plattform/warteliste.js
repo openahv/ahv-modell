@@ -7,7 +7,7 @@
 
 import { contactOf } from "../konten/personen.js";
 import { contactOfTicket } from "../meldungen/offen.js";
-import { task, withoutPersons } from "./aufgaben.js";
+import { reasonOf, task } from "./aufgaben.js";
 import { clock, db, mail } from "./index.js";
 
 const PER_RUN = 20;
@@ -41,12 +41,14 @@ async function sendOne(row) {
 
 /** Verschickt, was fällig ist. Jede Zeile wird zuerst belegt, damit zwei Läufe nie dieselbe Mail senden. */
 export async function sendQueued() {
+  // Brach ein Lauf mitten im letzten Versuch ab, kümmert sich niemand mehr um diese Zeile.
+  const left = await db.all("DELETE FROM mail_queue WHERE attempts >= 8 AND next_try_at <= ? RETURNING id", clock.now());
   const due = await db.all(
     "SELECT id, next_try_at FROM mail_queue WHERE next_try_at <= ? AND attempts < 8 ORDER BY id LIMIT ?",
     clock.now(),
     PER_RUN,
   );
-  let problem = null;
+  let problem = left.length ? "nach dem achten Versuch aufgegeben" : null;
   for (const { id, next_try_at } of due) {
     const row = await db.one(
       "UPDATE mail_queue SET attempts = attempts + 1, next_try_at = ? WHERE id = ? AND next_try_at = ? RETURNING *",
@@ -59,7 +61,7 @@ export async function sendQueued() {
       await sendOne(row);
       await db.run("DELETE FROM mail_queue WHERE id = ?", id);
     } catch (error) {
-      problem = withoutPersons(error?.message);
+      problem = reasonOf(error);
       if (row.attempts >= 8) await db.run("DELETE FROM mail_queue WHERE id = ?", id);
       else await db.run("UPDATE mail_queue SET next_try_at = ? WHERE id = ?", clock.plus({ minutes: WAIT[row.attempts - 1] }), id);
     }

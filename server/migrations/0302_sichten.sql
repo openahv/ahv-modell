@@ -1,4 +1,4 @@
--- Was andere sehen. Jede öffentliche Antwort des Servers liest nur aus diesen fünf Sichten und aus tombstone («gelöscht am»).
+-- Was andere sehen. Jede öffentliche Antwort des Servers liest nur aus diesen sechs Sichten und aus tombstone («gelöscht am»).
 
 -- Die einzige Stelle, aus der Besuchende lesen. Ohne Arbeitsfassung, ohne Gründe, ohne Kennung der Person. Zurückgezogenes trägt ein Warnband.
 -- Nur unter einem bestätigten Namen. Eine abgelaufene Bestätigung genügt zum Stehenbleiben, eine entzogene schliesst alles wie eine Sperre.
@@ -40,12 +40,21 @@ JOIN verification v ON v.id = (SELECT id FROM verification WHERE member_id = p.m
 WHERE p.visible = 1 AND p.hidden_at IS NULL AND p.handle IS NOT NULL
   AND EXISTS (SELECT 1 FROM document d WHERE d.owner_id = p.member_id AND d.public_edition IS NOT NULL AND d.deleted_at IS NULL);
 
--- Arbeitsfassung hinter einem geheimen Link. Nur solange die Person bestätigt und nicht gesperrt ist.
+-- Adressen von Profilen, die man sonst sähe: verborgen, gesperrt oder Bestätigung entzogen. Nur die Adresse, nie der Grund.
+CREATE VIEW hidden_profile AS
+SELECT p.handle FROM profile p
+WHERE p.visible = 1 AND p.handle IS NOT NULL AND p.handle NOT IN (SELECT handle FROM visible_profile)
+  AND EXISTS (SELECT 1 FROM document d WHERE d.owner_id = p.member_id AND d.public_edition IS NOT NULL AND d.deleted_at IS NULL);
+
+-- Arbeitsfassung hinter einem geheimen Link. Nur solange die Person bestätigt und nicht gesperrt ist, und nur solange der Vorschlag nicht verborgen ist. Sonst
+-- stünde dieselbe Drohung hinter dem Link weiter da. Zeigt das Team ihn wieder, geht derselbe Link wieder. Was an einem Profil verborgen ist, fehlt auch hier.
 CREATE VIEW shared_draft AS
 SELECT d.share_token, d.code, d.kind, d.title, d.draft, d.updated_at, v.confirmed_name AS author_name, v.public_label,
-       p.headline AS author_headline, p.speaks_for AS author_speaks_for, p.interests AS author_interests
+       CASE WHEN p.hidden_at IS NULL THEN p.headline ELSE '' END AS author_headline, p.speaks_for AS author_speaks_for,
+       CASE WHEN p.hidden_at IS NULL THEN p.interests END AS author_interests
 FROM document d
 JOIN member m ON m.id = d.owner_id AND m.status = 'active'
 JOIN verification v ON v.id = (SELECT id FROM verification WHERE member_id = m.id AND status = 'confirmed' ORDER BY decided_at DESC LIMIT 1)
 LEFT JOIN profile p ON p.member_id = m.id
-WHERE d.share_token IS NOT NULL AND d.deleted_at IS NULL;
+WHERE d.share_token IS NOT NULL AND d.deleted_at IS NULL
+  AND (d.public_edition IS NOT NULL OR NOT EXISTS (SELECT 1 FROM edition e WHERE e.document_id = d.id AND e.state = 'hidden'));

@@ -202,6 +202,19 @@ def test_a_link_names_everything_it_does_not_know(tmp_path: Path) -> None:
     assert [answer["values"] for answer in answers] == [{}] * len(links)
 
 
+def test_an_empty_value_in_a_link_is_no_zero(tmp_path: Path) -> None:
+    """``#immigration=`` was read as no immigration at all, without a word about it."""
+    old = "solidarity_fund_payout_start_year"
+    links = {"#immigration=": "immigration", "#real_wage_growth=%20": "real_wage_growth"}
+    links |= {f"#{old}=": old, "#reference_age_men=": "reference_age_men"}
+    answers = read(tmp_path, [*links, "#immigration=0", f"#{old}=2095"])
+    empty, [zero, year] = answers[: len(links)], answers[len(links) :]
+    assert [answer["dropped"] for answer in empty] == [[name] for name in links.values()]
+    assert [answer["values"] for answer in empty] == [{}] * len(links)
+    assert (zero["dropped"], zero["values"]) == ([], {"immigration": {"support": 0}})
+    assert (year["dropped"], year["values"]) == ([], {"solidarity_fund_payout_after_years": 65})
+
+
 def test_the_page_knows_every_other_entry_its_scripts_read_from_an_address(tmp_path: Path) -> None:
     """The period, the switches and shared solutions are no slips."""
     scripts = {path.name: path.read_text(encoding="utf-8") for path in JS_DIR.glob("*.js")}

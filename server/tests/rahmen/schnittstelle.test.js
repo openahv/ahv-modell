@@ -47,6 +47,12 @@ test("Rechte, Stufen, Grenzen und Schalter sind bekannte Wörter", () => {
   }
 });
 
+test("über mehr als einen Tag zählt nur, was für alle zusammen gilt", () => {
+  // Zähler je Person oder Anschluss heissen jeden Tag anders und verschwinden nach einem Tag.
+  for (const [name, { rules }] of Object.entries(LIMITS))
+    for (const { per, seconds } of rules) assert.ok(seconds <= 86_400 || per === "all", `${name} je ${per}`);
+});
+
 test("wer etwas ändert, bekommt eine Prüfung der Herkunft, und wer einen Inhalt schickt, eine Grenze der Grösse", () => {
   for (const call of CALLS) {
     if (call.method !== "GET") assert.ok(call.errors.includes(403), call.id);

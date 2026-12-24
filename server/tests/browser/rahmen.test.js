@@ -6,11 +6,12 @@ import { Window } from "happy-dom";
 import { bodyWith } from "./rahmen.js";
 
 const window = new Window({ url: "https://openahv.test/rechner" });
-for (const name of ["document", "location", "localStorage", "sessionStorage", "Node", "CSS", "KeyboardEvent", "MouseEvent"])
+for (const name of ["document", "location", "Node", "CSS", "KeyboardEvent", "MouseEvent", "FocusEvent"])
   Object.defineProperty(globalThis, name, { value: window[name], configurable: true });
+globalThis.addEventListener = window.addEventListener.bind(window);
 Object.assign(document.body.dataset, { page: "rechner", root: "/", plattform: "an", stufe: "3" });
 
-const { forgetSignIn, rememberSignIn } = await import("../../../web/static/js/plattform/sitzung.js");
+const { forgetSignIn, onSessionChange, rememberSignIn, session } = await import("../../../web/static/js/plattform/sitzung.js");
 const byId = (id) => document.getElementById(id);
 const pause = (time) => new Promise((resolve) => setTimeout(resolve, time));
 
@@ -71,9 +72,8 @@ test("Team: die Verwaltung steht da, ein öffentliches Profil nicht", async () =
 test("der Server schweigt: Nichts wartet auf ihn, und nichts Falsches steht da", async () => {
   rememberSignIn(true);
   answer = () => new Promise(() => {});
-  const before = performance.now();
-  await openPage();
-  assert.ok(performance.now() - before < 500, "die Seite wartet nicht");
+  const outcome = await Promise.race([openPage().then(() => "fertig"), pause(500).then(() => "wartet")]);
+  assert.equal(outcome, "fertig", "die Seite wartet auf den Server");
   assert.equal(byId("p-sign-in").hidden, true, "vielleicht ist jemand angemeldet, darum noch kein «Anmelden»");
   assert.equal(byId("p-account").hidden, true);
   assert.equal(byId("p-help").hidden, false);
@@ -112,11 +112,24 @@ test("das Menü des Kontos schliesst mit Escape und mit einem Klick daneben", as
   account.open = true;
   account.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
   assert.equal(account.open, false);
-  assert.equal(document.activeElement, account.querySelector("summary"));
+  assert.ok(document.activeElement === account.querySelector("summary"), "der Fokus steht am falschen Ort");
   account.open = true;
   account.querySelector("ul").dispatchEvent(new MouseEvent("click", { bubbles: true }));
   assert.equal(account.open, true);
   document.querySelector("main").dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  assert.equal(account.open, false);
+});
+
+test("wer mit der Tabulatortaste aus dem Menü des Kontos hinausgeht, schliesst es", async () => {
+  rememberSignIn(true);
+  answer = signedIn(PERSON);
+  await openPage();
+  const account = byId("p-account");
+  account.open = true;
+  const [first, second] = account.querySelectorAll("li > *");
+  first.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: second }));
+  assert.equal(account.open, true);
+  second.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: byId("p-help") }));
   assert.equal(account.open, false);
 });
 
@@ -128,6 +141,61 @@ test("abmelden: Der Server vergisst die Sitzung, dann dieses Gerät", async () =
   byId("p-sign-out").click();
   await pause(20);
   assert.equal(asked.at(-1), "DELETE /api/v1/session");
-  assert.equal(localStorage.length + sessionStorage.length, 0);
+  assert.equal(document.cookie, "");
   assert.equal(byId("p-account").hidden, true);
+});
+
+// Ein zweites Fenster desselben Browsers: dasselbe Cookie, aber ein eigenes Gedächtnis.
+let opened = 0;
+const otherWindow = () => import(`../../../web/static/js/plattform/sitzung.js?fenster=${++opened}`);
+async function watching() {
+  rememberSignIn(true);
+  answer = signedIn(PERSON);
+  await session();
+  const seen = [];
+  const stop = onSessionChange((member, { elsewhere }) => seen.push([member?.id ?? null, elsewhere]));
+  return { seen, stop };
+}
+
+test("im einen Fenster abgemeldet: Das andere erfährt es sofort", async () => {
+  const other = await otherWindow();
+  const { seen, stop } = await watching();
+  other.forgetSignIn({ signedOut: true });
+  await pause(50);
+  stop();
+  assert.deepEqual(seen, [[null, true]]);
+});
+
+test("im einen Fenster nur abgelaufen: Im anderen bleibt alles stehen, was jemand gerade schreibt", async () => {
+  const other = await otherWindow();
+  const { seen, stop } = await watching();
+  await other.session(); // auch dort war dieselbe Person da
+  other.forgetSignIn();
+  await pause(50);
+  stop();
+  assert.deepEqual(seen, []);
+});
+
+test("im einen Fenster meldet sich jemand anderes an: Das andere fragt nach und weiss, wer es ist", async () => {
+  const other = await otherWindow();
+  const { seen, stop } = await watching();
+  answer = signedIn({ ...PERSON, id: "p2" });
+  other.rememberSignIn(false);
+  await pause(50);
+  stop();
+  assert.deepEqual(seen, [["p2", true]]);
+});
+
+test("mit «Zurück» aus dem Speicher geholt: Die Seite schaut nochmals nach", async () => {
+  const back = () => window.dispatchEvent(Object.assign(new window.Event("pageshow"), { persisted: true }));
+  const { seen, stop } = await watching();
+  // biome-ignore lint/suspicious/noDocumentCookie: So sieht es aus, wenn sich jemand inzwischen abgemeldet hat.
+  document.cookie = "__Host-openahv-da=; Path=/; Secure; Max-Age=0";
+  back();
+  assert.deepEqual(seen, [[null, true]]);
+  asked = [];
+  back();
+  await pause(20);
+  stop();
+  assert.deepEqual(asked, [], "ohne Konto fragt niemand den Server");
 });

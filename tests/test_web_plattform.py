@@ -16,10 +16,10 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-import yaml
 
 import tests.test_web_site as today
 from ahv_model import paths
+from ahv_model.yaml_io import read_yaml
 
 WEB_DIR = paths.REPO_ROOT / "web"
 
@@ -82,11 +82,12 @@ def dist(tmp_path: Path) -> Path:
     (folder / "js").mkdir()
     (folder / "js" / "seite.js").write_text("// alt\n", encoding="utf-8")
     (folder / "daten").mkdir()
-    texts = yaml.safe_load((WEB_DIR / "texts" / "de" / "ui.yaml").read_text(encoding="utf-8"))
+    texts = read_yaml(WEB_DIR / "texts" / "de" / "ui.yaml")
     for name, content in {
         "stand": STAND,
         "laeufe": {"model": {"base_year": 2025}},
         "texte": texts,
+        "seite": {"quellcode_oeffentlich": True},
     }.items():
         (folder / "daten" / f"{name}.json").write_text(json.dumps(content), encoding="utf-8")
     return folder
@@ -135,7 +136,7 @@ def contents(folder: Path) -> dict[str, bytes]:
 
 def test_the_switch_is_off_in_the_repository() -> None:
     """No branch turns the platform on by accident: that is a decision of its own."""
-    config = yaml.safe_load((WEB_DIR / "site.yaml").read_text(encoding="utf-8"))
+    config = read_yaml(WEB_DIR / "site.yaml")
     assert plattform.read_state(config, {}).mode == "aus"
 
 
@@ -196,13 +197,30 @@ def test_the_server_inside_the_browser_is_only_in_the_preview(dist: Path) -> Non
     real = set(contents(dist))
     samples = [page for page in plattform.all_pages("de") if page.preview_only]
     assert {page.name for page in samples} >= {"muster", "muster-notizen"}
-    expected = {"_redirects", "js/plattform/attrappe.js", "js/plattform/vorschau.js"}
+    expected = {"_redirects"}
+    expected |= {f"js/plattform/{name}.js" for name in ("attrappe", "vorschau", "beispiele")}
     for page in samples:
         expected |= {f"{page.name}.html", f"daten/plattform/texte-{page.name}.json"}
         expected |= {f"js/plattform/{name}.js" for name in page.scripts}
     only = {name for name in preview - real if not name.startswith("js/plattform/attrappe/")}
     assert only == expected
     assert real <= preview
+
+
+def test_no_script_of_the_site_loads_a_file_that_is_not_there(dist: Path) -> None:
+    """One missing file stops a script before its first line, also one that is imported by it."""
+    for mode in MODES:
+        plattform.build(dist, State(mode, 3))
+        missing = []
+        for path in (dist / "js" / "plattform").rglob("*.js"):
+            source = path.read_text(encoding="utf-8")
+            for name in re.findall(r"^(?:import|export|\}) .*?from \"(\.[^\"]+)\";$", source, re.M):
+                target = (path.parent / name).resolve()
+                own = target.is_relative_to((dist / "js" / "plattform").resolve())
+                shared = WEB_DIR / "static" / "js" / target.name  # a script of today's pages
+                if not (target if own else shared).is_file():
+                    missing.append(f"{mode}: {path.name} braucht {name}")
+        assert not missing
 
 
 @pytest.mark.parametrize("mode", MODES)
@@ -386,6 +404,17 @@ def test_github_moves_from_the_menu_into_the_foot(dist: Path) -> None:
     assert STAND["version"] in foot and STAND["commit_short"] in foot
 
 
+@pytest.mark.parametrize("mode", MODES)
+def test_while_the_source_is_not_public_nothing_leads_to_github(dist: Path, mode: str) -> None:
+    """The same promise as without the platform (``quellcode_oeffentlich: false``)."""
+    (dist / "daten" / "seite.json").write_text('{"quellcode_oeffentlich": false}', encoding="utf-8")
+    plattform.build(dist, State(mode, 3))
+    for path in plattform.finished_pages(dist):
+        body, foot = path.read_text(encoding="utf-8").split('<footer class="fuss">')
+        assert "github.com" not in body + foot and "GitHub" not in foot
+        assert foot.count('href="/ueber#lizenz"') == 1
+
+
 # --- Lines that depend on the build ---------------------------------------------------------
 
 
@@ -457,12 +486,17 @@ def build(dist, export):
         (parts / name / "bauen.py").write_text(step, encoding="utf-8")
         monkeypatch.delitem(sys.modules, f"web_{name}_bauen", raising=False)
     monkeypatch.setattr(build, "WEB_DIR", parts)
+    before = contents(dist)
     site = SimpleNamespace(data="export", language="de", fill=lambda text, _root: text)
     assert build.add_platform(site, dist, build.plattform.State("aus", 1)) == []
     assert not (dist / "folge.txt").exists()
     assert "quellen.html" in build.add_platform(site, dist, build.plattform.State("an", 1))
     written = (dist / "folge.txt").read_text(encoding="utf-8")
     assert written.splitlines() == ["fakten export False", "wissen export True"]
+    # Switched off again in the same folder: Nothing of the platform stays behind.
+    (dist / "folge.txt").unlink()
+    assert build.add_platform(site, dist, build.plattform.State("aus", 1)) == []
+    assert contents(dist) == before
     for name in ("fakten", "wissen"):
         monkeypatch.delitem(sys.modules, f"web_{name}_bauen")
 
@@ -483,7 +517,7 @@ def test_nobody_opens_the_platform_without_a_responsible_body() -> None:
                 plattform.read_state({"plattform": "an", **config}, {})
     # A build on this computer shows the pages before that is decided.
     assert plattform.read_state({}, {"OPENAHV_PLATTFORM": "an"}).mode == "an"
-    config = yaml.safe_load((WEB_DIR / "site.yaml").read_text(encoding="utf-8"))
+    config = read_yaml(WEB_DIR / "site.yaml")
     assert set(plattform.RESPONSIBLE) <= set(config)
 
 
@@ -504,10 +538,7 @@ def test_static_files_carry_the_headers_of_the_server(dist: Path) -> None:
 
 def catalogue() -> dict[str, dict[str, str]]:
     """Every text file of the platform: name -> key -> sentence."""
-    return {
-        path.stem: yaml.safe_load(path.read_text(encoding="utf-8"))
-        for path in sorted(TEXTS.glob("*.yaml"))
-    }
+    return {path.stem: read_yaml(path) for path in sorted(TEXTS.glob("*.yaml"))}
 
 
 def test_every_text_is_used_and_every_used_text_exists() -> None:
@@ -530,7 +561,7 @@ def test_every_text_is_used_and_every_used_text_exists() -> None:
 
 def test_there_is_a_sentence_for_every_error() -> None:
     """The browser shows a sentence for every word the server can answer with."""
-    interface = yaml.safe_load((SERVER / "schnittstelle.yaml").read_text(encoding="utf-8"))
+    interface = read_yaml(SERVER / "schnittstelle.yaml")
     words = set(interface["components"]["schemas"]["Error"]["x-status"])
     keys = {
         key.removeprefix("fehler.") for key in catalogue()["gemeinsam"] if key.startswith("fehler.")
@@ -611,7 +642,8 @@ def test_what_a_person_without_an_account_does_stays_on_the_device() -> None:
 
     The scripts of today's pages know nothing of the platform, so they cannot ask its server. The
     one script that runs on all of them asks only on a device where somebody has signed in
-    (``server/tests/browser/rahmen.test.js`` counts the requests).
+    (``server/tests/browser/rahmen.test.js`` counts the requests). One file sets one cookie, and
+    only after signing in.
     """
     for path in SCRIPTS.parent.glob("*.js"):
         source = path.read_text(encoding="utf-8")
@@ -620,7 +652,14 @@ def test_what_a_person_without_an_account_does_stays_on_the_device() -> None:
     assert everywhere.count("session()") == 1
     assert re.search(r"if \(isRemembered\(\)\) \{[^}]*session\(\)", everywhere)
     for path in SCRIPTS.rglob("*.js"):
-        assert "document.cookie" not in path.read_text(encoding="utf-8"), path.name
+        written = path.read_text(encoding="utf-8").count("document.cookie =")
+        assert written == (path.name == "sitzung.js"), path.name
+    session = (SCRIPTS / "sitzung.js").read_text(encoding="utf-8")
+    callers = re.findall(
+        r"^(?:export )?(?:async )?function (\w+)[^\n]*\{\n(.*?)^\}", session, re.M | re.S
+    )
+    writing = {name for name, body in callers if "writeMark(" in body or "markOwn()" in body}
+    assert writing == {"rememberSignIn", "forgetSignIn", "ask"}
 
 
 def test_the_platform_knows_which_model_the_site_shows(dist: Path) -> None:

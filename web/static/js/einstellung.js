@@ -76,6 +76,7 @@ export const unfitting = (annahmen, scenario, values) => (scenario === "base" ? 
 // Liest eine Einstellung aus der Adresse: eine Zahl oder JSON. Eine Zahl auf einer Entwicklung ist ihr Stützpunkt.
 // Gibt null zurück, wenn sie nicht lesbar ist oder ausserhalb des Reglerbereichs liegt.
 export function readSetting(entry, text) {
+  if (String(text).trim() === "") return null; // Number("") wäre 0: «immigration=» hiesse dann keine Einwanderung
   let setting = Number(text);
   if (!Number.isFinite(setting)) {
     try {
@@ -115,7 +116,7 @@ const OLD_PAYOUT_YEAR = "solidarity_fund_payout_start_year";
 function fromOldPayoutYear(annahmen, query) {
   const start = annahmen.parameters.solidarity_fund_start_year;
   const own = query.has("solidarity_fund_start_year") ? readSetting(start, query.get("solidarity_fund_start_year")) : null;
-  const year = Number(query.get(OLD_PAYOUT_YEAR));
+  const year = Number(query.get(OLD_PAYOUT_YEAR).trim() || NaN);
   return Number.isInteger(year) ? readSetting(annahmen.parameters.solidarity_fund_payout_after_years, Math.max(0, year - (own ?? start.values.base))) : null;
 }
 

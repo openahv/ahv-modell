@@ -54,14 +54,20 @@ export const settingKey = (scenario, values) => JSON.stringify([scenario, Object
 
 export const solutions = () => read().varianten;
 export const solution = (id) => solutions().find((one) => one.id === id) ?? null;
-export const sameAs = (scenario, values) => solutions().find((one) => settingKey(one.scenario, one.values) === settingKey(scenario, values)) ?? null;
+export const hasSetting = (one, scenario, values) => settingKey(one.scenario, one.values) === settingKey(scenario, values);
+export const sameAs = (scenario, values) => solutions().find((one) => hasSetting(one, scenario, values)) ?? null;
 
-// Welche Variante ist offen, wenn eine Einstellung aus einer Adresse kommt? Jene, der sie gleicht. Sonst keine, ausser die Person hat nur neu
-// geladen und steht noch bei ihrer eigenen Änderung (left: { id, setting }, womit dieser Tab zuletzt dastand; setting: dieselbe Einstellung als
-// Text). Ein fremder Link darf nie als «geänderte» Variante dastehen: «Speichern» überschriebe sie mit seinem Inhalt.
-export function openedBy(scenario, values, setting, left = null) {
+// Welche Variante ist offen, wenn eine Einstellung aus einer Adresse kommt? last: { id, setting }, die zuletzt offene Variante dieses Tabs und
+// die Einstellung, mit der er dastand; setting ist dieselbe Einstellung als Text.
+// Die zuletzt offene bleibt es, wenn der Tab noch genau so dasteht (neu geladen, auch mit einer eigenen Änderung) oder wenn ihr die Einstellung
+// gleicht. Eine Kopie und ihr Original haben anfangs dieselbe: Sonst wäre nach dem Neuladen das Original offen, und die nächste Änderung ginge
+// dorthin. Sonst ist es jene, der die Einstellung gleicht, oder keine. Ein fremder Link darf nie als «geänderte» Variante dastehen: «Speichern»
+// überschriebe sie mit seinem Inhalt.
+export function openedBy(scenario, values, setting, last = null) {
   if (!Object.keys(values).length) return null;
-  return sameAs(scenario, values)?.id ?? (left?.setting === setting ? (solution(left.id)?.id ?? null) : null);
+  const before = last ? solution(last.id) : null;
+  if (before && (last.setting === setting || hasSetting(before, scenario, values))) return before.id;
+  return sameAs(scenario, values)?.id ?? null;
 }
 
 const newId = () => `l${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;

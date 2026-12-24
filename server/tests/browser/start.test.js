@@ -53,10 +53,27 @@ test("drei Karten mit einer einzigen Anfrage, neu ausgelost erst auf Wunsch", as
   assert.equal(section().querySelectorAll("li.p-card").length, 3);
   assert.equal(asked.length, 1);
   assert.equal(asked[0].searchParams.get("lot"), null);
-  document.getElementById("p-cards-again").click();
+  const again = document.getElementById("p-cards-again");
+  again.click();
+  again.click(); // wer zweimal klickt, bekommt trotzdem nur ein Los
   await settled(() => asked.length === 2);
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  assert.equal(asked.length, 2);
   const lot = Number(asked[1].searchParams.get("lot"));
   assert.ok(Number.isInteger(lot) && lot >= 1 && lot <= 9999, `Los ${lot}`);
+});
+
+test("ging «Neu auslosen» schief, bleiben die Karten stehen, und ein Satz sagt warum", async () => {
+  answer = async () => Response.json({ items, next: null, lot: 1 });
+  await openPage();
+  await settled(() => !section().hidden);
+  const before = document.getElementById("p-cards-place").innerHTML;
+  answer = async () => Promise.reject(new TypeError("Failed to fetch"));
+  document.getElementById("p-cards-again").click();
+  await settled(() => document.querySelector(".p-toast"));
+  assert.match(document.querySelector(".p-toast").textContent, /Server antwortet/);
+  assert.equal(section().hidden, false);
+  assert.equal(document.getElementById("p-cards-place").innerHTML, before);
 });
 
 test("kein Vorschlag oder kein Server: Der Abschnitt fehlt, sonst nichts", async () => {
@@ -71,6 +88,7 @@ test("kein Vorschlag oder kein Server: Der Abschnitt fehlt, sonst nichts", async
     await settled(() => asked.length === 1);
     await new Promise((resolve) => setTimeout(resolve, 30));
     assert.equal(section().hidden, true);
+    assert.equal(document.querySelector(".p-toast"), null);
   }
 });
 

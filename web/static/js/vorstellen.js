@@ -497,8 +497,9 @@ function tableSection(list) {
     const span = level.slice(1);
     const lowest = span.reduce((best, value, i) => (value < span[best] ? i : best), 0);
     const at = (column, year) => run.yearly[column][year - base()];
-    const { empty, idle, gone } = fundYears(run);
-    return el("tr", { class: cls }, el("th", { scope: "row" }, el("span", { class: "vortrag-farbe", "aria-hidden": "true" }), name), el("td", {}, empty !== null ? String(empty) : gone === null ? t("zahl.nie", { jahr: last }) : t("rechner.kachel_nie_ganz")), el("td", {}, idle === null ? "–" : String(idle)), ...years.map((year) => el("td", {}, ratio(at("fund_ratio", year)))), el("td", {}, `${ratio(span[lowest])} (${base() + 1 + lowest})`), el("td", {}, formatQuantity(at("fund_2025_prices", state.until), "chf_million_2025_prices", texts)), el("td", {}, formatQuantity(at("pay_as_you_go_result_2025_prices", state.until), "chf_million_2025_prices", texts, true)));
+    const { empty, gone } = fundYears(run);
+    // Die Spalte «nichts mehr angelegt ab» nennt das Jahr auch, wenn das Geld im selben Jahr aufgebraucht ist: Ein Strich hiesse, es sei noch angelegt.
+    return el("tr", { class: cls }, el("th", { scope: "row" }, el("span", { class: "vortrag-farbe", "aria-hidden": "true" }), name), el("td", {}, empty !== null ? String(empty) : gone === null ? t("zahl.nie", { jahr: last }) : t("rechner.kachel_nie_ganz")), el("td", {}, String(run.landmarks.fund_debt_interest_first ?? "–")), ...years.map((year) => el("td", {}, ratio(at("fund_ratio", year)))), el("td", {}, `${ratio(span[lowest])} (${base() + 1 + lowest})`), el("td", {}, formatQuantity(at("fund_2025_prices", state.until), "chf_million_2025_prices", texts)), el("td", {}, formatQuantity(at("pay_as_you_go_result_2025_prices", state.until), "chf_million_2025_prices", texts, true)));
   };
   const head = [t("vortrag.spalte_variante"), t("kachel.fund_used_up_first"), t("vortrag.spalte_angelegt"), ...years.map((year) => t("vortrag.spalte_fonds", { jahr: year })), t("vortrag.spalte_tief"), t("vortrag.spalte_franken", { jahr: state.until }), t("vortrag.spalte_ergebnis", { jahr: state.until })];
   const table = el(

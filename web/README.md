@@ -10,6 +10,7 @@ Jede Zahl kommt aus `run()` (Entscheide G-3.1 und G-3.6).
 uv sync                               # einmal: Umgebung mit der Gruppe «web»
 uv run python web/fetch_pyodide.py    # einmal: Laufzeit fürs Rechnen im Browser holen (23 MB, mit Prüfsummen)
 uv run python web/build.py            # Seite bauen -> web/dist/
+uv run python web/build.py --seiten index ueber    # nur diese Seiten neu, mit den Zahlen des letzten ganzen Baus, dazu Skripte und Stile
 uv run python web/serve.py            # http://127.0.0.1:8137/
 ```
 
@@ -36,7 +37,7 @@ Szenariodateien genau treffen, die nur einzelne Werte setzen. `tests/test_web_si
 
 **Keine Modellzahl von Hand.** Ergebnisse, Werte von Parametern, Horizonte und Anzahlen stehen in den Texten als
 Zeichen, die der Bau aus dem Export füllt. Von Hand stehen nur Jahre, die sagen, welcher Wert gemeint ist («2040»),
-oder die ein Gesetz oder ein Entscheid nennt:
+oder die ein Gesetz oder ein Entscheid nennt, und auf der Seite «Annahmen» ein paar gerundete Grössen («rund 6 Prozent»):
 
 | Zeichen | Bedeutung |
 |---|---|
@@ -48,6 +49,7 @@ oder die ein Gesetz oder ein Entscheid nennt:
 | `[[w leer 50 base]]`, `[[w bis 2050 base]]`, `[[w nie base]]`, `[[w unter 50 2040 base]]` | Zahl der Monte-Carlo-Simulation (Entscheid L-4.6): Jahr, in dem das Geld im Fonds aufgebraucht ist, beim Perzentil 10, 50 oder 90; Anteil der Läufe, in denen es bis zu einem Jahr aufgebraucht ist; Anteil der Läufe, in denen bis zum Schluss Geld angelegt ist; Wahrscheinlichkeit eines Fonds unter 0 oder 50 Prozent in einem Jahr (mit dem Darlehen an die IV) |
 | `[[w zehntel bis 2050 low]]`, `[[w zehntel nie base]]` | dieselben Anteile in Zehnteln der Läufe, «rund 7» oder «5 bis 6»: Für die Seite sind sie genau genug |
 | `[[e mischindex_viertel 2030 2040]]` | was ein Beispiel aus `examples.yaml` gegenüber seinem Ausgangsszenario pro Jahr an Ausgaben spart, Mittel der Jahre, laufende Preise |
+| `[[g mehrwertsteuer 2031]]`, `[[g lohnprozent 2031]]` | was ein Mehrwertsteuer-Punkt oder ein Lohnprozent der AHV in einem Jahr des Basisfalls bringt, Preise von 2025 (Entscheid D-3.2) |
 | `[[t kapital_pro_geburt]]` | reale Rendite der Töpfe eines Beispiels, ab der der AHV-Fonds im letzten Jahr höher steht als ohne sie (Entscheid D-5.2) |
 | `[[b gesetz]]`, `[[b bis]]` | Zahl des Beispiels «Referenzalter 66» («Reicht das?», Entscheid C-1.4): Fonds mit dem Satz des Gesetzes (`gesetz`), mit dem neutralen Satz (`neutral`), ohne Kürzung (`ohne`), das Jahr dazu (`jahr`), tiefster Stand (`tief`, `tief_jahr`), letztes Jahr unter einer Jahresausgabe (`bis`), die Sätze (`satz`, `satz_neutral`), jährlicher Gewinn und Lücke ohne Reform in Prozent der Ausgaben (`gewinn_von`, `gewinn_bis`, `luecke_von`, `luecke_bis`) |
 | `[[p iv_debt_to_ahv base 2025 0]]`, `[[p iv_debt_interest base 2026 1%]]` | Wert eines Parameters (Szenario, Jahr, Nachkommastellen); mit `%` ein Anteil in Prozent |
@@ -141,7 +143,7 @@ web/
 ├── texts/de/ui.yaml    Textkatalog der Oberfläche
 ├── texts/de/beispiele.yaml   Titel und Text der Beispiele; texts/de/suchwoerter.yaml: Alltagswörter der Suche
 ├── texts/de/herkunft.md      Kasten «Woher die Zahlen stammen» (steht, wo eine Seite <!--herkunft--> hat)
-├── texts/de/pages/     Seiten als Markdown mit HTML-Blöcken
+├── texts/de/pages/     Seiten als Markdown mit HTML-Blöcken; 404.md: die Seite für Adressen, die es nicht gibt (Links ab «/»)
 ├── texts/de/plattform/ Seiten und Texte der Plattform
 └── static/             CSS, Skripte, Zeichen; js/plattform/ und css/plattform/ nur mit der Plattform
 ```
@@ -258,7 +260,10 @@ die anderen Zustände dient der Server ([server/README.md](../server/README.md))
 - **Seiten, die es schon gibt,** haben ihre zweite Fassung in derselben Datei. Zeilen mit `@ohne ` gelten ohne Plattform, Zeilen mit `@mit ` nur mit
   ihr. In den Entscheiden stehen solche Absätze zwischen `<!--plattform-->` und `<!--/plattform-->`. Auf GitHub sieht man sie immer.
 - **Zeilen, die vom Bau abhängen,** tragen am Ende `<!--ab 2-->` (ab dieser Stufe), `<!--wenn grafiken-->` oder `<!--ohne grafiken-->` (je nachdem,
-  ob es die Seite in diesem Bau gibt). Das gilt für Seiten der Plattform, `@mit`-Zeilen und Vorlagen.
+  ob es die Seite in diesem Bau gibt). `<!--wenn quellcode-->` gilt, solange der Quellcode öffentlich ist. Das alles gilt für Seiten der Plattform,
+  `@mit`-Zeilen und Vorlagen.
+- **Der nachgestellte Server und die erfundenen Personen** (`attrappe.js`, `vorschau.js`, `beispiele.js`) gibt es nur in der Vorschau. Die echte Seite
+  trägt sie nicht.
 - **Tests:** `tests/test_web_plattform.py` für den Einbau, `tests/test_web_plattform_ganz.py` für die ganze Seite in jedem Zustand.
 
 ## Ausliefern

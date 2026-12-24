@@ -1,9 +1,25 @@
 // Der Weg vom Browser zum Server, mit einem gespielten Netz. Geprüft wird vor allem, was geschieht, wenn der Server fehlt, schweigt oder Unsinn schickt.
 
 import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
 import { beforeEach, test } from "node:test";
+import { Browser } from "happy-dom";
 import { ApiError, call, stream } from "../../../web/static/js/plattform/api.js";
-import { can, forgetSignIn, onSessionChange, rememberSignIn, session } from "../../../web/static/js/plattform/sitzung.js";
+import { can, forgetSignIn, isRemembered, onSessionChange, rememberSignIn, session } from "../../../web/static/js/plattform/sitzung.js";
+
+const browser = new Browser().newPage();
+browser.url = "https://openahv.test/rechner";
+const { window } = browser.mainFrame;
+// Der nachgebaute Browser vergisst ein gelöschtes Cookie erst nach der laufenden Millisekunde. Bis dahin ist es leer.
+const kept = () => browser.context.cookieContainer.getCookies().filter((cookie) => cookie.value !== "");
+// Skripte, die sich gerade nicht laden lassen, weil das Netz weg ist.
+const lost = new Set();
+registerHooks({
+  resolve(name, context, next) {
+    if (lost.has(name)) throw new TypeError(`Failed to fetch dynamically imported module: ${name}`);
+    return next(name, context);
+  },
+});
 
 const requests = [];
 let answers = [];
@@ -13,24 +29,15 @@ globalThis.fetch = async (url, options) => {
   if (!next) throw new Error(`Unerwartete Anfrage an ${url}`);
   return next(options);
 };
-const memory = () => {
-  const values = new Map();
-  return {
-    getItem: (key) => values.get(key) ?? null,
-    setItem: (key, value) => values.set(key, String(value)),
-    removeItem: (key) => values.delete(key),
-    values,
-  };
-};
 const json = (status, body) => () => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json; charset=utf-8" } });
 const failure = (status, code, more = {}) => json(status, { error: { code, field: null, retry_after: null, task: null, ...more } });
 const html = () => new Response("<!doctype html><title>Start</title>", { headers: { "Content-Type": "text/html" } });
 const silent = ({ signal }) => new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
 
 beforeEach(() => {
-  globalThis.localStorage = memory();
-  globalThis.sessionStorage = memory();
+  globalThis.document = window.document;
   forgetSignIn();
+  lost.clear();
   requests.length = 0;
   answers = [];
 });
@@ -87,11 +94,12 @@ test("bei zwei Geräten kommt der Stand mit, der gerade gilt", async () => {
   await assert.rejects(call("PUT", "/documents/x", {}), { code: "conflict", current: { title: "Handy", revision: 7 } });
 });
 
-test("ohne Anmeldung auf diesem Gerät fragt niemand den Server", async () => {
+test("ohne Anmeldung auf diesem Gerät fragt niemand den Server, und es gibt kein Cookie", async () => {
   assert.equal(await session(), null);
   assert.equal(await session({ renew: true }), null);
   assert.equal(can("save"), false);
   assert.equal(requests.length, 0);
+  assert.deepEqual(kept(), []);
 });
 
 const signedIn = (member = {}) =>
@@ -121,12 +129,32 @@ test("angemeldet fragt die Seite genau einmal, und die Rechte kommen vom Server"
   stop();
 });
 
-test("auf einem fremden Gerät merkt sich nur dieses Fenster etwas, und nie einen Namen", async () => {
-  rememberSignIn(false);
-  assert.equal(localStorage.values.size, 0);
-  answers = [signedIn()];
-  await session();
-  assert.deepEqual([...sessionStorage.values], [["openahv.angemeldet", "1"]]);
+test("gemerkt wird nie ein Name: auf dem eigenen Gerät einen Monat, auf einem fremden, bis der Browser schliesst", async () => {
+  for (const [own, value] of [
+    [true, "eigen"],
+    [false, "fremd"],
+  ]) {
+    rememberSignIn(own);
+    answers = [signedIn()];
+    await session();
+    const [mark, ...more] = kept();
+    const days = mark.expires === null ? null : Math.round((mark.expires.getTime() - Date.now()) / 86_400_000);
+    assert.deepEqual([mark.key, mark.value, days, mark.secure, mark.path], ["__Host-openahv-da", value, own ? 30 : null, true, "/"]);
+    assert.deepEqual(more, []);
+    forgetSignIn();
+    assert.deepEqual(kept(), []);
+  }
+});
+
+test("in der Vorschau bleibt nichts zurück", () => {
+  document.body.dataset.plattform = "vorschau";
+  try {
+    rememberSignIn(true);
+    assert.deepEqual(kept(), []);
+    assert.equal(isRemembered(), true);
+  } finally {
+    delete document.body.dataset.plattform;
+  }
 });
 
 test("steht der Server, bleibt die Marke, und der nächste Versuch fragt nochmals", async () => {
@@ -140,7 +168,20 @@ test("eine halbe Anmeldung zählt nicht als angemeldet", async () => {
   rememberSignIn(true);
   answers = [json(200, { signed_in: true, stage: "first_step", needs: ["second_factor"], ends_at: null })];
   assert.equal(await session(), null);
-  assert.equal(localStorage.values.size, 1);
+  assert.equal(isRemembered(), true, "der zweite Schritt kommt gleich");
+});
+
+test("das Netz bricht ab, während die Seite ein Skript nachlädt: Auch das heisst «offline»", async () => {
+  lost.add("./konten/frisch.js").add("./raetsel.js");
+  answers = [failure(403, "fresh_factor_needed"), failure(429, "task_needed", { task: "aufgabe" })];
+  assert.equal(await codeOf(call("DELETE", "/account")), "offline");
+  assert.equal(await codeOf(call("POST", "/tickets", { body: "Text" })), "offline");
+});
+
+test("löst der Browser die Rechenaufgabe nicht, sagt es der Satz dazu, und nichts geht nochmals hinaus", async () => {
+  answers = [failure(429, "task_needed", { task: "unlesbar" })];
+  assert.equal(await codeOf(call("POST", "/tickets", { body: "Text" })), "task_needed");
+  assert.equal(requests.length, 1);
 });
 
 test("die KI schreibt Stück für Stück, auch wenn das Netz mitten im Zeichen trennt", async () => {
@@ -195,16 +236,20 @@ test("hört die Seite früher auf zu lesen, bricht die Antwort ab", async () => 
   assert.equal(stopped, true);
 });
 
-test("bricht die Verbindung mitten in der Antwort ab, heisst es «offline»", async () => {
-  async function* broken() {
-    yield new TextEncoder().encode('data: {"type":"sentence","text":"Eins","places":[]}\n\n');
-    throw new TypeError("terminated");
-  }
-  answers = [() => new Response(ReadableStream.from(broken()), { headers: { "Content-Type": "text/event-stream" } })];
-  const seen = [];
-  const read = async () => {
-    for await (const event of stream("/chat", {})) seen.push(event.text);
-  };
-  assert.equal(await codeOf(read()), "offline");
-  assert.deepEqual(seen, ["Eins"]);
-});
+for (const [name, end] of [
+  ["bricht die Verbindung mitten in der Antwort ab", () => Promise.reject(new TypeError("terminated"))],
+  ["hört die Antwort auf, ohne dass die KI fertig ist", async () => {}],
+])
+  test(`${name}, heisst es «offline», und was schon da ist, bleibt`, async () => {
+    async function* half() {
+      yield new TextEncoder().encode('data: {"type":"sentence","text":"Eins","places":[]}\n\n');
+      await end();
+    }
+    answers = [() => new Response(ReadableStream.from(half()), { headers: { "Content-Type": "text/event-stream" } })];
+    const seen = [];
+    const read = async () => {
+      for await (const event of stream("/chat", {})) seen.push(event.text);
+    };
+    assert.equal(await codeOf(read()), "offline");
+    assert.deepEqual(seen, ["Eins"]);
+  });

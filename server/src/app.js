@@ -12,9 +12,11 @@ import { connectionKey } from "./plattform/anschluss.js";
 import { runTasks, SCHEDULE, task } from "./plattform/aufgaben.js";
 import { clock, db, setup } from "./plattform/index.js";
 import { registerQueue } from "./plattform/warteliste.js";
+import { LIMITS } from "./rahmen/aufrufe.js";
 import { useParts } from "./rahmen/bausteine.js";
 import { ApiError } from "./rahmen/fehler.js";
 import { API_HEADERS } from "./rahmen/kopfzeilen.js";
+import { isGateOpen } from "./rahmen/schalter.js";
 import { answerPage } from "./rahmen/seiten.js";
 import { answerCall, PREFIX } from "./rahmen/verteilung.js";
 import * as verwaltung from "./verwaltung/index.js";
@@ -23,10 +25,16 @@ export const PARTS = { konten, dokumente, notizen, oeffentlich, ergebnisse, graf
 useParts(PARTS);
 
 registerQueue();
-task("zaehler", "hour", async () => {
-  // Zähler sind nach einem Tag wertlos und verschwinden. So bleibt von einem Anschluss nichts zurück.
-  await db.run("DELETE FROM counter WHERE period < ?", clock.plus({ days: -1 }).slice(0, 16));
-});
+
+const longestSpan = Math.max(...Object.values(LIMITS).flatMap(({ rules }) => rules.map((rule) => rule.seconds)));
+task("zaehler", "hour", () =>
+  db.batch([
+    // Was zu einem Anschluss, einem Konto oder einer Adresse gehört, ist nach einem Tag wertlos und verschwindet. So bleibt nichts davon zurück.
+    ["DELETE FROM counter WHERE period < ? AND name NOT LIKE '%:all'", clock.plus({ days: -1 }).slice(0, 16)],
+    // Was für alle zusammen zählt, kennt niemanden. Es bleibt, solange eine Grenze es braucht, bei den Einladungen eine Woche.
+    ["DELETE FROM counter WHERE period < ?", clock.plus({ seconds: -longestSpan }).slice(0, 16)],
+  ]),
+);
 
 const nothingHere = () =>
   new Response(JSON.stringify(new ApiError("not_found").body()), {
@@ -51,9 +59,12 @@ export async function answer(request, { address, later, parts = PARTS }) {
   return answerPage(request, { parts, connection });
 }
 
-/** Führt aus, was zu einem Zeitplan aus aufgaben.js gehört. */
+/**
+ * Führt aus, was zu einem Zeitplan aus aufgaben.js gehört. Ist der Riegel zu, spielt gerade jemand eine Sicherung zurück. Dann ruht alles, sonst gingen
+ * die Mails von damals nochmals hinaus, und Aufgaben löschten, bevor die Löschliste gelaufen ist.
+ */
 export async function runSchedule(cron) {
   const [every] = Object.entries(SCHEDULE).find(([, plan]) => plan === cron) ?? [];
   if (!every) throw new TypeError(`Unbekannter Zeitplan ${cron}`);
-  return setup().platform === "on" ? runTasks(every) : [];
+  return setup().platform === "on" && (await isGateOpen()) ? runTasks(every) : [];
 }

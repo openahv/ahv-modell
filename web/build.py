@@ -16,8 +16,9 @@ The website shows numbers, it computes none. This script
 
 Usage::
 
-    uv run python web/build.py            # -> web/dist/
-    uv run python web/serve.py            # http://127.0.0.1:8137/
+    uv run python web/build.py                         # -> web/dist/, some minutes
+    uv run python web/build.py --seiten index ueber    # only these pages again, without the model
+    uv run python web/serve.py                         # http://127.0.0.1:8137/
 
 The result is self-contained: no file of the website is loaded from another server.
 """
@@ -93,6 +94,18 @@ OFFICIAL = web_export.OFFICIAL
 THOUSANDS = "’"
 MINUS = "−"
 NARROW_SPACE = " "
+
+
+POINT_COLUMNS = {
+    "mehrwertsteuer": "required_vat_points",
+    "lohnprozent": "required_contribution_points",
+}
+"""Name of a point in the texts (``[[g mehrwertsteuer 2031]]``) -> column of the points that balance
+the result of a year."""
+
+NOT_FOUND = "404"
+"""The page for an address that does not exist. The web server shows it under any folder, so its
+links start at the root of the site; it stands in no menu and not in the search."""
 
 
 class BuildError(ValueError):
@@ -275,6 +288,8 @@ class Site:
             return f"{format_number(100 * pot_threshold(parts[0]), 1)}{NARROW_SPACE}%"
         if kind == "e":  # what a prepared example saves per year (mean of some years)
             return self.example_saving(parts[0], int(parts[1]), int(parts[2]))
+        if kind == "g":  # what one point of VAT or of contributions brings (decision D-3.2)
+            return self.point_yield(parts[0], int(parts[1]))
         if kind == "p":  # the value of a parameter in a scenario and a year
             parameter_id, scenario, year = parts[0], parts[1], int(parts[2])
             entry = self.data["parameters"][parameter_id]
@@ -396,6 +411,19 @@ class Site:
         places = range(self.year_index(first), self.year_index(last) + 1)
         saving = sum(reference[place] - own[place] for place in places) / len(places)
         return format_quantity(saving, "chf_million", self.texts).replace(" ", NARROW_SPACE)
+
+    def point_yield(self, name: str, year: int) -> str:
+        """What one point brings the AHV in a year of the base case, at prices of 2025 (D-3.2).
+
+        The model gives the points that balance the result of a year, so one point is worth that
+        result divided by them. ``name`` is a key of :data:`POINT_COLUMNS`.
+        """
+        yearly = self.data["runs"][web_export.BASE]["yearly"]
+        place = self.year_index(year)
+        missing = -yearly["pay_as_you_go_result_2025_prices"][place]
+        worth = missing / yearly[POINT_COLUMNS[name]][place]
+        label = format_quantity(worth, "chf_million_2025_prices", self.texts)
+        return html.escape(label).replace(" ", NARROW_SPACE)
 
     def counts(self) -> dict[str, int]:
         """Counts the texts may name."""
@@ -543,8 +571,6 @@ PLATFORM_LINE = re.compile(r"(?m)^[ \t]*(?:@(?:offen|zu) )?@(?:mit|ohne) |^<!--/
 PLATFORM_BLOCK = re.compile(r"(?ms)^<!--plattform-->\n(.*?)^<!--/plattform-->\n")
 """Paragraphs of a decision that hold only with the platform. GitHub shows them in any case."""
 
-GITHUB_LINK = re.compile(r'<a\b[^>]*\bhref="https://github\.com/[^"]*"[^>]*>(.*?)</a>', re.S)
-
 CLOSED_TEXTS = {
     "fuss.kontakt": "fuss.kontakt_zu",
     "rechner.selbsttest_schlecht": "rechner.selbsttest_schlecht_zu",
@@ -569,13 +595,14 @@ def choose_variants(body: str, public: bool, platform: bool = False) -> str:
     return "\n".join(lines)
 
 
-METHOD_LINK = re.compile(r'<a\b[^>]*href="(?:\.\./)?methode/[^"]*"[^>]*>(.*?)</a>', re.S)
+METHOD_LINK = re.compile(r'<a\b[^>]*href="(?:\.\./|/)?methode/[^"]*"[^>]*>(.*?)</a>', re.S)
 """A link to a page of the method report; the text of the link stays if the pages are not built."""
 
 
 def without_github_links(page: str) -> str:
     """A page without its links to github.com: the text of each link stays, the link goes."""
-    return GITHUB_LINK.sub(r"\1", page)
+    without: str = plattform.GITHUB_LINK.sub(r"\1", page)
+    return without
 
 
 # --------------------------------------------------------------------------------------
@@ -586,7 +613,9 @@ EXAMPLES_MARK = "<!--beispiele-->"
 QUESTIONS_MARK = "<!--fragen-->"
 """Where a page shows the prepared examples (a line of its own in the page text)."""
 
-EXAMPLE_VALUE = re.compile(r"\{(wert|basis|start|schritt|erreicht|rendite|schwelle):([a-z0-9_]+)\}")
+EXAMPLE_VALUE = re.compile(
+    r"\{(wert|basis|horizont|start|schritt|erreicht|rendite|schwelle):([a-z0-9_]+)\}"
+)
 
 EXAMPLE_LATE_YEAR = 2070
 """The second year of every card; the first is the last year the BSV computes. All cards show the
@@ -639,6 +668,17 @@ def base_value(site: Site, parameter_id: str, scenario: str) -> str:
     return site.texts["beispiel.spanne"].format(
         von=format_parameter(entry, low), bis=format_parameter(entry, high)
     )
+
+
+def support_value(site: Site, parameter_id: str, scenario: str) -> str:
+    """The value of a development in a scenario in the year of its support point (Q-2.12).
+
+    An example says «88,55 by 2055»; beside it stands the scenario in 2055 and not its range up to
+    2130, which made the scenario look higher than the example.
+    """
+    entry = site.data["parameters"][parameter_id]
+    values = entry["values"].get(scenario, entry["values"]["base"])
+    return format_parameter(entry, values[site.year_index(entry["slider"]["support_year"])])
 
 
 def reached_year(site: Site, parameter_id: str, based_on: str, setting: Any) -> int:
@@ -748,6 +788,7 @@ def example_enough(
     if min(gain.min(), gap.min()) <= 0:
         raise BuildError("Karte «Referenzalter»: Gewinn oder Lücke ist nicht in jedem Jahr positiv")
     return {
+        "von": str(reference_age_effect.STAGED_FULL),
         "gewinn_von": format_number(float(gain.min()), 1),
         "gewinn_bis": format_number(float(gain.max()), 1),
         "luecke_von": format_number(float(gap.min()), 1),
@@ -960,6 +1001,8 @@ def examples(site: Site) -> list[dict[str, Any]]:
             kind, parameter_id = match.groups()
             if kind == "basis":
                 return base_value(site, parameter_id, based_on)
+            if kind == "horizont":  # of the scenario, in the year the setting reaches its value
+                return support_value(site, parameter_id, based_on)
             if kind == "start":
                 return str(reform_of(values[parameter_id], parameter_id)["start"])
             if kind == "schritt":
@@ -1179,6 +1222,11 @@ def navigation(site: Site, current: str, root: str) -> str:
     return "\n".join(items)
 
 
+def root_of(target: str) -> str:
+    """The way from a page to the root of the site, as the start of an address."""
+    return "/" if target == f"{NOT_FOUND}.html" else "../" * target.count("/")
+
+
 def write_page(
     site: Site,
     dist: Path,
@@ -1188,7 +1236,7 @@ def write_page(
     current: str,
 ) -> None:
     """Write one page into the frame."""
-    root = "../" * target.count("/")
+    root = root_of(target)
     frame = (TEMPLATES_DIR / "frame.html").read_text(encoding="utf-8")
     frame = choose_variants(frame, site.config["quellcode_oeffentlich"])
     script = fields.get("script", "seite")
@@ -1235,11 +1283,13 @@ CHANGELOG_LINK = re.compile(r"\]\(docs/entscheidungen/([^)#]+)\.md(#[^)]*)?\)")
 CHANGELOG_FILE_LINK = re.compile(r"\]\((?!https?:|#)([^)\s]+)\)")
 
 
-def changes_html(repo_url: str) -> str:
+def changes_html(repo_url: str, all_label: str) -> str:
     """The change log of the repository (``CHANGELOG.md``) as one section per version.
 
-    The newest version stands first and is open. Links to decisions lead to the pages of the
-    catalog; the text is the one of the file, so the page cannot differ from it.
+    The newest version stands first and is open. Of every version the page shows what matters
+    most, the text before its first heading; all the rest is folded under ``all_label``. Links to
+    decisions lead to the pages of the catalog; the text is the one of the file, so the page cannot
+    differ from it.
     """
     source = CHANGELOG_FILE.read_text(encoding="utf-8")
     versions = re.split(r"(?m)^## ", source)[1:]
@@ -1257,7 +1307,12 @@ def changes_html(repo_url: str) -> str:
             ),
             body,
         )
-        rendered = re.sub(r'<h([1-6]) id="[^"]*">', r"<h\1>", render_markdown(body, math=False))
+        intro, heading, details = body.partition("\n### ")
+        parts = [render_markdown(part, math=False) for part in (intro, f"{heading}{details}")]
+        first, rest = (re.sub(r'<h([1-6]) id="[^"]*">', r"<h\1>", part) for part in parts)
+        summary = f"<summary>{html.escape(all_label)}</summary>"
+        folded = f'<details class="technisch">{summary}{rest}</details>' if heading else ""
+        rendered = first + folded
         label = html.escape(re.sub(r"[\[\]]", "", title))
         opened = " open" if position == 0 else ""
         blocks.append(
@@ -1331,18 +1386,19 @@ def with_glossary(content: str, terms: dict[str, str]) -> str:
     return "".join(wrap(piece) for piece in GLOSSARY_SKIP.split(content))
 
 
-def page_content(site: Site, fields: dict[str, str], body: str, name: str) -> str:
+def page_content(site: Site, fields: dict[str, str], body: str, page: str) -> str:
     """The text of a page as HTML, with its numbers, examples and folded sections."""
     if body.count(ORIGINS_MARK) > 1:
-        raise BuildError(f"{name}: «{ORIGINS_MARK}» steht mehr als einmal")
+        raise BuildError(f"{page}.md: «{ORIGINS_MARK}» steht mehr als einmal")
     body = body.replace(ORIGINS_MARK, origins_block(site))
-    content = site.fill(render_markdown(body, math=False), "")
+    content = site.fill(render_markdown(body, math=False), root_of(f"{page}.html"))
     if EXAMPLES_MARK in content:
         content = content.replace(EXAMPLES_MARK, examples_html(site))
     if QUESTIONS_MARK in content:
         content = content.replace(QUESTIONS_MARK, questions_html(site))
     if CHANGES_MARK in content:
-        content = content.replace(CHANGES_MARK, changes_html(str(site.config["repo_url"])))
+        changes = changes_html(str(site.config["repo_url"]), site.texts["aenderungen.einzelheiten"])
+        content = content.replace(CHANGES_MARK, changes)
     if fields.get("abschnitte") == "zu":
         content = fold_sections(content)
     if fields.get("begriffe") == "ja":
@@ -1359,14 +1415,20 @@ def wordings(source: str, dist: Path) -> list[tuple[bool, Path]]:
     return [today, other] if PLATFORM_LINE.search(source) else [today]
 
 
-def build_pages(site: Site, dist: Path) -> None:
-    """Render every page of ``texts/<language>/pages/``."""
+def build_pages(site: Site, dist: Path, names: Iterable[str] = ()) -> None:
+    """Render the pages of ``texts/<language>/pages/``: every one, or only the ones named."""
     public = site.config["quellcode_oeffentlich"]
-    for source in sorted((TEXTS_DIR / site.language / "pages").glob("*.md")):
+    folder_of_texts = TEXTS_DIR / site.language / "pages"
+    sources = [folder_of_texts / f"{name}.md" for name in names]
+    if missing := [path.stem for path in sources if not path.is_file()]:
+        raise BuildError(f"Seiten, die es nicht gibt: {', '.join(missing)}")
+    for source in sources or sorted(folder_of_texts.glob("*.md")):
         fields, body = front_matter(source.read_text(encoding="utf-8"))
+        # A page that no longer has a second wording must not keep the one of an earlier build.
+        (plattform.store(dist) / "mit" / f"{source.stem}.html").unlink(missing_ok=True)
         for platform, folder in wordings(body, dist):
             content = page_content(
-                site, fields, choose_variants(body, public, platform), source.name
+                site, fields, choose_variants(body, public, platform), source.stem
             )
             write_page(site, folder, f"{source.stem}.html", content, fields, source.stem)
 
@@ -1517,7 +1579,9 @@ def build_catalog(site: Site, dist: Path, report: MethodReport | None = None) ->
         target = f"{CATALOG_FOLDER}/{catalog_target(source.name)}"
         for platform, folder in wordings(text, dist):
             chosen = PLATFORM_BLOCK.sub(r"\1" if platform else "", text)
-            content = catalog_page(site, source, chosen, topics, report, problems)
+            # The log counts the references of the catalog once, not once per wording.
+            links = replace(report, linked=Counter()) if report and platform else report
+            content = catalog_page(site, source, chosen, topics, links, problems)
             write_page(site, folder, target, content, fields, CATALOG_FOLDER)
     if problems:
         raise BuildError(
@@ -2367,7 +2431,7 @@ def page_entries(site: Site, dist: Path) -> list[dict[str, str]]:
     """Every section of the pages of the website (a heading of level 2 with its text)."""
     listed = {page: site.texts[f"nav.{page}"] for page in site.config["navigation"]}
     for source in sorted((TEXTS_DIR / site.language / "pages").glob("*.md")):
-        if source.stem not in listed:  # a page the navigation does not name, as «Daten»
+        if source.stem not in listed and source.stem != NOT_FOUND:  # «Daten» is in no menu
             listed[source.stem] = str(front_matter(source.read_text(encoding="utf-8"))[0]["title"])
     entries = []
     for page, name in listed.items():
@@ -3036,10 +3100,7 @@ def build(
         raise BuildError(
             "Entscheide der Seite passen nicht zum Katalog:\n  " + "\n  ".join(problems)
         )
-    try:
-        state = plattform.read_state(config)
-    except plattform.PlatformError as error:
-        raise BuildError(str(error)) from error
+    state = read_state(config)
     for folder in (dist, plattform.store(dist)):
         if folder.exists():
             shutil.rmtree(folder)
@@ -3070,9 +3131,7 @@ def build(
     stand["changed_note"] = texts["fuss.geaendert"] if stand["changed"] else ""
     site = Site(data=data, texts=texts, config=config, stand=stand, language=language)
     texts.update(filled_texts(site))
-    shutil.copytree(
-        STATIC_DIR, dist, dirs_exist_ok=True, ignore=shutil.ignore_patterns(plattform.FOLDER)
-    )
+    copy_static(dist)
     bundle = write_model_bundle(dist)
     write_prepared(dist)
     runtime = copy_runtime(dist)
@@ -3096,18 +3155,80 @@ def build(
     }
 
 
-def add_platform(site: Site, dist: Path, state: Any) -> list[str]:
-    """The platform on top of the finished website; nothing at all with ``plattform: aus``.
+def copy_static(dist: Path) -> None:
+    """Scripts, style sheets and pictures, without those of the platform."""
+    without = shutil.ignore_patterns(plattform.FOLDER)
+    shutil.copytree(STATIC_DIR, dist, dirs_exist_ok=True, ignore=without)
 
-    Charts (``web/fakten/``) and the way of a proposal into law (``web/recht/``) come before the
-    pages of the platform, the knowledge base (``web/wissen/``) after them, because it reads every
-    finished page. A part that does not exist yet is left out.
+
+def site_of(dist: Path) -> Site:
+    """What a whole build rendered its pages from, read back from ``daten/``.
+
+    Enough to render pages again after a change of their text, without a run of the model (only
+    the prepared examples are computed again where a page shows them).
     """
-    if state.mode == "aus":
-        return []
+
+    def read(name: str) -> dict[str, Any]:
+        content: dict[str, Any] = json.loads(
+            (dist / "daten" / f"{name}.json").read_text(encoding="utf-8")
+        )
+        return content
+
+    runs, config = read("laeufe"), read_yaml(SITE_FILE)
+    config["quellcode_oeffentlich"] = read("seite")["quellcode_oeffentlich"]
+    if not (dist / METHOD_FOLDER).is_dir():
+        config["navigation"] = [page for page in config["navigation"] if page != METHOD_FOLDER]
+    data = {
+        **runs,
+        **read("annahmen"),
+        "runs": {**runs["runs"], **read("szenariodateien")["runs"]},
+        "sliders_without_effect": read("regler")["without_effect"],
+    }
+    language = str(config["language"])
+    return Site(
+        data=data, texts=read("texte"), config=config, stand=read("stand"), language=language
+    )
+
+
+def rebuild_pages(names: list[str], dist: Path = DIST_DIR) -> list[str]:
+    """Write some pages again with the numbers of the last whole build, and copy the scripts.
+
+    For work on a page or a script: seconds instead of minutes. A change of ``ui.yaml``, of the
+    model or of a decision needs the whole build.
+
+    Raises
+    ------
+    BuildError
+        If there is no whole build in ``dist`` or no page of one of the names.
+    """
+    if not (dist / "daten" / "stand.json").is_file():
+        raise BuildError("Zuerst die ganze Seite bauen: uv run python web/build.py")
+    site = site_of(dist)
+    copy_static(dist)
+    if names:
+        build_pages(site, dist, names)
+    return add_platform(site, dist, read_state(site.config))
+
+
+def read_state(config: dict[str, Any]) -> Any:
+    """The switch ``plattform`` with its stage (``web/plattform.py``)."""
+    try:
+        return plattform.read_state(config)
+    except plattform.PlatformError as error:
+        raise BuildError(str(error)) from error
+
+
+def add_platform(site: Site, dist: Path, state: Any) -> list[str]:
+    """The platform on top of the finished website.
+
+    With ``plattform: aus`` nothing at all comes in, and what an earlier build of the same folder
+    left goes out. Charts (``web/fakten/``) and the way of a proposal into law (``web/recht/``)
+    come before the pages of the platform, the knowledge base (``web/wissen/``) after them, because
+    it reads every finished page. A part that does not exist yet is left out.
+    """
 
     def run(name: str) -> None:
-        if (WEB_DIR / name / "bauen.py").is_file():
+        if state.mode != "aus" and (WEB_DIR / name / "bauen.py").is_file():
             web_script(f"{name}/bauen").build(dist, site.data)
 
     try:
@@ -3145,8 +3266,20 @@ def main() -> int:
         action="store_true",
         help="Fehlt eine Zahl oder Tabelle des Methodenberichts, nur markieren statt abbrechen",
     )
+    parser.add_argument(
+        "--seiten",
+        nargs="*",
+        metavar="NAME",
+        help="Nur diese Seiten aus texts/<sprache>/pages/ neu schreiben, mit den Zahlen des "
+        "letzten ganzen Baus, dazu Skripte und Stile. Ohne Namen nur Skripte und Stile",
+    )
     arguments = parser.parse_args()
     try:
+        if arguments.seiten is not None:
+            rebuild_pages(arguments.seiten, arguments.dist)
+            written = ", ".join([*arguments.seiten, "Skripte und Stile"])
+            print(f"Neu geschrieben: {written} -> {arguments.dist}")
+            return 0
         result = build(arguments.dist, draft=arguments.entwurf)
     except BuildError as error:
         print(f"Fehler: {error}", file=sys.stderr)

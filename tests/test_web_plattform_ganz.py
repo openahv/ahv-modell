@@ -181,6 +181,37 @@ def test_months_read_the_same_in_the_build_and_in_the_browser() -> None:
     assert [build.format_months(ratio) for ratio in ratios] == json.loads(done.stdout)
 
 
+def test_a_page_written_again_is_the_page_of_the_whole_build(dist: Path) -> None:
+    """``--seiten`` spares the run of the model and changes nothing, in both wordings."""
+    plattform.build(dist, plattform.State("aus", 1))
+    other = plattform.store(dist) / "mit" / "ueber.html"
+    before = [(dist / "ueber.html").read_bytes(), other.read_bytes()]
+    (dist / "ueber.html").write_text("alt", encoding="utf-8")
+    (dist / "js" / "kern.js").write_text("alt", encoding="utf-8")
+    other.unlink()
+    outdated = other.with_name("grenzen.html")  # this page has one wording for both settings
+    assert not outdated.exists()
+    outdated.write_text("von einem früheren Bau", encoding="utf-8")
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("OPENAHV_PLATTFORM", "aus")
+        assert build.rebuild_pages(["ueber"], dist) == []
+        assert [(dist / "ueber.html").read_bytes(), other.read_bytes()] == before
+        assert (dist / "js" / "kern.js").read_bytes() != b"alt"
+        assert not (dist / "js" / "plattform").exists()
+        assert build.rebuild_pages(["grenzen"], dist) == []
+        assert not outdated.exists()
+        patch.setenv("OPENAHV_PLATTFORM", "an")
+        assert "impressum.html" in build.rebuild_pages(["ueber"], dist)
+        patch.setenv("OPENAHV_PLATTFORM", "aus")
+        assert build.rebuild_pages(["grenzen"], dist) == []
+        assert not plattform.is_dressed(dist / "ueber.html")
+        patch.setenv("OPENAHV_PLATTFORM", "an")
+        build.rebuild_pages([], dist)
+    assert plattform.is_dressed(dist / "ueber.html")
+    with pytest.raises(build.BuildError, match="gibtesnicht"):
+        build.rebuild_pages(["gibtesnicht"], dist)
+
+
 def test_off_carries_nothing_of_the_platform(dist: Path) -> None:
     """After all states: the website of today, byte for byte, with no file more."""
     plattform.build(dist, plattform.State("vorschau", 3))

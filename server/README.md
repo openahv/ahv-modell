@@ -50,7 +50,7 @@ Beispiele neu.
 | `src/plattform/` | Datenbank, Mail, KI, Uhr, Zufall, geplante Aufgaben. **Nur hier steht etwas von Cloudflare** |
 | `src/kern/` | Wer fragt, was darf die Person, Grenzen, Protokoll, Löschliste |
 | `src/konten/`, `dokumente/`, `notizen/`, `oeffentlich/`, `ergebnisse/`, `grafiken/`, `chat/`, `meldungen/`, `verwaltung/` | Die Bausteine. Jeder beantwortet die Aufrufe mit seinem Namen in `x-part` |
-| `werkzeuge/` | Ableitung der Aufrufe, erfundene Beispiele |
+| `werkzeuge/` | Ableitung der Aufrufe, erfundene Beispiele, Ausliefern |
 | `tests/` | Je Ordner von `src/` einer, dazu `hilfe/` mit einem ganzen Server im Speicher |
 
 ## Wie eine Anfrage läuft
@@ -112,6 +112,7 @@ Das bekommt jede Funktion, alles schon geprüft:
 | `firstStep` | dieselbe Form, aber nur bei einer halben Anmeldung ohne zweiten Faktor. Dann ist `member` null, ausser bei Aufrufen mit dem Recht `first_step` |
 | `connection` | Prüfwert des Anschlusses, jeden Tag ein anderer. Nie die IP-Adresse |
 | `later(promise)` | Arbeit, die nach der Antwort weiterläuft, zum Beispiel ein Versand |
+| `signal` | bricht ab, sobald bei einer Antwort Stück für Stück niemand mehr liest. Gehört in jeden Aufruf der KI |
 | `header(name)`, `origin`, `call` | eine Kopfzeile, die eigene Adresse, der Eintrag aus der Schnittstelle |
 
 Zurück kommt der Inhalt der Antwort, `undefined` heisst 204. Er enthält genau die Felder, die in der Schnittstelle stehen. In Tests und auf
@@ -121,7 +122,12 @@ mit `new ApiError("not_found")`, die Wörter stehen in der Schnittstelle unter `
 
 - **Fremdes** gibt dieselbe Antwort wie etwas, das es nicht gibt. Darum steht in jeder Frage an die Datenbank die Person dabei. Ob jemandem ein
   Dokument gehört, sagt `ownerOf(id)` aus `src/dokumente/arbeitsfassung.js`.
-- **Werte stehen nie im SQL-Text,** immer als Fragezeichen. Ein Test liest den Quelltext darauf durch.
+- **Werte stehen nie im SQL-Text,** immer als Fragezeichen. Ein Test liest den Quelltext darauf durch. Gesucht wird mit
+  `instr(lower(spalte), lower(?)) > 0`, denn D1 nimmt in `LIKE` höchstens 50 Bytes an.
+- **Zweimal dasselbe ist kein Fehler.** Geht eine Antwort verloren, sendet der Browser nochmals. Neues trägt darum eine Kennung vom Browser, und wer
+  dasselbe nochmals speichert, bekommt den gültigen Stand mit 200. Nur ein anderer Inhalt mit altem Stand gibt 409.
+- **Ein Abgleich mit `since` greift 30 Sekunden zurück,** sonst fehlt für immer, was genau dazwischen gespeichert wurde. Der Browser übergeht, was er
+  schon hat.
 - **Welches Modell die Seite zeigt,** steht in `daten/plattform/modell.json`. Der Server liest es mit `files.json(…)`, der Browser mit
   `currentModel()`.
 - **Was zusammengehört, geschieht zusammen.** Es gibt keine Transaktion mit Fragen dazwischen, nur Bündel: `db.batch([step, step])`. Wer
@@ -147,13 +153,17 @@ Eine neue Fassung erscheint sofort, wenn Titel, Person und Einstellungen gleich 
 das Team, ebenso jede Fassung nach einem Ablehnen, Verbergen oder Zurückziehen. **Zahlen des Modells schickt der Browser der Fachperson nie mit.** Eine Person
 im Team rechnet den Vorschlag beim Freigeben nach, und nur dieses Ergebnis steht auf der Seite.
 
-Was andere sehen, liest der Server nur aus fünf Sichten der Datenbank (`migrations/0302_sichten.sql`) und aus der Liste des Gelöschten.
+Zurückziehen trifft auch eine Fassung, die noch wartet. Solange ein Vorschlag verborgen ist, zeigt auch sein geheimer Link nichts. Im Papierkorb lässt
+sich weder ein Link erstellen noch etwas einreichen.
+
+Was andere sehen, liest der Server nur aus sechs Sichten der Datenbank (`migrations/0302_sichten.sql`) und aus der Liste des Gelöschten.
 
 ## Tabellen und Regeln ändern
 
 - Jeder Baustein hat einen Nummernkreis: 00xx Rahmen, 01xx Konten, 02xx Dokumente und Notizen, 03xx Fassungen und Ergebnisse, 04xx Merkliste,
   05xx KI, 06xx Meldungen und Verwaltung.
-- **Solange es keine echte Datenbank gibt,** ändert man die Datei selbst. Danach kommt jede Änderung in eine neue Datei.
+- **Solange es keine echte Datenbank gibt,** ändert man die Datei selbst. Danach kommt jede Änderung in eine neue Datei. Eine ältere lokale Datenbank
+  meldet sich dann beim Start und braucht einmal `npm run dev -- --neu`.
 - Vorher und nachher laufen alle Fälle aus `tests/datenmodell/faelle.js`. Zu jeder Änderung gehört ein neuer Fall, der ohne sie scheitert.
 
 ## Ausliefern
@@ -161,3 +171,13 @@ Was andere sehen, liest der Server nur aus fünf Sichten der Datenbank (`migrati
 Vorgesehen ist ein Worker bei Cloudflare mit einer Datenbank in der EU. `wrangler.jsonc` enthält drei getrennte Umgebungen mit je eigenen
 Datenbanken: die echte Seite, eine geschützte Testumgebung und die Vorschau je Zweig. Konten, Datenbanken und geheime Werte legt ein Mensch an.
 Der Server läuft auch in Node ohne Cloudflare (`src/node.js`), ein Umzug bleibt damit möglich.
+
+Ausliefern tut immer ein Mensch, nie eine KI. Vorher prüfen kann es jeder, das lädt nichts hoch und braucht kein Konto:
+
+```bash
+npm run ausliefern -- --probe
+```
+
+`npm run ausliefern -- test --stufe 2` geht in die Testumgebung, `npm run ausliefern` ist die echte Seite. Schalter und Stufe liest der Befehl aus
+`web/site.yaml` und gibt sie dem Server mit. Er weigert sich, wenn die gebaute Seite nicht dazu passt, älter ist als der Code oder wenn etwas nicht
+festgehalten ist.

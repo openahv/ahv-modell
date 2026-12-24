@@ -7,6 +7,7 @@
 //   openDialog(titel, inhalt)          Fenster in der Mitte        openPanel(titel, inhalt)     Fenster rechts
 //   announce(text)                     kurze Meldung unten         askYesNo(titel, text)        Frage mit Ja und Abbrechen
 //   switcher(auswahl, wert, tun, name) Umschalter                  field(name, eingabe)         Feld mit Beschriftung und Fehler
+//   onSubmit(form, senden)             Formular senden             showError(form, fehler)      Fehler am richtigen Ort
 //   badge("computed")                  Etikett einer Aussage       byline(author)               Absender einer Person
 //   whoPays(card.who_pays)             Tabelle «Wer zahlt?»        patiently(host, laden, zeigen)   Warten, leer, Fehler
 //
@@ -14,7 +15,7 @@
 
 import { clear, el } from "../kern.js";
 import { formatSigned } from "../format.js";
-import { session } from "./sitzung.js";
+import { onSessionChange, session } from "./sitzung.js";
 import { textsOf } from "./texte.js";
 import { formatDay, monthsPhrase, OTHER_FROM, PAYERS, PERIODS } from "./zahlen.js";
 
@@ -30,6 +31,7 @@ function nextId(name) {
 /** Lädt die gemeinsamen Sätze. Wer Teile von hier auf einer bisherigen Seite benutzt, wartet zuerst darauf. startPage() tut es selbst. */
 export async function ready() {
   shared ??= await textsOf("gemeinsam");
+  pageToasts();
   return shared;
 }
 function say(key, values) {
@@ -111,8 +113,10 @@ export function openDialog(title, content, { onClose = null, keep = false } = {}
       el("button", { type: "button", class: "knopf-leise p-small", onclick: () => dialog.close() }, say("fenster.schliessen")),
     ),
     el("div", { class: "p-dialog-body" }, content),
+    toasts(),
   );
   dialog.addEventListener("close", () => {
+    pageToasts().append(...dialog.querySelectorAll(".p-toast")); // was eben gemeldet wurde, bleibt noch stehen
     dialog.remove();
     onClose?.();
   });
@@ -154,8 +158,16 @@ export function askYesNo(title, text, { yes = say("fenster.ja"), danger = false 
 
 let panel = null;
 
+// Auf dem Telefon deckt das Fenster rechts die ganze Seite zu. Dann ist sie auch für Tastatur und Vorleseprogramm zu, sonst liefe der Fokus unsichtbar weiter.
+const phone = globalThis.matchMedia?.("(max-width: 48rem)") ?? null;
+function coverPage() {
+  for (const node of document.body.children)
+    if (node !== panel?.node && !node.matches("dialog, .p-toasts")) node.inert = panel !== null && phone?.matches === true;
+}
+phone?.addEventListener("change", coverPage);
+
 /**
- * Fenster am rechten Rand, zum Beispiel für die Hilfe. Die Seite daneben bleibt bedienbar. Es gibt immer nur eines.
+ * Fenster am rechten Rand, zum Beispiel für die Hilfe. Die Seite daneben bleibt bedienbar, auf dem Telefon liegt es darüber. Es gibt immer nur eines.
  * @param {{ back?: () => void, footer?: unknown, onClose?: () => void }} [more] back: zeigt den Knopf «Zurück»
  */
 export function openPanel(title, content, { back = null, footer = null, onClose = null } = {}) {
@@ -181,6 +193,7 @@ export function openPanel(title, content, { back = null, footer = null, onClose 
   });
   panel = { node, caller, onClose };
   document.body.append(node);
+  coverPage();
   node.querySelector("h2").focus({ preventScroll: true });
   return node;
 }
@@ -190,22 +203,28 @@ export function closePanel() {
   const { node, caller, onClose } = panel;
   panel = null;
   node.remove();
+  coverPage();
   caller?.focus?.();
   onClose?.();
 }
 
 // ---- Kurze Meldung unten -----------------------------------------------------------------------------------------------------------------------
 
+// Ein Vorleseprogramm liest nur vor, was an einem Ort erscheint, den es schon kennt. Darum steht der leere Platz von Anfang an da, auf der Seite und in jedem
+// Fenster in der Mitte. Solange so ein Fenster offen ist, sieht und hört man nämlich nichts, was dahinter steht.
+const toasts = (id = null) => el("div", { id, class: "p-toasts", role: "status", "aria-live": "polite" });
+function pageToasts() {
+  const place = document.getElementById("p-toasts") ?? toasts("p-toasts");
+  if (!place.isConnected) document.body.append(place);
+  return place;
+}
+
 /**
  * Sagt in einem Satz, was geschehen ist. Ein Vorleseprogramm liest ihn einmal vor.
  * @param {{ label: string, run: () => void } | null} [action] zum Beispiel «Rückgängig». Dann bleibt die Meldung länger stehen
  */
 export function announce(text, action = null) {
-  let place = document.getElementById("p-toasts");
-  if (!place) {
-    place = el("div", { id: "p-toasts", class: "p-toasts", role: "status", "aria-live": "polite" });
-    document.body.append(place);
-  }
+  const place = [...document.querySelectorAll("dialog[open] .p-toasts")].at(-1) ?? pageToasts();
   clear(place);
   let timer = 0;
   const close = () => {
@@ -300,8 +319,11 @@ export function clearErrors(form) {
   for (const input of form.querySelectorAll("[aria-invalid]")) input.removeAttribute("aria-invalid");
 }
 
+const SIGN_IN = new Set(["not_signed_in", "factor_missing"]);
+
 /**
- * Zeigt einen Fehler von call() dort, wo er hingehört: beim Feld, das der Server nennt, sonst als Meldung über den Knöpfen.
+ * Zeigt einen Fehler von call() dort, wo er hingehört: beim Feld, das der Server nennt, sonst als Meldung über den Knöpfen. Ist die Sitzung abgelaufen, während
+ * jemand schrieb, steht ein Link daneben, mit dem man sich in einem neuen Fenster anmeldet. Der Text bleibt hier stehen.
  * @param {HTMLElement} form
  * @param {string} [text] eigener Satz statt des allgemeinen
  */
@@ -314,10 +336,45 @@ export function showError(form, error, text = errorText(error)) {
     if (!place.isConnected) (form.querySelector(".p-buttons") ?? form.lastElementChild)?.before(place);
   }
   place.textContent = text;
+  if (SIGN_IN.has(error.code))
+    place.append(" ", el("a", { href: "/anmelden", target: "_blank" }, say("anmelden.neues_fenster")), " ", say("anmelden.text_bleibt"));
   place.hidden = false;
   const input = box?.querySelector("input, textarea, select");
   input?.setAttribute("aria-invalid", "true");
   input?.focus();
+}
+
+// Ein Fehler im Code soll in der Konsole und in Tests auffallen. Die Person liest trotzdem einen Satz und wartet nicht ewig.
+function sentenceFor(error) {
+  if (error?.name === "ApiError") return errorText(error);
+  console.error(error);
+  return say("fehler.unavailable");
+}
+
+/**
+ * Sendet ein Formular, überall gleich: Solange es unterwegs ist, geht es kein zweites Mal hinaus. Alte Fehler verschwinden, ein neuer steht an seinem Ort.
+ * @param {HTMLFormElement} form
+ * @param {(event: SubmitEvent) => Promise<void>} run Fehler von call() einfach weiterwerfen
+ */
+export function onSubmit(form, run) {
+  let busy = false;
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (busy) return;
+    busy = true;
+    // Nicht «disabled»: Das nähme dem Knopf den Fokus, und wer die Tastatur benutzt, stünde wieder am Anfang der Seite.
+    const button = event.submitter ?? form.querySelector("[type=submit]");
+    button?.setAttribute("aria-disabled", "true");
+    clearErrors(form);
+    try {
+      await run(event);
+    } catch (error) {
+      showError(form, error, sentenceFor(error));
+    } finally {
+      busy = false;
+      button?.removeAttribute("aria-disabled");
+    }
+  });
 }
 
 // ---- Warten, leer, Fehler -----------------------------------------------------------------------------------------------------------------------
@@ -347,17 +404,17 @@ export async function patiently(host, load, show, { empty = null, patience = 300
   try {
     content = show(await load()) ?? empty ?? el("p", { class: "p-empty" }, say("laden.leer"));
   } catch (error) {
-    // Ein Fehler im Code soll in der Konsole und in Tests auffallen. Die Person liest trotzdem einen Satz und wartet nicht ewig.
-    if (error.name !== "ApiError") console.error(error);
+    const again = () => {
+      // Der Knopf verschwindet gleich. Der Fokus bleibt an diesem Ort, statt an den Anfang der Seite zu springen.
+      host.tabIndex = -1;
+      host.focus({ preventScroll: true });
+      patiently(host, load, show, { empty, patience });
+    };
     content = el(
       "div",
       { class: "hinweis", role: "alert" },
-      el("p", {}, error.name === "ApiError" ? errorText(error) : say("fehler.unavailable")),
-      el(
-        "button",
-        { type: "button", class: "knopf-leise p-small", onclick: () => patiently(host, load, show, { empty, patience }) },
-        say("laden.nochmals"),
-      ),
+      el("p", {}, sentenceFor(error)),
+      el("button", { type: "button", class: "knopf-leise p-small", onclick: again }, say("laden.nochmals")),
     );
   } finally {
     clearTimeout(slow);
@@ -386,6 +443,11 @@ export async function startPage(part, { needs = null } = {}) {
   } catch (error) {
     problem = errorText(error);
   }
+  // Meldet sich in einem anderen Fenster jemand ab oder jemand anderes an, stimmt nichts mehr, was hier für diese Person steht.
+  if (needs)
+    onSessionChange((now, { elsewhere }) => {
+      if (elsewhere && now?.id !== member?.id) location.reload();
+    });
   if (!needs || (member && (needs === "member" || member.role === needs))) return { t, member, place };
   const back = encodeURIComponent(location.pathname + location.hash);
   clear(place).append(

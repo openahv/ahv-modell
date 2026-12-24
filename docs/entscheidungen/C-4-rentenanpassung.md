@@ -109,8 +109,8 @@ Variante bräuchte einen verketteten Index, also eine neue Formel. Darum gehört
 Satz: «Das Gewicht der Löhne im Rentenindex ist Gesetz; eine Änderung wäre eine Reform und wird mit den
 Reformmodulen gerechnet.»
 
-**Nachführung nach der Rückmeldung eines Fachmanns (Reformhebel Mischindex).** Ein Fachmann stellte «Löhne 25 %» ein und sah zwischen 2027
-und 2028 einen Sprung im Rentenindex (232,7 auf 220,4 Punkte statt 235,2): Der Regler wirkte schon auf den Stand der
+**Nachführung (Reformhebel Mischindex).** Mit «Löhne 25 %» sprang der Rentenindex früher zwischen 2027 und 2028 (232,7 auf 220,4 Punkte
+statt 235,2): Der Regler wirkte schon auf den Stand der
 Verordnung 2027, und die beiden Teilstände sind verschieden weit von den Indexständen entfernt, auf die sich die
 Verordnung stützt. Im Basisfall gibt es keinen Knick (Anpassung alle zwei Jahre: die Minimalrente steigt 2027, 2029,
 2031 und bleibt in den Jahren dazwischen). Die Regel jetzt:

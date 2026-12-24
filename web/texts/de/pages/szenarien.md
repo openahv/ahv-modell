@@ -10,7 +10,7 @@ script: szenarien
 
 ## Die drei Szenarien des BFS
 
-Die drei Szenarien des Modells heissen nach dem Bevölkerungsszenario des BFS, das sie einrechnen: «BFS Referenz», «BFS tief» und «BFS hoch» (im Repo Basis, Tief und Hoch; [[d L-1.1]]). Die Namen beschreiben die Grösse der Bevölkerung, nicht die Lage der AHV: «BFS hoch» heisst mehr Geburten, mehr Zuwanderung und eine höhere Lebenserwartung, nicht «günstig für die AHV». Keines der drei ist eine Vorhersage, und keines ist wahrscheinlicher als die anderen.
+Die drei Szenarien des Modells heissen nach dem Bevölkerungsszenario des BFS, das sie einrechnen: «BFS Referenz», «BFS tief» und «BFS hoch» (im Repo Basis, Tief und Hoch; [[d L-1.1]]). Die Namen beschreiben die Grösse der Bevölkerung, nicht die Lage der AHV: «BFS hoch» heisst mehr Geburten, mehr Zuwanderung und eine höhere Lebenserwartung, nicht «günstig für die AHV». Keines der drei ist eine Vorhersage. Das BFS nennt keine Wahrscheinlichkeiten.
 
 <div data-abbildung="fonds"></div>
 

@@ -109,9 +109,11 @@ export const handlers = {
     return editionView(edition);
   },
   withdrawEdition({ state, member, path }) {
-    const edition = ownDocument(state, member, path.id).editions.find((entry) => entry.number === Number(path.number));
+    const { editions } = ownDocument(state, member, path.id);
+    const edition = editions.find((entry) => entry.number === Number(path.number));
     if (!edition) throw new Refusal("not_found");
-    Object.assign(edition, { state: "withdrawn", ended_at: now() });
+    // Wer Erschienenes zurückzieht, zieht alles zurück, auch was noch wartet. Wer eine wartende Fassung zurücknimmt, nur diese.
+    for (const entry of edition.published_at ? editions : [edition]) Object.assign(entry, { state: "withdrawn", ended_at: entry.ended_at ?? now() });
     return editionView(edition);
   },
   listPublished({ state, query }) {
@@ -150,7 +152,8 @@ export const handlers = {
   },
   getShared({ state, body }) {
     const document = state.documents.find((entry) => entry.share_token !== null && entry.share_token === body.token && entry.deleted_at === null);
-    if (!document) throw new Refusal("not_found");
+    const hidden = document && !publicEdition(document) && document.editions.some((edition) => edition.state === "hidden");
+    if (!document || hidden) throw new Refusal("not_found");
     const profile = state.profiles[document.owner];
     const author = { ...profile, name: profile.display_name, verification: "" };
     return {

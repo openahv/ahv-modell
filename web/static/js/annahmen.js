@@ -362,7 +362,7 @@ function buildHead(host) {
     el("a", { class: "knopf-leise", href: `${document.body.dataset.root || ""}daten/annahmenblatt.csv`, download: "annahmenblatt.csv" }, t("blatt.csv")),
     link,
     note,
-    own ? el("p", { class: "klein" }, t("blatt.mit_einstellung", { zahl: own }), " ", el("a", { href: "rechner.html" + location.hash }, t("blatt.zum_rechner"))) : null,
+    own ? el("p", { class: "klein" }, t("blatt.mit_einstellung", { zahl: own }), " ", el("a", { href: "rechner.html" + location.hash }, t("blatt.zum_rechner"))) : "",
     ...describeSettings(annahmen, eigene.values, eigene.scenario).filter(({ short }) => short).map(({ short, text }) => el("p", { class: "klein" }, el("strong", {}, `${short}. `), text)),
   );
 }

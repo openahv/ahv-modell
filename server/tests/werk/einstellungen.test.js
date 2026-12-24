@@ -35,6 +35,7 @@ test("alte Fassungen haben keine eigene Adresse, und der Server antwortet nur un
 
 test("niemand schaltet die Plattform hier ein, das steht nur in web/site.yaml", () => {
   for (const place of [config, config.env.test]) for (const name of ["OPENAHV_PLATTFORM", "OPENAHV_STUFE"]) assert.ok(!(name in place.vars), name);
+  assert.equal(config.previews.vars.OPENAHV_PLATTFORM, "aus", "die Vorschau eines Zweigs ist öffentlich und unbeaufsichtigt");
 });
 
 test("kein geheimer Wert steht in der Datei, nur welche es braucht", () => {
