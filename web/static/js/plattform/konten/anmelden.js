@@ -2,7 +2,7 @@
 // vergessen, Gerät verloren. Ob es zu einer Adresse ein Konto gibt, sagt die Seite nie.
 
 import { call } from "../api.js";
-import { el, errorText, field, startPage } from "../bausteine.js";
+import { announce, el, errorText, field, startPage } from "../bausteine.js";
 import { forgetSignIn, session } from "../sitzung.js";
 import { canPasskey, showPasskey } from "./passkey.js";
 import {
@@ -194,9 +194,14 @@ function show({ t, member, place }) {
     start();
     return;
   }
-  // Schon angemeldet, zum Beispiel über einen alten Link
+  // Schon angemeldet, zum Beispiel über einen alten Link. Kommt das Abmelden nicht an, ist die Person noch angemeldet, und das soll sie wissen
   const leave = async () => {
-    await call("DELETE", "/session").catch(() => null);
+    try {
+      await call("DELETE", "/session");
+    } catch (error) {
+      announce(errorText(error));
+      return;
+    }
     forgetSignIn({ signedOut: true });
     start();
   };

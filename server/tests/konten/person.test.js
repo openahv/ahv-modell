@@ -29,12 +29,12 @@ async function start({ name = NAME, stage = 2, ...more } = {}) {
   await addMember("p1");
   await db.run("UPDATE profile SET display_name = ?, headline = '' WHERE member_id = 'p1'", name);
   const cookie = await signIn("p1");
-  const call = (method, path, body = null) => server.call(method, path, body, { cookie });
+  const call = (method, path, body = null, more = {}) => server.call(method, path, body, { cookie, ...more });
   return {
     server,
     call,
     begin: (body) => call("POST", "/verifications", body),
-    done: (id, body = {}) => call("POST", `/verifications/${id}/complete`, body),
+    done: (id, body = {}, more = {}) => call("POST", `/verifications/${id}/complete`, body, more),
   };
 }
 const card = async (id = "p1", kind = "verification") => (await caseOf(kind, id))?.details;
@@ -149,14 +149,23 @@ test("ist das Konto schon auf die Adresse der Organisation eröffnet, braucht es
 test("nach fünf falschen Codes oder zehn Minuten beginnt die Person neu, und der alte Versuch ist weg", async () => {
   const { server, begin, done } = await start();
   const address = "a@beispiel-hochschule.test";
+  const sent = () => lastMail(server, address).data.code;
   const { body: first } = await begin({ method: "org_email", address });
-  const old = lastMail(server, address).data.code;
-  for (let i = 0; i < 5; i += 1) await done(first.id, { code: old === "000000" ? "111111" : "000000" });
-  advanceClock({ minutes: 10 });
-  assert.equal(code(await done(first.id, { code: old })), "code_expired");
+  const old = sent();
+  for (let i = 0; i < 5; i += 1) assert.equal(code(await done(first.id, { code: old === "000000" ? "111111" : "000000" })), "code_wrong");
+  // Von einem anderen Anschluss, sonst hält schon die Grenze je Anschluss auf
+  assert.equal(
+    code(await done(first.id, { code: old }, { address: "203.0.113.8" })),
+    "code_expired",
+    "nach fünf falschen gilt auch der richtige nicht mehr",
+  );
   const { body: second } = await begin({ method: "org_email", address });
   assert.equal(code(await done(first.id, { code: old })), "not_found");
-  assert.equal((await done(second.id, { code: lastMail(server, address).data.code })).body.next.do, "wait_for_team");
+  advanceClock({ minutes: 10 });
+  assert.equal(code(await done(second.id, { code: sent() })), "code_expired", "nach zehn Minuten gilt auch der richtige nicht mehr");
+  const { body: third } = await begin({ method: "org_email", address });
+  advanceClock({ minutes: 9 });
+  assert.equal((await done(third.id, { code: sent() })).body.next.do, "wait_for_team");
 });
 
 // ---- Weg 2: Link zurück ---------------------------------------------------------------------------------------------------------------------
@@ -622,6 +631,12 @@ test("ein neuer Name gilt überall, auch in alten Fassungen, und der alte steht 
     [
       "INSERT INTO edition (document_id, number, state, title, summary, content, basis, author_name, author_interests, consent_id, submitted_at) VALUES ('dokument-nummer-eins-xxxx', 1, 'waiting', 'Titel', '', '{}', ?, ?, '[]', 'c1', ?)",
       "a".repeat(64),
+      NAME,
+      clock.now(),
+    ],
+    // Ein abgelaufener Beleg von früher nennt den alten Namen auch
+    [
+      "INSERT INTO verification (id, member_id, method, strength, status, confirmed_name, requested_at) VALUES ('alt', 'p1', 'call', 'strong', 'expired', ?, ?)",
       NAME,
       clock.now(),
     ],

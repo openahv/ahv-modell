@@ -51,6 +51,7 @@
 .p-rows li:last-child { border-bottom: 0; }
 .p-rows li > span { flex: 1 1 11rem; min-width: 0; overflow-wrap: anywhere; }
 .p-rows small { display: block; }
+.p-acts { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .p-interest { min-width: 0; margin: 0.9rem 0; }
 .p-only-read { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 

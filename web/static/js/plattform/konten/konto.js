@@ -2,7 +2,7 @@
 // herunterladen und löschen geht immer.
 
 import { call, callAll } from "../api.js";
-import { announce, askYesNo, el, errorText, field, fromStage, openDialog, patiently, startPage } from "../bausteine.js";
+import { announce, askYesNo, el, errorText, field, fromStage, onSubmit, openDialog, patiently, showError, startPage } from "../bausteine.js";
 import { can, forgetSignIn } from "../sitzung.js";
 import { formatDay, formatMoment } from "../zahlen.js";
 import { canPasskey } from "./passkey.js";
@@ -15,7 +15,8 @@ function show({ t, member, place }) {
   const card = (id, title, ...content) =>
     el("section", { class: "p-card", id, "aria-labelledby": `${id}-titel` }, el("h2", { id: `${id}-titel` }, title), content);
   /** Eine Zeile mit Knopf. Mehrere gleiche Knöpfe brauchen einen Namen, der sagt, worum es geht. */
-  const row = (title, hint, ...buttons) => el("li", {}, el("span", {}, title, hint ? el("small", {}, hint) : null), buttons);
+  const row = (title, hint, ...buttons) =>
+    el("li", {}, el("span", {}, title, hint ? el("small", {}, hint) : null), el("div", { class: "p-acts" }, buttons));
   const small = (label, run, what = null) =>
     el("button", { type: "button", class: "knopf-leise p-small", "aria-label": what ? `${label}: ${what}` : null, onclick: run }, label);
   /** Führt etwas aus und sagt danach, wie es ging. */
@@ -209,11 +210,11 @@ function show({ t, member, place }) {
   }
 
   function erase() {
-    const word = el("input", { autocomplete: "off", required: true, pattern: ` *${t("loeschen.wort")} *` });
+    const word = el("input", { autocomplete: "off", autocapitalize: "off", required: true });
     const form = el(
       "form",
       {},
-      field(t("loeschen.tippen", { wort: t("loeschen.wort") }), word),
+      field(t("loeschen.tippen", { wort: t("loeschen.wort") }), word, { name: "wort" }),
       el(
         "div",
         { class: "p-buttons" },
@@ -227,9 +228,9 @@ function show({ t, member, place }) {
       el("p", { class: "p-hint" }, t("loeschen.ausnahme")),
       form,
     ]);
-    form.addEventListener("submit", (event) => {
-      event.preventDefault();
-      eraseNow(dialog);
+    onSubmit(form, async () => {
+      if (word.value.trim().toLowerCase() === t("loeschen.wort")) await eraseNow(dialog);
+      else showError(form, { field: "wort" }, t("loeschen.falsches_wort", { wort: t("loeschen.wort") }));
     });
     word.focus();
   }

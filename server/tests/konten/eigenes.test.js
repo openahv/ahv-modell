@@ -140,6 +140,14 @@ async function rich({ codes = false } = {}) {
     quiet.step,
     ["INSERT INTO ticket_message (id, ticket_id, author, body, created_at) VALUES (?, ?, 'sender', ?, ?)", random.id(), own.id, NAME, clock.now()],
     ["INSERT INTO precaution (member_id, ticket_id, hidden_at) VALUES (?, ?, ?)", id, legal.id, clock.now()],
+    // Ein erster Versuch zu eröffnen, nie zu Ende geführt. Er hängt noch an keinem Konto
+    [
+      "INSERT INTO mail_code (id, purpose, email, code_hash, created_at, expires_at) VALUES (?, 'signup', ?, 'x', ?, ?)",
+      random.id(),
+      MAIL,
+      clock.now(),
+      clock.plus({ minutes: 10 }),
+    ],
   ]);
   const note = { document: null, anchor: "entscheid:C-1.4", body: `Notiz von ${NAME}`, model: { version: "1.1.0", commit: PDF }, revision: 0 };
   assert.equal((await call("PUT", "/notes/neue-notiz-quittenbaum-1", note)).status, 200);

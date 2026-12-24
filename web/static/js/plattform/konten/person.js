@@ -102,15 +102,18 @@ function editProfile(t, profile, { save, cancel }) {
       el("label", { class: "p-check" }, visible, el("span", {}, t("profil.sichtbar"), el("small", {}, t("profil.sichtbar_text")))),
     ],
     t("profil.speichern"),
-    () =>
-      save({
-        ...names.read(),
-        speaks_for: speaksFor.value,
-        about: about.value,
-        website: website.value.trim() || null,
-        interests: interests.read(),
-        visible: visible.checked,
-      }),
+    (form) =>
+      save(
+        {
+          ...names.read(),
+          speaks_for: speaksFor.value,
+          about: about.value,
+          website: website.value.trim() || null,
+          interests: interests.read(),
+          visible: visible.checked,
+        },
+        form,
+      ),
     quietButton(t("fenster.abbrechen"), cancel),
   );
 }
@@ -118,8 +121,8 @@ function editProfile(t, profile, { save, cancel }) {
 /** Im Team braucht es nur den Namen. Er steht im Protokoll der Verwaltung, öffentlich nirgends. */
 function teamName(t, profile, save) {
   const name = nameInput(t, profile);
-  return formOf(field(t("profil.display_name"), name, { hint: t("profil.team_hinweis"), name: "display_name" }), t("profil.speichern"), () =>
-    save({ display_name: name.value }),
+  return formOf(field(t("profil.display_name"), name, { hint: t("profil.team_hinweis"), name: "display_name" }), t("profil.speichern"), (form) =>
+    save({ display_name: name.value }, form),
   );
 }
 
@@ -227,25 +230,34 @@ export function personCards(t, member) {
     });
     profile = await loading;
   };
-  const save = async (values) => {
-    profile = await call("PUT", "/profile", { ...values, revision: profile.revision });
+  /** Speichert das Profil. Stimmt der Name nicht, steht der Grund bei seinem Feld in `host`, und es kommt false zurück. */
+  const save = async (values, host) => {
+    try {
+      profile = await call("PUT", "/profile", { ...values, revision: profile.revision });
+    } catch (error) {
+      if (error.field !== "display_name") throw error;
+      showError(host, error, t("profil.name_falsch"));
+      return false;
+    }
     loading = Promise.resolve(profile);
     session({ renew: true }).catch(() => {}); // der Name oben rechts
     drawProfile();
+    return true;
   };
-  const saveAndSay = async (values) => {
-    await save(values);
-    announce(t("profil.gespeichert"));
+  const saveAndSay = async (values, form) => {
+    const isSaved = await save(values, form);
+    if (isSaved) announce(t("profil.gespeichert"));
+    return isSaved;
   };
 
   const isTeam = member.role === "team";
+  const canConfirm = !isTeam && fromStage(2);
   const viewProfile = () => (isTeam ? [teamName(t, profile, saveAndSay)] : showProfile(t, profile, edit).filter(Boolean));
   const drawProfile = () => clear(profilePlace).append(...viewProfile());
   function edit() {
     const form = editProfile(t, profile, {
-      async save(values) {
-        await saveAndSay(values);
-        if (fromStage(2)) drawProofs();
+      async save(values, host) {
+        if ((await saveAndSay(values, host)) && canConfirm) drawProofs();
       },
       cancel: drawProfile,
     });
@@ -260,9 +272,8 @@ export function personCards(t, member) {
     const names = isNamed(t, profile) || isInvited ? null : nameFields(t, profile);
     const giveName = () => {
       const { node, read } = nameFields(t, profile);
-      return formOf(node, t("weiter"), async () => {
-        await save(read());
-        await showStep();
+      return formOf(node, t("weiter"), async (form) => {
+        if (await save(read(), form)) await showStep();
       });
     };
     const begin = async (_form, proof) => {
@@ -272,7 +283,7 @@ export function personCards(t, member) {
           showError(names.node, { field: "display_name" }, t("beleg.zuerst_name"));
           return;
         }
-        await save(wanted);
+        if (!(await save(wanted, names.node))) return;
       }
       await call("POST", "/verifications", proof);
       await showStep();
@@ -314,7 +325,6 @@ export function personCards(t, member) {
     first.focus();
   }
 
-  const canConfirm = !isTeam && fromStage(2);
   patiently(profilePlace, readProfile, viewProfile);
   if (canConfirm) drawProofs();
   const card = (id, title, content) =>

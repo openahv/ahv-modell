@@ -46,7 +46,7 @@ const CODES = {
     otherwise: "Haben Sie den Code nicht verlangt? Dann brauchen Sie nichts zu tun.",
   },
   organisation: {
-    use: "Damit zeigen Sie, dass Sie bei dieser Organisation ein Postfach haben. Geben Sie ihn auf der Seite «Person bestätigen» ein.",
+    use: "Damit zeigen Sie, dass Sie bei dieser Organisation ein Postfach haben. Geben Sie ihn in Ihrem Konto unter «Person bestätigen» ein.",
     otherwise:
       "Haben Sie den Code nicht verlangt? Dann hat jemand Ihre Adresse bei OpenAHV eingegeben. Ohne den Code geschieht nichts. " +
       "Geben Sie ihn niemandem weiter.",
@@ -197,7 +197,7 @@ export const mails = {
   exported: () =>
     letter(
       "Ihre Daten bei OpenAHV wurden heruntergeladen",
-      "Jemand hat in Ihrem Konto den Knopf «Meine Daten herausgeben» gedrückt. Die Datei enthält alles, was wir zu Ihrem Konto gespeichert haben.",
+      "Jemand hat in Ihrem Konto unter «Meine Daten» alles heruntergeladen. Die Datei enthält alles, was wir zu Ihrem Konto gespeichert haben.",
       NOT_YOU(),
     ),
 

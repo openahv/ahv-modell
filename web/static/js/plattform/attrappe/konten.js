@@ -38,7 +38,7 @@ export function seed(state, { PEOPLE }) {
     public_label: "",
     next: null,
     expires_at: null,
-    reason: "",
+    reason: null,
     ...more,
   });
   state.verifications = [
@@ -240,7 +240,7 @@ export const handlers = {
   confirmEmail({ state, body }) {
     needCode(body.code);
     const email = state.registrations[body.registration];
-    if (!email || byMail(state, email)) throw new Refusal("code_expired", { field: "code" });
+    if (!email || byMail(state, email)) throw new Refusal("code_wrong", { field: "code" }); // Der Server verrät nicht, dass es das Konto schon gibt
     const member = { id: newId(), name: NEW_NAME, role: "member", verified: false, blocked: false, email, since: now() };
     state.members.push(member);
     state.profiles[member.id] = emptyProfile(NEW_NAME);
@@ -357,7 +357,7 @@ export const handlers = {
       status: "pending",
       public_label: "",
       expires_at: null,
-      reason: "",
+      reason: null,
       ...begun,
     };
     const same = (entry) => entry.member === member.id && entry.status === "pending" && entry.method === proof.method && entry.place === proof.place;
