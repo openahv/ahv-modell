@@ -81,8 +81,12 @@ SITE_FILE = WEB_DIR / "site.yaml"
 MODES = ("aus", "vorschau", "an")
 STAGES = ("1", "2", "3")
 FOLDER = "plattform"
-PARTS = ("fakten", "recht", "wissen")
-"""Folders in ``daten/`` that the other parts of the platform write (``web/<name>/bauen.py``)."""
+PARTS = {
+    "fakten": ("grafiken.html", "grafiken", "daten/fakten"),
+    "recht": ("daten/recht",),
+    "wissen": ("daten/wissen",),
+}
+"""The other parts of the platform (``web/<name>/bauen.py``) -> the files and folders they write."""
 
 PREVIEW_ONLY = tuple(
     f"js/{FOLDER}/{name}" for name in ("attrappe", "attrappe.js", "vorschau.js", "beispiele.js")
@@ -301,8 +305,11 @@ def remove(dist: Path) -> None:
 
 def remove_parts(dist: Path) -> None:
     """Take out what the other parts wrote in an earlier build, before they write it anew."""
-    for name in PARTS:
-        shutil.rmtree(dist / "daten" / name, ignore_errors=True)
+    for target in (dist / name for names in PARTS.values() for name in names):
+        if target.is_dir():
+            shutil.rmtree(target)
+        else:
+            target.unlink(missing_ok=True)
 
 
 def copy_static(dist: Path) -> None:
@@ -425,9 +432,13 @@ class Frame:
         return "\n".join(lines)
 
     def menu(self, page: str) -> str:
-        """The entries of the main navigation; the one the page belongs to is marked."""
+        """The entries of the main navigation; the one the page belongs to is marked.
+
+        A page in a folder (``grafiken/wer-bezahlt-die-ahv``) belongs to the entry of the folder.
+        """
         own = {entry.name: entry for entry in self.pages}
-        section = own[page].section if page in own else SECTIONS.get(page, page)
+        top = page.partition("/")[0]
+        section = own[page].section if page in own else SECTIONS.get(top, top)
         items = []
         for name in MENU:
             entry = own.get(name)

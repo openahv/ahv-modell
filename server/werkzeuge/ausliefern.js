@@ -20,12 +20,12 @@ const PREVIEW = /^(?:attrappe|vorschau|beispiele)\b/; // der nachgestellte Serve
 
 /**
  * Was ausgeliefert würde und was dagegen spricht.
- * @param {{ target: "echt" | "test", stage?: string, site: object, page: string | null, scripts: string[], stand: object | null, head: string, changed: boolean, databases: { database_id: string }[] }} facts
+ * @param {{ target: "echt" | "test", stage?: string, site: object, page: string | null, scripts: string[], stand: object | null, head: string, changed: boolean, databases: { database_id: string }[], address: string }} facts
  *   site: web/site.yaml. page: die gebaute Startseite. scripts: was in js/plattform/ der gebauten Seite liegt. stand: daten/stand.json der gebauten Seite.
- *   head: Commit des Repos
+ *   head: Commit des Repos. address: unter welcher Adresse der Server antwortet, sie steht auch in seinen Mails
  * @returns {{ mode: string, stage: string, problems: string[], missing: string[] }} missing: was erst ein Konto braucht, eine Probe geht trotzdem
  */
-export function planOf({ target, stage, site, page, scripts, stand, head, changed, databases }) {
+export function planOf({ target, stage, site, page, scripts, stand, head, changed, databases, address }) {
   const mode = target === "test" ? "an" : site.plattform;
   const chosen = target === "test" ? (stage ?? "3") : String(site.plattform_stufe);
   const problems = [];
@@ -44,6 +44,9 @@ export function planOf({ target, stage, site, page, scripts, stand, head, change
     if (foreign.length) problems.push(`In der gebauten Seite liegt, was dort nicht hingehört: ${foreign.slice(0, 3).join(", ")}. Bitte neu bauen.`);
   }
   if (changed) problems.push("Im Repo liegen Änderungen, die nicht festgehalten sind. Zuerst committen.");
+  const named = new URL(site.site_url).host;
+  if (target === "echt" && mode === "an" && named !== address)
+    problems.push(`In den Bildern steht ${named} (site_url in web/site.yaml), in den Mails ${address} (OPENAHV_ADRESSEN in server/wrangler.jsonc).`);
   const missing = databases.some((entry) => NOT_YET.test(entry.database_id)) ? ["Die Kennungen der Datenbanken fehlen noch in wrangler.jsonc."] : [];
   return { mode, stage: chosen, problems, missing };
 }
@@ -76,6 +79,7 @@ function main() {
   const scripts = join(root, "web/dist/js/plattform");
   const settings = JSON.parse(read("server/wrangler.jsonc").replace(/^\s*\/\/.*$/gm, ""));
   const stand = read("web/dist/daten/stand.json");
+  const { vars, d1_databases: databases } = target === "test" ? settings.env.test : settings;
   const plan = planOf({
     target,
     stage: values.stufe,
@@ -85,7 +89,8 @@ function main() {
     stand: stand && JSON.parse(stand),
     head: git("rev-parse", "HEAD"),
     changed: git("status", "--porcelain", "--untracked-files=no") !== "",
-    databases: (target === "test" ? settings.env.test : settings).d1_databases,
+    databases,
+    address: vars.OPENAHV_ADRESSEN.split(",")[0].trim(),
   });
   const against = values.probe ? plan.problems : [...plan.problems, ...plan.missing];
   if (against.length) {

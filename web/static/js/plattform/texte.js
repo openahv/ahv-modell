@@ -6,21 +6,9 @@
 //
 // Die gemeinsamen Sätze (gemeinsam.yaml) kennt jedes t. Ein fehlender Schlüssel ist ein Fehler, wie in kern.js.
 
-const cache = new Map();
+import { loadData } from "./daten.js";
 
-const root = () => document.body.dataset.root ?? "/";
-
-function load(name) {
-  if (!cache.has(name)) {
-    const loading = fetch(`${root()}daten/plattform/texte-${name}.json`).then((response) => {
-      if (!response.ok) throw new Error(`Texte ${name}: ${response.status}`);
-      return response.json();
-    });
-    loading.catch(() => cache.delete(name)); // beim nächsten Mal nochmals versuchen
-    cache.set(name, loading);
-  }
-  return cache.get(name);
-}
+const load = (name) => loadData(`plattform/texte-${name}`);
 
 /** Setzt Werte in einen Satz ein. Endet ein Wert mit einem Punkt, steht nur einer. */
 export function fill(sentence, values = {}) {
