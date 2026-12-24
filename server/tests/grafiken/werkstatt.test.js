@@ -36,7 +36,7 @@ test("Ohne Konto: eine Aufforderung und keine Werkstatt", async () => {
   for (const name of ["grafik", "folien"]) {
     const page = await openPage(name, { files: FILES });
     await page.see("Dafür braucht es ein Konto");
-    assert.equal(document.querySelector(".gw-bar"), null);
+    assert.ok(document.querySelector(".gw-bar") === null);
   }
 });
 
@@ -99,7 +99,7 @@ test("Verschiedene Einheiten: kein Bild, bis die Person den Index wählt", async
   await page.see("Zuerst steht, was dieselbe Einheit hat: Millionen.");
   await page.press("Beitrag, in Prozent des Lohns");
   await page.see("Zwei Achsen in einem Bild führen leicht in die Irre");
-  assert.equal(document.querySelector(".gw-picture svg"), null, "Es steht kein altes Bild mehr da");
+  assert.ok(document.querySelector(".gw-picture svg") === null, "Es steht kein altes Bild mehr da");
   await page.press("Als Index zeigen");
   await drawn("Index, 1950 ist 100");
   await page.press("Entfernen: Beitrag, in Prozent des Lohns");
@@ -229,7 +229,7 @@ test("Vorführen: Tasten, Szenario, Sprechansicht, Ende", async (t) => {
   pressKey("Home");
   assert.ok(seen().includes("Anfang"));
   pressKey("Escape");
-  assert.equal(document.querySelector(".gd-show"), null);
+  assert.ok(document.querySelector(".gd-show") === null);
   assert.equal(popup.close.mock.callCount(), 1, "Das zweite Fenster geht mit zu");
   await onStage("Anfang");
   await page.press("2. Eine grosse Zahl");
@@ -285,7 +285,7 @@ test("Öffentliche Seiten: von wem es ist, die Zahlen von damals, nie eine Notiz
   await page.see("So sehe ich das.");
   await page.see("Deutung von Beispielperson A");
   assert.equal(document.querySelector("main h1").textContent, "Mein Titel");
-  assert.equal(document.querySelector(".gw-bar"), null, "Hier bearbeitet niemand etwas");
+  assert.ok(document.querySelector(".gw-bar") === null, "Hier bearbeitet niemand etwas");
 });
 
 test("Öffentlicher Vortrag und verborgene Fassung", async (t) => {
@@ -369,5 +369,5 @@ test("Eine veröffentlichte Grafik mit zwei Einheiten zeigt lieber nichts", asyn
   };
   const page = await openPage("grafik", { files: FILES, hash: "/K7M2QX" });
   await page.see("Das lässt sich gerade nicht zeigen.");
-  assert.equal(document.querySelector(".gf-plot svg"), null);
+  assert.ok(document.querySelector(".gf-plot svg") === null);
 });
