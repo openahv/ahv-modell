@@ -4,6 +4,7 @@
 #   link:        Seite des Datensatzes beim Herausgeber. Im Bild steht sie ohne https://
 #   permission:  Schlüssel unter «permissions»
 #   shown:       Adresse im Bild, falls der Link zum Abtippen zu lang ist
+#   charts_only: true, wenn das Modell die Quelle nicht benutzt. Dann fehlt sie in der Liste «Alle Quellen» der Webseite, denn die sagt, worauf das Modell beruht
 #
 # Das BFS verlangt für jede Nutzung Autor, Titel und Link zum Datensatz. Darum steht alles drei auch im Bild.
 
@@ -53,14 +54,17 @@ sources:
     name: BFS, Lebenserwartung nach Alter, Männer (su-d-01.04.02.03.02)
     link: https://statistik.admin.ch/de/asset/36837731
     permission: bfs
+    charts_only: true
   bfs_lebenserwartung_alter_frauen:
     name: BFS, Lebenserwartung nach Alter, Frauen (su-d-01.04.02.03.03)
     link: https://statistik.admin.ch/de/asset/36837732
     permission: bfs
+    charts_only: true
   bfs_geburtenziffer_seit_1876:
     name: BFS, Zusammengefasste Geburtenziffer, 1876 bis 2025 (su-d-01.04.01.02.10)
     link: https://statistik.admin.ch/de/asset/36837690
     permission: bfs
+    charts_only: true
   bfs_lik_indexierungstabellen:
     name: BFS, Landesindex der Konsumentenpreise, Indexierungstabellen (cc-d-05.02.08)
     link: https://statistik.admin.ch/de/asset/37071043
@@ -93,6 +97,7 @@ sources:
     name: BSV, Entwicklung der Beitragssätze seit 1948, Ausgabe 2026
     link: https://www.bsv.admin.ch/dam/de/sd-web/p1k1Z4DTI902/Entwicklung_Beitragss%C3%A4tze_2026.pdf
     permission: bund
+    charts_only: true
     shown: bsv.admin.ch
   rentenanpassung_2027:
     name: Bundesrat, Verordnung über die Rentenanpassung ab 2027 (AS 2026 542)

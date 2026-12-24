@@ -35,6 +35,7 @@ from ahv_model.web_export import (
     slider_problems,
     to_json,
 )
+from ahv_model.yaml_io import read_yaml
 
 
 @pytest.fixture(scope="module")
@@ -492,6 +493,15 @@ REFERENCE_FILES = (
     paths.REFERENCE_DIR / "bfs_bevoelkerung_2015_2025.csv",
     paths.REFERENCE_DIR / "ahv_minimalrente_2001_2026.csv",
 )
+
+
+def test_what_only_charts_use_is_cited_nowhere_in_the_model(exported: dict[str, Any]) -> None:
+    """The website leaves these out of its list, so no number of the model may rest on them."""
+    listed = read_yaml(paths.REPO_ROOT / "web" / "fakten" / "quellen.yaml")["sources"]
+    only = {name for name, entry in listed.items() if entry.get("charts_only")}
+    assert only and only <= set(exported["sources"])
+    numbers = json.dumps({key: entry for key, entry in exported.items() if key != "sources"})
+    assert not [name for name in only if f'"{name}"' in numbers]
 
 
 @pytest.fixture(scope="module")

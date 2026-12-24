@@ -569,6 +569,8 @@ class SourceText(Strict):
     permission: Key
     shown: str = ""
     """Address in the picture if the link itself is too long to type."""
+    charts_only: bool = False
+    """The model does not use it: it stays out of the list of sources on the website."""
 
 
 @dataclass(frozen=True)
