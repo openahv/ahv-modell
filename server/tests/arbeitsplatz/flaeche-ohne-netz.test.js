@@ -35,16 +35,20 @@ test("stÃ¼rzt das Modell mitten im Rechnen ab, wartet danach nichts ewig: Nach Â
   document.querySelector(".w-used .w-lever summary").click();
   await until(() => machine.ahead > 0, "Das Modell rechnet nicht im Voraus");
   machine.hold();
-  const range = document.querySelector('.w-used .w-lever input[type="range"]');
-  range.value = "67";
-  for (const name of ["input", "change"]) range.dispatchEvent(new Event(name, { bubbles: true }));
+  const move = (to) => {
+    const range = document.querySelector('.w-used .w-lever input[type="range"]');
+    range.value = String(to);
+    for (const name of ["input", "change"]) range.dispatchEvent(new Event(name, { bubbles: true }));
+  };
+  move(67);
   await until(() => machine.waiting.length > 0, "Es fragt niemand");
   machine.crash();
   machine.waiting.length = 0; // darauf antwortet niemand mehr
   machine.release();
   const status = await until(() => document.querySelector(".w-status:not([hidden])"), "Vom Absturz steht nichts da");
-  range.value = "68"; // und die Person arbeitet weiter
-  for (const name of ["input", "change"]) range.dispatchEvent(new Event(name, { bubbles: true }));
+  move(68); // und die Person arbeitet weiter
+  await until(() => [...document.querySelectorAll(".w-used .w-lever summary")][0].textContent.includes("68"), "Der Regler steht nicht dort");
+  await new Promise((resolve) => setTimeout(resolve, 150)); // so lange wartet die Seite, bevor sie den Rechner fragt
   const before = machine.proposals;
   machine.ahead = 0;
   press(status, T["sehen.nochmals"]);

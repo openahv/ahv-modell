@@ -133,6 +133,12 @@ export const SAVING = [
     "vom letzten Besuch",
   ),
   writing("beim Drücken der Maus verrutscht, was sie treffen will", "(isDown ? waiting.push(run) : run())", "run()", "aus einem Feld heraus"),
+  mistakesIn("arbeitsplatz/abgleich", "arbeitsplatz/abgleich")(
+    "«Zahl einfügen» rutscht ans Ende",
+    "(used.has(next) || isExtra(next))",
+    "used.has(next)",
+    "dazugestellt hat",
+  ),
   inNotes("eine leere Notiz verschwindet unter der Maus", "    press.after(() => {", "    [() => {}].map(() => {", "in ein anderes Feld"),
   inNotes(
     "wer eine leere Notiz verlässt, verliert das Feld, in das er klickte",
