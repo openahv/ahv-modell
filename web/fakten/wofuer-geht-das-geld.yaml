@@ -1,0 +1,102 @@
+group: reicht-das-geld
+rank: 33
+content:
+  form: stacked
+  title: Wofür gibt die AHV ihr Geld aus?
+  statement: "2025 gingen von 100 Franken rund {alter@2025} in Altersrenten, {hinter@2025} in Renten für Hinterlassene, {hilflos@2025} in Hilflosenentschädigungen und {rest@2025} in Verwaltung und Übriges."
+  x: {from: 1975, to: 2025}
+  series: [alter, hinter, hilflos, rest]
+  marks: [{x: 2025}]
+series:
+  alter:
+    label: Altersrenten
+    unit: Prozent
+    decimals: 1
+    value: 100 * (ordentlich + ausserordentlich + zurueck) * alt / alle / ausgaben
+    from:
+      ordentlich: {table: ahv_ausgaben, quantity: ordinary_pensions}
+      ausserordentlich: {table: ahv_ausgaben, quantity: extraordinary_pensions}
+      zurueck: {table: ahv_ausgaben, quantity: refunds}
+      alt: {table: rentensummen, quantity: old_age}
+      alle: {table: rentensummen, quantity: all}
+      ausgaben: {table: ahv_ausgaben, quantity: expenditure}
+  hinter:
+    label: Renten für Hinterlassene
+    short: Hinterlassene
+    unit: Prozent
+    decimals: 1
+    value: 100 * (ordentlich + ausserordentlich + zurueck) * hinterlassen / alle / ausgaben
+    from:
+      ordentlich: {table: ahv_ausgaben, quantity: ordinary_pensions}
+      ausserordentlich: {table: ahv_ausgaben, quantity: extraordinary_pensions}
+      zurueck: {table: ahv_ausgaben, quantity: refunds}
+      hinterlassen: {table: rentensummen, quantity: survivors}
+      alle: {table: rentensummen, quantity: all}
+      ausgaben: {table: ahv_ausgaben, quantity: expenditure}
+  hilflos:
+    label: Hilflosenentschädigungen
+    short: Hilflosenentsch.
+    unit: Prozent
+    decimals: 1
+    value: 100 * hilfe / ausgaben
+    from:
+      hilfe: {table: ahv_ausgaben, quantity: helplessness}
+      ausgaben: {table: ahv_ausgaben, quantity: expenditure}
+  rest:
+    label: Verwaltung und Übriges
+    short: Übriges
+    unit: Prozent
+    decimals: 1
+    value: 100 * (ausgaben - ordentlich - ausserordentlich - zurueck - hilfe) / ausgaben
+    from:
+      ordentlich: {table: ahv_ausgaben, quantity: ordinary_pensions}
+      ausserordentlich: {table: ahv_ausgaben, quantity: extraordinary_pensions}
+      zurueck: {table: ahv_ausgaben, quantity: refunds}
+      hilfe: {table: ahv_ausgaben, quantity: helplessness}
+      ausgaben: {table: ahv_ausgaben, quantity: expenditure}
+extra:
+  anteil_hinter:
+    label: Anteil der Hinterlassenenrenten an allen Renten
+    unit: Prozent
+    decimals: 2
+    value: 100 * hinterlassen / alle
+    from:
+      hinterlassen: {table: rentensummen, quantity: survivors}
+      alle: {table: rentensummen, quantity: all}
+typed:
+  "100": Franken Ausgaben, als Bezugsgrösse
+about:
+  measure: Ausgaben der AHV nach Art, in Prozent, 1975 bis 2025. Die Renten sind nach den Rentensummen eines Monats auf Alter und Hinterlassene verteilt
+  reading: "Alle Flächen zusammen ergeben in jedem Jahr 100 Prozent. Hinterlassene sind Witwen, Witwer und Waisen. Die Zahlen sind gerundet."
+  misreading: >-
+    Die Aufteilung der Renten ist unsere Rechnung. Die Jahresrechnung der AHV nennt nur die Renten zusammen. Zusatzrenten zählen zu den
+    Altersrenten. Kosten, die Betriebe den Ausgleichskassen direkt zahlen, sind nicht dabei.
+  breaks:
+    - {from: 1975, to: 2025, kind: estimated, text: "Verteilt ist nach den Rentensummen eines Monats: bis 2008 aus dem März oder Januar, ab 2009 aus dem Dezember."}
+    - {from: 1975, to: 2025, kind: odd, text: "Zurückgeforderte Leistungen sind bei den Renten berücksichtigt."}
+    - {from: 2025, to: 2025, kind: changed, text: "Seit 2025 führt die AHV ihre Rechnung nach neuen Regeln. Der Vergleich mit 2024 ist darum nur bedingt möglich."}
+  sources: [bsv_svs_2026_ahv_finanzen, bfs_ahv_rentensummen]
+  words: [
+    Ausgaben, Leistungen, Altersrenten, Hinterlassenenrenten, Witwenrenten, Witwerrenten, Waisenrenten, Hilflosenentschädigung, Verwaltung, Aufteilung,
+    Verwendung, Geld wohin, Renten, Zusatzrenten, Hilfsmittel, Pro Senectute
+  ]
+  questions:
+    - Wohin fliesst das Geld der AHV?
+    - Was bezahlt die AHV ausser Altersrenten?
+    - Wie viel geht an Witwen und Waisen?
+    - Wie viel kosten die Hilflosenentschädigungen?
+    - Wie viel Prozent gehen an die Renten?
+    - Was macht die AHV mit unseren Beiträgen?
+    - Gibt es neben den Renten andere Leistungen?
+    - Wie hoch ist der Anteil der Hinterlassenenrenten?
+    - Geht alles an die Rentner?
+    - Wie haben sich die Ausgaben aufgeteilt?
+  see_also: [einnahmen-und-ausgaben, verwaltungskosten, wer-bezahlt-die-ahv]
+holds:
+  - {above: alter, than: 85, from: 1975}
+  - {above: rest, than: 0, from: 1975}
+checks:
+  - {of: anteil_hinter, year: 2025, value: 4.26, within: 1, source: "BSV, AHV-Statistik 2025, T3, jährliche Rentensumme"}
+  - {of: hilfe, year: 2025, value: 732, within: 0.1, source: "BSV, Sozialversicherungsstatistik 2026, S. 27"}
+  - {of: ordentlich, year: 2025, value: 52092, within: 0.1, source: "BSV, Sozialversicherungsstatistik 2026, S. 27"}
+  - {of: ausgaben, year: 2025, value: 53335, within: 0.01, source: "BSV, Finanzperspektiven der AHV gemäss geltender Ordnung, Referenzszenario, 2025"}

@@ -29,6 +29,7 @@ const INK = "#1d2430";
  * @property {string} [note] ein Satz zu den Daten
  * @property {string[]} [sources] Quellen. Ohne Angabe jene der Reihen
  * @property {string} [as_of] wann die Zahlen abgerufen wurden, «3.12.2026». Ohne Angabe die Tage der Reihen
+ * @property {string} [computed] wann unser Modell gerechnet hat, «24.12.2026»
  * @property {string} [address] Adresse der Seite dazu, ohne https://
  * @property {string} [author] Name der Person, wenn die Grafik nicht von OpenAHV stammt
  */
@@ -58,7 +59,7 @@ function cardOf(content, values, around) {
     values,
     sources: around.sources ?? [...new Set(series.flatMap((one) => one?.sources ?? []))],
     as_of: around.as_of ?? allDays(series.map((one) => one?.as_of)),
-    computed: isComputed && values.computed_at ? dayOf(values.computed_at) : null,
+    computed: around.computed ?? (isComputed && values.computed_at ? dayOf(values.computed_at) : null),
     address: around.address ?? `${location.host}${location.pathname}`,
   };
 }
@@ -316,7 +317,7 @@ export function saveFile(blob, name) {
 export const loadFact = (name) => loadData(`fakten/${name}`);
 
 /** Was neben einer Faktengrafik steht. */
-export const aroundOf = (fact) => ({ ...fact.about, sources: fact.sources, as_of: fact.as_of, address: fact.address });
+export const aroundOf = (fact) => ({ ...fact.about, sources: fact.sources, as_of: fact.as_of, computed: fact.computed, address: fact.address });
 
 /** Zeichnet eine Faktengrafik. Für Belege in einer Begründung und für Folien. Optionen wie bei drawChart(). */
 export async function drawFact(host, name, options = {}) {

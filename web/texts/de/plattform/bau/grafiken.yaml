@@ -9,19 +9,21 @@ seite.wer: "Wer steht dahinter?"
 seite.wer_fact: "Die Zahlen stammen vom Bund. OpenAHV zeigt sie, so wie sie dort stehen, oder rechnet daraus ein einfaches Verhältnis."
 seite.wer_federal: "Gemessen hat der Bund. Danach folgt ein Szenario des Bundes. Das ist keine Vorhersage, sondern eine Rechnung mit bestimmten Annahmen."
 seite.wer_computed: "Gemessen hat der Bund. Danach rechnet das Modell von OpenAHV. Das ist keine Vorhersage, sondern eine Rechnung mit bestimmten Annahmen."
+seite.wer_model: "Das rechnet das Modell von OpenAHV. Es beruht auf amtlichen Zahlen und auf Annahmen, die alle offenliegen. Das ist keine Vorhersage und keine Empfehlung."
 seite.herkunft: "Woher die Zahlen kommen und was man damit darf"
 seite.weiter: "Weiter schauen"
 
 # --- Herkunft ---
 herkunft.unveraendert: "Die Zahlen stehen genau so in der Quelle."
-herkunft.gerechnet: "So ist es aus den amtlichen Zahlen gerechnet:"
+herkunft.gerechnet: "So ist es aus den Zahlen der Quellen gerechnet:"
 herkunft.abgerufen: "Abgerufen am {datum}."
 herkunft.stelle: "{was}, {jahr}: {ort}"
 herkunft.erlaubnis: "Was man damit darf"
 herkunft.gilt_fuer: "{quellen}:"
 herkunft.zweite: "Zweite Fundstelle"
+herkunft.geprueft: "So ist die Rechnung geprüft"
 herkunft.verglichen: "{anzahl} Werte sind mit einer zweiten Quelle verglichen. Das hat eine KI getan, ein Mensch hat noch nicht gegengelesen."
-herkunft.jede_zahl: "Jede Zahl mit ihrer Zelle in der amtlichen Datei:"
+herkunft.jede_zahl: "Jede Zahl mit ihrer Fundstelle:"
 
 # --- Mitnehmen ---
 nehmen.titel: "Mitnehmen"

@@ -39,8 +39,13 @@ from ahv_model.sources import SourceRegistry
 from ahv_model.yaml_io import read_yaml
 
 FAKTEN_DIR = Path(__file__).resolve().parent
-VALUES_DIR = FAKTEN_DIR / "werte"
-REFERENCE_DIR = paths.REPO_ROOT / "validation" / "reference"
+FOLDERS = {
+    "": "web/fakten/werte",
+    "modell": "web/fakten/modell",
+    "reference": "validation/reference",
+}
+"""Where a table lies, by the folder before its name: official figures, our own calculations and
+the reference values of the model."""
 EVERYDAY_FILE = "alltagswoerter.yaml"
 SHARED = {"quellen", "alltagswoerter"}
 """YAML files of this folder that describe no chart."""
@@ -79,6 +84,10 @@ class Origin(Strict):
     then: Origin | None = None
     """What continues the values after their last year, e.g. a scenario after the observed years."""
 
+    def latest(self) -> Origin:
+        """Where the last years come from."""
+        return self.then.latest() if self.then else self
+
 
 class Guide(Strict):
     """A value the chart marks with a line across, e.g. what the law asks for."""
@@ -104,6 +113,13 @@ class SeriesText(Strict):
     guide: Guide | None = None
     until: int | None = None
     """For steps: the last year the last value is known to hold."""
+
+    def origins(self) -> Iterator[Origin]:
+        """Every quantity the series needs, those of later years too."""
+        for origin in self.inputs.values():
+            yield origin
+            if origin.then:
+                yield origin.then
 
 
 class Shown(Strict):
@@ -202,7 +218,9 @@ class Fact(Strict):
     typed: dict[str, Text] = Field(default_factory=dict)
     """Numbers in the sentences that are no year and come from no series, each with what it is."""
     about: About
-    checks: list[Check] = Field(min_length=1)
+    checks: list[Check] = Field(default_factory=list)
+    proof: str = ""
+    """How a calculation of the model was tested, where no office publishes the same."""
 
     @model_validator(mode="after")
     def _names_exist(self) -> Fact:
@@ -234,12 +252,19 @@ class Column:
     unit: str
 
 
+def table_file(name: str) -> str:
+    """Where a table lies in the repository, e.g. ``web/fakten/werte/bip.csv`` for ``bip``."""
+    folder, _, file = name.rpartition("/")
+    if folder not in FOLDERS:
+        raise FactError(f"die Tabelle «{name}» gibt es nicht")
+    return f"{FOLDERS[folder]}/{file}.csv"
+
+
 @cache
 def table_rows(name: str) -> tuple[Mapping[str, Any], ...]:
-    """All rows of a table of ``werte/`` or, with ``reference/`` before its name, of there."""
-    folder, _, file = name.rpartition("/")
-    path = (REFERENCE_DIR if folder == "reference" else VALUES_DIR) / f"{file}.csv"
-    if folder not in ("", "reference") or not path.is_file():
+    """All rows of a table."""
+    path = paths.REPO_ROOT / table_file(name)
+    if not path.is_file():
         raise FactError(f"die Tabelle «{name}» gibt es nicht")
     return tuple(load_reference(path).to_dict("records"))  # type: ignore[arg-type]
 
@@ -413,9 +438,9 @@ def does_hold(rule: Mapping[str, Any], chart: Chart) -> bool:
     ``{lowest: a, in: 2025}`` and ``{highest: a, in: 2029, from: 2026, to: 2045}``: the year of the
     extreme. ``{above: a, than: b, from: 2020}``: every year; instead of a series ``than`` may be a
     number, and ``below`` works the same way. ``{last: a, below: 0, in: 2019}``: the last year under
-    a value. ``{rises: a, from: 2041, to: 2055}``: higher at the end, ``falls``: lower.
-    ``{steady: a, from: 2017}``: always the same. ``{ratio: a, to_series: b, is: 2, from: 1969}``:
-    always that many times as high.
+    a value, ``first``: the first one. ``{rises: a, from: 2041, to: 2055}``: higher at the end,
+    ``falls``: lower. ``{steady: a, from: 2017}``: always the same. ``{ratio: a, to_series: b,
+    is: 2, from: 1969}``: always that many times as high.
     """
     kind = next(iter(rule))
     if rule[kind] not in chart.series:
@@ -439,11 +464,9 @@ def does_hold(rule: Mapping[str, Any], chart: Chart) -> bool:
     if kind == "ratio":
         other = chart.series[rule["to_series"]].values
         return all(math.isclose(value, rule["is"] * other[year]) for year, value in found)
-    if kind == "last":
-        return (
-            max((year for year, value in found if value < rule["below"]), default=None)
-            == (rule["in"])
-        )
+    if kind in ("first", "last"):
+        under = [year for year, value in found if value < rule["below"]]
+        return bool(under) and under[0 if kind == "first" else -1] == rule["in"]
     if kind == "steady":
         return all(math.isclose(value, found[0][1], rel_tol=0.001) for _, value in found)
     if kind in ("rises", "falls"):
@@ -497,7 +520,7 @@ def check_problems(chart: Chart) -> Iterator[str]:
             )
         if check.within > 1 and not check.why:
             yield f"Prüfwert «{check.of}» {check.year}: der Grund der Abweichung fehlt (why)"
-    if len(chart.fact.checks) < 3:
+    if len(chart.fact.checks) < 3 and not chart.fact.proof:
         yield "mindestens drei Prüfwerte aus einer zweiten Quelle"
     yield from typed_problems(chart.fact)
     for rule in chart.fact.holds:
@@ -607,6 +630,8 @@ class SourceText(Strict):
     permission: Key
     shown: str = ""
     """Address in the picture if the link itself is too long to type."""
+    own: str = ""
+    """What our own model is. It is in neither register of sources, because it is no source."""
 
 
 @dataclass(frozen=True)
@@ -654,7 +679,7 @@ def load_source_texts(folder: Path = FAKTEN_DIR) -> Sources:
     texts = {key: SourceText.model_validate(entry) for key, entry in raw["sources"].items()}
     permissions = {k: Permission.model_validate(entry) for k, entry in raw["permissions"].items()}
     for key, text in texts.items():
-        if key not in registry:
+        if key not in registry and not text.own:
             raise FactError(f"quellen.yaml: «{key}» steht in keinem der beiden sources.yaml")
         if text.permission not in permissions:
             raise FactError(f"quellen.yaml: die Erlaubnis «{text.permission}» gibt es nicht")

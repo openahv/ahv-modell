@@ -1,0 +1,70 @@
+group: wer-zahlt-wer-bezieht
+rank: 16
+content:
+  form: line
+  title: Wie viele Menschen ab 65 arbeiten noch?
+  statement: "2025 waren {alle@2025} Prozent der Menschen ab 65 Jahren erwerbstätig oder auf Arbeitssuche, 2010 waren es {alle@2010} Prozent. 2025 waren es bei den Männern {maenner@2025} und bei den Frauen {frauen@2025} Prozent."
+  x: {from: 2010, to: 2025}
+  series: [frauen, maenner]
+  marks: [{x: 2010}, {x: 2025}]
+series:
+  maenner:
+    label: Männer ab 65
+    short: Männer
+    unit: Prozent
+    decimals: 1
+    value: quote
+    from: {quote: {table: erwerbsquoten, quantity: rate_men_65plus}}
+  frauen:
+    label: Frauen ab 65
+    short: Frauen
+    unit: Prozent
+    decimals: 1
+    value: quote
+    from: {quote: {table: erwerbsquoten, quantity: rate_women_65plus}}
+extra:
+  alle:
+    label: Frauen und Männer ab 65
+    unit: Prozent
+    decimals: 1
+    value: quote
+    from: {quote: {table: erwerbsquoten, quantity: rate_all_65plus}}
+  vollzeit:
+    label: Ab 65, in Vollzeitstellen gerechnet
+    unit: Prozent
+    decimals: 1
+    value: quote
+    from: {quote: {table: erwerbsquoten, quantity: fte_all_65plus}}
+typed:
+  "100": Personen, auf die gerechnet wird
+  "65": Alter
+about:
+  measure: Erwerbsquote ab 65 Jahren, Jahresdurchschnitt in Prozent, ständige Wohnbevölkerung, 2010 bis 2025
+  reading: "{alle@2025} Prozent heisst: Von 100 Menschen ab 65 arbeiteten rund {alle@2025|0} oder suchten Arbeit. In Vollzeitstellen gerechnet waren es {vollzeit@2025} Prozent."
+  misreading: >-
+    Schon eine bezahlte Stunde pro Woche zählt, ebenso die Suche nach Arbeit. Die Gruppe reicht bis ins höchste Alter, kurz nach 65 ist der
+    Anteil höher. 65 ist hier eine Altersgrenze der Statistik und nicht für alle das Rentenalter.
+  breaks:
+    - {from: 2021, to: 2021, kind: changed, short: "neue Befragung", text: "2021 wurde die Befragung umgestellt. Ein Teil des Unterschieds zu 2020 kann daher kommen."}
+  sources: [bfs_sake_erwerbsquoten, bfs_sake_erwerbsquoten_vzae]
+  words: [
+    weiterarbeiten, länger arbeiten, arbeiten im Alter, arbeiten nach der Pensionierung, Rentner arbeiten, Erwerbsquote, erwerbstätig,
+    Pensionsalter, Rentenalter, Nebenjob im Alter, Alterserwerbsarbeit, Arbeitssuche
+  ]
+  questions:
+    - Wie viele arbeiten nach der Pensionierung weiter?
+    - Wie viele Rentner haben noch einen Job?
+    - Arbeiten heute mehr Leute über 65 als früher?
+    - Wie viele Menschen arbeiten nach 65?
+    - Arbeiten Männer häufiger länger als Frauen?
+    - Wie hoch ist die Erwerbsquote ab 65?
+    - Gehen alle mit 65 in Pension?
+    - Wie viele Seniorinnen arbeiten noch?
+    - Lohnt sich weiterarbeiten und wie viele tun es?
+    - Wie viele Pensionierte sind noch berufstätig?
+  see_also: [frauen-im-erwerbsleben, rentenalter-seit-1948, erwerbsalter-je-person-ab-65]
+checks:
+  - {of: alle, year: 2010, value: 9.1995, within: 2, why: "Erwerbstätigenquote ohne Arbeitssuchende", source: "BFS, Erwerbstätigenquoten (je-d-03.02.01.12)"}
+  - {of: alle, year: 2025, value: 11.96, within: 2, why: "Erwerbstätigenquote ohne Arbeitssuchende", source: "BFS, Erwerbstätigenquoten (je-d-03.02.01.12)"}
+  - {of: maenner, year: 2025, value: 15.46, within: 2, why: "Erwerbstätigenquote ohne Arbeitssuchende", source: "BFS, Erwerbstätigenquoten (je-d-03.02.01.12)"}
+  - {of: frauen, year: 2025, value: 9.05, within: 2, why: "Erwerbstätigenquote ohne Arbeitssuchende", source: "BFS, Erwerbstätigenquoten (je-d-03.02.01.12)"}

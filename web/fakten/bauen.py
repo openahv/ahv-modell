@@ -30,6 +30,7 @@ import shutil
 import subprocess
 import sys
 from collections.abc import Iterable, Iterator, Mapping
+from datetime import date
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -50,6 +51,7 @@ from fakten_daten import (  # noqa: E402
     load_facts,
     load_source_texts,
     source_problems,
+    table_rows,
 )
 
 from ahv_model.yaml_io import read_yaml  # noqa: E402
@@ -103,9 +105,21 @@ def sources_of(series: Series, sources: Sources) -> list[str]:
 
 def as_of(keys: Iterable[str], sources: Sources) -> str:
     """The days these sources were read: «3.12.2026» or «3.12.2026 und 24.12.2026»."""
-    days = {found for key in keys if (found := sources.registry[key].retrieved) is not None}
-    *earlier, last = (fakten_seiten.day(one) for one in sorted(days))
+    named = [sources.registry[key].retrieved for key in keys if not sources.texts[key].own]
+    return listed_days(one for one in named if one is not None)
+
+
+def listed_days(days: Iterable[date]) -> str:
+    """«3.12.2026» or «3.12.2026 und 24.12.2026»; nothing without a day."""
+    *earlier, last = [fakten_seiten.day(one) for one in sorted(set(days))] or [""]
     return f"{', '.join(earlier)} und {last}" if earlier else last
+
+
+def calculated_on(chart: Chart) -> str:
+    """The day our own model calculated what the chart shows, if it did."""
+    tables = {o.table for s in chart.series.values() for o in s.text.origins()}
+    rows = [row for table in tables for row in table_rows(table)]
+    return listed_days({date.fromisoformat(row["computed"]) for row in rows if "computed" in row})
 
 
 def link_problems(charts: Mapping[str, Chart]) -> Iterator[str]:
@@ -207,6 +221,7 @@ def drawing_task(chart: Chart, sources: Sources, address: str) -> dict[str, Any]
         "inputs": input_columns(chart),
         "source_texts": [source_line(one) for one in named],
         "as_of": as_of(fact.about.sources, sources),
+        "computed": calculated_on(chart),
         "address": f"{address}/{FOLDER}/{fact.name}",
     }
 

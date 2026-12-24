@@ -1,0 +1,90 @@
+group: wie-geht-es-weiter
+rank: 45
+content:
+  form: line
+  title: Wie nah lagen frühere Finanzperspektiven des BSV am Ergebnis?
+  statement: "Für 2025 rechnete das BSV 2016 mit einem Umlageergebnis (Einnahmen minus Ausgaben) von {p2016@2025} Prozent, 2018 mit {p2018@2025}, 2020 mit {p2020@2025} und 2022 mit {p2022@2025}. Es wurden {ergebnis@2025} Prozent der Ausgaben."
+  x: {from: 2016, to: 2025}
+  series: [ergebnis, p2016, p2018, p2020, p2022]
+  marks: [{x: 2025, of: ergebnis}]
+series:
+  ergebnis:
+    label: Ergebnis
+    unit: Prozent
+    decimals: 1
+    value: 100 * u / a
+    from:
+      u: {table: ahv_finanzen, quantity: pay_as_you_go_result}
+      a: {table: ahv_finanzen, quantity: expenditure}
+  p2016:
+    label: Perspektive 2016
+    short: "2016"
+    unit: Prozent
+    decimals: 1
+    kind: federal
+    value: 100 * u / a
+    from:
+      u: {table: bsv_prognosen, quantity: pay_as_you_go_result_2016, scenario: base}
+      a: {table: bsv_prognosen, quantity: expenditure_2016, scenario: base}
+  p2018:
+    label: Perspektive 2018
+    short: "2018"
+    unit: Prozent
+    decimals: 1
+    kind: federal
+    value: 100 * u / a
+    from:
+      u: {table: bsv_prognosen, quantity: pay_as_you_go_result_2018, scenario: base}
+      a: {table: bsv_prognosen, quantity: expenditure_2018, scenario: base}
+  p2020:
+    label: Perspektive 2020
+    short: "2020"
+    unit: Prozent
+    decimals: 1
+    kind: federal
+    value: 100 * u / a
+    from:
+      u: {table: bsv_prognosen, quantity: pay_as_you_go_result_2020, scenario: base}
+      a: {table: bsv_prognosen, quantity: expenditure_2020, scenario: base}
+  p2022:
+    label: Perspektive 2022
+    short: "2022"
+    unit: Prozent
+    decimals: 1
+    kind: federal
+    value: 100 * u / a
+    from:
+      u: {table: bsv_prognosen, quantity: pay_as_you_go_result_2022, scenario: base}
+      a: {table: bsv_prognosen, quantity: expenditure_2022, scenario: base}
+typed:
+  "21": Name der Reform AHV 21
+about:
+  measure: Umlageergebnis (Einnahmen ohne Anlageertrag minus Ausgaben) in Prozent der Ausgaben, je Perspektive nach damals geltendem Recht
+  reading: "Die gestrichelten Linien zeigen, was das BSV im jeweiligen Jahr rechnete, die durchgezogene, was geschah. Unter null gab die AHV mehr aus, als sie einnahm."
+  misreading: >-
+    Der Abstand ist nicht einfach ein Fehler. Jede Perspektive rechnete mit dem Recht ihrer Zeit. Seit 2020 gilt die Reform STAF und seit 2024
+    die Reform AHV 21, beide brachten der AHV mehr Einnahmen. Wie viel vom Abstand sie erklären, ist hier nicht gerechnet.
+  breaks:
+    - {from: 2025, to: 2025, kind: changed, text: "Seit 2025 führt die AHV ihre Rechnung nach neuen Regeln."}
+    - {from: 2016, to: 2025, kind: changed, text: "Jede Perspektive rechnet zu eigenen Preisen. Darum ist das Ergebnis in Prozent der Ausgaben gezeigt."}
+  sources: [bfs_ahv_finanzen, bsv_fp_2016, bsv_fp_2018, bsv_fp_2020, bsv_fp_2022]
+  words: [
+    Prognose, Vorhersage, Prognosefehler, Treffsicherheit, falsch gerechnet, verrechnet, früher, Finanzperspektiven, BSV, STAF, AHV 21,
+    Rückblick, Glaubwürdigkeit, stimmt das, Umlageergebnis
+  ]
+  questions:
+    - Wie gut waren die Prognosen zur AHV?
+    - Hat sich der Bund bei der AHV verrechnet?
+    - Kann man den Finanzperspektiven des BSV trauen?
+    - Was wurde 2016 für die AHV vorausgesagt?
+    - Lagen frühere Berechnungen zur AHV falsch?
+    - Warum steht die AHV besser da als vorhergesagt?
+    - Wie oft hat der Bund zu schwarz gemalt?
+  see_also: [ahv-fonds-nach-bsv, umlageergebnis, fruehere-szenarien-des-bfs]
+holds:
+  - {above: ergebnis, than: p2016, from: 2025}
+  - {above: ergebnis, than: p2022, from: 2025}
+checks:
+  - {of: ergebnis, year: 2016, value: -1.802, within: 0.5, source: "BSV, Sozialversicherungsstatistik 2026, Tabelle AHV 2.2"}
+  - {of: ergebnis, year: 2020, value: 1.259, within: 0.5, source: "BSV, Sozialversicherungsstatistik 2026, Tabelle AHV 2.2"}
+  - {of: ergebnis, year: 2025, value: 3.457, within: 0.5, source: "BSV, Sozialversicherungsstatistik 2026, Tabelle AHV 2.2"}

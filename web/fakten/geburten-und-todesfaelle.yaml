@@ -1,0 +1,68 @@
+group: wie-viele-sind-wir
+rank: 19
+content:
+  form: line
+  title: Kommen mehr Kinder zur Welt, als Menschen sterben?
+  statement: "2025 kamen {geburten@2025} Kinder zur Welt und {tote@2025} Menschen starben. Der Überschuss von {ueberschuss@2025} ist der kleinste seit 1918."
+  x: {from: 1861, to: 2025}
+  series: [geburten, tote]
+  marks: [{x: 1918}, {x: 2025}]
+series:
+  geburten:
+    label: Lebendgeburten
+    short: Geburten
+    unit: Personen
+    decimals: 0
+    value: n
+    from: {n: {table: geburten_todesfaelle, quantity: births}}
+  tote:
+    label: Todesfälle
+    unit: Personen
+    decimals: 0
+    value: n
+    from: {n: {table: geburten_todesfaelle, quantity: deaths}}
+extra:
+  ueberschuss:
+    label: Geburten minus Todesfälle
+    unit: Personen
+    decimals: 0
+    value: g - t
+    from:
+      g: {table: geburten_todesfaelle, quantity: births}
+      t: {table: geburten_todesfaelle, quantity: deaths}
+about:
+  measure: Lebendgeburten und Todesfälle der ständigen Wohnbevölkerung je Jahr, 1861 bis 2025
+  reading: "Liegt die Linie der Geburten oben, kamen mehr Kinder zur Welt, als Menschen starben. 2025 waren es {ueberschuss@2025} mehr."
+  misreading: >-
+    Daraus allein folgt nicht, ob die Bevölkerung wächst oder schrumpft. Ein- und Auswanderung zählen auch: 2025 wanderten
+    {ein-und-auswanderung/saldo@2025} Menschen mehr ein als aus. Ein kleinerer Überschuss kann an weniger Geburten oder
+    an mehr Todesfällen liegen.
+  breaks:
+    - {from: 1861, to: 1969, kind: changed, text: "Vor 1970 sind die Zahlen nachträglich berechnet und gehören teilweise zur gesamten Wohnbevölkerung."}
+    - {from: 2010, to: 2010, kind: odd, text: "Für 2010 weicht die Zahl der Todesfälle in dieser Tabelle von der offiziellen Zahl ab."}
+  sources: [bfs_bilanz_wohnbevoelkerung, bfs_wanderung_staatsangehoerigkeit]
+  words: [
+    Geburten, Todesfälle, Geburtenüberschuss, Sterbeüberschuss, Geburtendefizit, Lebendgeburten, Tote, Sterbefälle, Bevölkerungswachstum,
+    natürliche Bewegung, Neugeborene, Babys
+  ]
+  questions:
+    - Sterben in der Schweiz mehr Menschen, als geboren werden?
+    - Wie viele Kinder kommen pro Jahr zur Welt?
+    - Wie viele Menschen sterben jedes Jahr?
+    - Schrumpft die Schweiz ohne Zuwanderung?
+    - Gibt es mehr Geburten als Todesfälle?
+    - Wie gross ist der Geburtenüberschuss?
+    - Seit wann werden so wenige mehr geboren als sterben?
+    - Gab es schon Jahre mit mehr Toten als Geburten?
+    - Wie viele Babys gab es 2025?
+    - Wann ist die Bevölkerung von selbst gewachsen?
+  see_also: [kinder-je-frau, ein-und-auswanderung, mehr-ab-65-als-unter-20]
+holds:
+  - {lowest: ueberschuss, in: 2025, from: 1919}
+  - {below: ueberschuss, than: 0, from: 1918, to: 1918}
+  - {above: ueberschuss, than: 0, from: 1919}
+checks:
+  - {of: geburten, year: 1981, value: 73747, within: 0.01, source: "BFS, Demografische Bilanz nach Alter (px-x-0102020000_103)"}
+  - {of: tote, year: 2000, value: 62528, within: 0.01, source: "BFS, Demografische Bilanz nach Alter (px-x-0102020000_103)"}
+  - {of: geburten, year: 2025, value: 78153, within: 0.01, source: "BFS, Demografische Bilanz nach Alter (px-x-0102020000_103)"}
+  - {of: tote, year: 2025, value: 71904, within: 0.01, source: "BFS, Demografische Bilanz nach Alter (px-x-0102020000_103)"}

@@ -80,7 +80,7 @@ function extentOf(series, form) {
   if (form === "stacked") {
     const sums = new Map();
     for (const one of series) for (const [year, value] of one.points) sums.set(year, (sums.get(year) ?? 0) + value);
-    return [0, Math.max(...sums.values(), ...guides)];
+    return [0, Number(Math.max(...sums.values(), ...guides).toPrecision(6))]; // gerundete Teile ergeben zusammen 100,00004, und das ist 100
   }
   return [Math.min(0, ...main, ...guides), Math.max(0, ...main, ...guides)];
 }
@@ -111,6 +111,18 @@ const cornersOf = (points, form, scale) =>
     return form === "step" && index ? [[here[0], scale.y(points[index - 1][1])], here] : [here];
   });
 
+// Bestehen mehrere Reihen nur aus einzelnen Punkten, hat jede ihre Form. Sonst sagte ohne Farbe nichts, welcher Punkt zu wem gehört.
+const SIGNS = [
+  null, // ein Kreis
+  (x, y, r) => `M${x - r},${y - r}H${x + r}V${y + r}H${x - r}Z`,
+  (x, y, r) => `M${x},${y - r * 1.25}L${x + r * 1.2},${y + r * 0.9}H${x - r * 1.2}Z`,
+  (x, y, r) => `M${x},${y - r * 1.35}L${x + r * 1.35},${y}L${x},${y + r * 1.35}L${x - r * 1.35},${y}Z`,
+];
+function dotOf(series, [x, y], r, look) {
+  const outline = SIGNS[(series.sign ?? 0) % SIGNS.length];
+  return outline ? shape("path", { d: outline(x, y, r), ...look }) : shape("circle", { cx: x, cy: y, r, ...look });
+}
+
 function drawLine(series, form, scale, size, board) {
   const width = Math.max(1.6, size / (series.role === "main" ? 5.6 : 9));
   const marks = [];
@@ -118,10 +130,7 @@ function drawLine(series, form, scale, size, board) {
     if (piece.length === 1 && form !== "step") {
       const [x, y] = [scale.x(piece[0][0]), scale.y(piece[0][1])];
       marks.push(
-        shape("circle", {
-          cx: x,
-          cy: y,
-          r: size * 0.32,
+        dotOf(series, [x, y], size * 0.32, {
           fill: INK.ground,
           stroke: series.colour,
           "stroke-width": width,
@@ -264,6 +273,9 @@ function drawStack(series, scale, size) {
 
 // ---- Beschriftungen ----------------------------------------------------------------------------------------------------------------------------------
 
+/** Im Bild steht 63 und nicht 63,00. In der Tabelle bleiben die Stellen, damit die Zahlen untereinander passen. */
+const shownValue = (one, value) => valueText(one, value, one.decimals > 1 && Number.isInteger(value) ? { decimals: 0 } : {});
+
 /** Eine Beschriftung aus einer fetten Zeile und kleineren Zeilen darunter. */
 function block(lines, size) {
   const sizes = lines.map(([, strong]) => (strong ? size : size * 0.9));
@@ -306,11 +318,9 @@ function drawMarks(content, series, scale, size, board, { notes, told, lost }) {
       if (value === null) continue;
       const spot = [scale.x(mark.x), scale.y(value)];
       const dot =
-        content.form === "bar"
-          ? null
-          : shape("circle", { cx: spot[0], cy: spot[1], r: size * 0.36, fill: one.colour, stroke: INK.ground, "stroke-width": size * 0.13 });
+        content.form === "bar" ? null : dotOf(one, spot, size * 0.36, { fill: one.colour, stroke: INK.ground, "stroke-width": size * 0.13 });
       board.block({ x: spot[0] - size * 0.4, y: spot[1] - size * 0.4, w: size * 0.8, h: size * 0.8 });
-      const head = `${yearText(mark.x)}: ${valueText(one, value)}`;
+      const head = `${yearText(mark.x)}: ${shownValue(one, value)}`;
       const key = `${head} ${Math.round(spot[1])}`;
       if (said.has(key) || (told.has(one.id) && mark.x === one.points.at(-1)[0])) {
         marks.push(dot); // sein Wert steht schon da, beim anderen Punkt oder am Ende der Linie
@@ -326,7 +336,7 @@ function drawMarks(content, series, scale, size, board, { notes, told, lost }) {
       );
       if (!place && series.length > 1) {
         // Am richtigen Ort ist kein Platz. Woanders darf sie nur stehen, wenn sie sagt, zu welcher Linie sie gehört.
-        text = block([[`${yearText(mark.x)}: ${one.short} ${valueText(one, value)}`, true]], size);
+        text = block([[`${yearText(mark.x)}: ${one.short} ${shownValue(one, value)}`, true]], size);
         place = board.place(spotsFor(text), { limit: 90 });
       }
       if (!place) {
@@ -410,7 +420,9 @@ export function buildPlot(content, values, { width, height, size, texts, notes =
     return { shapes: shapes.flat().filter(Boolean), scale: null, series, legend: [], left: [], lost: [] };
   }
   const { from, to } = content.x;
-  const main = shown.filter((one) => one.role !== "range" || form === "stacked"); // jede ausser den Rändern eines Bands bekommt einen Namen
+  const main = shown.filter((one) => one.role !== "range" || form === "stacked");
+  if (form === "line" && main.length > 1 && main.every((one) => one.pieces.every((piece) => piece.length === 1)))
+    for (const [index, one] of main.entries()) one.sign = index;
   const boundary = boundaryOf(shown);
   const guesses = shown.flatMap(guessesOf).filter((entry) => entry.to >= from && entry.from <= to);
   // Eine Fläche, die vor dem rechten Rand aufhört oder auf null fällt, hat dort keinen Platz für ihren Namen. Er steht über ihr.
@@ -426,17 +438,18 @@ export function buildPlot(content, values, { width, height, size, texts, notes =
   const left = Math.max(...tickTexts.map((text) => textWidth(text, size))) + size * 0.75;
 
   // Namen am Ende der Linien, mit dem letzten Wert, wenn der Satz der Grafik ihn nennt. Auf schmalen Bildern kürzer, zuletzt als Legende.
-  const several = main.length > 1 && form !== "bar";
+  // Auch die Ränder eines Bands tragen ihren Namen. Sonst weiss niemand, was die Spanne bedeutet und welcher Rand welcher Fall ist.
+  const several = shown.length > 1 && form !== "bar";
   const lastMarked = (one) => (content.marks ?? []).some((mark) => mark.x === one.points.at(-1)[0] && isFor(mark, one));
   const endText = (one, name) => {
     const value = one.points.at(-1)[1];
-    return (form === "stacked" && value !== 0) || lastMarked(one) ? `${name} ${valueText(one, value)}` : name;
+    return (form === "stacked" && value !== 0) || lastMarked(one) ? `${name} ${shownValue(one, value)}` : name;
   };
-  const ending = several ? main.filter((one) => reaches(one) && !over.includes(one)) : [];
+  const ending = several ? shown.filter((one) => reaches(one) && !over.includes(one)) : [];
   // Neben gestapelten Flächen steht vor jedem Namen noch ein Farbfeld, mit einer Linie von der Fläche dorthin.
   const room = (names) => Math.max(0, ...names.map((text) => textWidth(text, size, "strong"))) + size * (form === "stacked" ? 2.2 : 1.1);
   // Ist es für Namen zu schmal, steht am Rand der Wert oder eine Nummer, und in der Legende beim Namen dasselbe. So erkennt man jede Reihe auch ohne Farbe.
-  const lastValues = ending.map((one) => valueText(one, one.points.at(-1)[1]));
+  const lastValues = ending.map((one) => shownValue(one, one.points.at(-1)[1]));
   const numbers = ending.map((_, index) => String(index + 1));
   let keys = ending.map((one, index) => (lastMarked(one) ? lastValues[index] : numbers[index]));
   if (new Set(keys).size < keys.length) keys = numbers;
@@ -452,7 +465,7 @@ export function buildPlot(content, values, { width, height, size, texts, notes =
   let right = size * 0.8;
   if (several) right = room(names);
   else if (main.length === 1 && lastMarked(main[0]) && width >= size * 38) {
-    const w = textWidth(`${main[0].points.at(-1)[0]}: ${valueText(main[0], main[0].points.at(-1)[1])}`, size, "strong");
+    const w = textWidth(`${main[0].points.at(-1)[0]}: ${shownValue(main[0], main[0].points.at(-1)[1])}`, size, "strong");
     right = form === "bar" ? w + size * 0.8 : w / 2 + size * 0.5; // neben dem letzten Balken, denn darüber stünde der Wert auch über dem Balken davor
   }
 
@@ -553,9 +566,10 @@ export function buildPlot(content, values, { width, height, size, texts, notes =
           marks.push(
             shape("line", { x1: x + size * 0.35, y1: wanted[index], x2: x + size * 0.95, y2: spots[index], stroke: INK.axis, "stroke-width": 1 }),
           );
-        marks.push(label(x + size * 1, spots[index] + size * 0.35, names[index], size, { strong: true, colour: INK.ink }));
+        const quiet = one.role === "range" && names !== keys;
+        marks.push(label(x + size * 1, spots[index] + size * 0.35, names[index], size, { strong: !quiet, colour: quiet ? INK.soft : INK.ink }));
       });
-      const unnamed = names === keys ? main : main.filter((one) => !ending.includes(one));
+      const unnamed = names === keys ? shown : shown.filter((one) => !ending.includes(one));
       legend.push(...unnamed.map((one) => ({ label: inLegend(one), colour: one.colour })));
     }
   }

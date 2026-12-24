@@ -23,10 +23,10 @@ about:
   reading: "{satz@2020} Prozent heisst: Auf 100 Franken Lohn kommen {satz@2020|2} Franken Beitrag. {satz@2020/2|2} gehen vom Lohn weg, {satz@2020/2|2} zahlt der Betrieb dazu."
   misreading: >-
     Auf der Lohnabrechnung stehen oft 5,3 statt {satz@2020/2|2} Prozent, weil die halben Beiträge an die Invalidenversicherung (IV) und den
-    Erwerbsersatz (EO) dabei sind. Für Selbständige gilt ein etwas tieferer Satz.
+    Erwerbsersatz (EO) dabei sind. Für Selbstständige gilt ein etwas tieferer Satz.
   breaks:
     - {from: 1975, to: 1975, kind: event, text: "Der höhere Satz von 1975 galt ab Juli."}
-    - {from: 1948, to: 2026, kind: odd, text: "Der tiefere Satz für Selbständige ist hier nicht gezeigt."}
+    - {from: 1948, to: 2026, kind: odd, text: "Der tiefere Satz für Selbstständige ist hier nicht gezeigt."}
   sources: [bsv_beitragssaetze_seit_1948]
   words: [
     Lohnabzug, Lohnabzüge, Lohnprozente, Abzug, Abzüge, Beitrag, Beiträge, Beitragssatz, Lohnbeitrag, Lohnabrechnung, Lohnausweis, Lohnzettel,
