@@ -5,6 +5,7 @@ import { loadData } from "../daten.js";
 import { currentModel } from "../modell.js";
 import { session } from "../sitzung.js";
 import { linkTo } from "../fragen/suchlogik.js";
+import { isOwnModel } from "./angaben.js";
 import { placeOfSpot } from "./stellen.js";
 
 const PATIENCE = 4000; // Millisekunden. Was bis dahin nicht da ist, steht nicht in der Liste und geht nicht mit
@@ -152,12 +153,12 @@ export async function attachmentsFor(t, { kind, spot, chat, from = pageHere() })
   if (details) rows.push({ id: "chat", name: t("anhang.ki"), value: chat.question, more: details, put: inContext("chat", chat) });
   if (words) rows.push({ id: "setting", ...settingRow(t, words), put: inContext("setting", setting) });
   if (model) {
-    const commit = model.commit.slice(0, 7);
+    const written = `${model.version}, ${model.commit.slice(0, 7)}`;
     rows.push({
       id: "model",
       name: t("anhang.modell"),
-      value: t("anhang.modell_wert", { version: model.version, commit }),
-      put: inContext("model_version", `${model.version}, ${commit}`),
+      value: modelInWords(t, written),
+      put: inContext("model_version", written),
     });
   }
   if (DISPLAY.has(kind)) {
@@ -176,6 +177,11 @@ export async function attachmentsFor(t, { kind, spot, chat, from = pageHere() })
   return rows;
 }
 
+const modelInWords = (t, text) => {
+  const [version, commit] = text.split(", ");
+  return t("anhang.modell_wert", { version, commit });
+};
+
 /** Was an einer gesendeten Meldung hängt, in denselben Worten wie beim Senden. */
 async function attachedOf(t, { subject, context }) {
   const place = async (spot) => {
@@ -189,7 +195,7 @@ async function attachedOf(t, { subject, context }) {
     page && `seite:${page}` !== subject ? { name: t("anhang.seite"), value: await place(`seite:${page}`) } : null,
     chat ? { name: t("anhang.ki"), value: chat.question, more: await chatDetails(t, chat) } : null,
     words ? settingRow(t, words, t("anhang.oeffnen")) : null,
-    model ? { name: t("anhang.modell"), value: model } : null,
+    model ? { name: t("anhang.modell"), value: isOwnModel(model) ? modelInWords(t, model) : model } : null,
     device ? { name: t("anhang.geraet"), value: device } : null,
   ].filter(Boolean);
 }

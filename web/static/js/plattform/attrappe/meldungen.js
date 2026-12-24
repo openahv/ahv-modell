@@ -91,8 +91,9 @@ export function seed(state) {
 
 /** In den Ferien des Teams gilt eine Frist erst am Tag danach. Dringendes verschiebt sich nie. */
 function shifted(state, { kind, due_at }) {
-  const away = state.settings.away_until;
-  return !URGENT.has(kind) && due_at.slice(0, 10) <= away ? inDays(1, `${away}T00:00:00.000Z`) : due_at;
+  const { away_from: from, away_until: until } = state.settings;
+  const isAway = from <= due_at.slice(0, 10) && due_at.slice(0, 10) <= until;
+  return !URGENT.has(kind) && isAway ? inDays(1, `${until}T00:00:00.000Z`) : due_at;
 }
 const isNews = (ticket) => ticket.messages.some(({ author, created_at }) => author === "team" && created_at > (ticket.read_at ?? ""));
 
@@ -391,7 +392,7 @@ export const RESULTS = {
   as_intended: "bewusst so",
   hidden: "verborgen",
   kept: "bleibt sichtbar",
-  no_action: "ohne Folge",
+  no_action: "nichts zu tun",
 };
 const howMany = (tickets, word = "") => [word, tickets.length > 1 ? `${tickets.length} Meldungen` : ""].filter(Boolean).join(", ");
 
@@ -399,12 +400,16 @@ const howMany = (tickets, word = "") => [word, tickets.length > 1 ? `${tickets.l
 const DECISIONS = {
   answer(tickets, { outcome }, text) {
     if (!text && outcome === undefined) throw invalid("message");
-    return { state: isInWork(tickets[0]) ? "waiting" : "in_progress", due_at: dueAt(tickets[0].kind, now()), reason: howMany(tickets) };
+    return {
+      state: isInWork(tickets[0]) ? "waiting" : "in_progress",
+      due_at: dueAt(tickets[0].kind, now()),
+      reason: howMany(tickets, "der Fall bleibt offen"),
+    };
   },
   ask(tickets, _decision, text) {
     if (!text) throw invalid("message");
     if (!tickets.some(({ wants_reply }) => wants_reply)) throw invalid("do");
-    return { state: "waiting", reason: howMany(tickets) };
+    return { state: "waiting", reason: howMany(tickets, "wartet auf die Person") };
   },
   close(tickets, { result, fixed_version }, text) {
     if (!result) throw invalid("result");

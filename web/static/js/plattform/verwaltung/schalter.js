@@ -125,20 +125,19 @@ export function status({ t }, host) {
   // ---- Schalter -----------------------------------------------------------------------------------------------------------------------------
   function turn(name, on) {
     const label = t(`schalter.${name}`);
-    const isDanger = !on && (name === "platform" || name === "sign_in");
+    const isPause = name === "platform";
+    const isDanger = !on && (isPause || name === "sign_in");
+    const word = on ? (isPause ? "pause.ende" : "schalter.einschalten") : isPause ? "pause.knopf" : "schalter.ausschalten";
+    const question = isPause ? t(on ? "pause.frage_ende" : "pause.frage") : t(on ? "schalter.frage_an" : "schalter.frage_aus", { name: label });
     const reason = el("input", { maxlength: 300, autocomplete: "off" });
     const form = el(
       "form",
       {},
-      el("p", {}, t(name === "platform" ? "pause.satz" : `schalter.${name}_satz`)),
+      on ? null : el("p", {}, t(isPause ? "pause.satz" : `schalter.${name}_satz`)),
       field(t("schalter.grund"), reason, { hint: t("schalter.grund_satz"), name: "reason" }),
-      el(
-        "div",
-        { class: "p-buttons" },
-        el("button", { type: "submit", class: isDanger ? "p-danger" : "knopf" }, t(on ? "schalter.einschalten" : "schalter.ausschalten")),
-      ),
+      el("div", { class: "p-buttons" }, el("button", { type: "submit", class: isDanger ? "p-danger" : "knopf" }, t(word))),
     );
-    const dialog = openDialog(t(on ? "schalter.frage_an" : "schalter.frage_aus", { name: label }), form, { keep: true });
+    const dialog = openDialog(question, form, { keep: true });
     onSubmit(form, async () => {
       if (!reason.value.trim()) {
         const place_ = form.querySelector("[data-field=reason] .p-error");
@@ -178,7 +177,7 @@ export function status({ t }, host) {
 
   // ---- Einstellungen ------------------------------------------------------------------------------------------------------------------------
   /** Ein Formular aus mehreren Einstellungen. Gespeichert wird nur, was sich geändert hat, damit im Protokoll nichts Leeres steht. */
-  function settingsForm(settings, inputs, { extra = null } = {}) {
+  function settingsForm(settings, inputs, { extra = null, check = () => null } = {}) {
     const form = el(
       "form",
       { novalidate: "" },
@@ -186,6 +185,8 @@ export function status({ t }, host) {
       el("div", { class: "p-buttons" }, el("button", { type: "submit", class: "knopf-leise" }, t("einstellung.speichern")), extra),
     );
     onSubmit(form, async () => {
+      const wrong = check(inputs);
+      if (wrong) return showError(form, new ApiError("invalid", { field: wrong.name }), wrong.text);
       for (const [name, { input }] of Object.entries(inputs)) {
         // Ein halb getipptes Datum gibt der Browser als leer weiter, und leer hiesse: keine Ferien
         const isHalf = input.validity?.badInput === true;
@@ -243,12 +244,22 @@ export function status({ t }, host) {
       el("p", { class: "p-hint" }, el("strong", {}, t("team.neu")), ". ", t("team.neu_satz")),
     );
   }
+  /** Ohne Anfang rückten auch Fristen nach hinten, die vor den Ferien ablaufen. */
+  function checkDays({ away_from: { input: from }, away_until: { input: until } }) {
+    if (from.validity?.badInput || until.validity?.badInput) return null; // sagt settingsForm
+    if (!from.value !== !until.value) return { name: from.value ? "away_until" : "away_from", text: t("ferien.beide") };
+    return until.value < from.value ? { name: "away_until", text: t("ferien.verkehrt") } : null;
+  }
   function holidayNodes({ settings }) {
-    const input = el("input", { type: "date" });
-    input.value = settings.away_until;
+    const day = (name) => {
+      const input = el("input", { type: "date" });
+      input.value = settings[name];
+      return { input, label: t(`ferien.${name}`), hint: name === "away_until" ? t("ferien.satz") : null };
+    };
+    const days = { away_from: day("away_from"), away_until: day("away_until") };
     const end = async () => {
       try {
-        await call("PUT", "/admin/settings/away_until", { value: "" });
+        for (const name of Object.keys(days)) await call("PUT", `/admin/settings/${name}`, { value: "" });
         await saved(t("einstellung.gespeichert"));
       } catch (error) {
         announce(sentenceFor(t, error));
@@ -258,11 +269,10 @@ export function status({ t }, host) {
       "section",
       { class: "p-card" },
       el("h3", {}, t("ferien.titel")),
-      settingsForm(
-        settings,
-        { away_until: { input, label: t("ferien.feld"), hint: t("ferien.satz") } },
-        { extra: settings.away_until ? el("button", { type: "button", class: "p-link", onclick: end }, t("ferien.beenden")) : null },
-      ),
+      settingsForm(settings, days, {
+        check: checkDays,
+        extra: settings.away_until ? el("button", { type: "button", class: "p-link", onclick: end }, t("ferien.beenden")) : null,
+      }),
     );
   }
   function amountNodes({ settings, providers }) {

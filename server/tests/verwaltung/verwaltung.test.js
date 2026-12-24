@@ -98,12 +98,13 @@ test("jede Einstellung hat eine Vorgabe und nimmt nur, was Sinn ergibt", async (
   await addMember("weg", { role: "team", status: "blocked" });
   assert.equal(await setting("new_publishers_per_week"), "5");
   await assert.rejects(setting("farbe"), TypeError);
-  const good = { away_until: "2027-03-14", on_duty: "team", deputy: "", new_publishers_per_week: "12", chat_per_day: "0" };
+  const good = { away_from: "2027-03-08", away_until: "2027-03-14", on_duty: "team", deputy: "", new_publishers_per_week: "12", chat_per_day: "0" };
   for (const [name, value] of Object.entries(good)) {
     assert.equal((await set(team, name, value)).status, 204, name);
     assert.equal(await setting(name), value);
   }
   const bad = [
+    ["away_from", "8.3.2027"],
     ["away_until", "14.3.2027"],
     ["away_until", "2027-02-30"],
     ["away_until", "2030-01-01"],
@@ -121,7 +122,7 @@ test("jede Einstellung hat eine Vorgabe und nimmt nur, was Sinn ergibt", async (
   const { settings } = (await team.call("GET", "/admin/status")).body;
   assert.deepEqual({ ...settings, chat_provider: "" }, { ...good, chat_provider: "" });
   assert.equal((await log()).length, Object.keys(good).length);
-  assert.deepEqual((await log())[0], { actor_id: "team", action: "setting.set", object: "einstellung:away_until", reason: "2027-03-14" });
+  assert.deepEqual((await log())[0], { actor_id: "team", action: "setting.set", object: "einstellung:away_from", reason: "2027-03-08" });
 });
 
 test("der Stand sagt, was zuletzt lief, was scheiterte und was ausblieb", async () => {

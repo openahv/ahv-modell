@@ -60,14 +60,8 @@ export const REPORTS = [
     "nur die genannten",
   ),
   cases("Ungelesenes schliesst mit", "meldungen/entscheide", "updated_at <= seen && (codes", "true && (codes", "nach dem Nachsehen"),
-  cases(
-    "eine Nachricht geht unter",
-    "meldungen/entscheide",
-    "        unchanged(rows, decision.seen),\n        text",
-    "        text",
-    "zwischen dem Nachsehen",
-  ),
-  cases("über Eigenes entscheiden", "meldungen/entscheide", ".includes(by.id);", ".includes(null);", "eigene Meldung"),
+  cases("eine Nachricht geht unter", "meldungen/entscheide", "        unchanged(rows),\n", "", "zwischen dem Nachsehen"),
+  cases("über Eigenes entscheiden", "meldungen/entscheide", "[row.member_id, row.not_by].includes(by.id)", "false", "eigene Meldung"),
   cases(
     "abschliessen ohne einen Satz",
     "meldungen/entscheide",
@@ -117,7 +111,7 @@ export const REPORTS = [
     "dreissig Tagen",
   ),
   alone("der Text bleibt", "meldungen/aufgaben", "UPDATE ticket SET body = NULL, context", "UPDATE ticket SET context", "dreissig Tagen"),
-  alone("eine Frage wartet ewig", "meldungen/aufgaben", "  await closeUnanswered();\n", "", "vierzehn Tagen"),
+  alone("eine Frage wartet ewig", "meldungen/aufgaben", "forgetOld(), closeUnanswered(), ", "forgetOld(), ", "vierzehn Tagen"),
   alone(
     "GitHub jede Stunde",
     "meldungen/aufgaben",
@@ -154,8 +148,8 @@ export const REPORTS = [
   team(
     "der Haken zählt nicht",
     "verwaltung/fall-meldung",
-    "const codes = picked.size < reports.length ? { codes: [...picked] } : {};",
-    "const codes = {};",
+    "seen: found.details.seen, codes: [...picked] }",
+    "seen: found.details.seen }",
     "Haken wegnimmt",
   ),
   team(

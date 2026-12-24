@@ -13,6 +13,7 @@ const PROVIDERS = [{ id: "beispiel", name: "Beispiel-Dienst", model: "Beispielmo
 export function seed(state, { PROPOSALS }) {
   state.switches = { platform: true, sign_in: true, registration: true, publishing: true, chat: true, tickets: true };
   state.settings = {
+    away_from: "",
     away_until: "",
     on_duty: "beispiel-team",
     deputy: "beispiel-team-2",
@@ -142,10 +143,12 @@ function decidePerson({ state, path, body, member: by }) {
 // ---- Schalter und Einstellungen ----------------------------------------------------------------------------------------------------------------
 
 const isDay = (text) => /^\d{4}-\d\d-\d\d$/.test(text) && !Number.isNaN(Date.parse(text)) && new Date(text).toISOString().slice(0, 10) === text;
+const isAwayDay = (value) => value === "" || (isDay(value) && value <= inDays(366).slice(0, 10));
 const upTo = (most) => (value) => /^\d{1,4}$/.test(value) && Number(value) <= most;
 const inTeam = (value, state) => value === "" || state.members.some(({ id, role, blocked }) => id === value && role === "team" && !blocked);
 const FITS = {
-  away_until: (value) => value === "" || (isDay(value) && value <= inDays(366).slice(0, 10)),
+  away_from: isAwayDay,
+  away_until: isAwayDay,
   on_duty: inTeam,
   deputy: inTeam,
   new_publishers_per_week: upTo(1000),
@@ -165,7 +168,7 @@ const statusOf = (state, member) => ({
   limits: [
     { name: "mail", used: 12, of: 80 },
     { name: "notice", used: 41, of: 50 },
-    { name: "question", used: 100 - state.questionsLeft, of: 100 },
+    { name: "question", used: 180 - state.questionsLeft, of: 180 },
   ],
   waiting_results: 0,
 });

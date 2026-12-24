@@ -75,7 +75,7 @@ export async function wakeTeam() {
 export const closeUnanswered = () =>
   db.batch([
     [
-      `INSERT INTO audit_log (at, actor_id, action, object, reason) SELECT ?, 'system', 'ticket.close', 'meldung:' || code, 'ohne Folge, keine Antwort auf unsere Frage'
+      `INSERT INTO audit_log (at, actor_id, action, object, reason) SELECT ?, 'system', 'ticket.close', 'meldung:' || code, 'keine Antwort auf unsere Frage'
        FROM ticket WHERE state = 'waiting' AND (github_issue IS NULL OR issue_closed = 1) AND kind <> 'appeal' AND updated_at < ?`,
       clock.now(),
       ago(UNANSWERED),

@@ -10,12 +10,14 @@ const DAY = /^\d{4}-\d\d-\d\d$/;
 const LONGEST_AWAY = { days: 366 }; // sonst stünde nach einem Tippfehler alles jahrelang still
 
 const isDay = (text) => DAY.test(text) && new Date(`${text}T00:00:00.000Z`).toISOString().slice(0, 10) === text;
+const isAwayDay = (value) => value === "" || (isDay(value) && value <= clock.plus(LONGEST_AWAY).slice(0, 10));
 const number = (most) => (value) => /^\d{1,4}$/.test(value) && Number(value) <= most;
 const inTeam = async (value) => value === "" || (await teamMembers()).some(({ id, status }) => id === value && status === "active");
 
 // Vorgabe und Prüfung je Einstellung. Dienst und Vertretung stehen als Kennung da, nie als Name.
 const SETTINGS = {
-  away_until: { preset: "", fits: (value) => value === "" || (isDay(value) && value <= clock.plus(LONGEST_AWAY).slice(0, 10)) },
+  away_from: { preset: "", fits: isAwayDay }, // leer: ab sofort
+  away_until: { preset: "", fits: isAwayDay }, // leer: Das Team ist da
   on_duty: { preset: "", fits: inTeam },
   deputy: { preset: "", fits: inTeam },
   new_publishers_per_week: { preset: "5", fits: number(1000) },
@@ -57,7 +59,7 @@ export async function changeSetting(name, text, by) {
  * @returns {Promise<(due: string) => string>}
  */
 export async function shiftedByHolidays() {
-  const away = await setting("away_until");
-  const back = away && clock.plus({ days: 1 }, `${away}T00:00:00.000Z`);
-  return (due) => (due.slice(0, 10) <= away ? back : due);
+  const [from, until] = await Promise.all([setting("away_from"), setting("away_until")]);
+  const back = until && clock.plus({ days: 1 }, `${until}T00:00:00.000Z`);
+  return (due) => (from <= due.slice(0, 10) && due.slice(0, 10) <= until ? back : due);
 }

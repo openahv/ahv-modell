@@ -125,6 +125,23 @@ test("in den Ferien rückt eine Frist auf den Tag danach, Dringendes nie", async
   );
 });
 
+test("was vor den Ferien fällig ist, bleibt vorher fällig", async () => {
+  const server = await newServer({ stage: 1 });
+  const team = await teamMember(server);
+  const due = (await send(server)).due_at.slice(0, 10);
+  const day = (days) => clock.plus({ days }, `${due}T00:00:00.000Z`).slice(0, 10);
+  const away = async (from, until) => {
+    await team.call("PUT", "/admin/settings/away_from", { value: from });
+    await team.call("PUT", "/admin/settings/away_until", { value: until });
+    return (await team.inbox()).items[0].due_at.slice(0, 10);
+  };
+  assert.equal(await away(day(1), day(5)), due, "beginnt am Tag danach");
+  assert.equal(await away(due, day(5)), day(6), "beginnt am selben Tag");
+  assert.equal(await away(day(-5), due), day(1), "endet am selben Tag");
+  assert.equal(await away(day(-5), day(-1)), due, "ist schon vorbei");
+  assert.equal(await away("", ""), due);
+});
+
 test("eine Drohung versteckt sich nie hinter einer harmlosen Meldung, auch nicht in den Ferien", async () => {
   const server = await newServer({ stage: 1 });
   const team = await teamMember(server);
@@ -580,7 +597,14 @@ test("jede Handlung steht mit Person, Zeit und Grund im Protokoll, und niemand k
   const { body } = await team.call("GET", "/admin/log");
   assert.deepEqual(body.items, [
     { at: clock.now(), actor: "Beispielperson team", action: "ticket.close", object: `meldung:${sent.code}`, about: null, reason: "behoben" },
-    { at: clock.now(), actor: "Beispielperson team", action: "ticket.answer", object: `meldung:${sent.code}`, about: null, reason: "" },
+    {
+      at: clock.now(),
+      actor: "Beispielperson team",
+      action: "ticket.answer",
+      object: `meldung:${sent.code}`,
+      about: null,
+      reason: "der Fall bleibt offen",
+    },
   ]);
   await assert.rejects(db.run("UPDATE audit_log SET reason = 'anders'"));
   await assert.rejects(db.run("DELETE FROM audit_log"));

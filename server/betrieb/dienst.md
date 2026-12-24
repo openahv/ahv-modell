@@ -52,17 +52,17 @@ Schreibt jemand nochmals, schauen Sie nochmals hin. Bringt die Person eine Quell
 
 Alles dazu steht unter **«Team und Schalter»**. Zuoberst steht ein Satz, ob alles läuft.
 
-- **Ein Konto im Team ist gestohlen:** «Zugang ansehen», dann «Konto sperren». Das wirkt sofort. Danach rufen Sie die Person an.
+- **Ein Gerät oder ein Konto ist gestohlen:** Suchen Sie die Person unter «Finden», dann «Konto sperren». Das wirkt sofort, auch bei jemandem aus dem Team. Danach rufen Sie sie an. Ist alles wieder gut, heben Sie die Sperre auf. Hatte jemand Fremdes Zugang, setzen Sie ihn vorher zurück.
 - **Die KI antwortet Falsches:** «Fragen an die KI» ausschalten. Es antwortet dann die Suche.
-- **Eine Lücke bei der Anmeldung:** «Anmelden» ausschalten. Auch Sie sind dann draussen. Wieder öffnen kann nur, wer Zugang zum Server hat.
+- **Eine Lücke bei der Anmeldung:** «Anmelden» ausschalten. Auch Sie sind dann draussen. Wieder öffnen kann nur die Person, die die Technik betreut.
 - **Notfall:** «Jetzt pausieren». Rechnen und alle Seiten zum Lesen laufen weiter. Einschalten können Sie selbst.
 - **Seit Stunden lief nichts von selbst:** Sagen Sie es der Person, die die Technik betreut.
 
-Jeder Schalter verlangt einen Grund und fragt nochmals nach, ob Sie es sind.
+Jeder Schalter verlangt einen Grund. Haben Sie sich vor längerem angemeldet, fragt er auch nochmals nach, ob Sie es sind.
 
 ## Ferien und Vertretung
 
-Unter «Team und Schalter» tragen Sie ein, wer Dienst hat und wer vertritt. Schaut bei Dringendem sechs Stunden lang niemand hinein, bekommt es auch die Vertretung. Ist das ganze Team weg, tragen Sie die Ferien ein. Dann gelten die Fristen erst am Tag danach. Dringendes meldet sich trotzdem.
+Unter «Team und Schalter» tragen Sie ein, wer Dienst hat und wer vertritt. Schaut bei Dringendem sechs Stunden lang niemand hinein, bekommt es auch die Vertretung. Ist das ganze Team weg, tragen Sie den ersten und den letzten Ferientag ein. Fristen in dieser Zeit gelten dann erst am Tag danach. Dringendes meldet sich trotzdem.
 
 ## Üben
 

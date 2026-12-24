@@ -140,13 +140,16 @@ export function finder({ t, member }, host) {
       el("p", { class: "p-hint" }, t("person.privat")),
       isMe
         ? el("p", { class: "hinweis" }, t("person.sie"))
-        : el(
-            "ul",
-            { class: "v-acts" },
-            Object.keys(ACTIONS)
-              .filter((action) => ACTIONS[action].shown(details))
-              .map(button),
-          ),
+        : [
+            el("p", { class: "hinweis" }, t(status === "blocked" ? "person.rat_gesperrt" : "person.rat")),
+            el(
+              "ul",
+              { class: "v-acts" },
+              Object.keys(ACTIONS)
+                .filter((action) => ACTIONS[action].shown(details))
+                .map(button),
+            ),
+          ],
     );
   }
   async function showPerson(id) {

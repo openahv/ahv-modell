@@ -13,6 +13,8 @@ import { formatMoment } from "../zahlen.js";
 import { answerForm, issueForm, mergeForm, outcomeForm } from "./antworten.js";
 import { agoInWords, dueInWords } from "./zeit.js";
 
+// Was nach dem Entscheid geschah. Erledigt ist nur, was abgeschlossen ist
+const SAID = { answer: "geantwortet", ask: "gefragt", issue: "weitergegeben", merge: "zusammengelegt" };
 const NOW_WHY = { person_wrote: "fall.person_wrote", issue_closed: "fall.issue_closed", open: "fall.open" };
 const PURPOSES = ["question", "identity", "law", "data"];
 
@@ -53,7 +55,10 @@ export async function showTicket(page, host, code, { now, quiet, items, titleOf,
         const facts = [
           name && [t("fall.kontakt_name"), name],
           email && [t("fall.kontakt_mail"), email],
-          account && [t("fall.kontakt_konto"), el("a", { href: `#finden/${encodeURIComponent(account.id)}` }, account.name)],
+          [
+            t("fall.kontakt_konto"),
+            account ? el("a", { href: `#finden/${encodeURIComponent(account.id)}` }, account.name) : t("fall.kontakt_ohne_konto"),
+          ],
         ].filter(Boolean);
         clear(place).append(
           facts.length
@@ -132,7 +137,7 @@ export async function showTicket(page, host, code, { now, quiet, items, titleOf,
         : null,
       report.wants_reply ? null : el("p", { class: "p-hint" }, t("fall.ohne_antwort")),
       list && (isOnly ? list : el("details", {}, el("summary", {}, t("fall.angaben")), list)),
-      report.has_contact ? contactOf(report) : null,
+      report.has_contact ? contactOf(report) : el("p", { class: "p-hint" }, t("fall.ohne_kontakt")),
     );
   }
 
@@ -190,7 +195,7 @@ export async function showTicket(page, host, code, { now, quiet, items, titleOf,
       }
       throw error;
     }
-    finished(t("eingang.erledigt", { titel: titleOf(asItem()) }));
+    finished(t(`eingang.${SAID[decision.do ?? "issue"] ?? "erledigt"}`, { titel: titleOf(asItem()) }));
   }
   const asItem = () => ({ ...found, details: { ...found.details, wants_reply: found.details.reports.some((one) => one.wants_reply) } });
   const chosen = () => found.details.reports.filter((report) => picked.has(report.code));

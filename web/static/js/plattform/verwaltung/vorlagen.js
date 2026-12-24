@@ -32,7 +32,7 @@ const FOR = {
   feedback: ["frage", "idee", "bewusst", "rente", "nichts_zu_tun", "mehr_zeit"],
   wrong_number: ["stimmt", "bewusst", "welche_zahl", "behoben", "rente", "mehr_zeit"],
   wrong_answer: ["ki_falsch", "ki_richtig", "welche_zahl", "behoben", "rente", "mehr_zeit"],
-  broken: ["welches_geraet", "geloest", "bewusst", "mehr_zeit"],
+  broken: ["welches_geraet", "geloest", "anderer_weg", "bewusst", "mehr_zeit"],
   barrier: ["anderer_weg", "welches_geraet", "geloest", "mehr_zeit"],
   data_request: ["auskunft", "auskunft_konto", "zugang", "mehr_zeit"],
   security: ["luecke", "luecke_zu", "keine_luecke"],

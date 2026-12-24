@@ -19,7 +19,6 @@ const isNumeric = (value) =>
   typeof value === "number" || typeof value === "boolean" || (value !== null && typeof value === "object" && Object.values(value).every(isNumeric));
 
 export const isOwnDevice = (text) => DEVICE.test(text ?? "");
-export const isOwnModel = (text) => /^\d{1,3}\.\d{1,3}\.\d{1,3}, [0-9a-f]{7}$/.test(text ?? "");
 export const isOwnSetting = (setting) => /^[a-z0-9_]{1,40}$/.test(setting?.scenario ?? "") && isNumeric(setting.values);
 
 const wordsIn = (text) => text.match(/[\p{L}\p{N}]+/gu) ?? [];

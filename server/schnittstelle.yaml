@@ -2286,7 +2286,7 @@ components:
       name: name
       in: path
       required: true
-      schema: { type: string, enum: [away_until, on_duty, deputy, new_publishers_per_week, chat_per_day, chat_provider] }
+      schema: { type: string, enum: [away_from, away_until, on_duty, deputy, new_publishers_per_week, chat_per_day, chat_provider] }
     cursor: { name: cursor, in: query, schema: { type: string, maxLength: 200 } }
   responses:
     Error: { description: Fehler, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }

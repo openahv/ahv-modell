@@ -7,11 +7,11 @@ import { ApiError } from "../api.js";
 import { clear, el, field, onSubmit, showError } from "../bausteine.js";
 import { loadData } from "../daten.js";
 import { searchSite } from "../fragen/suchlogik.js";
-import { hasAhvNumber } from "../hilfe/angaben.js";
+import { hasAhvNumber, isOwnModel } from "../hilfe/angaben.js";
 import { settingInWords } from "../hilfe/anhang.js";
 import { placeOfSpot } from "../hilfe/stellen.js";
 import { sentenceFor } from "./fall-meldung.js";
-import { hasContact, isOwnDevice, isOwnModel, isOwnSetting, quoted } from "./oeffentlich.js";
+import { hasContact, isOwnDevice, isOwnSetting, quoted } from "./oeffentlich.js";
 import { ANSWERED_ON_SITE, hasGap, resultsFor, selectGap, TEMPLATES, templatesFor, whenFixed } from "./vorlagen.js";
 
 const LONGEST = { message: 4000, outcome: 600, title: 200, issue: 1500 };
@@ -167,7 +167,9 @@ export function answerForm(page, { found, chosen, decide, preset, cancel }) {
   let inserted = "";
   const choose = (name) => {
     if (!name) return;
-    const text = t(`vorlage.${name}_text`);
+    // Was die Seite schon mitgeschickt hat, fragt niemand nochmals
+    const knowsDevice = name === "welches_geraet" && chosen().every(({ context }) => context.device);
+    const text = t(knowsDevice ? "vorlage.was_geschah_text" : `vorlage.${name}_text`);
     // Eigene Worte verschwinden nie. Steht schon etwas da, kommt die Vorlage darunter
     const own = message.input.value.trim();
     message.set(own && own !== inserted ? `${own}\n\n${text}` : text);

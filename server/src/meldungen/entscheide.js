@@ -150,7 +150,7 @@ const RESULTS = {
   as_intended: "bewusst so",
   hidden: "verborgen",
   kept: "bleibt sichtbar",
-  no_action: "ohne Folge",
+  no_action: "nichts zu tun",
 };
 const howMany = (rows, word = "") => [word, rows.length > 1 ? `${rows.length} Meldungen` : ""].filter(Boolean).join(", ");
 
@@ -159,7 +159,11 @@ const DECISIONS = {
   /** Schreiben, der Fall bleibt offen. Ohne Text geht nur eine Zeile für «Was wurde daraus?». */
   answer(rows, decision) {
     if (!textOf(decision) && decision.outcome === undefined) throw invalid("message");
-    return { change: { state: "open", due: dueAt(rows[0].kind, clock.now()) }, mail: "ticket_answered", reason: howMany(rows) };
+    return {
+      change: { state: "open", due: dueAt(rows[0].kind, clock.now()) },
+      mail: "ticket_answered",
+      reason: howMany(rows, "der Fall bleibt offen"),
+    };
   },
   /** Zurückfragen. Ohne Antwort schliesst sich der Fall nach vierzehn Tagen von selbst. */
   ask(rows, decision) {
@@ -167,7 +171,7 @@ const DECISIONS = {
     if (!wantsAnswer(rows)) throw invalid("do");
     // Arbeitet die Entwicklung noch daran, schliesst sich nichts von selbst. Dann verspricht die Mail es auch nicht
     const isInWork = rows.some((row) => row.github_issue !== null && row.issue_closed === 0);
-    return { change: { state: "waiting" }, mail: isInWork ? "ticket_answered" : "ticket_question", reason: howMany(rows) };
+    return { change: { state: "waiting" }, mail: isInWork ? "ticket_answered" : "ticket_question", reason: howMany(rows, "wartet auf die Person") };
   },
   /** Abschliessen. Wer eine Antwort wünscht, bekommt immer einen Satz mit dem Grund. */
   close(rows, decision, by) {

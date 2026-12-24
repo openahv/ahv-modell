@@ -21,7 +21,7 @@ BEGIN SELECT RAISE(ABORT, 'audit_log: erst nach drei Jahren'); END;
 
 -- Werte, die kein Ja oder Nein sind: Ferien, Dienst, Vertretung, neue Personen pro Woche, Tagesmenge und Anbieter der KI.
 CREATE TABLE setting (
-  name               TEXT PRIMARY KEY CHECK (name IN ('away_until', 'on_duty', 'deputy', 'new_publishers_per_week', 'chat_per_day', 'chat_provider')),
+  name               TEXT PRIMARY KEY CHECK (name IN ('away_from', 'away_until', 'on_duty', 'deputy', 'new_publishers_per_week', 'chat_per_day', 'chat_provider')),
   value              TEXT NOT NULL,
   changed_at         TEXT NOT NULL,
   changed_by         TEXT NOT NULL,

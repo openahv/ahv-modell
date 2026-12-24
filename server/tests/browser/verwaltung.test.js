@@ -118,6 +118,20 @@ test("auf dem Telefon steht zuerst die Liste da, am grossen Bildschirm gleich de
   assert.deepEqual(buttons(), ["Antworten"], "Eigene Daten gehören nie ins öffentliche GitHub");
 });
 
+test("nach dem Gerät fragt die Vorlage nur, wenn es nicht schon dasteht", async (t) => {
+  const real = HANDLERS.getTicketCase;
+  t.mock.method(HANDLERS, "getTicketCase", (request) => {
+    const found = structuredClone(real(request));
+    for (const report of found.details.reports) delete report.context.device;
+    return found;
+  });
+  const page = await admin("#eingang/F9TB4M");
+  await page.press("Antworten");
+  await page.fill("Vorlage", "welches_geraet");
+  assert.match(page.fieldOf("Antwort").value, /auf welchem Gerät/);
+  await page.fill("Antwort", "");
+});
+
 test("nach dem Senden öffnet sich der nächste Fall, und die Zahl stimmt", async (t) => {
   const sent = received(t, "handleTicket");
   const page = await admin("#eingang/F9TB4M");
@@ -129,10 +143,10 @@ test("nach dem Senden öffnet sich der nächste Fall, und die Zahl stimmt", asyn
   assert.match(page.fieldOf("Antwort").value, /^Danke für die Meldung\. Wir sehen das Problem noch nicht\./);
   assert.equal(page.fieldOf("Danach").value, "ask");
   await page.press("Frage senden und weiter");
-  await done(page, "Erledigt: Funktioniert nicht");
+  await done(page, "Frage gesendet, wir warten auf die Person: Funktioniert nicht");
   assert.deepEqual(
     sent().map(({ seen, ...rest }) => ({ ...rest, seen: typeof seen })),
-    [{ do: "ask", message: WORDS["vorlage.welches_geraet_text"], codes: ["F9TB4M"], seen: "string" }],
+    [{ do: "ask", message: WORDS["vorlage.was_geschah_text"], codes: ["F9TB4M"], seen: "string" }],
   );
   await page.see("Die 13. Altersrente gibt es schon seit Dezember 2026");
   assert.equal(page.address(), "/verwaltung#eingang/H5VQ2A");
@@ -190,7 +204,7 @@ test("wer den Haken wegnimmt, nimmt diese Meldung aus", async (t) => {
   await page.fill("Antwort", "Danke, das schauen wir an.");
   await page.fill("Danach", "open");
   await page.press("Senden und weiter");
-  await done(page);
+  await done(page, "Geantwortet, der Fall bleibt offen");
   assert.deepEqual(sent()[0].codes, ["T8WK3C"]);
   assert.equal(sent()[0].do, "answer");
 });
@@ -422,7 +436,7 @@ test("was in einem Formular steht, überlebt «Zurück», auch der Titel für Gi
     assert.equal(page.fieldOf(name).value, value, name);
   assert.equal(page.fieldOf("In «Was wurde daraus?» als bekannt zeigen").checked, true);
   await page.press("Vermerken und weiter");
-  await done(page); // jetzt ist auch alles Gemerkte weg, der nächste Test beginnt leer
+  await done(page, "Bei der Entwicklung"); // jetzt ist auch alles Gemerkte weg, der nächste Test beginnt leer
 });
 
 test("ins öffentliche GitHub geht vom Gerät nur, was unsere Seite so schreibt", async () => {
@@ -522,7 +536,7 @@ test("GitHub öffnet sich erst mit eigenen Worten, und kein Wort der Meldung geh
   await page.see("Darin steht keine Nummer eines Eintrags.");
   await page.fill("Nummer oder Adresse", "https://github.com/beispiel/modell/issues/57");
   await page.press("Vermerken und weiter");
-  await done(page);
+  await done(page, "Bei der Entwicklung");
   const { seen: _seen, ...decision } = sent()[0];
   assert.deepEqual(decision, { number: 57, message: WORDS["github.satz_vorgabe"], codes: ["F9TB4M"] });
 });
@@ -541,12 +555,12 @@ test("was die Entwicklung schon hat, legt man mit zwei Klicks dazu", async (t) =
   const { items } = await meanwhile(TEAM, "GET", "/admin/inbox", null);
   const { ref } = items.find(({ title }) => title.startsWith("Man kann die Legende"));
   location.hash = `#eingang/${ref}`;
-  await page.see("Dazu gibt es schon etwas");
+  await page.see("Zur selben Stelle gab es schon");
   await page.see("Auf schmalen Bildschirmen überdeckt der Hinweis die Legende.");
   await page.press("Dazulegen");
   assert.match(page.fieldOf("Satz an die Person").value, /^Danke, das ist schon bekannt/);
   await page.press("Zusammenlegen");
-  await done(page);
+  await done(page, "Zusammengelegt");
   assert.equal(sent()[0].do, "merge");
   assert.equal(sent()[0].into, "Y6DM5E");
 });
@@ -559,7 +573,7 @@ test("zu einem anderen offenen Fall legen", async (t) => {
   await page.see("Bitte wählen Sie einen Fall.");
   page.fieldOf("Zahl oder Aussage").click();
   await page.press("Zusammenlegen");
-  await done(page);
+  await done(page, "Zusammengelegt");
   assert.equal(sent()[0].into, "T8WK3C");
   assert.equal("message" in sent()[0], false);
 });
@@ -574,6 +588,7 @@ test("den Kontakt gibt es nur mit einem Grund, und der steht im Protokoll", asyn
   page.hides("person@beispiel.test");
   await page.press("Auskunft oder Löschen");
   await page.see("person@beispiel.test");
+  await page.see("Kontokeines"); // sagt, welche Vorlage passt
   const { action, object, reason } = await lastLog();
   assert.deepEqual({ action, object, reason }, { action: "ticket.show_contact", object: "meldung:Z7RJ3X", reason: "Auskunft oder Löschen" });
 });
@@ -584,6 +599,7 @@ test("jemanden sperren: suchen, Grund nennen, zweiter Faktor", async () => {
   await page.press("Suchen");
   await page.press("Beispielperson U");
   await page.see("Private Entwürfe und Notizen sieht das Team nie.");
+  await page.see("gestohlen? Zuerst «Konto sperren».");
   await page.press("Konto sperren");
   await page.press("Konto sperren");
   await page.see("Bitte nennen Sie einen Grund.");
@@ -592,6 +608,7 @@ test("jemanden sperren: suchen, Grund nennen, zweiter Faktor", async () => {
   await page.says("Gemacht. Es steht im Protokoll.");
   await page.see("gesperrt");
   await page.see("Sperre aufheben");
+  await page.see("Hatte jemand Fremdes Zugang, setzen Sie zuerst den Zugang zurück.");
   page.hides("Überall abmelden");
   const { action, object, reason } = await lastLog();
   assert.deepEqual({ action, object, reason }, { action: "account.block", object: `konto:${OTHER}`, reason: "Laptop gestohlen" });
@@ -696,7 +713,7 @@ test("steht ein Zeitplan still, ist es ein Satz und keine lange Liste", async (t
     state.jobs.push({ ...state.jobs[0], name: "mengen", state: "ok", last_ok_at: "2027-06-01T07:00:00.000Z" });
   });
   const page = await admin("#schalter");
-  await page.see("4 Aufgaben sind überfällig. Wahrscheinlich steht ein Zeitplan bei Cloudflare still.");
+  await page.see("4 Aufgaben, die von selbst laufen sollten, sind überfällig. Bitte sagen Sie es der Person, die die Technik betreut.");
   assert.equal(document.querySelectorAll(".v-status > ul > li").length, 1);
 });
 
@@ -717,12 +734,15 @@ test("ein Schalter verlangt einen Grund und wirkt sofort", async (t) => {
 test("die Pause: alles aus, das Team kommt noch hinein und schaltet wieder ein", async () => {
   const page = await admin("#schalter", { fresh: true });
   await page.press("Jetzt pausieren");
+  await page.see("Die ganze Plattform pausieren?");
   await page.fill("Grund", "Notfall");
-  await page.press("Ausschalten");
+  await page.press("Jetzt pausieren");
   await page.see("Die Plattform macht Pause");
   await page.press("Wieder einschalten");
+  await page.see("Die Plattform wieder einschalten?");
+  page.hides("gehen dann nicht"); // das gilt nur beim Ausschalten
   await page.fill("Grund", "Vorbei");
-  await page.press("Einschalten");
+  await page.press("Wieder einschalten");
   await page.vanishes("Die Plattform macht Pause");
   await page.see("Jetzt pausieren");
 });
@@ -746,7 +766,14 @@ test("Dienst, Ferien und Mengen: gespeichert wird nur, was sich ändert", async 
   await page.fill("Vertretung", "");
   await page.press("Speichern", 0);
   await page.says("Gespeichert.");
-  await page.fill("Das ganze Team ist weg bis", "2027-08-08");
+  await page.fill("bis und mit", "2027-08-08");
+  await page.press("Speichern", 1);
+  await page.see("Bitte geben Sie beide Tage an.");
+  assert.equal(page.isWrong("Das ganze Team ist weg ab"), true);
+  await page.fill("Das ganze Team ist weg ab", "2027-08-09");
+  await page.press("Speichern", 1);
+  await page.see("Dieser Tag liegt vor dem ersten Ferientag.");
+  await page.fill("Das ganze Team ist weg ab", "2027-07-20");
   await page.press("Speichern", 1);
   await page.see("Ferien löschen");
   await page.fill("Antworten der KI am Tag", "500");
@@ -757,8 +784,10 @@ test("Dienst, Ferien und Mengen: gespeichert wird nur, was sich ändert", async 
   await page.vanishes("Ferien löschen");
   assert.deepEqual(names, [
     ["deputy", ""],
+    ["away_from", "2027-07-20"],
     ["away_until", "2027-08-08"],
     ["chat_per_day", "500"],
+    ["away_from", ""],
     ["away_until", ""],
   ]);
 });
@@ -826,7 +855,7 @@ test("die Übung: fünf Fälle, eine Stoppuhr, und am Schluss Ihr Entscheid nebe
   assert.equal(rows.length, 5);
   assert.deepEqual(
     [rows[0][0], rows[0][2], rows[0][3]],
-    ["Super gemacht, endlich verstehe ich das.", "abgeschlossen: ohne Folge, 5 Meldungen", "Alle gelesen."],
+    ["Super gemacht, endlich verstehe ich das.", "abgeschlossen: nichts zu tun, 5 Meldungen", "Alle gelesen."],
   );
   await page.press("Übung beenden");
   const after = await admin();
