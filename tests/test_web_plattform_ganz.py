@@ -230,11 +230,17 @@ def test_off_carries_nothing_of_the_platform(dist: Path) -> None:
     plattform.build(dist, plattform.State("vorschau", 3))
     waiting = plattform.store(dist) / "heute"
     before = {p.relative_to(waiting): p.read_bytes() for p in waiting.rglob("*.html")}
+    # A part writes its pages in the frame of today, they wait there too: the charts
+    of_parts = {Path(name) for names in plattform.PARTS.values() for name in names}
+    before = {name: page for name, page in before.items() if not of_parts & {name, *name.parents}}
     plattform.build(dist, plattform.State("aus", 1))
     names = {path.relative_to(dist) for path in today.site_files(dist, "*")}
     assert {name for name in names if name.suffix == ".html"} == set(before)
     assert all((dist / name).read_bytes() == content for name, content in before.items())
     assert not [name for name in names if "plattform" in name.as_posix() or name.name[0] == "_"]
+    assert not of_parts & {parent for name in names for parent in (name, *name.parents)}
+    listed = json.loads((dist / "daten" / "annahmen.json").read_text(encoding="utf-8"))["sources"]
+    assert listed and not build.sources_of_charts_only() & set(listed)
     menu = [f"nav.{page}" for page in read_yaml(build.SITE_FILE)["navigation"]]
     texts: dict[str, Any] = build.load_texts("de")
     start = (dist / "index.html").read_text(encoding="utf-8")

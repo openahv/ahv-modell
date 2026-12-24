@@ -67,6 +67,27 @@ test("angemeldet: der Name und nur, was diese Person angeht", async () => {
   assert.equal(byId("p-profile").getAttribute("href"), "/person/beispielperson-g");
   const hidden = [...document.querySelectorAll("[data-p-only]")].filter((entry) => entry.hidden).map((entry) => entry.dataset.pOnly);
   assert.deepEqual(hidden, ["team"]);
+  assert.ok([...document.querySelectorAll(".p-dot")].every((dot) => dot.hidden));
+});
+
+test("etwas Neues: ein Punkt beim Namen und einer beim Eintrag, der dorthin führt", async () => {
+  rememberSignIn(true);
+  answer = signedIn({ ...PERSON, notices: [{ kind: "ticket_answered", code: "K7M2QX" }] });
+  await openPage();
+  assert.equal(byId("p-news").hidden, false);
+  assert.match(byId("p-news").textContent, /Neues/);
+  const marked = [...document.querySelectorAll("#p-account li .p-dot")]
+    .filter((dot) => !dot.hidden)
+    .map((dot) => dot.closest("a").getAttribute("href"));
+  assert.deepEqual(marked, ["/meldung"]);
+});
+
+test("führt noch kein Eintrag zu dem, was neu ist, gibt es keinen Punkt, der niemandem etwas sagt", async () => {
+  rememberSignIn(true);
+  document.querySelector("[data-p-news=ticket_answered]").remove();
+  answer = signedIn({ ...PERSON, notices: [{ kind: "ticket_answered", code: "K7M2QX" }] });
+  await openPage();
+  assert.equal(byId("p-news").hidden, true);
 });
 
 test("Team: die Verwaltung steht da, ein öffentliches Profil nicht", async () => {

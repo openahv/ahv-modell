@@ -49,11 +49,12 @@ const READABLE = {
       "SELECT member_id AS subject, max(decided_at) AS at FROM verification WHERE status = 'revoked' AND decided_at > ? GROUP BY member_id",
       since,
     ),
+  // Am Vorschlag steht es auch dann noch, wenn die Person danach alle Fassungen zurückgenommen hat
   hidden: (since) =>
     db.all(
-      `SELECT document_id AS subject, max(decided_at) AS at FROM edition WHERE state = 'hidden' AND decided_at > ? GROUP BY document_id
-       UNION ALL SELECT member_id, hidden_at FROM profile WHERE hidden_at > ?`,
-      since,
+      `SELECT subject, max(at) AS at FROM (SELECT document_id AS subject, decided_at AS at FROM edition WHERE state = 'hidden'
+         UNION ALL SELECT id, hidden_at FROM document UNION ALL SELECT member_id, hidden_at FROM profile)
+       WHERE at > ? GROUP BY subject`,
       since,
     ),
   withdrawn: (since) =>

@@ -7,6 +7,6 @@ export function seed(state) {
 export const handlers = {
   getShelf: ({ state, member }) => ({ items: state.shelves[member.id] ?? [] }),
   saveShelf({ state, member, body }) {
-    state.shelves[member.id] = body.items;
+    state.shelves[member.id] = [...new Set(body.items)];
   },
 };

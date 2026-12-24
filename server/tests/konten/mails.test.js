@@ -218,6 +218,23 @@ test("was ans Team geht, wartet nie auf die Menge aller, und mehr als zehn am Ta
   assert.deepEqual([to("dienst"), to("spaet")], [12, 1]);
 });
 
+test("was ans Team geht, kommt vor allem, was schon wartet, auch vor Antworten an Leute ohne Konto", async () => {
+  const server = await newServer();
+  for (let person = 0; person < 3; person += 1) {
+    await addMember(`p${person}`);
+    await db.batch(Array.from({ length: 9 }, () => queueMail("factor_added", { member: `p${person}` })));
+  }
+  await addMember("dienst", { role: "team" });
+  await db.run(
+    `INSERT INTO ticket (id, code, secret_hash, client_key, kind, body, reply_email, due_at, created_at, updated_at)
+     VALUES ('ohne-konto', 'T2TTTT', 'x', 'k', 'feedback', 'x', 'ohne@beispiel.test', 'x', 'x', 'x')`,
+  );
+  await db.batch([queueMail("factor_added", { ticket: "ohne-konto" }), queueMail("backup_missing", { member: "dienst" }, { last: clock.now() })]);
+  await sendQueued();
+  assert.equal(server.mail.box[0].to, "dienst@beispiel.test");
+  assert.equal(server.mail.box.length, 20, "der Rest kommt fünf Minuten später");
+});
+
 test("ging eine Nachricht nicht hinaus, zählt sie nicht", async () => {
   const server = await newServer();
   await addMember("a");

@@ -16,7 +16,10 @@ const RESTORED = "zurueckgespielt"; // steht als Regel, bis das Team neu entsche
 const RENAMED =
   "Wir mussten eine ältere Kopie der Datenbank einspielen, und Ihr neuer Name fehlt darin. Tragen Sie ihn bitte nochmals ein und bestätigen Sie sich neu.";
 
-/** Was ein Eintrag bewirkt, je Art. Gibt die Schritte für das Bündel zurück. Die Reihenfolge zählt: zuerst löschen, dann alles andere. */
+/**
+ * Was ein Eintrag bewirkt, je Art. Gibt die Schritte für das Bündel zurück. Die Reihenfolge zählt: zuerst löschen, dann verbergen, dann alles andere.
+ * Verborgen kommt vor den Fassungen, denn an ihnen sieht man, ob das Team den Vorschlag seither wieder gezeigt hat.
+ */
 const AGAIN = {
   async erased(subject) {
     if (await db.value("SELECT 1 FROM member WHERE id = ?", subject)) {
@@ -29,6 +32,22 @@ const AGAIN = {
       ["DELETE FROM ticket WHERE id = ?", subject],
     ];
   },
+  hidden: (subject, at) => [
+    [
+      `UPDATE edition SET state = 'hidden', decided_by = 'system', decided_at = ?1, reason_code = ?2
+         WHERE document_id = ?3 AND state = 'public' AND published_at <= ?1 AND coalesce(decided_at, '') <= ?1`,
+      at,
+      RESTORED,
+      subject,
+    ],
+    // Kennt die Kopie die Fassung noch gar nicht, bleibt nur dieses Zeichen. Ohne es zeigte ein neuer geheimer Link die Arbeitsfassung wieder allen
+    [
+      "UPDATE document SET hidden_at = ?1 WHERE id = ?2 AND hidden_at IS NULL AND NOT EXISTS (SELECT 1 FROM edition WHERE document_id = ?2 AND state = 'public')",
+      at,
+      subject,
+    ],
+    ["UPDATE profile SET hidden_at = ?, hidden_by = 'system', hidden_rule = ? WHERE member_id = ? AND hidden_at IS NULL", at, RESTORED, subject],
+  ],
   // Ob jemand die Einwilligung zurückzog oder den Vorschlag in den Papierkorb legte, sagt die Liste nicht. Im Zweifel braucht es ein neues Ja
   editions_erased: (subject, at) => [
     [
@@ -41,16 +60,6 @@ const AGAIN = {
   ],
   blocked: (subject) => [["UPDATE member SET status = 'blocked' WHERE id = ? AND status = 'active'", subject]],
   team_ended: (subject) => [["UPDATE member SET role = 'member' WHERE id = ? AND role = 'team'", subject]],
-  hidden: (subject, at) => [
-    [
-      `UPDATE edition SET state = 'hidden', decided_by = 'system', decided_at = ?1, reason_code = ?2
-         WHERE document_id = ?3 AND state = 'public' AND published_at <= ?1 AND coalesce(decided_at, '') <= ?1`,
-      at,
-      RESTORED,
-      subject,
-    ],
-    ["UPDATE profile SET hidden_at = ?, hidden_by = 'system', hidden_rule = ? WHERE member_id = ? AND hidden_at IS NULL", at, RESTORED, subject],
-  ],
   withdrawn: (subject, at) => [
     ["UPDATE edition SET withdrawn_at = ?1 WHERE document_id = ?2 AND withdrawn_at IS NULL AND published_at <= ?1", at, subject],
   ],

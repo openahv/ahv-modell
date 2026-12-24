@@ -14,6 +14,8 @@ konto.verwaltung: "Verwaltung"
 konto.meldungen: "Meine Meldungen"
 konto.profil: "Mein öffentliches Profil"
 konto.sicherheit: "Konto und Sicherheit"
+konto.neues: "In diesem Menü steht etwas Neues"
+konto.neu: "neu"
 konto.abmelden: "Abmelden"
 konto.abmelden_ging_nicht: "Das Abmelden hat nicht geklappt. Sie sind auf diesem Gerät noch angemeldet. Versuchen Sie es gleich nochmals."
 
