@@ -14,8 +14,8 @@
   /* Die Begründung rollt, die Notizen darunter bleiben immer zu sehen */
   .a-column-body:has(> .w-why-column) { display: flex; min-height: 0; padding: 0; overflow: hidden; }
   .w-why-column { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
-  .w-why-column > :first-child { flex: 0 1 auto; padding: 0.8rem 1rem 1rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-  .w-papers { flex: none; max-height: 45vh; padding: 0.6rem 1rem 0.7rem; overflow-y: auto; border-top: 1px solid var(--linie); scrollbar-width: thin; }
+  .w-why-column > :first-child { position: relative; flex: 0 1 auto; padding: 0.8rem 1rem 1rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .w-papers { position: relative; flex: none; max-height: 45vh; padding: 0.6rem 1rem 0.7rem; overflow-y: auto; border-top: 1px solid var(--linie); scrollbar-width: thin; }
 }
 
 /* ---- Links ---- */
@@ -94,7 +94,7 @@
 .w-ranges .p-hint { margin: 0; font-size: 0.8125rem; }
 .w-ranges .p-switcher button { min-height: 1.75rem; padding: 0 0.55rem; font-size: 0.8125rem; }
 .w-table > summary { min-height: 1.8rem; padding: 0.2rem 0; font-size: 0.875rem; color: var(--akzent-dunkel); cursor: pointer; }
-.w-scroll { max-height: 18rem; overflow: auto; }
+.w-scroll { position: relative; max-height: 18rem; overflow: auto; }
 .w-scroll table { width: 100%; font-size: 0.875rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .w-scroll :is(th, td) { padding: 0.2rem 0.5rem; text-align: right; border-bottom: 1px solid var(--linie); }
 .w-scroll :is(th[scope="row"], th:first-child) { text-align: left; font-weight: 400; }

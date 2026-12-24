@@ -65,7 +65,7 @@ export function showText(ctx) {
     const list = payersOf(whoPays);
     if (!list.length) return el("p", {}, `${t("teil.zahlt")}: ${t("zahlt.niemand")}`);
     return table(
-      [`${t("teil.zahlt")}, ${t("traeger.einheit")}`, ...PERIODS.map((period) => t(`traeger.${period}`))],
+      [`${t("teil.zahlt")}, ${t("traeger.einheit")}. ${t("zahlt.plus")}`, ...PERIODS.map((period) => t(`traeger.${period}`))],
       list.map(({ name, values: amounts }) => [name.startsWith("outside") ? t(`zahlt.${name}`) : t(`traeger.${name}`), ...amounts.map(change)]),
     );
   };

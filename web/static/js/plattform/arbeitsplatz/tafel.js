@@ -165,7 +165,7 @@ export function sheet(ctx) {
         t("teil.wirkung"),
         el("span", { class: "p-hint" }, t("wirkung.hinweis", { jahr: year, spaeter: values.others.join(t("wort.und")) })),
       ),
-      el("div", { class: "r-model" }, t("teil.zahlt"), el("span", { class: "p-hint" }, t("zahlt.hinweis"))),
+      el("div", { class: "r-model" }, t("teil.zahlt"), el("span", { class: "p-hint" }, `${t("zahlt.plus")} ${t("zahlt.hinweis")}`)),
       el("div", {}, t("teil.dagegen")),
     ),
     row(
