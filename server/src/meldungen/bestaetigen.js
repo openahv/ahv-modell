@@ -2,15 +2,11 @@
 //
 // Den Code leitet der Server aus der Meldung und seinem Geheimnis ab. In der Datenbank steht er nie, und er gilt, solange die Meldung offen ist.
 
-import { ABOUT_CONTENT, URGENT } from "../../../web/static/js/plattform/hilfe/arten.js";
 import { count } from "../kern/index.js";
 import { askForMail } from "../konten/codes.js";
 import { clock, db, keyedHash, mail, sameText } from "../plattform/index.js";
 import { ApiError } from "../rahmen/fehler.js";
-import { ownTicket, secretOf } from "./zugang.js";
-
-/** Drohung, private Angaben, falsche Identität: Dauert der Entscheid länger als 24 Stunden, verbirgt die Seite vorläufig (vorsorge.js). */
-export const MAY_PAUSE = new Set([...URGENT].filter((kind) => ABOUT_CONTENT.has(kind)));
+import { needsCode, ownTicket, secretOf } from "./zugang.js";
 
 const codeOf = async ({ id, reply_email: email }) => {
   const number = BigInt(`0x${(await keyedHash("ticket mail", `${id} ${email}`)).slice(0, 15)}`) % 1_000_000n;
@@ -18,12 +14,11 @@ const codeOf = async ({ id, reply_email: email }) => {
 };
 
 /**
- * Schickt den Code, wenn die Meldung etwas verbergen könnte und die Person Namen und Adresse nennt. Wer angemeldet meldet, braucht keinen, die Adresse des
- * Kontos ist schon bestätigt.
+ * Schickt den Code, wenn die Meldung etwas verbergen könnte und die Person Namen und Adresse nennt.
  * @returns {Promise<boolean>} ob ein Code unterwegs ist
  */
 export async function askToConfirm(row, { connection, later }) {
-  if (!MAY_PAUSE.has(row.kind) || row.member_id !== null || !row.reply_email || !row.reporter_name || row.email_confirmed_at) return false;
+  if (!needsCode(row)) return false;
   try {
     await askForMail({ purpose: "ticket", email: row.reply_email, connection, later }, async () => ({
       kind: "other",

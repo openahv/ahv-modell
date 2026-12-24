@@ -1,11 +1,12 @@
 // Ein Fall aus einer Fassung: ein Vorschlag, eine Grafik oder ein Vortrag. Oben steht, wer ihn eingereicht hat, darunter der Inhalt mit dem Nachrechnen von 131,
 // ganz unten, was das Team ausser Freigeben noch tun kann. Auch Erschienenes, Abgelehntes und Verborgenes lässt sich so ansehen.
 
-import { call } from "../api.js";
-import { announce, clear, el, patiently } from "../bausteine.js";
+import { ApiError, call } from "../api.js";
+import { announce, clear, el, field, patiently } from "../bausteine.js";
 import { interestInWords } from "../konten/interessen.js";
 import { textsOf } from "../texte.js";
 import { showApproval } from "../vorschlaege/freigabe.js";
+import { formOf } from "./antworten.js";
 import { sentenceFor } from "./fall-meldung.js";
 import { checkList } from "./pruefliste.js";
 import { ruleForm } from "./regelwahl.js";
@@ -81,9 +82,11 @@ export async function showEdition(page, host, ref, { now, quiet, waits, finished
     const actions = el("div", { class: "v-actions" });
     heading.textContent = t("fassung.titel", { was: t(`fassung.${KIND[details.kind]}`), titel: details.title });
 
+    // Ist beim Eintreffen der Antwort schon ein anderer Fall offen, schiebt niemand die Person von dort weg
+    const end = (said) => (signal.aborted ? announce : finished)(t(said, { titel: details.title }));
     const decide = async (decision, said) => {
       await call("POST", path, decision);
-      finished(t(said, { titel: details.title }));
+      end(said);
     };
     const step = async (decision, name) => {
       const back = () => buttons(true);
@@ -98,6 +101,33 @@ export async function showEdition(page, host, ref, { now, quiet, waits, finished
       actions.classList.add("v-step");
       form.querySelector("input").focus();
     };
+    /** Die Stellungnahme einer betroffenen Person oder Stelle. Sie steht unter dem Vorschlag, auch unter jeder neuen Fassung. Ein leerer Text nimmt sie weg. */
+    async function statementStep() {
+      const given = (await call("GET", `/public/documents/${code}`)).statement;
+      const text = el("textarea", { maxlength: 600, rows: 5 });
+      const by = el("input", { maxlength: 120, autocomplete: "off" });
+      text.value = given?.text ?? "";
+      by.value = given?.by ?? "";
+      const form = formOf(t, {
+        content: [
+          el("p", {}, t("stellungnahme.satz")),
+          field(t("stellungnahme.text"), text, { hint: given ? t("stellungnahme.weg") : null, name: "statement.text" }),
+          field(t("stellungnahme.von"), by, { hint: t("stellungnahme.von_hinweis"), name: "statement.by" }),
+        ],
+        submit: el("button", { type: "submit", class: "knopf" }, t("stellungnahme.knopf")),
+        cancel: () => buttons(true),
+        async run() {
+          const statement = { text: text.value.trim(), by: by.value.trim() };
+          const refuse = (name, sentence) => Object.assign(new ApiError("invalid", { field: name }), { sentence: t(sentence) });
+          if (!statement.text && !given) throw refuse("statement.text", "stellungnahme.fehlt");
+          if (statement.text && !statement.by) throw refuse("statement.by", "stellungnahme.von_fehlt");
+          await decide({ decision: "statement", statement }, statement.text ? "stellungnahme.fertig" : "stellungnahme.entfernt");
+        },
+      });
+      clear(actions).append(el("h3", {}, t("stellungnahme.titel")), form);
+      actions.classList.add("v-step");
+      text.focus();
+    }
     const showAgain = async ({ target }) => {
       target.disabled = true;
       try {
@@ -118,6 +148,7 @@ export async function showEdition(page, host, ref, { now, quiet, waits, finished
             isMine ? el("p", { class: "hinweis" }, t("fall.eigener")) : null,
             !isMine && isWaiting ? button(t("fassung.ablehnen"), () => step("reject", "ablehnen")) : null,
             !isMine && details.state === "public" ? button(t("fassung.verbergen"), () => step("hide", "verbergen")) : null,
+            !isMine && details.state === "public" ? button(t("stellungnahme.titel"), statementStep) : null,
             !isMine && details.state === "hidden" ? button(t("fassung.zeigen"), showAgain, "knopf") : null,
           ].filter(Boolean),
         ),
@@ -130,7 +161,7 @@ export async function showEdition(page, host, ref, { now, quiet, waits, finished
       if (details.kind !== "proposal")
         await showWork(work, found).catch(() => work.append(el("p", { class: "p-form-error" }, t("fassung.nicht_gezeigt"))));
       if (signal.aborted) return;
-      const { stop } = await showApproval(view, found, { onDone: () => finished(t("fassung.fertig", { titel: details.title })) });
+      const { stop } = await showApproval(view, found, { onDone: () => end("fassung.fertig") });
       if (signal.aborted) return stop();
       signal.addEventListener("abort", stop, { once: true });
       // Der Knopf zum Freigeben oder Abhaken steht nur da, solange die Fassung wirklich wartet

@@ -6,19 +6,16 @@
 //   3. Hat das Team schon entschieden, dass es sichtbar bleibt, geht es nie mehr.
 //   4. Höchstens dreimal in 24 Stunden auf der ganzen Plattform. Danach bekommt das Team nur noch seine Mails.
 
+import { MAY_PAUSE } from "../../../web/static/js/plattform/hilfe/arten.js";
 import { RULE_FOR } from "../../../web/static/js/plattform/verwaltung/regeln.js";
 import { forgetGone } from "../kern/loeschliste.js";
 import { decidePerson } from "../konten/entscheide.js";
 import { decideEdition } from "../oeffentlich/entscheide.js";
 import { clock, db, task } from "../plattform/index.js";
-import { MAY_PAUSE } from "./bestaetigen.js";
-import { targetOf } from "./stelle.js";
+import { numberIn, targetOf } from "./stelle.js";
 
 const PATIENCE = { hours: -24 };
 const PER_DAY = 3;
-
-/** Die Nummer der gemeldeten Fassung steht in der Stelle: «vorschlag:K7M2QX/2». */
-export const numberIn = (subject) => Number(/\/(\d+)$/.exec(subject)?.[1] ?? 0) || null;
 
 const due = () =>
   db.all(

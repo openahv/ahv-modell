@@ -105,7 +105,15 @@ test("Bedingung 2 und 3: nur einmal je Fassung, und nach «bleibt sichtbar» nie
   advanceClock({ minutes: 1 });
   await team.signIn();
   const { details } = (await team("GET", `/admin/tickets/${first.code}`)).body;
-  assert.deepEqual(details.target, { kind: "edition", ref: `${one.code}/1`, title: "Ein Vorschlag", state: "hidden", paused: true });
+  assert.deepEqual(details.target, {
+    kind: "edition",
+    ref: `${one.code}/1`,
+    title: "Ein Vorschlag",
+    state: "hidden",
+    paused: true,
+    rule: "respekt",
+    reason: null,
+  });
   const kept = { do: "close", result: "kept", message: "Das ist harte Kritik, aber keine Drohung.", seen: details.seen };
   assert.equal((await team("POST", `/admin/tickets/${first.code}`, kept)).status, 200);
   assert.equal(await stateOf(server, one.code), "public", "es ist sofort wieder da");

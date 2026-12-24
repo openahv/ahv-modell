@@ -9,6 +9,7 @@ import { ApiError } from "../rahmen/fehler.js";
 import { readSwitches } from "../rahmen/schalter.js";
 import { shiftedByHolidays } from "../verwaltung/einstellungen.js";
 import { askToConfirm } from "./bestaetigen.js";
+import { appealAgainst } from "./einspruch.js";
 import { append } from "./gespraech.js";
 import { aboutOf, evidenceOf } from "./stelle.js";
 import { caseKey, secretOf } from "./zugang.js";
@@ -40,14 +41,13 @@ async function rowOf(body, member) {
   const { kind, subject: spot = "", context, wants_reply = true, reporter_name = null, reply_email = null, with_account = false } = body;
   const text = body.body.trim();
   if (!text) throw invalid("body");
-  // Zum Einspruch gehört ein Entscheid, gegen den er sich richtet. Den kennt erst die Verwaltung der Vorschläge
-  if (kind === "appeal") throw invalid("kind");
   if (reporter_name && !ABOUT_CONTENT.has(kind)) throw invalid("reporter_name");
   const attached = JSON.stringify(context);
   if (attached.length > LONGEST_CONTEXT) throw new ApiError("too_large");
   for (const [field, value] of Object.entries({ body: text, context: attached, reporter_name: reporter_name ?? "" }))
     if (hasAhvNumber(value)) throw invalid(field);
-  const about = await aboutOf(spot, body.share_token);
+  const isAppeal = kind === "appeal";
+  const about = isAppeal ? await appealAgainst(spot, member) : await aboutOf(spot, body.share_token);
   const { subject, group, document, person } = about;
   const key = await caseKey({ kind, subject: group, body: text, context, wants_reply });
   return {
@@ -61,8 +61,9 @@ async function rowOf(body, member) {
     wants_reply,
     reporter_name: reporter_name?.trim() || null,
     reply_email: reply_email?.trim().toLowerCase() || null,
-    member_id: with_account ? (member?.id ?? null) : null,
+    member_id: with_account || isAppeal ? (member?.id ?? null) : null,
     case_key: key,
+    not_by: about.not_by ?? null, // nur beim Einspruch
     client_key: body.client_key,
   };
 }
@@ -81,14 +82,15 @@ const valuesOf = (row) => [
   row.reply_email,
   row.member_id,
   row.case_key,
+  row.not_by,
   clock.now(),
 ];
 
 async function insert(row) {
   const id = random.id();
   await db.run(
-    `INSERT INTO ticket (kind, subject, document_id, about_id, context, body, evidence, wants_reply, reporter_name, reply_email, member_id, case_key, updated_at,
-       id, code, secret_hash, client_key, due_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO ticket (kind, subject, document_id, about_id, context, body, evidence, wants_reply, reporter_name, reply_email, member_id, case_key, not_by, updated_at,
+       id, code, secret_hash, client_key, due_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ...valuesOf(row),
     id,
     random.code(),
@@ -118,7 +120,7 @@ const isSameBesidesText = (first, row) =>
 async function again(first, row) {
   const replaced = await db.run(
     `UPDATE ticket SET kind = ?, subject = ?, document_id = ?, about_id = ?, context = ?, body = ?, evidence = ?, wants_reply = ?, reporter_name = ?, reply_email = ?, member_id = ?,
-       case_key = ?, updated_at = ?, due_at = ?
+       case_key = ?, not_by = ?, updated_at = ?, due_at = ?
      WHERE id = ? AND state = 'new' AND handled_at IS NULL AND NOT EXISTS (SELECT 1 FROM ticket_message WHERE ticket_id = ticket.id)`,
     ...valuesOf(row),
     first.kind === row.kind ? first.due_at : dueAt(row.kind, clock.now()),

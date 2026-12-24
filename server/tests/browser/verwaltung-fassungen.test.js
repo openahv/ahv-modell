@@ -130,3 +130,27 @@ test("wer den nächsten Fall öffnet, hört auf zu rechnen", async () => {
   await new Promise((resolve) => setTimeout(resolve, 20));
   assert.equal(calculations, before, "Erschienenes rechnet niemand ungefragt nach");
 });
+
+test("eine Stellungnahme steht unter dem Vorschlag, und ein leeres Feld nimmt sie weg", async () => {
+  await admin("#schalter");
+  const page = await open("edition/K7M2QX/2");
+  await page.press("Stellungnahme");
+  await page.press("Veröffentlichen");
+  await page.see("Bitte fügen Sie den Text ein.");
+  await page.fill("Text der Stellungnahme, höchstens 600 Zeichen", "Wir haben das nie so gesagt.");
+  await page.press("Veröffentlichen");
+  await page.see("Bitte schreiben Sie, von wem die Stellungnahme ist.");
+  await page.fill("Von wem?", "Beispiel-Verband");
+  await page.press("Veröffentlichen");
+  await page.says("Stellungnahme veröffentlicht:");
+  const given = async () => (await call("GET", "/public/documents/K7M2QX")).statement;
+  assert.deepEqual(await given(), { text: "Wir haben das nie so gesagt.", by: "Beispiel-Verband" });
+  const again = await open("edition/K7M2QX/2");
+  await again.press("Stellungnahme");
+  await again.see("verschwindet die Stellungnahme.");
+  assert.equal(again.fieldOf("Von wem?").value, "Beispiel-Verband");
+  await again.fill("Text der Stellungnahme, höchstens 600 Zeichen", "");
+  await again.press("Veröffentlichen");
+  await again.says("Stellungnahme entfernt:");
+  assert.equal(await given(), null);
+});

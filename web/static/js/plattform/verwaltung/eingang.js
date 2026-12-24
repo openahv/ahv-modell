@@ -128,7 +128,7 @@ export function inbox(page, host) {
     host.classList.toggle("v-open", key !== "");
     // Auf dem Telefon beginnt der Fall oben, daneben nur, wenn sein Anfang nicht mehr zu sehen ist
     if (!quiet && (!isWide() || file.getBoundingClientRect().top < 0)) host.scrollIntoView({ block: "start" });
-    if (key && !key.includes("/")) return showTicket(page, file, key, { now, quiet, items: () => box.items, titleOf, finished });
+    if (key && !key.includes("/")) return showTicket(page, file, key, { now, quiet, items: () => box.items, titleOf, finished, signal: left.signal });
     const item = key ? box.items.find((one) => keyOf(one) === key) : null;
     const [, kind, ref] = /^([a-z_]+)\/(.+)$/.exec(key) ?? [];
     // Eine Fassung lässt sich auch ansehen, wenn sie nicht wartet, zum Beispiel aus einer Meldung heraus

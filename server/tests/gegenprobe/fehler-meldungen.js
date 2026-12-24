@@ -208,9 +208,9 @@ export const REPORTS = [
   ),
   cases(
     "der Name aus der Adresse steht in der Datenbank",
-    "meldungen/eingang",
-    'return { subject: "person", group',
-    "return { subject, group",
+    "meldungen/stelle",
+    '...nothing, subject: "person", group',
+    "...nothing, group",
     "nur die zufällige",
   ),
   alone(

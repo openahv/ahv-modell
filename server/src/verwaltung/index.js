@@ -6,7 +6,7 @@
 
 import { RULES } from "../../../web/static/js/plattform/verwaltung/regeln.js";
 import { decidePerson, findPeople } from "../konten/personen.js";
-import { decideTicket, linkIssue, showContact } from "../meldungen/entscheide.js";
+import { decideTicket, isForOthers, linkIssue, showContact } from "../meldungen/entscheide.js";
 import { decideEdition, editionAt } from "../oeffentlich/entscheide.js";
 import { clock } from "../plattform/index.js";
 import { allCases, findCase } from "../rahmen/bausteine.js";
@@ -44,7 +44,8 @@ async function caseOr404(kind, ref) {
 async function getTicketCase({ path, query, member }) {
   const contact = query.contact && (await showContact(path.code, query.contact, member));
   const found = await caseOr404("ticket", path.code);
-  return contact ? { ...found, details: { ...found.details, contact } } : found;
+  const details = { ...found.details, for_others: await isForOthers(path.code, member) };
+  return { ...found, details: contact ? { ...details, contact } : details };
 }
 
 /**

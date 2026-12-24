@@ -7,11 +7,11 @@ import { sentenceFor } from "./fall-meldung.js";
 
 /**
  * @param {(key: string, values?: object) => string} t
- * @param {{ intro: string, button: string, preset?: string | null, run: (decision: { rule: string, reason: string }) => Promise<void>, cancel: () => void, conflict?: string | null }} options
- *   preset: die Regel, die schon gewählt ist. conflict: der Satz, wenn jemand schneller war
+ * @param {{ intro: string, button: string, preset?: string | null, more?: HTMLElement | null, run: (decision: { rule: string, reason: string }) => Promise<void>, cancel: () => void, conflict?: string | null }} options
+ *   more: weitere Felder. preset: die Regel, die schon gewählt ist. conflict: der Satz, wenn jemand schneller war
  * @returns {Promise<HTMLFormElement>}
  */
-export async function ruleForm(t, { intro, button, preset = null, run, cancel, conflict = null }) {
+export async function ruleForm(t, { intro, button, preset = null, more = null, run, cancel, conflict = null }) {
   const rules = await rulesKnown();
   const reason = el("textarea", { maxlength: 1000, rows: 4 });
   const choice = ({ id, name, link }) =>
@@ -38,6 +38,7 @@ export async function ruleForm(t, { intro, button, preset = null, run, cancel, c
       el("p", { class: "p-error", hidden: true }),
     ),
     field(t("regel.satz"), reason, { hint: t("regel.satz_hinweis"), name: "reason" }),
+    more,
     el(
       "div",
       { class: "p-buttons" },
@@ -54,7 +55,7 @@ export async function ruleForm(t, { intro, button, preset = null, run, cancel, c
       await run({ rule, reason: reason.value.trim() });
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
-      showError(form, error, error.code === "conflict" && conflict ? conflict : sentenceFor(t, error));
+      showError(form, error, error.code === "conflict" && conflict ? conflict : (error.sentence ?? sentenceFor(t, error)));
     }
   });
   return form;
