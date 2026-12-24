@@ -7,7 +7,7 @@ import { beforeEach, test } from "node:test";
 import { isCalibrated } from "../../src/ergebnisse/eichung.js";
 import { newServer } from "../hilfe/server.js";
 
-const MODEL = { version: "2.0.0", commit: "a".repeat(40), data_as_of: "2025-12-31" };
+const MODEL = { version: "2.0.0", commit: "a".repeat(40), fingerprint: "a".repeat(64), data_as_of: "2025-12-31" };
 const RULES = { stufen: { gesetz: {} } };
 const CONTENT = { format: 1, settings: { scenario: "base", values: {} }, steps: [] };
 const CASES = [

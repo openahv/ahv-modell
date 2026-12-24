@@ -1922,7 +1922,7 @@ paths:
       x-stage: 2
       parameters:
         - { $ref: "#/components/parameters/cursor" }
-        - { name: commit, in: query, required: true, schema: { type: string, pattern: "^[0-9a-f]{40}$" } }
+        - { name: model_fingerprint, in: query, required: true, schema: { type: string, pattern: "^[0-9a-f]{64}$" }, description: "Prüfwert des Modells, das der Browser geladen hat" }
       responses:
         "200":
           description: "Liste"
@@ -2731,8 +2731,12 @@ components:
         "2051_2070": { $ref: "#/components/schemas/WhoPays" }
     Model:
       type: object
+      description: |
+        Das Modell hinter einer Zahl. «commit» ist zum Anzeigen und Nachschlagen auf GitHub und wechselt mit jedem Bau der Seite. «fingerprint» ist ein Prüfwert über
+        den Inhalt des Modells (web/plattform.py, fingerprint). Nur er sagt, ob etwas mit dem heutigen Modell gerechnet ist. In einem Entwurf darf er fehlen,
+        in einem Ergebnis setzt ihn der Server.
       required: [version, commit, data_as_of]
-      properties: { version: { type: string }, commit: { type: string }, data_as_of: { type: string } }
+      properties: { version: { type: string }, commit: { type: string }, fingerprint: { type: string }, data_as_of: { type: string } }
     Result:
       type: object
       description: "Ergebnis eines Vorschlags. Reihen im Format des Rechners, gekürzt auf das, was die Seite zeigt."
@@ -2824,9 +2828,9 @@ components:
     ResultNew:
       type: object
       additionalProperties: false
-      required: [commit, basis, calibration, card, result]
+      required: [model_fingerprint, basis, calibration, card, result]
       properties:
-        commit: { type: string, pattern: "^[0-9a-f]{40}$" }
+        model_fingerprint: { type: string, pattern: "^[0-9a-f]{64}$", description: "Prüfwert des Modells, mit dem gerechnet ist. Ist die Seite inzwischen weiter, kommt 409 outdated. Version und Commit im Ergebnis setzt der Server selbst ein" }
         calibration:
           type: array
           items: { type: number }

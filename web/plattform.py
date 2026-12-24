@@ -57,12 +57,14 @@ read differently with the platform (lines with ``@mit`` and ``@ohne``) wait in `
 from __future__ import annotations
 
 import argparse
+import hashlib
 import html
 import json
 import os
 import re
 import shutil
 import sys
+import zipfile
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -79,6 +81,10 @@ TEXTS_DIR = WEB_DIR / "texts"
 TEMPLATES_DIR = WEB_DIR / "templates" / "plattform"
 SITE_FILE = WEB_DIR / "site.yaml"
 MOVES = WEB_DIR / "anker-umzug.yaml"
+
+MODEL_FILES = ("modell/ahv-modell.zip", "daten/recht/web_result.py", "daten/recht/huerden.json")
+"""Everything a stored result depends on, as the website delivers it: the model with its parameters
+and data, the code that computes a proposal, and which way into law a value needs."""
 
 MODES = ("aus", "vorschau", "an")
 STAGES = ("1", "2", "3")
@@ -353,16 +359,46 @@ def drop_preview(dist: Path, pages: list[Page]) -> None:
             target.unlink(missing_ok=True)
 
 
+def fingerprint(files: Mapping[str, bytes]) -> str:
+    """Fingerprint of the model: SHA-256 over the name and the content of every file.
+
+    The same fingerprint means the same numbers, whatever commit the website was built from. The
+    order of the files and the packing of the archive do not count.
+    """
+    whole = hashlib.sha256()
+    for name in sorted(files):
+        whole.update(f"{name}\n{hashlib.sha256(files[name]).hexdigest()}\n".encode())
+    return whole.hexdigest()
+
+
+def files_of_model(dist: Path) -> dict[str, bytes]:
+    """The files behind :data:`MODEL_FILES` in a finished website, name -> content."""
+    if missing := [name for name in MODEL_FILES if not (dist / name).is_file()]:
+        raise PlatformError(f"{', '.join(missing)} fehlt. Zuerst die ganze Seite bauen")
+    bundle, code, rules = (dist / name for name in MODEL_FILES)
+    with zipfile.ZipFile(bundle) as archive:
+        files = {name: archive.read(name) for name in archive.namelist()}
+    return {**files, code.name: code.read_bytes(), rules.name: sorted_json(rules.read_bytes())}
+
+
+def sorted_json(content: bytes) -> bytes:
+    """The same JSON with its fields in alphabetical order, so moving a field changes nothing."""
+    return json.dumps(json.loads(content), sort_keys=True).encode()
+
+
 def write_model(dist: Path) -> None:
     """``daten/plattform/modell.json``: the model this website shows (form ``Model``).
 
-    Every note, draft and result names it. Browser and server read the same file.
+    Every note, draft and result names it. Browser and server read the same file. The commit is for
+    people and changes with every build. ``fingerprint`` changes only with the model itself, so it
+    alone says whether a proposal was computed with the model of today.
     """
     stand = json.loads((dist / "daten" / "stand.json").read_text(encoding="utf-8"))
     runs = json.loads((dist / "daten" / "laeufe.json").read_text(encoding="utf-8"))
     model = {
         "version": stand["version"],
         "commit": stand["commit"],
+        "fingerprint": fingerprint(files_of_model(dist)),
         "data_as_of": f"{runs['model']['base_year']}-12-31",
     }
     write(dist / "daten" / FOLDER / "modell.json", json.dumps(model))

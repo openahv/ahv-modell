@@ -337,7 +337,12 @@ test("ohne Bestätigung: kein Formular und kein Link, aber der Weg zum Konto", a
     id: "dokument-ohne-bestaetigung-1",
     kind: "proposal",
     title: "Meine Idee",
-    draft: (await import("../../../web/static/js/plattform/arbeitsplatz/inhalt.js")).emptyProposal({ version: "1", commit: "a", data_as_of: "2026" }),
+    draft: (await import("../../../web/static/js/plattform/arbeitsplatz/inhalt.js")).emptyProposal({
+      version: "1",
+      commit: "a",
+      fingerprint: "a",
+      data_as_of: "2026",
+    }),
   }).catch(() => {});
   const [doc] = (await call("GET", "/documents")).items;
   assert.ok(doc, "Entwurf angelegt");

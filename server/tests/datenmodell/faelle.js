@@ -15,6 +15,7 @@ const AFTERWARDS = "2029-03-01T10:00:00.001Z";
 const DOC = "d".repeat(26);
 const DOC2 = "e".repeat(26);
 const COMMIT = "a".repeat(40);
+const STATE_OF_MODEL = "a".repeat(64);
 
 export const CASES = [];
 const blocks = (name, ...steps) => CASES.push({ name, allowed: false, steps, after: [] });
@@ -92,10 +93,10 @@ const submit = (
     ...more,
   });
 const compute = (number, { by = "t1", copyOf = null, card = "{}", result = "{}", doc = DOC } = {}) => [
-  "INSERT INTO edition_result (document_id, number, model_commit, model_version, data_as_of, card, result, computed_by, computed_at, copied_from) VALUES (?, ?, ?, '1.1', '2026-11-30', ?, ?, ?, ?, ?)",
+  "INSERT INTO edition_result (document_id, number, model_fingerprint, model_version, data_as_of, card, result, computed_by, computed_at, copied_from) VALUES (?, ?, ?, '1.1', '2026-11-30', ?, ?, ?, ?, ?)",
   doc,
   number,
-  COMMIT,
+  STATE_OF_MODEL,
   card,
   result,
   by,

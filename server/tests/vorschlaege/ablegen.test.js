@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { waitingResults } from "../../src/oeffentlich/fassungen.js";
+import { decideEdition, waitingResults } from "../../src/oeffentlich/fassungen.js";
 import { db } from "../../src/plattform/index.js";
 import { advanceClock } from "../../src/plattform/uhr.js";
 import { approve, contentOf, NUMBERS, propose, resultFor, start } from "./hilfe.js";
@@ -31,7 +31,7 @@ test("ein richtiges Ergebnis wird abgelegt, mit Modell, Person und Tag", async (
     {
       document_id: "",
       number: 1,
-      model_commit: "a".repeat(40),
+      model_fingerprint: "a".repeat(64),
       model_version: "2.0.0",
       data_as_of: "2025-12-31",
       computed_by: "team",
@@ -47,7 +47,7 @@ test("ein richtiges Ergebnis wird abgelegt, mit Modell, Person und Tag", async (
 test("was nicht zur Seite, zur Fassung oder zur Eichung passt, nimmt der Server nicht an", async () => {
   const { save } = await waiting();
   const wrong = [
-    [{ commit: "b".repeat(40) }, [409, "outdated", null]],
+    [{ model_fingerprint: "b".repeat(64) }, [409, "outdated", null]],
     [{ basis: "0".repeat(64) }, [409, "conflict", null]],
     [{ calibration: [] }, [422, "invalid", "calibration"]],
     [{ calibration: NUMBERS.slice(1) }, [422, "invalid", "calibration"]],
@@ -59,7 +59,7 @@ test("was nicht zur Seite, zur Fassung oder zur Eichung passt, nimmt der Server 
   const change = (part, name, value) => (body) => {
     body[part][name] = value;
   };
-  const other = { version: "2.0.0", commit: "b".repeat(40), data_as_of: "2025-12-31" };
+  const other = { version: "2.0.0", commit: "a".repeat(40), fingerprint: "b".repeat(64), data_as_of: "2025-12-31" };
   assert.deepEqual(errorOf(await save(change("result", "model", other))), [422, "invalid", "result.model"]);
   assert.deepEqual(errorOf(await save(change("card", "model", other))), [422, "invalid", "result.model"]);
   const doubled = (body) => {
@@ -104,7 +104,7 @@ test("dasselbe nochmals ist kein Fehler, etwas anderes schon, und berichtigen br
 
 test("die Liste zum Nachrechnen nennt jede Grundlage einmal und nie einen Satz der Person", async () => {
   const { server, person, team, one } = await waiting();
-  const ask = (commit = server.model().commit, more = "") => team("GET", `/admin/compute?commit=${commit}${more}`);
+  const ask = (fingerprint = server.model().fingerprint, more = "") => team("GET", `/admin/compute?model_fingerprint=${fingerprint}${more}`);
   const secret = "GEHEIMWORT";
   const content = contentOf("R4TW8H");
   content.steps[0].why = `${secret} [[q fund_ratio alles 2050]]`;
@@ -122,9 +122,45 @@ test("die Liste zum Nachrechnen nennt jede Grundlage einmal und nie einen Satz d
   );
   assert.doesNotMatch(text, new RegExp(secret));
   assert.deepEqual(body.items[1].input.marks, ["[[m fund_used_up_first alles]]", "[[q fund_ratio alles 2050]]"]);
-  assert.deepEqual(errorOf(await ask("b".repeat(40))), [409, "outdated", null]);
+  assert.deepEqual(errorOf(await ask("b".repeat(64))), [409, "outdated", null]);
   assert.deepEqual(errorOf(await ask(undefined, "&cursor=x")), [422, "invalid", "cursor"]);
-  assert.equal((await person("GET", `/admin/compute?commit=${"a".repeat(40)}`)).status, 403);
+  assert.equal((await person("GET", `/admin/compute?model_fingerprint=${"a".repeat(64)}`)).status, 403);
+});
+
+test("neu gebaute Seite, gleiches Modell: Nichts gilt als veraltet, und niemand rechnet nochmals", async () => {
+  const { server, team, one } = await waiting();
+  await approve(server, team, one.code, 1);
+  server.newBuild("b");
+  assert.equal(await waitingResults(), 0);
+  const queue = await team("GET", `/admin/compute?model_fingerprint=${server.model().fingerprint}`);
+  assert.deepEqual([queue.status, queue.body.items], [200, []]);
+  const { body } = await server.call("GET", `/public/documents/${one.code}`);
+  assert.deepEqual([body.result_now, body.card_now, body.result.model.commit], [null, null, "a".repeat(40)]);
+});
+
+test("mitten im Rechnen neu gebaut: Dasselbe Modell genügt, und die Seite nennt den Commit, der jetzt gilt", async () => {
+  const { server, team, one } = await waiting();
+  const body = await resultFor(server, one.code, 1); // vom Browser mit der alten Seite
+  server.newBuild("b");
+  assert.equal((await team("PUT", `/admin/results/${one.code}/1`, body)).status, 204);
+  assert.equal((await team("PUT", `/admin/results/${one.code}/1`, body)).status, 204, "nochmals gesendet ändert nichts");
+  await decideEdition(one.code, 1, { decision: "approve" }, { id: "team" });
+  const { card, result } = (await server.call("GET", `/public/documents/${one.code}`)).body;
+  assert.deepEqual([card.model, result.model], [server.model(), server.model()]);
+});
+
+test("Version und Commit im Ergebnis glaubt der Server dem Browser nicht", async () => {
+  const { server, team, one } = await waiting();
+  const body = await resultFor(server, one.code, 1);
+  const invented = { version: "9.9.9", commit: "Wahlwerbung", fingerprint: server.model().fingerprint, data_as_of: "1999-12-31" };
+  await team("PUT", `/admin/results/${one.code}/1`, {
+    ...body,
+    card: { ...body.card, model: invented },
+    result: { ...body.result, model: invented },
+  });
+  const row = await db.one("SELECT card, result, model_version, data_as_of FROM edition_result");
+  assert.deepEqual([JSON.parse(row.card).model, JSON.parse(row.result).model], [server.model(), server.model()]);
+  assert.deepEqual([row.model_version, row.data_as_of], ["2.0.0", "2025-12-31"]);
 });
 
 test("nach einem neuen Modell: Ein Ergebnis gilt für alle Fassungen mit derselben Grundlage, das alte bleibt", async () => {
@@ -137,7 +173,7 @@ test("nach einem neuen Modell: Ein Ergebnis gilt für alle Fassungen mit derselb
   assert.equal(await waitingResults(), 0);
   server.newModel("b", "2.1.0");
   assert.equal(await waitingResults(), 2);
-  const queue = async () => (await team("GET", `/admin/compute?commit=${"b".repeat(40)}`)).body.items.map(({ number }) => number);
+  const queue = async () => (await team("GET", `/admin/compute?model_fingerprint=${"b".repeat(64)}`)).body.items.map(({ number }) => number);
   assert.deepEqual(await queue(), [2]);
   advanceClock({ minutes: 1 });
   const body = await resultFor(server, one.code, 2);
@@ -157,8 +193,8 @@ test("mehr als eine Seite: Der Zeiger führt durch alle", async () => {
     const one = await propose(person);
     assert.equal((await one.submit()).status, 201);
   }
-  const first = await team("GET", `/admin/compute?commit=${server.model().commit}`);
+  const first = await team("GET", `/admin/compute?model_fingerprint=${server.model().fingerprint}`);
   assert.deepEqual([first.body.items.length, first.body.next], [20, "20"]);
-  const second = await team("GET", `/admin/compute?commit=${server.model().commit}&cursor=20`);
+  const second = await team("GET", `/admin/compute?model_fingerprint=${server.model().fingerprint}&cursor=20`);
   assert.deepEqual([second.body.items.length, second.body.next], [3, null]);
 });

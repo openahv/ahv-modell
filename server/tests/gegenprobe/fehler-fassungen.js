@@ -52,8 +52,8 @@ export const EDITIONS = [
   decide("freigeben geht ohne Ergebnis", 'throw new ApiError("result_missing");', "null;", "erst mit Ergebnis|früheren Stand"),
   decide(
     "freigeben geht mit dem Ergebnis eines alten Modells",
-    ' AND model_commit = ?", document_id, number, commit)',
-    '", document_id, number)',
+    'number = ? AND model_fingerprint = ?",\n        document_id,\n        number,\n        model.fingerprint,',
+    'number = ?",\n        document_id,\n        number,',
     "früheren Stand",
   ),
   decide(
@@ -93,7 +93,19 @@ export const EDITIONS = [
     "neue Personen",
   ),
   // ---- Ergebnis ablegen
-  store("ein Browser mit einer alten Seite legt ab", 'if (commit !== model.commit) throw new ApiError("outdated");', "", "nicht zur Seite"),
+  store(
+    "ein neuer Commit macht alle Ergebnisse alt",
+    "const { fingerprint } = await siteModel();",
+    "const { commit: fingerprint } = await siteModel();",
+    "gleiches Modell",
+  ),
+  store("der Browser bestimmt, welcher Commit dasteht", "JSON.stringify(one && { ...one, model })", "JSON.stringify(one)", "glaubt der Server"),
+  store(
+    "ein Browser mit einer alten Seite legt ab",
+    'if (model_fingerprint !== model.fingerprint) throw new ApiError("outdated");',
+    "",
+    "nicht zur Seite",
+  ),
   store("Zahlen einer andern Einstellung gehen durch", 'if (basis !== edition.basis) throw new ApiError("conflict");', "", "nicht zur Seite"),
   store("ohne Eichung geht es auch", "if (!(await isCalibrated(calibration)))", "if (false)", "nicht zur Seite"),
   store("eine andere Zahl ersetzt die alte still", 'if (!isSame) throw new ApiError("conflict");', "", "dasselbe nochmals"),

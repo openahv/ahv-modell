@@ -41,16 +41,16 @@ export function firstDifference(run, kept, tolerance = TOLERANCE) {
  */
 export async function compareWithStored(code, run) {
   const [id, number] = code.split("/");
-  const [{ result, result_now, edition }, { commit }] = await Promise.all([
+  const [{ result, result_now, edition }, today] = await Promise.all([
     call("GET", `/public/documents/${id}${number ? `?edition=${number}` : ""}`),
     currentModel(),
   ]);
-  const kept = [result_now, result].find((one) => one?.model.commit === commit) ?? result_now ?? result;
+  const kept = [result_now, result].find((one) => one?.model.fingerprint === today.fingerprint) ?? result_now ?? result;
   // Mit eigenen Annahmen der Person steht ihr eigener Lauf im Rechner, sonst der mit den Annahmen des Bundesrats
   const stored = kept?.runs.own ?? kept?.runs.base ?? null;
   if (!stored) return { same: false, stored: null, sameModel: false, difference: null, model: null, edition };
   const difference = firstDifference(run, stored, isPreview() ? ROUNDED : TOLERANCE);
-  return { same: difference === null, stored, sameModel: kept.model.commit === commit, difference, model: kept.model, edition };
+  return { same: difference === null, stored, sameModel: kept.model.fingerprint === today.fingerprint, difference, model: kept.model, edition };
 }
 
 const named = ({ version, commit }) => `${version} (${commit.slice(0, 7)})`;

@@ -88,5 +88,5 @@ export const PUBLISHED = [
   ["Profil", "", [], read("/people/beispielperson-g")],
   ["Profil, gibt es nicht", "", [], read("/people/niemand-hier")],
   ["Profil, nichts mehr öffentlich", "", [[G, withdraw(1)]], read("/people/beispielperson-g")],
-  ["Nachrechnen als Person", G, [], ["GET", `/admin/compute?commit=${"a".repeat(40)}`]],
+  ["Nachrechnen als Person", G, [], ["GET", `/admin/compute?model_fingerprint=${"a".repeat(64)}`]],
 ];

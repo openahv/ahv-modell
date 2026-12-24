@@ -132,10 +132,10 @@ async function publish(proposal, author) {
         at,
       ],
       [
-        "INSERT INTO edition_result (document_id, number, model_commit, model_version, data_as_of, card, result, computed_by, computed_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'beispiel-team', ?)",
+        "INSERT INTO edition_result (document_id, number, model_fingerprint, model_version, data_as_of, card, result, computed_by, computed_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'beispiel-team', ?)",
         document,
         edition.number,
-        MODEL.commit,
+        MODEL.fingerprint,
         MODEL.version,
         MODEL.data_as_of,
         JSON.stringify(proposal.card),

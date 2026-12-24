@@ -35,8 +35,8 @@ const authorView = (row, open) => ({
 // ---- Karten -------------------------------------------------------------------------------------------------------------------------------------------
 
 const CARD = `SELECT v.*, r.card, CASE WHEN instr(v.summary, '[[') THEN json_extract(r.result, '$.placeholders') END AS placeholders
-  FROM visible_edition v LEFT JOIN visible_result r ON r.code = v.code AND r.number = v.number AND r.model_commit = (
-    SELECT x.model_commit FROM visible_result x WHERE x.code = v.code AND x.number = v.number ORDER BY x.computed_at DESC LIMIT 1)
+  FROM visible_edition v LEFT JOIN visible_result r ON r.code = v.code AND r.number = v.number AND r.model_fingerprint = (
+    SELECT x.model_fingerprint FROM visible_result x WHERE x.code = v.code AND x.number = v.number ORDER BY x.computed_at DESC LIMIT 1)
   WHERE v.is_current = 1`;
 
 const cardView = (row, open, more = []) => {
@@ -131,8 +131,8 @@ export async function listPublished({ query }) {
       ? `SELECT v.code, v.handle, v.author_name, v.author_speaks_for, v.title, v.summary,
            (SELECT min(x.published_at) FROM visible_edition x WHERE x.code = v.code) AS first_published_at, json_extract(r.card, '$.measures') AS measures,
            json_extract(r.card, '$.legal_path') AS legal_path
-         FROM visible_edition v LEFT JOIN visible_result r ON r.code = v.code AND r.number = v.number AND r.model_commit = (
-           SELECT x.model_commit FROM visible_result x WHERE x.code = v.code AND x.number = v.number ORDER BY x.computed_at DESC LIMIT 1)
+         FROM visible_edition v LEFT JOIN visible_result r ON r.code = v.code AND r.number = v.number AND r.model_fingerprint = (
+           SELECT x.model_fingerprint FROM visible_result x WHERE x.code = v.code AND x.number = v.number ORDER BY x.computed_at DESC LIMIT 1)
          WHERE v.is_current = 1 AND v.kind = ? ORDER BY v.code`
       : `SELECT v.code, v.handle, v.author_name, v.author_speaks_for, v.title, v.summary,
            (SELECT min(x.published_at) FROM visible_edition x WHERE x.code = v.code) AS first_published_at FROM visible_edition v WHERE v.is_current = 1 AND v.kind = ? ORDER BY v.code`,
@@ -197,7 +197,7 @@ async function resultsOf({ code, number, published_at }) {
   const model = await siteModel();
   const rows = await db.all("SELECT * FROM visible_result WHERE code = ? AND number = ? ORDER BY computed_at DESC", code, number);
   const first = rows.find(({ computed_at }) => computed_at <= published_at) ?? rows.at(-1);
-  const now = rows.find(({ model_commit }) => model_commit === model.commit);
+  const now = rows.find(({ model_fingerprint }) => model_fingerprint === model.fingerprint);
   const [result, today] = [first, now].map((row) => (row ? JSON.parse(row.result) : null));
   const isOther = result !== null && today !== null && !sameNumbers(result, today);
   const corrected = [first, isOther ? now : null].map((row) => row?.corrected_at).filter(Boolean);

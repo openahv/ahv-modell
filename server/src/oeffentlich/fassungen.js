@@ -47,13 +47,13 @@ function editionView(row, { shift, place }) {
 const ROWS = `SELECT e.*, d.owner_id,
     (SELECT card FROM edition_result r WHERE r.document_id = e.document_id AND r.number = e.number AND r.computed_at <= e.published_at
        ORDER BY r.computed_at DESC, r.rowid DESC LIMIT 1) AS card,
-    (SELECT card FROM edition_result r WHERE r.document_id = e.document_id AND r.number = e.number AND r.model_commit = ? AND e.published_at IS NOT NULL) AS card_now
+    (SELECT card FROM edition_result r WHERE r.document_id = e.document_id AND r.number = e.number AND r.model_fingerprint = ? AND e.published_at IS NOT NULL) AS card_now
   FROM edition e JOIN document d ON d.id = e.document_id`;
 
 /** Alle Fassungen eines eigenen Dokuments, die neuste zuerst, Form Edition. card_now steht nur da, wenn das Modell seither etwas anderes ergibt. */
 export async function editionsOf(documentId) {
-  const { commit } = await siteModel();
-  const rows = await db.all([ROWS, "WHERE e.document_id = ? ORDER BY e.number DESC"].join(" "), commit, documentId);
+  const model = await siteModel();
+  const rows = await db.all([ROWS, "WHERE e.document_id = ? ORDER BY e.number DESC"].join(" "), model.fingerprint, documentId);
   if (!rows.some((row) => stateOf(row) === "waiting")) return rows.map((row) => editionView(row, { shift: null, place: null }));
   const [shift, placeOf] = await Promise.all([shiftedByHolidays(), placesOfNew()]);
   const place = await placeOf(rows[0].owner_id);
@@ -114,10 +114,10 @@ export async function nextEdition(documentId) {
 
 /** Wie viele öffentliche Fassungen mit dem heutigen Modell noch nicht gerechnet sind. Die Verwaltung zeigt es. */
 export async function waitingResults() {
-  const { commit } = await siteModel();
+  const model = await siteModel();
   return db.value(
     `SELECT count(*) FROM edition e WHERE e.state = 'public' AND e.withdrawn_at IS NULL
-       AND NOT EXISTS (SELECT 1 FROM edition_result r WHERE r.document_id = e.document_id AND r.number = e.number AND r.model_commit = ?)`,
-    commit,
+       AND NOT EXISTS (SELECT 1 FROM edition_result r WHERE r.document_id = e.document_id AND r.number = e.number AND r.model_fingerprint = ?)`,
+    model.fingerprint,
   );
 }

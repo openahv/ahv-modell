@@ -101,8 +101,8 @@ export async function submit(id, body, member) {
   ];
   const publish = [
     [
-      `INSERT INTO edition_result (document_id, number, model_commit, model_version, data_as_of, card, result, computed_by, computed_at, copied_from, corrected_at)
-       SELECT document_id, ?, model_commit, model_version, data_as_of, card, result, computed_by, computed_at, number, corrected_at
+      `INSERT INTO edition_result (document_id, number, model_fingerprint, model_version, data_as_of, card, result, computed_by, computed_at, copied_from, corrected_at)
+       SELECT document_id, ?, model_fingerprint, model_version, data_as_of, card, result, computed_by, computed_at, number, corrected_at
        FROM edition_result WHERE document_id = ? AND number = ?`,
       number,
       id,

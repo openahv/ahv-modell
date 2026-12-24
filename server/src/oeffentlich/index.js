@@ -32,7 +32,7 @@ const NEWS = { days: -90 }; // So lange steht ein Entscheid als Hinweis da, wenn
  */
 export async function noticesFor(memberId) {
   // Ohne die Angaben zum Modell fehlt nur der Hinweis auf neue Zahlen. Anmelden muss immer gehen.
-  const { commit, version } = (await siteModel().catch(() => null)) ?? { commit: "", version: "" };
+  const { fingerprint, version } = (await siteModel().catch(() => null)) ?? { fingerprint: "", version: "" };
   const [decided, cards] = await Promise.all([
     db.all(
       `SELECT d.code, e.number, e.state FROM edition e JOIN document d ON d.id = e.document_id
@@ -44,11 +44,11 @@ export async function noticesFor(memberId) {
     ),
     db.all(
       `SELECT d.code, a.card, b.card AS card_now FROM document d JOIN edition e ON e.document_id = d.id AND e.number = d.public_edition
-       JOIN edition_result b ON b.document_id = d.id AND b.number = e.number AND b.model_commit = ?
+       JOIN edition_result b ON b.document_id = d.id AND b.number = e.number AND b.model_fingerprint = ?
        JOIN edition_result a ON a.rowid = (SELECT r.rowid FROM edition_result r WHERE r.document_id = d.id AND r.number = e.number AND r.computed_at <= e.published_at
                                            ORDER BY r.computed_at DESC, r.rowid DESC LIMIT 1)
-       WHERE d.owner_id = ? AND a.model_commit <> b.model_commit ORDER BY d.code`,
-      commit,
+       WHERE d.owner_id = ? AND a.model_fingerprint <> b.model_fingerprint ORDER BY d.code`,
+      fingerprint,
       memberId,
     ),
   ]);

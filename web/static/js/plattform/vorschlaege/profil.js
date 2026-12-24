@@ -103,7 +103,7 @@ function show({ t, konten, place }) {
         const answer = await call("GET", `/public/people/${encodeURIComponent(name)}`);
         if (answer.state === "hidden") return answer;
         const [words, model] = await Promise.all([summaryWords(answer.documents), currentModel().catch(() => null)]);
-        return { ...answer, words, today: model?.version ?? null };
+        return { ...answer, words, today: model };
       } catch (error) {
         if (error.code === "not_found") return { state: "none" };
         throw error;

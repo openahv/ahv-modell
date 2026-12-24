@@ -167,10 +167,10 @@ function show({ t, place }) {
         el("th", { scope: "colgroup", colspan: shown.length + 2 }, el("span", {}, label, hint ? el("span", { class: "p-hint" }, ` ${hint}`) : null)),
       );
     const marker = (entry) => {
-      const version = (entry.document.same_with ?? entry.result?.model)?.version;
-      return version && law?.model && version !== law.model.version
-        ? el("span", { class: "v-andere" }, t("vergleich.andere_fassung", { version, heute: law.model.version }))
-        : null;
+      const model = entry.document.same_with ?? entry.result?.model;
+      if (!model || !law?.model || model.fingerprint === law.model.fingerprint) return null;
+      const key = model.version === law.model.version ? "vergleich.frueherer_stand" : "vergleich.andere_fassung";
+      return el("span", { class: "v-andere" }, t(key, { version: model.version, heute: law.model.version }));
     };
     const head = el(
       "tr",

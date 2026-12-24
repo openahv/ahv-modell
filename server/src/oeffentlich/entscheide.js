@@ -54,9 +54,16 @@ const DECISIONS = {
   /** Gibt frei. Das geht erst mit einem Ergebnis des heutigen Modells, und neue Personen kommen in der Reihenfolge des Einreichens. */
   async approve(edition, _decision, by) {
     needsState(edition, "waiting");
-    const { commit } = await siteModel();
+    const model = await siteModel();
     const [document_id, number] = [edition.document_id, edition.number];
-    if (!(await db.value("SELECT 1 FROM edition_result WHERE document_id = ? AND number = ? AND model_commit = ?", document_id, number, commit)))
+    if (
+      !(await db.value(
+        "SELECT 1 FROM edition_result WHERE document_id = ? AND number = ? AND model_fingerprint = ?",
+        document_id,
+        number,
+        model.fingerprint,
+      ))
+    )
       throw new ApiError("result_missing");
     if ((await (await placesOfNew())(edition.owner_id)) !== null) throw new ApiError("too_many");
     const [id, now] = decided(by);

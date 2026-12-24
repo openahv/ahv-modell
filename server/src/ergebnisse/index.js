@@ -10,16 +10,15 @@ import { isCalibrated } from "./eichung.js";
 import { sameNumbers, siteModel } from "./staende.js";
 
 const PAGE = 20; // Ein Eintrag trägt eine ganze Einstellung. Der Browser rechnet ohnehin einen nach dem andern
-const isSameModel = (one, other) => ["version", "commit", "data_as_of"].every((name) => one[name] === other[name]);
 
 /** Prüft, ob diese Zahlen zu dieser Fassung und zu diesem Modell gehören. Ob sie stimmen, zeigt die Eichung. */
-async function checkResult(edition, { commit, basis, calibration, card, result }, model) {
-  if (commit !== model.commit) throw new ApiError("outdated"); // Die Seite ist inzwischen neu. Neu laden, dann nochmals rechnen
+async function checkResult(edition, { model_fingerprint, basis, calibration, card, result }, model) {
+  if (model_fingerprint !== model.fingerprint) throw new ApiError("outdated"); // Die Seite ist inzwischen neu. Neu laden, dann nochmals rechnen
   if (basis !== edition.basis) throw new ApiError("conflict");
   if (!(await isCalibrated(calibration))) throw new ApiError("invalid", { field: "calibration" });
   const isProposal = edition.kind === "proposal";
   if (isProposal !== (card !== null) || isProposal !== "who_pays" in result) throw new ApiError("invalid", { field: "card" });
-  if (!isSameModel(result.model, model) || (card && !isSameModel(card.model, model))) throw new ApiError("invalid", { field: "result.model" });
+  if ([result, card].some((one) => one && one.model.fingerprint !== model.fingerprint)) throw new ApiError("invalid", { field: "result.model" });
   if (card && !sameNumbers(card.who_pays, result.who_pays)) throw new ApiError("invalid", { field: "card.who_pays" });
 }
 
@@ -31,11 +30,13 @@ async function saveResult({ path, body, member }) {
   if (!["waiting", "public"].includes(edition.state) || edition.withdrawn_at !== null) throw new ApiError("conflict");
   const model = await siteModel();
   await checkResult(edition, body, model);
-  const [card, result, reason] = [JSON.stringify(body.card), JSON.stringify(body.result), body.correction?.trim() ?? ""];
+  // Version und Commit nennt der Server. Der Browser kann noch eine Seite offen haben, die mit demselben Modell früher gebaut wurde
+  const named = (one) => JSON.stringify(one && { ...one, model });
+  const [card, result, reason] = [named(body.card), named(body.result), body.correction?.trim() ?? ""];
   if ([...result].length > 200_000 || [...card].length > 4000) throw new ApiError("too_large"); // wie in der Datenbank
 
-  const key = [edition.document_id, edition.number, model.commit];
-  const known = await db.one("SELECT * FROM edition_result WHERE document_id = ? AND number = ? AND model_commit = ?", ...key);
+  const key = [edition.document_id, edition.number, model.fingerprint];
+  const known = await db.one("SELECT * FROM edition_result WHERE document_id = ? AND number = ? AND model_fingerprint = ?", ...key);
   const isSame = known !== null && sameNumbers(JSON.parse(known.result), body.result) && sameNumbers(JSON.parse(known.card), body.card);
   if (known === null) {
     if (body.correction !== undefined) throw new ApiError("invalid", { field: "correction" }); // Es gibt noch nichts zu berichtigen
@@ -51,7 +52,7 @@ async function saveResult({ path, body, member }) {
   await db.batch([
     [
       // computed_at bleibt: Der Tag sagt auch, mit welchem Stand des Modells die Fassung erschienen ist
-      "UPDATE edition_result SET card = ?, result = ?, computed_by = ?, corrected_at = ? WHERE document_id = ? AND number = ? AND model_commit = ?",
+      "UPDATE edition_result SET card = ?, result = ?, computed_by = ?, corrected_at = ? WHERE document_id = ? AND number = ? AND model_fingerprint = ?",
       card,
       result,
       member.id,
@@ -67,11 +68,11 @@ async function store(edition, model, { card, result, by }) {
   try {
     await db.batch([
       [
-        `INSERT INTO edition_result (document_id, number, model_commit, model_version, data_as_of, card, result, computed_by, computed_at)
+        `INSERT INTO edition_result (document_id, number, model_fingerprint, model_version, data_as_of, card, result, computed_by, computed_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         document_id,
         number,
-        model.commit,
+        model.fingerprint,
         model.version,
         model.data_as_of,
         card,
@@ -80,15 +81,15 @@ async function store(edition, model, { card, result, by }) {
         clock.now(),
       ],
       [
-        `INSERT INTO edition_result (document_id, number, model_commit, model_version, data_as_of, card, result, computed_by, computed_at, copied_from)
-         SELECT r.document_id, e.number, r.model_commit, r.model_version, r.data_as_of, r.card, r.result, r.computed_by, r.computed_at, r.number
+        `INSERT INTO edition_result (document_id, number, model_fingerprint, model_version, data_as_of, card, result, computed_by, computed_at, copied_from)
+         SELECT r.document_id, e.number, r.model_fingerprint, r.model_version, r.data_as_of, r.card, r.result, r.computed_by, r.computed_at, r.number
          FROM edition_result r JOIN edition e ON e.document_id = r.document_id AND e.number <> r.number AND e.basis = ? AND e.withdrawn_at IS NULL AND e.state IN ('waiting', 'public')
-         WHERE r.document_id = ? AND r.number = ? AND r.model_commit = ?
-           AND NOT EXISTS (SELECT 1 FROM edition_result x WHERE x.document_id = e.document_id AND x.number = e.number AND x.model_commit = r.model_commit)`,
+         WHERE r.document_id = ? AND r.number = ? AND r.model_fingerprint = ?
+           AND NOT EXISTS (SELECT 1 FROM edition_result x WHERE x.document_id = e.document_id AND x.number = e.number AND x.model_fingerprint = r.model_fingerprint)`,
         basis,
         document_id,
         number,
-        model.commit,
+        model.fingerprint,
       ],
     ]);
   } catch (error) {
@@ -99,8 +100,8 @@ async function store(edition, model, { card, result, by }) {
 
 /** Was mit dem heutigen Modell noch niemand gerechnet hat, Wartendes zuerst. Haben mehrere Fassungen dieselbe Grundlage, genügt eine. */
 async function getComputeQueue({ query }) {
-  const { commit } = await siteModel();
-  if (query.commit !== commit) throw new ApiError("outdated");
+  const { fingerprint } = await siteModel();
+  if (query.model_fingerprint !== fingerprint) throw new ApiError("outdated");
   const start = query.cursor === undefined ? 0 : Number(/^\d{1,6}$/.exec(query.cursor)?.[0] ?? Number.NaN);
   if (Number.isNaN(start)) throw new ApiError("invalid", { field: "cursor" });
   // Der Zeiger zählt übersprungene Einträge. Was abgelegt ist, fällt weg, darum beginnt der Browser nach jedem Durchgang wieder vorn.
@@ -111,9 +112,9 @@ async function getComputeQueue({ query }) {
        SELECT d.code, d.kind, e.*, row_number() OVER (PARTITION BY e.document_id, e.basis ORDER BY e.number DESC) AS place
        FROM edition e JOIN document d ON d.id = e.document_id JOIN member m ON m.id = d.owner_id AND m.status = 'active'
        WHERE e.withdrawn_at IS NULL AND e.state IN ('waiting', 'public')
-         AND NOT EXISTS (SELECT 1 FROM edition_result r WHERE r.document_id = e.document_id AND r.number = e.number AND r.model_commit = ?)
+         AND NOT EXISTS (SELECT 1 FROM edition_result r WHERE r.document_id = e.document_id AND r.number = e.number AND r.model_fingerprint = ?)
      ) q WHERE place = 1 ORDER BY state = 'waiting' DESC, submitted_at, document_id, number LIMIT ? OFFSET ?`,
-    commit,
+    fingerprint,
     PAGE + 1,
     start,
   );

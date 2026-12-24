@@ -39,7 +39,7 @@ CREATE INDEX edition_state ON edition (state, submitted_at);
 CREATE TABLE edition_result (
   document_id        TEXT NOT NULL,
   number             INTEGER NOT NULL,
-  model_commit       TEXT NOT NULL CHECK (length(model_commit) = 40),
+  model_fingerprint  TEXT NOT NULL CHECK (length(model_fingerprint) = 64), -- Prüfwert über den Inhalt des Modells. Der Commit steht nur im Ergebnis, er wechselt mit jedem Bau der Seite
   model_version      TEXT NOT NULL,
   data_as_of         TEXT NOT NULL,                          -- Datenstand, zum Beispiel «2026-11-30»
   card               TEXT NOT NULL CHECK (json_valid(card) AND length(card) <= 4000), -- die wenigen Zahlen der Karte. So liest die Liste nie ein ganzes Ergebnis. Bei Grafik und Folien «null»
@@ -48,7 +48,7 @@ CREATE TABLE edition_result (
   computed_at        TEXT NOT NULL,
   copied_from        INTEGER,                                -- Nummer der Fassung mit gleicher «basis», NULL = selbst gerechnet
   corrected_at       TEXT,                                   -- falsche Zahl ersetzt am. Steht auf der Seite
-  PRIMARY KEY (document_id, number, model_commit),
+  PRIMARY KEY (document_id, number, model_fingerprint),
   FOREIGN KEY (document_id, number) REFERENCES edition (document_id, number) ON DELETE CASCADE
 ) STRICT;
 
@@ -191,7 +191,7 @@ WHEN (NEW.copied_from IS NULL AND NOT EXISTS (SELECT 1 FROM member m WHERE m.id 
         SELECT 1 FROM edition_result r
         JOIN edition a ON a.document_id = r.document_id AND a.number = r.number
         JOIN edition b ON b.document_id = NEW.document_id AND b.number = NEW.number AND b.basis = a.basis
-        WHERE r.document_id = NEW.document_id AND r.number = NEW.copied_from AND r.model_commit = NEW.model_commit AND r.model_version = NEW.model_version
+        WHERE r.document_id = NEW.document_id AND r.number = NEW.copied_from AND r.model_fingerprint = NEW.model_fingerprint AND r.model_version = NEW.model_version
           AND r.data_as_of = NEW.data_as_of AND r.card = NEW.card AND r.result = NEW.result AND r.computed_by = NEW.computed_by AND r.computed_at = NEW.computed_at))
 BEGIN SELECT RAISE(ABORT, 'edition_result: nur aus dem Team oder unverändert kopiert'); END;
 CREATE TRIGGER edition_result_card BEFORE INSERT ON edition_result
@@ -199,7 +199,7 @@ WHEN NEW.card = 'null' AND EXISTS (SELECT 1 FROM document WHERE id = NEW.documen
 BEGIN SELECT RAISE(ABORT, 'edition_result: ein Vorschlag braucht die Zahlen seiner Karte'); END;
 -- INSERT OR REPLACE löst in SQLite weder die Regel fürs Ändern noch eine fürs Löschen aus. Darum diese zwei.
 CREATE TRIGGER edition_result_once BEFORE INSERT ON edition_result
-WHEN EXISTS (SELECT 1 FROM edition_result r WHERE r.document_id = NEW.document_id AND r.number = NEW.number AND r.model_commit = NEW.model_commit)
+WHEN EXISTS (SELECT 1 FROM edition_result r WHERE r.document_id = NEW.document_id AND r.number = NEW.number AND r.model_fingerprint = NEW.model_fingerprint)
 BEGIN SELECT RAISE(ABORT, 'edition_result: schon abgelegt, ersetzen nur als Berichtigung'); END;
 CREATE TRIGGER edition_result_stays BEFORE DELETE ON edition_result
 WHEN EXISTS (SELECT 1 FROM edition e WHERE e.document_id = OLD.document_id AND e.number = OLD.number)
@@ -207,14 +207,14 @@ BEGIN SELECT RAISE(ABORT, 'edition_result: bleibt bei seiner Fassung'); END;
 -- Eine falsche Zahl lässt sich nur als Berichtigung ersetzen. Das Datum steht danach auf der Seite.
 CREATE TRIGGER edition_result_is_frozen BEFORE UPDATE ON edition_result
 WHEN NEW.corrected_at IS NULL OR NEW.corrected_at IS OLD.corrected_at
-  OR NEW.document_id <> OLD.document_id OR NEW.number <> OLD.number OR NEW.model_commit <> OLD.model_commit
+  OR NEW.document_id <> OLD.document_id OR NEW.number <> OLD.number OR NEW.model_fingerprint <> OLD.model_fingerprint
   OR NOT EXISTS (SELECT 1 FROM member m WHERE m.id = NEW.computed_by AND m.role = 'team' AND m.status = 'active')
 BEGIN SELECT RAISE(ABORT, 'edition_result: eingefroren, ausser als Berichtigung durch das Team'); END;
 -- Gleiche «basis» heisst gleiche Zahlen. Eine Berichtigung gilt darum für alle Fassungen damit, sonst bliebe die falsche Zahl in einer Kopie stehen (W-47).
 CREATE TRIGGER edition_result_corrected AFTER UPDATE ON edition_result
 BEGIN
   UPDATE edition_result SET card = NEW.card, result = NEW.result, data_as_of = NEW.data_as_of, computed_by = NEW.computed_by, computed_at = NEW.computed_at, corrected_at = NEW.corrected_at
-    WHERE document_id = NEW.document_id AND model_commit = NEW.model_commit AND corrected_at IS NOT NEW.corrected_at
+    WHERE document_id = NEW.document_id AND model_fingerprint = NEW.model_fingerprint AND corrected_at IS NOT NEW.corrected_at
       AND number IN (SELECT b.number FROM edition a JOIN edition b ON b.document_id = a.document_id AND b.basis = a.basis WHERE a.document_id = NEW.document_id AND a.number = NEW.number);
 END;
 

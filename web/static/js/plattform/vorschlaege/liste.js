@@ -36,7 +36,7 @@ function show({ t, place }) {
   let items = [];
   let next = null;
   let words = (item) => item.summary;
-  let today = null; // Version des Modells, mit dem das geltende Recht darüber gerechnet ist
+  let today = null; // das Modell, mit dem das geltende Recht darüber gerechnet ist
   let loadingMore = false;
   const chosen = new Set(storedChosen());
 
@@ -165,7 +165,7 @@ function show({ t, place }) {
         if (mine !== round) return answer;
         [items, next, words] = [answer.items, answer.next, say];
         lot = answer.lot;
-        today = answer.reference?.model.version ?? null;
+        today = answer.reference?.model ?? null;
         sessionStorage.setItem(LOT_KEY, lot);
         lotText.textContent = t("los.satz", { zahl: lot });
         paintReference(answer.reference);

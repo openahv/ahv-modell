@@ -1,5 +1,5 @@
 // Ein Server mit Personen, einem Team und Vorschlägen, für die Tests rund um Fassungen. Einstellungen und Ergebnisse stammen aus den Beispielen der
-// Vorschau. Das Modell der Seite ist erfunden, seinen Commit wechselt newModel().
+// Vorschau. Das Modell der Seite ist erfunden, Commit und Stand wechselt newModel().
 
 import assert from "node:assert/strict";
 import { PROPOSALS, REFERENCE } from "../../../web/static/js/plattform/beispiele.js";
@@ -23,7 +23,7 @@ const LEVERS = {
   vat_ahv_standard_rate_points: [0, 3],
   new_pension_growth: [-1, 1],
 };
-const modelAt = (letter, version = "2.0.0") => ({ version, commit: letter.repeat(40), data_as_of: "2025-12-31" });
+const modelAt = (letter, version = "2.0.0") => ({ version, commit: letter.repeat(40), fingerprint: letter.repeat(64), data_as_of: "2025-12-31" });
 
 /** Was der Bau der Seite dem Server mitgibt. */
 export const FILES = {
@@ -41,7 +41,7 @@ export const contentOf = (code = "K7M2QX") => structuredClone(PROPOSALS.find((on
 
 /**
  * @param {object} [options] wie bei newServer
- * @returns ein Server mit `member(id)`, `team(id)` und `newModel(letter, version)`
+ * @returns ein Server mit `member(id)`, `team(id)` und `newModel(letter, version)` und `newBuild(letter)`
  */
 export async function start(options = {}) {
   const server = await newServer({ stage: 3, ...options, files: { ...FILES, ...options.files } });
@@ -66,6 +66,10 @@ export async function start(options = {}) {
     model: () => known.model,
     newModel: (letter, version) => {
       known.model = modelAt(letter, version);
+    },
+    /** Die Seite ist neu gebaut, das Modell ist dasselbe. */
+    newBuild: (letter) => {
+      known.model = { ...known.model, commit: letter.repeat(40) };
     },
     member: (id, more = {}) => as(id, { verified: true, handle: `beispielperson-${id}`, ...more }),
     team: (id = "team") => as(id, { role: "team" }),
@@ -117,7 +121,7 @@ export async function resultFor(server, code, number, more = {}) {
   const { card, result } = structuredClone(PROPOSALS[0]);
   const model = server.model();
   return {
-    commit: model.commit,
+    model_fingerprint: model.fingerprint,
     basis: await basisOf(inputOf("proposal", JSON.parse(row.content), row.summary)),
     calibration: NUMBERS,
     card: { ...card, model },

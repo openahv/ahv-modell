@@ -84,7 +84,13 @@ export async function summaryWords(items) {
   };
 }
 
-const isOlder = (card, today) => Boolean(today && card?.model && card.model.version !== today);
+const isOlder = (card, today) => Boolean(today && card?.model && card.model.fingerprint !== today.fingerprint);
+
+/** Womit die Karte gerechnet ist, falls nicht mit dem heutigen Modell. Eine neue Version braucht es dafür nicht. */
+function olderText(t, { model }, today) {
+  const values = { alt: model.version, neu: today.version };
+  return t(model.version === today.version ? "karte.frueherer_stand" : "karte.anderes_modell", values);
+}
 
 /** Der gemeinsame Massstab der Balken über alle Karten. */
 export function scaleOf(items) {
@@ -94,8 +100,8 @@ export function scaleOf(items) {
 
 /**
  * @param {object} item Form PublicCard
- * @param {{ t: Function, scale: [number, number], words?: (item: object) => unknown, heading?: string, foot?: unknown, full?: boolean, today?: string }} more
- *   today: Version des heutigen Modells. Rechnete die Karte mit einer anderen, steht es darauf
+ * @param {{ t: Function, scale: [number, number], words?: (item: object) => unknown, heading?: string, foot?: unknown, full?: boolean, today?: object }} more
+ *   today: das heutige Modell. Rechnete die Karte mit einem anderen, steht es darauf
  *   full: false lässt weg, wofür es die Sätze aus vorschlaege-liste.yaml braucht. So macht es die Startseite, die nur eine Anfrage stellt
  */
 export function cardOf(item, { t, scale, words = (one) => one.summary, heading = "h3", foot = null, full = true, today = null }) {
@@ -112,7 +118,7 @@ export function cardOf(item, { t, scale, words = (one) => one.summary, heading =
     full && author.headline ? el("p", { class: "p-hint" }, t("absender.eigene_angabe", { taetigkeit: author.headline })) : null,
     el("p", { class: "v-summary" }, words(item)),
     full ? fundTable(t, card) : compactFund(t, card),
-    isOlder(card, today) ? el("p", { class: "p-hint v-andere" }, t("karte.anderes_modell", { alt: card.model.version, neu: today })) : null,
+    isOlder(card, today) ? el("p", { class: "p-hint v-andere" }, olderText(t, card, today)) : null,
     card?.who_pays ? whoPays(card.who_pays, { scale }) : el("p", { class: "p-hint" }, t("karte.traeger_nicht")),
     full
       ? el(
@@ -162,7 +168,7 @@ export async function showCards(host, { count = 3, search = "", lot = null, pati
   const shown = items.slice(0, count);
   if (!shown.length) return 0;
   const incomplete = shown.some(({ card }) => YEARS.some((year) => !known(card?.fund_months?.[year])) || !card?.who_pays);
-  const today = reference?.model.version ?? null;
+  const today = reference?.model ?? null;
   const t = incomplete || shown.some(({ card }) => isOlder(card, today)) ? await textsOf("vorschlaege-liste") : shared;
   const words = await summaryWords(shown);
   const scale = scaleOf(shown);
