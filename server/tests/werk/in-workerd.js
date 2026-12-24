@@ -119,7 +119,7 @@ check("eine Sitzung aus D1 gilt, und das Recht dazu", async () => {
   assert.equal((await (await send("/api/v1/profile")).json()).error.code, "not_signed_in");
 });
 const runTasksOf = async (cron) => assert.equal((await harness.getWorker().scheduled({ cron, scheduledTime: new Date() })).outcome, "ok", cron);
-for (const [name, run] of accountChecks({ send, origin: ORIGIN, postbox, runHour: () => runTasksOf(SCHEDULE.hour), reader: reader.secret }))
+for (const [name, run] of accountChecks({ send, origin: ORIGIN, postbox, runCopy: () => runTasksOf(SCHEDULE.copy), reader: reader.secret }))
   check(name, run);
 check("zu Grosses bricht ab", async () => {
   const answer = await send("/api/v1/tickets/states", { method: "POST", body: { items: "x".repeat(2_000_000) } });
