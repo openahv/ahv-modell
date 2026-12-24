@@ -83,6 +83,7 @@ Die Rechnung im Browser trifft die veröffentlichten Zahlen auf mindestens neun 
 ## Barrierefreiheit
 
 Die Seite ist mit der Tastatur bedienbar; jede Grafik hat eine Zusammenfassung und dieselben Zahlen als Tabelle, und keine Aussage hängt allein an einer Farbe. Mit Bildschirmlesern und mit Personen ohne Vorwissen ist sie noch nicht getestet.
+@mit Stossen Sie auf eine Hürde, melden Sie es unter «Hilfe», ohne Konto.
 @offen <a href="[[u contact_url]]" rel="noopener">Hinweise auf Hürden über GitHub</a> sind willkommen.
 @zu Hinweise auf Hürden über GitHub, sobald das Repo öffentlich ist, sind willkommen.
 

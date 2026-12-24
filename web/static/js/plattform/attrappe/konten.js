@@ -1,6 +1,7 @@
 // Nachgestellt: Anmelden, Konto, Profil, Bestätigung, Einladungen. Gehört dem Baustein «konten» (129). Antwortet wie der Server, gleich.test.js vergleicht.
 
 import { CODE, inDays, list, newId, now, Refusal } from "../attrappe.js";
+import { exportFor, noticesFor } from "./meldungen.js";
 
 const NEW_NAME = "Neue Person"; // wie auf dem Server
 const WORDING = "2027-01";
@@ -101,8 +102,7 @@ export function sessionOf(state) {
   if (!member) return { signed_in: false, stage: "none", needs: [], ends_at: null };
   if (state.step !== "full") return { signed_in: true, stage: "first_step", needs: state.needs, ends_at: inDays(1 / 24) };
   const can = member.blocked ? [] : ["save", ...(member.verified ? ["share", "publish"] : []), ...(member.role === "team" ? ["moderate"] : [])];
-  const notices =
-    member.id === "beispiel-g" ? [{ kind: "ticket_answered", code: "M4XR7N" }].filter(({ code }) => !state.seenNotices.includes(code)) : [];
+  const notices = noticesFor(state, member.id).filter(({ code }) => !state.seenNotices.includes(code));
   const { display_name: name, handle } = state.profiles[member.id];
   return {
     signed_in: true,
@@ -315,6 +315,7 @@ export const handlers = {
     konten: { account: { id: member.id, email: member.email, created_at: member.since }, profile: state.profiles[member.id] },
     dokumente: { documents: state.documents.filter((entry) => entry.owner === member.id) },
     notizen: { notes: state.notes.filter((entry) => entry.owner === member.id) },
+    meldungen: exportFor(state, member.id),
   }),
   listFactors: ({ state }) => factorsOf(state),
   startPasskey: () => ({ challenge: "beispiel" }),

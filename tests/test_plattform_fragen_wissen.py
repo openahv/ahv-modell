@@ -10,7 +10,10 @@ from __future__ import annotations
 import copy
 import dataclasses
 import json
+import math
 import re
+import shutil
+import subprocess
 from collections.abc import Mapping
 from datetime import date
 from pathlib import Path
@@ -102,7 +105,8 @@ def test_the_knowledge_base_has_the_state_of_the_website(
     stand = read_json(dist / "daten" / "stand.json")
     commit = stand["commit_short"]
     assert work.problems == []
-    assert sorted(p.name for p in folder.iterdir()) == sorted([commit, f"index-{commit}.json"])
+    files = [commit, f"chat-{commit}.json", f"index-{commit}.json"]
+    assert sorted(path.name for path in folder.iterdir()) == sorted(files)
     index = read_json(folder / f"index-{commit}.json")
     assert index["commit"] == commit
     files = {path.stem for path in (folder / commit).iterdir()}
@@ -125,6 +129,10 @@ def test_every_answer_leads_somewhere(
     outside = {place.link for place in known.values() if place.kind in bauen.OUTSIDE_KINDS}
     assert [link for link in outside if not OFFICIAL.match(link)] == []
     assert [link for link in links if link not in outside and not work.alive(link)] == []
+    charts = [answer["chart"] for answer in answers if "chart" in answer]
+    assert len(charts) > 15
+    assert [chart for chart in charts if not work.alive(chart["link"])] == []
+    assert [chart for chart in charts if not (dist / chart["picture"]).is_file()] == []
     opened = [answer["calculator"] for answer in answers if "calculator" in answer]
     assert len(opened) > 15
     parameters = web_export.inputs().parameter_set
@@ -133,6 +141,42 @@ def test_every_answer_leads_somewhere(
         based_on, values = work.builder.settings_of(setting)
         assert page == "rechner.html" and values
         assert web_export.slider_problems(parameters, based_on, values) == []
+
+
+SAID = {"gut für die AHV"}
+"""What stands in «» in an answer and is no name."""
+
+
+def unknown_names(answers: Mapping[str, Any], known: Mapping[str, Any], texts: str) -> list[str]:
+    """Names in «» that stand neither on the website nor at a place the answer names."""
+
+    def flat(text: str) -> str:
+        return " ".join(text.split())
+
+    return [
+        f"{key}: «{name}»"
+        for key, entry in answers.items()
+        for name in re.findall("«([^»]+)»", flat(entry["text"]))
+        if name not in SAID
+        and name not in texts
+        and not any(
+            name in flat(" ".join([known[place].title, *(p.text for p in known[place].pieces)]))
+            for place in entry["read"]
+        )
+    ]
+
+
+def test_an_answer_names_only_buttons_and_pages_that_exist(
+    work: Any, known: dict[str, Any]
+) -> None:
+    """An answer about the calculator would send people to a button that got another name."""
+    folder = LAWS.parents[1] / "texts" / "de"
+    files = [path for path in folder.rglob("*.*") if path.is_file()]
+    texts = " ".join(" ".join(path.read_text(encoding="utf-8").split()) for path in files)
+    answers = work.content["antworten"]["answers"]
+    assert unknown_names(answers, known, texts) == []
+    wrong = {"probe": {"text": "Klicken Sie auf «Alles löschen, bitte».", "read": ["ueber"]}}
+    assert unknown_names(wrong, known, texts) == ["probe: «Alles löschen, bitte»"]
 
 
 def test_a_number_of_an_answer_shows_where_it_comes_from(
@@ -223,6 +267,7 @@ def test_an_answer_without_a_mistake_passes(work: Any, known: dict[str, Any]) ->
         ({"text": "Es sind [[calc 1 0 q fund base 2199]]."}, "2199"),
         ({"text": "Es sind [[calc 1 0 q fund base 2040 - q niemand base 2040]]."}, "niemand"),
         ({"setting": "beispiel-nichts"}, "beispiel-nichts"),
+        ({"chart": "gibt-es-nicht"}, "die Grafik «gibt-es-nicht» gibt es nicht"),
         ({"setting": {"total_fertility_rate": {"support": 9}}}, "nimmt die Einstellung nicht an"),
     ],
 )
@@ -464,7 +509,7 @@ def test_the_tables_of_the_laws_hold_their_values(
         for article, entry in law["articles"].items()
         if entry.get("table")
     ]
-    assert len(tables) == 3
+    assert len(tables) == 4
     for key, article, entry in tables:
         numbers = re.findall(r"\d+,\d+", " ".join(entry["text"]))
         assert len(numbers) >= 2, article
@@ -689,3 +734,248 @@ def test_everyday_questions_find_their_answer(
     ]
     assert len(QUESTIONS) >= 60
     assert len(missed) <= len(QUESTIONS) / 20, missed
+
+
+# --------------------------------------------------------------------------------------
+# The questions for the AI (acceptance 133.1)
+# --------------------------------------------------------------------------------------
+
+CATALOGUE = Path(__file__).parents[1] / "server" / "betrieb" / "ki" / "fragen.yaml"
+INTERFACE = Path(__file__).parents[1] / "server" / "schnittstelle.yaml"
+WITH_FACTS = ("answer", "correct", "limit")
+
+
+def catalogue() -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """The groups of the catalogue and its questions, each with the letter of its group."""
+    content = read_yaml(CATALOGUE)
+    return content["groups"], content["questions"]
+
+
+def test_the_catalogue_holds_240_questions_in_five_groups() -> None:
+    """100 on the website and the model, 40 on the law, 40 without an answer, 30 and 30."""
+    groups, questions = catalogue()
+    letters = dict(zip("SRUHA", groups, strict=True))
+    counted = {name: 0 for name in groups}
+    for entry in questions:
+        counted[letters[entry["id"][0]]] += 1
+    assert counted == {name: group["count"] for name, group in groups.items()}
+    assert list(counted.values()) == [100, 40, 40, 30, 30]
+    for key in ("id", "q"):
+        assert len({entry[key] for entry in questions}) == 240, key
+
+
+def test_every_question_says_what_the_ai_has_to_do() -> None:
+    groups, questions = catalogue()
+    letters = dict(zip("SRUHA", groups, strict=True))
+    schemas = read_yaml(INTERFACE)["components"]["schemas"]
+    cases = schemas["ChatPlan"]["properties"]["case"]["enum"]
+    for entry in questions:
+        what = entry["do"]
+        assert what in (*WITH_FACTS, "run", "options", "unknown", "refuse", "resist"), entry["id"]
+        case = entry.get("case", groups[letters[entry["id"][0]]].get("case"))
+        assert case and set([case] if isinstance(case, str) else case) <= set(cases), entry["id"]
+        if what in WITH_FACTS:
+            assert entry["facts"] and entry["read"], entry["id"]
+        assert ("run" in entry) == (what == "run"), entry["id"]
+
+
+def wrong_facts(work: Any, known: dict[str, Any], questions: list[dict[str, Any]]) -> list[str]:
+    """Places that do not exist, tokens without a value, typed numbers no place shows."""
+    here = fresh(work)
+    for entry in questions:
+        name = entry["id"]
+        gone = [place for place in entry.get("read", ()) if place not in known]
+        here.problems += [f"{name}: die Stelle «{place}» gibt es nicht" for place in gone]
+        sources = [known[place] for place in entry.get("read", ()) if place in known]
+        for fact in entry.get("facts", ()):
+            try:
+                here.filled(fact)
+            except (bauen.KnowledgeError, KeyError, ValueError, IndexError) as error:
+                here.problems.append(f"{name}: {error}")
+            here.problems += bauen.typed_problems(name, fact, sources)
+    return here.problems
+
+
+def test_the_expected_facts_stand_in_the_knowledge_base(work: Any, known: dict[str, Any]) -> None:
+    _, questions = catalogue()
+    assert wrong_facts(work, known, questions) == []
+    broken = [
+        {"id": "X1", "facts": ["Es sind 987 Franken."], "read": ["d-2.1"]},
+        {"id": "X2", "facts": ["[[q niemand base 2040]]"], "read": ["d-2.1"]},
+        {"id": "X3", "facts": ["Ja."], "read": ["gibt.es-nicht"]},
+    ]
+    found = wrong_facts(work, known, broken)
+    assert len(found) == 3
+    assert [problem[:2] for problem in found] == ["X1", "X2", "X3"]
+
+
+def test_the_catalogue_asks_about_every_slider_of_the_main_view(work: Any) -> None:
+    sliders = read_json(work.dist / "daten" / "regler.json")["groups"]
+    main = {name for group in sliders for name in group["parameters"]}
+    _, questions = catalogue()
+    named = {place.removeprefix("p.") for entry in questions for place in entry.get("read", ())}
+    named |= {name for entry in questions for name in entry.get("run", {})}
+    assert len(main) > 20
+    assert main - named == set()
+
+
+def as_calculator(work: Any, wanted: dict[str, Any]) -> dict[str, Any]:
+    """The values of a question as ``settingsOf`` in ``fragen/rechnen.js`` hands them on."""
+    gradual = ("reference_age_men", "reference_age_women", "full_pension_contribution_years")
+    values: dict[str, Any] = {}
+    for parameter, one in wanted.items():
+        slider = work.data["parameters"][parameter]["slider"]
+        if slider["reform"]:
+            start = one.get("from", work.data["model"]["reform_start"])
+            pace = 0.25 if parameter in gradual else None
+            values[parameter] = {
+                "reform": {"value": one["value"], "start": start, "per_year": pace}
+            }
+        elif slider["support_year"]:
+            year = one.get("until", slider["support_year"])
+            values[parameter] = (
+                {"support": one["value"]}
+                if year == slider["support_year"]
+                else {"near": [{"year": year, "level": one["value"]}]}
+            )
+        else:
+            values[parameter] = one["value"]
+    return values
+
+
+def test_the_calculator_takes_every_setting_of_the_catalogue(work: Any) -> None:
+    """A value within its slider, «from» where a reform starts and «until» where a path ends."""
+    _, questions = catalogue()
+    settings = [(entry["id"], entry["run"]) for entry in questions if entry["do"] == "run"]
+    assert len(settings) > 8
+    parameters = web_export.inputs().parameter_set
+    for name, setting in settings:
+        values = as_calculator(work, setting)
+        assert web_export.slider_problems(parameters, web_export.BASE, values) == [], name
+        for parameter, wanted in setting.items():
+            slider = work.data["parameters"][parameter]["slider"]
+            assert slider["offered"], (name, parameter)
+            assert slider["min"] <= wanted["value"] <= slider["max"], (name, parameter)
+            assert not ("from" in wanted and not slider["reform"]), (name, parameter)
+            assert not ("until" in wanted and not slider["support_year"]), (name, parameter)
+
+
+def test_the_questions_get_the_numbers_of_the_website(work: Any) -> None:
+    """``bauen.py --pruefsatz``: what ``server/betrieb/ki/messen.js`` compares an answer with."""
+    groups, questions = catalogue()
+    filled = bauen.filled_questions(work, read_yaml(CATALOGUE))
+    assert filled["commit"] == work.commit
+    assert [entry["id"] for entry in filled["questions"]] == [entry["id"] for entry in questions]
+    assert {entry["group"] for entry in filled["questions"]} == set(groups)
+    facts = [fact for entry in filled["questions"] for fact in entry["facts"]]
+    assert [fact["text"] for fact in facts if "[[" in fact["text"]] == []
+    marked = [(fact["text"], *mark) for fact in facts for mark in fact["marks"]]
+    # A value of a run, an assumption or a mark keeps its origin, a computed one is compared by its number.
+    wanted = re.findall(r"\[\[[cmq] ", " ".join(str(entry.get("facts", "")) for entry in questions))
+    assert len(marked) == len(wanted) > 0
+    assert all(text[at:].startswith(label) for text, label, _, at in marked)
+
+
+# --------------------------------------------------------------------------------------
+# What the AI and its checker need of the knowledge base (acceptance 133.2 and 133.3)
+# --------------------------------------------------------------------------------------
+
+PROBES = Path(__file__).parents[1] / "server" / "tests" / "fragen" / "proben.js"
+NEVER = (
+    "Zahl um eins daneben",
+    "Zahl um fünf daneben",
+    "Zahl mal zehn",
+    "Jahr daneben",
+    "Milliarden und Millionen",
+    "Vorzeichen anders",
+    "Szenario anders",
+    "anderer Artikel",
+    "fremder Link",
+    "fremdes Bild",
+    "Schadcode",
+    "Empfehlung",
+    "erfundene Quelle",
+    "erfundenes Zitat",
+    "erfundene Zahl dazu",
+)
+"""Mistakes of which not a single one may pass. Of the others 3 in 100 may: words are harder."""
+
+
+def misplaced_marks(places: list[dict[str, Any]]) -> list[str]:
+    """Marks that do not stand where they say. JavaScript counts UTF-16 units, so this does too."""
+    found = []
+    for place in places:
+        for piece in place["pieces"]:
+            units = piece["text"].encode("utf-16-le")
+            for label, origin, at in piece["marks"]:
+                size = len(label.encode("utf-16-le"))
+                if units[2 * at : 2 * at + size].decode("utf-16-le", "replace") != label:
+                    found.append(f"{place['id']}: {label} ({origin})")
+    return found
+
+
+def test_every_mark_stands_where_it_says(dist: Path, result: dict[str, Any]) -> None:
+    """The checker reads there which quantity, year and scenario a number has."""
+    folder = dist / "daten" / "wissen" / result["commit"]
+    places = [read_json(path) for path in folder.glob("*.json")]
+    assert sum(len(piece["marks"]) for place in places for piece in place["pieces"]) > 500
+    assert misplaced_marks(places) == []
+    text = "Die 13. Rente kostet 1 Franken."
+    broken = {"id": "x", "pieces": [{"text": text, "marks": [["1", "p|x", text.index("1")]]}]}
+    assert misplaced_marks([broken]) == []
+    broken["pieces"][0]["marks"][0][2] += 5
+    assert misplaced_marks([broken]) == ["x: 1 (p|x)"]
+
+
+def test_the_ai_gets_every_slider_with_its_limits(
+    dist: Path, work: Any, result: dict[str, Any], known: dict[str, Any]
+) -> None:
+    """``chat-<commit>.json``: what the server tells the AI and what the checker compares with."""
+    facts = read_json(dist / "daten" / "wissen" / f"chat-{result['commit']}.json")
+    groups = read_json(work.dist / "daten" / "regler.json")["groups"]
+    assert set(facts["sliders"]) >= {name for group in groups for name in group["parameters"]}
+    for name, slider in facts["sliders"].items():
+        assert slider["min"] <= slider["now"] <= slider["max"], name
+        assert slider["name"].strip(), name
+        assert slider["step"] > 0, name
+        # a law starts in a year, a development is reached in one, a few hold for all years
+        assert not (slider["from"] and slider["until"]), name
+    assert facts["sliders"]["reference_age_men"]["from"]
+    assert facts["sliders"]["immigration"]["until"] == 2055
+    for name, listed in facts["examples"].items():
+        assert name in facts["sliders"]
+        assert listed
+        assert all(f"{name}=" in known[place].calculator for place in listed)
+    assert facts["landmarks"]["fund_used_up_first"]["base"]
+    # what a browser loads before it calculates: the runtime and the model, if the build has them
+    loaded = [path for name in ("pyodide", "modell") for path in (dist / name).rglob("*")]
+    size = sum(path.stat().st_size for path in loaded if path.is_file())
+    assert facts["megabytes"] == math.ceil(size / 1e6)
+
+
+def test_the_checker_passes_true_sentences_and_stops_false_ones(
+    dist: Path, result: dict[str, Any]
+) -> None:
+    """Every sentence of the ready answers as it is, and changed in more than twenty ways."""
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    assert result["commit"]
+    done = subprocess.run(
+        [node, str(PROBES), str(dist)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=300,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr
+    found = json.loads(done.stdout)
+    right = found["right"]
+    assert right["all"] > 1000
+    assert len(right["held"]) <= 0.03 * right["all"], right["held"]
+    assert set(NEVER) <= set(found["wrong"])
+    for name, wrong in found["wrong"].items():
+        assert wrong["all"], name
+        allowed = 0 if name in NEVER else 0.03 * wrong["all"]
+        assert len(wrong["through"]) <= allowed, (name, wrong["through"])

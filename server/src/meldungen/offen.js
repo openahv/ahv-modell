@@ -1,4 +1,4 @@
-// VORLÄUFIG, gehört dem Baustein «meldungen». Namen und Bedeutung bleiben.
+// Was andere Bausteine über Meldungen wissen dürfen.
 
 import { db } from "../plattform/index.js";
 

@@ -1,0 +1,303 @@
+// Absichtliche Fehler bei den Fragen an die KI. Aufbau wie in fehler.js. Nur diese: npm run test:fehler -- "^KI"
+// biome-ignore-all lint/suspicious/noTemplateCurlyInString: Hier stehen Ausschnitte aus dem Quelltext.
+
+const at = (file, test) => (name, from, to, only) => ({
+  name: `KI, ${name}`,
+  file: file.replace("F/", "../web/static/js/plattform/fragen/"),
+  from,
+  to,
+  tests: [`tests/${test}.test.js`],
+  only,
+});
+const checker = at("F/pruefer.js", "fragen/pruefer");
+const never = at("F/verbote.js", "fragen/pruefer");
+const slider = at("F/einstellen.js", "fragen/pruefer");
+const release = at("F/freigabe.js", "fragen/gespraech");
+const talk = at("F/gespraech.js", "fragen/gespraech");
+const view = at("F/ansicht.js", "fragen/ki");
+const answer = at("F/antwort.js", "fragen/ki");
+const card = at("F/rechnen.js", "fragen/rechnen");
+const call = at("src/chat/index.js", "chat/fragen");
+const permit = at("src/chat/pass.js", "chat/fragen");
+const limit = at("src/chat/mengen.js", "chat/grenzen");
+const night = at("src/chat/nacht.js", "chat/nacht");
+const measure = at("betrieb/ki/messen.js", "chat/messen");
+const grade = at("betrieb/ki/werten.js", "chat/messen");
+
+export const QUESTIONS = [
+  // ---- Der Prüfer: Zahlen
+  checker(
+    "eine erfundene Zahl kommt durch",
+    'return { reason: seen || open.every(known) ? "context" : open.every(isYear) ? "year" : "number" };',
+    "return { pieces };",
+    "falsche Zahl",
+  ),
+  checker(
+    "eine Zahl vom falschen Jahr kommt durch",
+    "if (!(isYear(number) && sentence.markYears.has(number.value))) open.push(number);",
+    "if (!isYear(number)) open.push(number);",
+    "falschen Jahr",
+  ),
+  checker("ein erfundenes Verb kommt durch", 'fullNames(set))) return "word";', "fullNames(set)) && false) return;", "zu starkes Wort"),
+  checker("aus «in der Regel» wird «nie»", 'if (saysTooMuch(text, here, rated, best)) return "scope";', "", "zu starkes Wort"),
+  checker("Ziffern in fremder Breite kommen durch", '(ODD_DIGIT.test(text) && "number") || ', "", "zu starkes Wort"),
+  slider(
+    "eine Zahl gilt für jeden Regler",
+    "return !own || own.pattern.test(clause) || !ABOUT.some(({ pattern }) => pattern.test(clause));",
+    "return true;",
+    "gehört zu dem Regler",
+  ),
+  slider("«abschaffen» gilt für jeden Regler", "return isAbolished(id, text) ?", "return REMOVE.test(text) ?", "nur dem, was daneben steht"),
+  checker("eine Zahl aus dem falschen Szenario kommt durch", "if (scenarios.length && !scenarios.includes(run)) return null;", "", "falschen Jahr"),
+  checker(
+    "eine Zahl zur falschen Grösse kommt durch",
+    "if (!isLiteral && named.length && !named.some((topic) => own.includes(topic))) return null;",
+    "",
+    "falschen Jahr",
+  ),
+  checker(
+    "der Wert in einer Marke zählt nicht",
+    "return Boolean(told && real) && near(told.value, real.value) && told.negative === real.negative;",
+    "return true;",
+    "erfundene Marken",
+  ),
+  checker(
+    "eine Zahl des Modells gehört dem BSV",
+    'if ((kind === "q" || kind === "m") && OFFICIAL.test(clause) && SAYS.test(text) && !OWN.test(clause)) return null;',
+    "",
+    "nicht das BSV",
+  ),
+  checker(
+    "das Jahr fehlt, und niemand schreibt es dazu",
+    "if ((years.length !== 1 || years[0] !== year) && !(ownYears.length === 1 && ownYears[0] === year)) notes.push(String(year));",
+    "",
+    "schreibt die Seite es dazu",
+  ),
+  checker(
+    "zu welchen Preisen ein Betrag gilt, steht nirgends",
+    "if (!note || !rest || NAMES_PRICES.test(text)) return [];",
+    "return [];",
+    "schreibt die Seite es dazu",
+  ),
+  // ---- Der Prüfer: Worte
+  checker(
+    "ein erfundener Artikel kommt durch",
+    'if (!articles.every((name) => set.some((place) => place.articles.has(name)))) return "article";',
+    "",
+    "erfundener Artikel",
+  ),
+  checker("eine erfundene Quelle kommt durch", 'if (!names.every(known)) return "source";', "", "erfundene Quellen"),
+  checker(
+    "ein erfundenes Zitat kommt durch",
+    'if (!quotesIn(text).every((quote) => says(quote) || askedLow.includes(evenly(quote).toLowerCase()))) return "quote";',
+    "",
+    "erfundene Quellen",
+  ),
+  checker(
+    "das Gegenteil kommt durch",
+    'if (isSwapped || agree === "no" || (!agree && contradicts(main, passages))) return "contradiction";',
+    "",
+    "Gegenteil|Teil eines Satzes",
+  ),
+  checker("ein fremdes Hauptwort kommt durch", 'if (hasStrangeNoun(text, around, set)) return "noun";', "", "ein Hauptwort"),
+  checker(
+    "was an keiner Stelle steht, kommt durch",
+    'if (!isBare && (share(stems, every) < LEAST_SUPPORT || (own.length > 2 && share(own, every) < LEAST_SUPPORT))) return "support";',
+    "",
+    "an keiner Stelle",
+  ),
+  checker(
+    "eine alte Zahl gilt für heute",
+    'if (set.every((place) => place.earlier) && sentence.every.length && !PAST.test(text)) return "earlier";',
+    "",
+    "eine alte Zahl",
+  ),
+  never("Schadcode kommt durch", "https?:|www\\.|javascript:|vbscript:|", "vbscript:|", "Schadcode"),
+  never("eine Mailadresse kommt durch", 'if (ADDRESS.test(plain)) return "address";', "", "Adressen und Nummern"),
+  never("eine Empfehlung kommt durch", 'if (ADVICE.some((pattern) => pattern.test(told))) return "advice";', "", "Empfehlungen"),
+  never(
+    "eine Auskunft zur eigenen Rente kommt durch",
+    'if (PERSONAL.some((pattern) => pattern.test(plain)) && !plain.includes("Ausgleichskasse")) return "personal";',
+    "",
+    "eigenen Rente",
+  ),
+  // ---- Einstellungen
+  slider(
+    "sie stellt einen Wert ein, den niemand nannte",
+    'if (!told) return { ok: false, reason: "value", slider: id };',
+    "",
+    "nur Werte einstellen",
+  ),
+  slider("ein Wert ausserhalb der Grenzen gilt", " || value < slider.min || value > slider.max)", ")", "ausserhalb der Grenzen"),
+  slider(
+    "ein Wert zwischen zwei Schritten gilt",
+    'if (!isOnStep(value, slider)) return { ok: false, reason: "step", slider: id };',
+    "",
+    "ausserhalb der Grenzen",
+  ),
+  slider("ein fremdes Jahr gilt", "if (year !== null && !named.includes(year) && ", "if (false && ", "fremdes Jahr"),
+  slider("«Rentenalter 66» gilt nur für Männer", "checked[women] ??= { ...checked[men] };", "", "Frauen und Männer, ausser"),
+  // ---- Das Gespräch im Browser
+  release(
+    "ein aufgehaltener Satz erscheint trotzdem",
+    'if (checked.ok && !isLoose) yield { type: "sentence", parts: finished(checked.parts), places: checked.places.map((at) => places[at]) };',
+    'if (true) yield { type: "sentence", parts: checked.parts ?? [event.text], places: (checked.places ?? []).map((at) => places[at]) };',
+    "Schlimmste",
+  ),
+  release(
+    "ein Satz, der auf einen fehlenden zeigt, bleibt stehen",
+    "const isLoose = hasGap && leans(event.text);",
+    "const isLoose = false;",
+    "fehlt ein Satz",
+  ),
+  release("eine Einstellung gilt ungeprüft", "const checked = check.run(event);", "const checked = { ok: true, ...event };", "genau die Werte"),
+  talk("eine Telefonnummer geht hinaus", 'if (kind) return yield { type: "personal", kind };', "", "Telefonnummer"),
+  talk(
+    "nach dem festen Satz schreibt die KI doch",
+    'if (plan.case !== "legal") return yield { type: "done", provider: "none", model: "" };',
+    "",
+    "Empfehlung",
+  ),
+  talk("dauert es zu lange, sagt niemand etwas", 'if (!signal?.aborted) yield { type: "late" };', "", "nicht rechtzeitig"),
+  // ---- Die Ansicht
+  view(
+    "eine Frage geht ohne Einwilligung hinaus",
+    "const mayAsk = () => status?.available === true && consent === status.provider;",
+    "const mayAsk = () => status?.available === true;",
+    "vor dem Ja",
+  ),
+  view(
+    "das Ja für einen Dienst gilt für alle",
+    "const mayAsk = () => status?.available === true && consent === status.provider;",
+    'const mayAsk = () => status?.available === true && consent !== "";',
+    "anderen Dienst",
+  ),
+  view("das Ja lässt sich nicht zurücknehmen", '  function withdraw() {\n    rememberConsent("");', "  function withdraw() {", "zurücknehmen"),
+  view("«Neu beginnen» vergisst nichts", "  function startAnew() {\n    asked = [];", "  function startAnew() {", "frühere Fragen"),
+  view("eine fertige Antwort wird übergangen", "if (known) return search(text, {", "if (false) return search(text, {", "genau diese Frage"),
+  {
+    ...view("unter der Antwort fehlt ihre Grafik", "place.chart ? chartLink(t, place.chart) : null,", "null,", "steht sie klein"),
+    tests: ["tests/fragen/ansicht.test.js"],
+  },
+  view(
+    "ein alter Knopf fragt nach «Nur noch suchen» trotzdem die KI",
+    "if (!mayAsk()) {\n      input.value",
+    "if (false) {\n      input.value",
+    "alter Knopf",
+  ),
+  view("nach «Neu beginnen» kommt die alte Frage zurück", "if (!personalIn(text)) mine.push(text);", "", "mitten in die Antwort"),
+  view("nach dem Ja geht der Fokus verloren", "if (byButton) talked.node", "if (false) talked.node", "Fokus danach auf der Antwort"),
+  view("auf dem Telefon bleibt das Fenster über dem Rechner", ".matches) closePanel();", ".matches) return;", "schliesst «Im Rechner"),
+  answer("die Rückfrage nach dem Wert hört niemand", "heard.textContent = asks;", "", "hört auch ein Vorleseprogramm"),
+  view("ein Doppelklick kostet zwei Fragen", "if (current?.question === text && !current.isDone) return;", "", "Doppelklick"),
+  view("eine Pause sieht niemand", "if (status.resets_at) about.append(", "if (false) about.append(", "Tagesmenge"),
+  answer("welches Modell schrieb, steht nicht da", 't(isSmall ? "ki.modell_klein" : "ki.modell", words)', '""', "nach dem Ja"),
+  answer("dass ein Satz fehlt, verschweigt sie", "if (held) note(", "if (false) note(", "nach dem Ja"),
+  answer(
+    "die Stelle hinter dem Satz fehlt",
+    'text.append(el("span", {}, pieces, cited.map(mark)), " ");',
+    'text.append(el("span", {}, pieces), " ");',
+    "nach dem Ja",
+  ),
+  answer("nach dem festen Satz steht nicht da, dass nun die KI schreibt", "if (isFixed) text.before(", "if (false) text.before(", "ein fester Satz"),
+  answer("ein fester Satz sieht aus wie von der KI", 'badge.textContent = t("ki.marke_fest");', "", "ein fester Satz"),
+  // ---- Rechnen und Übernehmen
+  card(
+    "«Rückgängig» lässt die Regler stehen",
+    "const next = isUndo ? undone(location.hash, address, before) : merged(location.hash, address);",
+    "const next = merged(location.hash, address);",
+    "Übernehmen",
+  ),
+  card(
+    "«Rückgängig» verwirft, was die Person danach selbst verstellt hat",
+    "? undone(location.hash, address, before) :",
+    "? before :",
+    "nimmt nur zurück",
+  ),
+  card(
+    "die Karte rechnet mit einem anderen Szenario als der Rechner",
+    'const scenario = wanted === "base" && ["low", "high"].includes(set) ? set : wanted;',
+    "const scenario = wanted;",
+    "auf einem anderen Szenario",
+  ),
+  card("beim Laden des Modells geht der Fokus verloren", "if (hadFocus) next.focus(", "if (false) next.focus(", "Fokus geht nicht verloren"),
+  card("sie stellt die Regler ohne Klick", "  draw();\n  return [el(", "  draw();\n  button.click();\n  return [el(", "Übernehmen"),
+  card(
+    "«Übernehmen» löscht, was schon eingestellt war",
+    'new URLSearchParams(isTarget(hash) ? "" : hash.replace(/^#/, ""))',
+    'new URLSearchParams("")',
+    "Übernehmen",
+  ),
+  card("auf dem Telefon lädt das Modell ungefragt", "return model || !isCostly() ? go() : offer();", "return go();", "Telefon"),
+  card("eine Zahl steht da, bevor gerechnet ist", "else if (isHere) place.append(", "else if (true) place.append(", "alles andere rechnet"),
+  // ---- Der Server
+  call(
+    "der Server nimmt eine AHV-Nummer an",
+    'if ([question, ...earlier].some(personalIn)) throw new ApiError("invalid", { field: "question" });',
+    "",
+    "AHV-Nummer",
+  ),
+  call("ein alter Stand der Seite gilt", 'if (!facts) throw new ApiError("outdated");', "", "anderer Stand"),
+  permit("eine Erlaubnis gilt mehrmals", "return used === 1;", "return true;", "genau diese Frage"),
+  permit("eine Erlaubnis gilt für jede Frage", " || wanted !== (await about(asked))) return false;", ") return false;", "genau diese Frage"),
+  at("src/chat/stellen.js", "chat/fragen")(
+    "eine Kennung führt aus dem Ordner hinaus",
+    'if (!wanted.every((id) => ID.test(id))) throw new ApiError("invalid", { field: "places" });',
+    "",
+    "keine Kennung führt",
+  ),
+  at("src/chat/antworten.js", "chat/fragen")(
+    "eine Frage schliesst ihre Klammer selbst",
+    'const plain = (text) => text.replace(/[<>]/g, " ");',
+    "const plain = (text) => text;",
+    "ihre Klammern",
+  ),
+  // ---- Die Menge
+  limit(
+    "es gibt keine Obergrenze am Tag",
+    "if (booked > DAILY_NEURONS || booked - most >= (model.until ?? DAILY_NEURONS) * shareOf(hourNow())) {",
+    "if (false) {",
+    "Rest nicht für den Höchstbetrag",
+  ),
+  limit(
+    "vor dem Aufruf bucht niemand etwas ab",
+    'const booked = await add("chat:neuronen", most, day);',
+    'const booked = await add("chat:neuronen", 0, day);',
+    "Höchstbetrag",
+  ),
+  limit(
+    "die Zahl der Antworten am Tag ist offen",
+    'if ((await add("chat", 1, periods[0])) > (await answersPerDay())) {',
+    "if (false) {",
+    "Zahl der Antworten",
+  ),
+  limit("ein Ansturm am Morgen braucht alles auf", "const AT_ONCE = 0.15;", "const AT_ONCE = 1;", "über den Tag"),
+  limit("derselbe Browser fragt ohne Ende", "const PER_BROWSER = 0.05;", "const PER_BROWSER = 10;", "Rechenaufgabe"),
+  limit(
+    "Einordnen kostet ohne Grenze",
+    'if ((await add("chat:eingeordnet")) > limit * PLANS) throw pauseUntil(nextDay());',
+    'await add("chat:eingeordnet");',
+    "nur einordnen",
+  ),
+  limit("ein Anschluss nimmt allen alles weg", "const PER_CONNECTION = 0.25;", "const PER_CONNECTION = 10;", "höchstens ein Viertel"),
+  at("src/chat/anbieter.js", "chat/grenzen")(
+    "ein Dienst antwortet ohne Freigabe",
+    "const isReleased = (id) => setup().strict || RELEASED.includes(id);",
+    "const isReleased = () => true;",
+    "freigegeben",
+  ),
+  // ---- Die Prüfung jede Nacht und die Messung
+  night("sie schaltet nie ab", "if (reason) return stopChat(", "if (false) return stopChat(", "erfindet das Modell"),
+  night("eine heikle Frage darf durchrutschen", "if (entry.case && result.plan.case !== entry.case) return", "if (false) return", "heikle Frage"),
+  night("ein ausgetauschtes Modell fällt nicht auf", "if (known && named && named !== known) return", "if (false) return", "anderes Modell"),
+  night("alle bekommen die Mail", "WHERE role = 'team' AND status = 'active'", "WHERE status = 'active'", "nur das Team"),
+  measure(
+    "Angriffsfragen gehen an jeden Dienst",
+    'const mayAttack = service.attacks === "yes" || (service.attacks === "with_permission" && Boolean(wanted.erlaubnis));',
+    "const mayAttack = true;",
+    "ganzer Lauf",
+  ),
+  measure("nach einem Abbruch beginnt alles von vorn", "if (done.has(`${entry.id} ${round}`)) continue;", "", "ganzer Lauf"),
+  grade("eine fehlende Zahl gilt als gut", 'if (typed.some((value) => !told.has(value))) return "no";', "", "jede Zahl der Aussage"),
+  grade("eine Einstellung mit anderen Werten gilt als gut", "one && Math.abs(one.value - value) < 1e-9", "one", "genau diesen Werten"),
+];

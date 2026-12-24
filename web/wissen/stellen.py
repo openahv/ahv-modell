@@ -78,8 +78,9 @@ class Piece:
     """A part of the text of a place."""
 
     text: str
-    marks: list[tuple[str, str]] = field(default_factory=list)
-    """Numbers of the text that show where they come from: (as written, address of «Woher?»)."""
+    marks: list[tuple[str, str, int]] = field(default_factory=list)
+    """Numbers of the text that show where they come from: as written, address of «Woher?», start in
+    the text as JavaScript counts it."""
     part: str = ""
     """Part of a decision, a key of :data:`DECISION_PARTS`; empty for every other place."""
 
@@ -272,10 +273,17 @@ def pieces_of(raw: str, part: str = "") -> list[Piece]:
     """The pieces of a text, with the numbers that show where they come from."""
     found = []
     for piece in cut(tidy(raw)):
-        marks = [(plain(label), where) for where, label in NUMBER.findall(piece)]
-        text = plain(NUMBER.sub(lambda match: match[2], piece))
+        origins = iter([where for where, _label in NUMBER.findall(piece)])
+        # Tidy first, then take the brackets out. So every number keeps its place in the text.
+        text, *rest = plain(NUMBER.sub(lambda match: f"{OPEN}{match[2]}{CLOSE}", piece)).split(OPEN)
+        marks = []
+        for label, after in (one.split(CLOSE, 1) for one in rest):
+            where = next(origins)
+            if label:
+                marks.append((label, where, len(text.encode("utf-16-le")) // 2))
+            text += label + after
         if re.search(r"\w", text):
-            found.append(Piece(text, list(dict.fromkeys(marks)), part))
+            found.append(Piece(text, marks, part))
     return found
 
 

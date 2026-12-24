@@ -1,7 +1,7 @@
 // Bis wann das Team antwortet. Es schaut zweimal in der Woche in den Eingang, darum vier Tage. Ist es länger weg, sagt die Seite auch das.
 
 import { clock } from "../plattform/index.js";
-import { setting } from "../verwaltung/einstellungen.js";
+import { shiftedByHolidays } from "../verwaltung/einstellungen.js";
 
 export const ANSWER_DAYS = { verification: 4, profile: 4, text_check: 7 };
 
@@ -10,12 +10,8 @@ export const ANSWER_DAYS = { verification: 4, profile: 4, text_check: 7 };
  * @returns {Promise<(kind: "verification" | "profile" | "text_check", since: string) => string>}
  */
 export async function deadlines() {
-  const away = (await setting("away_until")).slice(0, 10);
-  const back = /^\d{4}-\d{2}-\d{2}$/.test(away) ? clock.plus({ days: 1 }, `${away}T00:00:00.000Z`) : "";
-  return (kind, since) => {
-    const due = clock.plus({ days: ANSWER_DAYS[kind] }, since);
-    return due.slice(0, 10) <= away ? back || due : due;
-  };
+  const shift = await shiftedByHolidays();
+  return (kind, since) => shift(clock.plus({ days: ANSWER_DAYS[kind] }, since));
 }
 
 export const answerBy = async (kind, since) => (await deadlines())(kind, since);

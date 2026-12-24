@@ -13,6 +13,7 @@ import { signIn } from "../hilfe/anmeldung.js";
 import { newServer } from "../hilfe/server.js";
 import { DOCUMENTS } from "./gleich-dokumente.js";
 import { ACCOUNT } from "./gleich-konten.js";
+import { TICKETS } from "./gleich-meldungen.js";
 
 const G = "beispiel-g";
 const A = "beispiel-a";
@@ -106,6 +107,7 @@ const CASES = [
   ["nicht angemeldet", "", [], ["GET", "/session"]],
   ...DOCUMENTS,
   ...ACCOUNT,
+  ...TICKETS,
 ];
 
 async function realServer() {
@@ -154,6 +156,7 @@ const MOVING = {
   uri: always("ADRESSE"),
   added_on: always("TAG"),
   text: (value) => value.replace(/^https:.*\/person\/\w+$/, "LINK ZURÜCK"),
+  seen: always("STAND"),
 };
 function comparable(value, name = "") {
   if (Array.isArray(value)) return value.map((entry) => comparable(entry, name));
@@ -176,16 +179,30 @@ test("beide Server antworten auf dieselbe Anfrage gleich", async () => {
       const server = await make();
       let last = ""; // Kennung aus der letzten Antwort
       let made = "";
-      const words = () => ({ EIGEN: server.own, FREMD: server.foreign, MAILCODE: server.mailCode(), LETZTE: last, GEMACHT: made });
-      const fill = (step) => JSON.parse(JSON.stringify(step).replace(/EIGEN|FREMD|MAILCODE|LETZTE|GEMACHT/g, (word) => words()[word]));
+      const ticket = { code: "ZZZZZZ", secret: "", seen: "" }; // die letzte Meldung und ihr Stand beim Team
+      const words = () => ({
+        EIGEN: server.own,
+        FREMD: server.foreign,
+        MAILCODE: server.mailCode(),
+        LETZTE: last,
+        GEMACHT: made,
+        NEUE: ticket.code,
+        SCHLÜSSEL: ticket.secret,
+        GESEHEN: ticket.seen,
+      });
+      const fill = (step) =>
+        JSON.parse(JSON.stringify(step).replace(/EIGEN|FREMD|MAILCODE|LETZTE|GEMACHT|NEUE|SCHLÜSSEL|GESEHEN/g, (word) => words()[word]));
       for (const step of before) {
         const [person, what] = Array.isArray(step[1]) ? step : [who, step];
         const { body } = await server.send(person, fill(what));
         last = body?.id ?? body?.registration ?? body?.passkeys?.[0]?.id ?? last;
         made = body?.made_at ?? made;
+        if (body?.secret && body.code) Object.assign(ticket, body);
+        ticket.seen = body?.details?.seen ?? ticket.seen;
       }
       const { status, body } = await server.send(who, fill(request));
-      results.push(JSON.stringify(comparable({ status, body })).replaceAll(server.own, "EIGEN").replaceAll(server.foreign, "FREMD"));
+      const known = { [server.own]: "EIGEN", [server.foreign]: "FREMD", [ticket.code]: "NEUE", ...(body?.secret ? { [body.code]: "NEUE" } : {}) };
+      results.push(Object.entries(known).reduce((text, [from, to]) => text.replaceAll(from, to), JSON.stringify(comparable({ status, body }))));
     }
     if (results[0] === results[1]) continue;
     const place = Math.max(0, [...results[0]].findIndex((letter, index) => letter !== results[1][index]) - 60);

@@ -1,122 +1,512 @@
-// Nachgestellt: melden, Rückmeldung geben, Antworten lesen. Gehört dem Baustein «meldungen» (134).
+// Nachgestellt: melden, Rückmeldung geben, Antworten lesen, und was das Team damit tut. Gehört dem Baustein «meldungen» (134). Antwortet wie der Server,
+// gleich.test.js vergleicht. Mails, Fristen und GitHub gibt es hier nicht.
 
 import { inDays, list, newCode, newId, now, Refusal } from "../attrappe.js";
+import { hasAhvNumber } from "../hilfe/angaben.js";
+import { ABOUT_CONTENT, beginningOf, caseOf, deleteOn, dueAt, FOR_ALL_TO_READ, LEGAL, minutesOf, URGENT, urgencyOf } from "../hilfe/arten.js";
+import { secretOf, TICKETS } from "./beispiele-meldungen.js";
+import { exerciseTickets, heldInExercise } from "./uebungsfaelle.js";
 
-export function seed(state) {
-  state.tickets = [
-    {
-      owner: "beispiel-g",
-      secret: "beispiel-geheimnis-eins",
-      code: "M4XR7N",
-      kind: "feedback",
-      subject: "grafik:zahlende-je-rente",
-      body: "Das Wort «Prozent» in der Grafik ist verwirrend.",
-      context: { page: "grafiken" },
-      state: "closed",
-      due_at: "2027-05-27T09:00:00.000Z",
-      result: "fixed",
-      outcome: "Die Grafik sagt jetzt «von 100 Franken».",
-      created_at: "2027-05-20T09:00:00.000Z",
-      messages: [{ author: "team", body: "Danke, das stimmt. Die Grafik sagt jetzt «von 100 Franken».", created_at: "2027-05-24T09:00:00.000Z" }],
-    },
-    {
-      owner: null,
-      secret: "beispiel-geheimnis-zwei",
-      code: "T8WK3C",
-      kind: "wrong_number",
-      subject: "vorschlag:K7M2QX/2",
-      body: "Die Mehrwertsteuer im Text passt nicht zur Zahl in der Tabelle.",
-      context: { page: "vorschlag" },
-      state: "new",
-      due_at: "2027-06-04T09:00:00.000Z",
-      result: null,
-      outcome: "",
-      created_at: "2027-05-31T16:20:00.000Z",
-      messages: [],
-    },
-  ];
-  state.outcomes = [
-    {
-      code: "M4XR7N",
-      spot: "Grafik «Wie viele Personen zahlen für eine Altersrente ein?»",
-      outcome: "Die Grafik sagt jetzt «von 100 Franken» statt «Prozent».",
-      result: "fixed",
-      month: "2027-05",
-      version: null,
-      decision: null,
-    },
-    {
-      code: "B7QD2F",
-      spot: "Fragen, «Verschwinden die Renten?»",
-      outcome: "Der Satz erklärt neu, was «gedeckt» heisst.",
-      result: "explained",
-      month: "2027-04",
-      version: null,
-      decision: null,
-    },
-  ];
+const HELD = 15 / 1440; // so lange hält jemand im Team einen Fall, in Tagen
+const invalid = (field) => new Refusal("invalid", { field });
+const ago = (days) => inDays(-days);
+const isOpen = (ticket) => ticket.state === "new" || ticket.state === "in_progress";
+const keyOf = (ticket) => ticket.case_key ?? ticket.code;
+const bySent = (a, b) => a.created_at.localeCompare(b.created_at);
+const urgentFirst = (a, b) => Number(URGENT.has(b.kind)) - Number(URGENT.has(a.kind)) || bySent(a, b);
+const AT_ONCE = 200; // so viele Meldungen schliesst ein Entscheid höchstens
+const MOST = 50; // so viele Meldungen zeigt ein Fall
+const keyFor = (ticket) => Object.values(caseOf(ticket) ?? {}).join(" ") || null;
+const isInWork = (ticket) => ticket.github_issue !== null && !ticket.issue_closed;
+const lastOf = (ticket) => ticket.messages.at(-1)?.author ?? null;
+
+const EMPTY = {
+  owner: null,
+  subject: "",
+  context: {},
+  wants_reply: true,
+  reporter_name: null,
+  reply_email: null,
+  state: "new",
+  case_key: null,
+  handled_by: null,
+  handled_at: null,
+  about: null, // um wen es geht
+  document_owner: null, // wem das Dokument gehört, um das es geht
+  github_issue: null,
+  issue_closed: false,
+  fixed_version: null,
+  result: null,
+  outcome: "",
+  outcome_public: false,
+  read_at: null,
+  closed_at: null,
+  delete_on: null,
+  messages: [],
+};
+
+/** Worum es geht, und woran der Fall es wiedererkennt. Bei einer Person bleibt nur ihre zufällige Kennung, nie der Name aus der Adresse. */
+function aboutOf(state, said) {
+  const [, what, name] = /^(person|vorschlag):([^/]+)/.exec(said.subject) ?? [];
+  if (what === "vorschlag")
+    return {
+      document_owner: state.documents.find(({ code }) => code === name)?.owner ?? null,
+      about: null,
+      subject: said.subject,
+      case_key: keyFor(said),
+    };
+  if (what !== "person") return { document_owner: null, about: null, subject: said.subject, case_key: keyFor(said) };
+  const about = Object.entries(state.profiles).find(([, profile]) => profile.handle === name)?.[0] ?? null;
+  return { document_owner: null, about, subject: "person", case_key: keyFor({ ...said, subject: about ? `person:${about}` : "" }) };
 }
 
-const view = ({ owner: _owner, secret: _secret, key: _key, seen: _seen, ...ticket }) => ticket;
+export function seed(state) {
+  // Wer übt, bekommt die Übungsfälle, dazu, was schon erledigt ist oder bei der Entwicklung liegt
+  const exercise = exerciseTickets(newCode);
+  const examples = exercise ? [...TICKETS.filter((one) => one.closed_at !== undefined || one.state === "waiting"), ...exercise] : TICKETS;
+  const held = exercise ? heldInExercise() : new Set();
+  state.tickets = examples.map(({ at, due_from = at, read = false, messages = [], closed_at: closed = null, ...example }) => {
+    const created_at = ago(at);
+    const talk = messages.map((message) => ({ author: message.author, body: message.body, created_at: ago(message.at) }));
+    const updated_at = talk.at(-1)?.created_at ?? created_at;
+    return {
+      ...EMPTY,
+      ...example,
+      key: example.code,
+      secret: secretOf(example.code),
+      ...aboutOf(state, { ...EMPTY, ...example }),
+      state: closed === null ? (example.state ?? "new") : "closed",
+      issue_closed: example.github_issue !== undefined && example.state === "in_progress", // ist die Entwicklung fertig, liegt der Fall wieder hier
+      due_at: dueAt(example.kind, ago(due_from)),
+      ...(held.has(example.code) ? { handled_by: "beispiel-team-2", handled_at: now() } : {}),
+      created_at,
+      updated_at,
+      closed_at: closed === null ? null : ago(closed),
+      delete_on: closed === null ? null : deleteOn(example.kind, ago(closed)),
+      read_at: read ? updated_at : null,
+      messages: talk,
+    };
+  });
+}
 
-/** Die Meldung, die man lesen darf: mit dem Schlüssel vom Absenden oder als angemeldete Person. */
+/** In den Ferien des Teams gilt eine Frist erst am Tag danach. Dringendes verschiebt sich nie. */
+function shifted(state, { kind, due_at }) {
+  const { away_from: from, away_until: until } = state.settings;
+  const isAway = from <= due_at.slice(0, 10) && due_at.slice(0, 10) <= until;
+  return !URGENT.has(kind) && isAway ? inDays(1, `${until}T00:00:00.000Z`) : due_at;
+}
+const isNews = (ticket) => ticket.messages.some(({ author, created_at }) => author === "team" && created_at > (ticket.read_at ?? ""));
+
+export const ticketView = (state, ticket) => ({
+  code: ticket.code,
+  kind: ticket.kind,
+  subject: ticket.subject,
+  body: ticket.body,
+  context: ticket.context,
+  state: ticket.state,
+  due_at: shifted(state, ticket),
+  wants_reply: ticket.wants_reply,
+  new_answer: isNews(ticket),
+  result: ticket.result,
+  outcome: ticket.outcome,
+  github_issue: ticket.issue_closed ? null : ticket.github_issue,
+  fixed_version: ticket.fixed_version,
+  delete_on: ticket.delete_on,
+  created_at: ticket.created_at,
+  messages: ticket.messages,
+});
+
+/** Hinweise nach dem Anmelden, für die Sitzung. */
+export const noticesFor = (state, memberId) =>
+  state.tickets
+    .filter((ticket) => ticket.owner === memberId && isNews(ticket))
+    .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+    .map(({ code }) => ({ kind: "ticket_answered", code }));
+
+/** Eigene Meldungen, für «Meine Daten». */
+export const exportFor = (state, memberId) => ({
+  tickets: state.tickets.filter((entry) => entry.owner === memberId).map((entry) => ticketView(state, entry)),
+});
+
+// ---- Senden und lesen -----------------------------------------------------------------------------------------------------------------------
+
+/** Die Meldung, die man lesen darf: mit dem Schlüssel oder mit dem Konto, mit dem sie gesendet ist. */
 function readable(state, member, code, secret) {
   const ticket = state.tickets.find((entry) => entry.code === code);
-  if (!ticket || !(ticket.secret === secret || (member && (ticket.owner === member.id || member.role === "team")))) throw new Refusal("not_found");
+  if (!ticket || !(ticket.secret === secret || (member && ticket.owner === member.id))) throw new Refusal("not_found");
   return ticket;
 }
 
-export const handlers = {
-  listOutcomes: ({ state }) => list(state.outcomes),
-  listTickets: ({ state, member }) => list(state.tickets.filter((entry) => entry.owner === member.id).map(view)),
-  createTicket({ state, member, body }) {
-    const known = state.tickets.find((entry) => entry.key === body.client_key);
-    const urgent = ["threat", "private_data", "insult", "unlawful", "security"].includes(body.kind);
-    const ticket = known ?? {
-      owner: member?.id ?? null,
-      key: body.client_key,
-      secret: newId() + newId(),
+function append(ticket, body) {
+  if (lastOf(ticket) === "sender" && ticket.messages.at(-1).body === body) return;
+  ticket.messages.push({ author: "sender", body, created_at: now() });
+  if (ticket.state === "waiting" || ticket.state === "closed") ticket.due_at = dueAt(ticket.kind, now());
+  Object.assign(ticket, { state: ticket.state === "new" ? "new" : "in_progress", closed_at: null, delete_on: null, updated_at: now() });
+}
+
+function createTicket({ state, member, body }) {
+  const { kind, subject: spot = "", context, wants_reply = true, reporter_name = null, reply_email = null, with_account = false } = body;
+  if (FOR_ALL_TO_READ.has(kind) && !state.switches.tickets) throw new Refusal("paused", { retryAfter: 3600 });
+  const text = body.body.trim();
+  if (!text) throw invalid("body");
+  if (kind === "appeal") throw invalid("kind");
+  if (reporter_name && !ABOUT_CONTENT.has(kind)) throw invalid("reporter_name");
+  for (const [field, value] of Object.entries({ body: text, context: JSON.stringify(context), reporter_name: reporter_name ?? "" }))
+    if (hasAhvNumber(value)) throw invalid(field);
+  const said = {
+    kind,
+    ...aboutOf(state, { kind, subject: spot, context, body: text, wants_reply }),
+    context,
+    body: text,
+    wants_reply,
+    reporter_name: reporter_name?.trim() || null,
+    reply_email: reply_email?.trim().toLowerCase() || null,
+    owner: with_account ? (member?.id ?? null) : null,
+    updated_at: now(),
+  };
+  const isUntouched = (one) => one.state === "new" && one.handled_at === null && !one.messages.length;
+  const isSameBesidesText = (one) =>
+    ["kind", "subject", "about", "wants_reply", "reporter_name", "reply_email", "owner"].every((name) => one[name] === said[name]) &&
+    JSON.stringify(one.context) === JSON.stringify(context);
+  let key = body.client_key;
+  let ticket = state.tickets.find((entry) => entry.key === key);
+  // Hat das Team sie schon gesehen und die Person mehr als den Text geändert, ist es eine eigene Meldung
+  while (ticket && !isUntouched(ticket) && !isSameBesidesText(ticket)) {
+    key += "+";
+    ticket = state.tickets.find((entry) => entry.key === key);
+  }
+  if (!ticket) {
+    ticket = {
+      ...EMPTY,
+      ...said,
+      key,
+      secret: newId(),
       code: newCode(),
-      kind: body.kind,
-      subject: body.subject ?? "",
-      body: body.body,
-      context: body.context,
-      state: "new",
-      due_at: inDays(urgent ? 1 : 7),
-      result: null,
-      outcome: "",
+      due_at: dueAt(kind, now()),
       created_at: now(),
       messages: [],
     };
-    if (!known) state.tickets.push(ticket);
-    return { code: ticket.code, secret: ticket.secret, due_at: ticket.due_at };
-  },
+    state.tickets.push(ticket);
+  } else if (isUntouched(ticket)) Object.assign(ticket, said, ticket.kind === kind ? {} : { due_at: dueAt(kind, now()) });
+  else if (ticket.body !== text) append(ticket, text);
+  return { code: ticket.code, secret: ticket.secret, due_at: shifted(state, ticket), with_account: ticket.owner !== null };
+}
+
+function outcomes(state) {
+  const known = (ticket) => ticket.result === null;
+  return state.tickets
+    .filter((ticket) => ticket.outcome_public)
+    .map((ticket) => ({ ticket, at: ticket.closed_at ?? ticket.updated_at }))
+    .sort((a, b) => Number(known(b.ticket)) - Number(known(a.ticket)) || b.at.localeCompare(a.at))
+    .map(({ ticket, at }) => ({
+      code: ticket.code,
+      spot: ticket.subject,
+      outcome: ticket.outcome,
+      result: known(ticket) ? "known" : ["fixed", "as_intended"].includes(ticket.result) ? ticket.result : "explained",
+      month: at.slice(0, 7),
+      version: ticket.fixed_version,
+      decision: /\b[A-Z]-\d{1,2}\.\d{1,2}\b/.exec(ticket.outcome)?.[0] ?? null,
+    }));
+}
+
+export const handlers = {
+  listOutcomes: ({ state }) => list(outcomes(state)),
+  listTickets: ({ state, member }) =>
+    list(
+      state.tickets
+        .filter((entry) => entry.owner === member.id)
+        .sort((a, b) => bySent(b, a))
+        .map((entry) => ticketView(state, entry)),
+    ),
+  createTicket,
   readTicketStates: ({ state, body }) =>
     list(
       body.items.flatMap(({ code, secret }) =>
         state.tickets
           .filter((entry) => entry.code === code && entry.secret === secret)
-          .map((entry) => ({
-            code,
-            state: entry.state,
-            new_answer: entry.messages.filter((message) => message.author === "team").length > (entry.seen ?? 0),
-          })),
+          .map((entry) => ({ code, state: entry.state, new_answer: isNews(entry) })),
       ),
     ),
   readTicket({ state, member, path, body }) {
     const ticket = readable(state, member, path.code, body.secret);
-    ticket.seen = ticket.messages.filter((message) => message.author === "team").length;
-    return view(ticket);
+    const view = structuredClone(ticketView(state, ticket));
+    if (view.new_answer) ticket.read_at = ticket.messages.at(-1).created_at;
+    return view;
   },
   answerTicket({ state, member, path, body }) {
     const ticket = readable(state, member, path.code, body.secret);
-    ticket.messages.push({ author: "sender", body: body.body, created_at: now() });
-    ticket.state = "in_progress";
-    return view(ticket);
+    const text = body.body.trim();
+    if (!text || hasAhvNumber(text)) throw invalid("body");
+    append(ticket, text);
+    return ticketView(state, ticket);
   },
   confirmTicketEmail: () => null,
   withdrawTicket({ state, member, path, body }) {
     const ticket = readable(state, member, path.code, body.secret);
-    state.tickets = state.tickets.filter((entry) => entry !== ticket);
+    if (LEGAL.has(ticket.kind) && (ticket.state !== "closed" || ticket.result === "hidden")) throw new Refusal("conflict");
+    if (ticket.outcome_public) Object.assign(ticket, { body: null, context: {}, messages: [], owner: null, secret: newId(), wants_reply: false });
+    else state.tickets = state.tickets.filter((entry) => entry !== ticket);
   },
+};
+
+// ---- Beim Team ------------------------------------------------------------------------------------------------------------------------------
+
+const heldBy = (tickets) => tickets.find(({ handled_by, handled_at }) => handled_by !== null && handled_at > ago(HELD))?.handled_by ?? null;
+const inCase = (state, ticket) => state.tickets.filter((entry) => isOpen(entry) && keyOf(entry) === keyOf(ticket)).sort(urgentFirst);
+
+function reasonOf(ticket) {
+  if (lastOf(ticket) === "sender") return "person_wrote";
+  if (ticket.issue_closed) return "issue_closed";
+  return lastOf(ticket) === null ? "new" : "open";
+}
+
+const soonest = (tickets) => tickets.map(({ due_at }) => due_at).sort()[0];
+
+function caseBase(state, tickets) {
+  const [first] = tickets;
+  const due_at = soonest(tickets);
+  const holder = heldBy(tickets);
+  return {
+    kind: "ticket",
+    ref: first.code,
+    title: beginningOf(first.body ?? first.outcome),
+    urgency: urgencyOf(first.kind, tickets.filter(({ created_at }) => created_at > ago(1)).length),
+    due_at: shifted(state, { kind: first.kind, due_at }),
+    minutes: minutesOf(first.kind, tickets.length),
+    count: tickets.length,
+    open_with: holder && (state.profiles[holder]?.display_name ?? null),
+    checks: [],
+  };
+}
+const changedAt = (tickets) =>
+  tickets
+    .map(({ updated_at }) => updated_at)
+    .sort()
+    .at(-1);
+
+/** Alles Offene, ein Eintrag je Fall. */
+export function ticketCases(state) {
+  const heads = state.tickets.filter((ticket) => isOpen(ticket) && inCase(state, ticket)[0] === ticket);
+  return heads
+    .map((ticket) => inCase(state, ticket))
+    .sort((a, b) => soonest(a).localeCompare(soonest(b)))
+    .map((tickets) => ({
+      ...caseBase(state, tickets),
+      details: {
+        kind: tickets[0].kind,
+        subject: tickets[0].subject,
+        reason: reasonOf(tickets[0]),
+        wants_reply: tickets.some((ticket) => ticket.wants_reply),
+        changed_at: changedAt(tickets),
+      },
+    }));
+}
+
+const reportOf = (ticket) => ({
+  code: ticket.code,
+  kind: ticket.kind,
+  subject: ticket.subject,
+  body: ticket.body,
+  evidence: null,
+  context: ticket.context,
+  state: ticket.state,
+  created_at: ticket.created_at,
+  closed_at: ticket.closed_at,
+  wants_reply: ticket.wants_reply,
+  has_contact: ticket.reporter_name !== null || ticket.reply_email !== null || ticket.owner !== null,
+  with_account: ticket.owner !== null,
+  person_gone: 0,
+  messages: ticket.messages,
+});
+
+const alike = (state, ticket) =>
+  ticket.subject && FOR_ALL_TO_READ.has(ticket.kind)
+    ? state.tickets
+        .filter((entry) => entry.subject === ticket.subject && FOR_ALL_TO_READ.has(entry.kind) && !isOpen(entry) && entry !== ticket)
+        .sort((a, b) => Number(b.state === "waiting") - Number(a.state === "waiting") || b.updated_at.localeCompare(a.updated_at))
+        .slice(0, 3)
+        .map((entry) => ({
+          code: entry.code,
+          kind: entry.kind,
+          state: entry.state,
+          github_issue: entry.issue_closed ? null : entry.github_issue,
+          result: entry.result,
+          outcome: entry.outcome,
+          fixed_version: entry.fixed_version,
+          closed_at: entry.closed_at,
+          answer: entry.messages.findLast(({ author }) => author === "team")?.body ?? null,
+          outcome_public: entry.outcome_public,
+        }))
+    : [];
+
+/** Ein Fall mit allem, was das Team dazu braucht. Null, wenn es ihn nicht gibt. */
+export function ticketCase(state, code) {
+  const ticket = state.tickets.find((entry) => entry.code === code);
+  if (!ticket) return null;
+  const tickets = isOpen(ticket) ? inCase(state, ticket) : [ticket];
+  const [first] = tickets;
+  const shown = tickets.slice(0, MOST);
+  const told = shown.find((entry) => entry.outcome_public) ?? first;
+  return {
+    ...caseBase(state, tickets),
+    details: {
+      kind: first.kind,
+      subject: first.subject,
+      state: ticket.state,
+      reason: isOpen(ticket) ? reasonOf(first) : "done",
+      seen: changedAt(shown),
+      held_by: heldBy(tickets),
+      github_issue: first.github_issue,
+      result: first.result,
+      outcome: told.outcome,
+      outcome_public: told.outcome_public,
+      may_publish: FOR_ALL_TO_READ.has(first.kind),
+      reports: shown.map(reportOf),
+      alike: alike(state, ticket),
+    },
+  };
+}
+
+function take(state, ticket, { over = false }, by) {
+  const tickets = inCase(state, ticket);
+  const holder = heldBy(tickets);
+  if (!tickets.length || (holder && holder !== by.id && !over)) throw new Refusal("conflict");
+  for (const entry of state.tickets) if (entry.handled_by === by.id) entry.handled_by = null;
+  for (const entry of tickets) Object.assign(entry, { handled_by: by.id, handled_at: now() });
+}
+
+const isAbout = (ticket, by) => [ticket.about, ticket.document_owner].includes(by.id);
+const isOwn = (ticket, by) => ticket.owner === by.id || isAbout(ticket, by);
+const wordsOf = ({ body }) => (body ?? "").toLowerCase().replace(/\s+/g, " ").trim();
+
+/** Die Meldungen, für die ein Entscheid gilt: gesehen, genannt und nicht die eigenen. Von den weiteren nur jene, die Wort für Wort dasselbe sagen. */
+function chosenFrom(state, ticket, { seen, codes = null }, by) {
+  const open = inCase(state, ticket).slice(0, AT_ONCE);
+  const holder = heldBy(open);
+  if (holder && holder !== by.id) throw new Refusal("conflict");
+  const chosen = open.filter(({ code, updated_at }, place) => updated_at <= seen && (codes === null ? place < MOST : codes.includes(code)));
+  const said = new Set(chosen.map(wordsOf));
+  const same = open
+    .slice(MOST)
+    .filter((one) => !chosen.includes(one) && one.updated_at <= one.created_at && one.body !== null && said.has(wordsOf(one)));
+  if (!chosen.length) throw new Refusal("conflict");
+  const others = [...chosen, ...same].filter((one) => !isOwn(one, by));
+  if (!others.length) throw new Refusal("not_allowed");
+  return others;
+}
+
+/** So steht ein Ergebnis im Protokoll. */
+export const RESULTS = {
+  fixed: "behoben",
+  explained: "erklärt",
+  as_intended: "bewusst so",
+  hidden: "verborgen",
+  kept: "bleibt sichtbar",
+  no_action: "nichts zu tun",
+};
+const howMany = (tickets, word = "") => [word, tickets.length > 1 ? `${tickets.length} Meldungen` : ""].filter(Boolean).join(", ");
+
+/** Was sich ändert und welcher Grund im Protokoll steht, je Entscheid. */
+const DECISIONS = {
+  answer(tickets, { outcome }, text) {
+    if (!text && outcome === undefined) throw invalid("message");
+    return {
+      state: isInWork(tickets[0]) ? "waiting" : "in_progress",
+      due_at: dueAt(tickets[0].kind, now()),
+      reason: howMany(tickets, "der Fall bleibt offen"),
+    };
+  },
+  ask(tickets, _decision, text) {
+    if (!text) throw invalid("message");
+    if (!tickets.some(({ wants_reply }) => wants_reply)) throw invalid("do");
+    return { state: "waiting", reason: howMany(tickets, "wartet auf die Person") };
+  },
+  close(tickets, { result, fixed_version }, text) {
+    if (!result) throw invalid("result");
+    if (!text && tickets.some(({ wants_reply }) => wants_reply)) throw invalid("message");
+    return { state: "closed", result, fixed_version: fixed_version?.trim() || null, reason: howMany(tickets, RESULTS[result]) };
+  },
+  issue(tickets, { number }, text) {
+    if (!tickets.every(({ kind }) => FOR_ALL_TO_READ.has(kind))) throw invalid("number");
+    if (!text && tickets.some(({ wants_reply, github_issue }) => wants_reply && github_issue === null)) throw invalid("message");
+    return {
+      state: "waiting",
+      github_issue: number,
+      issue_closed: false,
+      result: null,
+      fixed_version: null,
+      reason: howMany(tickets, `Eintrag ${number}`),
+    };
+  },
+};
+
+/** Schreibt einen Entscheid. Gibt zurück, was ins Protokoll gehört. */
+export function decideTicket(state, code, decision, by) {
+  const ticket = state.tickets.find((entry) => entry.code === code);
+  if (!ticket) throw new Refusal("not_found");
+  if (decision.do === "take") return take(state, ticket, decision, by);
+  if (decision.do === "outcome") return changeOutcome(state, ticket, decision, by);
+  if (!decision.seen) throw invalid("seen");
+  const text = decision.message?.trim() ?? "";
+  if (hasAhvNumber(text)) throw invalid("message");
+  if (decision.do === "merge") return merge(state, ticket, decision, text, by);
+  const tickets = chosenFrom(state, ticket, decision, by);
+  const { reason, ...change } = DECISIONS[decision.do](tickets, decision, text);
+  const outcome = decision.outcome?.trim();
+  if (decision.outcome_public && !(outcome ?? tickets[0].outcome)) throw invalid("outcome");
+  if ((outcome || decision.outcome_public) && !tickets.every(({ kind }) => FOR_ALL_TO_READ.has(kind))) throw invalid("outcome");
+  if (decision.outcome_public !== undefined) for (const entry of inCase(state, ticket)) entry.outcome_public = false;
+  for (const [index, entry] of tickets.entries()) {
+    if (text) entry.messages.push({ author: "team", body: text, created_at: now() });
+    if (outcome !== undefined) entry.outcome = outcome;
+    if (outcome !== undefined || decision.outcome_public !== undefined)
+      entry.outcome_public = index === 0 ? (decision.outcome_public ?? entry.outcome_public) : false;
+    Object.assign(entry, { handled_by: null, handled_at: now(), updated_at: now(), closed_at: null, delete_on: null });
+    const wasHidden = entry.result === "hidden" && change.result !== "kept"; // was verborgen ist, bleibt es
+    for (const [name, value] of Object.entries(change)) if (!(wasHidden && name === "result")) entry[name] = value;
+    if (entry.state === "closed") Object.assign(entry, { closed_at: now(), delete_on: deleteOn(entry.kind, now()) });
+  }
+  return { action: `ticket.${decision.do}`, object: `meldung:${tickets[0].code}`, reason };
+}
+
+/** Ändert die öffentliche Zeile oder nimmt sie weg, auch wenn der Fall längst zu ist. */
+function changeOutcome(state, ticket, { outcome, outcome_public: isPublic }, by) {
+  if (isOwn(ticket, by)) throw new Refusal("not_allowed");
+  if (outcome === undefined && isPublic === undefined) throw invalid("outcome");
+  if (isPublic && !(outcome?.trim() ?? ticket.outcome)) throw invalid("outcome");
+  if ((outcome?.trim() || isPublic) && !FOR_ALL_TO_READ.has(ticket.kind)) throw invalid("outcome");
+  if (outcome !== undefined) ticket.outcome = outcome.trim();
+  if (isPublic !== undefined && isOpen(ticket)) for (const entry of inCase(state, ticket)) entry.outcome_public = false;
+  if (isPublic !== undefined) ticket.outcome_public = isPublic;
+  return { action: "ticket.outcome", object: `meldung:${ticket.code}`, reason: isPublic === false ? "nicht mehr öffentlich" : "neuer Satz" };
+}
+
+function merge(state, ticket, decision, text, by) {
+  const target = state.tickets.find((entry) => entry.code === decision.into && entry.state !== "closed");
+  const waits = target?.state === "waiting" && isInWork(target);
+  if (!target || (!waits && keyOf(target) === keyOf(ticket)) || FOR_ALL_TO_READ.has(target.kind) !== FOR_ALL_TO_READ.has(ticket.kind))
+    throw invalid("into");
+  const tickets = chosenFrom(state, ticket, decision, by);
+  for (const entry of tickets) {
+    if (text) entry.messages.push({ author: "team", body: text, created_at: now() });
+    Object.assign(entry, {
+      state: waits ? "waiting" : "in_progress",
+      ...(waits ? { github_issue: target.github_issue, issue_closed: false, fixed_version: null } : {}),
+      result: waits && entry.result !== "hidden" ? null : entry.result,
+      case_key: keyOf(target),
+      due_at: [entry.due_at, target.due_at].sort()[0],
+      handled_by: null,
+      handled_at: now(),
+      updated_at: now(),
+    });
+  }
+  return { action: "ticket.merge", object: `meldung:${tickets[0].code}`, reason: howMany(tickets, `zu ${target.code}`) };
+}
+
+/** Wer die Meldung geschickt hat. Wer selbst gemeldet ist, erfährt es hier nie. */
+export const contactOf = (state, code, by) => {
+  const ticket = state.tickets.find((entry) => entry.code === code);
+  if (isAbout(ticket, by)) throw new Refusal("not_allowed");
+  const { reporter_name: name, reply_email: email, owner } = ticket;
+  return { name: name ?? null, email: email ?? null, account: owner ? { id: owner, name: state.profiles[owner]?.display_name ?? "" } : null };
 };

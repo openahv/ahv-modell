@@ -6,6 +6,7 @@ import { answer, HANDLERS, preview, Refusal } from "../../../web/static/js/platt
 import { ACCOUNTS } from "../../../web/static/js/plattform/beispiele.js";
 import { CALLS } from "../../src/rahmen/aufrufe.js";
 import { problemsOf } from "../../src/rahmen/formen.js";
+import { STAND, serveFiles } from "../chat/hilfe.js";
 import { proposal } from "../dokumente/vorschlag-beispiel.js";
 import { exampleOf, pathOf } from "../hilfe/beispielwerte.js";
 import { expected, ROLES } from "../hilfe/rechte.js";
@@ -115,8 +116,8 @@ const TOUR = [
   ["getPerson", { at: { handle: "beispielperson-a" } }],
   ["listOutcomes", {}],
   ["getChatStatus", {}],
-  ["planChat", {}],
-  ["askChat", { body: { question: "Ist die AHV pleite?" } }],
+  ["planChat", { body: { question: "Ist die AHV pleite?" }, keep: "plan" }],
+  ["askChat", { body: ({ plan }) => ({ question: "Ist die AHV pleite?", permit: plan.permit, knowledge: STAND, places: ["antwort.fonds_leer"] }) }],
   ["createTicket", { keep: "ticket" }],
   ["listTickets", { who: G }],
   ["readTicketStates", { body: (kept) => ({ items: [{ code: kept.ticket.code, secret: kept.ticket.secret }] }) }],
@@ -124,9 +125,12 @@ const TOUR = [
   ["answerTicket", { at: (kept) => ({ code: kept.ticket.code }), body: (kept) => ({ secret: kept.ticket.secret }) }],
   ["confirmTicketEmail", { at: (kept) => ({ code: kept.ticket.code }) }],
   ["getInbox", { who: TEAM, keep: "inbox" }],
-  ["getTicketCase", { who: TEAM, at: (kept) => ({ code: kept.ticket.code }) }],
-  ["handleTicket", { who: TEAM, at: (kept) => ({ code: kept.ticket.code }), body: { do: "answer", message: "Danke" } }],
-  ["linkIssue", { who: TEAM }],
+  ["getTicketCase", { who: TEAM, at: (kept) => ({ code: kept.ticket.code }), keep: "case" }],
+  [
+    "handleTicket",
+    { who: TEAM, at: (kept) => ({ code: kept.ticket.code }), body: (kept) => ({ do: "answer", seen: kept.case.details.seen, message: "Danke" }) },
+  ],
+  ["linkIssue", { who: TEAM, at: { code: "T8WK3C" }, body: { seen: SOON, message: "Ist bei der Entwicklung." } }],
   ["withdrawTicket", { at: (kept) => ({ code: kept.ticket.code }), body: (kept) => ({ secret: kept.ticket.secret }) }],
   ["getVerificationCase", { who: TEAM, at: (kept) => ({ id: kept.inbox.items.find((entry) => entry.kind === "verification").ref }) }],
   [
@@ -141,18 +145,19 @@ const TOUR = [
   ["withdrawConsent", { who: G, at: { purpose: "publish" } }],
   ["findPeople", { who: TEAM, query: { query: "Beispielperson" } }],
   ["getPersonCase", { who: TEAM, at: { id: "beispiel-a" } }],
-  ["decidePerson", { who: TEAM, at: { id: "beispiel-a" }, body: { decision: "block" } }],
+  ["decidePerson", { who: TEAM, at: { id: "beispiel-a" }, body: { decision: "block", reason: "Probe" } }],
   ["listInvitations", { who: TEAM }],
   ["invite", { who: TEAM, keep: "invitation" }],
   ["cancelInvitation", { who: TEAM, at: (kept) => ({ id: kept.invitation.id }) }],
   ["getStatus", { who: TEAM }],
   ["setSwitch", { who: TEAM, at: { name: "chat" } }],
-  ["setSetting", { who: TEAM, at: { name: "chat_per_day" }, body: { value: "150" } }],
+  ["setSetting", { who: TEAM, at: { name: "chat_per_day" }, body: { value: "50" } }],
   ["getAuditLog", { who: TEAM }],
   ["deleteAccount", { who: "beispiel-i" }],
 ];
 
-test("ein Rundgang durch alle Aufrufe: jede Antwort passt zur Schnittstelle", async () => {
+test("ein Rundgang durch alle Aufrufe: jede Antwort passt zur Schnittstelle", async (t) => {
+  t.after(serveFiles()); // die KI liest die Wissensbasis der Seite
   const wrong = [];
   assert.deepEqual(TOUR.map(([id]) => id).sort(), CALLS.map((call) => call.id).sort());
   const kept = {};
