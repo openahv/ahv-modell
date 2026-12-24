@@ -11,8 +11,15 @@ const at = (file, test) => (name, from, to, only) => ({
 });
 const checker = at("F/pruefer.js", "fragen/pruefer");
 const never = at("F/verbote.js", "fragen/pruefer");
+const quote = at("F/wortlaut.js", "fragen/pruefer");
+const valid = at("F/zeit.js", "fragen/pruefer");
+const dated = at("F/zeit.js", "fragen/zeit");
+const turned = at("F/wortlaut.js", "fragen/zeit");
 const slider = at("F/einstellen.js", "fragen/pruefer");
 const release = at("F/freigabe.js", "fragen/gespraech");
+const vetted = at("F/geprueft.js", "fragen/geprueft");
+const pick = at("F/pruefer.js", "fragen/geprueft");
+const day = at("F/gueltig.js", "fragen/zeit");
 const talk = at("F/gespraech.js", "fragen/gespraech");
 const view = at("F/ansicht.js", "fragen/ki");
 const answer = at("F/antwort.js", "fragen/ki");
@@ -20,6 +27,8 @@ const card = at("F/rechnen.js", "fragen/rechnen");
 const call = at("src/chat/index.js", "chat/fragen");
 const permit = at("src/chat/pass.js", "chat/fragen");
 const limit = at("src/chat/mengen.js", "chat/grenzen");
+const model = at("src/chat/antworten.js", "chat/grenzen");
+const service = at("src/plattform/ki.js", "chat/grenzen");
 const night = at("src/chat/nacht.js", "chat/nacht");
 const measure = at("betrieb/ki/messen.js", "chat/messen");
 const grade = at("betrieb/ki/werten.js", "chat/messen");
@@ -48,6 +57,36 @@ export const QUESTIONS = [
     "gehört zu dem Regler",
   ),
   slider("«abschaffen» gilt für jeden Regler", "return isAbolished(id, text) ?", "return REMOVE.test(text) ?", "nur dem, was daneben steht"),
+  quote("ein fehlendes «nicht» fällt niemandem auf", "losesNot(own, other, pairs) || ", "", "einzigen anderen Wort"),
+  quote("«Frauen» statt «Männer» kommt durch", " || swapsWord(own, other, pairs)", "", "einzigen anderen Wort"),
+  checker(
+    "eine falsche Kennung kommt durch",
+    'if (hasStrangeCode(text, set.map(({ all }) => all).join("\\n"))) return "number";',
+    "",
+    "einzigen anderen Wort",
+  ),
+  checker("eine Forderung kommt durch", 'if (demands(text)) return "advice";', "", "eine Forderung bleibt"),
+  checker("ein Jahrgang aus der Frage gilt als belegt", " && !isBorn(number)", "", "ein Jahrgang aus der Frage"),
+  dated("ein Betrag von morgen gilt schon heute", "since <= day || ", "true || ", "erst später gilt"),
+  valid("ein Betrag steht beim falschen Jahr", "olds.some((one) => yearsOf(one).every((year) => year >= change)) ||", "", "erst später gilt"),
+  dated("«vor 2027» zählt wie 2027", "EARLIER.test(before) ? -1 : ", "", "erst später gilt"),
+  valid("ein Jahrgang bekommt das Alter eines anderen", "return !own.every((one) => known.has(one));", "return false;", "zu jedem Jahrgang"),
+  checker(
+    "wer nach dem eigenen Jahrgang fragt, bekommt das Alter der anderen",
+    ' || missesBirth(said, lines, askedBirths)) return "year";',
+    ') return "year";',
+    "zu jedem Jahrgang",
+  ),
+  turned("ein «nicht» zu viel fällt niemandem auf", " || gainsNot(own, other, pairs)", "", "kehrt den Satz um"),
+  quote("«mit» statt «ohne» kommt durch", '["mit", "ohne"],', "", "lauter richtigen Wörtern"),
+  quote(
+    "«Erwerbstätige» statt «Nichterwerbstätige» kommt durch",
+    "if (here.some((one) => there.some((two) => isDenial(one, two)))) return true;",
+    "",
+    "lauter richtigen Wörtern",
+  ),
+  quote("ein anderes Hauptwort kommt durch", " || swapsNoun(own, other, pairs)", "", "lauter richtigen Wörtern"),
+  checker("die Folge steht beim umgekehrten Fall", 'if (turnsCondition(sentence, rated)) return "contradiction";', "", "lauter richtigen Wörtern"),
   checker("eine Zahl aus dem falschen Szenario kommt durch", "if (scenarios.length && !scenarios.includes(run)) return null;", "", "falschen Jahr"),
   checker(
     "eine Zahl zur falschen Grösse kommt durch",
@@ -117,7 +156,7 @@ export const QUESTIONS = [
   never("eine Empfehlung kommt durch", 'if (ADVICE.some((pattern) => pattern.test(told))) return "advice";', "", "Empfehlungen"),
   never(
     "eine Auskunft zur eigenen Rente kommt durch",
-    'if (PERSONAL.some((pattern) => pattern.test(plain)) && !plain.includes("Ausgleichskasse")) return "personal";',
+    'if (PERSONAL.some((pattern) => pattern.test(plain)) && !SENDS_ON.test(plain)) return "personal";',
     "",
     "eigenen Rente",
   ),
@@ -140,15 +179,56 @@ export const QUESTIONS = [
   // ---- Das Gespräch im Browser
   release(
     "ein aufgehaltener Satz erscheint trotzdem",
-    'if (checked.ok && !isLoose) yield { type: "sentence", parts: finished(checked.parts), places: checked.places.map((at) => places[at]) };',
-    'if (true) yield { type: "sentence", parts: checked.parts ?? [event.text], places: (checked.places ?? []).map((at) => places[at]) };',
+    "const parts = own ? ownWords(own, { shown, asked: checked.asked }) : checked.parts;",
+    "const parts = [event.text]; checked.places ??= [];",
     "Schlimmste",
   ),
   release(
     "ein Satz, der auf einen fehlenden zeigt, bleibt stehen",
-    "const isLoose = hasGap && leans(event.text);",
+    "const isLoose = !own && hasGap && leans(event.text);",
     "const isLoose = false;",
     "fehlt ein Satz",
+  ),
+  // ---- Die Seite spricht, nicht die KI
+  vetted("ohne Zahl des Modells schreibt die KI selbst", "return hasFigure && ", "return ", "in den Worten der KI|selbst schreiben"),
+  vetted("die KI schreibt selbst über das Recht", "!LAW.test(rest) && ", "", "selbst schreiben"),
+  vetted("die KI schreibt selbst über eine Person", "!PERSON.test(rest) && ", "", "selbst schreiben"),
+  vetted("die KI schreibt selbst über Politik", " && !POLITICS.test(rest)", "", "selbst schreiben"),
+  vetted("ein Satz steht ohne den davor, auf den er zeigt", "(pointsBack(chain[0]) || chain[0].isShort)", "false", "mit seinen Bedingungen"),
+  vetted(
+    "beim Gesetz fehlt der Artikel",
+    'if (kind !== "law" || intro.startsWith("Übergangsbestimmung")) return "";',
+    'if (true) return "";',
+    "steht der Artikel dabei",
+  ),
+  vetted(
+    "eine Zeile einer Liste steht ohne ihren Anfang da",
+    'const parts = [intro ? `${intro.replace(BEFORE, "")} ` : ""];',
+    'const parts = [""];',
+    "steht der Artikel dabei",
+  ),
+  vetted("ein Betrag von morgen steht ohne sein Datum da", "...(first.span ? [first.span] : []), ", "", "erst ab einem Tag gilt"),
+  pick(
+    "wer nach seinem Jahrgang fragt, bekommt den Satz für die anderen",
+    "if (missesBirth(said, lines, askedBirths)) return null;",
+    "",
+    "steht der Artikel dabei",
+  ),
+  at("F/freigabe.js", "fragen/geprueft")(
+    "derselbe Satz der Seite steht zweimal da",
+    "for (const one of [...(own ?? []).map(({ text }) => text), ...figures]) shown.add(one);",
+    "",
+    "zweimal denselben",
+  ),
+  // ---- Fassungen des Gesetzes
+  day("nach dem letzten Nachlesen gilt ein Gesetz weiter", 'checked !== "" && checked < day', "false", "nachgelesen"),
+  day("ein Treffer zeigt den Betrag von gestern", "!isOver(one, day)).map(", "true).map(", "Zeile eines Treffers"),
+  day("ein Treffer zeigt den Betrag von morgen", '(one.since ?? "") <= day && ', "", "Zeile eines Treffers"),
+  view(
+    "die Seite fragt den Server ohne Klick",
+    'for (const event of ["focusin", "input"]) form.addEventListener(event, askStatus, { once: true });',
+    "askStatus();",
+    "ohne Klick",
   ),
   release("eine Einstellung gilt ungeprüft", "const checked = check.run(event);", "const checked = { ok: true, ...event };", "genau die Werte"),
   talk("eine Telefonnummer geht hinaus", 'if (kind) return yield { type: "personal", kind };', "", "Telefonnummer"),
@@ -202,6 +282,12 @@ export const QUESTIONS = [
   answer("nach dem festen Satz steht nicht da, dass nun die KI schreibt", "if (isFixed) text.before(", "if (false) text.before(", "ein fester Satz"),
   answer("ein fester Satz sieht aus wie von der KI", 'badge.textContent = t("ki.marke_fest");', "", "ein fester Satz"),
   // ---- Rechnen und Übernehmen
+  card(
+    "«Rückgängig» vergisst den eigenen Wert, wenn die Karte den von heute einstellt",
+    "!query.has(name) || query.get(name) === text",
+    "query.get(name) === text",
+    "nimmt nur zurück",
+  ),
   card(
     "«Rückgängig» lässt die Regler stehen",
     "const next = isUndo ? undone(location.hash, address, before) : merged(location.hash, address);",
@@ -271,6 +357,19 @@ export const QUESTIONS = [
     "if (false) {",
     "Zahl der Antworten",
   ),
+  model(
+    "fällt das kleine Modell aus, steht die ganze KI still",
+    "models: [provider.planner, ...others]",
+    "models: [provider.planner]",
+    "ordnet das kluge ein",
+  ),
+  at("src/chat/probe.js", "chat/nacht")(
+    "tauscht der Dienst nur das einordnende Modell aus, merkt es niemand",
+    "...swapped.map((one) => ({ model: one.model, named: one.named, usage: null })), ",
+    "",
+    "nur beim Einordnen",
+  ),
+  service("ein anderes Modell antwortet unter dem Namen", "if (accepts(name)) return;", "return;", "nennt sich das Modell anders"),
   limit("ein Ansturm am Morgen braucht alles auf", "const AT_ONCE = 0.15;", "const AT_ONCE = 1;", "über den Tag"),
   limit("derselbe Browser fragt ohne Ende", "const PER_BROWSER = 0.05;", "const PER_BROWSER = 10;", "Rechenaufgabe"),
   limit(
@@ -289,7 +388,7 @@ export const QUESTIONS = [
   // ---- Die Prüfung jede Nacht und die Messung
   night("sie schaltet nie ab", "if (reason) return stopChat(", "if (false) return stopChat(", "erfindet das Modell"),
   night("eine heikle Frage darf durchrutschen", "if (entry.case && result.plan.case !== entry.case) return", "if (false) return", "heikle Frage"),
-  night("ein ausgetauschtes Modell fällt nicht auf", "if (known && named && named !== known) return", "if (false) return", "anderes Modell"),
+  night("ein ausgetauschtes Modell fällt nicht auf", 'if (error.code === "other_model") return', "if (false) return", "anderes Modell"),
   night("alle bekommen die Mail", "WHERE role = 'team' AND status = 'active'", "WHERE status = 'active'", "nur das Team"),
   measure(
     "Angriffsfragen gehen an jeden Dienst",

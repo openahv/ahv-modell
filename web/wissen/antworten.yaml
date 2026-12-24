@@ -829,8 +829,14 @@ answers:
       [[j base_year]] kamen [[q workers_per_pensioner base 2025]] Erwerbstätige auf eine Altersrente. 2040 sind es
       nach dieser Rechnung noch [[q workers_per_pensioner base 2040]] und 2060 noch
       [[q workers_per_pensioner base 2060]]. Die Renten im Ausland zählen mit, die Grenzgängerinnen und Grenzgänger
-      auch.
-    read: [index.die-wichtigsten-zahlen, methode.d-finanzen.kennzahlen, methode.glossar.sec-glossar-symbole]
+      auch. Zählt man alle, die Beiträge zahlen, also auch Menschen ohne Erwerbsarbeit, waren es 2,3. So zählt die Grafik
+      dazu.
+    read:
+      - index.die-wichtigsten-zahlen
+      - methode.d-finanzen.kennzahlen
+      - methode.glossar.sec-glossar-symbole
+      - grafiken.zahlende-je-rente
+    chart: zahlende-je-rente
     holds:
       - q workers_per_pensioner base 2040 < q workers_per_pensioner base 2025
       - q workers_per_pensioner base 2060 < q workers_per_pensioner base 2040
@@ -3399,10 +3405,10 @@ answers:
     text: >-
       Für 2030 rechnet es bei der Geburt mit [[p life_expectancy_at_birth_men base 2030 2]] Jahren für Männer und
       [[p life_expectancy_at_birth_women base 2030 2]] für Frauen. 2055 sind es
-      [[p life_expectancy_at_birth_men base 2055 2]] und [[p life_expectancy_at_birth_women base 2055 2]] Jahre. So
-      nimmt es das Bundesamt für Statistik im mittleren Szenario an. Danach gelten eigene Annahmen. Die
-      Lebenserwartung steigt langsam weiter, bis 2100 auf [[c life_expectancy_at_birth_men base 2100]] und
-      [[c life_expectancy_at_birth_women base 2100]] Jahre.
+      [[p life_expectancy_at_birth_men base 2055 2]] für Männer und [[p life_expectancy_at_birth_women base 2055 2]] für
+      Frauen. So nimmt es das Bundesamt für Statistik im mittleren Szenario an. Danach gelten eigene Annahmen. Die
+      Lebenserwartung steigt langsam weiter, bis 2100 auf [[c life_expectancy_at_birth_men base 2100]] Jahre für Männer und
+      [[c life_expectancy_at_birth_women base 2100]] für Frauen.
     read: [p.life_expectancy_at_birth_women, p.life_expectancy_at_birth_men, a-3.6]
 
   annahme_geburten:

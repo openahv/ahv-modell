@@ -516,7 +516,10 @@ def test_the_index_loads_with_the_first_question_and_only_once(
 def test_the_search_stands_alone() -> None:
     """The help, the library and the reports all load it, so it may pull nothing else along."""
     loaded = re.findall(r'^import .* from "([^"]+)";$', LOGIC.read_text(encoding="utf-8"), re.M)
-    assert loaded == ["../../suchlogik.js", "../daten.js"], "how to fold a word and to load a file"
+    assert loaded == ["../../suchlogik.js", "../daten.js", "./gueltig.js"], (
+        "how to fold a word, to load a file and to tell whether something still holds"
+    )
+    assert "import " not in (LOGIC.parent / "gueltig.js").read_text(encoding="utf-8")
 
 
 # --------------------------------------------------------------------------------------
