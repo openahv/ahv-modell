@@ -7,6 +7,13 @@ Semantischen Versionierung (SemVer). Jede Version nennt zusätzlich den Datensta
 zum Beispiel «Daten BSV 07/2026». Die Einträge trennen Mechanik (Formeln und Code), Daten (Quellen und
 Parameterwerte) und Resultate (Auswirkungen auf die Ergebnisse).
 
+## [Unveröffentlicht]
+
+Kleine Verbesserungen an der Webseite. Am Modell und an seinen Zahlen ändert sich nichts.
+
+- **Texte.** Die Startseite sagt im ersten Absatz nur noch, wann das Geld im Fonds aufgebraucht ist. Seiten heissen überall gleich,
+  und Fachwörter wie Mischindex oder Vorbezug sind beim Antippen erklärt.
+
 ## [2.0.0] – 2026-12-24
 
 - **Nachgerechnet.** Das ganze Modell ist noch einmal geprüft. Fehler sind behoben, und geltendes Recht, das fehlte, ist jetzt dabei.

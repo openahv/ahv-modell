@@ -202,10 +202,6 @@ def broken_reference(
     return None
 
 
-PLACEHOLDER_LINKS = {("entscheide/vorlage.html", "index.html#x-name-des-modellteils")}
-"""The template for new decisions links to a heading that stands for the one to be written."""
-
-
 def test_every_internal_link_and_anchor_of_every_page_exists(
     built: Built, pages: dict[str, PageParser]
 ) -> None:
@@ -215,7 +211,7 @@ def test_every_internal_link_and_anchor_of_every_page_exists(
         for tag, value in page.references():
             if value.lower().startswith(OUTSIDE):
                 outside += 1  # counted, never fetched
-            elif value.lower().startswith("data:") or (name, value) in PLACEHOLDER_LINKS:
+            elif value.lower().startswith("data:"):
                 continue
             elif SCHEME.match(value):
                 problems.append(f"{name}: <{tag}> {value}: scheme the site does not use")
@@ -1263,8 +1259,11 @@ def test_the_changes_show_what_matters_most_and_fold_the_rest(built: Built) -> N
 
 
 def test_every_file_of_the_catalog_is_a_page_and_every_page_a_file(built: Built) -> None:
-    files = sorted(CATALOG_DIR.glob("*.md"))
+    """The pattern for new decisions is no page: The index links to its file in the repo."""
+    files = sorted(path for path in CATALOG_DIR.glob("*.md") if path.name != "vorlage.md")
     assert len(files) > 25
+    index = (built.dist / "entscheide" / "index.html").read_text(encoding="utf-8")
+    assert "/blob/main/docs/entscheidungen/vorlage.md" in index
     expected = {"index.html" if path.name == "README.md" else path.stem + ".html" for path in files}
     written = {path.name for path in (built.dist / "entscheide").glob("*.html")}
     assert written == expected

@@ -28,6 +28,8 @@ Jeder Wert hat eine Art ([[d Q-2.1]]): **gemessen** (Startwerte aus der Statisti
 
 <p class="klein">Löhne und Preise bis [[h inflation]] sind jene, mit denen das BSV seine Finanzperspektiven vom 2. Juli 2026 gerechnet hat. Der Bund passt solche Prognosen mehrmals im Jahr an. Im Dezember 2026 erwartete er tiefere Löhne, aber mehr Stellen. Das Modell bleibt beim Stand des BSV, damit sich die zwei Rechnungen vergleichen lassen.</p>
 
+<p class="klein">Bei der Lebenserwartung steht für [[j last_year]] hier das Ergebnis des Modells. Weiter unten bei allen Parametern steht ein etwas höherer Wert. Beides stimmt: Ab 2076 sinkt die Sterblichkeit mit festen Raten, und der Wert dort dient nur noch zum Vergleich ([[d A-3.6]]).</p>
+
 <div id="blatt-wichtig"></div>
 
 <h2 class="blatt-teil" id="teil-2">2 Das Gesetz, mit dem gerechnet wird</h2>

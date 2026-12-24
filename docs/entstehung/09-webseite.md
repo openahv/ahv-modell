@@ -140,7 +140,7 @@ Die letzte Zeile ist die Laufzeit des Rechners; sie trägt keinen Wert.
 | BSV | `bsv_fp_2020`, `bsv_fp_2020_nominal`, `bsv_fp_2022`, `bsv_fp_2022_nominal` | Ausgaben der Fassungen 2020 und 2022 zu laufenden Preisen (Datei `bsv_finanzperspektiven_jahrgaenge.csv`) | Prognosen früherer Jahre neben den beobachteten Ausgaben |
 | Pyodide-Projekt | Laufzeit für den Rechner | Version 314.0.8 mit numpy, pandas, pydantic und ruamel.yaml; Prüfsummen in `web/pyodide.json` und `pyodide-lock.json` | Rechnen im Browser |
 
-Alle Parameter, Tabellen und Quellen des Modells zeigt die Seite «Annahmen und Quellen» mit Fundstelle, Stand,
+Alle Parameter, Tabellen und Quellen des Modells zeigt die Seite «Womit das Modell rechnet» mit Fundstelle, Stand,
 Nutzungsbedingungen, Prüfsumme und Entscheid; die Seite «Daten und seit wann es sie gibt» nennt jede amtliche
 Statistik, die das Modell braucht, mit Herausgeber, Link zum Original und erstem Jahr, ab dem sie vorliegt.
 

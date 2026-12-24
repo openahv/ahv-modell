@@ -2,6 +2,7 @@
 title: Szenarien
 description: Die drei Bevölkerungsszenarien des BFS im Modell OpenAHV und die zusätzlichen Parametersätze, je mit Quelle, Entscheid und Ergebnis.
 script: szenarien
+begriffe: ja
 ---
 
 # Szenarien

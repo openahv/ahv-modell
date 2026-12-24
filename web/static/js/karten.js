@@ -24,6 +24,7 @@ const CARD_NOTES = {
   emigration: "karte.hinweis.emigration",
   reference_age_men: "karte.hinweis.reference_age",
   reference_age_women: "karte.hinweis.reference_age",
+  vat_demography_point_ahv_share: "karte.hinweis.vat_demography_point_ahv_share",
 };
 
 // Die Karten, auf denen steht, dass die Obergrenze der Auswanderung greift (Entscheid A-1.9).
