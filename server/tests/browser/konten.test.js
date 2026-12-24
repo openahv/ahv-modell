@@ -209,6 +209,23 @@ test("Gerät verloren: Code aus der Mail und ein Ersatzcode, danach ein neuer Zu
   await page.see("Mit einem Ersatzcode angemeldet");
 });
 
+test("auch ohne Ersatzcode zurück: Wer schon einen Namen hat, liest nicht, das Konto sei neu", async () => {
+  const again = async (who) => {
+    preview.be(who, { step: "first_step", needs: ["set_up_factor"] }); // das Team hat den Zugang zurückgesetzt, oder das Einrichten brach ab
+    sessionStorage.setItem("openahv.eroeffnen", JSON.stringify({ step: "zugang", email: MAIL, again: true, lost: false }));
+    const page = await openPage("konto-erstellen", { keep: true });
+    await page.see("Neuer Zugang zu Ihrem Konto");
+    await page.press("Einrichten");
+    await page.fill("Ich habe die Codes sicher abgelegt", true);
+    await page.press("Weiter");
+    return page;
+  };
+  await openPage("anmelden");
+  await (await again("beispiel-g")).see("Sie sind wieder in Ihrem Konto");
+  await begin(); // ein neues Konto, noch ohne Namen
+  await (await again(preview.who)).see("Ihr Konto ist da");
+});
+
 test("schon angemeldet: weiter, oder jemand anderes. Kommt das Abmelden nicht an, sagt es die Seite", async () => {
   const page = await openPage("anmelden", { who: "beispiel-g" });
   await page.see("Beispielperson G");

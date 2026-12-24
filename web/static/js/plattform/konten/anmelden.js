@@ -35,7 +35,7 @@ function show({ t, member, place }) {
   }
   /** @param {boolean} [lost] mit einem Ersatzcode hinein. Läuft der erste Schritt nochmals ab, braucht es wieder einen */
   const setUpAgain = (email, lost = false) => {
-    progress.keep({ step: "zugang", email, lost });
+    progress.keep({ step: "zugang", email, again: true, lost });
     location.assign("/konto-erstellen");
   };
 
