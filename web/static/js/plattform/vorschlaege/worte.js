@@ -13,7 +13,14 @@ export const leverName = (known, id) => (known.levers[id]?.label ?? id).replace(
 
 export const isMeasure = (known, id) => known.levers[id]?.measure === true;
 
-const valueText = (lever, value) => lever?.choices?.[value] ?? (lever ? formatParameter(lever, value) : String(value));
+// «1,7» allein sagt bei der Mehrwertsteuer nichts. Die Einheit steht im Modell, oft mit einer Erklärung dahinter, darum nur ihr Anfang
+const UNIT = /^(?:Prozentpunkte|Mio\. Franken|Franken)/;
+
+function valueText(lever, value) {
+  if (!lever) return String(value);
+  const unit = UNIT.exec(lever.unit ?? "")?.[0];
+  return lever.choices?.[value] ?? `${formatParameter(lever, value)}${unit ? `\u00a0${unit}` : ""}`;
+}
 
 /** Die Werte einer Einstellung: «66, schrittweise ab 2030, dann 67, schrittweise ab 2036». */
 export function settingText(t, known, id, setting) {

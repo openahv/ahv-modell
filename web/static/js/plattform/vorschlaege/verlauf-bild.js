@@ -68,6 +68,7 @@ export function trendPicture(t, years, mine, law) {
     el("figcaption", {}, el("strong", {}, t("verlaufsbild.titel")), " ", el("span", { class: "klein" }, t("verlaufsbild.einheit"))),
     picture,
     el("ul", { class: "v-legend" }, key("mine", t("verlaufsbild.mit")), key("law", t("verlaufsbild.ohne"))),
+    el("p", { class: "klein" }, t("verlaufsbild.iv")),
     el(
       "div",
       { class: "nur-vorlesen" },

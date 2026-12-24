@@ -79,6 +79,7 @@ fehlt.fragen: "Häufige Fragen"
 fehlt.annahmen: "Annahmen"
 
 # --- Vergleich ---
+vergleich.schieben: "Die Tabelle lässt sich nach rechts schieben."
 vergleich.tabelle: "Vorschläge im Vergleich"
 vergleich.frage: "Frage"
 vergleich.entfernen: "Wegnehmen"

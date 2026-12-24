@@ -507,7 +507,8 @@ export function proposalView(ctx, doc) {
   heading.before(head(ctx, doc));
   document.title = t("vorschlag.reiter", { name: doc.author.name, titel: doc.title });
   const url = addressOf(doc.code, doc.edition);
-  const years = result?.runs.base.years;
+  // Das Ergebnis geht bis 2130, das Bild zeigt bei jedem Vorschlag dieselben Jahre wie die vier Antworten. Die späteren stehen in der Tabelle zum Laden.
+  const years = result && { from: result.runs.base.years.from, to: ANSWER_YEARS.at(-1) };
   const months = (run, law) => Array.from({ length: years.to - years.from + 1 }, (_, index) => fundMonths(result, years.from + index, run, { law }));
   const model = result?.model;
   return [

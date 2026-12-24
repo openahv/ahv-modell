@@ -119,23 +119,23 @@ async function reference() {
   return { ...known.card, model };
 }
 
-// Zählte die neuste Fassung, bliebe mit einem neuen Komma im Monat jeder Vorschlag «neu»
-const FIRST_TIME = "(SELECT min(x.published_at) FROM visible_edition x WHERE x.code = v.code) AS first_published_at";
-
 export async function listPublished({ query }) {
   const { kind, cursor } = query;
   const start = cursor === undefined ? 0 : Number(/^\d{1,6}$/.exec(cursor)?.[0] ?? Number.NaN);
   if (Number.isNaN(start) || (start > 0 && !query.lot)) throw new ApiError("invalid", { field: "cursor" });
   const lot = query.lot ?? random.int(1, LOTS);
   // Zuerst nur, was es zum Ordnen und Suchen braucht. Die Zahlen kommen danach für eine Seite.
+  // first_published_at: Zählte die neuste Fassung, bliebe mit einem neuen Komma im Monat jeder Vorschlag «neu».
   const rows = await db.all(
     query.lever || query.path
-      ? `SELECT v.code, v.handle, v.author_name, v.author_speaks_for, v.title, v.summary, ${FIRST_TIME}, json_extract(r.card, '$.measures') AS measures,
+      ? `SELECT v.code, v.handle, v.author_name, v.author_speaks_for, v.title, v.summary,
+           (SELECT min(x.published_at) FROM visible_edition x WHERE x.code = v.code) AS first_published_at, json_extract(r.card, '$.measures') AS measures,
            json_extract(r.card, '$.legal_path') AS legal_path
          FROM visible_edition v LEFT JOIN visible_result r ON r.code = v.code AND r.number = v.number AND r.model_commit = (
            SELECT x.model_commit FROM visible_result x WHERE x.code = v.code AND x.number = v.number ORDER BY x.computed_at DESC LIMIT 1)
          WHERE v.is_current = 1 AND v.kind = ? ORDER BY v.code`
-      : `SELECT v.code, v.handle, v.author_name, v.author_speaks_for, v.title, v.summary, ${FIRST_TIME} FROM visible_edition v WHERE v.is_current = 1 AND v.kind = ? ORDER BY v.code`,
+      : `SELECT v.code, v.handle, v.author_name, v.author_speaks_for, v.title, v.summary,
+           (SELECT min(x.published_at) FROM visible_edition x WHERE x.code = v.code) AS first_published_at FROM visible_edition v WHERE v.is_current = 1 AND v.kind = ? ORDER BY v.code`,
     kind,
   );
   const places = placesOf(rows);

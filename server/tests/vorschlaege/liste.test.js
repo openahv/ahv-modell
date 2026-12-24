@@ -226,6 +226,14 @@ test("Vergleich von zweien: geltendes Recht zuerst, gemeinsam und verschieden, e
   await page.see(t("vergleich.zu_wenig"));
 });
 
+test("ändern alle denselben Regler, stehen die Werte da, denn dort steckt der Unterschied", async () => {
+  await open("vergleich", { hash: "#Q5KB9T,R4TW8H" });
+  await until(() => headers().length === 4, "Die Tabelle fehlt");
+  const line = [...main().querySelectorAll(".v-gemeinsam li")].find((item) => item.textContent.startsWith("Rentenalter Männer"));
+  assert.match(line.textContent, /66, schrittweise ab 2030 \(«Rentenalter 66 und etwas mehr Mehrwertsteuer»\)/);
+  assert.match(line.textContent, /dann 67, schrittweise ab 2036 \(«Länger arbeiten: 66, später 67»\)/);
+});
+
 test("Vergleich mit einem, den es nicht gibt: Die andern stehen trotzdem da", async () => {
   const page = await open("vergleich", { hash: "#K7M2QX,ZZZZZZ,R4TW8H" });
   await page.see(t("vergleich.unbekannt", { code: "ZZZZZZ" }));

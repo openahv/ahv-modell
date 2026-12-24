@@ -249,6 +249,8 @@ test("neu ist ein Vorschlag nur beim ersten Erscheinen, ein neues Komma macht ih
   });
   assert.equal((await one.submit()).body.state, "public");
   assert.equal(await since(), 0);
+  const [only] = (await read(server, "/documents?kind=proposal&lot=1")).body.items;
+  assert.deepEqual([only.edition, only.more], [2, []], "die alte Fassung steht nicht daneben");
 });
 
 test("ein Platz je Person und je Organisation, und die andern stehen als Zeile daneben", async () => {

@@ -2,7 +2,7 @@
 // (migrations/0301_fassungen.sql). Hier steht, was davon die Person vorher und nachher erfährt.
 
 import { authorDetails } from "../konten/personen.js";
-import { FIRST, sameNumbers, siteModel } from "../ergebnisse/staende.js";
+import { sameNumbers, siteModel } from "../ergebnisse/staende.js";
 import { urgentOpen } from "../meldungen/offen.js";
 import { clock, db } from "../plattform/index.js";
 import { shiftedByHolidays } from "../verwaltung/einstellungen.js";
@@ -43,8 +43,10 @@ function editionView(row, { shift, place }) {
   };
 }
 
+// card: das Ergebnis, mit dem sie erschien. Dieselbe Regel steht als FIRST in ergebnisse/staende.js
 const ROWS = `SELECT e.*, d.owner_id,
-    (SELECT card FROM edition_result r WHERE r.document_id = e.document_id AND r.number = e.number AND ${FIRST}) AS card,
+    (SELECT card FROM edition_result r WHERE r.document_id = e.document_id AND r.number = e.number AND r.computed_at <= e.published_at
+       ORDER BY r.computed_at DESC, r.rowid DESC LIMIT 1) AS card,
     (SELECT card FROM edition_result r WHERE r.document_id = e.document_id AND r.number = e.number AND r.model_commit = ? AND e.published_at IS NOT NULL) AS card_now
   FROM edition e JOIN document d ON d.id = e.document_id`;
 

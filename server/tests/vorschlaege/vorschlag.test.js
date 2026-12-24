@@ -2,12 +2,13 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { openPage, preview } from "../hilfe/seite.js";
+import { openPage, preview, textsOf } from "../hilfe/seite.js";
 
 const web = new URL("../../../web/", import.meta.url);
 const { HANDLERS, Refusal } = await import(new URL("static/js/plattform/attrappe.js", web));
 const { PROPOSALS } = await import(new URL("static/js/plattform/beispiele.js", web));
 const { formatMonths } = await import(new URL("static/js/plattform/zahlen.js", web));
+const { payersText } = await import(new URL("static/js/plattform/vorschlaege/antworten.js", web));
 const { readSettings } = await import(new URL("static/js/einstellung.js", web));
 
 const [ONE] = PROPOSALS; // K7M2QX mit zwei Fassungen
@@ -182,6 +183,39 @@ test("CSV: erste Zeile, jedes Jahr, jede Zahl ungerundet", async () => {
   assert.ok(lines.includes(`Konsum;${ONE.result.who_pays["2030_2050"].consumption};${ONE.result.who_pays["2051_2070"].consumption}`));
 });
 
+test("«Wer zahlt?» nennt immer beides: wer mehr trägt und wer entlastet wird", () => {
+  const words = { ...textsOf("gemeinsam"), ...textsOf("vorschlag") };
+  const t = (key, values = {}) => words[key].replace(/\{(\w+)\}/g, (_, name) => values[name]);
+  const entry = { employees: 0.2, employers: 0.2, federal: -0.6, consumption: 1.1, pensioners: 2.9, other: 0.01 };
+  const said = payersText(t, entry);
+  assert.equal(said, "mehr tragen Pensionierte 2,9, Konsum 1,1, Arbeitnehmende und Arbeitgeber je 0,2. Entlastet werden Bund 0,6.");
+  assert.match(payersText(t, { ...entry, federal: 0 }), /je 0,2\.$/);
+  const relief = { employees: 0, employers: 0, federal: -1, consumption: 0, pensioners: 0, other: 0 };
+  assert.equal(payersText(t, relief), "niemand trägt mehr. Entlastet werden Bund 1,0.");
+});
+
+test("das Ergebnis geht bis 2130, das Bild endet bei jedem Vorschlag 2070", async (t) => {
+  answerWith(t, (doc) => {
+    for (const set of ["runs", "without"])
+      for (const run of Object.values(doc.result[set])) {
+        run.years.to = 2130;
+        for (const list of Object.values(run.yearly)) list.push(...Array(60).fill(900));
+      }
+    return doc;
+  });
+  const page = await open();
+  await page.see("mit Vorschlag");
+  const words = [...document.querySelectorAll(".v-figure svg text")].map((node) => node.textContent);
+  assert.ok(words.includes("2070") && !words.includes("2130"), words.join(" "));
+  assert.ok(!words.includes("108"), "die Achse richtet sich nach den gezeigten Jahren");
+  assert.equal(document.querySelectorAll(".v-figure tbody tr").length, 46);
+});
+
+test("das Bild sagt, warum das Geld vor der Nulllinie aufgebraucht ist", async () => {
+  const page = await open();
+  await page.see("Das Geld ist darum schon aufgebraucht, bevor die Linie null erreicht.");
+});
+
 test("Teilen: Titel, Hinweis und das feste Bild, keine fremden Knöpfe", async (t) => {
   const copied = [];
   Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text) => copied.push(text) }, configurable: true });
@@ -191,6 +225,11 @@ test("Teilen: Titel, Hinweis und das feste Bild, keine fremden Knöpfe", async (
   await page.see("Vorschlag von Beispielperson A: Die Kosten auf alle verteilen");
   assert.ok(page.text().includes("nicht von OpenAHV"));
   assert.equal(document.querySelector("dialog img").getAttribute("src"), "/daten/recht/teilen-vorschlag.png");
+  assert.equal(
+    document.querySelector("dialog input").value,
+    "https://openahv.test/vorschlag/K7M2QX/2",
+    "zum Markieren, falls das Kopieren nicht geht",
+  );
   await page.press("Text mit Link kopieren");
   await page.says("Text mit Link kopiert");
   assert.deepEqual(copied, [

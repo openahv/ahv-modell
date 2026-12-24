@@ -4,9 +4,10 @@
 import { formatSigned } from "../../format.js";
 import { call } from "../api.js";
 import { clear, el, monthsInWords, notOurs, patiently, startPage } from "../bausteine.js";
+import { textsOf } from "../texte.js";
 import { formatMonths, monthsOf, OTHER_FROM, PAYERS, PERIODS } from "../zahlen.js";
 import { legalText, startsText } from "./karten.js";
-import { leverName, leversKnown } from "./worte.js";
+import { leverName, leversKnown, settingText } from "./worte.js";
 
 const CHOSEN_KEY = "openahv.vergleich";
 const CODE = /^[2-9A-HJKMNP-TV-Z]{6}$/;
@@ -52,12 +53,13 @@ async function loadDocument(code) {
 }
 
 async function loadAll(codes) {
-  const [list, entries, levers] = await Promise.all([
+  const [list, entries, levers, leverWords] = await Promise.all([
     call("GET", "/public/documents?kind=proposal"),
     Promise.all(codes.slice(0, MOST).map(loadDocument)),
     leversKnown().catch(() => null),
+    textsOf("vorschlaege"),
   ]);
-  return { law: list.reference ?? null, entries, levers };
+  return { law: list.reference ?? null, entries, levers, leverWords };
 }
 
 function show({ t, place }) {
@@ -103,7 +105,7 @@ function show({ t, place }) {
     });
   }
 
-  function together(shown, levers) {
+  function together(shown, levers, leverWords) {
     if (!levers || shown.length < 2) return null;
     const changed = shown.map(
       (entry) => new Set(Object.keys(entry.document.content.settings.values).filter((id) => levers.levers[id]?.measure === true)),
@@ -111,6 +113,12 @@ function show({ t, place }) {
     const all = [...new Set(changed.flatMap((set) => [...set]))];
     const shared = all.filter((id) => changed.every((set) => set.has(id)));
     const rest = all.filter((id) => !shared.includes(id));
+    // Ändern alle denselben Regler, steckt der Unterschied im Wert, zum Beispiel 66 gegen 67
+    const values = (id) => {
+      const texts = shown.map((entry) => settingText(leverWords, levers, id, entry.document.content.settings.values[id]));
+      if (new Set(texts).size === 1) return texts[0];
+      return shown.map((entry, index) => `${texts[index]} («${entry.document.title}»)`).join(", ");
+    };
     const names = (id) =>
       shown
         .filter((_, index) => changed[index].has(id))
@@ -125,7 +133,7 @@ function show({ t, place }) {
         ? el(
             "ul",
             {},
-            shared.map((id) => el("li", {}, leverName(levers, id))),
+            shared.map((id) => el("li", {}, el("strong", {}, leverName(levers, id)), ": ", values(id))),
           )
         : el("p", {}, t("gemeinsam.keine")),
       el("h3", {}, t("gemeinsam.einzelne")),
@@ -156,7 +164,7 @@ function show({ t, place }) {
       el(
         "tr",
         { class: "v-gruppe" },
-        el("th", { scope: "colgroup", colspan: shown.length + 2 }, el("span", {}, label), hint ? el("span", { class: "p-hint" }, ` ${hint}`) : null),
+        el("th", { scope: "colgroup", colspan: shown.length + 2 }, el("span", {}, label, hint ? el("span", { class: "p-hint" }, ` ${hint}`) : null)),
       );
     const marker = (entry) => {
       const version = (entry.document.same_with ?? entry.result?.model)?.version;
@@ -231,7 +239,7 @@ function show({ t, place }) {
     );
   }
 
-  function view({ law, entries, levers }) {
+  function view({ law, entries, levers, leverWords }) {
     const shown = entries.filter((entry) => entry.document);
     const add = el("a", { href: "/vorschlaege", class: "knopf-leise p-small" }, t("vergleich.dazu"));
     add.addEventListener("click", () => sessionStorage.setItem(CHOSEN_KEY, shown.map((entry) => entry.code).join(",")));
@@ -256,7 +264,14 @@ function show({ t, place }) {
       codesFromHash().length > MOST ? el("p", { class: "hinweis" }, t("vergleich.hoechstens")) : null,
       shown.length < 2 ? el("p", { class: "hinweis" }, t("vergleich.zu_wenig")) : null,
       el("p", {}, add),
-      shown.length ? [table(law, shown), together(shown, levers), el("p", { class: "p-hint" }, t("vergleich.grenzen"))] : null,
+      shown.length
+        ? [
+            el("p", { class: "p-hint v-schieben" }, t("vergleich.schieben")),
+            table(law, shown),
+            together(shown, levers, leverWords),
+            el("p", { class: "p-hint" }, t("vergleich.grenzen")),
+          ]
+        : null,
     );
   }
 

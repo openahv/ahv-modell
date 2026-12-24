@@ -176,9 +176,14 @@
   background: var(--amtlich);
   border-right: 0;
 }
-.v-vergleich .v-gruppe th > span:first-child {
+.v-vergleich .v-gruppe th > span {
   position: sticky;
   left: 0.6rem;
+  display: inline-block;
+  max-width: calc(100vw - 3.5rem); /* sonst läuft der Satz auf dem Handy aus dem Bild */
+}
+.v-schieben {
+  display: none;
 }
 .v-zeile {
   display: block;
@@ -204,6 +209,11 @@
 }
 .v-zeit .p-number {
   font-variant-numeric: tabular-nums;
+}
+@media (max-width: 48rem) {
+  .v-schieben {
+    display: block;
+  }
 }
 @media (max-width: 30rem) {
   .v-vergleich :is(th, td) {

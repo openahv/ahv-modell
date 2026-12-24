@@ -103,7 +103,7 @@ function groupsOf(t, entry) {
   return groups;
 }
 
-/** Wer in einem Zeitraum mehr trägt, die grösste Last zuerst. Trägt niemand mehr, steht da, wer entlastet wird. */
+/** Wer in einem Zeitraum mehr trägt und wer entlastet wird, je das Grösste zuerst. Beides steht immer da, sonst fehlte die halbe Antwort. */
 export function payersText(t, entry) {
   const list = (groups) => groups.map(([name, value]) => `${name} ${formatNumber(Math.abs(value), 1)}`).join(", ");
   let groups = groupsOf(t, entry);
@@ -112,9 +112,9 @@ export function payersText(t, entry) {
   if (Math.abs(employees) >= NOTABLE && formatNumber(employees, 1) === formatNumber(employers, 1))
     groups = [[t("last.beide"), employees], ...groups.slice(2)];
   const more = groups.filter(([, value]) => value >= NOTABLE).sort((a, b) => b[1] - a[1]);
-  if (more.length) return t("last.mehr", { liste: list(more) });
   const less = groups.filter(([, value]) => value <= -NOTABLE).sort((a, b) => a[1] - b[1]);
-  return less.length ? t("last.entlastet", { liste: list(less) }) : t("last.niemand");
+  if (!more.length) return less.length ? t("last.entlastet", { liste: list(less) }) : t("last.niemand");
+  return [t("last.mehr", { liste: list(more) }), less.length ? t("last.weniger", { liste: list(less) }) : null].filter(Boolean).join(" ");
 }
 
 export function payAnswer({ t }, whoPays) {

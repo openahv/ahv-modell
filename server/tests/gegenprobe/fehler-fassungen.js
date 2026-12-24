@@ -21,11 +21,12 @@ const compare = script("../web/static/js/plattform/vorschlaege/abgleich.js", "ab
 const approval = script("../web/static/js/plattform/vorschlaege/freigabe.js", "freigabe");
 const form = script("../web/static/js/plattform/vorschlaege/einreichen.js", "einreichen");
 
+// Nicht hier, weil zwei Stellen dasselbe verhindern und die zweite allein genügt: veralteter Stand, sofort erscheinen, altes Fenster, Eigenes entscheiden
+// und Eigenes ablegen fängt auch die Datenbank ab, und das Formular setzt die Wahl der Organisation beim Zeichnen nochmals zurück.
 export const EDITIONS = [
   // ---- Einreichen
   submit("fremde Dokumente lassen sich einreichen", 'if (draft?.ownerId !== member.id) throw new ApiError("not_found");', "", "fremdes Dokument"),
   submit("das Team veröffentlicht selbst", 'if (member.role === "team") throw new ApiError("not_allowed"); // W-50', "", "im Team ist"),
-  submit("ein veralteter Stand geht hinaus", 'if (draft.revision !== body.revision) throw new ApiError("conflict");', "", "mit dem Stand"),
   submit(
     "ohne Antwort zu den Interessen erscheint es",
     'if (author.interests === null) throw new ApiError("interests_missing", { field: "interests" });',
@@ -41,24 +42,12 @@ export const EDITIONS = [
   submit("unmögliche Werte gehen durch", "if (wrong) throw", "if (false) throw", "Fälschungen"),
   submit("eine verlorene Antwort gibt zwei Fassungen", "isSame(newest, wanted)", "false", "verlorene Antwort"),
   submit(
-    "alles erscheint sofort",
-    "const waits = (await reasonsToWait(document, wanted)).length > 0;",
-    "const waits = false;",
-    "erste Fassung|sonst neu",
-  ),
-  submit(
     "nach dem Zurückziehen fehlt der Eintrag in der Löschliste",
     'if (after.published_at !== null) await rememberGone(id, "withdrawn");',
     "",
     "zurückziehen",
   ),
   submit("der alte geheime Link gilt nach dem Erneuern weiter", "(renew ? null : shareToken)", "shareToken", "geheime Link"),
-  submit(
-    "ein altes Fenster zieht alles zurück",
-    '(edition.published_at !== null) !== (what === "published") || edition.state === "rejected"',
-    'edition.state === "rejected"',
-    "altes Fenster",
-  ),
   // ---- Entscheiden
   decide("freigeben geht ohne Ergebnis", 'throw new ApiError("result_missing");', "null;", "erst mit Ergebnis|früheren Stand"),
   decide(
@@ -74,7 +63,6 @@ export const EDITIONS = [
     "neue Personen",
   ),
   decide("die Seite selbst gibt frei", 'if (by === "system" && decision.decision !== "hide") throw new ApiError("not_allowed");', "", "Seite selbst"),
-  decide("jemand entscheidet über Eigenes", 'if (by !== "system" && edition.owner_id === by.id) throw new ApiError("not_allowed");', "", "."),
   decide("verborgen steht nicht in der Löschliste", '    await rememberGone(edition.document_id, "hidden");\n', "", "verbergen"),
   decide("wieder gezeigt bleibt in der Löschliste", '    await forgetGone(edition.document_id, "hidden");\n', "", "verbergen"),
   decide("ablehnen geht ohne Regel", 'if (!rule) throw new ApiError("invalid", { field: "rule" });', "", "."),
@@ -111,7 +99,6 @@ export const EDITIONS = [
   store("eine andere Zahl ersetzt die alte still", 'if (!isSame) throw new ApiError("conflict");', "", "dasselbe nochmals"),
   store("eine Berichtigung braucht keinen Grund", 'if (!reason) throw new ApiError("invalid", { field: "correction" });', "", "dasselbe nochmals"),
   store("eine Berichtigung steht nicht im Protokoll", '    audit(member, "result.correct", objectOf(edition), reason),\n', "", "dasselbe nochmals"),
-  store("jemand legt für den eigenen Vorschlag ab", 'if (edition.owner_id === member.id) throw new ApiError("not_allowed");', "", "."),
   // ---- Öffentlich lesen
   read(
     "die Liste zeigt auch alte Fassungen",
@@ -158,7 +145,7 @@ export const EDITIONS = [
     "content: JSON.parse(row.content),",
     "erst beim Einreichen kürzt",
   ),
-  read("ein neues Komma macht einen Vorschlag wieder neu", "SELECT min(x.published_at)", "SELECT max(x.published_at)", "neu ist ein Vorschlag"),
+  read("ein neues Komma macht einen Vorschlag wieder neu", "row.first_published_at >= since", "true", "neu ist ein Vorschlag"),
   // ---- Im Browser
   approval(
     "eine getippte Zahl in einer Antwort fällt nicht auf",
@@ -171,7 +158,6 @@ export const EDITIONS = [
   compare("er vergleicht verschobene Jahre", "own[index + shift]", "own[index]", "andern Jahr"),
   compare("ein neues Modell gilt als Fehler", "if (same || !sameModel) {", "if (same) {", "neueres Modell"),
   approval("das Team legt ab, ohne den Browser zu eichen", "const calibration = await calibrate({ signal });", "const calibration = [];", "."),
-  form("eine Organisation ist vorgewählt", "let choice = null;", 'let choice = "org";', "Organisation"),
   form(
     "ohne Häkchen geht es weiter",
     'if (!consent.input.checked) return stop("consent", errorText({ name: "ApiError", code: "consent_missing" }));',

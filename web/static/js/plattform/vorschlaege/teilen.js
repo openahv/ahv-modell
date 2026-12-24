@@ -1,7 +1,7 @@
 // Fenster «Teilen». Bild, Titel und Beschreibung wandern oft einzeln weiter. Darum sagt jedes für sich, dass der Vorschlag nicht von OpenAHV ist.
 // Keine fremden Knöpfe: Es wird nur kopiert.
 
-import { copyText, el, openDialog } from "../bausteine.js";
+import { copyText, el, field, openDialog } from "../bausteine.js";
 
 /**
  * @param {(key: string, values?: object) => string} t Sätze aus vorschlag.yaml
@@ -18,6 +18,8 @@ export function openShare(t, { name, title, url }) {
       el("p", { class: "v-share-title" }, el("strong", {}, heading)),
       el("p", { class: "klein" }, t("teilen.beschreibung", { name })),
     ),
+    // Geht das Kopieren nicht, markiert man ihn hier
+    field(t("teilen.adresse"), el("input", { type: "text", readonly: true, value: url, onfocus: (event) => event.target.select() })),
     el(
       "div",
       { class: "p-buttons" },
