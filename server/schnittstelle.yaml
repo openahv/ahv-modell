@@ -2235,7 +2235,11 @@ paths:
         required: true
         content:
           application/json:
-            schema: { type: object, additionalProperties: false, required: [value], properties: { value: { type: string, maxLength: 120 } } }
+            schema:
+              type: object
+              additionalProperties: false
+              required: [value, reason]
+              properties: { value: { type: string, maxLength: 120 }, reason: { type: string, maxLength: 300, description: "steht mit dem neuen Wert im Protokoll" } }
       responses:
         "204": { description: "Gesetzt" }
         "401": { $ref: "#/components/responses/Error" }

@@ -28,10 +28,24 @@ async function rowOf(code) {
   return row;
 }
 
-/** «Ich habe diesen Fall offen.» Alles andere, was dieselbe Person offen hatte, wird frei. */
+/** «Ich habe diesen Fall offen.» Alles andere, was dieselbe Person offen hatte, wird frei. Wer ihn nur nochmals lädt, steht nicht nochmals im Protokoll. */
 async function take(row, { over = false }, by) {
   const [theCase, now] = [row.case_key ?? row.id, clock.now()];
-  const [mine] = await db.batch([
+  const [, mine] = await db.batch([
+    // Vor dem Nehmen, solange noch dasteht, wer ihn bisher hatte
+    [
+      `INSERT INTO audit_log (at, actor_id, action, object, reason)
+       SELECT ?1, ?2, iif(theirs, 'ticket.take_over', 'ticket.take'), ?3, iif(theirs, 'war bei jemand anderem offen', '')
+       FROM (SELECT count(*) AS open, coalesce(max(handled_by = ?2 AND handled_at > ?4), 0) AS mine, coalesce(max(handled_by <> ?2 AND handled_at > ?4), 0) AS theirs
+             FROM ticket WHERE state IN ('new', 'in_progress') AND coalesce(case_key, id) = ?5)
+       WHERE open > 0 AND mine = 0 AND (theirs = 0 OR ?6 = 1)`,
+      now,
+      by.id,
+      `meldung:${row.code}`,
+      heldSince(),
+      theCase,
+      over,
+    ],
     [
       `UPDATE ticket SET handled_by = ?1, handled_at = ?2 WHERE state IN ('new', 'in_progress') AND coalesce(case_key, id) = ?3 AND (?4 = 1 OR NOT EXISTS (
          SELECT 1 FROM ticket h WHERE h.state IN ('new', 'in_progress') AND coalesce(h.case_key, h.id) = ?3 AND h.handled_by <> ?1 AND h.handled_at > ?5))`,

@@ -14,7 +14,7 @@ const nextAddress = () => {
 export const report = (more = {}) => ({
   client_key: random.id(),
   kind: "wrong_number",
-  subject: "seite:rechner",
+  subject: "zahl:fonds", // was dieselbe Zahl betrifft, ist ein Fall
   body: "Der Stand des Fonds für 2030 stimmt nicht.",
   context: {},
   ...more,
