@@ -1285,10 +1285,11 @@ def test_every_decision_has_its_anchor_in_its_page(
 
 @pytest.fixture(scope="module")
 def decision_catalog() -> dict[str, Decision]:
-    """The decision catalog as the model reads it (``ahv_model.decisions``)."""
+    """The decision catalog as the model reads it, without what holds only with the platform."""
     loaded, problems = load_catalog(paths.REPO_ROOT)
     assert not problems, "\n".join(problems)
-    return loaded
+    hidden = build.platform_decisions()
+    return {code: decision for code, decision in loaded.items() if code not in hidden}
 
 
 def catalog_page(decision: Decision) -> str:
@@ -1329,6 +1330,40 @@ def test_the_anchor_of_every_decision_stands_before_the_heading_of_that_decision
         if found != f"{code} {decision.title}":
             problems.append(f"{code}: after id «{fixed_anchor(code)}» stands «{found}»")
     assert not problems, "\n".join(problems)
+
+
+def test_a_decision_and_a_module_of_the_platform_come_only_with_it(built: Built) -> None:
+    """Without the platform no page, no list, no search and no bundle of today knows of them."""
+    hidden = build.platform_decisions()
+    assert {"D-3.3", "D-3.4"} <= hidden
+    waiting = build.plattform.store(built.dist) / "mit"
+    for code in hidden:
+        page = f"entscheide/{build.catalog_target(Path(load_catalog(paths.REPO_ROOT)[0][code].page).name)}"
+        marks = (f'<a href="#{fixed_anchor(code)}"', f'id="{fixed_anchor(code)}"')
+        today, other = (
+            (folder / page).read_text(encoding="utf-8") for folder in (built.dist, waiting)
+        )
+        assert [mark for mark in marks if mark in today] == []
+        assert [mark for mark in marks if mark not in other] == []
+    counts = [
+        re.findall(
+            r'D-3 Kennzahlen</a> <span class="klein">(\d+) ', page.read_text(encoding="utf-8")
+        )
+        for page in (
+            built.dist / "entscheide" / "index.html",
+            waiting / "entscheide" / "index.html",
+        )
+    ]
+    assert counts == [["2"], ["4"]]
+    names = re.compile("|".join(rf"{re.escape(code)}\b|#{fixed_anchor(code)}\b" for code in hidden))
+    for kind in ("*.html", "*.json"):
+        for path in site_files(built.dist, kind):
+            assert not names.search(path.read_text(encoding="utf-8")), path.name
+    with zipfile.ZipFile(built.dist / "modell" / "ahv-modell.zip") as archive:
+        packed = {name.rsplit("/", 1)[-1] for name in archive.namelist()}
+    assert {"web_export.py", *build.PLATFORM_MODULES} - packed == set(build.PLATFORM_MODULES)
+    folder = paths.REPO_ROOT / "src" / "ahv_model"
+    assert all((folder / name).is_file() for name in build.PLATFORM_MODULES)
 
 
 DECISION_LINK = re.compile(r'<a class="entscheid" href="([^"]+)">([^<]+)</a>')
