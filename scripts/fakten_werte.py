@@ -26,7 +26,7 @@ import importlib.util
 import io
 import re
 import sys
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -1427,6 +1427,201 @@ def witwenrenten(registry: SourceRegistry, root: Path) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def rentenhoehe_verteilung(registry: SourceRegistry, root: Path) -> pd.DataFrame:
+    """People by the amount of their old-age pension in Switzerland, December 2009 to 2025.
+
+    Tables T8.1 and T8.2 count people whose spouse draws no pension of their own, T8.3 couples
+    with two pensions. The last rows are the highest amount, what lies above it, and the total.
+    """
+    years = range(2009, LAST + 1)
+    rows: list[dict[str, object]] = []
+    highest: dict[int, float] = {}
+
+    def add(source: str, sheet: Worksheet, quantity: str, label: str, cell: str) -> float:
+        value = sheet[cell].value
+        if not isinstance(value, int | float):
+            raise LayoutError(f"{source}, Blatt «{sheet.title}», Zelle {cell}: keine Zahl")
+        rows.append(
+            {
+                "quantity": quantity,
+                "label": label,
+                "scenario": "actual",
+                "year": int(sheet.title),
+                "value": float(value),
+                "unit": "Ehepaare" if quantity.startswith("couples") else "Personen",
+                "source_id": source,
+                "at": f"Blatt «{sheet.title}», Zelle {cell}",
+            }
+        )
+        return float(value)
+
+    for quantity, people, source, title in (
+        ("men", "Männer", "bfs_ahv_t08_1_rentenhoehe_maenner", "T8.1 Männer, ohne Ehepartnerin"),
+        ("women", "Frauen", "bfs_ahv_t08_2_rentenhoehe_frauen", "T8.2 Frauen, ohne Ehepartner"),
+    ):
+        for sheet, where in workbook_sheets(registry, root, source, map(str, years)):
+            check_title(sheet, title, where)
+            names = {number: normalise_text(sheet[f"A{number}"].value) for number in range(6, 31)}
+            total = next(number for number, name in names.items() if name == "Total")
+            top = float(names[total - 2])
+            if top != 2 * float(names[7]) or not re.fullmatch(
+                rf"(?:mehr als|>) ?{names[total - 2]}", names[total - 1]
+            ):
+                raise LayoutError(f"{where}: der Höchstbetrag steht nicht über dem Total")
+            if highest.setdefault(int(sheet.title), top) != top:
+                raise LayoutError(f"{where}: anderer Höchstbetrag als bei den Männern")
+            counted = add(source, sheet, f"{quantity}_total", people, f"G{total}")
+            label = f"{people} mit der Höchstrente"
+            add(source, sheet, f"{quantity}_maximum", label, f"G{total - 2}")
+            label = f"{people} mit mehr als der Höchstrente"
+            add(source, sheet, f"{quantity}_above", label, f"G{total - 1}")
+            if counted != sum(float(sheet[f"G{n}"].value or 0) for n in range(6, total)):
+                raise LayoutError(f"{where}: die Klassen ergeben nicht das Total")
+
+    source = "bfs_ahv_t08_3_rentenhoehe_ehepaare"
+    for sheet, where in workbook_sheets(registry, root, source, map(str, years)):
+        check_title(sheet, "T8.3 Ehepaare: beide Partner", where)
+        heads = [normalise_text(sheet[cell].value) for cell in ("C4", "C5", "D5", "E4", "E5")]
+        if heads != ["Mann: AV", "Frau: AV", "Frau: IV", "Mann: IV", "Frau: AV"]:
+            raise LayoutError(f"{where}: andere Spalten: {heads}")
+        counts = [n for n in range(6, 40) if sheet[f"B{n}"].value == "BezügerInnen"]
+        # From 2020 to 2022 the amount stands one line below, next to the average of the men
+        names = {
+            n: normalise_text(sheet[f"A{n}"].value or sheet[f"A{n + 1}"].value) for n in counts
+        }
+        top, above, total = counts[-3:]
+        if (
+            float(names[top]) != 1.5 * highest[int(sheet.title)]
+            or names[above] != f"mehr als {names[top]}"
+            or names[total] != "Total"
+        ):
+            raise LayoutError(f"{where}: der Höchstbetrag steht nicht über dem Total")
+        both = "Ehepaare mit zwei Altersrenten"
+        counted = add(source, sheet, "couples_total", both, f"C{total}")
+        add(source, sheet, "couples_maximum", f"{both}, genau der Höchstbetrag", f"C{top}")
+        add(source, sheet, "couples_above", f"{both}, mehr als der Höchstbetrag", f"C{above}")
+        add(source, sheet, "couples_man", "Ehepaare, er Altersrente, sie IV-Rente", f"D{total}")
+        add(source, sheet, "couples_woman", "Ehepaare, er IV-Rente, sie Altersrente", f"E{total}")
+        if counted != sum(float(sheet[f"C{n}"].value or 0) for n in counts[:-1]):
+            raise LayoutError(f"{where}: die Klassen ergeben nicht das Total")
+    return complete(rows, years, "T8.1 bis T8.3")
+
+
+def check_title(sheet: Worksheet, text: str, where: str) -> None:
+    """The title of a table must begin as expected and name the year of its sheet."""
+    title = f"{normalise_text(sheet['A1'].value)} {normalise_text(sheet['A2'].value)}"
+    if text not in title or sheet.title not in title:
+        raise LayoutError(f"{where}: «{text}» und das Jahr erwartet, gefunden «{title}»")
+
+
+def from_cube(
+    registry: SourceRegistry,
+    root: Path,
+    source: str,
+    cube_name: str,
+    quantities: Mapping[str, tuple[str, str, dict[str, str]]],
+    years: range,
+) -> pd.DataFrame:
+    """Some series of a cube of the BFS: quantity -> its label, its unit and what to hold."""
+    cube = read_px(raw_file(registry, source, root))
+    rows = [
+        {
+            "quantity": quantity,
+            "label": label,
+            "scenario": "actual",
+            "year": year,
+            "value": float(cube.select({**held, "Jahr": str(year)})),
+            "unit": unit,
+            "source_id": source,
+            "at": f"Würfel {cube_name}: "
+            + ", ".join(f"{name} «{value}»" for name, value in {**held, "Jahr": year}.items()),
+        }
+        for quantity, (label, unit, held) in quantities.items()
+        for year in years
+    ]
+    return complete(rows, years, source)
+
+
+def zusatzrenten(registry: SourceRegistry, root: Path) -> pd.DataFrame:
+    """Pensions for children and spouses of people with an old-age pension, since 2001."""
+    kinds = {
+        "father": ("Kinderrenten zur Rente des Vaters", "Zusatzrente für Kinder (Vater)"),
+        "mother": ("Kinderrenten zur Rente der Mutter", "Zusatzrente für Kinder (Mutter)"),
+        "spouse": ("Zusatzrenten für Ehepartner", "Zusatzrente für Ehepartner"),
+    }
+    homes = {"home": ("in der Schweiz", "Schweiz"), "abroad": ("im Ausland", "Ausland")}
+    quantities = {
+        f"{kind}_{home}": (
+            f"{label} {place}",
+            "Renten",
+            {
+                "Beobachtungseinheit": "Anzahl Renten",
+                "Rententyp": kind_name,
+                "Wohnsitzstaat (Kategorie)": state,
+                "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit - Total",
+                "Geschlecht": "Geschlecht - Total",
+            },
+        )
+        for kind, (label, kind_name) in kinds.items()
+        for home, (place, state) in homes.items()
+    }
+    source = "bfs_ahv_renten_wohnsitz_staatsangehoerigkeit"
+    years = range(2001, LAST + 1)
+    return from_cube(registry, root, source, "px-x-1305000000_101", quantities, years)
+
+
+def ergaenzungsleistungen_alter(registry: SourceRegistry, root: Path) -> pd.DataFrame:
+    """Share of the people with an old-age pension who draw supplementary benefits, by age."""
+    quantities = {
+        quantity: (
+            f"Anteil mit EL zur Altersversicherung, {label}",
+            "Prozent",
+            {
+                "Beobachtungseinheit": "Quote EL zur AV",
+                "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit - Total",
+                "Geschlecht": "Geschlecht - Total",
+                "Altersklasse": group,
+            },
+        )
+        for quantity, (label, group) in {
+            "from_65": ("65 bis 79 Jahre", "65-79 Jahre"),
+            "from_80": ("80 Jahre und älter", ">=80 Jahre"),
+            "all": ("alle", "Altersklasse - Total"),
+        }.items()
+    }
+    years = range(2008, LAST + 1)
+    source = "bfs_el_quote_alter"
+    return from_cube(registry, root, source, "px-x-1305020000_105", quantities, years)
+
+
+def hilflosenentschaedigung(registry: SourceRegistry, root: Path) -> pd.DataFrame:
+    """People with a helplessness allowance of the AHV in December, by its degree."""
+    total = "Hilflosigkeitsgrad - Total"
+    people, francs = "Anzahl Bezüger/innen", "Summe der Leistungen in tausend Franken"
+    quantities = {
+        quantity: (
+            label,
+            "Personen" if what == people else "Tausend CHF im Dezember",
+            {
+                "Beobachtungseinheit": what,
+                "Hilflosigkeitsgrad": degree,
+                "Geschlecht": "Geschlecht - Total",
+                "Altersklasse": "Altersklasse - Total",
+            },
+        )
+        for quantity, (label, what, degree) in {
+            "light": ("Hilflosenentschädigung leichten Grades", people, "Leicht"),
+            "medium": ("Hilflosenentschädigung mittleren Grades", people, "Mittel"),
+            "severe": ("Hilflosenentschädigung schweren Grades", people, "Schwer"),
+            "all": ("Hilflosenentschädigungen, alle Grade", people, total),
+            "sum": ("Summe der Hilflosenentschädigungen", francs, total),
+        }.items()
+    }
+    years = range(2009, LAST + 1)
+    source = "bfs_ahv_hilflosenentschaedigung_alter"
+    return from_cube(registry, root, source, "px-x-1305000000_202", quantities, years)
+
+
 def ergaenzungsleistungen(registry: SourceRegistry, root: Path) -> pd.DataFrame:
     """People with supplementary benefits to old-age insurance and their share (table EL 3.3).
 
@@ -1710,6 +1905,10 @@ TABLES: dict[str, Callable[[SourceRegistry, Path], pd.DataFrame]] = {
     "rentenalter": rentenalter,
     "rentenhoehe": rentenhoehe,
     "rentensummen": rentensummen,
+    "rentenhoehe_verteilung": rentenhoehe_verteilung,
+    "zusatzrenten": zusatzrenten,
+    "ergaenzungsleistungen_alter": ergaenzungsleistungen_alter,
+    "hilflosenentschaedigung": hilflosenentschaedigung,
     "ueberlebende_65": ueberlebende_65,
     "wanderung": wanderung,
 }

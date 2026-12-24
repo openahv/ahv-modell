@@ -1,0 +1,79 @@
+group: was-bekomme-ich
+rank: 51
+content:
+  form: line
+  title: Wie viele Frauen und Männer erhalten die Höchstrente?
+  statement: "Im Dezember 2025 erhielten {frauen@2025} Prozent der Frauen und {maenner@2025} Prozent der Männer die Höchstrente von {grenze@2025} Franken oder mehr. Ehepaare, bei denen beide eine Rente haben, sind nicht dabei."
+  x: {from: 2009, to: 2025}
+  series: [maenner, frauen]
+  marks: [{x: 2009, of: maenner}, {x: 2025}]
+series:
+  maenner:
+    label: Männer
+    unit: Prozent
+    decimals: 1
+    value: 100 * (genau + mehr) / alle
+    from:
+      genau: {table: rentenhoehe_verteilung, quantity: men_maximum}
+      mehr: {table: rentenhoehe_verteilung, quantity: men_above}
+      alle: {table: rentenhoehe_verteilung, quantity: men_total}
+  frauen:
+    label: Frauen
+    unit: Prozent
+    decimals: 1
+    value: 100 * (genau + mehr) / alle
+    from:
+      genau: {table: rentenhoehe_verteilung, quantity: women_maximum}
+      mehr: {table: rentenhoehe_verteilung, quantity: women_above}
+      alle: {table: rentenhoehe_verteilung, quantity: women_total}
+extra:
+  grenze:
+    label: Höchstrente im Monat
+    unit: Franken
+    decimals: 0
+    value: betrag
+    from: {betrag: {table: rentenhoehe, quantity: maximum, last: 2025}}
+  personen:
+    label: Alle Altersrenten, die diese Statistik zählt, mit Ehepaaren
+    unit: Personen
+    decimals: 0
+    value: maenner + frauen + 2 * paare + er + sie
+    from:
+      maenner: {table: rentenhoehe_verteilung, quantity: men_total}
+      frauen: {table: rentenhoehe_verteilung, quantity: women_total}
+      paare: {table: rentenhoehe_verteilung, quantity: couples_total}
+      er: {table: rentenhoehe_verteilung, quantity: couples_man}
+      sie: {table: rentenhoehe_verteilung, quantity: couples_woman}
+typed:
+  "34": aus Art. 34bis AHVG
+about:
+  measure: Anteil mit der Höchstrente oder mehr an den Personen mit Altersrente in der Schweiz, deren Ehepartner keine eigene Rente bezieht, jeweils im Dezember, 2009 bis 2025
+  reading: "{frauen@2025} Prozent heisst: Von hundert dieser Frauen erhielten rund {frauen@2025|0} die Höchstrente oder mehr. Gezählt sind Ledige, Verwitwete, Geschiedene und Verheiratete, solange nur eine Person eine Rente hat."
+  misreading: >-
+    Für Ehepaare mit zwei Renten gilt eine gemeinsame Grenze, darum fehlen sie hier. Mehr als die Höchstrente gibt es zum Beispiel, wenn jemand die
+    Rente aufschiebt. Die Grafik sagt nichts über die Pensionskasse, das Vermögen oder darüber, ob eine Rente zum Leben reicht.
+  note: Die Höchstrente selbst steigt mit jeder Rentenanpassung.
+  breaks:
+    - {from: 2009, to: 2025, kind: changed, text: "2009 betrug die Höchstrente {grenze@2009} Franken, 2025 waren es {grenze@2025}. Jedes Jahr zählt die Statistik mit der Grenze dieses Jahres."}
+    - {from: 2025, to: 2025, kind: event, text: "Seit 2025 erhalten Frauen der Jahrgänge 1961 bis 1969 einen Zuschlag, wenn sie die Rente nicht früher beziehen (Art. 34bis AHVG)."}
+  sources: [bfs_ahv_t08_1_rentenhoehe_maenner, bfs_ahv_t08_2_rentenhoehe_frauen, bfs_ahv_t08_3_rentenhoehe_ehepaare, bsv_svs_2026_ahv_renten_entwicklung]
+  words: [
+    Höchstrente, Maximalrente, maximale Rente, volle Höchstrente, Anteil Höchstrente, Rentenhöhe, Verteilung der Renten, Frauen, Männer, Ledige,
+    Verwitwete, Geschiedene, Rentenaufschub, hohe Rente
+  ]
+  questions:
+    - Wie viele Leute bekommen die maximale AHV-Rente?
+    - Wie viele Rentner haben die Höchstrente?
+    - Bekommen mehr Männer oder mehr Frauen die Maximalrente?
+    - Wie viel Prozent erhalten die volle Höchstrente?
+    - Wie viele Frauen erhalten die Maximalrente?
+    - Wie viele Männer erhalten die Maximalrente?
+    - Erreichen viele Menschen die Höchstrente der AHV?
+    - Wird die Höchstrente seltener?
+  see_also: [mindest-und-hoechstrente, ehepaare-mit-dem-hoechstbetrag, durchschnittsrente]
+holds:
+  - {above: maenner, than: frauen}
+checks:
+  - {of: personen, year: 2009, value: 1345817, within: 1, source: "BFS, AHV-Renten nach Wohnsitz (px-x-1305000000_101), Altersrenten in der Schweiz"}
+  - {of: personen, year: 2017, value: 1574955, within: 1, source: "BFS, AHV-Renten nach Wohnsitz (px-x-1305000000_101), Altersrenten in der Schweiz"}
+  - {of: personen, year: 2025, value: 1818200, within: 1, source: "BSV, AHV-Statistik 2025, T2 (auf 100 gerundet)"}
