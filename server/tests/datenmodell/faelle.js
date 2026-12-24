@@ -400,6 +400,7 @@ blocks("Einspruch entscheidet dieselbe Person", report("m1", "appeal", { not_by:
   NOW,
 ]);
 blocks("Meldung zweimal gesendet", report("m1", "feedback"), report("m2", "feedback", { client_key: "m1" }));
+blocks("Meldung mit einer Stufe des Alarms, die es nicht gibt", report("m1", "threat", { alarms: 3 }));
 blocks("Meldung zu einer Person in der öffentlichen Liste", report("m1", "insult"), ["UPDATE ticket SET outcome_public = 1"]);
 blocks("eigenes Profil wieder verbergen oder zeigen", [
   "UPDATE profile SET hidden_at = ?, hidden_by = 'p1', hidden_rule = 'regel' WHERE member_id = 'p1'",

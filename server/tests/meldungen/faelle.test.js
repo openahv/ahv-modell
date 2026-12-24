@@ -247,6 +247,33 @@ test("schreibt die Person genau dann, wenn das Team schliesst, geht ihre Nachric
   }
 });
 
+test("schreibt sie genau zwischen dem Nachsehen und dem Eintragen, fällt der ganze Entscheid dahin", async (t) => {
+  const server = await newServer({ stage: 1 });
+  const team = await teamMember(server);
+  const sent = await send(server);
+  const { details } = await team.look(sent.code);
+  advanceClock({ seconds: 1 });
+  const real = db.batch;
+  let isFirst = true;
+  t.mock.method(db, "batch", async (steps) => {
+    if (isFirst && steps.some((step) => String(step?.[0]).includes("'team'"))) {
+      isFirst = false;
+      await write(server, sent, "Halt!");
+    }
+    return real.call(db, steps);
+  });
+  const answer = await team.call("POST", `/admin/tickets/${sent.code}`, {
+    do: "close",
+    result: "explained",
+    message: "Erklärt.",
+    seen: details.seen,
+  });
+  assert.equal(isFirst, false, "die Nachricht kam dazwischen");
+  assert.equal(answer.status, 409);
+  const { state, messages } = await read(server, sent);
+  assert.deepEqual([state, messages.map(({ body }) => body)], ["new", ["Halt!"]]);
+});
+
 test("niemand entscheidet über die eigene Meldung oder über eine zur eigenen Person", async () => {
   const server = await newServer({ stage: 1 });
   const [a, b] = [await teamMember(server, "a"), await teamMember(server, "b")];

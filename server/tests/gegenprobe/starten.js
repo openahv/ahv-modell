@@ -7,6 +7,7 @@
 
 import "../hilfe/speicherwacht.js";
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { MISTAKES } from "./fehler.js";
 
@@ -32,6 +33,10 @@ function run(tests, number, only = null) {
 }
 
 const chosen = MISTAKES.map((mistake, number) => ({ ...mistake, number })).filter(({ name }) => wanted.test(name));
+// Steht die Stelle nicht mehr so da, scheitert jeder Test schon beim Laden, und das sähe aus wie «gemerkt»
+for (const { name, file, from } of chosen)
+  if (readFileSync(new URL(`../../${file}`, import.meta.url), "utf8").split(from).length !== 2)
+    throw new Error(`Gegenprobe «${name}»: Die Stelle kommt nicht genau einmal vor`);
 const files = [...new Set(chosen.flatMap(({ tests }) => tests))];
 const healthy = run(files, -1);
 if (healthy.status !== 0) throw new Error(`Schon ohne Fehler scheitert ein Test:\n${healthy.stdout.slice(-2000)}`);
