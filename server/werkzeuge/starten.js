@@ -19,4 +19,6 @@ const built = spawnSync("uv", ["run", "python", "web/plattform.py"], {
 });
 if (built.error) console.error(`uv fehlt oder startet nicht: ${built.error.message}`);
 if (built.status !== 0) process.exit(1);
+// In der Vorschau fragt niemand diesen Server. Seine Datenbank auf der Platte, vielleicht mit alten Tabellen, soll sie nicht aufhalten
+if (mode === "vorschau") process.argv.push("--speicher");
 await import("../src/node.js");
