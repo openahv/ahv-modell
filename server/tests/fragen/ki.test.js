@@ -97,6 +97,7 @@ test("ein Doppelklick schickt eine Frage nur einmal, eine neue Frage geht trotzd
   await until(() => button(host, "Trotzdem die KI fragen"));
   const again = button(host, "Trotzdem die KI fragen");
   again.click();
+  await until(() => play.planned.length === 2); // Zwischen zwei Klicken vergeht Zeit, die erste Frage ist schon draussen
   again.click();
   await settled(host);
   assert.deepEqual([play.planned.length, play.seen.length], [2, 2]);
