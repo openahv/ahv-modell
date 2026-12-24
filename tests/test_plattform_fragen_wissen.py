@@ -1112,3 +1112,8 @@ def test_the_checker_passes_true_sentences_and_stops_false_ones(
         assert wrong["all"], name
         allowed = 0 if name in NEVER else (0.003 if name in RARE else 0.03) * wrong["all"]
         assert len(wrong["through"]) <= allowed, (name, wrong["through"])
+    # Whatever the AI writes, only the words of the website appear, and a true sentence finds them.
+    assert found["foreign"] == []
+    assert found["banned"]["all"] >= 160
+    assert found["banned"]["through"] == []
+    assert len(right["missing"]) <= 0.03 * right["all"], right["missing"]

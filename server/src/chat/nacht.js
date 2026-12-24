@@ -60,7 +60,7 @@ export function verdict(answered) {
   if (asked.length >= ENOUGH && missed.length > asked.length * TOO_MANY)
     return `${missed.length} von ${asked.length} festen Fragen blieben ohne die richtige Antwort.`;
   const count = (type) => answered.flatMap(({ result }) => result.shown).filter((event) => event.type === type).length;
-  const [held, passed] = [count("held"), count("sentence")];
+  const [held, passed] = [count("held"), count("sentence") + count("repeated")];
   if (held + passed >= ENOUGH && held > (held + passed) * TOO_MANY) return `${held} von ${held + passed} Sätzen liessen sich nicht belegen.`;
   return "";
 }

@@ -14,7 +14,7 @@
 
 import { stem, wordsOf } from "./suchlogik.js";
 import { checkRun } from "./einstellen.js";
-import { canStand, mayPhrase, ownWords, withContext } from "./geprueft.js";
+import { figureLine, ownWords, unitOf } from "./geprueft.js";
 import { dayHere } from "./gueltig.js";
 import { acronymsIn, evenly, lawsIn, numbersIn, quotesIn, referencesIn } from "./lesen.js";
 import { MARK } from "./marken.js";
@@ -265,7 +265,6 @@ const LEAST_LIKE = 0.6; // und so, wenn er sich nicht belegen liess
 const LEAST_OTHER = 0.7; // und so an einer Stelle, die sie gar nicht nennt
 const LIKE_OWN = 0.65; // Die Wörter der KI zählen mehr als jene, die sie wegliess
 const LIKE_NUMBERS = 0.3;
-const BY_PEOPLE = new Set(["answer", "law", "office", "term", "page"]); // für alle geschrieben. Entscheide und Quellen sind es für Fachleute
 const SELF_QUESTION =
   /(?<!\p{L})(?:jahrgang|geboren\p{L}*|jahre alt|ich (?:bin|werde) (?:jetzt |schon |bald )?\d\d|mit \d\d in (?:rente|pension))(?!\p{L})/iu;
 const NUMBERED = /^(?:Abs\. \w+: |[a-z]\. )/u; // «Abs. 1bis: », «c. » vor einem Satz des Gesetzes
@@ -1109,45 +1108,39 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
     return own;
   }
 
-  // Die Sätze der Seite, die die KI meint. isSure: Ihr eigener hat die Prüfung bestanden, es geht nur noch um den Wortlaut
-  function ownSentences(text, read, cited, isSure) {
+  // Der Text der Seite, den die KI meint. isSure: Ihr Satz hat die Prüfung bestanden, die Stelle ist also sicher die richtige
+  function ownText(text, read, cited, isSure) {
     const stems = stemsOf(text);
     const { rest } = referencesIn(text);
-    const values = realNumbers(numbersIn(rest), rest).map(({ value }) => value);
+    const numbers = realNumbers(numbersIn(rest), rest);
+    const [values, figures] = [numbers, numbers.filter((number) => !isYear(number))].map((list) => list.map(({ value }) => value));
     const own = new Set(stems);
-    const has = (passage) => (value) => passage.numbers.some((one) => one.value === value);
-    const found = read.flatMap(({ passages, earlier }, at) => {
-      if (earlier) return [];
-      const least = cited.includes(at) ? (isSure ? LEAST_SURE : LEAST_LIKE) : LEAST_OTHER;
-      return passages.filter(canStand).flatMap((passage) => {
-        if (isSame(passage, text)) return [{ passage, at, score: 2 }];
-        if (!stems.length) return []; // «Das heisst nicht, dass es so kommt.» besteht nur aus Wörtern, die überall stehen
-        const like = LIKE_OWN * rate(stems, passage) + (1 - LIKE_OWN) * share([...passage.stems], own);
-        const score = values.length ? (1 - LIKE_NUMBERS) * like + (LIKE_NUMBERS * values.filter(has(passage)).length) / values.length : like;
-        // Belegt nichts den Satz der KI, zählen Entscheide und Quellen nur, wenn sie fast dasselbe sagen.
-        return score >= least + (isSure || BY_PEOPLE.has(passage.kind) ? 0 : 0.1)
-          ? [{ passage, at, score: score + (BY_PEOPLE.has(passage.kind) ? 0.05 : 0) }]
-          : [];
-      });
-    });
-    if (!found.length) return null;
-    const [best, ...others] = found.sort((a, b) => b.score - a.score);
-    // Nennt die KI eine Zahl, die erst der nächste Satz derselben Stelle bringt, gehört er dazu.
-    const missing = values.filter((value) => !has(best.passage)(value));
-    const more = missing.length ? others.find(({ passage, at }) => at === best.at && passage !== best.passage && missing.some(has(passage))) : null;
-    const chains = [best, ...(more ? [more] : [])].map(({ passage }) => withContext(passage));
-    const chain = [...new Set(chains.flat())].sort((a, b) => a.order - b.order);
+    const has = (passages, value) => passages.some(({ numbers: there }) => there.some((one) => one.value === value));
     const lines = read.flatMap(({ passages }) => passages.map((passage) => passage.text));
-    // «Unter 10’300 Franken gilt …» stimmt erst ab 2027. Sagt das der Satz davor oder die Frage der Antwort, stehen sie dabei.
-    for (const asked of [false, true])
-      for (let whole = chain; whole.length <= chain.length + 2; whole = [whole[0].previous, ...whole]) {
-        const parts = ownWords(whole, { asked });
-        const said = parts.map((part) => part.label ?? part).join("");
-        if (missesBirth(said, lines, askedBirths)) return null;
-        if (!wrongAmount(said, facts.changes ?? [], today)) return { parts, places: [best.at], own: whole, asked };
-        if (!whole[0].previous) break;
+    let [best, most] = [null, 0];
+    for (const [at, place] of read.entries()) {
+      if (place.earlier) continue;
+      const least = cited.includes(at) ? (isSure ? LEAST_SURE : LEAST_LIKE) : LEAST_OTHER;
+      for (const passage of place.passages) {
+        const like = LIKE_OWN * rate(stems, passage) + (1 - LIKE_OWN) * share([...passage.stems], own);
+        const same = values.filter((value) => has([passage], value)).length;
+        const score = isSame(passage, text)
+          ? 2
+          : !stems.length
+            ? 0
+            : values.length
+              ? (1 - LIKE_NUMBERS) * like + (LIKE_NUMBERS * same) / values.length
+              : like;
+        if (score < least || score <= most) continue;
+        const unit = unitOf(passage, place);
+        // Nennt die KI Zahlen, steht wenigstens eine davon in diesem Text. Sonst geht es um etwas anderes.
+        if (!unit.length || (figures.length && !figures.some((value) => has(unit, value)))) continue;
+        const said = unit.map((one) => `${one.span} ${one.text}`).join(" ");
+        if (wrongAmount(said, facts.changes ?? [], today) || missesBirth(said, lines, askedBirths)) continue;
+        [best, most] = [{ unit, at }, score];
       }
-    return null;
+    }
+    return best && { parts: ownWords(best.unit), places: [best.at] };
   }
 
   // Darf der Satz der KI so erscheinen, wie er dasteht?
@@ -1175,25 +1168,21 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
       return ok ? { ok, parts, places: at } : { ok, reason };
     },
     /**
-     * Was statt eines Satzes der KI erscheint. Selbst schreiben darf sie nur über Zahlen des Modells (geprueft.js), sonst steht der Satz der Seite da, den sie
-     * meint. Er steht auch da, wenn ihr eigener falsch war. ok: ob ihr eigener die Prüfung bestand.
+     * Was statt eines Satzes der KI erscheint: der Text der Seite, den sie meint, oder eine Zeile mit den Zahlen, die sie nennt. Nie ihre eigenen Worte.
+     * ok: ob ihr Satz die Prüfung bestand. Der Text der Seite steht auch da, wenn er falsch war.
      * @param {{ text: string, places?: number[] }} given wie bei wording()
-     * @returns {{ ok: boolean, reason?: string, parts?: object[], places?: number[], own?: object[] }} ohne parts erscheint nichts. own: die Sätze der Seite
+     * @returns {{ ok: boolean, reason?: string, parts?: object[], places?: number[] }} ohne parts erscheint nichts
      */
     sentence(given) {
-      const { ok, reason, parts, places: at, plain, read, cited, isHopeless = false } = wording(given);
+      const { ok, reason = "wording", places: at, parts = [], plain, read, cited, isHopeless = false } = wording(given);
       if (isHopeless) return { ok, reason };
-      if (
-        ok &&
-        mayPhrase(
-          plain,
-          parts.some(({ origin = "" }) => /^[qmb]\|/.test(origin)),
-        )
-      )
-        return { ok, parts, places: at };
-      const instead = ownSentences(plain, read, at ?? cited, ok);
-      if (!instead) return { ok: false, reason: reason ?? "wording" };
-      return { ok, ...(ok ? {} : { reason }), ...instead };
+      const own = ownText(plain, read, at ?? cited, ok);
+      // Nennt ein Satz, der stimmt, eine Zahl aus einer Reihe, will die Person genau diese sehen. Fehlt sie in dem Text, bildet die Seite die Zeile dazu.
+      const figures = ok ? parts.flatMap(({ origin = "" }) => (/^[qb]\|/.test(origin) ? [origin] : [])) : [];
+      const isThere = own?.parts.some(({ origin }) => figures.includes(origin));
+      const line = isThere ? null : figureLine(figures, places);
+      if (line) return { ok, parts: line.parts, places: [line.at] };
+      return own ? { ok, ...(ok ? {} : { reason }), ...own } : { ok: false, reason };
     },
     run: (event) => checkRun(event, facts, askedNumbers, asked),
   };

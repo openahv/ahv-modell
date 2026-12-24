@@ -154,19 +154,21 @@ function later(make) {
 // «Verschwinden die Renten? Nein.» heisst, dass sie nicht verschwinden.
 const answered = (heading, sentence) => `${heading}: ${/^nein(?!\p{L})/iu.test(sentence) ? sentence.replace(/^nein/iu, "nicht") : sentence}`;
 
-function passagesOf(piece, { title: heading, kind }, title, rules) {
+function passagesOf(piece, nth, { title: heading, kind }, title, rules) {
   const spots = piece.marks.map(([label, origin, at]) => ({ at, end: at + label.length, label, origin }));
   const passages = [];
   // «Das gilt ab 1. Januar 2027:» steht über allem, was in diesem Stück folgt.
   const span = piece.since || piece.until ? piece.text.split("\n")[0] : "";
+  let block = 0;
   let from = 0;
   let intro = "";
   let paragraph = "";
   for (const line of piece.text.split("\n")) {
-    let previous = null;
     const sentences = sentencesOf(line);
     const isItem = ITEM.test(line);
     if (!isItem) intro = "";
+    // Beim Gesetz gehört ein Absatz mit seiner Liste zusammen. Hat ein Artikel keine Absätze, ist er selbst einer.
+    if (kind !== "law" || /^(?:Abs\. |Übergangsbestimmung)/u.test(line)) block += 1;
     if (/^Übergangsbestimmung/u.test(line)) paragraph = "";
     if (kind === "law") paragraph = /^Abs\. (\d+\p{L}*)/u.exec(line)?.[1] ?? paragraph;
     for (const sentence of sentences) {
@@ -201,9 +203,8 @@ function passagesOf(piece, { title: heading, kind }, title, rules) {
         whole,
         // Für den Satz, den die Seite selbst zeigt (geprueft.js)
         spots: spots.flatMap((spot) => (spot.at >= start && spot.end <= from ? [{ ...spot, at: spot.at - start, end: spot.end - start }] : [])),
-        intro: isItem ? intro : "",
-        span: sentence === span ? "" : span,
-        previous,
+        span,
+        block: `${nth}|${block}`,
         kind,
         heading,
         title,
@@ -217,7 +218,6 @@ function passagesOf(piece, { title: heading, kind }, title, rules) {
         scenarios: scenariosIn(sentence),
       };
       passages.push(passage);
-      previous = passage;
     }
     if (line.trimEnd().endsWith(":")) intro = sentences.at(-1) ?? "";
   }
@@ -233,14 +233,13 @@ export function readPlace(place, { rules }) {
   for (const { marks } of place.pieces) for (const [label, origin] of marks) if (!labels.has(origin)) labels.set(origin, label);
   // Bei einer Karte mit Zahlen sagen die Titel der Reihen, was sie zeigt.
   const names = (place.series ?? []).map((one) => ({ text: one.title, marks: [] }));
-  const passages = [...place.pieces, ...names].flatMap((piece) => passagesOf(piece, place, title, rules));
+  const passages = [...place.pieces, ...names].flatMap((piece, nth) => passagesOf(piece, nth, place, title, rules));
   // «Wert: 4,35 %.» versteht nur, wer weiss, wovon: Das sagt der erste Satz.
   if (place.kind === "parameter")
     for (const passage of passages.slice(1))
       if (/^Wert/.test(passage.text)) passage.stems = new Set([...passage.stems, ...title, ...passages[0].stems]);
   // Ein Satz versteht sich oft erst mit dem davor und dem danach.
   for (const [i, passage] of passages.entries()) {
-    passage.order = i;
     const near = passages.slice(Math.max(0, i - 1), i + 2);
     passage.before = passages[i - 1]?.text ?? "";
     passage.near = new Set([...title, ...near.flatMap(({ stems }) => [...stems])]);

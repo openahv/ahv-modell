@@ -107,7 +107,7 @@ export function judge(entry, { plan, places, shown }) {
     }
   }
   if (found === false) why.push("die erwartete Stelle war nicht dabei");
-  return { grade, why, found, held: of("held").length, sentences: sentences.length };
+  return { grade, why, found, held: of("held").length, sentences: sentences.length + of("repeated").length };
 }
 
 const share = (part, all) => (all ? `${Math.round((1000 * part) / all) / 10} %` : "–");

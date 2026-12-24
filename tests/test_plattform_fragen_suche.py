@@ -508,7 +508,7 @@ def test_the_index_loads_with_the_first_question_and_only_once(
     assert answer["again"] == 0, "the index was loaded twice"
     assert answer["asked"][1:3] == ["../daten/stand.json", "../daten/wissen/index-abc1234.json"]
     first = answer["first"][0]
-    assert set(first) == {"id", "kind", "page", "title", "sentence", "link", "earlier"}
+    assert set(first) == {*("id", "kind", "page", "title", "sentence", "link", "earlier", "unread")}
     assert first["link"] == "../fragen.html#leer", "the link does not work from a folder"
     assert answer["place"] == {"id": "antwort.leer"}
 
