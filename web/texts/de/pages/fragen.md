@@ -145,4 +145,5 @@ Nein. OpenAHV ist ein unabhängiges Projekt und keine Stelle der Bundesverwaltun
 
 ## Wie rechnet die Seite, ohne Server?
 
-Der Rechner läuft in Ihrem Browser. Er lädt den unveränderten Python-Code des Modells und rechnet damit selbst. Ihre Eingaben werden nicht gesendet. Gespeicherte Varianten bleiben nur in Ihrem Browser. Die Seite setzt keine Cookies und lädt nichts von fremden Servern. [Technik und Datenschutz](ueber.html#technik)
+@ohne Der Rechner läuft in Ihrem Browser. Er lädt den unveränderten Python-Code des Modells und rechnet damit selbst. Ihre Eingaben werden nicht gesendet. Gespeicherte Varianten bleiben nur in Ihrem Browser. Die Seite setzt keine Cookies und lädt nichts von fremden Servern. [Technik und Datenschutz](ueber.html#technik)
+@mit Der Rechner läuft in Ihrem Browser. Er lädt den unveränderten Python-Code des Modells und rechnet damit selbst. Beim Rechnen wird nichts gesendet. Ohne Konto bleiben gespeicherte Varianten nur in Ihrem Browser, und die Seite setzt keine Cookies. Von fremden Servern lädt sie nie etwas. [Technik und Datenschutz](ueber.html#technik)

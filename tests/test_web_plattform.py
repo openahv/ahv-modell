@@ -9,13 +9,16 @@ from __future__ import annotations
 import importlib.util
 import json
 import re
+import shutil
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 import yaml
 
+import tests.test_web_site as today
 from ahv_model import paths
 
 WEB_DIR = paths.REPO_ROOT / "web"
@@ -36,10 +39,20 @@ PlatformError = plattform.PlatformError
 State = plattform.State
 
 TEXTS = WEB_DIR / "texts" / "de" / "plattform"
+TEMPLATES = WEB_DIR / "templates" / "plattform"
 SCRIPTS = WEB_DIR / "static" / "js" / "plattform"
 SERVER = paths.REPO_ROOT / "server"
 MODES = ("vorschau", "an")
 MODEL = {"version": "1.2.3", "commit": "a" * 40}
+STAND = {
+    **MODEL,
+    "commit_short": "a" * 10,
+    "commit_date": "24.12.2026",
+    "changed_note": "",
+    "sources_until": "23.12.2026",
+}
+TODAY = ("index", "rechner", "fragen", "grenzen", "ueber", "entscheide/index")
+"""Pages of the small website of the tests: some with their own entry in the menu, some without."""
 
 
 def frame_page(root: str, page: str) -> str:
@@ -59,22 +72,55 @@ def frame_page(root: str, page: str) -> str:
 
 @pytest.fixture
 def dist(tmp_path: Path) -> Path:
-    """A small finished website: two pages at the top, one in a folder, one script."""
+    """A small finished website: some pages at the top, one in a folder, one script."""
     folder = tmp_path / "dist"
-    for name, root in {
-        "index.html": "",
-        "grenzen.html": "",
-        "entscheide/index.html": "../",
-    }.items():
-        path = folder / name
+    for name in TODAY:
+        path = folder / f"{name}.html"
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(frame_page(root, path.stem), encoding="utf-8", newline="\n")
+        page = frame_page("../" * name.count("/"), name.split("/")[0])
+        path.write_text(page, encoding="utf-8", newline="\n")
     (folder / "js").mkdir()
     (folder / "js" / "seite.js").write_text("// alt\n", encoding="utf-8")
     (folder / "daten").mkdir()
-    for name, content in {"stand": MODEL, "laeufe": {"model": {"base_year": 2025}}}.items():
+    texts = yaml.safe_load((WEB_DIR / "texts" / "de" / "ui.yaml").read_text(encoding="utf-8"))
+    for name, content in {
+        "stand": STAND,
+        "laeufe": {"model": {"base_year": 2025}},
+        "texte": texts,
+    }.items():
         (folder / "daten" / f"{name}.json").write_text(json.dumps(content), encoding="utf-8")
     return folder
+
+
+@pytest.fixture
+def own_pages(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """An empty folder for pages of the platform instead of the real ones."""
+    folder = tmp_path / "texts" / "de" / "plattform" / "seiten"
+    folder.mkdir(parents=True)
+    shutil.copy2(TEXTS / "rahmen.yaml", folder.parent)
+    monkeypatch.setattr(plattform, "TEXTS_DIR", tmp_path / "texts")
+    return folder
+
+
+def write_page(folder: Path, name: str, head: str = "", body: str = "") -> None:
+    """A page file with the least a head needs, unless ``head`` says otherwise."""
+    fields = dict(line.split(": ", 1) for line in head.splitlines())
+    fields = {"title": name, "description": "Beispiel", "stufe": "1", **fields}
+    lines = "\n".join(f"{key}: {value}" for key, value in fields.items())
+    source = f"---\n{lines}\n---\n\n{body or f'# {name}'}\n"
+    (folder / f"{name}.md").write_text(source, encoding="utf-8", newline="\n")
+
+
+def read(dist: Path, name: str) -> str:
+    """One built page."""
+    return (dist / f"{name}.html").read_text(encoding="utf-8")
+
+
+def menu(page: str) -> list[tuple[str, str]]:
+    """The entries of the main navigation: address and text, with ``*`` at the marked one."""
+    block = page.split('id="nav-liste">', 1)[1].split("</ul>", 1)[0]
+    entries = re.findall(r'<a href="([^"]*)"( aria-current="[a-z]+")?>([^<]*)</a>', block)
+    return [(address, text + ("*" if here else "")) for address, here, text in entries]
 
 
 def contents(folder: Path) -> dict[str, bytes]:
@@ -183,16 +229,11 @@ def test_a_page_of_the_platform_works_under_every_address(dist: Path) -> None:
     assert page.count("<main") == 1 and page.count("aria-current") == 0
 
 
-def test_stage_and_preview_decide_which_pages_exist(
-    dist: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_stage_and_preview_decide_which_pages_exist(dist: Path, own_pages: Path) -> None:
     """A page of a later stage is not built, a page for the preview never reaches the real site."""
-    folder = tmp_path / "texts" / "de" / "plattform" / "seiten"
-    folder.mkdir(parents=True)
-    head = "---\ntitle: {0}\ndescription: Beispiel\nstufe: {1}\n{2}---\n\n# {0}\n"
-    for name, stage, more in (("eins", 1, ""), ("drei", 3, ""), ("nur", 1, "nur: vorschau\n")):
-        (folder / f"{name}.md").write_text(head.format(name, stage, more), encoding="utf-8")
-    monkeypatch.setattr(plattform, "TEXTS_DIR", tmp_path / "texts")
+    write_page(own_pages, "eins")
+    write_page(own_pages, "drei", "stufe: 3")
+    write_page(own_pages, "nur", "nur: vorschau")
     assert plattform.build(dist, State("an", 1)) == ["eins.html"]
     assert plattform.build(dist, State("an", 3)) == ["drei.html", "eins.html"]
     assert plattform.build(dist, State("vorschau", 1)) == ["eins.html", "nur.html"]
@@ -208,47 +249,242 @@ def test_stage_and_preview_decide_which_pages_exist(
         ("title: A\ndescription: B\nstufe: 1\nscript:", "«script:» ist keine Zeile"),
         ("title: A\ndescription: B\nstufe: zwei", "stufe und menue_ab"),
         ("title: A\ndescription: B\nstufe: 1\nscript: muster", "data-platz"),
+        ("title: A\ndescription: B\nstufe: 1\nmenue_ab: 1", "das Menü hat nur"),
+        ("title: A\ndescription: B\nstufe: 1\nbereich: grafikn", "das Menü hat nur"),
     ],
 )
-def test_a_wrong_head_stops_the_build(
-    dist: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, head: str, problem: str
-) -> None:
+def test_a_wrong_head_stops_the_build(dist: Path, own_pages: Path, head: str, problem: str) -> None:
     """The message names what is wrong."""
-    folder = tmp_path / "texts" / "de" / "plattform" / "seiten"
-    folder.mkdir(parents=True)
-    (folder / "seite.md").write_text(f"---\n{head}\n---\n\n# A\n", encoding="utf-8")
-    monkeypatch.setattr(plattform, "TEXTS_DIR", tmp_path / "texts")
+    (own_pages / "seite.md").write_text(f"---\n{head}\n---\n\n# A\n", encoding="utf-8")
     with pytest.raises(PlatformError, match=problem):
         plattform.build(dist, State("an", 1))
 
 
-def test_a_page_replaces_an_old_one_only_if_it_says_so(
-    dist: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_a_page_replaces_an_old_one_only_if_it_says_so(dist: Path, own_pages: Path) -> None:
     """Every old address keeps its page, and off brings the old page back."""
-    folder = tmp_path / "texts" / "de" / "plattform" / "seiten"
-    folder.mkdir(parents=True)
-    head = "title: Neu\ndescription: B\nstufe: 2\n"
-    monkeypatch.setattr(plattform, "TEXTS_DIR", tmp_path / "texts")
     before = contents(dist)
-    page = folder / "index.md"
-    page.write_text(f"---\n{head}---\n\n# Neu\n", encoding="utf-8")
+    write_page(own_pages, "index", "stufe: 2", "# Neu")
     with pytest.raises(PlatformError, match="hat schon eine Seite"):
         plattform.build(dist, State("an", 2))
     plattform.build(dist, State("aus", 1))
     assert contents(dist) == before
-    page.write_text(f"---\n{head}ersetzt: ja\n---\n\n# Neu\n", encoding="utf-8")
+    write_page(own_pages, "index", "stufe: 2\nersetzt: ja", "# Neu")
     for _ in range(2):
         plattform.build(dist, State("an", 2))
-        assert "<h1>Neu</h1>" in (dist / "index.html").read_text(encoding="utf-8")
+        assert "<h1>Neu</h1>" in read(dist, "index")
     plattform.build(dist, State("an", 1))  # before its stage the old page stands there
-    assert "<h1>Alt</h1>" in (dist / "index.html").read_text(encoding="utf-8")
+    assert "<h1>Alt</h1>" in read(dist, "index")
     plattform.build(dist, State("aus", 1))
     assert contents(dist) == before
-    assert not plattform.originals(dist).exists()
-    (folder / "index.md").rename(folder / "neu.md")
+    assert not (plattform.store(dist) / "heute").exists()
+    (own_pages / "index.md").rename(own_pages / "neu.md")
     with pytest.raises(PlatformError, match="gibt es noch nicht"):
         plattform.build(dist, State("an", 2))
+
+
+def test_a_page_another_step_has_written_since_stays(dist: Path) -> None:
+    """Charts are pages of their own build. Taking the platform out never brings an old one back."""
+    plattform.build(dist, State("an", 1))
+    fresh = frame_page("", "fragen").replace("Alt", "Frisch")
+    (dist / "fragen.html").write_text(fresh, encoding="utf-8", newline="\n")
+    (dist / "rechner.html").unlink()
+    plattform.build(dist, State("an", 1))
+    assert "<h1>Frisch</h1>" in read(dist, "fragen")
+    plattform.build(dist, State("aus", 1))
+    assert read(dist, "fragen") == fresh
+    assert not (dist / "rechner.html").exists()
+
+
+def test_a_build_that_stops_half_way_leaves_nothing_behind(dist: Path, own_pages: Path) -> None:
+    """An error in the last page: the next run starts from the website as it was."""
+    before = contents(dist)
+    write_page(own_pages, "anfang")
+    write_page(own_pages, "ende", body="# Ende\n\n<p style='color:red'>rot</p>")
+    with pytest.raises(PlatformError, match="style"):
+        plattform.build(dist, State("an", 1))
+    assert (dist / "anfang.html").exists()
+    plattform.build(dist, State("aus", 1))
+    assert contents(dist) == before
+
+
+def test_without_the_untouched_pages_the_build_says_what_to_do(dist: Path) -> None:
+    """Whoever copies ``web/dist`` alone gets a sentence and no half finished website."""
+    plattform.build(dist, State("an", 1))
+    shutil.rmtree(plattform.store(dist))
+    with pytest.raises(PlatformError, match="ganze Seite neu bauen"):
+        plattform.build(dist, State("vorschau", 1))
+
+
+# --- Menu, account, foot --------------------------------------------------------------------
+
+
+def test_the_menu_shows_what_is_open_in_a_fixed_order(dist: Path, own_pages: Path) -> None:
+    """Seven entries at the end, «Vorschläge» only from the third stage on (decision W-33)."""
+    write_page(own_pages, "quellen", "menue_ab: 1")
+    write_page(own_pages, "grafiken", "menue_ab: 1")
+    write_page(own_pages, "vorschlaege", "stufe: 2\nmenue_ab: 3")
+    plattform.build(dist, State("an", 2))
+    names = ["Start", "Selbst rechnen", "Grafiken", "Fragen", "Quellen und Methode", "Über uns"]
+    assert [text.strip("*") for _, text in menu(read(dist, "index"))] == names
+    plattform.build(dist, State("an", 3))
+    assert menu(read(dist, "index")) == [
+        ("/", "Start*"),
+        ("/rechner", "Selbst rechnen"),
+        ("/vorschlaege", "Vorschläge"),
+        ("/grafiken", "Grafiken"),
+        ("/fragen", "Fragen"),
+        ("/quellen", "Quellen und Methode"),
+        ("/ueber", "Über uns"),
+    ]
+
+
+def test_every_page_marks_the_entry_it_belongs_to(dist: Path, own_pages: Path) -> None:
+    """Also a page without its own entry: whoever reads a decision is under «Quellen»."""
+    write_page(own_pages, "quellen", "menue_ab: 1")
+    write_page(own_pages, "vorschlaege", "menue_ab: 1")
+    write_page(own_pages, "vergleich", "bereich: vorschlaege")
+    write_page(own_pages, "anmelden")
+    plattform.build(dist, State("an", 1))
+    marked = {
+        name: [text for _, text in menu(read(dist, name)) if text.endswith("*")]
+        for name in ("rechner", "grenzen", "entscheide/index", "quellen", "vergleich", "anmelden")
+    }
+    assert marked == {
+        "rechner": ["Selbst rechnen*"],
+        "grenzen": ["Quellen und Methode*"],
+        "entscheide/index": ["Quellen und Methode*"],
+        "quellen": ["Quellen und Methode*"],
+        "vergleich": ["Vorschläge*"],
+        "anmelden": [],
+    }
+    assert 'aria-current="page"' in read(dist, "quellen")
+    assert 'aria-current="true"' in read(dist, "vergleich")
+
+
+def test_the_frame_only_leads_to_pages_that_exist(dist: Path, own_pages: Path) -> None:
+    """No entry before its page is there: sign-in, rules, data protection come with their part."""
+    plattform.build(dist, State("an", 1))
+    page = read(dist, "index")
+    assert "p-sign-in" not in page and "/regeln" not in page and "/datenschutz" not in page
+    assert "/ueber#datenschutz" in page
+    for name in ("anmelden", "regeln", "datenschutz", "konto"):
+        write_page(own_pages, name)
+    plattform.build(dist, State("an", 1))
+    page = read(dist, "index")
+    for address in ("/anmelden", "/regeln", "/datenschutz", "/konto"):
+        assert page.count(f'href="{address}"') == 1, address
+    assert "/ueber#datenschutz" not in page and "/arbeitsplatz" not in page
+    assert "<!--" not in page
+
+
+def test_github_moves_from_the_menu_into_the_foot(dist: Path) -> None:
+    """The source stays one click away on every page, as the licence of the code asks."""
+    plattform.build(dist, State("an", 1))
+    head, foot = read(dist, "grenzen").split('<footer class="fuss">')
+    assert "github.com" not in head.split("<main")[0]
+    assert "https://github.com/openahv/ahv-modell" in foot
+    assert STAND["version"] in foot and STAND["commit_short"] in foot
+
+
+# --- Lines that depend on the build ---------------------------------------------------------
+
+
+def test_a_line_says_itself_when_it_is_there(dist: Path, own_pages: Path) -> None:
+    """The marks ``ab``, ``wenn`` and ``ohne`` in pages, templates and texts."""
+    lines = [
+        "- immer",
+        "- ab zwei <!--ab 2-->",
+        "- mit Regeln <!--wenn regeln-->",
+        "- ohne Regeln <!--ohne regeln-->",
+        "- beides <!--ab 2--> <!--wenn regeln-->",
+    ]
+    write_page(own_pages, "seite", body="# Seite\n\n" + "\n".join(lines))
+
+    def shown() -> list[str]:
+        return re.findall(r"<li>([^<]*)</li>", read(dist, "seite").split("<main")[1])
+
+    plattform.build(dist, State("an", 1))
+    assert shown() == ["immer", "ohne Regeln"]
+    write_page(own_pages, "regeln")
+    plattform.build(dist, State("an", 1))
+    assert shown() == ["immer", "mit Regeln"]
+    plattform.build(dist, State("an", 2))
+    assert shown() == ["immer", "ab zwei", "mit Regeln", "beides"]
+
+
+@pytest.mark.parametrize("mark", ["ab 4", "wenn vorschlage", "ohne anmeldung"])
+def test_a_mark_with_a_typing_error_stops_the_build(dist: Path, own_pages: Path, mark: str) -> None:
+    """Otherwise the line would be missing for good and nobody would notice."""
+    write_page(own_pages, "seite", body=f"# Seite\n\n- Zeile <!--{mark}-->")
+    with pytest.raises(PlatformError):
+        plattform.build(dist, State("an", 1))
+
+
+def test_a_page_can_read_differently_with_the_platform(dist: Path) -> None:
+    """``web/build.py`` puts the second wording aside, and off shows the first one again."""
+    before = contents(dist)
+    other = plattform.store(dist) / "mit" / "index.html"
+    other.parent.mkdir(parents=True)
+    other.write_text(frame_page("", "index").replace("Alt", "Mit"), encoding="utf-8", newline="\n")
+    for mode in MODES:
+        plattform.build(dist, State(mode, 1))
+        assert "<h1>Mit</h1>" in read(dist, "index")
+        assert "<h1>Alt</h1>" in read(dist, "ueber")
+    plattform.build(dist, State("aus", 1))
+    assert contents(dist) == before
+    assert other.is_file()
+
+
+# --- What the other parts build -------------------------------------------------------------
+
+
+def test_the_parts_build_in_their_order_and_only_with_the_platform(
+    dist: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Charts before the menu is put on, the knowledge base last, because it reads every page."""
+    build = today.build
+    parts = tmp_path / "web"
+    step = """
+from pathlib import Path
+
+def build(dist, export):
+    dressed = "data-plattform" in (dist / "index.html").read_text(encoding="utf-8")
+    with (dist / "folge.txt").open("a", encoding="utf-8") as file:
+        file.write(f"{Path(__file__).parent.name} {export} {dressed}\\n")
+"""
+    for name in ("fakten", "wissen"):  # the third part, «recht», does not exist yet
+        (parts / name).mkdir(parents=True)
+        (parts / name / "bauen.py").write_text(step, encoding="utf-8")
+        monkeypatch.delitem(sys.modules, f"web_{name}_bauen", raising=False)
+    monkeypatch.setattr(build, "WEB_DIR", parts)
+    site = SimpleNamespace(data="export", language="de", fill=lambda text, _root: text)
+    assert build.add_platform(site, dist, build.plattform.State("aus", 1)) == []
+    assert not (dist / "folge.txt").exists()
+    assert "quellen.html" in build.add_platform(site, dist, build.plattform.State("an", 1))
+    written = (dist / "folge.txt").read_text(encoding="utf-8")
+    assert written.splitlines() == ["fakten export False", "wissen export True"]
+    for name in ("fakten", "wissen"):
+        monkeypatch.delitem(sys.modules, f"web_{name}_bauen")
+
+
+# --- Who is responsible ---------------------------------------------------------------------
+
+
+def test_nobody_opens_the_platform_without_a_responsible_body() -> None:
+    """Art. 19 of the data protection act: people must know who holds their data."""
+    named = dict.fromkeys(plattform.RESPONSIBLE, "Beispiel-Verein")
+    assert plattform.read_state({"plattform": "an", **named}, {}) == State("an", 1)
+    for key in plattform.RESPONSIBLE:
+        for config in (
+            {**named, key: plattform.OPEN},
+            {k: v for k, v in named.items() if k != key},
+        ):
+            with pytest.raises(PlatformError, match=key):
+                plattform.read_state({"plattform": "an", **config}, {})
+    # A build on this computer shows the pages before that is decided.
+    assert plattform.read_state({}, {"OPENAHV_PLATTFORM": "an"}).mode == "an"
+    config = yaml.safe_load((WEB_DIR / "site.yaml").read_text(encoding="utf-8"))
+    assert set(plattform.RESPONSIBLE) <= set(config)
 
 
 def test_static_files_carry_the_headers_of_the_server(dist: Path) -> None:
@@ -279,12 +515,15 @@ def test_every_text_is_used_and_every_used_text_exists() -> None:
     texts = {key for entries in catalogue().values() for key in entries}
     source = "\n".join(path.read_text(encoding="utf-8") for path in SCRIPTS.rglob("*.js"))
     source = re.sub(r"(?m)^\s*(?://|/\*\*|\*).*$", "", source)  # examples in comments
+    frame = "\n".join(path.read_text(encoding="utf-8") for path in TEMPLATES.glob("*.html"))
     named = set(re.findall(r'\b(?:t|say)\(\s*"([^"]+)"', source))
     choices = re.findall(r'\b(?:t|say)\([^()]*\?\s*"([^"]+)"\s*:\s*"([^"]+)"', source)
     named |= {key for pair in choices for key in pair}
     assert named - texts == set(), "Text fehlt"
     prefixes = tuple(re.findall(r"\b(?:t|say)\(`([a-z_]+\.)\$\{", source))
     literals = set(re.findall(r'"([a-z_]+\.[a-z0-9_]+)"', source))
+    literals |= set(re.findall(r"\{\{([a-z_.]+)\}\}", frame))
+    literals |= {f"nav.{name}" for name in plattform.MENU}
     unused = {key for key in texts if key not in literals and not key.startswith(prefixes)}
     assert unused == set(), "Text ohne Verwendung"
 
@@ -311,6 +550,12 @@ def test_a_key_stands_in_one_file_only() -> None:
 def test_the_texts_keep_the_rules_of_the_language() -> None:
     """Swiss spelling, no dashes between words and no semicolons, on every page and in every text."""
     sentences = [text for entries in catalogue().values() for text in entries.values()]
+    today = "\n".join(
+        path.read_text(encoding="utf-8") for path in (TEXTS.parent / "pages").glob("*.md")
+    )
+    sentences += [
+        re.sub(r"<[^>]*>|\]\([^)]*\)", "", line) for line in re.findall(r"(?m)^@mit (.*)$", today)
+    ]
     for path in sorted((TEXTS / "seiten").glob("*.md")):
         body = path.read_text(encoding="utf-8")
         sentences += [
@@ -359,6 +604,23 @@ def test_only_one_file_talks_to_the_server() -> None:
                 r"\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource",
                 path.read_text(encoding="utf-8"),
             ), path.name
+
+
+def test_what_a_person_without_an_account_does_stays_on_the_device() -> None:
+    """The same promise as ``test_nothing_the_person_saves_leaves_the_browser``, with the platform.
+
+    The scripts of today's pages know nothing of the platform, so they cannot ask its server. The
+    one script that runs on all of them asks only on a device where somebody has signed in
+    (``server/tests/browser/rahmen.test.js`` counts the requests).
+    """
+    for path in SCRIPTS.parent.glob("*.js"):
+        source = path.read_text(encoding="utf-8")
+        assert "plattform/" not in source and "/api/" not in source, path.name
+    everywhere = (SCRIPTS / "rahmen.js").read_text(encoding="utf-8")
+    assert everywhere.count("session()") == 1
+    assert re.search(r"if \(isRemembered\(\)\) \{[^}]*session\(\)", everywhere)
+    for path in SCRIPTS.rglob("*.js"):
+        assert "document.cookie" not in path.read_text(encoding="utf-8"), path.name
 
 
 def test_the_platform_knows_which_model_the_site_shows(dist: Path) -> None:

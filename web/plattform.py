@@ -24,6 +24,7 @@ HTML). The name of the file is its address: ``anmelden.md`` becomes ``/anmelden`
     description: Mit Passkey oder Mail und Passwort anmelden.
     stufe: 1                     from which stage on the page exists
     menue_ab: nie                from which stage on it is in the main navigation, or «nie»
+    bereich: vorschlaege         the entry of the menu the page belongs to, if it is not one itself
     script: konten/anmelden      scripts in static/js/plattform/, separated by spaces
     style: konten                style sheets in static/css/plattform/, separated by spaces
     ersetzt: ja                  only if the website already has a page with this address
@@ -38,6 +39,18 @@ The script draws into ``<div data-platz></div>``. Title and introduction stand i
 are there at once. ``muster-notizen.md`` is a small example of a whole page.
 
 The sentences of the scripts stand in ``web/texts/<language>/plattform/<part>.yaml``.
+
+A line can depend on the build. In a page, in ``index.md`` or ``ueber.md`` and in the templates of
+the frame (``web/templates/plattform/``) a mark at its end says when it is there::
+
+    <li><a href="/grafiken">Grafiken</a></li> <!--wenn grafiken-->     if this page exists
+    <p>Drei Vorschläge</p> <!--ab 3-->                                 from this stage on
+    <li><a href="/ueber#datenschutz">…</a></li> <!--ohne datenschutz-->  if that page is missing
+
+How it works: ``web/build.py`` writes the website as it is without the platform. This script then
+puts menu, account and foot of the platform into every finished page and adds its own pages. The
+untouched pages wait in ``web/dist-vorrat/heute/``, so ``aus`` brings back every byte. Pages that
+read differently with the platform (lines with ``@mit`` and ``@ohne``) wait in ``…/mit/``.
 """
 
 from __future__ import annotations
@@ -61,6 +74,7 @@ WEB_DIR = Path(__file__).resolve().parent
 DIST_DIR = WEB_DIR / "dist"
 STATIC_DIR = WEB_DIR / "static"
 TEXTS_DIR = WEB_DIR / "texts"
+TEMPLATES_DIR = WEB_DIR / "templates" / "plattform"
 SITE_FILE = WEB_DIR / "site.yaml"
 
 MODES = ("aus", "vorschau", "an")
@@ -71,6 +85,36 @@ PREVIEW_ONLY = ("js/plattform/attrappe", "js/plattform/attrappe.js", "js/plattfo
 
 FRAME_PAGE = "grenzen.html"
 """A finished page of the website whose frame (head, menu, foot) the pages of the platform take."""
+
+MENU = ("index", "rechner", "vorschlaege", "grafiken", "fragen", "quellen", "ueber")
+"""The entries of the main navigation in their order. A page of the platform is among them only
+from its ``menue_ab`` on."""
+
+SECTIONS = {
+    "szenarien": "quellen",
+    "annahmen": "quellen",
+    "aenderungen": "quellen",
+    "methode": "quellen",
+    "entscheide": "quellen",
+    "grenzen": "quellen",
+    "daten": "quellen",
+    "vorstellen": "rechner",
+}
+"""Pages of the website that lose their own entry -> the entry they now belong to."""
+
+ADDRESSES = {
+    *("quellen", "impressum", "regeln", "datenschutz", "fragen", "meldung", "meldungen"),
+    *("vorschlaege", "vorschlag", "vergleich", "person", "teilen", "veroeffentlichen"),
+    *("grafiken", "grafik", "folien", "arbeitsplatz", "verwaltung"),
+    *("anmelden", "konto", "konto-erstellen", "passwort"),
+}
+"""Every page the platform will have. A mark ``wenn`` with another name is a typing error."""
+
+OPEN = "noch offen"
+"""What ``site.yaml`` says as long as nobody has decided it."""
+
+RESPONSIBLE = ("impressum_name", "impressum_adresse", "impressum_kontakt")
+"""Without these nobody may collect personal data (Art. 19 DSG), so ``an`` stays impossible."""
 
 DYNAMIC = {"vorschlag": 2, "person": 2, "grafik": 3, "folien": 3}
 """Pages with a code in the address (``/vorschlag/K7M2QX``) and the stage that opens them."""
@@ -112,6 +156,7 @@ class Page:
     description: str
     stage: int
     menu_from: int | None
+    section: str
     scripts: tuple[str, ...]
     styles: tuple[str, ...]
     preview_only: bool
@@ -128,6 +173,11 @@ def read_state(config: Mapping[str, Any], environment: Mapping[str, str] = os.en
     stage = environment.get("OPENAHV_STUFE") or str(config.get("plattform_stufe", 1))
     if stage not in STAGES:
         raise PlatformError(f"plattform_stufe: «{stage}» gibt es nicht, nur 1, 2 oder 3")
+    open_points = [key for key in RESPONSIBLE if config.get(key, OPEN) == OPEN]
+    if config.get("plattform") == "an" and open_points:
+        raise PlatformError(
+            f"plattform: an geht erst, wenn in site.yaml steht: {', '.join(open_points)}"
+        )
     return State(mode, int(stage))
 
 
@@ -141,7 +191,8 @@ def read_page(path: Path) -> Page:
     if wrong := [line[0] for line in lines if len(line) != 2]:
         raise PlatformError(f"{path.name}: «{wrong[0]}» ist keine Zeile der Form «angabe: Wert»")
     fields = dict(lines)
-    known = {"title", "description", "stufe", "menue_ab", "script", "style", "ersetzt", "nur"}
+    known = {"title", "description", "stufe", "menue_ab", "bereich", "script", "style"}
+    known |= {"ersetzt", "nur"}
     if unknown := set(fields) - known:
         raise PlatformError(f"{path.name}: unbekannte Angabe {', '.join(sorted(unknown))}")
     if missing := {"title", "description", "stufe"} - set(fields):
@@ -151,12 +202,16 @@ def read_page(path: Path) -> Page:
         raise PlatformError(
             f"{path.name}: stufe und menue_ab sind 1, 2 oder 3, menue_ab auch «nie»"
         )
+    section = fields.get("bereich", path.stem)
+    if (menu != "nie" and path.stem not in MENU) or ("bereich" in fields and section not in MENU):
+        raise PlatformError(f"{path.name}: das Menü hat nur {', '.join(MENU)}")
     return Page(
         name=path.stem,
         title=fields["title"],
         description=fields["description"],
         stage=int(fields["stufe"]),
         menu_from=None if menu == "nie" else int(menu),
+        section=section,
         scripts=tuple(fields.get("script", "").split()),
         styles=tuple(fields.get("style", "").split()),
         preview_only=fields.get("nur") == "vorschau",
@@ -176,22 +231,51 @@ def is_shown(page: Page, state: State) -> bool:
     return page.stage <= state.stage and (state.mode == "vorschau" or not page.preview_only)
 
 
-def originals(dist: Path) -> Path:
-    """Where the pages of the website wait that a page of the platform stands in for."""
-    return dist.with_name(f"{dist.name}-original")
+def store(dist: Path) -> Path:
+    """Where the untouched pages and those with a second wording wait, next to ``dist``."""
+    return dist.with_name(f"{dist.name}-vorrat")
+
+
+def is_dressed(path: Path) -> bool:
+    """Whether a page carries the frame of the platform."""
+    return path.is_file() and ' data-plattform="' in path.read_text(encoding="utf-8")
+
+
+def finished_pages(dist: Path) -> list[Path]:
+    """Every page of the website, without what the Python runtime brings along."""
+    return [
+        path
+        for path in sorted(dist.rglob("*.html"))
+        if "pyodide" not in path.relative_to(dist).parts
+    ]
 
 
 def remove(dist: Path) -> None:
-    """Take everything out of ``dist`` that an earlier run of :func:`build` put there."""
+    """Take everything out of ``dist`` that an earlier run of :func:`build` put there.
+
+    A page that a step of the build has written anew since then stays as it is.
+    """
+    today = store(dist) / "heute"
     listed = dist / "daten" / FOLDER / "seiten.json"
-    if listed.exists():
-        for name in json.loads(listed.read_text(encoding="utf-8")):
-            (dist / name).unlink(missing_ok=True)
-            if (original := originals(dist) / name).exists():
-                original.replace(dist / name)
-    shutil.rmtree(originals(dist), ignore_errors=True)
+    names = json.loads(listed.read_text(encoding="utf-8")) if listed.exists() else []
+    for name in names:
+        if is_dressed(dist / name):
+            (dist / name).unlink()
+        elif (dist / name).exists():
+            (today / name).unlink(missing_ok=True)
+    for page in sorted(today.rglob("*.html")):
+        target = dist / page.relative_to(today)
+        if is_dressed(target) or page.relative_to(today).as_posix() in names:
+            page.replace(target)
+    shutil.rmtree(today, ignore_errors=True)
     for name in ("js", "css", "daten"):
         shutil.rmtree(dist / name / FOLDER, ignore_errors=True)
+    for name in ("_headers", "_redirects"):
+        (dist / name).unlink(missing_ok=True)
+    if any(is_dressed(path) for path in finished_pages(dist)):
+        raise PlatformError(
+            f"{store(dist).name} fehlt. Bitte die ganze Seite neu bauen: uv run python web/build.py"
+        )
 
 
 def copy_static(dist: Path) -> None:
@@ -225,21 +309,18 @@ def write_model(dist: Path) -> None:
         "commit": stand["commit"],
         "data_as_of": f"{runs['model']['base_year']}-12-31",
     }
-    target = dist / "daten" / FOLDER / "modell.json"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(model), encoding="utf-8", newline="\n")
+    write(dist / "daten" / FOLDER / "modell.json", json.dumps(model))
 
 
 def write_texts(dist: Path, language: str) -> None:
     """Every ``<part>.yaml`` as ``daten/plattform/texte-<part>.json``."""
     target = dist / "daten" / FOLDER
-    target.mkdir(parents=True, exist_ok=True)
     for path in sorted((TEXTS_DIR / language / FOLDER).glob("*.yaml")):
         texts = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
         if not all(isinstance(key, str) and isinstance(text, str) for key, text in texts.items()):
             raise PlatformError(f'{path.name}: jeder Eintrag ist «schlüssel: "Text"»')
         content = json.dumps(texts, ensure_ascii=False, separators=(",", ":"))
-        (target / f"texte-{path.stem}.json").write_text(content, encoding="utf-8", newline="\n")
+        write(target / f"texte-{path.stem}.json", content)
 
 
 def replace_once(page: str, pattern: str, new: str, what: str) -> str:
@@ -250,97 +331,198 @@ def replace_once(page: str, pattern: str, new: str, what: str) -> str:
     return changed
 
 
-MARK = "<!--plattform-->"
-"""The end of every line that :func:`dress` adds to a finished page."""
-
-BODY = re.compile(r'<body data-page="([^"]*)" data-root="([^"]*)"[^>]*>')
+BODY = re.compile(r'<body data-page="([^"]*)" data-root="([^"]*)">')
 RELATIVE = re.compile(r'\b(href|src)="(?![a-z]+:|/|#)([^"]*)"')
+KEY = re.compile(r"\{\{([a-z_.]+)\}\}")
+FACT = re.compile(r"\[\[([su]) (\w+)\]\]")
+RULE = re.compile(r" ?<!--(ab|wenn|ohne) ([\w-]+)-->")
 
 
-def undress(page: str) -> str:
-    """A page without the lines that an earlier run added."""
-    if MARK not in page:
-        return page
-    return "\n".join(line for line in page.split("\n") if not line.endswith(MARK))
+@dataclass(frozen=True)
+class Frame:
+    """What menu, account and foot of every page are made of in one build."""
+
+    state: State
+    pages: tuple[Page, ...]
+    names: frozenset[str]
+    """Address of every page of this build, without ``.html``."""
+    texts: Mapping[str, str]
+    facts: Mapping[str, Mapping[str, Any]]
+    """``s``: state of the build (``daten/stand.json``), ``u``: the settings of ``site.yaml``."""
+
+    def template(self, name: str, **values: str) -> str:
+        """A file of ``web/templates/plattform/`` with its texts, facts and rules applied."""
+        source = (TEMPLATES_DIR / f"{name}.html").read_text(encoding="utf-8")
+
+        def text(match: re.Match[str]) -> str:
+            key = match.group(1)
+            if key in values:
+                return values[key]
+            if key not in self.texts:
+                raise PlatformError(f"{name}.html: der Text «{key}» fehlt")
+            return html.escape(self.texts[key])
+
+        return self.rules(self.known(KEY.sub(text, source)))
+
+    def known(self, text: str) -> str:
+        """The tokens for version, dates and addresses, which need no run of the model."""
+
+        def fact(match: re.Match[str]) -> str:
+            kind, key = match.groups()
+            if key not in self.facts[kind]:
+                raise PlatformError(f"{match.group(0)}: diese Angabe gibt es nicht")
+            return html.escape(str(self.facts[kind][key]))
+
+        return FACT.sub(fact, text)
+
+    def rules(self, text: str) -> str:
+        """Every line whose marks hold, without the marks (see the head of this file)."""
+
+        def holds(rule: str, value: str) -> bool:
+            if rule == "ab":
+                if value not in STAGES:
+                    raise PlatformError(f"<!--ab {value}-->: es gibt nur die Stufen 1, 2 und 3")
+                return int(value) <= self.state.stage
+            if value not in ADDRESSES:
+                raise PlatformError(f"<!--{rule} {value}-->: diese Seite ist nicht vorgesehen")
+            return (value in self.names) == (rule == "wenn")
+
+        lines = []
+        for line in text.split("\n"):
+            marks = RULE.findall(line)
+            if all(holds(*mark) for mark in marks):
+                lines.append(RULE.sub("", line) if marks else line)
+        return "\n".join(lines)
+
+    def menu(self, page: str) -> str:
+        """The entries of the main navigation; the one the page belongs to is marked."""
+        own = {entry.name: entry for entry in self.pages}
+        section = own[page].section if page in own else SECTIONS.get(page, page)
+        items = []
+        for name in MENU:
+            entry = own.get(name)
+            if name not in self.names or (
+                entry is not None
+                and not entry.replaces
+                and (entry.menu_from is None or entry.menu_from > self.state.stage)
+            ):
+                continue
+            here = {section: ' aria-current="true"', page: ' aria-current="page"'}.get(name, "")
+            label = html.escape(self.texts[f"nav.{name}"])
+            address = "/" if name == "index" else f"/{name}"
+            items.append(f'        <li><a href="{address}"{here}>{label}</a></li>')
+        return "\n".join(items)
+
+
+def frame_of(dist: Path, state: State, pages: list[Page], language: str) -> Frame:
+    """Collect what the frame needs from the finished website and the texts of the platform."""
+
+    def read(name: str) -> dict[str, Any]:
+        content: dict[str, Any] = json.loads(
+            (dist / "daten" / f"{name}.json").read_text(encoding="utf-8")
+        )
+        return content
+
+    own = yaml.safe_load(
+        (TEXTS_DIR / language / FOLDER / "rahmen.yaml").read_text(encoding="utf-8")
+    )
+    today = {path.relative_to(dist).with_suffix("").as_posix() for path in finished_pages(dist)}
+    return Frame(
+        state=state,
+        pages=tuple(pages),
+        names=frozenset(today | {page.name for page in pages}),
+        texts={**read("texte"), **own},
+        facts={"s": read("stand"), "u": yaml.safe_load(SITE_FILE.read_text(encoding="utf-8"))},
+    )
 
 
 def dress(
-    page: str, state: State, styles: tuple[str, ...] = (), scripts: tuple[str, ...] = ()
+    page: str, frame: Frame, styles: tuple[str, ...] = (), scripts: tuple[str, ...] = ()
 ) -> str:
-    """A finished page with what the platform needs: switch, stage, style sheets, scripts.
-
-    Every line it adds ends with a mark, so a second run replaces it instead of adding it again.
-    """
-    page = undress(page)
+    """A finished page with menu, account, foot, style sheets and scripts of the platform."""
     match = BODY.search(page)
     if match is None:
         raise PlatformError("Rahmen: <body> mit data-page und data-root fehlt")
     name, root = match.groups()
-    extra = (
-        "" if state.mode == "aus" else f' data-plattform="{state.mode}" data-stufe="{state.stage}"'
+    state = frame.state
+    extra = f' data-plattform="{state.mode}" data-stufe="{state.stage}"'
+    page = page.replace(match.group(0), f"{match.group(0)[:-1]}{extra}>")
+    page = replace_once(
+        page,
+        r'<div class="leiste" .*?(?=\n<main id="inhalt")',
+        frame.template("leiste", menue=frame.menu(name)),
+        "die Leiste mit dem Menü",
     )
-    page = page.replace(match.group(0), f'<body data-page="{name}" data-root="{root}"{extra}>')
-    if state.mode == "aus":
-        return page
-    links = [
-        f'<link rel="stylesheet" href="{root}css/{FOLDER}/{name}.css">'
-        for name in ("plattform", *styles)
-    ]
-    loads = [*(["vorschau"] if state.mode == "vorschau" else []), *scripts]
-    tags = [f'<script type="module" src="{root}js/{FOLDER}/{name}.js"></script>' for name in loads]
-    page = page.replace("</head>\n", "".join(f"{line}{MARK}\n" for line in links) + "</head>\n", 1)
-    return page.replace("</body>\n", "".join(f"{line}{MARK}\n" for line in tags) + "</body>\n", 1)
+    page = replace_once(
+        page, r'<footer class="fuss">.*?</footer>\n', frame.template("fuss"), "der Fuss"
+    )
+    if "anmelden" in frame.names:
+        page = replace_once(
+            page,
+            r"(?<=</p>\n)(?=  </div>\n</header>)",
+            frame.template("konto"),
+            "der Platz für das Konto",
+        )
+    links = "".join(
+        f'<link rel="stylesheet" href="{root}css/{FOLDER}/{style}.css">\n'
+        for style in ("plattform", *styles)
+    )
+    loads = ["rahmen", *scripts, *(["vorschau"] if state.mode == "vorschau" else [])]
+    tags = "".join(
+        f'<script type="module" src="{root}js/{FOLDER}/{script}.js"></script>\n' for script in loads
+    )
+    page = page.replace("</head>\n", f"{links}</head>\n", 1)
+    return frame.rules(page.replace("</body>\n", f"{tags}</body>\n", 1))
 
 
-def in_frame(frame: str, page: Page, state: State, content: str) -> str:
-    """A page of the platform in the frame of a finished page of the website.
+def in_frame(finished: str, page: Page, content: str) -> str:
+    """A page of the platform in the frame of a finished page of the website, not dressed yet.
 
     Its links start at the top of the site, because ``/vorschlag/K7M2QX`` shows the same file.
     """
     title, description = html.escape(page.title), html.escape(page.description)
-    frame = RELATIVE.sub(r'\1="/\2"', undress(frame))
-    frame = replace_once(
-        frame, r"<title>[^<]*</title>", f"<title>{title} · OpenAHV</title>", "der Titel"
-    )
-    frame = replace_once(
-        frame,
-        r'<meta name="description" content="[^"]*">',
-        f'<meta name="description" content="{description}">',
-        "die Beschreibung",
-    )
-    frame = replace_once(
-        frame,
-        BODY.pattern,
-        f'<body data-page="{page.name}" data-root="/">',
-        "der Anfang des Inhalts",
-    )
-    frame = replace_once(
-        frame,
-        r'(?<=<main id="inhalt" class="breite inhalt">\n).*(?=</main>)',
-        content,
-        "der Platz für den Inhalt",
-    )
-    frame = replace_once(
-        frame,
-        r'<script type="module" src="/js/(?!kopf\.js)[^"]*"></script>\n',
-        "",
-        "das Skript der Seite",
-    )
-    frame = frame.replace(' aria-current="page"', "")
-    return dress(frame, state, page.styles, page.scripts)
+    finished = RELATIVE.sub(r'\1="/\2"', finished)
+    for pattern, new, what in (
+        (r"<title>[^<]*</title>", f"<title>{title} · OpenAHV</title>", "der Titel"),
+        (
+            r'<meta name="description" content="[^"]*">',
+            f'<meta name="description" content="{description}">',
+            "die Beschreibung",
+        ),
+        (BODY.pattern, f'<body data-page="{page.name}" data-root="/">', "der Anfang des Inhalts"),
+        (
+            r'(?<=<main id="inhalt" class="breite inhalt">\n).*(?=</main>)',
+            content,
+            "der Platz für den Inhalt",
+        ),
+        (
+            r'<script type="module" src="/js/(?!kopf\.js)[^"]*"></script>\n',
+            "",
+            "das Skript der Seite",
+        ),
+    ):
+        finished = replace_once(finished, pattern, new, what)
+    return finished
 
 
-def render(page: Page, fill: Callable[[str], str] | None) -> str:
+def render(page: Page, frame: Frame, fill: Callable[[str], str] | None) -> str:
     """The body of a page as HTML. ``fill`` puts the numbers of the model in (``[[q …]]``)."""
     content = MarkdownIt("commonmark", {"html": True}).enable("table").render(page.body)
     if page.scripts and content.count("data-platz") != 1:
         raise PlatformError(f"{page.name}: genau ein <div data-platz></div> für das Skript fehlt")
+    content = frame.known(content)
     content = fill(content) if fill else re.sub(r"\[\[[^\]]*\]\]", "…", content)
     if " style=" in content:
         raise PlatformError(
             f"{page.name}: das Attribut «style» sperrt die Seite, es braucht eine Klasse"
         )
     return content
+
+
+def write(path: Path, content: str) -> None:
+    """Write a text file the same way on every system."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8", newline="\n")
 
 
 def build(
@@ -361,16 +543,9 @@ def build(
         Language of the texts.
     fill : callable, optional
         Fills the tokens for numbers of the model. Without it (a quick build of the platform
-        alone) a number shows as «…».
+        alone) a number in a page of the platform shows as «…».
     """
     remove(dist)
-    for name in ("_headers", "_redirects"):
-        (dist / name).unlink(missing_ok=True)
-    for path in sorted(dist.rglob("*.html")):
-        if "pyodide" not in path.relative_to(dist).parts:
-            source = path.read_text(encoding="utf-8")
-            if (dressed := dress(source, state)) != source:
-                path.write_text(dressed, encoding="utf-8", newline="\n")
     if state.mode == "aus":
         return []
     copy_static(dist)
@@ -380,33 +555,35 @@ def build(
     if state.mode != "vorschau":
         drop_preview(dist, everything)
     pages = [page for page in everything if is_shown(page, state)]
-    frame = (dist / FRAME_PAGE).read_text(encoding="utf-8")
+    names = [f"{page.name}.html" for page in pages]
+    write(dist / "daten" / FOLDER / "seiten.json", json.dumps(names))  # first, for :func:`remove`
+    frame = frame_of(dist, state, pages, language)
+    around = (dist / FRAME_PAGE).read_text(encoding="utf-8")
+    today, other = store(dist) / "heute", store(dist) / "mit"
+    for path in finished_pages(dist):
+        name = path.relative_to(dist)
+        (today / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path, today / name)
+        source = other / name if (other / name).is_file() else path
+        write(path, dress(source.read_text(encoding="utf-8"), frame))
     for page in pages:
         target = dist / f"{page.name}.html"
         if target.exists() != page.replaces:
             what = "gibt es noch nicht" if page.replaces else "hat schon eine Seite (ersetzt: ja)"
             raise PlatformError(f"{page.name}: diese Adresse {what}")
-        if page.replaces:
-            originals(dist).mkdir(exist_ok=True)
-            shutil.copy2(target, originals(dist) / target.name)
         for name in (
             *(f"js/{FOLDER}/{x}.js" for x in page.scripts),
             *(f"css/{FOLDER}/{x}.css" for x in page.styles),
         ):
             if not (dist / name).is_file():
                 raise PlatformError(f"{page.name}: {name} gibt es nicht")
-        target.write_text(
-            in_frame(frame, page, state, render(page, fill)), encoding="utf-8", newline="\n"
-        )
-    names = [f"{page.name}.html" for page in pages]
-    (dist / "daten" / FOLDER / "seiten.json").write_text(
-        json.dumps(names), encoding="utf-8", newline="\n"
-    )
+        content = in_frame(around, page, render(page, frame, fill))
+        write(target, dress(content, frame, page.styles, page.scripts))
     lines = "".join(f"  {name}: {value}\n" for name, value in HEADERS.items())
-    (dist / "_headers").write_text(f"/*\n{lines}", encoding="utf-8", newline="\n")
+    write(dist / "_headers", f"/*\n{lines}")
     if state.mode == "vorschau":  # no server: the web server itself shows the frame for every code
         rules = [f"/{name}/* /{name} 200\n" for name in DYNAMIC if f"{name}.html" in names]
-        (dist / "_redirects").write_text("".join(rules), encoding="utf-8", newline="\n")
+        write(dist / "_redirects", "".join(rules))
     return names
 
 

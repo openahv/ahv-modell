@@ -130,18 +130,20 @@ web/
 ├── fetch_pyodide.py    holt die gepinnte Python-Laufzeit, prüft jede Datei gegen ihre SHA-256
 ├── pyodide.json        Fassung, Bezugsadresse und Prüfsummen der Laufzeit
 ├── translate_packages.py  übersetzt Pakete und Modell beim Bau, damit der Rechner schneller startet
-├── site.yaml           Adressen (Repo, Kontakt) und Reihenfolge der Navigation
+├── site.yaml           Adressen (Repo, Kontakt), Schalter und Reihenfolge der Navigation
+├── plattform.py        Plattform für Fachleute: legt Menü, Kopf, Fuss und eigene Seiten über die fertige Seite
 ├── sliders.yaml        Auswahl der Regler der Hauptansicht (nur IDs; alles andere kommt aus base.yaml)
 ├── examples.yaml       fertige Beispiele für den Rechner (Ausgangsszenario und Reglerwerte)
 ├── links.yaml          Links, deren Ergebnis der Bau vorrechnet (so steht es sofort da, wenn jemand sie öffnet)
 ├── weiterrechnen.yaml  Auswahl der Infobox «Womit das Modell weiterrechnet» (nur IDs; Werte aus base.yaml)
 ├── decisions.yaml      von Hand genannte Kürzel mit dem Titel des gemeinten Entscheids
-├── templates/frame.html  Rahmen jeder Seite
+├── templates/frame.html  Rahmen jeder Seite; templates/plattform/: Menü, Konto und Fuss mit der Plattform
 ├── texts/de/ui.yaml    Textkatalog der Oberfläche
 ├── texts/de/beispiele.yaml   Titel und Text der Beispiele; texts/de/suchwoerter.yaml: Alltagswörter der Suche
 ├── texts/de/herkunft.md      Kasten «Woher die Zahlen stammen» (steht, wo eine Seite <!--herkunft--> hat)
 ├── texts/de/pages/     Seiten als Markdown mit HTML-Blöcken
-└── static/             CSS, Skripte, Zeichen
+├── texts/de/plattform/ Seiten und Texte der Plattform
+└── static/             CSS, Skripte, Zeichen; js/plattform/ und css/plattform/ nur mit der Plattform
 ```
 
 - **Übersetzen** (Entscheide G-2.1 und G-2.2): Eine weitere Sprache ist ein weiterer Ordner `texts/<sprache>/` mit
@@ -239,6 +241,25 @@ Skripte der Seite fragen den Wert in `daten/seite.json` (`repoFile` in `kern.js`
 Seitendateien als Zeilen mit `@offen ` und `@zu ` am Anfang, Texte der Skripte und des Rahmens in `ui.yaml` mit dem
 Schlüssel und dem Schlüssel mit der Endung `_zu` (`CLOSED_TEXTS` in `build.py`). Nach jedem Wechsel des Schalters die
 Seite neu bauen.
+
+## Schalter «plattform»
+
+Die Plattform für Fachleute (Konten, Vorschläge, Grafiken, KI, Meldungen) steht hinter `plattform` in `site.yaml`. Mit `aus` entsteht
+genau die Seite, die diese Anleitung beschreibt, ohne eine einzige Datei der Plattform. `vorschau` zeigt alles mit erfundenen Personen, und
+nichts wird gesendet. Mit `an` fragen die Seiten den Server aus dem Ordner `server/`. `plattform_stufe` sagt, wie viel davon offen ist. `an` in
+`site.yaml` geht erst, wenn dort eine verantwortliche Stelle steht.
+
+`build.py` baut zuerst die Seite wie mit `aus`. Danach legt `plattform.py` Menü, Kopf, Fuss und eigene Seiten darüber und bewahrt die
+unberührten Seiten in `web/dist-vorrat/` auf. Darum genügt nach dem ersten ganzen Bau `uv run python web/plattform.py`, das dauert zwei Sekunden.
+Für einen Bau auf dem eigenen Gerät setzen `OPENAHV_PLATTFORM` und `OPENAHV_STUFE` beide Schalter. `serve.py` zeigt nur die Seite mit `aus`, für
+die anderen Zustände dient der Server ([server/README.md](../server/README.md)).
+
+- **Neue Seiten** sind Dateien in `texts/de/plattform/seiten/`. Was in ihrem Kopf steht, erklärt `plattform.py` ganz oben.
+- **Seiten, die es schon gibt,** haben ihre zweite Fassung in derselben Datei. Zeilen mit `@ohne ` gelten ohne Plattform, Zeilen mit `@mit ` nur mit
+  ihr. In den Entscheiden stehen solche Absätze zwischen `<!--plattform-->` und `<!--/plattform-->`. Auf GitHub sieht man sie immer.
+- **Zeilen, die vom Bau abhängen,** tragen am Ende `<!--ab 2-->` (ab dieser Stufe), `<!--wenn grafiken-->` oder `<!--ohne grafiken-->` (je nachdem,
+  ob es die Seite in diesem Bau gibt). Das gilt für Seiten der Plattform, `@mit`-Zeilen und Vorlagen.
+- **Tests:** `tests/test_web_plattform.py` für den Einbau, `tests/test_web_plattform_ganz.py` für die ganze Seite in jedem Zustand.
 
 ## Ausliefern
 

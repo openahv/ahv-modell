@@ -11,9 +11,17 @@ abschnitte: zu
 @offen <p class="vorspann">OpenAHV ist ein offenes, prüfbares Modell der AHV-Finanzen von [[j base_year]] bis [[j last_year]]. Jede Zahl lässt sich bis zu ihrer Quelle zurückverfolgen, jede Annahme ist begründet und veränderbar, und der ganze Code ist öffentlich.</p>
 @zu <p class="vorspann">OpenAHV ist ein offenes, prüfbares Modell der AHV-Finanzen von [[j base_year]] bis [[j last_year]]. Jede Zahl lässt sich bis zu ihrer Quelle zurückverfolgen, jede Annahme ist begründet und veränderbar, und der Quellcode wird mit der Veröffentlichung des Repos offengelegt.</p>
 
+@mit <ul class="kacheln">
+@mit <li class="kachel"><h2 class="p-tile-title">Unabhängig</h2><p>Keine Bindung an eine Partei, einen Verband oder eine Firma. Keine Seite der Bundesverwaltung. Niemand kann einen besseren Platz für einen Vorschlag kaufen.</p></li>
+@mit <li class="kachel"><h2 class="p-tile-title">Was wir nicht tun</h2><p>Wir empfehlen keinen Vorschlag, vergeben keine Noten und zeigen keine Rangliste. Wir beraten niemanden zur eigenen Rente.</p></li>
+@mit <li class="kachel"><h2 class="p-tile-title">Wie wir arbeiten</h2><p>Das Modell und die Seite entstehen mit Hilfe von KI. Ein Mensch entscheidet, was erscheint. Meldungen liest immer ein Mensch.</p></li>
+@mit </ul>
+
 ## Herausgeber und Kontakt
 
 Herausgeberin ist die Organisation OpenAHV auf GitHub: ein unabhängiges Projekt ohne Bindung an eine Partei, einen Verband oder eine Firma ([[d G-1.3]]). OpenAHV ist keine Stelle der Bundesverwaltung und diese Seite keine amtliche Seite.
+
+@mit Wer verantwortlich ist und wie man uns erreicht, steht im [Impressum](/impressum). Etwas stimmt nicht, fehlt oder gefällt? Oben rechts unter «Hilfe» geht das ohne Konto, auf jeder Seite.
 
 @offen Das Projekt nimmt <a href="[[u contact_url]]" rel="noopener">Fragen, Fehlermeldungen und Einwände über GitHub</a> entgegen. So ist jede Frage mit ihrer Antwort öffentlich nachlesbar. Der Code, die Parameter, die Daten und alle Entscheide liegen im Repo <a href="[[u repo_url]]" rel="noopener">[[u repo_url]]</a>.
 @zu Das Projekt nimmt Fragen, Fehlermeldungen und Einwände über GitHub entgegen, sobald das Repo öffentlich ist. So ist jede Frage mit ihrer Antwort öffentlich nachlesbar. Der Quellcode wird mit der Veröffentlichung des Repos offengelegt, ebenso die Parameter, die Daten und alle Entscheide.
@@ -46,10 +54,14 @@ Wer eine Zahl zitiert, nennt die Version und den Datenstand (im Fuss jeder Seite
 
 <h2 id="datenschutz">Datenschutz</h2>
 
-- Die Seite setzt **keine Cookies** und verwendet **keine Tracker** und keine Besucherzählung.
+@ohne - Die Seite setzt **keine Cookies** und verwendet **keine Tracker** und keine Besucherzählung.
+@mit - **Ohne Konto** setzt die Seite **keine Cookies**. Tracker und eine Besucherzählung gibt es auch mit Konto nicht.
+@mit - Was die Seite über Personen mit einem Konto speichert und was mit einer Frage an die KI geschieht, steht unter [Datenschutz](/datenschutz). <!--wenn datenschutz-->
 - Sie lädt **nichts von fremden Servern**: keine Schriften, keine Skripte, keine Bilder. Eine Sicherheitsregel in jeder Seite (Content Security Policy) verbietet dem Browser, etwas von anderen Adressen zu laden.
-- Der Rechner läuft **in Ihrem Browser**. Ihre Reglerwerte werden nicht gesendet. Sie stehen in der Adresse der Seite, damit Sie eine Einstellung als Link weitergeben können.
-- Varianten, die Sie speichern, und Ihr letzter Stand liegen **nur auf Ihrem Gerät**, im Speicher Ihres Browsers. Niemand sonst sieht sie. Sie verschwinden, wenn Sie die Variante löschen oder die Daten dieser Webseite im Browser löschen.
+@ohne - Der Rechner läuft **in Ihrem Browser**. Ihre Reglerwerte werden nicht gesendet. Sie stehen in der Adresse der Seite, damit Sie eine Einstellung als Link weitergeben können.
+@mit - Der Rechner läuft **in Ihrem Browser**. Beim Rechnen wird nichts gesendet. Ihre Einstellung steht in der Adresse der Seite, damit Sie sie als Link weitergeben können. Mitgeschickt wird sie nur, wenn Sie etwas im Konto speichern, einen Vorschlag einreichen oder eine Frage an die KI senden.
+@ohne - Varianten, die Sie speichern, und Ihr letzter Stand liegen **nur auf Ihrem Gerät**, im Speicher Ihres Browsers. Niemand sonst sieht sie. Sie verschwinden, wenn Sie die Variante löschen oder die Daten dieser Webseite im Browser löschen.
+@mit - Ohne Konto liegen Varianten, die Sie speichern, und Ihr letzter Stand **nur auf Ihrem Gerät**, im Speicher Ihres Browsers. Niemand sonst sieht sie. Sie verschwinden, wenn Sie die Variante löschen oder die Daten dieser Webseite im Browser löschen.
 - Wie jeder Webserver sieht der Server, der diese Dateien ausliefert, die technischen Angaben eines Abrufs (zum Beispiel die IP-Adresse). Was er davon aufbewahrt, hängt vom Betreiber des Servers ab.
 @offen - Links zu den Quellen führen auf die Seiten der Herausgeber, Links zum Code auf GitHub. Dort gelten deren Regeln.
 @zu - Links zu den Quellen führen auf die Seiten der Herausgeber. Dort gelten deren Regeln.

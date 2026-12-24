@@ -10,21 +10,34 @@ begriffe: ja
 
 # Wie steht es um die Finanzen der AHV?
 
-<p class="vorspann">Ohne Reform ist das Geld im AHV-Fonds [[m fund_used_up_first base]] aufgebraucht. Schon ab [[m fund_debt_interest_first base]] ist nichts mehr angelegt, und die AHV müsste sich Geld leihen, um alle Renten zu zahlen. Ist die Bevölkerung kleiner als erwartet («BFS tief»), ist das Geld schon [[m fund_used_up_first low]] aufgebraucht. Ist sie grösser («BFS hoch»), [[m fund_used_up_first high]]. Die Renten verschwinden damit nicht: Die laufenden Einnahmen decken auch dann [[a gedeckt base]] der Ausgaben. Das ist eine Rechnung, keine Vorhersage.</p>
+@ohne <p class="vorspann">Ohne Reform ist das Geld im AHV-Fonds [[m fund_used_up_first base]] aufgebraucht. Schon ab [[m fund_debt_interest_first base]] ist nichts mehr angelegt, und die AHV müsste sich Geld leihen, um alle Renten zu zahlen. Ist die Bevölkerung kleiner als erwartet («BFS tief»), ist das Geld schon [[m fund_used_up_first low]] aufgebraucht. Ist sie grösser («BFS hoch»), [[m fund_used_up_first high]]. Die Renten verschwinden damit nicht: Die laufenden Einnahmen decken auch dann [[a gedeckt base]] der Ausgaben. Das ist eine Rechnung, keine Vorhersage.</p>
+@mit <p class="vorspann">Ohne Reform ist das Geld im AHV-Fonds [[m fund_used_up_first base]] aufgebraucht. Die Renten verschwinden damit nicht. Die laufenden Einnahmen decken auch dann [[a gedeckt base]] der Ausgaben. Das ist eine Rechnung, keine Vorhersage.</p>
 
-<ul class="kennzahlen">
-<li><p class="kachel-titel">Weniger im Fonds, als die AHV in einem Jahr ausgibt, ab</p><p class="kachel-wert">[[m fund_below_one_expenditure_first base]]</p></li>
-<li><p class="kachel-titel">Geld im AHV-Fonds aufgebraucht ab</p><p class="kachel-wert">[[m fund_used_up_first base]]</p></li>
-<li><p class="kachel-titel">Im Fonds Ende 2040, in % der Ausgaben eines Jahres</p><p class="kachel-wert">[[q fund_ratio base 2040]]</p><p class="kachel-zusatz">ohne das Darlehen an die IV [[a ohne_darlehen base 2040]]</p></li>
-</ul>
+@ohne <ul class="kennzahlen">
+@ohne <li><p class="kachel-titel">Weniger im Fonds, als die AHV in einem Jahr ausgibt, ab</p><p class="kachel-wert">[[m fund_below_one_expenditure_first base]]</p></li>
+@ohne <li><p class="kachel-titel">Geld im AHV-Fonds aufgebraucht ab</p><p class="kachel-wert">[[m fund_used_up_first base]]</p></li>
+@ohne <li><p class="kachel-titel">Im Fonds Ende 2040, in % der Ausgaben eines Jahres</p><p class="kachel-wert">[[q fund_ratio base 2040]]</p><p class="kachel-zusatz">ohne das Darlehen an die IV [[a ohne_darlehen base 2040]]</p></li>
+@ohne </ul>
+@mit <ul class="kennzahlen">
+@mit <li><p class="kachel-titel">Ende [[j base_year]] reichte das Geld im Fonds für</p><p class="kachel-wert">[[q fund_ratio base 2025 monate]] Monate</p></li>
+@mit <li><p class="kachel-titel">Ende 2040 reicht es noch für</p><p class="kachel-wert">[[q fund_ratio base 2040 monate]] Monate</p><p class="kachel-zusatz">[[q fund_ratio base 2040]] der Ausgaben eines Jahres, ohne das Darlehen an die IV [[a ohne_darlehen base 2040]]</p></li>
+@mit <li><p class="kachel-titel">Aufgebraucht ab</p><p class="kachel-wert">[[m fund_used_up_first base]]</p><p class="kachel-zusatz">Ist die Bevölkerung kleiner als erwartet, schon [[m fund_used_up_first low]]. Ist sie grösser, [[m fund_used_up_first high]].</p></li>
+@mit </ul>
 
-<ul class="wege">
-<li class="weg"><a class="weg-titel" href="fragen.html">Ich will es wissen</a><p>Antworten auf die häufigsten Fragen, kurz und mit Quelle.</p></li>
-<li class="weg"><a class="weg-titel" href="rechner.html">Ich will selbst rechnen</a><p>Annahme ändern und sofort sehen, was sich ändert.</p></li>
-<li class="weg"><a class="weg-titel" href="grenzen.html">Ich will prüfen</a>
-@offen <p><a href="methode/index.html">Methode</a> · <a href="grenzen.html#pruefung">Grenzen und Prüfung</a> · <a href="[[u repo_url]]" rel="noopener">Code auf GitHub</a></p></li>
-@zu <p><a href="methode/index.html">Methode</a> · <a href="grenzen.html#pruefung">Grenzen und Prüfung</a></p></li>
-</ul>
+@ohne <ul class="wege">
+@ohne <li class="weg"><a class="weg-titel" href="fragen.html">Ich will es wissen</a><p>Antworten auf die häufigsten Fragen, kurz und mit Quelle.</p></li>
+@ohne <li class="weg"><a class="weg-titel" href="rechner.html">Ich will selbst rechnen</a><p>Annahme ändern und sofort sehen, was sich ändert.</p></li>
+@ohne <li class="weg"><a class="weg-titel" href="grenzen.html">Ich will prüfen</a>
+@ohne @offen <p><a href="methode/index.html">Methode</a> · <a href="grenzen.html#pruefung">Grenzen und Prüfung</a> · <a href="[[u repo_url]]" rel="noopener">Code auf GitHub</a></p></li>
+@ohne @zu <p><a href="methode/index.html">Methode</a> · <a href="grenzen.html#pruefung">Grenzen und Prüfung</a></p></li>
+@ohne </ul>
+@mit <ul class="wege">
+@mit <li class="weg"><a class="weg-titel" href="fragen.html">Ich will es wissen</a><p>Antworten auf die häufigsten Fragen, kurz und mit Quelle.</p></li>
+@mit <li class="weg"><a class="weg-titel" href="rechner.html">Ich will selbst rechnen</a><p>Annahme ändern und sofort sehen, was sich ändert.</p></li>
+@mit <li class="weg"><a class="weg-titel" href="/vorschlaege">Was schlagen Fachleute vor?</a><p>Alle gleich gerechnet und gleich dargestellt.</p></li> <!--ab 3--> <!--wenn vorschlaege-->
+@mit <li class="weg"><a class="weg-titel" href="/grafiken">Ich brauche eine Grafik</a><p>Zahlen zur AHV, zum Lesen und Weitergeben.</p></li> <!--wenn grafiken-->
+@mit <li class="weg"><a class="weg-titel" href="/quellen">Ich will prüfen</a><p>Quellen, Methode, Entscheide und der offene Code.</p></li>
+@mit </ul>
 
 </div>
 <div class="auftakt-grafik">
@@ -38,6 +51,8 @@ begriffe: ja
 <p><strong>Alle Daten stammen aus öffentlichen Quellen offizieller Herausgeber.</strong> <a href="annahmen.html#quellen">Alle [[n sources]] Quellen</a></p>
 </div>
 </div>
+
+@mit <section id="p-cards" aria-labelledby="p-cards-title" hidden><h2 id="p-cards-title">Drei Vorschläge von Fachleuten</h2><p>Bei jedem Besuch neu ausgelost. <button type="button" class="p-link" id="p-cards-again">Neu auslosen</button> · <a href="/vorschlaege">Alle Vorschläge</a></p><div id="p-cards-place"></div></section> <!--ab 3--> <!--wenn vorschlaege-->
 
 <details class="mehr">
 <summary>Woher die Zahlen stammen</summary>

@@ -1,0 +1,27 @@
+# Menü, Kopf und Fuss, wenn die Plattform eingeschaltet ist (web/templates/plattform/). Sätze, die gleich bleiben, kommen weiterhin aus ui.yaml.
+# In den Sätzen stehen keine Gedankenstriche und keine Semikolons.
+
+# --- Menü: ein Name je Seite mit «menue_ab» in ihrem Kopf ---
+nav.vorschlaege: "Vorschläge"
+nav.grafiken: "Grafiken"
+nav.quellen: "Quellen und Methode"
+
+# --- Kopf ---
+hilfe.knopf: "Hilfe"
+konto.anmelden: "Anmelden"
+konto.arbeitsplatz: "Mein Arbeitsplatz"
+konto.verwaltung: "Verwaltung"
+konto.meldungen: "Meine Meldungen"
+konto.profil: "Mein öffentliches Profil"
+konto.sicherheit: "Konto und Sicherheit"
+konto.abmelden: "Abmelden"
+
+# --- Fuss ---
+fuss.vorschlaege: "Vorschläge gehören den Personen, die sie schreiben. OpenAHV empfiehlt keinen."
+fuss.github: "Code und Methode auf GitHub"
+fuss.regeln_titel: "Regeln und Kontakt"
+fuss.ohne_konto: "Ohne Konto keine Cookies, keine Tracker, nichts von fremden Servern."
+fuss.regeln: "Regeln der Plattform"
+fuss.impressum: "Impressum"
+fuss.meldungen: "Was wurde aus Ihren Meldungen?"
+fuss.kontakt_github: "Fragen und Fehler über GitHub"

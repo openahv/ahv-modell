@@ -11,7 +11,8 @@ The website shows numbers, it computes none. This script
    if ``uv run ahv build-docs`` has written its tables and numbers, the chapters of the method
    report ``docs/methodenbericht/`` as pages «Methode» that the catalog links to,
 4. packs the model itself (Python code, parameters, tables) for the computation in the browser
-   and copies the Python runtime from ``web/vendor/pyodide/`` (``web/fetch_pyodide.py``).
+   and copies the Python runtime from ``web/vendor/pyodide/`` (``web/fetch_pyodide.py``),
+5. adds the platform for experts if ``site.yaml`` says so (``web/plattform.py``).
 
 Usage::
 
@@ -27,6 +28,7 @@ import argparse
 import functools
 import hashlib
 import html
+import importlib.util
 import json
 import math
 import re
@@ -43,6 +45,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from functools import cache
 from importlib import metadata
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
 from latex2mathml.converter import convert as latex_to_mathml
@@ -96,6 +99,22 @@ class BuildError(ValueError):
     """Something in the texts or the configuration of the website does not fit the model."""
 
 
+def web_script(name: str) -> ModuleType:
+    """Another script of ``web/`` as a module, e.g. ``plattform`` (the folder is no package)."""
+    key = f"web_{name.replace('/', '_')}"
+    if key not in sys.modules:
+        spec = importlib.util.spec_from_file_location(key, WEB_DIR / f"{name}.py")
+        if spec is None or spec.loader is None:
+            raise BuildError(f"web/{name}.py lässt sich nicht laden")
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[key] = module
+        spec.loader.exec_module(module)
+    return sys.modules[key]
+
+
+plattform = web_script("plattform")
+
+
 # --------------------------------------------------------------------------------------
 # Numbers as text (the same rules as ``static/js/format.js``)
 # --------------------------------------------------------------------------------------
@@ -131,6 +150,21 @@ def format_quantity(value: float | None, unit: str, texts: dict[str, str]) -> st
         return texts["zahl.kein_wert"]
     factor, decimals = UNIT_FORMATS[unit]
     return texts[f"einheit.{unit}"].replace("{zahl}", format_number(value * factor, decimals))
+
+
+def format_months(ratio: float) -> str:
+    """A fund in percent of a year's expenditure as months of expenditure, e.g. «3½» or «13».
+
+    Below ten in halves, above in whole months; the computation is no more exact than that.
+    ``formatMonths`` in ``static/js/plattform/zahlen.js`` writes the same.
+    """
+    size = abs(ratio) * 0.12
+    halves = math.floor(2 * size + 0.5) if size < 9.75 else 2 * math.floor(size + 0.5)
+    whole, half = divmod(halves, 2)
+    if halves == 0:
+        return "0"
+    number = (format_number(whole) if whole else "") + ("½" if half else "")
+    return MINUS + number if ratio < 0 else number
 
 
 def tenths(share: float, texts: dict[str, str]) -> str:
@@ -209,6 +243,10 @@ class Site:
             value = self.data["runs"][run_id]["yearly"][column][self.year_index(year)]
             unit = self.data["quantities"][column]["unit"]
             label = format_quantity(value, unit, self.texts)
+            if parts[3:] == ["monate"]:  # the same number in months of expenditure
+                if unit != "percent_of_expenditure" or value is None:
+                    raise BuildError(f"«{column}» lässt sich nicht in Monaten sagen")
+                label = format_months(value)
             return self.number_button(label, f"q|{column}|{run_id}|{year}")
         if kind == "m":  # a landmark year of a run
             name, run_id = parts
@@ -491,11 +529,19 @@ def front_matter(source: str) -> tuple[dict[str, str], str]:
 
 
 # --------------------------------------------------------------------------------------
-# The switch «quellcode_oeffentlich»: texts in two wordings, no links to github.com while off
+# The switches «quellcode_oeffentlich» and «plattform»: texts in two wordings, no links to
+# github.com while the source code is not public
 # --------------------------------------------------------------------------------------
 
-VARIANT_LINE = re.compile(r"([ \t]*)@(offen|zu) ")
-"""A line of a page text that holds for one setting of the switch (``@offen …`` or ``@zu …``)."""
+VARIANT_LINE = re.compile(r"([ \t]*)@(offen|zu|mit|ohne) ")
+"""A line of a page text that holds for one setting of a switch: ``@offen …`` or ``@zu …`` for the
+source code, ``@mit …`` or ``@ohne …`` for the platform. A line can carry one of each."""
+
+PLATFORM_LINE = re.compile(r"(?m)^[ \t]*(?:@(?:offen|zu) )?@(?:mit|ohne) |^<!--/?plattform-->$")
+"""What makes a page read differently with the platform."""
+
+PLATFORM_BLOCK = re.compile(r"(?ms)^<!--plattform-->\n(.*?)^<!--/plattform-->\n")
+"""Paragraphs of a decision that hold only with the platform. GitHub shows them in any case."""
 
 GITHUB_LINK = re.compile(r'<a\b[^>]*\bhref="https://github\.com/[^"]*"[^>]*>(.*?)</a>', re.S)
 
@@ -506,20 +552,20 @@ CLOSED_TEXTS = {
 """Texts of ``ui.yaml`` that have a second wording for as long as the source code is not public."""
 
 
-def choose_variants(body: str, public: bool) -> str:
-    """The body of a page for one setting of the switch ``quellcode_oeffentlich``.
+def choose_variants(body: str, public: bool, platform: bool = False) -> str:
+    """The body of a page for one setting of the switches.
 
     A line that starts with ``@offen `` stays if the source code is public, one that starts with
-    ``@zu `` stays if it is not; the mark is removed and the indentation before it is kept.
+    ``@zu `` stays if it is not; ``@mit `` and ``@ohne `` do the same for the platform. The mark is
+    removed and the indentation before it is kept.
     """
-    kept = "offen" if public else "zu"
+    kept = {"offen" if public else "zu", "mit" if platform else "ohne"}
     lines = []
     for line in body.split("\n"):
-        mark = VARIANT_LINE.match(line)
+        while (mark := VARIANT_LINE.match(line)) and mark.group(2) in kept:
+            line = mark.group(1) + line[mark.end() :]
         if mark is None:
             lines.append(line)
-        elif mark.group(2) == kept:
-            lines.append(mark.group(1) + line[mark.end() :])
     return "\n".join(lines)
 
 
@@ -1285,26 +1331,44 @@ def with_glossary(content: str, terms: dict[str, str]) -> str:
     return "".join(wrap(piece) for piece in GLOSSARY_SKIP.split(content))
 
 
+def page_content(site: Site, fields: dict[str, str], body: str, name: str) -> str:
+    """The text of a page as HTML, with its numbers, examples and folded sections."""
+    if body.count(ORIGINS_MARK) > 1:
+        raise BuildError(f"{name}: «{ORIGINS_MARK}» steht mehr als einmal")
+    body = body.replace(ORIGINS_MARK, origins_block(site))
+    content = site.fill(render_markdown(body, math=False), "")
+    if EXAMPLES_MARK in content:
+        content = content.replace(EXAMPLES_MARK, examples_html(site))
+    if QUESTIONS_MARK in content:
+        content = content.replace(QUESTIONS_MARK, questions_html(site))
+    if CHANGES_MARK in content:
+        content = content.replace(CHANGES_MARK, changes_html(str(site.config["repo_url"])))
+    if fields.get("abschnitte") == "zu":
+        content = fold_sections(content)
+    if fields.get("begriffe") == "ja":
+        content = with_glossary(content, glossary_terms())
+    return content
+
+
+def wordings(source: str, dist: Path) -> list[tuple[bool, Path]]:
+    """Whether to write a page without and with the platform, and into which folder.
+
+    The second wording waits next to ``dist`` until ``web/plattform.py`` takes it.
+    """
+    today, other = (False, dist), (True, plattform.store(dist) / "mit")
+    return [today, other] if PLATFORM_LINE.search(source) else [today]
+
+
 def build_pages(site: Site, dist: Path) -> None:
     """Render every page of ``texts/<language>/pages/``."""
+    public = site.config["quellcode_oeffentlich"]
     for source in sorted((TEXTS_DIR / site.language / "pages").glob("*.md")):
         fields, body = front_matter(source.read_text(encoding="utf-8"))
-        body = choose_variants(body, site.config["quellcode_oeffentlich"])
-        if body.count(ORIGINS_MARK) > 1:
-            raise BuildError(f"{source.name}: «{ORIGINS_MARK}» steht mehr als einmal")
-        body = body.replace(ORIGINS_MARK, origins_block(site))
-        content = site.fill(render_markdown(body, math=False), "")
-        if EXAMPLES_MARK in content:
-            content = content.replace(EXAMPLES_MARK, examples_html(site))
-        if QUESTIONS_MARK in content:
-            content = content.replace(QUESTIONS_MARK, questions_html(site))
-        if CHANGES_MARK in content:
-            content = content.replace(CHANGES_MARK, changes_html(str(site.config["repo_url"])))
-        if fields.get("abschnitte") == "zu":
-            content = fold_sections(content)
-        if fields.get("begriffe") == "ja":
-            content = with_glossary(content, glossary_terms())
-        write_page(site, dist, f"{source.stem}.html", content, fields, source.stem)
+        for platform, folder in wordings(body, dist):
+            content = page_content(
+                site, fields, choose_variants(body, public, platform), source.name
+            )
+            write_page(site, folder, f"{source.stem}.html", content, fields, source.stem)
 
 
 def catalog_topics() -> list[Path]:
@@ -1445,37 +1509,50 @@ def build_catalog(site: Site, dist: Path, report: MethodReport | None = None) ->
     BuildError
         If the catalog names an equation or a chapter the method report does not have.
     """
-    repo_url = site.config["repo_url"]
     topics = catalog_topics()
     problems: list[str] = []
     for source in sorted(CATALOG_DIR.glob("*.md")):
         text = source.read_text(encoding="utf-8")
-        rendered = rewrite_catalog_links(render_markdown(text, math=True), repo_url, report)
-        if report is not None:
-            here = f"{CATALOG_FOLDER}/{catalog_target(source.name)}"
-            rendered = report.link_references(rendered, here, site.texts, problems)
-        if source.name == "README.md":
-            # The overview follows the introduction of the index (its first heading and text).
-            # Its sections are folded: the long tables open where a reader wants them.
-            head, mark, rest = rendered.partition("<h2")
-            rendered = (
-                head + catalog_overview(site, topics) + fold_sections(mark + rest, first=False)
-            )
-        content = document(
-            site,
-            catalog_path(site, source) if source.name != "README.md" else "",
-            catalog_contents(site, source),
-            rendered + catalog_neighbours(site, source, topics),
-            source,
-            "katalog",
-        )
         fields = {"title": page_title(source), "script": "seite"}
         target = f"{CATALOG_FOLDER}/{catalog_target(source.name)}"
-        write_page(site, dist, target, content, fields, CATALOG_FOLDER)
+        for platform, folder in wordings(text, dist):
+            chosen = PLATFORM_BLOCK.sub(r"\1" if platform else "", text)
+            content = catalog_page(site, source, chosen, topics, report, problems)
+            write_page(site, folder, target, content, fields, CATALOG_FOLDER)
     if problems:
         raise BuildError(
             "Katalog: Verweise ohne Ziel im Methodenbericht:\n  " + "\n  ".join(problems)
         )
+
+
+def catalog_page(
+    site: Site,
+    source: Path,
+    text: str,
+    topics: list[Path],
+    report: MethodReport | None,
+    problems: list[str],
+) -> str:
+    """One page of the decision catalog as HTML."""
+    rendered = rewrite_catalog_links(
+        render_markdown(text, math=True), site.config["repo_url"], report
+    )
+    if report is not None:
+        here = f"{CATALOG_FOLDER}/{catalog_target(source.name)}"
+        rendered = report.link_references(rendered, here, site.texts, problems)
+    if source.name == "README.md":
+        # The overview follows the introduction of the index (its first heading and text).
+        # Its sections are folded: the long tables open where a reader wants them.
+        head, mark, rest = rendered.partition("<h2")
+        rendered = head + catalog_overview(site, topics) + fold_sections(mark + rest, first=False)
+    return document(
+        site,
+        catalog_path(site, source) if source.name != "README.md" else "",
+        catalog_contents(site, source),
+        rendered + catalog_neighbours(site, source, topics),
+        source,
+        "katalog",
+    )
 
 
 def document(site: Site, path: str, contents: str, body: str, source: Path, style: str) -> str:
@@ -2959,8 +3036,13 @@ def build(
         raise BuildError(
             "Entscheide der Seite passen nicht zum Katalog:\n  " + "\n  ".join(problems)
         )
-    if dist.exists():
-        shutil.rmtree(dist)
+    try:
+        state = plattform.read_state(config)
+    except plattform.PlatformError as error:
+        raise BuildError(str(error)) from error
+    for folder in (dist, plattform.store(dist)):
+        if folder.exists():
+            shutil.rmtree(folder)
     dist.mkdir(parents=True)
     runs = web_export.site_runs()
     data = web_export.site_data(runs)
@@ -2988,7 +3070,9 @@ def build(
     stand["changed_note"] = texts["fuss.geaendert"] if stand["changed"] else ""
     site = Site(data=data, texts=texts, config=config, stand=stand, language=language)
     texts.update(filled_texts(site))
-    shutil.copytree(STATIC_DIR, dist, dirs_exist_ok=True)
+    shutil.copytree(
+        STATIC_DIR, dist, dirs_exist_ok=True, ignore=shutil.ignore_patterns(plattform.FOLDER)
+    )
     bundle = write_model_bundle(dist)
     write_prepared(dist)
     runtime = copy_runtime(dist)
@@ -2999,6 +3083,7 @@ def build(
         build_method(site, dist, report)
     build_catalog(site, dist, report)
     write_finding_aids(site, dist, report)
+    added = add_platform(site, dist, state)
     return {
         "dist": dist,
         "pages": len(list(dist.rglob("*.html"))),
@@ -3007,7 +3092,34 @@ def build(
         "runtime": runtime,
         "stand": site.stand,
         "method": method_summary(report),
+        "platform": added,
     }
+
+
+def add_platform(site: Site, dist: Path, state: Any) -> list[str]:
+    """The platform on top of the finished website; nothing at all with ``plattform: aus``.
+
+    Charts (``web/fakten/``) and the way of a proposal into law (``web/recht/``) come before the
+    pages of the platform, the knowledge base (``web/wissen/``) after them, because it reads every
+    finished page. A part that does not exist yet is left out.
+    """
+    if state.mode == "aus":
+        return []
+
+    def run(name: str) -> None:
+        if (WEB_DIR / name / "bauen.py").is_file():
+            web_script(f"{name}/bauen").build(dist, site.data)
+
+    try:
+        run("fakten")
+        run("recht")
+        names: list[str] = plattform.build(
+            dist, state, site.language, lambda text: site.fill(text, "/")
+        )
+    except plattform.PlatformError as error:
+        raise BuildError(str(error)) from error
+    run("wissen")
+    return names
 
 
 def method_summary(report: MethodReport | None) -> dict[str, Any] | None:
@@ -3058,6 +3170,8 @@ def main() -> int:
                 "fehlen im letzten Lauf von «uv run ahv build-docs»; die Seiten sagen es an der "
                 "Stelle. Für den Bau ohne Entwurf: uv run ahv build-docs"
             )
+    if result["platform"]:
+        print(f"Plattform: {len(result['platform'])} Seiten dazu")
     if not result["runtime"]:
         print(
             "Hinweis: Die Laufzeit fürs Rechnen im Browser fehlt (web/vendor/pyodide). "
