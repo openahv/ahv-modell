@@ -1,0 +1,45 @@
+/* Fragen stellen und Antworten lesen: auf der Seite «Fragen», im Fenster «Hilfe» und in der Suche im Kopf. Die Trefferliste benutzt die Klassen der Suche aus site.css. */
+.q-view { max-width: 46rem; }
+.q-view .q-line { display: flex; gap: 0.5rem; }
+.q-view .q-line input { flex: 1; min-width: 0; }
+.q-view :is(.knopf, .knopf-leise) { display: inline-flex; align-items: center; gap: 0.45rem; text-decoration: none; }
+.q-view .p-field { margin: 0; }
+.q-samples { display: flex; flex-wrap: wrap; gap: 0.4rem; min-height: 2.25rem; margin: 0.7rem 0 0; padding: 0; list-style: none; } /* die Höhe steht fest, damit beim Laden nichts springt */
+.q-samples li { margin: 0; }
+.q-samples button {
+  min-height: 2.25rem; padding: 0.15rem 0.85rem; font: inherit; font-size: 0.94rem; line-height: 1.25; text-align: left; color: var(--tinte);
+  background: var(--karte); border: 1px solid var(--linie-stark); border-radius: 1.2rem; cursor: pointer;
+}
+.q-samples button:hover { background: var(--amtlich); border-color: var(--akzent-dunkel); }
+.q-found { margin-top: 1.1rem; }
+.q-found > div > h3 { margin: 1.2rem 0 0.2rem; font: 700 1rem/1.3 var(--schrift); }
+.q-count { margin: 0 0 0.5rem; font-size: 0.9rem; color: var(--tinte-2); }
+.q-count:empty { display: none; }
+.q-answer .q-label { margin: 0 0 0.2rem; font-size: 0.9rem; font-weight: 600; color: var(--tinte-2); }
+.q-values { display: flex; flex-wrap: wrap; gap: 0.5rem 1.6rem; margin: 0.2rem 0 0.6rem; }
+.q-values dt { font-size: 0.85rem; color: var(--tinte-2); }
+.q-values dd { margin: 0; font-size: 1.15rem; font-weight: 600; }
+.q-answer ul { margin: 0; padding: 0; list-style: none; font-size: 0.95rem; }
+.q-answer li { margin: 0 0 0.35rem; }
+.q-answer li a { display: inline-block; min-height: 1.5rem; }
+.q-where { display: block; font-size: 0.85rem; line-height: 1.3; color: var(--tinte-2); }
+.q-answer .p-buttons { margin: 0.6rem 0 0; font-size: 0.95rem; }
+.q-found .suche-treffer { padding: 0; }
+.q-found .suche-treffer :is(a, button) { margin-inline: -0.6rem; }
+.q-found .suche-treffer button {
+  display: block; width: calc(100% + 1.2rem); padding: 0.45rem 0.6rem; font: inherit; text-align: left; color: var(--tinte); background: none; border: 0; border-radius: 6px; cursor: pointer;
+}
+.q-found .suche-treffer button:is(:hover, :focus-visible) { background: var(--amtlich); }
+.q-page { display: block; font-size: 0.85rem; color: var(--tinte-2); }
+.q-earlier { display: inline-block; margin: 0.1rem 0; padding: 0 0.45rem; font-size: 0.85rem; color: #6b3d05; background: var(--annahme); border-radius: 3px; }
+.q-more { margin: 0.8rem 0 0; padding: 0.7rem 0 0; border-top: 1px solid var(--linie); }
+
+/* Die Seite «Fragen» */
+#q-page { min-height: 13rem; } /* der Platz für das Feld, damit beim Laden nichts springt. Auf dem Handy brauchen die Beispielfragen drei Zeilen. */
+@media (max-width: 30rem) { #q-page { min-height: 18.4rem; } }
+.q-big { margin: 1.5rem 0 2.2rem; }
+.q-big .p-field > label { font-size: 1.15rem; }
+.q-big .q-line input { min-height: 3.1rem; font-size: 1.1rem; }
+.q-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.8rem; max-width: 58rem; margin: 0; padding: 0; list-style: none; }
+.q-ways li { margin: 0; padding: 0.8rem 1rem; background: var(--karte); border: 1px solid var(--linie); border-radius: 6px; }
+.q-ways p { margin: 0.1rem 0 0; font-size: 0.95rem; color: var(--tinte-2); }

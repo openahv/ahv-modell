@@ -1,0 +1,640 @@
+"""The knowledge base of the website (``web/wissen/``), built from the real website.
+
+The search and the ready answers must say what the model says. Every check runs twice: on the
+website as it is, where it finds nothing, and against something broken on purpose, which it must
+find.
+"""
+
+from __future__ import annotations
+
+import copy
+import dataclasses
+import json
+import re
+from collections.abc import Mapping
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+import pytest
+from pypdf import PdfReader
+
+from ahv_model import web_export
+from ahv_model.yaml_io import read_yaml
+from tests.test_plattform_fragen_suche import bauen, run_node, stellen
+
+RIGHT = {
+    "question": "Wie viel Geld ist im Fonds?",
+    "text": "Es sind [[q fund base 2025]]. Der Anteil des Bundes ist fest.",
+    "read": ["d-2.1", "d-1.1"],
+    "holds": ["m fund_used_up_first low < m fund_used_up_first base"],
+    "setting": "beispiel-mehrwertsteuer",
+}
+"""An answer without a mistake. The tests below break one thing of it at a time."""
+
+
+OFFICIAL = re.compile(
+    r"https://(([\w-]+\.)*admin\.ch|www\.ahv-iv\.ch|www\.parlament\.ch|support\.microsoft\.com)/"
+)
+"""Where a place outside the website may lead: offices, and the maker of Excel for a CSV file."""
+
+
+@pytest.fixture(scope="module")
+def dist(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """The whole website, built once for this module (takes up to a minute)."""
+    folder = tmp_path_factory.mktemp("dist")
+    bauen.site_builder().build(folder)
+    if not (folder / bauen.METHOD_PAGE).is_file():
+        with pytest.raises(bauen.KnowledgeError, match="build-docs"):
+            bauen.Workshop.of(folder, None)
+        pytest.skip("die Seiten «Methode» fehlen, zuerst «uv run ahv build-docs»")
+    return folder
+
+
+@pytest.fixture(scope="module")
+def work(dist: Path) -> Any:
+    """What the build of the knowledge base reads, with the runs of the answers calculated."""
+    return bauen.Workshop.of(dist, None)
+
+
+@pytest.fixture(scope="module")
+def result(work: Any) -> dict[str, Any]:
+    """The knowledge base of the real website. Any mistake in it fails here."""
+    return bauen.publish(fresh(work))
+
+
+@pytest.fixture(scope="module")
+def known(work: Any) -> dict[str, Any]:
+    """Every place by its id."""
+    return {place.id: place for place in bauen.gather(fresh(work))}
+
+
+def read_json(path: Path) -> Any:
+    """The content of a file the build wrote."""
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def fresh(work: Any, **changes: Any) -> Any:
+    """The same workshop without problems so far and with a copy of its words."""
+    own = {"content": copy.deepcopy(work.content), "problems": [], "warnings": []}
+    return dataclasses.replace(work, **{**own, **changes})
+
+
+# --------------------------------------------------------------------------------------
+# The real website
+# --------------------------------------------------------------------------------------
+
+
+def test_the_knowledge_base_has_the_state_of_the_website(
+    dist: Path, work: Any, result: dict[str, Any]
+) -> None:
+    """Acceptance 133.11: index, places and pages carry the same commit."""
+    folder = dist / "daten" / "wissen"
+    stand = read_json(dist / "daten" / "stand.json")
+    commit = stand["commit_short"]
+    assert work.problems == []
+    assert sorted(p.name for p in folder.iterdir()) == sorted([commit, f"index-{commit}.json"])
+    index = read_json(folder / f"index-{commit}.json")
+    assert index["commit"] == commit
+    files = {path.stem for path in (folder / commit).iterdir()}
+    assert files == {place["id"] for place in index["places"]}
+    assert len(files) == result["places"] > 1200
+    assert result["answers"] > 130
+
+
+def test_every_answer_leads_somewhere(
+    dist: Path, work: Any, result: dict[str, Any], known: dict[str, Any]
+) -> None:
+    """Every link of an answer works, and the calculator takes every setting.
+
+    Outside the website it may only lead to a law or an office named in ``aussen.yaml``.
+    """
+    folder = dist / "daten" / "wissen" / result["commit"]
+    answers = [read_json(path) for path in folder.glob("antwort.*.json")]
+    links = [entry["link"] for answer in answers for entry in answer["read"]]
+    assert len(links) > 250
+    outside = {place.link for place in known.values() if place.kind in bauen.OUTSIDE_KINDS}
+    assert [link for link in outside if not OFFICIAL.match(link)] == []
+    assert [link for link in links if link not in outside and not work.alive(link)] == []
+    opened = [answer["calculator"] for answer in answers if "calculator" in answer]
+    assert len(opened) > 15
+    parameters = web_export.inputs().parameter_set
+    for address in opened:
+        page, _, setting = address.partition("#")
+        based_on, values = work.builder.settings_of(setting)
+        assert page == "rechner.html" and values
+        assert web_export.slider_problems(parameters, based_on, values) == []
+
+
+def test_a_number_of_an_answer_shows_where_it_comes_from(
+    dist: Path, work: Any, result: dict[str, Any]
+) -> None:
+    """The parts of an answer are its text; a number of a run of the website keeps its origin."""
+    path = dist / "daten" / "wissen" / result["commit"] / "antwort.rentenalter_66.json"
+    answer = read_json(path)
+    numbers = [part for part in answer["parts"] if isinstance(part, list)]
+    base = work.quantity("fund_ratio", work.data["runs"]["base"]["yearly"]["fund_ratio"][15])
+    assert [stellen.plain(numbers[0][0]), numbers[0][1]] == [
+        stellen.plain(base),
+        "q|fund_ratio|base|2040",
+    ]
+    whole = "".join(part[0] if isinstance(part, list) else part for part in answer["parts"])
+    assert stellen.plain(whole) == stellen.plain(" ".join(p["text"] for p in answer["pieces"]))
+
+
+def test_a_number_card_knows_every_year(
+    dist: Path, work: Any, result: dict[str, Any], known: dict[str, Any]
+) -> None:
+    """A question about any year gets the number the model has for it, with its origin."""
+    path = dist / "daten" / "wissen" / result["commit"] / "zahl.umlage_franken.json"
+    series = {one["title"]: one["lines"] for one in read_json(path)["series"]}
+    real, nominal = series.values()
+    column, years = "pay_as_you_go_result_2025_prices", work.data["model"]["years"]
+    for line, run in zip(real, ("base", "low", "high"), strict=True):
+        assert line["from"] == f"q|{column}|{run}"
+        values = work.data["runs"][run]["yearly"][column]
+        expected = [work.quantity(column, value) for value in values]
+        assert [line["first"], line["labels"]] == [years[0], expected]
+    assert nominal[3]["from"] == "b|pay_as_you_go_result|beobachtet"
+    assert nominal[3]["first"] < years[0]
+    card = known["zahl.umlage_franken"]
+    shown = stellen.plain(bauen.snippet(card))
+    assert shown.startswith(stellen.plain(f"2025: {card.label(2025)}, 2040: {card.label(2040)}"))
+
+
+def test_a_single_problem_leaves_the_knowledge_base_as_it_was(
+    dist: Path, work: Any, result: dict[str, Any]
+) -> None:
+    before = sorted(p.name for p in (dist / "daten" / "wissen").rglob("*"))
+    with pytest.raises(bauen.KnowledgeError, match="etwas ist kaputt"):
+        bauen.publish(fresh(work, problems=["etwas ist kaputt"]))
+    assert sorted(p.name for p in (dist / "daten" / "wissen").rglob("*")) == before
+
+
+def test_a_mistake_stops_the_whole_build(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """``web/build.py`` prints its own kind of error in one line, any other one as a crash."""
+
+    def refuse(*_: Any) -> None:
+        raise bauen.KnowledgeError("etwas ist kaputt")
+
+    monkeypatch.setattr(bauen.Workshop, "of", refuse)
+    with pytest.raises(bauen.site_builder().BuildError, match="etwas ist kaputt"):
+        bauen.build(tmp_path)
+
+
+# --------------------------------------------------------------------------------------
+# Something is broken
+# --------------------------------------------------------------------------------------
+
+
+def problems_of(work: Any, known: dict[str, Any], **changes: Any) -> list[str]:
+    """What the build says about :data:`RIGHT` with some of its entries changed."""
+    here = fresh(work)
+    bauen.answer_places(here, known, {"probe": {**RIGHT, **changes}})
+    return here.problems
+
+
+def test_an_answer_without_a_mistake_passes(work: Any, known: dict[str, Any]) -> None:
+    assert problems_of(work, known) == []
+
+
+@pytest.mark.parametrize(
+    ("changes", "said"),
+    [
+        ({"read": ["d-2.1", "gibt.es-nicht"]}, "die Stelle «gibt.es-nicht» gibt es nicht"),
+        ({"holds": ["m fund_used_up_first base < m fund_used_up_first low"]}, "gilt nicht mehr"),
+        ({"text": "Es sind 987 Franken."}, "die Zahl 987 steht an keiner der genannten Stellen"),
+        ({"text": "Es sind [[p real_wage_growth base 2030]]."}, "braucht ein Prozentzeichen"),
+        ({"text": "Es sind [[q fund_of_nobody base 2040]]."}, "fund_of_nobody"),
+        ({"text": "Es sind [[q fund base 2199]]."}, "2199"),
+        ({"text": "Es sind [[q fund beispiel-nichts 2040]]."}, "beispiel-nichts"),
+        ({"text": "Es sind [[need vat_points base 2040]]."}, "der Bedarf gilt für 2050"),
+        ({"text": "Es sind [[calc 1 0 q fund base 2199]]."}, "2199"),
+        ({"text": "Es sind [[calc 1 0 q fund base 2040 - q niemand base 2040]]."}, "niemand"),
+        ({"setting": "beispiel-nichts"}, "beispiel-nichts"),
+        ({"setting": {"total_fertility_rate": {"support": 9}}}, "nimmt die Einstellung nicht an"),
+    ],
+)
+def test_a_wrong_answer_is_refused(
+    work: Any, known: dict[str, Any], changes: dict[str, Any], said: str
+) -> None:
+    found = problems_of(work, known, **changes)
+    assert len(found) == 1 and said in found[0]
+
+
+def test_a_difference_is_calculated_from_the_export(work: Any) -> None:
+    """The billions of an answer are never typed: the build adds and subtracts."""
+    base, low = (work.data["runs"][run]["yearly"]["fund"] for run in ("base", "low"))
+    place = work.data["model"]["years"].index(2040)
+    texts = {
+        "[[calc 0.001 1 q fund base 2040 - q fund low 2040 + q fund low 2040]]": (base[place], 1),
+        "[[calc 0.001 2 q fund base 2040 - q fund low 2040]]": (base[place] - low[place], 2),
+    }
+    for text, (value, decimals) in texts.items():
+        expected = work.builder.format_number(value / 1000, decimals)
+        assert work.filled(text).strip() == expected
+
+
+def test_an_answer_may_sum_and_compare_measured_values(work: Any) -> None:
+    """A sum over years, a share, a mean and the last measured value come from the export."""
+    yearly = work.data["runs"]["base"]["yearly"]
+    years = work.data["model"]["years"]
+    column = "pay_as_you_go_result_2025_prices"
+    span = yearly[column][years.index(2026) : years.index(2050) + 1]
+    assert bauen.operand(work, f"sum {column} base 2026 2050") == pytest.approx(sum(span))
+    share = bauen.operand(work, "share federal_contribution expenditure base 2030")
+    assert share == pytest.approx(20.2, abs=0.1)
+    past = work.data["statistics"]["real_wage_growth"]["past"]
+    measured = dict(zip(past["years"], past["values"], strict=True))
+    mean = (measured[2023] + measured[2024] + measured[2025]) / 3
+    assert bauen.operand(work, "mean real_wage_growth 2023 2025") == pytest.approx(mean)
+    assert 1 < bauen.operand(work, "last total_fertility_rate") < 1.4
+    assert "1965" in work.filled("Jahrgang [[calc 1 jahr 2030 - 65]]")
+
+
+def test_an_answer_out_of_date_is_reported(work: Any, known: dict[str, Any]) -> None:
+    """The build goes on, but it says which answer somebody has to look at again."""
+    for until, expected in ((date(2020, 1, 31), 1), (date.max, 0)):
+        own = fresh(work)
+        listed = {"probe": {**RIGHT, "until": until}}
+        (place,) = bauen.answer_places(own, known, listed)
+        assert own.problems == []
+        assert len(own.warnings) == expected
+        assert place.until == until.isoformat()
+
+
+@pytest.mark.parametrize(
+    "link",
+    [
+        "gibt-es-nicht.html",
+        "fragen.html#gibt-es-nicht",
+        "annahmen.html#p-gibt_es_nicht",
+        "rechner.html#u-gibt_es_nicht",
+        "index.html#bild=gibt_es_nicht",
+        "fragen",
+    ],
+)
+def test_a_dead_link_is_refused(work: Any, known: dict[str, Any], link: str) -> None:
+    right = known["d-2.1"]
+    assert bauen.place_problems(work, [right]) == []
+    found = bauen.place_problems(work, [dataclasses.replace(right, link=link)])
+    assert found == [f"Der Link der Stelle «d-2.1» führt ins Leere: {link}"]
+
+
+def test_every_place_has_an_id_of_its_own_and_a_text(work: Any, known: dict[str, Any]) -> None:
+    right = known["d-2.1"]
+    cases = {
+        "gibt es zweimal": [right, right],
+        "keine gültige Kennung": [dataclasses.replace(right, id="Ä/b")],
+        "hat keinen Text": [dataclasses.replace(right, pieces=[])],
+    }
+    for said, places in cases.items():
+        found = bauen.place_problems(work, places)
+        assert len(found) == 1 and said in found[0]
+
+
+def test_every_series_has_one_card(work: Any, known: dict[str, Any]) -> None:
+    """A new quantity of the model without a card would be found by nobody."""
+
+    def cards_with(change: str) -> list[str]:
+        here = fresh(work)
+        cards = here.content["zahlen"]["cards"]
+        first, second = list(cards.values())[:2]
+        if change == "missing":
+            del first["series"][0]
+        elif change == "twice":
+            second["series"].append(first["series"][0])
+        elif change == "unknown":
+            first["series"].append("fund_of_nobody")
+        bauen.number_places(here, known)
+        return here.problems
+
+    assert cards_with("nothing") == []
+    assert "stehen in keiner Karte" in cards_with("missing")[0]
+    assert "stehen in mehr als einer Karte" in cards_with("twice")[0]
+    assert "gibt es im Export nicht: fund_of_nobody" in cards_with("unknown")[0]
+
+
+def test_pages_of_another_state_are_found(work: Any) -> None:
+    """Another commit in the foot of a page, or a number the export does not hold any more."""
+    assert bauen.state_problems(work) == []
+    stand = {**work.site.stand, "commit_short": "0000000000"}
+    other = fresh(work, site=dataclasses.replace(work.site, stand=stand))
+    assert len(bauen.state_problems(other)) == len(work.pages)
+    source = (work.dist / "index.html").read_text(encoding="utf-8")
+    shown = f">{work.data['runs']['base']['landmarks']['fund_used_up_first']}</button>"
+    assert shown in source
+    assert "zeigt 2099" in problem_on(work, source.replace(shown, ">2099</button>", 1))
+
+
+def problem_on(work: Any, source: str) -> str:
+    """The one problem the build finds on a changed start page; empty without a problem."""
+    found = bauen.state_problems(fresh(work, pages={"index": stellen.PageReader(source)}))
+    assert len(found) <= 1
+    return found[0] if found else ""
+
+
+def test_the_fund_may_be_shown_in_months(work: Any) -> None:
+    """The start page of the platform says «14 Monate» instead of «113,2 %»."""
+    months = work.builder.format_months(work.data["runs"]["base"]["yearly"]["fund_ratio"][0])
+    page = (
+        '<main><h1>Start</h1><p><button class="zahl" data-woher="q|fund_ratio|base|2025">{}'
+        "</button> Monate</p></main>"
+    )
+    assert problem_on(work, page.format(months)) == ""
+    assert "zeigt 99" in problem_on(work, page.format(99))
+
+
+def test_another_model_is_found(work: Any) -> None:
+    """The model may change the examples and leave the base run as it was."""
+    name = "beispiel-mehrwertsteuer"
+    only = {name: work.settings[name]}
+    here = fresh(work, settings=only)
+    here.compare_model()
+    assert here.problems == []
+    runs = {**work.data["runs"], name: copy.deepcopy(work.data["runs"][name])}
+    runs[name]["yearly"]["fund_ratio"][20] += 0.01
+    here = fresh(work, settings=only, data={**work.data, "runs": runs})
+    here.compare_model()
+    assert here.problems == [f"Das Modell rechnet «{name}» anders, als die Seite es zeigt"]
+
+
+LAWS = bauen.WISSEN_DIR / "aussen.yaml"
+SOURCES = Path(__file__).parents[1] / "data" / "sources.yaml"
+FOOTNOTE = re.compile(
+    r"\s*\d{1,3}\s+(?:AS|BBl|SR|Fassung|Eingefügt|Aufgehoben|Ursprünglich|Heute|Betrag|Ausdruck"
+    r"|Angenommen|Berichtig|Bezeichnung|Zweiter|Erster|Siehe|Die Änd|Dem Art|In Kraft|Art\. \w+ in)\b"
+)
+"""A line below the text of a page of a law: from here on, only footnotes follow."""
+
+
+def words_of(text: str) -> list[str]:
+    """The words and numbers of a text, a word divided at the end of a line as one."""
+    whole = re.sub(r"[-\u00ad]\s*\n\s*(?!oder\b|und\b)(?=[a-zäöü])", "", text)
+    return [word.casefold() for word in re.findall(r"\d+|[^\W\d_]+", whole)]
+
+
+def law_words(source: Mapping[str, Any]) -> str:
+    """All words of a law without its footnotes, from the file in ``data/raw/``."""
+    lines = []
+    for page in PdfReader(SOURCES.parents[1] / source["file"]).pages:
+        for line in page.extract_text().split("\n"):
+            if FOOTNOTE.match(line):
+                break
+            lines.append(line)
+    return f" {' '.join(words_of(chr(10).join(lines)))} "
+
+
+def invented(laws: Mapping[str, Any], written: Mapping[str, str]) -> list[str]:
+    """Sentences of ``aussen.yaml`` that do not stand like this in the file of the law."""
+    found = []
+    for key, law in laws.items():
+        for article, entry in law["articles"].items():
+            if entry.get("table"):  # its values as sentences, checked by the test below
+                continue
+            for line in entry["text"]:
+                line = re.sub(r"^(Abs\. \w+: |[a-z]\. )", "", line)
+                for part in re.split(r"…|(?<=[a-zäöü)]\.) (?=[A-ZÄÖÜ])", line):
+                    # the number of a footnote may stand between two words
+                    pattern = r"(?: \d{1,3})? ".join(map(re.escape, words_of(part)))
+                    if not re.search(f" {pattern} ", written[key]):
+                        found.append(f"{key} {article}: {part}")
+    return found
+
+
+@pytest.fixture(scope="module")
+def laws() -> tuple[dict[str, Any], dict[str, str]]:
+    """The laws of ``aussen.yaml`` and the words of their files."""
+    listed, sources = read_yaml(LAWS)["laws"], read_yaml(SOURCES)["sources"]
+    return listed, {key: law_words(sources[law["source"]]) for key, law in listed.items()}
+
+
+def test_the_laws_stand_as_they_are_written(laws: tuple[dict[str, Any], dict[str, str]]) -> None:
+    """Every sentence stands in the file of the law, which has the state the place names."""
+    listed, written = laws
+    assert invented(listed, written) == []
+    sources = read_yaml(SOURCES)["sources"]
+    for key, law in listed.items():
+        stand = re.search(r"Stand am (.+)", sources[law["source"]]["title"])
+        if stand:
+            assert stand[1] == law["stand"], key
+        else:  # an ordinance of one day says from when it counts
+            assert f" {' '.join(words_of(law['stand']))} " in written[key], key
+
+
+@pytest.mark.parametrize(
+    ("law", "article", "old", "new"),
+    [
+        ("ahvg", "21", "65. Altersjahr", "66. Altersjahr"),
+        ("ahvg", "23", "sofern sie", "auch wenn sie nicht"),
+        ("bv", "112", "maximal das Doppelte", "maximal das Dreifache"),
+    ],
+)
+def test_a_sentence_no_law_says_is_found(
+    laws: tuple[dict[str, Any], dict[str, str]], law: str, article: str, old: str, new: str
+) -> None:
+    """One changed word or number is enough."""
+    listed, written = laws
+    broken = copy.deepcopy(listed)
+    text = broken[law]["articles"][article]["text"]
+    assert any(old in line for line in text)
+    broken[law]["articles"][article]["text"] = [line.replace(old, new) for line in text]
+    assert len(invented(broken, written)) == 1
+
+
+def test_the_tables_of_the_laws_hold_their_values(
+    laws: tuple[dict[str, Any], dict[str, str]],
+) -> None:
+    """The numbers of an article that is a table stand in its file."""
+    listed, written = laws
+    tables = [
+        (key, article, entry)
+        for key, law in listed.items()
+        for article, entry in law["articles"].items()
+        if entry.get("table")
+    ]
+    assert len(tables) == 3
+    for key, article, entry in tables:
+        numbers = re.findall(r"\d+,\d+", " ".join(entry["text"]))
+        assert len(numbers) >= 2, article
+        gone = [n for n in numbers if f" {n.replace(',', ' ')} " not in written[key]]
+        assert gone == [], article
+
+
+def test_a_fixed_sentence_names_a_real_place(work: Any, known: dict[str, Any]) -> None:
+    here = fresh(work)
+    next(iter(here.content["faelle"]["cases"].values()))["read"] = "gibt.es-nicht"
+    bauen.index_of(here, list(known.values()), {})
+    assert len(here.problems) == 1 and "gibt.es-nicht" in here.problems[0]
+
+
+# --------------------------------------------------------------------------------------
+# What people ask
+# --------------------------------------------------------------------------------------
+
+QUESTIONS = {
+    "wann ist die ahv pleite": "antwort.fonds_leer",
+    "Wie lange reicht das gelt noch": "antwort.fonds_leer",
+    "Wann ist das Erspartte aufgebraucht?": "antwort.fonds_leer",
+    "Gibt es die AHV noch wenn ich alt bin?": "antwort.renten_weg",
+    "Was passiert, wenn man einfach gar nichts macht?": "antwort.nichts_tun",
+    "Wie viel Geld liegt momentan im AHV-Topf?": "antwort.fonds_heute",
+    "wie viel schulden hat die ahv": "antwort.schulden",
+    "schulden iv bei ahv": "antwort.invalidenversicherung",
+    "Ab wann gibt die AHV mehr aus als sie einnimmt?": "antwort.defizit_ab",
+    "Finanzierungslücke 2040 in Franken": "zahl.finanzierungsluecke",
+    "Wie viel mehr Mehrwertsteuer bräuchte es, damit die Rechnung aufgeht?": "antwort.was_braucht_es",
+    "Mehrwertsteur AHV Erhöhung": "antwort.mehrwertsteuer",
+    "Lohnabzüge erhöhen Effekt": "antwort.lohnbeitraege",
+    "Was bringt es, wenn alle bis 67 arbeiten?": "antwort.rentenalter_67",
+    "Rentenlater an Lebenserwartung koppeln": "antwort.kopplung",
+    "Ab welchem Jahrgang müsste man länger arbeiten?": "antwort.betroffene_jahrgaenge",
+    "Geht es auch ohne höheres Rentenalter?": "antwort.ohne_hoeheres_rentenalter",
+    "was wäre wenn man nach 44 jahren arbeit aufhören darf": "antwort.arbeitsjahre",
+    "habt ihr bedacht dass leute auf dem bau früher sterben": "antwort.berufe",
+    "Was kostet uns die dreizehnte Rente?": "antwort.dreizehnte",
+    "Wer bezahlt am Ende die zusätzliche Monatsrente?": "antwort.dreizehnte_finanzierung",
+    "Wie viele Leute arbeiten heute für einen einzigen Rentner?": "antwort.verhaeltnis",
+    "Babyboomer Pensionierungswelle": "antwort.babyboomer",
+    "Was passiert, wenn wir alle immer älter werden?": "antwort.laenger_leben",
+    "Wie stark hängt die AHV von der Zuwanderung ab?": "antwort.zuwanderung",
+    "Was passiert mit der AHV, wenn keine Ausländer mehr kommen?": "antwort.ohne_zuwanderung",
+    "Nehmen Ausländer mehr aus der AHV raus, als sie einzahlen?": "antwort.auslaender",
+    "würden mehr babys die ahv retten": "antwort.mehr_kinder",
+    "Was ändert sich an den Finanzen, wenn weniger Kinder geboren werden?": "antwort.geburten",
+    "Würde es etwas ändern, wenn die Löhne stärker steigen?": "antwort.loehne",
+    "Was macht die Teuerung mit den Renten und der Kasse?": "antwort.teuerung",
+    "verspekuliert die ahv unser geld an der börse": "antwort.rendite",
+    "Was, wenn wieder eine Krise wie Corona kommt?": "antwort.krise",
+    "Was würde es bringen, wenn man die Renten einfriert?": "antwort.renten_einfrieren",
+    "Warum steigt die AHV nur alle zwei Jahre?": "antwort.rentenerhoehung",
+    "Wie viel steuert der Bund aus der Staatskasse bei?": "antwort.bund",
+    "Fliesst Geld vom Glücksspiel und vom Schnaps in die Altersvorsorge?": "antwort.spielbanken",
+    "Könnte die Nationalbank mit ihren Gewinnen das Loch stopfen?": "antwort.andere_quellen",
+    "Wie viel wird mir vom Lohn für die AHV abgezogen": "antwort.beitragssatz",
+    "Sparen die Jungen für sich selber oder geht das Geld direkt an die Alten?": "antwort.umlageverfahren",
+    "Was ist der Unterschied zwischen der AHV und der Pensionskasse?": "antwort.nur_ahv",
+    "Durchschnittsrente Schweiz": "antwort.durchschnittsrente",
+    "Was kostet es, wenn Ehepaare zwei volle Renten bekommen?": "antwort.ehepaare",
+    "Wie viel spart die AHV, wenn man die Witwenrenten kürzt?": "antwort.witwen_kosten",
+    "Renten ins Ausland": "antwort.renten_ausland",
+    "Frauen Rentenalter 65 Ersparnis": "antwort.ahv21",
+    "AHV 2030 Reform": "antwort.ahv_2030",
+    "Welche Abstimmungen sind in den Zahlen schon drin?": "antwort.welche_gesetze",
+    "Schon vor 30 Jahren hiess es, die AHV gehe bankrott, warum ist das nie passiert?": "antwort.fruehere_prognosen",
+    "Wie fest kann man sich auf diese Kurven verlassen?": "antwort.vertrauen",
+    "Wo sind eure Zahlen am unsichersten?": "antwort.wo_ungenau",
+    "Wie könnt ihr heute wissen, was 2130 ist?": "antwort.wie_weit",
+    "Warum habt ihr andere Zahlen als der Bund?": "antwort.bund_anders",
+    "Der Bund hat sich doch beim letzten Mal verrechnet, habt ihr den Fehler übernommen?": "antwort.bund_verrechnet",
+    "Woher haben die eigentlich diese Zahlen?": "antwort.quellen",
+    "Wie alt sind eure Zahlen und wann wurden sie das lezte Mal nachgeführt?": "antwort.aktualitaet",
+    "wie rechnet ihr das eigentlich aus": "antwort.wie_rechnet",
+    "Wurde das alles mit KI gemacht?": "antwort.ki_gebaut",
+    "Ist das Ganze von einer Partei gesteuret?": "antwort.wer",
+    "Ist der Quellcode vom Modell öffentlich?": "antwort.code",
+    "Darf ich eure Grafiken für meinen Schulvortrag verwenden?": "antwort.verwenden",
+    "daten excel download": "antwort.herunterladen",
+    "Kann ich Rentenalter und Mehrwertsteuer gleichzeitig ändern?": "antwort.mehrere_aenderungen",
+    "Wie stelle ich alles wieder auf Anfang?": "antwort.zuruecksetzen",
+    "Wie speichere ich mein Ergebnis, damit ich es meinem Bruder schicken kann?": "antwort.einstellung_teilen",
+    "Seite auf franzöisch": "antwort.sprachen",
+    "Was heisst Umlageergebniss?": "begriff.umlageergebnis",
+    "Schrift grösser machen": "ueber.barrierefreiheit",
+    "Sind das heutige Franken oder mit Teuerung?": "antwort.preise",
+    "bekommen die jungen später weniger ahv als die rentner heute": "antwort.rente_der_jungen",
+    "rentner pro arbeiter 2050": "zahl.erwerbstaetige_je_rente",
+    "Unterschied Umlageergebnis Betriebsergebnis": "antwort.betriebsergebnis",
+    "Wie viel Geld von AHV geht in Ausland?": "antwort.renten_ausland",
+    "Muss ich am Ende doch bis 67 arbieten?": "antwort.rentenalter_heute",
+    "Wie viele Milliarden bringt Rentenalter 67 pro Jahr?": "antwort.rentenalter_67",
+    "Was kostet es uns, wenn die Reform erst in zehn Jahren kommt?": "antwort.spaeter_handeln",
+    "Glossar Fachbegriffe": "antwort.fachbegriffe",
+    "wie viel teurer wird der einkauf wenn die mwst für die ahv steigt": "antwort.einkauf_teurer",
+    "wo sind die regler auf dem handy": "antwort.regler_handy",
+    "Was kann euer Modell nicht?": "antwort.grenzen_modell",
+    "Ausgaben 2060": "zahl.ausgaben",
+    "Bevölkerung 2040": "zahl.bevoelkerung",
+    "Wie viel zahlt der Bund 2045?": "zahl.bundesbeitrag",
+    "was ist die ahv": "antwort.was_ist_ahv",
+    "wer bekommt ahv": "antwort.wer_bekommt",
+    "ahv 2050": "antwort.fonds_2050",
+    "Warum hat die AHV zu wenig Geld?": "antwort.ausgaben_steigen",
+    "Was sind die grössten Risiken für die AHV?": "antwort.risiken",
+    "Wer verwaltet das Geld der AHV?": "antwort.wer_verwaltet",
+    "unterschied ahv iv": "antwort.iv_unterschied",
+    "wann wird die ahv ausbezahlt": "antwort.auszahlung",
+    "zahlen ausländer in die ahv ein": "antwort.auslaender",
+    "gleicht die ahv die teuerung aus": "antwort.kaufkraft",
+    "kann ich den zahlen vertrauen": "antwort.vertrauen",
+    "AHV Kontoauszug bestellen": "antwort.persoenliche_fragen",
+}
+"""Question -> the place that answers it. Written by AI agents that had not seen the website."""
+
+WORDS = {
+    "rentenalter": "antwort.rentenalter_heute",
+    "zuwanderung": "antwort.zuwanderung",
+    "mwst": "antwort.mehrwertsteuer",
+    "lohnbeitrag": "antwort.lohnbeitraege",
+    "Lohnabzug": "antwort.beitragssatz",
+    "AHV": "antwort.was_ist_ahv",
+    "AVS": "antwort.was_ist_ahv",
+    "Fonds": "antwort.wozu_fonds",
+    "Defizit": "antwort.defizit_ab",
+    "Einnahmen": "antwort.einnahmen",
+    "Ausgaben": "antwort.ausgaben",
+    "Rendite": "antwort.rendite",
+    "Teuerung": "antwort.teuerung",
+    "Löhne": "antwort.loehne",
+    "Geburten": "antwort.geburten",
+    "Lebenserwartung": "antwort.annahme_lebenserwartung",
+    "Babyboomer": "antwort.babyboomer",
+    "13. Rente": "antwort.dreizehnte",
+    "Witwenrente": "antwort.witwenrente_wer",
+    "Ergänzungsleistungen": "antwort.ergaenzungsleistungen",
+    "Heiratsstrafe": "antwort.ehepaare",
+    "Frühpensionierung": "antwort.frueher_aufhoeren",
+    "Mindestrente": "antwort.minimalrente",
+    "Abstimmung": "antwort.naechste_abstimmung",
+    "AHV 21": "antwort.ahv21",
+    "Umlageverfahren": "antwort.umlageverfahren",
+    "Mischindex": "begriff.mischindex",
+    "Szenarien": "antwort.szenarien",
+    "Quellen": "antwort.quellen",
+    "Datenschutz": "antwort.datenschutz",
+    "Kontakt": "antwort.kontakt",
+}
+"""What people type into the field in the head of the page: a single word -> the first hit."""
+
+
+def hits_of(
+    dist: Path, tmp_path: Path, result: dict[str, Any], asked: list[str]
+) -> list[list[str]]:
+    index = read_json(dist / "daten" / "wissen" / f"index-{result['commit']}.json")
+    script = 'answer(data.asked.map((q) => logic.hitsFor(data.index, q, "").map((h) => h.id)));'
+    return run_node(tmp_path, script, {"index": index, "asked": asked})
+
+
+def test_a_single_word_leads_to_its_main_place(
+    dist: Path, tmp_path: Path, result: dict[str, Any]
+) -> None:
+    """Many places name «Rentenalter». The answer to the plain question stands first."""
+    found = hits_of(dist, tmp_path, result, list(WORDS))
+    first = {word: hits[:1] for word, hits in zip(WORDS, found, strict=True)}
+    assert first == {word: [place] for word, place in WORDS.items()}
+
+
+def test_everyday_questions_find_their_answer(
+    dist: Path, tmp_path: Path, result: dict[str, Any]
+) -> None:
+    """At least 19 of 20 stand among the first three hits.
+
+    The questions are known, so this is no measurement of the search (that takes new questions,
+    see the acceptance plan). It tells when a change makes the search worse.
+    """
+    found = hits_of(dist, tmp_path, result, list(QUESTIONS))
+    missed = [
+        q for (q, place), hits in zip(QUESTIONS.items(), found, strict=True) if place not in hits
+    ]
+    assert len(QUESTIONS) >= 60
+    assert len(missed) <= len(QUESTIONS) / 20, missed
