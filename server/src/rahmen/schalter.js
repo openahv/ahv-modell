@@ -3,13 +3,19 @@
 // Der Riegel liegt in der zweiten Datenbank. Ist er zu, nimmt der Server gar nichts an, denn dann spielt gerade jemand eine Sicherung zurück.
 // Die Notbremsen legt das Team in der Verwaltung um. Fehlt eine Zeile oder antwortet eine Datenbank nicht, gilt: zu.
 
+import { reasonOf } from "../plattform/aufgaben.js";
 import { db, secondDb } from "../plattform/index.js";
 import { ApiError } from "./fehler.js";
 
 const RETRY = 300; // Sekunden, bis die Seite es wieder versuchen soll
 
-/** Ist der Riegel offen? Antwortet die zweite Datenbank nicht, gilt er als zu. */
-export const isGateOpen = async () => (await secondDb.value("SELECT is_open FROM gate WHERE id = 1").catch(() => 0)) === 1;
+/** Ist der Riegel offen? Antwortet die zweite Datenbank nicht, gilt er als zu. Das steht im Protokoll, sonst ruhte alles, und niemand wüsste warum. */
+export async function isGateOpen() {
+  const found = await secondDb.value("SELECT is_open FROM gate WHERE id = 1").catch((error) => error ?? new Error("unbekannt"));
+  if (found !== 0 && found !== 1)
+    console.error(JSON.stringify({ what: "gate_unreadable", reason: found === null ? "Die Zeile fehlt" : reasonOf(found) }));
+  return found === 1;
+}
 
 /** Alle Notbremsen als `{ platform: true, sign_in: true, … }`. Was fehlt, ist aus. */
 export async function readSwitches() {

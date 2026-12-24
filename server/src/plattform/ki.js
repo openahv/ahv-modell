@@ -8,7 +8,9 @@
 //
 //   models       der Reihe nach, zum Beispiel [{ provider: "cloudflare", model: "@cf/…" }, { provider: "cloudflare", model: "@cf/…" }]
 //   before       async ({ provider, model }) => true oder false, vor jedem Versuch. Hier bucht der Baustein ab, was der Versuch höchstens kostet
-//   signal       aus den Angaben des Aufrufs. Bricht ab, sobald die Person das Fenster schliesst. Danach fragt der Aufruf kein weiteres Modell
+//   signal       aus den Angaben des Aufrufs. Bricht ab, sobald die Person das Fenster schliesst. Danach fragt der Aufruf kein weiteres Modell. Fragen Sie
+//                die KI erst im Strom: `return events((async function* () { const answer = await ai.ask(…) … })())`. In der Laufzeit von Cloudflare kam das
+//                Zeichen im Versuch erst an, wenn die Antwort schon lief (24.12.2026, lokal)
 //   instruction  die Anweisung des Projekts, nie mit Text von Besuchenden vermischt
 //   messages     [{ role: "user", content: "…" }]
 //   form         JSON-Schema, wenn die Antwort eine feste Form haben muss, sonst weglassen
@@ -56,6 +58,7 @@ export function aiOf(providers) {
         signal?.throwIfAborted();
         if (!(await before({ provider, model }))) continue;
         const stop = new AbortController();
+        signal?.addEventListener("abort", () => stop.abort(), { once: true }); // auch wenn nie jemand ein Stück abholt
         const answer = { provider, model, usage: null, pieces: null };
         const used = (usage) => {
           answer.usage = usage;

@@ -143,6 +143,15 @@ test("schliesst die Person das Fenster, endet die Anfrage sofort, und kein weite
   assert.equal(gone.length, 0);
 });
 
+test("geht die Person, bevor jemand das erste Stück abholt, hört auch der Anbieter auf", async () => {
+  const seen = [];
+  const leave = new AbortController();
+  const answer = await stuck(seen).ask(question({ signal: leave.signal }));
+  assert.deepEqual([answer.model, seen[0].signal.aborted], ["klug", false]);
+  leave.abort();
+  assert.equal(seen[0].signal.aborted, true);
+});
+
 test("vor jedem Versuch fragt der Aufruf, ob das Modell noch darf", async () => {
   const ai = fakeAi();
   const booked = [];
