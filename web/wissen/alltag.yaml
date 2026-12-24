@@ -316,6 +316,33 @@ places:
       - Gegenüberstellung BSV Parameter
       - Abweichungen Begründung bis 2040
     words: [Unterschiede, Gegenüberstellung, offizielle Zahlen, Bundesprognose, Differenzen, Differenz, Vergleichstabelle, kopiert, eigenständig, Rentnerzahl, Nettozuwanderung, Abgleichliste]
+  antwort.abstimmungen_bisher:
+    questions:
+      - Was hat das Volk zur AHV entschieden?
+      - Letzte AHV Abstimmung Ergebnis
+      - Wurde die Mehrwertsteuer für die 13. Rente angenommen?
+      - Was kam im November 2026 an der Urne heraus?
+      - Ist Rentenalter 66 abgelehnt worden?
+      - Wann haben wir über die 13. Rente abgestimmt?
+      - "Seit wann müssen Frauen bis 65 arbeiten, wer hat das beschlossen?"
+      - AHV 21 Volksentscheid
+      - Frühere Urnengänge zur Altersvorsorge
+      - Was wurde aus der Altersvorsorge 2020?
+      - "Ich habe verpasst, wie die Abstimmung ausging."
+      - Hat das Stimmvolk ein höheres Pensionsalter gutgeheissen?
+      - Volksinitiativen AHV der letzten Jahre
+      - Welche Vorlagen zur AHV sind durchgefallen?
+      - Liste der Referenden und Initiativen zur ersten Säule
+      - Haben die Leute Ja zur zusätzlichen Monatsrente gesagt?
+      - MWST Vorlage Resultat
+      - "Für den Staatskundeunterricht: Welche AHV Vorlagen gab es seit 2017?"
+      - "Die haben Nein gestimmt, oder?"
+      - Wie ging es am 3. März 2024 aus?
+      - Abstimmung Frauenrentenalter 2022
+      - Was hat die Schweiz zur Pension zuletzt beschlossen?
+      - Abstimung AHV Resultate
+      - Wurde nicht kürzlich über mehr Steuern für die AHV entschieden?
+    words: [Urne, Volksinitiative, Referendum, Resultat, Vorlage, Volksentscheid, Stimmvolk]
   antwort.aeltere_arbeit:
     questions:
       - Findet man mit 64 oder 65 überhaupt noch einen Job?
@@ -1119,6 +1146,33 @@ places:
       - warum AHV teurer
       - Ausgabenwachstum Gründe
     words: [explodieren, Überalterung, Wachstum, Krise, Grund, Kostenanstieg, Verteuerung, Alterswelle]
+  antwort.auslaender:
+    questions:
+      - "Bekommen Ausländer mehr, als sie beisteuern?"
+      - Profitieren Ausländer mehr von der AHV als Schweizer?
+      - "Ausländer beziehen doch mehr, als sie einzahlen, oder?"
+      - "Kann man sehen, ob Ausländer mehr einzahlen als beziehen?"
+      - Ausländer Beiträge AHV
+      - Belasten Zugewanderte die AHV?
+      - Ausländer AHV Bilanz
+      - Zahlen die Ausländer unsere Renten?
+      - "Kosten uns Zuwanderer mehr, als sie bringen?"
+      - "Wer zahlt mehr, Schweizer oder Ausländer?"
+      - Bekommt ein Ausländer gleich viel Rente wie ein Schweizer?
+      - Sind Zugewanderte Nettozahler?
+      - Ausländische Arbeiter zahlen ein und gehen wieder
+      - AHV nach Nationalität
+      - Statistik AHV Schweizer und Ausländer
+      - Unterscheidet das Modell zwischen Schweizern und Ausländern?
+      - Expats und AHV
+      - "Holen Fremde mehr aus der Kasse, als sie hineinlegen?"
+      - "Ich komme aus Portugal und zahle AHV, wer hat etwas davon?"
+      - Lohnen sich Einwanderer für die Altersvorsorge?
+      - Die kommen und kassieren unsere AHV
+      - Nützen oder schaden Migranten der AHV?
+      - Ausländeranteil bei den Renten
+      - "Zahlen EU-Bürger mehr ein, als sie herausbekommen?"
+    words: [Migranten, Nationalität, Pass, Herkunft, Einwanderer, Nettozahler, Expats, Gastarbeiter]
   antwort.ausland_geld_zurueck:
     questions:
       - "Ich ziehe zurück in meine Heimat, was passiert mit meinem AHV-Geld?"
@@ -1269,6 +1323,33 @@ places:
       - Werden Ausgewanderte mitgerechnet?
       - Renten im Ausland mitgezählt
     words: [Rentenexport, Wegzug, Expats, Diaspora, Exilschweizer, Nationalität, Wohnsitz, Emigranten]
+  antwort.auszahlung:
+    questions:
+      - An welchem Datum kommt die Rente aufs Konto?
+      - Wann kommt mein Geld?
+      - AHV Zahltag
+      - Rente Überweisung Termin
+      - Bis wann muss die AHV auf dem Konto sein?
+      - "Ich warte auf meine Rente, sie ist noch nicht da."
+      - Wird die Rente am Anfang oder am Ende des Monats bezahlt?
+      - Auszahlungstermine AHV Januar
+      - Wann gibt es die 13. Rente?
+      - Kommt die AHV monatlich oder einmal im Jahr?
+      - "Meine Pension vom Staat ist zu spät, was ist der letzte Termin?"
+      - Wie oft zahlt die AHV?
+      - Wann Geld AHV?
+      - Valutadatum der monatlichen Altersrente
+      - "Ich muss Ende Monat die Miete zahlen, habe ich die Rente dann schon?"
+      - Daten der Rentenzahlung dieses Jahr
+      - Wann zahlen sie die Rente im Dezember?
+      - Kriege ich den Extrabatzen vor Weihnachten?
+      - Wer schickt mir das Geld und wann?
+      - Spätester Tag für die Gutschrift
+      - Wann kommt Kohle von der AHV?
+      - Jeden Monat welcher Tag Rente?
+      - Wann wird die Rente ausgezalt?
+      - Ist der Betrag immer am gleichen Tag auf der Bank?
+    words: [Zahltag, Termin, Konto, Datum, Gutschrift, monatlich, Bank]
   antwort.automatisierung:
     questions:
       - Frisst die künstliche Intelligenz unsere Vorsorge auf?
@@ -1542,6 +1623,33 @@ places:
       - Beruf und Rentenalter
       - Lebensdauer nach Einkommen
     words: [Bauarbeiter, Handwerker, arm, reich, sterben, unfair]
+  antwort.bester_fall:
+    questions:
+      - Gibt es auch ein optimistisches Szenario?
+      - Ist die Lage vielleicht gar nicht so schlimm?
+      - Könnte das Geld doch länger reichen?
+      - AHV positive Prognose
+      - Was passiert im günstigsten Fall?
+      - "Was wäre, wenn alles gut läuft?"
+      - Besteht noch Hoffnung für die AHV?
+      - "Kann es sein, dass der Fonds nie leer wird?"
+      - "Alle malen schwarz, stimmt das überhaupt?"
+      - "Ich bin jung, gibt es eine Chance, dass es glimpflich ausgeht?"
+      - Best Case AHV
+      - Rettet uns ein kräftiges Lohnwachstum?
+      - "Helfen mehr Einwohner, damit die Kasse voll bleibt?"
+      - Was bringt das Szenario BFS hoch?
+      - Vielleicht übertreiben die mit dem Loch ja.
+      - Sind die Vorhersagen zu pessimistisch?
+      - Wie sieht die rosige Variante aus?
+      - Lösen höhere Saläre das Problem von selbst?
+      - "Obere Variante: Wann ist der Fonds dann erschöpft?"
+      - Unter welchen Annahmen bleibt die Finanzierung bis 2130 gesichert?
+      - AHV Chance auf Entwarnung
+      - "Muss ich wirklich Angst haben, oder kann sich das noch zum Guten wenden?"
+      - Könnte sich die AHV von alleine erholen?
+      - Geht es auch besser ausgehn als berechnet?
+    words: [optimistisch, günstig, Hoffnung, Chance, Entwarnung, pessimistisch, erholen]
   antwort.betriebsergebnis:
     questions:
       - Was ist der Unterschied zwischen Umlageergebnis und Betriebsergebnis?
@@ -1661,6 +1769,33 @@ places:
       - Bevölkerungsprognose Herkunft
       - gemessene Einwohnerzahlen
     words: [Einwohner, Demografie, Projektion, Volkszählung, STATPOP, Datenherkunft, Hochrechnung, Wohnbevölkerung]
+  antwort.bsv_bfs:
+    questions:
+      - Wofür steht BSV?
+      - Was bedeutet die Abkürzung BFS?
+      - BSV Bedeutung
+      - BFS was ist das
+      - Woher kommen eure Zahlen?
+      - Wer erstellt die offiziellen Prognosen zur AHV?
+      - Ist OpenAHV eine Seite der Behörden?
+      - Gehört diese Webseite zum Staat?
+      - Unterschied BSV BFS
+      - Von wem sind die Bevölkerungsszenarien?
+      - Wer führt die AHV Statistik?
+      - Welche Amtsstelle rechnet die Zukunft der AHV?
+      - "Ich lese überall BSV, was soll das sein?"
+      - Datenquellen dieser Seite
+      - Sind die Daten amtlich oder selber erfunden?
+      - Abkürzungen auf der Seite erklärt
+      - Bundesamt Sozialversicherungen Aufgabe
+      - "Als Journalistin frage ich: Auf welche Quellen stützt sich das Modell?"
+      - Welche Behörde ist für die AHV zuständig?
+      - Steckt der Bund hinter OpenAHV?
+      - "Was heissen diese drei Buchstaben, BSV?"
+      - "Wer macht Vorhersage, wie viele Leute in der Schweiz leben?"
+      - Was sind BVS und BFS?
+      - Herkunft der Projektionen zu Demografie und Finanzen
+    words: [Abkürzung, Behörde, Quellen, Daten, amtlich, Herkunft, zuständig]
   antwort.bund:
     questions:
       - Wie viel schiesst die Eidgenossenschaft an die Renten zu?
@@ -2583,6 +2718,33 @@ places:
       - Kantonsbeiträge AHV
       - Woraus fliesst das Altersgeld hauptsächlich?
     words: [Quellen, füttern, Finanzierung, Topf, Geldgeber, Zuflüsse, Zahler, Kässeli]
+  antwort.einnahmen_ausgaben:
+    questions:
+      - Wie hoch sind die Einnahmen der AHV pro Jahr?
+      - Was kostet die AHV jedes Jahr?
+      - AHV Budget in Franken
+      - AHV Umsatz und Kosten
+      - Wie viele Milliarden fliessen jährlich rein und raus?
+      - Wie viel Stutz geht jedes Jahr für die AHV drauf?
+      - "Ich möchte wissen, wie gross die AHV in Franken eigentlich ist."
+      - Macht die AHV Gewinn oder Verlust?
+      - Aktuelle Jahresrechnung der AHV
+      - Kosten AHV 2040
+      - Wie teuer wird die AHV bis 2030?
+      - Wie entwickeln sich Aufwand und Ertrag in Zukunft?
+      - Für einen Artikel brauche ich die neusten Totalbeträge der AHV.
+      - Kommt mehr Kohle rein als rausgeht?
+      - Wie viel Geld zahlt die AHV total pro Jahr aus?
+      - AHV wie viel Geld jährlich
+      - "Die AHV kostet doch jedes Jahr mehr, oder nicht?"
+      - Sind im prognostizierten Kostenanstieg die höheren Preise enthalten?
+      - Sind Kapitalerträge im Ertrag der AHV eingerechnet?
+      - "Für die Schule: Wie viel bekommt die AHV und wie viel verteilt sie?"
+      - Wieviel Geld nimt die AHV ein?
+      - "Umlageergebnis: Erträge gegenüber Aufwendungen"
+      - "Was bezahlt der Staat unter dem Strich an Renten, und was kommt herein?"
+      - Höhe der Ausgabn AHV
+    words: [Budget, Umsatz, Kosten, Milliarden, Verlust, Jahresrechnung, Ertrag]
   antwort.einstellung_teilen:
     questions:
       - "Wie zeige ich einem Kollegen, was ich eingestellt habe?"
@@ -3530,7 +3692,29 @@ places:
       - AHV Entstehung
       - historische Zahlen
       - frühere Reformen
-    words: [Gründung, Entstehung, Chronik, Zeittafel, historisch, Vergangenheit, Einführungsjahr, Meilensteine]
+      - AHV Gründungsjahr
+      - Wie alt ist die AHV?
+      - In welchem Jahr hat die AHV angefangen?
+      - Seit wann bekommt man in der Schweiz eine Altersrente vom Staat?
+      - Gab es die AHV schon vor dem Krieg?
+      - AHV Start 1948?
+      - Für meinen Vortrag brauche ich den Ursprung der AHV.
+      - Wann trat das AHV Gesetz in Kraft?
+      - Hatten meine Grosseltern auch schon AHV?
+      - Entstehung der ersten Säule
+      - Wie hat alles begonnen?
+      - Ab welchem Jahr zeigen die Kurven Daten?
+      - Wie weit zurück reichen die historischen Werte?
+      - AHV seit wann
+      - "Die AHV gibt es doch schon ewig, oder?"
+      - Jubiläum AHV wie viele Jahre
+      - Inkrafttreten AHVG
+      - Wann ging es los mit der AHV?
+      - Gibt es hier eine Chronik der Reformen seit Beginn?
+      - Wann wurde die Alterskasse gegründet?
+      - Seit wan existiert die AHV?
+      - Historischer Überblick zur staatlichen Pension
+    words: [Gründung, Entstehung, Chronik, Zeittafel, historisch, Vergangenheit, Einführungsjahr, Meilensteine, Einführung, Ursprung, Jubiläum, Nachkriegszeit]
   antwort.gesichert:
     questions:
       - Ab wann gilt die Altersvorsorge als gerettet?
@@ -3696,7 +3880,6 @@ places:
   antwort.gruppen:
     questions:
       - Profitieren Reiche oder Arme stärker von der ersten Säule?
-      - "Bekommen Ausländer mehr, als sie beisteuern?"
       - Werden die Jungen zugunsten der Alten benachteiligt?
       - "Kann ich nachschauen, ob sich das Ganze für mich lohnt?"
       - Wer sind die Gewinner und Verlierer?
@@ -3714,7 +3897,6 @@ places:
       - "Was passiert für Geringverdienende, wenn die Konsumsteuer angehoben wird, seht ihr das?"
       - "Bekommt mein Jahrgang 1995 weniger zurück, als er einbezahlt?"
       - "Wer zahlt mehr ein, als er bekommt?"
-      - Profitieren Ausländer mehr von der AHV als Schweizer?
       - Zahlen die Reichen die AHV der Armen?
       - Ist die AHV für die Jungen ein Verlustgeschäft?
       - Wer gewinnt und wer verliert bei der AHV?
@@ -3723,14 +3905,12 @@ places:
       - "Wenn man nach Einkommen aufschlüsselt, wer bezahlt für wen?"
       - Umverteilung AHV
       - "Ich verdiene gut, lege ich da nicht massiv drauf?"
-      - "Ausländer beziehen doch mehr, als sie einzahlen, oder?"
       - "Wir Jungen werden abgezockt, seht ihr das in den Daten?"
       - Trifft eine Steuererhöhung die Büezerin härter als den Millionär?
       - Wer profitiert unter dem Strich?
       - Gibt es eine Generationenbilanz?
       - Kann man Gewinner und Verlierer je Einkommen sehen?
       - Rechnet ihr nach Nationalität getrennt?
-      - "Kann man sehen, ob Ausländer mehr einzahlen als beziehen?"
       - "Zeigt die Seite, ob die Jungen draufzahlen?"
       - Wird die Umverteilung zwischen Arm und Reich berechnet?
       - Wen belastet ein höherer Lohnabzug besonders?
@@ -4068,6 +4248,33 @@ places:
       - "Die Invalidenversicherung steht bei der AHV in der Kreide, stimmt das?"
       - Wie hoch ist das Guthaben bei der IV?
     words: [Behinderte, Kredit, gepumpt, Rückzahlung, Zinsen, Ausleihe, Verschuldung]
+  antwort.iv_unterschied:
+    questions:
+      - Gehört die IV zur AHV?
+      - "AHV oder IV, was ist was?"
+      - Wofür steht IV im Vergleich zur AHV?
+      - Sind AHV und Invalidenversicherung dasselbe?
+      - "Ich kann wegen eines Unfalls nicht mehr arbeiten, ist das AHV oder IV?"
+      - Wie viel Lohnprozente gehen an die IV?
+      - "Was heissen die 10,6 Prozent auf meiner Lohnabrechnung?"
+      - Abzug AHV IV Lohn
+      - Zahle ich für die Invalidenrente extra?
+      - Haben die beiden eine gemeinsame Kasse?
+      - AHV IV Abgrenzung
+      - Wer bekommt eine IV Rente und wer eine AHV Rente?
+      - Hat die IV Schulden bei der AHV?
+      - Ist eine Behinderung Sache der AHV?
+      - "Was deckt die IV ab, was die AHV nicht macht?"
+      - Rechnet ihr auch die Invalidenversicherung durch?
+      - "Witwenrente, läuft das über IV oder AHV?"
+      - "Für die Berufsschule: Erklär mir die zwei Sozialwerke."
+      - Aufteilung des Beitragssatzes zwischen den beiden Versicherungen
+      - Warum steht bei mir AHV/IV auf dem Zettel?
+      - IV nicht AHV?
+      - "Chef zieht Geld ab für AHV und IV, wo ist Unterschied?"
+      - Was ist anders bei der IV?
+      - Unterschid AHV Invalidenrente
+    words: [Invalidenversicherung, Behinderung, Unfall, Lohnabrechnung, Lohnprozente, Sozialwerke, Witwenrente]
   antwort.kanton:
     questions:
       - Habt ihr Werte für Zürich?
@@ -4095,6 +4302,33 @@ places:
       - Wie steht Basel bei den Altersrenten da?
       - Zahlen für Kantone vorhanden?
     words: [Bern, regional, kantonal]
+  antwort.kantone_el:
+    questions:
+      - "Müssen die Kantone einspringen, wenn die AHV klamm ist?"
+      - Zahlt mein Kanton etwas an die AHV?
+      - Zahlen Gemeinden bei der AHV mit?
+      - AHV Folgen für Kantonsfinanzen
+      - Wer zahlt die Ergänzungsleistungen?
+      - Kosten EL Kantone
+      - "Was passiert mit der EL, wenn die Renten kleiner werden?"
+      - Trifft ein Loch in der AHV auch die Kantonskasse?
+      - Wie viel geben die Kantone für EL an Rentner aus?
+      - "Wenn die Renten gekürzt werden, zahlt dann einfach der Kanton?"
+      - Anteil Bund und Kantone an den EL
+      - Steigen wegen der AHV bald unsere kantonalen Steuern?
+      - "Ich arbeite bei der Gemeinde: Kommt eine Rechnung auf uns zu?"
+      - AHV Lücke Sozialhilfe Kanton
+      - Verschiebt sich das Problem nur von Bern zu den Kantonen?
+      - "Meine Rente reicht knapp, wer finanziert den Zustupf?"
+      - Kantonsbeitrag an die AHV
+      - Kommunale Belastung durch Defizite der ersten Säule
+      - Sind in der Rechnung Mehrkosten bei den Ergänzungsleistungen berücksichtigt?
+      - "Was kostet es die Kantone, wenn alte Leute zu wenig Rente haben?"
+      - "Zahlt der Kanton, wenn der AHV das Geld ausgeht?"
+      - Belastet eine Rentenkürzung die Kantone?
+      - Müssen die Kantone für die AHV blechen?
+      - Ergänzungsleistugen und Kantone
+    words: [Kantonsfinanzen, Sozialhilfe, Steuern, Belastung, Mehrkosten, Kürzung, Defizit]
   antwort.kapital_geburt:
     questions:
       - "Was wäre, wenn jedes Baby Geld für seine spätere Pension bekäme?"
@@ -5702,7 +5936,6 @@ places:
       - Einwanderungsstopp Rente
       - Migration AHV Finanzen
       - null Zuwanderung Fonds
-      - Ausländer Beiträge AHV
       - "Wenn niemand mehr einreisen darf, bekomme ich dann noch meine Rente?"
       - "Ohne Ausländer ginge es der Kasse doch besser, oder?"
       - "Stellt euch vor, die Grenzen gehen ganz zu, was passiert?"
@@ -6061,6 +6294,33 @@ places:
       - "Lohnt es sich gesellschaftlich, die Leute länger im Beruf zu halten?"
       - Welche Bedenken gibt es gegen das Arbeiten bis 67?
     words: [Argumente, Debatte, Vorteile, Nachteile, Meinungen]
+  antwort.prozent_ausgaben:
+    questions:
+      - Was bedeutet ein Fondsstand von 100 Prozent?
+      - Wie liest man die Prozentzahl beim Fonds?
+      - Fondsstand in Prozent Erklärung
+      - Ich verstehe die Grafik mit den Prozenten nicht.
+      - Prozent wovon?
+      - "Was heisst es, wenn der Fonds bei 50 Prozent ist?"
+      - Für wie viele Monate reicht die Reserve?
+      - Wie gross ist das Polster der AHV?
+      - Definition Ausschüttungsquote AHV Fonds
+      - Gibt es eine gesetzliche Untergrenze für die Reserve?
+      - Wie viel muss mindestens auf der hohen Kante liegen?
+      - Warum wird das Vermögen nicht einfach in Franken angegeben?
+      - 100 Prozent Jahresausgabe Bedeutung
+      - Ab wann ist der Fonds zu klein?
+      - "Heisst 80 Prozent, dass 20 Prozent fehlen?"
+      - Wie lange könnte die AHV ohne neue Beiträge zahlen?
+      - Masseinheit für den Stand des Ausgleichsfonds
+      - Wie voll ist der Spartopf?
+      - Mindestbestand Fonds Gesetz
+      - Die Prozentangaben sagen mir gar nichts.
+      - Was ist eine Jahresausgabe als Mass?
+      - "Bedeutet unter 100, dass die AHV pleite ist?"
+      - Was heisst Prozent beim Fond?
+      - Erklärung Deckungsgrad AHV
+    words: [Reserve, Polster, Deckungsgrad, Untergrenze, Mindestbestand, Ausgleichsfonds, Spartopf]
   antwort.quellen:
     questions:
       - Auf welchen Daten beruht das Ganze?
@@ -6940,6 +7200,33 @@ places:
       - Was verlangt Artikel 107?
       - Artikel 107 AHVG
     words: [Reserve, Polster, Rücklage, Mindestbestand, Deckungsgrad, Zielgrösse, Liquidität, Sollwert]
+  antwort.risiken:
+    questions:
+      - Was bedroht die AHV am meisten?
+      - Wovon hängt die Zukunft der AHV ab?
+      - AHV grösste Gefahren
+      - "Welche Faktoren entscheiden, wie lange das Geld reicht?"
+      - Was könnte die Vorsorge ins Wanken bringen?
+      - Ist die höhere Lebenserwartung ein Problem?
+      - "Was passiert, wenn weniger Ausländer in die Schweiz kommen?"
+      - AHV Risiko Zuwanderung
+      - Schaden tiefe Geburtenraten der AHV?
+      - "Wir werden alle immer älter, wie schlimm ist das für die Kasse?"
+      - "Sensitivität: Welcher Parameter wirkt am stärksten?"
+      - Was wäre der schlimmste Unsicherheitsfaktor?
+      - Ohne Zuzug aus dem Ausland ist die AHV doch am Ende.
+      - Wie gefährlich wäre ein Börsencrash im Vergleich zu anderem?
+      - Ist eine Pandemie in der Prognose eingerechnet?
+      - "Für meine Recherche: Wo ist die AHV am verletzlichsten?"
+      - Worauf kommt es langfristig am meisten an?
+      - Was macht der AHV am meisten Sorgen?
+      - Demografie Risiko AHV
+      - Welchen Einfluss haben Migration und Babys?
+      - "Was, wenn die Verdienste kaum noch wachsen?"
+      - Warum ist die Rechnung so unsicher?
+      - Grösste Risken AHV
+      - Was kann alles schiefgehen mit unserer Pension vom Staat?
+    words: [Gefahr, Zuwanderung, Demografie, Migration, Unsicherheit, Pandemie, Börsencrash]
   antwort.rueckrechnung:
     questions:
       - Wie treffsicher war die Rechnung rückwirkend?
@@ -7832,6 +8119,33 @@ places:
       - Werden Renten vor allem aus aktuellen Beiträgen bezahlt?
       - "Irgendwo muss doch stehen, was mit Umlage gemeint ist, oder?"
     words: [Generationenvertrag, Kapitaldeckung, Pensionskasse, Umlageprinzip, Sparkonto, Solidaritätsprinzip, Guthaben, Durchlauf]
+  antwort.umverteilung:
+    questions:
+      - Finanzieren Gutverdiener die Renten der anderen?
+      - Ist die AHV sozial gerecht?
+      - AHV Umverteilung von oben nach unten
+      - Muss ein Millionär auf alles Beiträge zahlen?
+      - Gibt es einen Deckel bei den AHV Abzügen?
+      - Bekommt ein Topverdiener auch eine höhere Rente?
+      - "Ich verdiene gut, lohnt sich die AHV für mich überhaupt?"
+      - Wer profitiert von der AHV und wer legt drauf?
+      - "Manager zahlen riesige Beiträge und kriegen gleich viel, stimmt das?"
+      - Solidarität zwischen Arm und Reich
+      - Maximalrente trotz hohem Lohn?
+      - "Als Büezer, zahle ich für die Bonzen oder sie für mich?"
+      - Beitragspflicht ohne Plafond
+      - Was bringen die Beiträge hoher Saläre der Allgemeinheit?
+      - "Zahlen Wohlhabende mehr, als sie je zurückbekommen?"
+      - Bis zu welchem Einkommen wächst die Rente?
+      - Solidaritätsbeitrag Höhe AHV
+      - Die Reichen zahlen doch viel zu wenig in die AHV.
+      - Wer trägt die AHV eigentlich hauptsächlich?
+      - Reiche Leute Beiträge AHV
+      - Ist das nicht einfach eine versteckte Steuer für Grossverdiener?
+      - Wie stark gleicht die erste Säule Einkommensunterschiede aus?
+      - Hilft die AHV den Armen auf Kosten der Reichen?
+      - Zahlen Gutverdinende mehr ein?
+    words: [Gutverdiener, Solidarität, Gerechtigkeit, Deckel, Millionär, Plafond, arm]
   antwort.variante_loeschen:
     questions:
       - Wie entferne ich einen Entwurf wieder?
@@ -8590,6 +8904,33 @@ places:
       - Unabhängigkeit Projekt
       - politische Bindung Seite
     words: [unabhängig, Betreiber, Urheber, Interessen, Organisation, Team, Gründer, Parteifarbe]
+  antwort.wer_verwaltet:
+    questions:
+      - Wo liegt das Geld der AHV?
+      - Wer legt den AHV Fonds an?
+      - Was ist compenswiss?
+      - Ausgleichsfonds Verwaltung
+      - Wer kümmert sich um das Vermögen?
+      - Kann der Staat einfach in die AHV Kasse greifen?
+      - Darf die Politik das AHV Geld für die Armee nehmen?
+      - Wird mit unserer Kohle an der Börse spekuliert?
+      - In was wird das AHV Vermögen investiert?
+      - AHV Geld Aktien?
+      - Anlagestrategie AHV Fonds
+      - Wer passt auf die Milliarden auf?
+      - "Ich traue denen nicht, wer hat die Finger auf unserem Geld?"
+      - "Sind AHV, IV und EO in einem Topf?"
+      - Besitzt die AHV Häuser?
+      - Welche Stelle bewirtschaftet die Reserven?
+      - Wer investiert für die AHV?
+      - Öffentlich-rechtliche Anstalt für die Fondsverwaltung
+      - Wer ist Chef über den AHV Topf?
+      - Liegt das Geld einfach auf einem Sparkonto?
+      - Kauft die AHV Wertpapiere?
+      - Ist das Geld zweckgebunden?
+      - Wer verwaltet compenswis Fonds?
+      - Schickt mir compenswiss die Rente?
+    words: [Vermögen, Börse, Anlagestrategie, investieren, Wertpapiere, zweckgebunden, Häuser]
   antwort.wer_zahlt_beitraege:
     questions:
       - Ab welchem Alter muss ich Abzüge leisten?
@@ -9272,7 +9613,6 @@ places:
       - "Wie stark hängt die AHV von Leuten ab, die herziehen?"
       - Kosten die Zugezogenen später nicht auch Renten?
       - Migration Rentenkasse Einfluss
-      - Ausländer Beiträge AHV
       - Welchen Einfluss hat der Wanderungssaldo auf die Finanzperspektiven?
       - Wie reagiert der Fondsstand 2040 auf eine tiefere Einwanderung?
       - "Manche sagen, der Zuzug rette unsere Altersvorsorge, andere, er belaste sie später, was stimmt nun?"
@@ -9284,7 +9624,6 @@ places:
       - Hilft Zuwanderung der AHV?
       - Was bringt die Einwanderung für die Renten?
       - "Was, wenn weniger Leute einwandern?"
-      - Belasten Zugewanderte die AHV?
       - Wie stark wirkt sich die Zuwanderung auf den Fonds aus?
       - Ohne Zugezogene wäre die AHV längst in Schwierigkeiten.
       - "Ich will sehen, was eine tiefere Einwanderung für den Fonds bedeutet."

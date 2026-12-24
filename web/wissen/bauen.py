@@ -767,6 +767,8 @@ def index_of(
             continue
         cases[key] = {"text": case["text"], "place": case["read"]}
     asked = asked_about(work, places, others)
+    answers = work.content["antworten"]["answers"]
+    also = {f"antwort.{key}": entry["also"] for key, entry in answers.items() if entry.get("also")}
     return {
         "commit": work.commit,
         "rules": suchindex.rules(
@@ -783,6 +785,7 @@ def index_of(
                 "title": place.title,
                 "page": place.page,
                 "text": snippet(place),
+                **({"also": also[place.id]} if place.id in also else {}),
                 **({"earlier": True} if place.earlier else {}),
                 **({"until": place.until} if place.until else {}),
             }

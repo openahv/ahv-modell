@@ -268,6 +268,10 @@ laws:
         text:
           - "Abs. 3: Der AHV-Ausgleichsfonds darf in der Regel nicht unter den Betrag einer Jahresausgabe sinken."
 
+      "154":
+        title: Inkrafttreten und Vollzug
+        text:
+          - "Abs. 1: Dieses Gesetz tritt am 1. Januar 1948 in Kraft."
   ahvv:
     name: AHVV
     source: ahvv_2027
@@ -323,6 +327,11 @@ laws:
         text:
           - "Abs. 1bis: Der Anspruch auf den Vorbezug der ordentlichen Altersrente kann nur durch den Rentenansprecher oder
             dessen gesetzlichen Vertreter angemeldet werden. Der Anspruch kann nicht rückwirkend geltend gemacht werden."
+      "72":
+        title: Termine
+        text:
+          - "Die Ausgleichskassen erteilen die Zahlungsaufträge der Post oder der Bank rechtzeitig, so dass die Auszahlung bis
+            zum 20. Tag des Monats erfolgen kann."
       "141":
         title: Kontenauszüge
         text:
@@ -479,6 +488,8 @@ laws:
             des Bundes mit eigener Rechtspersönlichkeit."
           - "Abs. 2: Die Anstalt organisiert sich selber, soweit dieses Gesetz nichts anderes vorsieht, und führt eine eigene
             Rechnung."
+          - "Abs. 5: Die Anstalt wird unter der Bezeichnung «compenswiss (Ausgleichsfonds AHV/IV/EO)» … im Handelsregister
+            eingetragen."
       "3":
         title: Vermögensverwaltung
         text:
@@ -487,6 +498,27 @@ laws:
             der Tresorerie."
 
 offices:
+  abstimmungen-bisher:
+    title: "Altersvorsorge: Abgeschlossene Reformen"
+    publisher: Bundesamt für Sozialversicherungen
+    link: https://www.bsv.admin.ch/de/altersvorsorge-abgeschlossene-reformen
+    read_on: 2026-12-24
+    text: >-
+      Die Seite zählt auf, worüber in den letzten Jahren abgestimmt wurde. Am 3. März 2024 haben Volk und Stände die Initiative
+      für eine 13. AHV-Rente angenommen. Am gleichen Tag haben sie die Renteninitiative abgelehnt. Diese wollte das Rentenalter
+      auf 66 Jahre erhöhen und danach an die Lebenserwartung binden. Am 25. September 2022 haben sie die Reform AHV 21
+      angenommen. Sie gilt seit dem 1. Januar 2024. Am 19. Mai 2019 wurde die Vorlage zur Steuerreform und zur AHV angenommen.
+      Am 24. September 2017 wurde die Reform «Altersvorsorge 2020» abgelehnt.
+  ahv-21:
+    title: Stabilisierung der AHV (AHV 21)
+    publisher: Bundesamt für Sozialversicherungen
+    link: https://www.bsv.admin.ch/de/ahv-21-abstimmung
+    read_on: 2026-12-24
+    text: >-
+      Volk und Stände haben die Reform am 25. September 2022 angenommen, das Gesetz mit 50,55 Prozent Ja und die höhere
+      Mehrwertsteuer mit 55,07 Prozent. Frauen und Männer haben damit das gleiche Referenzalter von 65 Jahren. Die Rente lässt
+      sich flexibler beziehen, und die Mehrwertsteuer steigt leicht. Nach Angabe des Bundes sichert die Reform die Finanzen
+      der AHV für rund zehn Jahre.
   abstimmungen:
     title: Künftige Abstimmungstermine und hängige Vorlagen
     publisher: Bundesrat

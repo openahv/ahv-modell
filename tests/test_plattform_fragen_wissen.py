@@ -486,7 +486,7 @@ QUESTIONS = {
     "Was passiert, wenn wir alle immer älter werden?": "antwort.laenger_leben",
     "Wie stark hängt die AHV von der Zuwanderung ab?": "antwort.zuwanderung",
     "Was passiert mit der AHV, wenn keine Ausländer mehr kommen?": "antwort.ohne_zuwanderung",
-    "Nehmen Ausländer mehr aus der AHV raus, als sie einzahlen?": "antwort.gruppen",
+    "Nehmen Ausländer mehr aus der AHV raus, als sie einzahlen?": "antwort.auslaender",
     "würden mehr babys die ahv retten": "antwort.mehr_kinder",
     "Was ändert sich an den Finanzen, wenn weniger Kinder geboren werden?": "antwort.geburten",
     "Würde es etwas ändern, wenn die Löhne stärker steigen?": "antwort.loehne",

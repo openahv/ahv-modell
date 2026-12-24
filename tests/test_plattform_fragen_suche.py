@@ -151,6 +151,10 @@ def test_forms_of_a_word_are_searched_alike(typed: str, meant: str) -> None:
     assert suchindex.stem(stellen.fold(typed)) == suchindex.stem(stellen.fold(meant))
 
 
+def test_the_greatest_is_no_subject() -> None:
+    assert suchindex.words("Was sind die grössten Risiken?") == ("risiken",)
+
+
 def test_different_words_stay_different() -> None:
     """«Teuerung» is not «teuer», and a short word keeps its ending."""
     assert suchindex.stem("teuerung") != suchindex.stem("teuer")
@@ -202,10 +206,15 @@ PLACES = [
     place("antwort.kosten", "answer", "ueber.html", "Steigen die Ausgaben?", "Bis 2050 schon."),
     place("zahl.ausgaben", "number", "index.html#x", "Ausgaben der AHV", "Alle Renten."),
     place("zahl.quote", "number", "index.html#y", "Loch, gemessen an den Ausgaben", "Prozent."),
+    place(
+        "ueber.impressum", "page", "ueber.html#impressum", "Impressum", "Wer verantwortlich ist."
+    ),
 ]
 ASKED = {
     "antwort.leer": {"questions": ["Wann ist die AHV pleite?"], "words": ["Konkurs"]},
-    "antwort.rente": {"questions": ["Wie viel AHV bekomme ich?"], "words": []},
+    "antwort.rente": {"questions": ["Wie viel AHV bekomme ich?"], "words": ["Impressum"]},
+    "antwort.kosten": {"questions": ["Wie sind die Ausgaben?", "Und 2061?"], "words": []},
+    "antwort.warum": {"questions": ["Weshalb?"], "words": ["LIK"]},
 }
 
 
@@ -270,10 +279,33 @@ def test_an_answer_out_of_date_is_not_found(tmp_path: Path, index: dict[str, Any
 def test_the_small_words_say_what_kind_of_question_it_is(
     tmp_path: Path, index: dict[str, Any]
 ) -> None:
-    """Both answers speak of the same subject; only «wann» and «warum» tell them apart."""
-    when, why = ask(tmp_path, index, "Wann ist die Erhöhung?", "Die Erhöhung, warum?")
+    """Both answers speak of the same subject; only «wann» and «warum» tell them apart.
+
+    «Weshalb» stands in no title, only in an everyday question.
+    """
+    when, why, other = ask(
+        tmp_path,
+        index,
+        "Wann ist die Erhöhung?",
+        "Die Erhöhung, warum?",
+        "Weshalb kommt die Erhöhung?",
+    )
     assert when == ["antwort.wann", "antwort.warum"]
-    assert why == ["antwort.warum", "antwort.wann"]
+    assert why == other == ["antwort.warum", "antwort.wann"]
+
+
+def test_a_question_that_is_a_title_finds_its_place(tmp_path: Path, index: dict[str, Any]) -> None:
+    """Every answer speaks of the AHV: only its title tells which one «Was ist die AHV?» means."""
+    title, mention, term = ask(
+        tmp_path, index, "Impressum", "Impressum zur Erhöhung", "Was heisst LIK?"
+    )
+    assert title == ["ueber.impressum", "antwort.rente"]
+    assert mention[0] != "ueber.impressum"
+    assert term == ["begriff.lik", "antwort.warum"]
+    named = copy.deepcopy(index)
+    next(p for p in named["places"] if p["id"] == "antwort.rente")["also"] = ["Was ist die Rente?"]
+    before, after = (ask(tmp_path, one, "Was ist die Rente?")[0] for one in (index, named))
+    assert before[0] == "antwort.bund" and after[0] == "antwort.rente"
 
 
 def test_nonsense_finds_nothing(tmp_path: Path, index: dict[str, Any]) -> None:
@@ -309,11 +341,41 @@ def test_a_question_about_a_year_finds_the_number(tmp_path: Path, index: dict[st
     assert years == [[2035], [2040], [2015]]
 
 
+def test_a_year_in_an_everyday_question_is_only_an_example(
+    tmp_path: Path, index: dict[str, Any]
+) -> None:
+    """«Bekomme ich 2061 noch etwas?» is no answer to «Ausgaben 2061», unless its title says so."""
+    news = place("antwort.neu", "answer", "ueber.html", "Was ändert sich 2027?", "Die Rente.")
+    asked = suchindex.field_texts(news, {"questions": ["Rente 2027 oder 2028"]})["asked"]
+    assert suchindex.words(asked) == ("rente", "2027")
+    assert ask(tmp_path, index, "Ausgaben 2061")[0][0] == "zahl.ausgaben"
+
+
+def test_a_card_fits_better_if_the_question_names_a_year(
+    tmp_path: Path, index: dict[str, Any]
+) -> None:
+    """Else a long question skips the card and names places that do not know the number."""
+    question = "Fonds, Rente und Ausgaben"
+    with_year, without = ask(tmp_path, index, f"{question} 2061", question)
+    assert with_year[0] == "zahl.ausgaben"
+    assert "zahl.ausgaben" not in without
+
+
 def test_an_address_stands_once_and_an_answer_always(tmp_path: Path, index: dict[str, Any]) -> None:
-    """The answer and the section of the page behind it lead to the same place."""
-    hits = ask(tmp_path, index, "Fonds leer", ("Rente", "", {"count": 5}))
-    assert "antwort.leer" in hits[0] and "fragen.leer" not in hits[0]
-    assert {"antwort.rente", "antwort.bund"} <= set(hits[1])
+    """The answer and the section of the page behind it lead to the same place.
+
+    It is the answer that stands there, even if the section fits better, as with «Leerer Fonds».
+    """
+    hits = ask(
+        tmp_path, index, "Wann ist der Fonds leer?", "Leerer Fonds", ("Rente", "", {"count": 5})
+    )
+    for found in hits[:2]:
+        assert found[0] == "antwort.leer" and "fragen.leer" not in found
+    assert {"antwort.rente", "antwort.bund"} <= set(hits[2])
+    twins = copy.deepcopy(index)
+    for one in twins["places"]:
+        one["link"] = "index.html#x" if one["kind"] == "number" else one["link"]
+    assert ask(tmp_path, twins, "Ausgaben 2061")[0][:2] == ["zahl.ausgaben", "zahl.quote"]
 
 
 def test_the_library_of_charts_asks_only_for_charts(tmp_path: Path, index: dict[str, Any]) -> None:

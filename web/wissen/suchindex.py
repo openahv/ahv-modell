@@ -22,27 +22,28 @@ from stellen import Place, fold
 FILLERS = """
 ab aber alle allem allen aller allerdings alles als also am an andere anderem anderen anderer
 anderes auch auf aus bald bei beide beiden beim beispiel bekomme bekommen bekommt besonders
-besser bevor bin bis bisher bist bitte brauchen braucht bringen bringt bräuchte bzw da dabei
-dadurch dafür daher dahinter damit danach daneben dann daran darauf daraus darf darum darüber
-das dass davon dazu dein dem den denen denken denn dennoch der deren des deshalb dessen deswegen
-die dies diese diesem diesen dieser dieses doch dort drin du durch dürfen eben eher eigentlich
-ein eine einem einen einer eines einfach einige einmal er erst es etwa etwas euch euer eure
-eurem euren eurer fast finde finden findet für gab ganz ganze ganzen gar geben gehen geht gehts
-genau genauso gerade geschieht gewisse gibt gibts glaube glauben gut gute guten habe haben habt
-halt hat hatte heissen heisst helfen her hier hilft hin hinter hoch hohe hohen hätte hätten ich
-ihm ihn ihnen ihr ihre ihrem ihren ihrer im immer in ins irgend irgendwann irgendwie irgendwo
-ist ja jede jedem jeden jeder jedes jemand jetzt kann kannst kein keine keinen keiner kommen
-kommt können könnte könnten lassen letzte letzten letztes lieber los lässt mach machen macht mal
-man mehr mehrere mein meine meinem meinen meiner meint mich mir mit muss möchte möglich müssen
-müsste müssten nach nehmen nein nicht nie niemand nimmt noch nochmals nun nur nächste nächsten
-nächstes nämlich nützt ob obwohl oder ohne passieren passiert plötzlich rauf raus rein rund
-runter sagen sagt schon sehen sehr sein seine seinen seiner seit selber selbst sich sicher sie
-sieht sind so sogar solche soll sollen sollte sollten sondern sonst sowieso statt stimmt tun tut
-um und ungefähr uns unser unsere unserem unseren unserer unter viel viele vielen vielleicht vom
-von vor wann war waren warum was weg weil weiss weitere weiteren welche welchem welchen welcher
-welches wem wen wenig wenn wer werden weshalb wessen wie wieder wieso will wir wird wirklich
-wissen wo woher wohin wohl wollen worin wozu wurde wurden während wäre wären würde würden zeigen
-zeigt ziemlich zu zum zur zusammen zwar zwischen über überhaupt
+besser bevor bin bis bisher bist bitte brauchen braucht bräuchte bringen bringt bzw da dabei
+dadurch dafür daher dahinter damit danach dann daran darauf daraus darf darüber darum das dass
+davon dazu dein dem den denen denken denn dennoch der deren des deshalb dessen deswegen die dies
+diese diesem diesen dieser dieses doch dort drin du durch dürfen eben eher eigentlich ein eine
+einem einen einer eines einfach einige einmal er erst es etwa etwas euch euer eure eurem euren
+eurer fast finde finden findet für gab ganz ganze ganzen gar geben gehen geht gehts genau
+genauso gerade geschieht gewisse gibt gibts glaube glauben grösste grössten grösster grösstes
+gut gute guten habe haben habt halt hat hätte hatte hätten heissen heisst helfen her hier hiess
+hilft hin hinter hoch hohe hohen ich ihm ihn ihnen ihr ihre ihrem ihren ihrer im immer in ins
+irgend irgendwann irgendwie irgendwo ist ja jede jedem jeden jeder jedes jemand jetzt kann
+kannst kein keine keinen keiner kommen kommt können könnte könnten lassen lässt letzte letzten
+letztes lieber los mach machen macht mal man mehr mehrere mein meine meinem meinen meiner meint
+mich mir mit möchte möglich muss müssen müsste müssten nach nächste nächsten nächstes nämlich
+nehmen nein nicht nie niemand nimmt noch nochmals nun nur nützt ob obwohl oder ohne passieren
+passiert plötzlich rauf raus rein rund runter sagen sagt schon sehen sehr sein seine seinen
+seiner seit selber selbst sich sicher sie sieht sind so sogar solche soll sollen sollte sollten
+sondern sonst sowieso statt stimmt tun tut über überhaupt um und ungefähr uns unser unsere
+unserem unseren unserer unter viel viele vielen vielleicht vom von vor während wann war wäre
+waren wären warum was weg weil weiss weitere weiteren welche welchem welchen welcher welches wem
+wen wenig wenn wer werden weshalb wessen wie wieder wieso will wir wird wirklich wissen wo woher
+wohin wohl wollen worin wozu würde wurde würden wurden zeigen zeigt ziemlich zu zum zur zusammen
+zwar zwischen
 """
 STOP_WORDS = frozenset(fold(word) for word in FILLERS.split())
 """Words that say nothing about the subject of a question, but what kind of question it is: «wann»,
@@ -62,6 +63,9 @@ ENDINGS = (
 
 KEPT = {fold(word) for word in ("Teuerung", "Termin", "Medizin", "Berlin")}
 """Words whose ending belongs to them: «Teuerung» is not «teuer»."""
+
+YEAR = re.compile(r"(?<![0-9])(?:20|21)[0-9]{2}(?![0-9])")
+"""A year as people write it in a question."""
 
 MIN_STEM = 4
 MIN_COMPOUND = 9
@@ -95,6 +99,11 @@ KIND_WEIGHT = {
 EARLIER_WEIGHT = 0.5
 LEVELS = 6.0
 """Steps per unit of a weight in the index; the browser needs no finer number."""
+
+LEAST = 0.12
+"""A place stands in the index of a word only if the word counts there at least this share of what
+it counts for its best place. The rest changed no hit in 508 questions (December 2026) and makes the
+file a fifth larger."""
 
 UNKNOWN = 120
 """Steps a word would count that stands nowhere on the website, about as much as a rare one. The
@@ -230,13 +239,14 @@ class SearchIndex:
                 index.terms.setdefault(word, {})[number] = weight
         return index
 
-    def written(self, least: int = 1) -> dict[str, list[int]]:
+    def written(self) -> dict[str, list[int]]:
         """The weights in whole steps: per word pairs of (distance to the last place, weight)."""
         written = {}
         for word, found in sorted(self.terms.items()):
+            levels = {place: round(weight * LEVELS) for place, weight in sorted(found.items())}
+            least = max(1, LEAST * max(levels.values()))
             pairs, last = [], 0
-            for place, weight in sorted(found.items()):
-                level = round(weight * LEVELS)
+            for place, level in levels.items():
                 if level >= least:
                     pairs += [place - last, level]
                     last = place
@@ -249,10 +259,14 @@ def field_texts(place: Place, asked: Mapping[str, list[str]]) -> dict[str, str]:
     """The three fields of a place: its title, the everyday questions about it and its text.
 
     The rows of values on a number card stay out: nobody searches for them, and they would make a
-    card look long.
+    card look long. A year of an everyday question counts only if the title names it. «Bekomme ich
+    2060 noch eine Rente?» asks for the year as an example, and «Ausgaben 2060» would lead there
+    instead of to the numbers.
     """
+    asked_for = " ".join([*asked.get("questions", ()), *asked.get("words", ())])
+    named = set(YEAR.findall(place.title))
     return {
         "title": place.title,
-        "asked": " ".join([*asked.get("questions", ()), *asked.get("words", ())]),
+        "asked": YEAR.sub(lambda year: year[0] if year[0] in named else " ", asked_for),
         "text": " ".join(piece.text for piece in place.pieces if piece.part != "values"),
     }

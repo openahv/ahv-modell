@@ -80,8 +80,9 @@ const TYPO_WEIGHT = 0.9;
 const LONG_WORD = 8; // ab so vielen Buchstaben darf ein Wort zwei Tippfehler haben
 const ASKING_WEIGHT = 0.8; // «wann», «wie viel» und andere Wörter, die sagen, was für eine Frage es ist
 const SAME_PAGE = 1.15; // Stellen der Seite, auf der jemand fragt, zählen etwas mehr
+const LIKE_TITLE = 4; // Hochzahl: Lautet eine Frage wie der Titel, zählt die Stelle doppelt, ist sie nur ähnlich, kaum mehr als sonst
 const YEAR_WEIGHT = 0.5; // Ein Jahr sagt wenig darüber, worum es geht
-const ASKED_YEAR = 1.4; // Nennt die Frage ein Jahr, passt eine Karte mit den Zahlen aller Jahre besser
+const ASKED_YEAR = 1.8; // Nennt die Frage ein Jahr, passt eine Karte mit den Zahlen aller Jahre besser
 
 // Wie gut der beste Treffer zur ganzen Frage passen muss, von 0 bis 1. Darunter ist er Zufall: Die Seite sagt dann lieber,
 // dass sie nichts gefunden hat.
@@ -194,6 +195,20 @@ export function wanted(index, text) {
   return weights;
 }
 
+// Die Wörter einer Frage oder eines Titels als Grundformen. Auch die kleinen gehören dazu: «Was ist die AHV?» meint genau die
+// Antwort, die so heisst. Ein Begriff heisst nur «AHV», darum zählt bei ihm, worum es geht.
+const formsOf = (text, isTerm, rules) => new Set((isTerm ? wordsOf : allWords)(text, rules).map((word) => stem(word, rules)));
+const titles = new WeakMap(); // Stelle -> Grundformen ihrer Titel. Jede Frage braucht sie alle, darum bleiben sie stehen.
+
+// Wie sehr eine Frage und der Titel einer Stelle dieselben Wörter benutzen, von 0 bis 1. Eine Antwort hat mehrere Titel: die
+// Frage über ihr und die Umschreibungen (also).
+function likeness(place, asked, rules) {
+  const isTerm = place.kind === "term";
+  if (!titles.has(place)) titles.set(place, [place.title, ...(place.also ?? [])].map((title) => formsOf(title, isTerm, rules)));
+  const like = (title) => (2 * [...asked].filter((word) => title.has(word)).length) / (title.size + asked.size);
+  return Math.max(...titles.get(place).map(like));
+}
+
 // Wie viel besser eine Karte mit Zahlen passt, wenn die Frage ein Jahr nennt. Am besten passt jene, deren Titel die Frage
 // nennt: «Ausgaben 2060» meint die Karte «Ausgaben der AHV».
 function yearFactor(place, weights, rules) {
@@ -211,7 +226,7 @@ function addTo(scores, pairs, weight) {
 }
 
 // Die Stellen, die am besten zu einer Frage passen, die beste zuerst: [{ place, score, subject }]. subject: die Punkte nur der
-// Wörter, die sagen, worum es geht.
+// Wörter, die sagen, worum es geht. Eine Karte mit Zahlen passt auch darin besser, wenn die Frage ein Jahr nennt.
 export function ranked(index, text, page = "") {
   const subject = new Map();
   const weights = wanted(index, text);
@@ -221,12 +236,14 @@ export function ranked(index, text, page = "") {
     if (word in index.asking) addTo(scores, index.asking[word], ASKING_WEIGHT);
   const here = page.replace(/\.html$/, "");
   const dated = yearsOf(text, index.rules).length > 0;
+  const [asked, askedTerm] = [false, true].map((isTerm) => formsOf(text, isTerm, index.rules));
   return [...scores]
     .map(([number, score]) => {
       const place = index.places[number];
       const same = here && place.link.replace(/\.html(#.*)?$/, "") === here;
       const factor = dated && place.kind === "number" ? yearFactor(place, weights, index.rules) : 1;
-      return { place, score: score * factor * (same ? SAME_PAGE : 1), subject: subject.get(number) ?? 0 };
+      const alike = 1 + likeness(place, place.kind === "term" ? askedTerm : asked, index.rules) ** LIKE_TITLE;
+      return { place, score: score * factor * alike * (same ? SAME_PAGE : 1), subject: (subject.get(number) ?? 0) * factor };
     })
     .sort((a, b) => b.score - a.score);
 }
@@ -245,8 +262,8 @@ function bestPossible(index, text) {
   }, 0);
 }
 
-// Begriffe stehen alle auf derselben Seite, und zwei fertige Antworten können zur selben Stelle führen.
-const SHARED_LINK = ["term", "answer"];
+// Begriffe stehen alle auf derselben Seite. Antworten und Karten mit Zahlen gehen gleich hier auf, auch wenn zwei zur selben Stelle führen.
+const SHARED_LINK = ["term", "answer", "number"];
 
 // Die Treffer für eine Frage, höchstens `count`: [{ id, kind, page, title, sentence, link, earlier }]. Jede andere Adresse
 // kommt nur einmal vor. Passt nichts, ist die Liste leer. earlier: Die Stelle zeigt, was früher galt. kinds: nur diese
@@ -266,7 +283,9 @@ export function hitsFor(index, text, page = "", { count = 3, kinds = null, weak 
     if (seen.has(place.link) && !SHARED_LINK.includes(place.kind)) continue;
     seen.add(place.link);
     const { id, kind, page: where, title, text: sentence, link, earlier = false } = place;
-    found.push({ id, kind, page: where, title, sentence, link, earlier });
+    // Eine fertige Antwort tritt an den Platz der Stelle, aus der sie stammt. Sie sagt dasselbe kürzer und führt dorthin.
+    const origin = kind === "answer" ? found.findIndex((hit) => hit.link === link && !SHARED_LINK.includes(hit.kind)) : -1;
+    found.splice(origin < 0 ? found.length : origin, 1, { id, kind, page: where, title, sentence, link, earlier });
     if (found.length === count) break;
   }
   return found;
