@@ -136,6 +136,7 @@ export function askAndShow(t, { question, earlier, page, settings = null, status
       said.push(`${plain} ${cited.map((place) => `[${numberOf(place)}]`).join("")}`);
     },
     run({ scenario, values, megabytes }) {
+      if (!said.length) more.after(text); // Was die KI dazu sagt, steht dann unter dem Ergebnis
       const spot = el("div", {}, el("p", { class: "q-busy", role: "status" }, t("laden.laeuft")));
       more.append(spot);
       const load = async () => {

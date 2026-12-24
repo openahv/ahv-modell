@@ -284,15 +284,16 @@ const AMOUNT = /(?:\b(?:Fr|Mio|Mrd)|\d)\.$/u;
 const STARTER =
   /^\s+(?:Alle[rs]?|Als|Am|An|Auch|Auf|Aus|Beide|Beim?|Bis|Da(?:bei|durch|für|mit|nach|ran|rin|rum|von|zu|nn|s|sselbe)|De[mnrs]|Dies\p{L}*|Die|Dort|Eine?[mnrs]?|Ende|E[rs]|Fällt|Folgen|Für|Heute|Im|In|Jede[rs]?|Kein\p{L}*|Man|Mit|Nach|Nicht|Noch|Nur|Ob|Ohne|Seit|Sie|Sink\p{L}+|So|Steig\p{L}+|Trotzdem|Über|Um|Unter|Vo[mnr]|Wann|Was|Weil|Wenn|Wer|Wie|Wir|Wird|Wirklich|Wo|Zahlt|Zu[mr]?)\s/u;
 
-/** Teilt einen Text in Sätze. Zeilen trennen immer. */
+/** Teilt einen Text in Sätze. Zeilen trennen immer. Am Ende kann auch eine Marke stehen: «{fund@2040: 22,4 Mrd. Fr.} Darin steckt …». */
 export function sentencesOf(text) {
   const sentences = [];
   for (const line of text.split(/\n+/)) {
     let from = 0;
-    for (const match of line.matchAll(/[.!?…]+[»”")\]]*(?=\s+(?:[«„“"(]\s?)?[\p{Lu}\d{])/gu)) {
+    for (const match of line.matchAll(/[.!?…]+[»”")\]}]*(?=\s+(?:[«„“"(]\s?)?[\p{Lu}\d{])/gu)) {
       const end = match.index + match[0].length;
       const sentence = line.slice(from, end);
-      if (match[0] === "." && ABBREVIATION.test(sentence) && !(AMOUNT.test(sentence) && STARTER.test(line.slice(end)))) continue;
+      const bare = sentence.replace(/\}$/, "");
+      if (/^\.\}?$/.test(match[0]) && ABBREVIATION.test(bare) && !(AMOUNT.test(bare) && STARTER.test(line.slice(end)))) continue;
       sentences.push(sentence.trim());
       from = end;
     }

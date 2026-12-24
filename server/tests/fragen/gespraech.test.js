@@ -4,8 +4,10 @@ import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
 import { preview } from "../../../web/static/js/plattform/attrappe.js";
 import { play } from "../../../web/static/js/plattform/attrappe/chat.js";
+import { released } from "../../../web/static/js/plattform/fragen/freigabe.js";
 import { answerTo, chatStatus } from "../../../web/static/js/plattform/fragen/gespraech.js";
 import { serveFiles } from "../chat/hilfe.js";
+import { FACTS, INDEX, PLACES } from "./beispielwissen.js";
 
 const QUESTION = "Wann ist der AHV-Fonds leer?";
 let restore = null;
@@ -76,6 +78,29 @@ test("fehlt ein Satz, fehlt auch jeder spätere, der auf einen früheren zeigt",
   play.answers.push([sentence(pointing, 0)], [sentence(WORST["falsche Zahl"], 0), sentence(pointing, 0)]);
   assert.deepEqual(kinds(await talk()), ["sentence", "done"]);
   assert.deepEqual(kinds(await talk()), ["held", "held", "done"]);
+});
+
+test("ein Jahr steht nur einmal da, und nach «Fr.» fehlt kein Punkt und steht keiner zu viel", async () => {
+  const about = { index: INDEX, facts: FACTS, places: [PLACES["zahl.ausgaben"]], question: "Wie hoch sind die Ausgaben?" };
+  const written = async (...texts) => {
+    async function* events() {
+      for (const text of texts) yield { type: "sentence", text, places: [0] };
+    }
+    const all = [];
+    for await (const { parts } of released(events(), about))
+      all.push(parts.map((one) => (one.label ? one.label + (one.note ? ` (${one.note})` : "") : one)).join(""));
+    return all;
+  };
+  const [first, second] = await written(
+    "2030 gibt die AHV {expenditure@2030} aus.",
+    "Die Ausgaben sind zu laufenden Preisen {expenditure@2030: 66,8 Mrd. Fr.}.",
+  );
+  assert.equal(first, "2030 gibt die AHV 66,8 Mrd. Fr. (laufende Preise) aus.");
+  assert.equal(second, "Die Ausgaben sind zu laufenden Preisen 66,8 Mrd. Fr.");
+  // Ohne den ersten Satz weiss niemand, welches Jahr gemeint ist.
+  assert.deepEqual(await written("Die Ausgaben sind zu laufenden Preisen {expenditure@2030: 66,8 Mrd. Fr.}"), [
+    "Die Ausgaben sind zu laufenden Preisen 66,8 Mrd. Fr. (2030).",
+  ]);
 });
 
 test("mit einer Telefonnummer, AHV-Nummer oder Mailadresse geht nichts hinaus, auch nicht die Suche nach Stellen", async () => {

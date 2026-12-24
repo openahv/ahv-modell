@@ -13,6 +13,7 @@ import { entryOf, knowledge, LONGEST, linkTo, opensHere, placeOf, readyAnswer, s
 
 const PAUSE = 250; // Millisekunden ohne Taste, bis die Suche läuft
 const SHORTEST = 3; // ab so vielen Zeichen sucht sie beim Tippen
+const PATIENCE = 400; // Millisekunden, so lange wartet das Feld auf den Stand der KI
 const HITS = 5;
 const WEAK_HITS = 3; // so viele entfernte Treffer, wenn nichts genau passt
 
@@ -186,7 +187,9 @@ async function cardOf(t, id, question) {
  * @returns {Promise<{ ask: (question: string, place?: string) => Promise<void> }>}
  */
 export async function showQuestions(host, { page = "", question = "", place = "" } = {}) {
-  const [t] = await Promise.all([textsOf("fragen"), ready()]);
+  // Der Stand der KI kommt meist mit den Sätzen zusammen an. Dann steht der Hinweis von Anfang an da, und beim Laden springt nichts.
+  const standing = chatStatus();
+  const [t] = await Promise.all([textsOf("fragen"), ready(), Promise.race([standing, new Promise((resolve) => setTimeout(resolve, PATIENCE))])]);
   const input = el("input", { type: "search", maxlength: LONGEST, autocomplete: "off" });
   const submit = el("button", { type: "submit", class: "knopf" });
   const samples = el("ul", { class: "q-samples", "aria-label": t("fragen.oft") });
@@ -262,7 +265,8 @@ export async function showQuestions(host, { page = "", question = "", place = ""
 
   // ---- Die KI fragen -------------------------------------------------------------------------------------------------------------------------------
 
-  let status = null; // was der Server über die KI sagt (ChatStatus), sonst null
+  // Was der Server über die KI sagt (ChatStatus). Null, solange er schweigt oder wenn es ihn nicht gibt
+  let status = await Promise.race([standing, null]);
   let asked = []; // die Fragen dieses Gesprächs. Die letzten gehen mit, damit «Und mit 67?» einen Sinn hat
   let current = null; // die Antwort, die gerade zuoberst steht
   const past = el("div", {});
@@ -322,6 +326,8 @@ export async function showQuestions(host, { page = "", question = "", place = ""
     current.stop();
     past.prepend(el("details", {}, el("summary", {}, current.question), current.node));
     older.hidden = false;
+    current = null;
+    clear(talk).append(older);
   }
   async function askAi(text) {
     putAway();
@@ -340,7 +346,8 @@ export async function showQuestions(host, { page = "", question = "", place = ""
     clear(talk).append(talked.node, older);
     input.value = "";
     search(text, { under: true });
-    talked.node.scrollIntoView?.({ block: "nearest" });
+    // Auf dem Telefon stünde die Antwort sonst unter dem Rand.
+    if (talked.node.getBoundingClientRect().top > document.documentElement.clientHeight / 3) talked.node.scrollIntoView?.({ block: "start" });
     const { wentOut, error } = await talked.finished;
     if (wentOut && !error) asked.push(text);
     if (!wentOut) input.value = text; // die Person nimmt die Nummer heraus und fragt nochmals
@@ -356,6 +363,7 @@ export async function showQuestions(host, { page = "", question = "", place = ""
     // Steht genau diese Frage schon beantwortet da, braucht es keine KI. Die Zahlen der fertigen Antwort prüft der Bau, und sie kostet nichts.
     const known = await readyAnswer(text).catch(() => "");
     const instead = mayAsk() ? button(t("ki.trotzdem"), () => askAi(text)) : null;
+    if (known) putAway();
     if (known) return search(text, { chosen: known, before: el("p", { class: "klein" }, t("ki.schon_da"), instead ? [" ", instead] : null) });
     if (mayAsk()) return askAi(text);
     await search(text);
@@ -383,10 +391,11 @@ export async function showQuestions(host, { page = "", question = "", place = ""
       el("div", { class: "q-found" }, count, found),
     ),
   );
-  chatStatus().then((answer) => {
-    status = answer;
-    drawAbout();
-  });
+  if (!status)
+    standing.then((answer) => {
+      status = answer;
+      drawAbout();
+    });
 
   try {
     const index = await knowledge();

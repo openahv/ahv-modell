@@ -54,7 +54,7 @@ export const QUESTIONS = [
   ),
   checker(
     "das Jahr fehlt, und niemand schreibt es dazu",
-    "if (years.length !== 1 || years[0] !== year) notes.push(String(year));",
+    "if ((years.length !== 1 || years[0] !== year) && !(ownYears.length === 1 && ownYears[0] === year)) notes.push(String(year));",
     "",
     "schreibt die Seite es dazu",
   ),
@@ -125,7 +125,7 @@ export const QUESTIONS = [
   // ---- Das Gespräch im Browser
   release(
     "ein aufgehaltener Satz erscheint trotzdem",
-    'if (checked.ok && !isLoose) yield { type: "sentence", parts: checked.parts, places: checked.places.map((at) => places[at]), language };',
+    'if (checked.ok && !isLoose) yield { type: "sentence", parts: finished(checked.parts), places: checked.places.map((at) => places[at]), language };',
     'if (true) yield { type: "sentence", parts: checked.parts ?? [event.text], places: (checked.places ?? []).map((at) => places[at]), language };',
     "Schlimmste",
   ),

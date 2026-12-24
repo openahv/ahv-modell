@@ -69,6 +69,7 @@ ki.frueher: "Frühere Fragen"
 # Rechnen, was in der Frage steht
 lauf.titel: "Diese Einstellung steht in Ihrer Frage"
 lauf.schritte: "Die Änderung kommt in Schritten von 3 Monaten pro Jahr."
+lauf.nur_diese: "Hier zählt nur diese Änderung. Was Sie im Rechner schon verstellt haben, kommt erst mit «Übernehmen» dazu."
 lauf.tabelle: "Der AHV-Fonds ohne und mit dieser Änderung"
 lauf.ohne: "ohne Änderung"
 lauf.mit: "mit Änderung"

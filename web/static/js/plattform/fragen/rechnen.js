@@ -278,6 +278,9 @@ export async function runCard(t, { scenario, values }, { page = "", years = [], 
       },
     });
 
+  // Im Rechner ist vielleicht schon etwas verstellt. Diese Rechnung zählt nur, was in der Frage steht.
+  const others =
+    isHere && !isTarget(location.hash) ? [...new URLSearchParams(location.hash.slice(1)).keys()].filter((id) => id !== "v" && !(id in settings)) : [];
   const isStepwise = Object.keys(settings).some((id) => id in STEPWISE);
   const node = el(
     "section",
@@ -289,6 +292,7 @@ export async function runCard(t, { scenario, values }, { page = "", years = [], 
       describeSettings(annahmen, settings, scenario).map(({ text }) => el("li", {}, text)),
     ),
     isStepwise ? el("p", { class: "klein" }, t("lauf.schritte")) : null,
+    others.length ? el("p", { class: "klein" }, t("lauf.nur_diese")) : null,
     place,
     isHere
       ? applyButton(t, address)

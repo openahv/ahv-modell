@@ -444,7 +444,9 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
       if (!isLiteral && named.length && !named.some((topic) => own.includes(topic))) return null;
       const year = Number(when);
       if (!isLiteral && years.length && !years.includes(year)) return null;
-      if (years.length !== 1 || years[0] !== year) notes.push(String(year));
+      // «2030 sind es 90,1 %, 2040 noch 29,8 %»: Jeder Teil nennt sein eigenes Jahr, da fehlt nichts.
+      const ownYears = sentence.years.filter((one) => clause.includes(String(one)));
+      if ((years.length !== 1 || years[0] !== year) && !(ownYears.length === 1 && ownYears[0] === year)) notes.push(String(year));
     }
     // Unsere eigenen Zahlen gehören nie dem BSV: «Das BSV rechnet mit 29,8 %» wäre falsch.
     if ((kind === "q" || kind === "m") && OFFICIAL.test(clause) && SAYS.test(text) && !OWN.test(clause)) return null;

@@ -1,7 +1,33 @@
 // Was von einer Antwort der KI erscheinen darf. Der Browser benutzt das für jede Antwort, der Server für seine Prüfung jede Nacht und für die Messung
 // (server/src/chat/probe.js). So misst niemand etwas anderes, als die Leute sehen.
 
+import { yearsIn } from "./lesen.js";
 import { checkerOf, leans } from "./pruefer.js";
+
+const PRICES = /(?:Preis\p{L}*|Franken) (?:von|des Jahres|aus) \d{4}/giu;
+
+// Gibt jedem Satz den letzten Schliff. Ein Zusatz wie «(2040)» fällt weg, wenn schon der Satz davor von diesem Jahr handelt und dieser kein anderes nennt.
+function finisher() {
+  let known = 0; // von diesem Jahr handelt, was dasteht. Null, wenn es mehrere sind oder keines
+  return (parts) => {
+    const plain = parts.map((part) => (typeof part === "string" ? part : part.label)).join("");
+    const own = yearsIn(plain.replace(PRICES, ""));
+    const noted = parts.flatMap(({ note = "" }) => note.split(", ").filter((one) => /^\d{4}$/.test(one)));
+    const isRepeated = !own.length && noted.every((year) => Number(year) === known);
+    if (own.length || (noted.length && !isRepeated)) {
+      const all = new Set([...own, ...noted.map(Number)]);
+      known = all.size === 1 ? [...all][0] : 0;
+    }
+    const isKept = (one) => !(isRepeated && one === String(known));
+    const cleaned = parts.map((part) => (typeof part === "string" ? part : { ...part, note: part.note.split(", ").filter(isKept).join(", ") }));
+    // «22,4 Mrd. Fr.» bringt den Punkt am Satzende schon mit. Steht noch ein Zusatz dahinter, braucht es ihn nochmals.
+    return cleaned.flatMap((part, i) => {
+      const { label = "", note = "" } = cleaned[i - 1] ?? {};
+      if (typeof part === "string") return label.endsWith(".") && !note && part.startsWith(".") ? part.slice(1) || [] : part;
+      return part.note && part.label.endsWith(".") && i === cleaned.length - 1 ? [part, "."] : part;
+    });
+  };
+}
 
 /**
  * Prüft jedes Ereignis der KI (Form ChatEvent) und gibt weiter, was stimmt.
@@ -19,12 +45,14 @@ import { checkerOf, leans } from "./pruefer.js";
 export async function* released(events, about) {
   const { index, facts, places, language = "de" } = about;
   const check = checkerOf(about);
+  const finished = finisher();
   let hasGap = false; // Es fehlt schon ein Satz. Zeigt ein späterer auf ihn, sagt er vielleicht etwas anderes, als er sollte
   for await (const event of events) {
     if (event.type === "sentence") {
       const checked = check.sentence(event);
       const isLoose = hasGap && leans(event.text);
-      if (checked.ok && !isLoose) yield { type: "sentence", parts: checked.parts, places: checked.places.map((at) => places[at]), language };
+      if (checked.ok && !isLoose)
+        yield { type: "sentence", parts: finished(checked.parts), places: checked.places.map((at) => places[at]), language };
       else {
         hasGap = true;
         yield { type: "held", reason: checked.ok ? "leans" : checked.reason };

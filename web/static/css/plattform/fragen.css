@@ -40,7 +40,7 @@
 .q-about p { margin: 0 0 0.5rem; font-size: 0.95rem; }
 .q-about > .klein { margin: 0; }
 .q-talk { margin-top: 1.1rem; }
-.q-ki { border-left: 4px solid var(--akzent-dunkel); }
+.q-ki { scroll-margin-top: 0.6rem; border-left: 4px solid var(--akzent-dunkel); }
 .q-ki h3 { overflow-wrap: anywhere; } /* eine Frage kann ein einziges endloses Wort sein */
 .q-badge { margin: 0 0 0.3rem; font-size: 0.85rem; font-weight: 600; color: var(--akzent-dunkel); }
 .q-text { margin: 0 0 0.6rem; overflow-wrap: anywhere; }
@@ -70,7 +70,7 @@
 .q-result { margin: 0.7rem 0; }
 .q-table { width: 100%; margin: 0 0 0.5rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .q-table :is(th, td) { padding: 0.35rem 0.4rem; text-align: right; vertical-align: top; border-bottom: 1px solid var(--linie); }
-.q-table caption { padding: 0 0 0.3rem; font-size: 0.9rem; text-align: left; color: var(--tinte-2); }
+.q-table caption { padding: 0 0 0.3rem; font-size: 0.9rem; font-weight: 400; text-align: left; color: var(--tinte-2); }
 .q-table thead th { font-size: 0.85rem; font-weight: 600; color: var(--tinte-2); }
 .q-table tbody th { padding-left: 0; font-weight: 400; text-align: left; }
 .q-table tbody td:last-child .zahl { font-weight: 700; }
