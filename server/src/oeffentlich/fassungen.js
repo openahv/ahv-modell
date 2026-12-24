@@ -1,6 +1,7 @@
 // Fassungen aus der Sicht der Person, der sie gehören, und jeder Entscheid des Teams darüber. Was öffentlich werden darf, erzwingt die Datenbank
 // (migrations/0301_fassungen.sql). Hier steht, was davon die Person vorher und nachher erfährt.
 
+import { forOthers } from "../grafiken/oeffentlich.js";
 import { authorDetails } from "../konten/personen.js";
 import { sameNumbers, siteModel } from "../ergebnisse/staende.js";
 import { urgentOpen } from "../meldungen/offen.js";
@@ -47,13 +48,13 @@ function editionView(row, { shift, place }) {
 const ROWS = `SELECT e.*, d.owner_id,
     (SELECT card FROM edition_result r WHERE r.document_id = e.document_id AND r.number = e.number AND r.computed_at <= e.published_at
        ORDER BY r.computed_at DESC, r.rowid DESC LIMIT 1) AS card,
-    (SELECT card FROM edition_result r WHERE r.document_id = e.document_id AND r.number = e.number AND r.model_commit = ? AND e.published_at IS NOT NULL) AS card_now
+    (SELECT card FROM edition_result r WHERE r.document_id = e.document_id AND r.number = e.number AND r.model_fingerprint = ? AND e.published_at IS NOT NULL) AS card_now
   FROM edition e JOIN document d ON d.id = e.document_id`;
 
 /** Alle Fassungen eines eigenen Dokuments, die neuste zuerst, Form Edition. card_now steht nur da, wenn das Modell seither etwas anderes ergibt. */
 export async function editionsOf(documentId) {
-  const { commit } = await siteModel();
-  const rows = await db.all([ROWS, "WHERE e.document_id = ? ORDER BY e.number DESC"].join(" "), commit, documentId);
+  const model = await siteModel();
+  const rows = await db.all([ROWS, "WHERE e.document_id = ? ORDER BY e.number DESC"].join(" "), model.fingerprint, documentId);
   if (!rows.some((row) => stateOf(row) === "waiting")) return rows.map((row) => editionView(row, { shift: null, place: null }));
   const [shift, placeOf] = await Promise.all([shiftedByHolidays(), placesOfNew()]);
   const place = await placeOf(rows[0].owner_id);
@@ -97,7 +98,7 @@ export async function nextEdition(documentId) {
   const document = await db.one("SELECT * FROM document WHERE id = ?", documentId);
   if (!document) return { waits: true, because: ["new"], answer_by: null };
   const spoke = await db.value("SELECT author_speaks_for FROM edition WHERE document_id = ? ORDER BY number DESC LIMIT 1", documentId);
-  const [author, content] = [await authorDetails(document.owner_id), JSON.parse(document.draft)];
+  const [author, content] = [await authorDetails(document.owner_id), forOthers(document.kind, JSON.parse(document.draft))];
   const because = await reasonsToWait(document, {
     title: document.title,
     basis: await basisOf(inputOf(document.kind, content, content.summary ?? "")),
@@ -112,12 +113,29 @@ export async function nextEdition(documentId) {
   return { waits, because, answer_by: waits ? shift(clock.plus(ANSWER)) : null };
 }
 
+/**
+ * Welche dieser Vorträge sich seit der neusten Fassung wirklich geändert haben. Die Datenbank vergleicht Zeichen für Zeichen (own_document), und in einer Fassung
+ * fehlen die privaten Notizen. Ein Vortrag mit Notizen hiesse sonst immer «seither geändert».
+ * @param {string[]} ids
+ * @returns {Promise<Set<string>>}
+ */
+export async function changedDecks(ids) {
+  if (!ids.length) return new Set();
+  const rows = await db.all(
+    `SELECT d.id, d.title, d.draft, e.title AS edition_title, e.content FROM document d JOIN edition e ON e.document_id = d.id
+     WHERE d.kind = 'deck' AND d.id IN (SELECT value FROM json_each(?)) AND e.number = (SELECT max(x.number) FROM edition x WHERE x.document_id = d.id)`,
+    JSON.stringify(ids),
+  );
+  const isSame = (row) => row.title === row.edition_title && JSON.stringify(forOthers("deck", JSON.parse(row.draft))) === row.content;
+  return new Set(rows.filter((row) => !isSame(row)).map(({ id }) => id));
+}
+
 /** Wie viele öffentliche Fassungen mit dem heutigen Modell noch nicht gerechnet sind. Die Verwaltung zeigt es. */
 export async function waitingResults() {
-  const { commit } = await siteModel();
+  const model = await siteModel();
   return db.value(
     `SELECT count(*) FROM edition e WHERE e.state = 'public' AND e.withdrawn_at IS NULL
-       AND NOT EXISTS (SELECT 1 FROM edition_result r WHERE r.document_id = e.document_id AND r.number = e.number AND r.model_commit = ?)`,
-    commit,
+       AND NOT EXISTS (SELECT 1 FROM edition_result r WHERE r.document_id = e.document_id AND r.number = e.number AND r.model_fingerprint = ?)`,
+    model.fingerprint,
   );
 }

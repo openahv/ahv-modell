@@ -169,7 +169,7 @@ test("rechnete eine Karte mit einer andern Fassung des Modells, steht es darauf,
   context.mock.method(HANDLERS, "listPublished", (request) => {
     const answer = real(request);
     const [first] = answer.items;
-    first.card = { ...first.card, model: { ...first.card.model, version: "1.9.0" } };
+    first.card = { ...first.card, model: { ...first.card.model, version: "1.9.0", fingerprint: "b".repeat(64) } };
     return answer;
   });
   const page = await open("vorschlaege");
@@ -179,6 +179,24 @@ test("rechnete eine Karte mit einer andern Fassung des Modells, steht es darauf,
   const host = document.createElement("div");
   assert.equal(await showCards(host), 3);
   assert.ok(host.textContent.includes(said));
+});
+
+test("ändert sich das Modell ohne neue Version, steht es trotzdem auf der Karte, ein neuer Bau allein nicht", async (context) => {
+  const real = HANDLERS.listPublished;
+  let change = { fingerprint: "b".repeat(64) };
+  context.mock.method(HANDLERS, "listPublished", (request) => {
+    const answer = real(request);
+    const [first] = answer.items;
+    first.card = { ...first.card, model: { ...first.card.model, ...change } };
+    return answer;
+  });
+  const said = t("karte.frueherer_stand", { alt: "2.0.0" });
+  const page = await open("vorschlaege");
+  await page.see(said);
+  change = { commit: "b".repeat(40) };
+  const again = await open("vorschlaege");
+  await again.see("Vorschlag von Beispielperson");
+  again.hides(said);
 });
 
 test("Profil mit Interessen", async () => {
@@ -244,7 +262,7 @@ test("eine andere Fassung des Modells ist an der Spalte markiert, ausser das heu
   const real = HANDLERS.getPublished;
   context.mock.method(HANDLERS, "getPublished", (request) => {
     const answer = real(request);
-    const old = { ...answer.result, model: { ...answer.result.model, version: "9.9.9" } };
+    const old = { ...answer.result, model: { ...answer.result.model, version: "9.9.9", fingerprint: "9".repeat(64) } };
     return { ...answer, result: old, same_with: request.path.code === "K7M2QX" ? null : answer.same_with };
   });
   await open("vergleich", { hash: "#K7M2QX,R4TW8H" });

@@ -98,7 +98,7 @@ test("eine fehlende Zahl ist auch ein Unterschied", async () => {
 test("ein neueres Modell darf anders rechnen: Das steht da, und niemand muss etwas melden", async (t) => {
   t.mock.method(HANDLERS, "getPublished", () => {
     const { code, content, result, title } = structuredClone(PROPOSALS.find((one) => one.code === CODE));
-    result.model = { ...result.model, version: "1.9.0", commit: "b".repeat(40) };
+    result.model = { ...result.model, version: "1.9.0", commit: "b".repeat(40), fingerprint: "b".repeat(64) };
     return { code, kind: "proposal", state: "public", title, content, result, result_now: null, edition: 1 };
   });
   const page = await shown(runOf(offBy(1.01)));
@@ -110,7 +110,7 @@ test("liegt ein Ergebnis des heutigen Modells da, gilt dieses und nicht jenes vo
   t.mock.method(HANDLERS, "getPublished", () => {
     const { result } = structuredClone(PROPOSALS.find((one) => one.code === CODE));
     const old = structuredClone(result);
-    old.model.commit = "b".repeat(40);
+    old.model.fingerprint = "b".repeat(64);
     for (const run of Object.values(old.runs)) offBy(2)(run);
     return { code: CODE, kind: "proposal", state: "public", result: old, result_now: result, edition: 1 };
   });

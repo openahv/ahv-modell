@@ -169,7 +169,7 @@ test("Nachkontrolle: Nur der Text war neu, dann steht er Wort für Wort da, und 
 test("alle neu rechnen: Jeder Vorschlag wird abgelegt, und einer, der nicht geht, hält die andern nicht auf", async (t) => {
   const first = await openCase({ change: moreVat });
   first.shown.stop();
-  const [item] = (await call("GET", `/admin/compute?commit=${MODEL.commit}`)).items;
+  const [item] = (await call("GET", `/admin/compute?model_fingerprint=${MODEL.fingerprint}`)).items;
   const queue = ["AAAAAA", "BBBBBB", "CCCCCC"].map((code) => ({ ...item, code, card_before: PROPOSALS[0].card }));
   const kept = [];
   const { HANDLERS } = await import("../../../web/static/js/plattform/attrappe.js");

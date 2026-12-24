@@ -10,7 +10,7 @@ import { placesOfNew } from "./reihe.js";
 
 const LOOK_AGAIN = { days: 7 };
 const OPEN = `SELECT e.number, e.title, e.state, e.submitted_at, e.published_at, d.code, d.kind, d.owner_id,
-    EXISTS (SELECT 1 FROM edition_result r WHERE r.document_id = e.document_id AND r.number = e.number AND r.model_commit = ?) AS is_computed
+    EXISTS (SELECT 1 FROM edition_result r WHERE r.document_id = e.document_id AND r.number = e.number AND r.model_fingerprint = ?) AS is_computed
   FROM edition e JOIN document d ON d.id = e.document_id JOIN member m ON m.id = d.owner_id AND m.status = 'active'
   WHERE e.withdrawn_at IS NULL AND (e.state = 'waiting' OR (e.state = 'public' AND e.decided_by IS NULL AND e.reviewed_at IS NULL))`;
 
@@ -33,8 +33,8 @@ function caseView(row, shift, more = {}) {
 
 /** Alles, was wartet. Wer als neue Person noch nicht dran ist, steht nicht darin (reihe.js). */
 export async function cases() {
-  const { commit } = await siteModel();
-  const [rows, shift, placeOf] = await Promise.all([db.all(OPEN, commit), shiftedByHolidays(), placesOfNew()]);
+  const model = await siteModel();
+  const [rows, shift, placeOf] = await Promise.all([db.all(OPEN, model.fingerprint), shiftedByHolidays(), placesOfNew()]);
   const found = [];
   for (const row of rows) if (row.state !== "waiting" || (await placeOf(row.owner_id)) === null) found.push(caseView(row, shift));
   return found;
@@ -56,7 +56,12 @@ export async function caseOf(kind, ref) {
   if (!row) return null;
   const model = await siteModel();
   const resultOf = (one) =>
-    db.one("SELECT card, result FROM edition_result WHERE document_id = ? AND number = ? AND model_commit = ?", row.document_id, one, model.commit);
+    db.one(
+      "SELECT card, result FROM edition_result WHERE document_id = ? AND number = ? AND model_fingerprint = ?",
+      row.document_id,
+      one,
+      model.fingerprint,
+    );
   const last = row.public_edition === row.number ? await previousOf(row) : await editionAt(code, row.public_edition ?? 0);
   const [shift, placeOf, stored, before, person] = await Promise.all([
     shiftedByHolidays(),

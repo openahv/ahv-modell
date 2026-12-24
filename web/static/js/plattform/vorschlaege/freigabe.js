@@ -223,7 +223,7 @@ export async function showApproval(host, item, { onDone = null } = {}) {
       el("div", { class: "p-buttons" }, el("button", { type: "submit", class: "knopf" }, t("freigabe.knopf"))),
     );
     onSubmit(form, async () => {
-      const body = { commit: result.model.commit, basis: details.basis, calibration, card, result };
+      const body = { model_fingerprint: result.model.fingerprint, basis: details.basis, calibration, card, result };
       try {
         await call("PUT", `/admin/results/${item.ref}`, reason.value.trim() ? { ...body, correction: reason.value.trim() } : body);
       } catch (error) {
@@ -296,7 +296,7 @@ export async function showCorrection(host, item, { onDone = null } = {}) {
     clear(place).append(progress.node);
     try {
       const { calibration, card, result } = await compute(details.input, { signal: stop.signal, onProgress: progress.set });
-      const body = { commit: result.model.commit, basis: details.basis, calibration, card, result };
+      const body = { model_fingerprint: result.model.fingerprint, basis: details.basis, calibration, card, result };
       clear(place).append(numbers(t, card, details.card, t("zahlen.abgelegt")));
       try {
         // Ohne «correction» nimmt der Server nur dasselbe Ergebnis an, oder das erste mit diesem Modell. So merkt man, ob etwas falsch ist
@@ -324,7 +324,7 @@ export async function showCorrection(host, item, { onDone = null } = {}) {
 export async function showRecompute(host) {
   const stop = begin(host);
   const [t, known, model] = await Promise.all([textsOf("vorschlaege"), leversKnown(), currentModel()]);
-  const next = (skip) => call("GET", `/admin/compute?commit=${model.commit}${skip ? `&cursor=${skip}` : ""}`);
+  const next = (skip) => call("GET", `/admin/compute?model_fingerprint=${model.fingerprint}${skip ? `&cursor=${skip}` : ""}`);
   const body = el("tbody", {});
   const status = el("p", { class: "p-hint", role: "status" });
   const button = el("button", { type: "button", class: "knopf" }, t("alle.knopf"));
@@ -376,7 +376,13 @@ export async function showRecompute(host) {
           try {
             if (item.kind !== "proposal") throw new ResultError("failed");
             const { card, result } = await computeResult(item.input, { signal: stop.signal, onProgress: (share) => (progress.value = share) });
-            await call("PUT", `/admin/results/${item.code}/${item.number}`, { commit: model.commit, basis: item.basis, calibration, card, result });
+            await call("PUT", `/admin/results/${item.code}/${item.number}`, {
+              model_fingerprint: model.fingerprint,
+              basis: item.basis,
+              calibration,
+              card,
+              result,
+            });
             done += 1;
             line(item, card);
           } catch (error) {

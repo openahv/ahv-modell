@@ -34,7 +34,7 @@ mkdirSync(join(site, "daten", "plattform"), { recursive: true });
 mkdirSync(join(site, "daten", "recht"), { recursive: true });
 writeFileSync(
   join(site, "daten", "plattform", "modell.json"),
-  JSON.stringify({ version: "2.0.0", commit: "a".repeat(40), data_as_of: "2025-12-31" }),
+  JSON.stringify({ version: "2.0.0", commit: "a".repeat(40), fingerprint: "a".repeat(64), data_as_of: "2025-12-31" }),
 );
 writeFileSync(join(site, "daten", "recht", "referenz.json"), JSON.stringify({ card: REFERENCE.card }));
 writeFileSync(join(site, "index.html"), "<!doctype html><title>Start</title>");

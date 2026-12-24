@@ -2,7 +2,7 @@
 
 import { inDays, list, newId, now, Refusal } from "../attrappe.js";
 import { REFERENCE } from "../beispiele.js";
-import { documentView, editionView, ownDocument, publicEdition } from "./dokumente.js";
+import { documentView, editionView, forOthers, ownDocument, publicEdition } from "./dokumente.js";
 
 const LICENSE = "CC-BY-4.0";
 
@@ -208,7 +208,7 @@ export const handlers = {
       change_note: body.change_note ?? "",
       submitted_at: now(),
       published_at: waits ? null : now(),
-      content: document.draft,
+      content: forOthers(document),
       card: waits ? null : last.card,
       result: waits ? null : last.result,
       unread: !waits,
@@ -284,7 +284,7 @@ export const handlers = {
         state: "shared_draft",
         title: document.title,
         summary: document.draft.summary ?? "",
-        content: document.draft,
+        content: forOthers(document),
         result: null,
         published_at: null,
         author,

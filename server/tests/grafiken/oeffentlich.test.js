@@ -1,5 +1,5 @@
-// Der ganze Weg einer Grafik und eines Vortrags durch den echten Server: einreichen, nachrechnen, freigeben, öffentlich lesen, Link teilen. Notizen zu Folien
-// und eine liegen gebliebene Deutung sieht dabei nur, wer sie schrieb.
+// Der ganze Weg einer Grafik und eines Vortrags durch den echten Server: einreichen, nachrechnen, freigeben, öffentlich lesen, Link teilen. Dass Notizen zu
+// Folien dabei nie nach aussen kommen, prüft geheim.test.js.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -53,7 +53,7 @@ async function approve(server, team, { code }, number = 1) {
   );
   const model = server.model();
   const saved = await team("PUT", `/admin/results/${code}/${number}`, {
-    commit: model.commit,
+    model_fingerprint: model.fingerprint,
     basis: await basisOf(inputOf(row.kind, JSON.parse(row.content), row.summary)),
     calibration: NUMBERS,
     card: null,
@@ -64,33 +64,6 @@ async function approve(server, team, { code }, number = 1) {
   await decideEdition(code, number, { decision: "approve" }, TEAM);
 }
 const titleOf = ({ text }) => /<title>([^<]*)<\/title>/.exec(text)[1];
-
-test("Der geheime Link zeigt keine Notizen", async () => {
-  const server = await start();
-  const person = await server.member("a");
-  const { id } = await make(person, "deck", DECK);
-  const { body } = await person("PUT", `/documents/${id}/share`, { on: true });
-  const shown = await server.call("POST", "/public/shared", { token: body.share_token });
-  assert.equal(shown.status, 200, shown.text);
-  assert.ok(!shown.text.includes(SECRET));
-});
-
-test("Eine Fassung enthält keine Notizen, weder in der Datenbank noch im Team noch öffentlich", async () => {
-  const server = await start();
-  const [person, team] = [await server.member("a"), await server.team()];
-  const talk = await make(person, "deck", DECK);
-  await talk.submit();
-  const { caseOf } = await import("../../src/oeffentlich/faelle.js");
-  assert.ok(!JSON.stringify(await caseOf("edition", `${talk.code}/1`)).includes(SECRET), "im Team");
-  assert.ok(!(await db.value("SELECT content FROM edition")).includes(SECRET), "in der Datenbank");
-  await approve(server, team, talk);
-  const shown = await server.call("GET", `/public/documents/${talk.code}`);
-  assert.deepEqual([shown.status, shown.body.kind, shown.body.state], [200, "deck", "public"]);
-  assert.ok(!shown.text.includes(SECRET), "öffentlich");
-  const own = await talk.read();
-  assert.ok(JSON.stringify(own.draft).includes(SECRET), "Die Notizen selbst bleiben der Person");
-  assert.equal(own.changed_since_edition, false, "Notizen allein machen aus dem Entwurf keinen anderen");
-});
 
 test("Eine Grafik erscheint mit den Zahlen von der Freigabe, und der Link sagt, von wem sie ist", async () => {
   const server = await start();
