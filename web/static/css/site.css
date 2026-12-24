@@ -1209,8 +1209,13 @@ body.vorfuehren .vortrag .prognose-vergleich { font-size: 1em; }
   body[data-page="vorstellen"] :is(.nur-bildschirm, .vortrag-meldung, .vortrag-werkzeug, .vortrag-blaettern, .grafik-tipp, .kopf) { display: none; }
   body[data-page="vorstellen"] .breite { max-width: none; padding: 0; }
   .folie { break-inside: avoid; border: 0; padding: 0 0 1.5rem; }
+  .vortrag .vortrag-tabelle { font-size: 0.62em; }
+  .vortrag-tabelle :is(th, td) { padding: 0.35em 0.4em; line-height: 1.3; }
+  .vortrag-tabelle thead th { font-size: 1em; }
+  .vortrag-tabelle tr > :first-child { min-width: 7rem; }
   .vortrag .vortrag-annahmen-tabelle { font-size: 0.82em; }
-  .vortrag-annahmen-tabelle :is(th, td) { padding: 0.3em 0.5em; line-height: 1.3; }
+  .vortrag-annahmen-tabelle :is(th, td) { padding: 0.3em 0.5em; }
+  .vortrag .tabellenrahmen { overflow: visible; }
   .folie + .folie { break-before: page; }
   .schreibbar:empty { display: none; }
   .vortrag svg { max-width: 100%; height: auto; }

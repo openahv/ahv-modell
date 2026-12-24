@@ -27,7 +27,7 @@ import {
   sourceLine,
   zones,
 } from "./abbildungen.js";
-import { assumptionShort, describeSettings, idOfSetting, scenarioNumber, settingGroups, settingName, settingText, startsAtMeasured, startText } from "./beschreibung.js";
+import { assumptionShort, describeSettings, idOfSetting, isOfficial, scenarioNumber, settingGroups, settingName, settingText, startsAtMeasured, startText } from "./beschreibung.js";
 import { assumptionOf, hasValue, isAssumption, isTarget, readSettings, settingNumber, unfitting, writeSettings } from "./einstellung.js";
 import { formatNumber, formatQuantity } from "./format.js";
 import { bandNote, bandToggle, hasBand, withBand } from "./bandbreite.js";
@@ -39,6 +39,7 @@ import { createNeedBox } from "./bedarf.js";
 import { createRuns } from "./lauf.js";
 import { colourClass, createSolutions } from "./varianten.js";
 import { Rechenkern } from "./rechenkern.js";
+import { fold, matches } from "./suchlogik.js";
 import { createPots, paidByAhv, paidInYear, showPot } from "./toepfe.js";
 import { assumptionBehind, createUncertain, droppedTitles, overlapNotes } from "./unsicher.js";
 import { createPrepared } from "./vorab.js";
@@ -70,8 +71,8 @@ const scenarioValue = (id, scenario = state.scenario) => scenarioNumber(annahmen
 function readAddress() {
   const read = readSettings(annahmen, laeufe.model.official, location.hash);
   state.scenario = read.scenario;
-  // Eine Zahl, die der des Szenarios gleicht, ist keine Einstellung (sonst stünde da «66 % statt 66 %»).
-  state.values = Object.fromEntries(Object.entries(read.values).filter(([id, setting]) => setting !== scenarioValue(id)));
+  // Eine Zahl, mit der das Szenario in jedem Jahr rechnet, ist keine Einstellung (sonst stünde da «66 % statt 66 %»).
+  state.values = Object.fromEntries(Object.entries(read.values).filter(([id, setting]) => !isOfficial(annahmen, id, state.scenario, setting)));
   state.linkVersion = read.version;
   state.linkDropped = read.dropped;
 }
@@ -211,9 +212,16 @@ function allCardsGroup(featured) {
     fill();
     return document.getElementById(`r-${id}`);
   };
-  search.addEventListener("input", () => {
-    const wanted = search.value.trim().toLowerCase();
-    const found = (id) => `${annahmen.parameters[id].label} ${id}`.toLowerCase().includes(wanted);
+  // «Rentenalter» findet «Referenzalter»: dieselben Alltagswörter wie in der Suche der ganzen Seite, geladen, sobald jemand hier sucht.
+  let everyday = null;
+  search.addEventListener("focus", async () => {
+    everyday ??= (await loadJson("gruppen").catch(() => null))?.everyday_words ?? null;
+    if (search.value) filter();
+  });
+  search.addEventListener("input", () => filter());
+  function filter() {
+    const wanted = search.value.trim();
+    const found = (id) => matches(fold(`${annahmen.parameters[id].label} ${id}`), wanted, everyday ?? {});
     for (const id of others) {
       const node = document.getElementById(`r-${id}`);
       if (node) node.hidden = Boolean(wanted) && !found(id);
@@ -224,7 +232,7 @@ function allCardsGroup(featured) {
       ...(above.length ? [`${t("rechner.suche_oben")} `, ...above.flatMap((id, i) => [i ? ", " : "", el("button", { type: "button", class: "link-knopf", onclick: () => showCard(id) }, annahmen.parameters[id].label)])] : []),
       wanted && !above.length && !others.some(found) ? t("rechner.suche_nichts") : "",
     );
-  });
+  }
   nodes.showChangedSliders = () => {
     if (location.hash === "#alle" || others.some((id) => id in state.values)) {
       group.open = true;

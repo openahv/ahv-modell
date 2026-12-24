@@ -4,7 +4,7 @@
 // Alle Zahlen kommen aus dem Export des Modells (daten/*.json) oder aus einem Lauf im Browser; die Karte zeichnet
 // und stellt ein, sie rechnet keine AHV-Grösse. Das Tempo, das Sie tippen, rechnet das Modell in einen Stützpunkt um.
 
-import { startsAtMeasured, valueText } from "./beschreibung.js";
+import { lawText, startsAtMeasured, valueText } from "./beschreibung.js";
 import { hasValue, settingNumber, startFlag } from "./einstellung.js";
 import { formatNumber, formatQuantity, formatSigned, parseNumber } from "./format.js";
 import { artBadge, choiceText, el, formatParameter, laeufe, openWoher, parameterDetails, parameterDisplay, startInfo, stand, t, texts, valueAt } from "./kern.js";
@@ -225,7 +225,9 @@ export function createCards(ctx) {
         return used === undefined || used === null ? "" : `${year}: ${formatParameter(entry, used)}`;
       }
       const base = ctx.scenarioValue(id);
-      return year ? `${year}: ${formatParameter(entry, base)}` : complement ? mixText(base) : (choiceText(id, base) ?? formatParameter(entry, base));
+      if (year) return `${year}: ${formatParameter(entry, base)}`;
+      if (complement) return mixText(base);
+      return kind === "law" ? lawText(annahmen, id, state.scenario) : (choiceText(id, base) ?? formatParameter(entry, base));
     }
 
     function draw() {

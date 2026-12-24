@@ -138,6 +138,16 @@ Referenzalter mehrere. Sie sind behoben. Eine Prüfung durch Fachleute steht aus
   - *Kleinere Berichtigungen aus der Abnahme im Browser.* Eine Reform mit Übergang heisst «66 (schrittweise ab 2030)» statt «66 ab 2030». Bei der Einlage in
     einen Topf steht «laufende Preise». Der Nullstrich einer Achse heisst «0 %» statt «0,0000 %», ein Tempo von null «bleibt gleich». Das Infofeld
     der Grafik nennt mit eingeschaltetem Fächer, wo 8 von 10 Läufen liegen. «Vorführen» wartet, bis alle Folien gerechnet sind.
+  - *Die Karte eines Gesetzes sagt nur, was belegt ist.* Auf 16 Karten stand, der Wert habe sich seit 2015 nicht geändert, auch bei der
+    13. Altersrente, die es erst seit 2026 gibt. Ohne Reihe früherer Werte steht das nicht mehr da. Ein Gesetz mit Verlauf zeigt, ab wann sein
+    Wert gilt («1’280 ab 2027»), oder «je nach Jahr». Der Rentenzuschlag der Übergangsgeneration lässt sich darum neu auch auf der Karte
+    abschaffen, zum Beispiel ab 2030, und nicht nur mit einem Link.
+  - *Eine Kopie bleibt eine Kopie.* Nach «Kopieren und weiter ändern» und einem Neuladen war das Original offen, und die nächste Änderung ging
+    dorthin. Jetzt bleibt die Kopie offen.
+  - *Letzte Kontrolle aller Regler.* Ein leerer Wert in einem Link (`immigration=`) zählt nicht mehr als null, der Hinweis nennt ihn. Im Jahr seiner
+    ersten Auszahlung sagt der Solidaritätsfonds auch, was schon ausbezahlt ist. «Regler suchen» kennt dieselben Alltagswörter wie die Suche der
+    Seite («Rentenalter», «Zuwanderung», «Lohnbeitrag»). Die Tabelle aller Varianten passt beim Drucken auf A4 hoch.
+  - *Stand der Prüfung.* «Fragen» und «Über» sagten, jede Änderung prüfe ein anderes KI-Modell. Das gilt nur für die wichtigsten.
   - *Kein altes Ergebnis als fertiges.* Wer etwas ändert, während das Modell noch rechnet, sah kurz das Ergebnis der vorigen Einstellung mit dem
     Status «bereit». Jetzt bleibt «rechnet» stehen, auch beim Finanzierungsbedarf, beim Szenario und nach dem Zurücksetzen (Punkt 9).
   - *Punkte im Diagramm genau ziehen, auch mit dem Finger.* Beim ersten Schritt rutschte das Diagramm weg, weil oben Schilder dazukamen, und der Wert
@@ -430,7 +440,7 @@ Referenzalter mehrere. Sie sind behoben. Eine Prüfung durch Fachleute steht aus
   ([Entscheid V-5.1](docs/entscheidungen/V-5-bandbreite-frueherer-prognosen.md#v-5-1)). Neu: `ahv_model.bandwidth`,
   `scripts/bandbreite.py`, `validation/prognosen/bandbreite.csv`. Der Basisfall rechnet bitgleich.
 
-- **Korrekturen nach der Rückmeldung eines Fachmanns (Auftrag 104).** Der eigene Weg einer Entwicklung beginnt beim
+- **Korrekturen nach der Rückmeldung einer Fachperson (Auftrag 104).** Der eigene Weg einer Entwicklung beginnt beim
   letzten gemessenen Wert (Geburtenziffer 2025: 1,28 statt 1,40) und lässt sich mit einem nahen Stützpunkt formen
   (Entscheid Q-2.12); das Infofeld nennt zu «Fonds in % der Ausgaben» das Jahr und den Betrag, den 100 % bedeuten, und die
   Grafik «AHV-Fonds in Mrd. Franken» heisst jetzt so; die Karte des Mischindexes zeigt Löhne und Preise gekoppelt; ein

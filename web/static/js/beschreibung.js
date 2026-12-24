@@ -20,10 +20,30 @@ export function scenarioNumber(annahmen, id, scenario) {
   return Array.isArray(values) ? valueAt(values, entry.horizon ?? laeufe.model.last_year) : values;
 }
 
+// Eine blosse Zahl gilt in jedem Jahr. Rechnet das Szenario in jedem Jahr mit ihr, ist sie keine Einstellung. Manche Gesetze haben einen
+// Verlauf (Minimalrente, 13. Rente, Rentenzuschlag): Dort ändert auch der Wert des letzten Jahres etwas, wenn er immer gilt.
+export function isOfficial(annahmen, id, scenario, setting) {
+  if (typeof setting !== "number" || setting !== scenarioNumber(annahmen, id, scenario)) return false;
+  const values = annahmen.parameters[id].values[scenario] ?? annahmen.parameters[id].values.base;
+  return !Array.isArray(values) || values.slice(laeufe.model.first_projection_year - laeufe.model.base_year).every((value) => value === setting);
+}
+
 // Derselbe Text für dieselbe Einstellung (einstellung.js); was dem Wert des Szenarios gleicht, zählt nicht.
-export const idOfSetting = (annahmen, scenario, values) => settingId(scenario, values, (id) => scenarioNumber(annahmen, id, scenario));
+export const idOfSetting = (annahmen, scenario, values) => settingId(scenario, values, (id) => (isOfficial(annahmen, id, scenario, values[id]) ? values[id] : undefined));
 
 const officialAt = (entry, scenario, year) => valueAt(entry.values[scenario] ?? entry.values.base, year);
+
+// Der Wert des heutigen Gesetzes in Worten: «65», «1’280 ab 2027», wenn er sich noch einmal ändert, sonst «je nach Jahr».
+export function lawText(annahmen, id, scenario) {
+  const entry = annahmen.parameters[id];
+  const { first_projection_year: first, last_year: last } = laeufe.model;
+  const turns = [];
+  for (let year = first + 1; year <= last; year += 1) if (officialAt(entry, scenario, year) !== officialAt(entry, scenario, year - 1)) turns.push(year);
+  if (turns.length > 1) return t("einstellung.je_nach_jahr");
+  const value = officialAt(entry, scenario, last);
+  const text = choiceText(id, value) ?? formatParameter(entry, value);
+  return turns.length ? t("einstellung.stufe", { wert: text, jahr: turns[0] }) : text;
+}
 
 // Mehrere Punkte oder Stufen: höchstens drei einzeln, sonst die Zahl und die beiden Enden.
 const listed = (parts) => (parts.length > 3 ? t("einstellung.viele", { zahl: parts.length, von: parts[0], bis: parts.at(-1) }) : parts.join(", "));
@@ -108,7 +128,7 @@ export function startText(annahmen, id, setting, scenario) {
 // Fortsetzung sind ein Satz; «ids» nennt alle Parameter dahinter, «start» heisst: Der Satz gehört zum Schalter «Start beim Messwert».
 // «short» ist der Text für ein Schild, wo der Satz dafür zu lang ist.
 export function describeSettings(annahmen, values, scenario) {
-  const isNothing = (id) => typeof values[id] === "number" && values[id] === scenarioNumber(annahmen, id, scenario);
+  const isNothing = (id) => isOfficial(annahmen, id, scenario, values[id]);
   const ids = Object.keys(values).filter((id) => (isAssumption(id) ? alternativeOf(annahmen, id, values[id]) : annahmen.parameters[id]?.slider));
   // Stehen nur Werte da, die denen des Szenarios gleichen (aus einem Link), nennt sie die Seite trotzdem.
   const shown = ids.every(isNothing) ? ids : ids.filter((id) => !isNothing(id));
