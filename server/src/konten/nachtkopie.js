@@ -24,6 +24,8 @@ function storageSetting() {
   }
 }
 const hasStorage = () => ![null, "keine"].includes(storageSetting());
+/** Hier gibt es absichtlich keine Kopie. Dann ist auch keine überfällig. */
+export const isWithoutCopies = () => storageSetting() === "keine";
 
 /** Wann die letzte vollständige Kopie fertig war, oder null. */
 export const lastCopy = () => db.value("SELECT last_ok_at FROM job_run WHERE name = 'sicherung'");

@@ -158,8 +158,8 @@ const formsOf = (text, isTerm, rules) => new Set((isTerm ? wordsOf : allWords)(t
 const titles = new WeakMap(); // Stelle -> Grundformen ihrer Titel. Jede Frage braucht sie alle, darum bleiben sie stehen.
 
 // Wie sehr eine Frage und der Titel einer Stelle dieselben Wörter benutzen, von 0 bis 1. Eine Antwort hat mehrere Titel: die
-// Frage über ihr und die Umschreibungen (also).
-function likeness(place, asked, rules) {
+// Frage über ihr und die Umschreibungen (also). counts: welche dieser Titel überhaupt zählen
+function likeness(place, asked, rules, counts = () => true) {
   const isTerm = place.kind === "term";
   if (!titles.has(place))
     titles.set(
@@ -167,7 +167,7 @@ function likeness(place, asked, rules) {
       [place.title, ...(place.also ?? [])].map((title) => formsOf(title, isTerm, rules)),
     );
   const like = (title) => (2 * [...asked].filter((word) => title.has(word)).length) / (title.size + asked.size);
-  return Math.max(...titles.get(place).map(like));
+  return Math.max(0, ...titles.get(place).filter(counts).map(like));
 }
 
 // Wie viel besser eine Karte mit Zahlen passt, wenn die Frage ein Jahr nennt. Am besten passt jene, deren Titel die Frage
@@ -230,6 +230,24 @@ const isOver = ({ until }, day) => Boolean(until) && until < day;
 // Begriffe stehen alle auf derselben Seite. Antworten und Karten mit Zahlen gehen gleich hier auf, auch wenn zwei zur selben Stelle führen.
 const SHARED_LINK = ["term", "answer", "number"];
 
+// Die Grafik, nach der jemand fast wörtlich fragt: mit ihrem Titel oder einer ihrer Alltagsfragen. Nach Punkten stünden viele fertige Antworten vor ihr. Nur
+// nach Punkten vorziehen lässt sie sich trotzdem nicht, sonst brächte «Wie alt sind eure Daten?» die Alterung der Bevölkerung.
+const CHART_WITHIN = 3; // unter so vielen ersten Treffern steht sie dann
+const NEARLY = 0.75; // so ähnlich muss die Frage sein (likeness)
+function chartAsked(index, text) {
+  const { rules } = index;
+  const asked = formsOf(text, false, rules);
+  const subject = [...formsOf(text, true, rules)]; // Jedes Wort, das sagt, worum es geht, muss vorkommen: «… hat die Post?» ist nicht «… hat die AHV?»
+  const isAbout = (title) => subject.length > 0 && subject.every((word) => title.has(word));
+  let [best, most] = [null, NEARLY];
+  for (const place of index.places) {
+    if (place.kind !== "chart") continue;
+    const like = likeness(place, asked, rules, isAbout);
+    if (like >= most) [best, most] = [place, like];
+  }
+  return best;
+}
+
 // Die Treffer für eine Frage, höchstens `count`: [{ id, kind, page, title, sentence, link, earlier }]. Jede andere Adresse
 // kommt nur einmal vor. Passt nichts, ist die Liste leer. earlier: Die Stelle zeigt, was früher galt. kinds: nur diese
 // Arten, zum Beispiel ["chart"]. weak: auch, was nur entfernt passt. Wer es zeigt, sagt es dazu.
@@ -254,7 +272,12 @@ export function hitsFor(index, question, page = "", { count = 3, kinds = null, w
     found.splice(origin < 0 ? found.length : origin, 1, { id, kind, page: where, title, sentence, link, earlier });
     if (found.length === count) break;
   }
-  return found;
+  const chart = !kinds || kinds.includes("chart") ? chartAsked(index, text) : null;
+  if (!chart || found.slice(0, CHART_WITHIN).some(({ id }) => id === chart.id)) return found;
+  const { id, kind, page: where, title, text: sentence, link } = chart;
+  const others = found.filter((hit) => hit.id !== id);
+  others.splice(CHART_WITHIN - 1, 0, { id, kind, page: where, title, sentence, link, earlier: false });
+  return others.slice(0, count);
 }
 
 // Wo die gebaute Seite beginnt: «../» auf einer Seite, die in einem Ordner liegt.
@@ -274,6 +297,17 @@ export async function entryOf(id) {
   const { places } = await knowledge();
   const place = places.find((one) => one.id === id);
   return place && !isOver(place, dayHere()) ? place : null;
+}
+
+/** Ob eine Stelle in der Ansicht aufgeht: eine fertige Antwort oder eine Karte mit Zahlen. Alles andere führt auf seine Seite. */
+export const opensHere = ({ kind }) => kind === "answer" || kind === "number";
+
+/** Die Kennung der fertigen Antwort, die genau so gefragt ist, sonst «». Endungen, Satzzeichen und die Reihenfolge der Wörter zählen nicht. */
+export async function readyAnswer(question) {
+  const index = await knowledge();
+  const asked = formsOf(question, false, index.rules);
+  const place = index.places.find((one) => one.kind === "answer" && !isOver(one, dayHere()) && likeness(one, asked, index.rules) === 1);
+  return place?.id ?? "";
 }
 
 // Der ganze Text einer Stelle aus dem Index: { id, title, link, pieces, … }, bei einer fertigen Antwort auch parts und read.

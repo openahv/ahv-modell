@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { aiOf, fakeAi } from "../../src/plattform/ki.js";
+import { aiOf, fakeAi, readStream } from "../../src/plattform/ki.js";
 
 const SMART = { provider: "cloudflare", model: "klug" };
 const SMALL = { provider: "cloudflare", model: "klein" };
@@ -69,7 +69,7 @@ test("nach dem ersten Wort wechselt das Modell nie mehr", async () => {
       throw new Error("abgebrochen");
     },
   });
-  await assert.rejects(read(await ai.ask(question())), /abgebrochen/);
+  await assert.rejects(read(await ai.ask(question())), /antwortet nicht/);
   assert.deepEqual(asked, ["klug"]);
 });
 
@@ -118,6 +118,49 @@ const stuck = (seen) =>
       await new Promise(() => {});
     },
   });
+
+// Ein Dienst, der diese Zeilen schickt, in Stücken, die mitten in einem Zeichen enden können
+const streamOf = (lines, size = 7) => {
+  const bytes = new TextEncoder().encode(lines.map((line) => `${line}\n\n`).join(""));
+  let at = 0;
+  return new ReadableStream({
+    pull(controller) {
+      if (at >= bytes.length) return controller.close();
+      controller.enqueue(bytes.slice(at, at + size));
+      at += size;
+    },
+  });
+};
+const chunk = (content, more = {}) => `data: ${JSON.stringify({ model: "m", choices: [{ delta: { content }, finish_reason: null, ...more }] })}`;
+async function readLines(lines) {
+  const found = { text: "", usage: null, named: "", error: null };
+  try {
+    const pieces = readStream(
+      streamOf(lines),
+      (usage) => Object.assign(found, { usage }),
+      (named) => Object.assign(found, { named }),
+    );
+    for await (const piece of pieces) found.text += piece;
+  } catch (error) {
+    found.error = error.message;
+  }
+  return found;
+}
+
+test("liest einen Strom samt Umlauten, Verbrauch und Namen, und was das Modell laut denkt, gehört nicht dazu", async () => {
+  const thinking = `data: ${JSON.stringify({ choices: [{ delta: { reasoning_content: "Hm" }, finish_reason: null }] })}`;
+  const usage = `data: ${JSON.stringify({ choices: [], usage: { prompt_tokens: 12, completion_tokens: 3 } })}`;
+  const found = await readLines([thinking, chunk("Für "), chunk("März"), chunk("", { finish_reason: "stop" }), usage, "data: [DONE]"]);
+  assert.deepEqual(found, { text: "Für März", usage: { input: 12, output: 3 }, named: "m", error: null });
+  assert.equal((await readLines([chunk("Ja"), "data: [DONE]"])).error, null, "manche Dienste nennen keinen Grund");
+});
+
+test("eine abgeschnittene Antwort gilt nie als ganze", async () => {
+  const cut = await readLines([chunk("Ja, ausser"), chunk("", { finish_reason: "length" }), "data: [DONE]"]);
+  assert.deepEqual([cut.text, cut.error], ["Ja, ausser", "Die Antwort ist nicht zu Ende"]);
+  assert.equal((await readLines([chunk("Ja, ausser")])).error, "Die Antwort ist nicht zu Ende", "die Leitung ging zu");
+  assert.equal((await readLines([chunk("Ja."), chunk("", { finish_reason: "stop" })])).error, null, "zu Ende, auch ohne [DONE]");
+});
 
 test("bleibt ein Modell mitten im Satz stehen, endet die Antwort mit einem Fehler", async () => {
   const seen = [];

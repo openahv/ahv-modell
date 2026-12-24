@@ -7,6 +7,20 @@ Semantischen Versionierung (SemVer). Jede Version nennt zusätzlich den Datensta
 zum Beispiel «Daten BSV 07/2026». Die Einträge trennen Mechanik (Formeln und Code), Daten (Quellen und
 Parameterwerte) und Resultate (Auswirkungen auf die Ergebnisse).
 
+## [Unveröffentlicht]
+
+Kleine Verbesserungen an der Webseite. Am Modell und an seinen Zahlen ändert sich nichts.
+
+- **Rechner.** Beim Laden steht, dass der erste Besuch rund 25 MB braucht. Hängt etwas, kommt ein Knopf «Neu laden». Die Felder für Jahr
+  und Tempo sagen, was nicht geht, und zeigen danach, womit gerechnet wird. Was der Start beim Messwert ausmacht, steht sofort beim
+  Ergebnis. Der eigene Fächer nennt, wie lange er noch braucht, und sagt, wenn eine Änderung ihn beendet hat.
+- **Varianten.** «Kopieren und weiter ändern» steht direkt über dem Ergebnis. Auf der Seite «Vorstellen» heisst eine Reform nicht mehr
+  Annahme, und die Folien gelten alle für den gewählten Zeitraum.
+- **Grafiken und Tabellen.** Jede Grafik lässt sich als Bild mit Quelle sichern. Die Tabelle darunter zeigt ihre Beschreibung ganz.
+  CSV-Dateien zeigen in Excel die Umlaute richtig.
+- **Texte.** Die Startseite sagt im ersten Absatz nur noch, wann das Geld im Fonds aufgebraucht ist. Seiten heissen überall gleich,
+  und Fachwörter wie Mischindex oder Vorbezug sind beim Antippen erklärt.
+
 ## [2.0.0] – 2026-12-24
 
 - **Nachgerechnet.** Das ganze Modell ist noch einmal geprüft. Fehler sind behoben, und geltendes Recht, das fehlte, ist jetzt dabei.

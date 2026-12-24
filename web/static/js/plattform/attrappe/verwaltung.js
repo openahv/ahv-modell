@@ -168,7 +168,7 @@ const statusOf = (state, member) => ({
   limits: [
     { name: "mail", used: 12, of: 80 },
     { name: "notice", used: 41, of: 50 },
-    { name: "question", used: 180 - state.questionsLeft, of: 180 },
+    { name: "chat", used: 120 - state.chat.left, of: 120 },
   ],
   waiting_results: 0,
 });

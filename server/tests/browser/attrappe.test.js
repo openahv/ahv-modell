@@ -6,6 +6,7 @@ import { answer, HANDLERS, preview, Refusal } from "../../../web/static/js/platt
 import { ACCOUNTS } from "../../../web/static/js/plattform/beispiele.js";
 import { CALLS } from "../../src/rahmen/aufrufe.js";
 import { problemsOf } from "../../src/rahmen/formen.js";
+import { STAND, serveFiles } from "../chat/hilfe.js";
 import { exampleOf, pathOf } from "../hilfe/beispielwerte.js";
 import { expected, ROLES } from "../hilfe/rechte.js";
 
@@ -117,8 +118,8 @@ const TOUR = [
   ["getPerson", { at: { handle: "beispielperson-a" } }],
   ["listOutcomes", {}],
   ["getChatStatus", {}],
-  ["planChat", {}],
-  ["askChat", { body: { question: "Ist die AHV pleite?" } }],
+  ["planChat", { body: { question: "Ist die AHV pleite?" }, keep: "plan" }],
+  ["askChat", { body: ({ plan }) => ({ question: "Ist die AHV pleite?", permit: plan.permit, knowledge: STAND, places: ["antwort.fonds_leer"] }) }],
   ["createTicket", { keep: "ticket" }],
   ["listTickets", { who: G }],
   ["readTicketStates", { body: (kept) => ({ items: [{ code: kept.ticket.code, secret: kept.ticket.secret }] }) }],
@@ -157,7 +158,8 @@ const TOUR = [
   ["deleteAccount", { who: "beispiel-i" }],
 ];
 
-test("ein Rundgang durch alle Aufrufe: jede Antwort passt zur Schnittstelle", async () => {
+test("ein Rundgang durch alle Aufrufe: jede Antwort passt zur Schnittstelle", async (t) => {
+  t.after(serveFiles()); // die KI liest die Wissensbasis der Seite
   const wrong = [];
   assert.deepEqual(TOUR.map(([id]) => id).sort(), CALLS.map((call) => call.id).sort());
   const kept = {};

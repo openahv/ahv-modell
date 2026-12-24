@@ -521,15 +521,26 @@ export function monthsInWords(value) {
 
 const totalOf = (entry) => [...PAYERS, "other"].reduce((sum, payer) => sum + entry[payer], 0);
 
+// Zeilen, die nur dastehen, wenn sie auffallen: «Übriges» und was Bund oder Kantone wegen eines Topfs neben der AHV zahlen. Je mit beiden Werten.
+const rareRows = (data) =>
+  [
+    ["other", (entry) => entry.other],
+    ["outside_federal", (entry) => entry.outside?.federal ?? 0],
+    ["outside_cantons", (entry) => entry.outside?.cantons ?? 0],
+  ]
+    .map(([name, amount]) => [name, PERIODS.map((period) => amount(data[period]))])
+    .filter(([, values]) => values.some((value) => Math.abs(value) >= OTHER_FROM));
+
 /**
  * Kleinster und grösster Wert aus mehreren Ergebnissen, damit alle Balken denselben Massstab haben.
  * @param {object[]} list Form WhoPaysPeriods
  * @param {{ sum?: boolean }} [more] sum: die Zeile «Zusammen für den Fonds» soll auch Platz haben
  */
 export function payerScale(list, { sum = false } = {}) {
-  const values = list.flatMap((entry) =>
-    PERIODS.flatMap((period) => [...PAYERS.map((payer) => entry[period][payer]), ...(sum ? [totalOf(entry[period])] : [])]),
-  );
+  const values = list.flatMap((entry) => [
+    ...PERIODS.flatMap((period) => [...PAYERS.map((payer) => entry[period][payer]), ...(sum ? [totalOf(entry[period])] : [])]),
+    ...rareRows(entry).flatMap(([, rare]) => rare),
+  ]);
   return [Math.min(0, ...values), Math.max(0, ...values)];
 }
 
@@ -565,7 +576,8 @@ export function whoPays(data, { sum = false, scale = payerScale([data], { sum })
       ),
       values.map((value) => el("td", { class: "p-number" }, formatSigned(value, 1))),
     );
-  const other = PERIODS.map((period) => data[period].other);
+  const rare = rareRows(data).map(([name, values]) => [name, row(say(`traeger.${name}`), values)]);
+  const outside = rare.filter(([name]) => name !== "other").map(([, node]) => node);
   return el(
     "table",
     { class: `p-payers${large ? " p-large" : ""}` },
@@ -592,7 +604,7 @@ export function whoPays(data, { sum = false, scale = payerScale([data], { sum })
           PERIODS.map((period) => data[period][payer]),
         ),
       ),
-      other.some((value) => Math.abs(value) >= OTHER_FROM) ? row(say("traeger.other"), other) : null,
+      rare.filter(([name]) => name === "other").map(([, node]) => node),
       sum
         ? row(
             say("traeger.sum"),
@@ -601,5 +613,6 @@ export function whoPays(data, { sum = false, scale = payerScale([data], { sum })
           )
         : null,
     ),
+    outside.length ? el("tfoot", {}, outside) : null,
   );
 }

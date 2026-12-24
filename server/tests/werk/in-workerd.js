@@ -43,6 +43,7 @@ config.assets.directory = site;
 for (const entry of config.d1_databases) entry.migrations_dir = join(server, entry.migrations_dir);
 delete config.previews;
 delete config.env;
+delete config.ai; // Die KI läuft nur bei Cloudflare selbst. Wrangler verlangte dafür ein Konto, und dieser Test kommt ohne aus
 delete config.$schema;
 const configPath = join(folder, "wrangler.json");
 writeFileSync(configPath, JSON.stringify(config));

@@ -1,0 +1,92 @@
+# Welchen Weg ins Recht braucht eine Massnahme? Vor dem Öffnen der Plattform prüft eine Fachperson für Recht diese Datei.
+#
+# Gelesen am Wortlaut: Bundesverfassung (BV, SR 101, Stand 3.3.2024), AHVG (SR 831.10, Stand 1.1.2026), AHVV (SR 831.101, Stand 1.1.2026),
+# Bundesgesetz über die Anhebung der Mehrwertsteuersätze für die AHV (SR 641.203, Stand 1.1.2020). Alle vier liegen mit Prüfsumme in data/raw/.
+#
+# Die Angabe sagt nur, welche Form die Änderung braucht. Sie sagt nichts über Chancen, Vertrauensschutz oder Verträge mit anderen Staaten.
+# Der Weg eines ganzen Vorschlags ist der höchste Weg seiner Massnahmen: verordnung < gesetz < verfassung. «ungeklaert» steht immer daneben.
+#
+# So wird die Datei gelesen (way_into_law() in src/ahv_model/web_result.py): Das Modell nimmt den Wert jedes Reglers in jedem Jahr, in dem er vom
+# geltenden Recht abweicht, auch während eines Übergangs. Je Regler gilt der erste Weg, dessen Grenze passt. web/recht/bauen.py prüft, dass jeder
+# Regler des Gesetzes hier steht und jeder Wert einen Weg hat. «pruefen» ist eine Frage an die Fachperson, die Seite zeigt sie nicht.
+
+stufen:
+  verordnung: {entscheidet: Bundesrat, abstimmung: keine}
+  gesetz: {entscheidet: Parlament, abstimmung: "Volk, nur wenn 50’000 Stimmberechtigte oder acht Kantone es innert 100 Tagen verlangen", artikel: "Art. 141 Abs. 1 Bst. a und Art. 142 Abs. 1 BV"}
+  verfassung: {entscheidet: "Volk und Stände, immer", abstimmung: "immer, es braucht die Mehrheit der Stimmenden und der Kantone", artikel: "Art. 140 Abs. 1 Bst. a und Art. 142 Abs. 2 BV"}
+  ungeklaert: {entscheidet: "offen", abstimmung: "Hier fehlt eine Grundlage im heutigen Recht, der Weg ist nicht geklärt."}
+
+# Je Regler: Abschnitte seines Bereichs. «bis» gilt einschliesslich, «unter» ausschliesslich, ohne Grenze gilt der Rest. Hängt eine Grenze an einer
+# Grösse des Modells, steht «mal» und «groesse». Beim Freibetrag sind es 18 Mindestrenten im Monat, in Millionen Franken wie der Regler selbst.
+regler:
+  contribution_rate_employee:
+    wege: [{stufe: gesetz, artikel: "Art. 5 Abs. 1 AHVG (Selbstständige: Art. 8)"}]
+  contribution_rate_employer:
+    wege: [{stufe: gesetz, artikel: "Art. 13 AHVG"}]
+  federal_contribution_rate:
+    wege: [{stufe: gesetz, bis: 0.5, artikel: "Art. 103 AHVG"}, {stufe: verfassung, artikel: "Art. 112 Abs. 4 BV: höchstens die Hälfte der Ausgaben"}]
+  vat_ahv_standard_rate_points:
+    wege:
+      - {stufe: verfassung, unter: 0.4, artikel: "Art. 130 Abs. 3ter BV: 0,4 Punkte stehen in der Verfassung"}
+      - {stufe: gesetz, bis: 1.4, artikel: "SR 641.203 Art. 1: 1 Punkt steht im Gesetz (Art. 130 Abs. 3 BV)"}
+      - {stufe: verfassung, artikel: "Art. 130 Abs. 1, 3 und 3ter BV: Die Höchstsätze sind ausgeschöpft"}
+  vat_demography_points:
+    wege: [{stufe: gesetz, bis: 1.0, artikel: "SR 641.203 Art. 1"}, {stufe: verfassung, artikel: "Art. 130 Abs. 3 BV: höchstens 1 Punkt"}]
+  vat_demography_point_ahv_share:
+    wege: [{stufe: gesetz, artikel: "SR 641.203 Art. 2 Abs. 1"}]
+  minimum_pension:
+    wege: [{stufe: gesetz, artikel: "Art. 34 Abs. 5 AHVG"}]
+    pruefen: "Eine tiefere Minimalrente muss den Existenzbedarf weiter angemessen decken (Art. 112 Abs. 2 Bst. b BV)."
+  couple_pension_cap_factor:
+    wege: [{stufe: gesetz, artikel: "Art. 35 Abs. 1 AHVG"}]
+  pension_index_wage_weight:
+    wege: [{stufe: gesetz, artikel: "Art. 33ter Abs. 2 und 3 AHVG"}]
+    pruefen: "Die Renten müssen mindestens den Preisen folgen (Art. 112 Abs. 2 Bst. d BV). Bei sinkenden Reallöhnen ist das mit jedem Lohnanteil verletzt."
+  pension_adjustment_interval_years:
+    wege: [{stufe: gesetz, artikel: "Art. 33ter Abs. 1 AHVG"}]
+    pruefen: "Ab wann ein längerer Abstand gegen Art. 112 Abs. 2 Bst. d BV verstösst."
+  pension_adjustment_inflation_threshold:
+    wege: [{stufe: gesetz, artikel: "Art. 33ter Abs. 4 AHVG"}]
+    pruefen: "Wie beim Abstand der Anpassungen."
+  thirteenth_pension_twelfths:
+    wege: [{stufe: verfassung, unter: 1, artikel: "Art. 197 Ziff. 16 BV: ein Zwölftel der Jahresrente"}, {stufe: gesetz, artikel: "Art. 34ter AHVG"}]
+  reference_age_men:
+    wege: [{stufe: gesetz, artikel: "Art. 21 Abs. 1 AHVG"}]
+  reference_age_women:
+    wege: [{stufe: gesetz, artikel: "Art. 21 Abs. 1 AHVG"}]
+  early_withdrawal_minimum_age_shift:
+    wege: [{stufe: gesetz, artikel: "Art. 40 Abs. 1 AHVG: ab 63"}]
+  early_withdrawal_reduction_rate:
+    wege:
+      - {stufe: gesetz, bis: 0, artikel: "Art. 40a Abs. 1 AHVG: Wer die Rente vorbezieht, erhält eine gekürzte"}
+      - {stufe: verordnung, artikel: "Art. 40a Abs. 2 AHVG, Art. 56bis AHVV: Der Bundesrat legt den Satz nach versicherungsmathematischen Grundsätzen fest, ein anderer Satz braucht ein Gesetz"}
+    pruefen: "Bis zu welchem Satz die versicherungsmathematischen Grundsätze reichen. Neutral wären laut Botschaft zu AHV 21 4,0 Prozent bei einem Jahr."
+  transition_supplement_share:
+    wege: [{stufe: gesetz, artikel: "Art. 34bis AHVG"}]
+    pruefen: "Bereits zugesprochene Zuschläge: Vertrauensschutz."
+  child_pension_age_limit:
+    wege: [{stufe: gesetz, artikel: "Art. 25 Abs. 5 AHVG"}]
+  credit_effect_factor:
+    wege: [{stufe: gesetz, artikel: "Art. 29sexies Abs. 2 und 29septies AHVG"}]
+  pensioner_allowance:
+    wege:
+      - {stufe: verordnung, bis: {mal: 0.000018, groesse: minimum_pension}, artikel: "Art. 4 Abs. 2 Bst. b AHVG, Art. 6quater AHVV: bis zum anderthalbfachen Mindestbetrag der Altersrente"}
+      - {stufe: gesetz, artikel: "Art. 4 Abs. 2 Bst. b AHVG: mehr als der anderthalbfache Mindestbetrag der Altersrente"}
+  full_pension_contribution_years:
+    wege: [{stufe: gesetz, artikel: "Art. 29bis Abs. 2 und 29ter AHVG"}]
+  contribution_years_earlier:
+    wege: [{stufe: gesetz, artikel: "Art. 3 Abs. 1bis und 29bis Abs. 2 AHVG"}]
+  birth_capital_amount:
+    wege: [{stufe: ungeklaert, artikel: "Weder BV noch AHVG kennen einen Kapitaltopf je Kind. Art. 112 Abs. 3 BV nennt nur Beiträge und Leistungen des Bundes."}]
+  solidarity_fund_amount:
+    wege: [{stufe: ungeklaert, artikel: "Ergänzungsleistungen richten Bund und Kantone aus (Art. 112a BV). Für einen Fonds dafür fehlt eine Grundlage. Zahlt die AHV ein, ist auch offen, ob ihr Geld dafür dienen darf."}]
+
+# Regeln über zwei Regler. Sie gelten zusätzlich, auch wenn jeder Wert für sich nur ein Gesetz braucht. Verglichen wird der ganze Vorschlag, Jahr für
+# Jahr. Wer beide Hälften des Lohnbeitrags gleich stark, aber in verschiedenen Jahren erhöht, braucht darum auch die Verfassung.
+zusammen:
+  - {wenn_verschieden: [contribution_rate_employee, contribution_rate_employer], stufe: verfassung, artikel: "Art. 112 Abs. 3 Bst. a BV: Die Arbeitgeber zahlen die Hälfte der Beiträge"}
+  - {wenn_verschieden: [reference_age_men, reference_age_women], stufe: ungeklaert, artikel: "Art. 130 Abs. 3ter BV knüpft 0,4 Punkte Mehrwertsteuer an das gleiche Referenzalter, dazu Art. 8 Abs. 3 BV"}
+
+# Gilt für alle Vorschläge gleich und steht einmal auf der Seite, nicht bei jedem Vorschlag.
+fuer_alle:
+  - "Der Bund darf die Mehrwertsteuer nur bis Ende 2035 erheben (Art. 196 Ziff. 14 Abs. 1 BV). Das Modell rechnet wie das BSV mit einer Verlängerung (Entscheid D-1.4)."

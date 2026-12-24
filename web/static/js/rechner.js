@@ -32,7 +32,7 @@ import { assumptionOf, hasValue, isAssumption, isTarget, readSettings, settingNu
 import { formatNumber, formatQuantity } from "./format.js";
 import { bandNote, bandToggle, hasBand, withBand } from "./bandbreite.js";
 import { fanFacts, fanNote, fanToggle, hasFan, ownFanControl, withFan, withOwnFan } from "./faecher.js";
-import { figure, toggle } from "./grafik.js";
+import { figure, ownImageSource, toggle } from "./grafik.js";
 import { createCards, PARTNERS } from "./karten.js";
 import { clear, el, formatParameter, hundertProzent, laeufe, loadJson, numberButton, root, scrollToPart, stand, start, startInfo, t, texts, valueAt } from "./kern.js";
 import { createNeedBox } from "./bedarf.js";
@@ -75,6 +75,7 @@ function readAddress() {
   state.values = Object.fromEntries(Object.entries(read.values).filter(([id, setting]) => !isOfficial(annahmen, id, state.scenario, setting)));
   state.linkVersion = read.version;
   state.linkDropped = read.dropped;
+  state.linkScenario = read.unknownScenario;
 }
 
 // Die Einstellung, für die ein Fächer der Monte-Carlo-Simulation gilt (faecher.js): Ausgangsszenario und Reglerwerte.
@@ -287,7 +288,11 @@ function quantityTile(column, year) {
   const { point, own } = quantityPoints(column, year);
   const { value } = own ?? point;
   // Eine Jahresausgabe ist der Richtwert im Gesetz (Art. 107 Abs. 3 AHVG). Ohne ihn sagt eine Zahl wie 332 % nicht, ob das viel ist.
-  const note = t(value < 0 ? "rechner.kachel_unter_null" : value > 100 ? "rechner.kachel_ueber_richtwert" : "rechner.kachel_einheit");
+  // Die Linie zählt das Darlehen an die IV mit. Darum kann hier noch etwas stehen, obwohl ohne das Darlehen nichts mehr da ist (Entscheid
+  // D-2.1). Entscheidend ist dieses Jahr: Ein Fonds, der sich nach einer Reform erholt, hat wieder Geld.
+  const run = own ? state.result : laeufe.runs[state.scenario];
+  const onlyLoan = value >= 0 && valueAt(run.yearly.fund_excl_iv_debt, year) <= 0;
+  const note = t(onlyLoan ? "rechner.kachel_nur_darlehen" : value < 0 ? "rechner.kachel_unter_null" : value > 100 ? "rechner.kachel_ueber_richtwert" : "rechner.kachel_einheit");
   return tile(t(`kachel.${column}`, { jahr: year }), own ? show(own) : null, show(point), note);
 }
 
@@ -424,6 +429,7 @@ function showVersionNote() {
   const names = (ids) => ids.map((id) => `«${settingName(annahmen, id)}»`).join(", ");
   const unknown = dropped.filter((id) => !misfits.includes(id));
   const notes = [
+    state.linkScenario ? t("rechner.link_szenario", { szenario: t("lauf.base") }) : null,
     unknown.length ? t("rechner.link_weggelassen", { namen: names(unknown) }) : null,
     misfits.length ? t("unsicher.weggefallen", { namen: names(misfits) }) : null,
     state.linkVersion && state.linkVersion !== stand.version ? t("rechner.link_version", { alt: state.linkVersion, neu: stand.version }) : null,
@@ -488,6 +494,7 @@ function renderRun() {
   nodes.pots.update(state.result);
   clear(nodes.potPayments).append(paidByAhv(state.result, currentRange().bis) ?? "");
   renderTiles();
+  renderStartNotes();
   renderSentences();
   for (const card of cards.values()) card.draw();
 }
@@ -560,30 +567,35 @@ function effectsDone(effects) {
 }
 
 // Unter den Kennzahlen: wie viel vom Start beim Messwert kommt (Entscheid Q-2.12, Punkt 6). Wer weniger Zuwanderung stellt und einen höheren Fonds
-// sieht, zieht sonst den falschen Schluss. Die Zahlen rechnet das Modell für die Wirkung je Einstellung ohnehin.
+// sieht, zieht sonst den falschen Schluss. Was der Start allein ergibt, hat der Bau schon gerechnet (regler.json). Der Satz steht darum
+// zugleich mit dem Ergebnis da. Was der eigene Wert allein ergibt, kommt mit der Wirkung je Einstellung; bis dahin steht das dort.
 const START_POINTS = 1; // Punkte einer Jahresausgabe, ab denen der Start allein erwähnt wird
+let measuredStart = {}; // Entwicklung -> Szenario -> Fonds im Vergleichsjahr mit dem Start allein
 function startNotes() {
   const { effects } = state;
-  if (effects?.quantity !== "fund_ratio") return [];
   const year = laeufe.model.last_year_of_bsv_comparison;
-  const at = (one) => one?.level?.[effects.years.indexOf(year)] ?? null;
-  const plain = at(effects.reference);
+  const plain = valueAt(laeufe.runs[state.scenario].yearly.fund_ratio, year);
   const show = (value) => formatQuantity(value, laeufe.quantities.fund_ratio.unit, texts);
-  return effects.levers.flatMap((lever) => {
-    const info = startInfo(lever.id, annahmen, state.scenario);
-    const [own, begin] = [at(lever), at(effects.levers.find(({ id }) => id === `${lever.id}:measured_start`))];
-    if (!info || own === null || begin === null || Math.abs(begin - plain) < START_POINTS) return [];
-    const words = { jahr: year, name: info.name, wert: show(own), basisjahr: info.year, gemessen: info.measured, szenario: info.official, start: show(begin), ohne: show(plain) };
-    return [el("p", {}, t("rechner.start_anteil", words))];
+  // null: Die Wirkung liess sich nicht rechnen, oder sie gilt für eine andere Grösse der Grafik.
+  const ownAlone = (id) => {
+    if (!effects) return state.effectsFailed ? null : t("rechner.start_eigen_wartet");
+    const level = effects.quantity === "fund_ratio" ? effects.levers.find((lever) => lever.id === id)?.level : null;
+    return level ? t("rechner.start_eigen", { wert: show(level[effects.years.indexOf(year)]) }) : null;
+  };
+  return Object.entries(state.values).flatMap(([id, setting]) => {
+    const begin = measuredStart[id]?.[state.scenario];
+    const info = startInfo(id, annahmen, state.scenario);
+    if (!info || begin === undefined || !hasValue(setting) || !startsAtMeasured(setting) || Math.abs(begin - plain) < START_POINTS) return [];
+    const words = { jahr: year, name: info.name, basisjahr: info.year, gemessen: info.measured, szenario: info.official, start: show(begin), ohne: show(plain) };
+    const own = ownAlone(id);
+    return [el("p", {}, t("rechner.start_anteil", words), own === null ? "" : ` ${own}`)];
   });
 }
 
-// Solange die Wirkung nachgerechnet wird, bleibt der Satz blass stehen, damit nichts springt.
 function renderStartNotes() {
-  const both = Object.values(state.values).some((setting) => hasValue(setting) && startsAtMeasured(setting));
-  const waiting = both && !state.effects && !state.effectsFailed;
-  nodes.startNotes.classList.toggle("blass", waiting);
-  if (!waiting) clear(nodes.startNotes).append(...startNotes());
+  const parts = startNotes();
+  if (parts.map((part) => part.textContent).join("") === nodes.startNotes.textContent) return; // sonst läse ein Bildschirmleser ihn immer wieder vor
+  clear(nodes.startNotes).append(...parts);
 }
 
 // Der Hebel «Start beim Messwert» einer Karte heisst «<Parameter>:measured_start» (web_export, effects).
@@ -811,6 +823,7 @@ function loadSetting(scenario, values) {
   nodes.scenario.querySelector(`input[value="${scenario}"]`).checked = true;
   state.linkVersion = null;
   state.linkDropped = [];
+  state.linkScenario = false;
   state.fallen = "";
   settled();
   for (const card of cards.values()) card.draw(true);
@@ -851,6 +864,15 @@ async function selfTest() {
 // steht in state.values und wird nach dem Start gerechnet. Die Zahl je Schritt ist der gemessene Anteil an der Ladezeit bis zu
 // seinem Beginn; dazwischen läuft der Balken langsam weiter, damit man sieht, dass etwas geschieht.
 const STEPS = { laufzeit: 0, pakete: 0.5, modell: 0.62, prueft: 0.69, selbsttest: 0.77 };
+const PATIENCE = 60000; // so lange darf ein Schritt dauern, bevor die Seite einen neuen Versuch anbietet
+let slow = null;
+
+// Unter dem Balken steht, was beim ersten Besuch geschieht. Hängt ein Schritt oder startet das Modell nicht, steht dort der Knopf.
+const reloadButton = () => el("button", { type: "button", class: "knopf-leise", onclick: () => location.reload() }, t("seite.neu_laden"));
+function loadNote(...content) {
+  nodes.loadNote.hidden = !content.length;
+  clear(nodes.loadNote).append(...content);
+}
 
 function showStep(step) {
   const begin = STEPS[step];
@@ -861,6 +883,9 @@ function showStep(step) {
     nodes.progress.value += (end - nodes.progress.value) * 0.04;
   }, 200);
   setStatus("laedt", t(`rechner.status_${step}`));
+  clearTimeout(slow);
+  loadNote(...(step === "laufzeit" ? [t("rechner.laden_hinweis")] : []));
+  slow = setTimeout(() => loadNote(`${t("rechner.laden_lange")} `, reloadButton()), PATIENCE);
 }
 
 async function startCalculator() {
@@ -878,14 +903,18 @@ async function startCalculator() {
     nodes.selfTest.textContent = t(passed ? "rechner.selbsttest_gut" : "rechner.selbsttest_schlecht", { zahl: formatNumber(test.count), stellen: digits });
     if (!passed) throw new Error(nodes.selfTest.textContent);
     state.ready = true;
+    clearTimeout(slow);
+    loadNote();
     setStatus("bereit", t("rechner.status_bereit"));
     await calculate();
     saved.fill();
   } catch (error) {
     console.error(error);
     setStatus("fehler", t("rechner.status_fehler", { grund: error.message }));
+    loadNote(reloadButton());
     starting = false;
   } finally {
+    clearTimeout(slow);
     clearInterval(nodes.progress.timer);
     nodes.progress.hidden = true;
   }
@@ -1005,6 +1034,7 @@ function buildFigure(host) {
         state.result ? t("grafik.quelle_eigen", { version: stand.version }) : sourceLine(),
       ].filter(Boolean),
     woher: () => (state.result ? openWoherAt(state.column, "eigen", state.result) : openWoherAt(state.column, state.scenario)),
+    imageSource: () => (state.result ? ownImageSource() : null),
   });
   onRange(refresh);
   narrow.addEventListener("change", () => frame.refresh());
@@ -1030,6 +1060,7 @@ async function build() {
   annahmen = { ...loaded, uncertain };
   withoutEffect = new Set(regler.without_effect);
   levers = regler.settings ?? {};
+  measuredStart = regler.measured_start ?? {};
   preparedResult = createPrepared({ annahmen, scenarios: laeufe.model.official, listed: regler.prepared, idOf: settingId, load: loadJson });
   initRange();
   readAddress();
@@ -1060,6 +1091,7 @@ async function build() {
   nodes.statusText = el("span", { role: "status" }, stand.runtime_available ? t("rechner.status_laufzeit") : t("rechner.fehlt"));
   nodes.status.append(nodes.statusText);
   nodes.progress = el("progress", { class: "fortschritt", max: 1, value: 0, "aria-label": t("seite.laedt") });
+  nodes.loadNote = el("p", { class: "klein rechner-laden", hidden: true });
   nodes.selfTest = el("p", { class: "klein" });
   nodes.duration = el("p", { class: "klein" });
   nodes.heading = el("h2", { class: "ergebnis-titel" });
@@ -1100,6 +1132,7 @@ async function build() {
     state.scenario,
     (value) => {
       state.scenario = value;
+      state.linkScenario = false;
       state.fallen = droppedTitles(annahmen, value, state.values);
       for (const id of unfitting(annahmen, value, state.values)) delete state.values[id];
       settled(120);
@@ -1127,7 +1160,7 @@ async function build() {
   nodes.column = el(
     "div",
     { class: "rechner-ergebnis" },
-    el("div", { class: "rechner-leiste" }, nodes.heading, nodes.status, nodes.progress),
+    el("div", { class: "rechner-leiste" }, nodes.heading, nodes.status, nodes.progress, nodes.loadNote),
     saved.bar,
     nodes.chips,
     nodes.problem,

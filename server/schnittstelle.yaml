@@ -2514,13 +2514,13 @@ components:
           properties:
             "2050": { type: array, minItems: 2, maxItems: 2, items: { type: [number, "null"] } }
             "2070": { type: array, minItems: 2, maxItems: 2, items: { type: [number, "null"] } }
-        pension_2050: { type: [number, "null"], description: "mittlere Rente in heutigen Franken im Monat, Unterschied zum geltenden Recht" }
+        pension_2050: { type: [number, "null"], description: "mittlere Rente in heutigen Franken im Monat, die 13. Rente auf zwölf Monate verteilt, Unterschied zum geltenden Recht (Entscheid D-3.4)" }
         who_pays: { $ref: "#/components/schemas/WhoPaysPeriods" }
         starts: { type: [integer, "null"], description: "erstes Jahr, in dem sich etwas ändert" }
         latest_start:
           type: [integer, "null"]
-          description: "Jahr, in dem die letzte Massnahme beginnt. Liegt es nach 2070, sagt die Karte das ausdrücklich"
-        legal_path: { type: array, description: "was es dafür braucht, aus web/recht/", items: { type: string } }
+          description: "Jahr, in dem die letzte Massnahme oder ihre letzte Stufe beginnt. Liegt es nach 2070, sagt die Karte das ausdrücklich"
+        legal_path: { type: array, description: "was es dafür braucht, aus web/recht/: der höchste Weg, dazu «unclear», wenn etwas nicht geklärt ist", items: { type: string } }
         measures: { type: array, items: { type: string }, description: "Regler, die geändert sind" }
         model: { $ref: "#/components/schemas/Model" }
     WhoPays:
@@ -2532,9 +2532,15 @@ components:
         employees: { type: number, description: Arbeitnehmende }
         employers: { type: number, description: Arbeitgeber }
         federal: { type: number, description: Bund }
-        consumption: { type: number, description: "Konsum, also die Mehrwertsteuer" }
+        consumption: { type: number, description: "Konsum, also die ganze Mehrwertsteuer für die AHV" }
         pensioners: { type: number, description: "Pensionierte, alles was die AHV weniger auszahlt" }
-        other: { type: number, description: "Spielbanken und Regress, wird nur gezeigt, wenn es auffällt" }
+        other: { type: number, description: "Spielbanken, Regress und die zwei Töpfe: was die AHV einzahlt und was ein Topf ihr abnimmt. Wird nur gezeigt, wenn es auffällt" }
+        outside:
+          type: object
+          description: "Nur bei den zwei Töpfen: was Bund und Kantone neben der AHV mehr zahlen, mit Minus weniger. Zählt nicht zur Summe (Entscheid D-3.3)"
+          required: [federal, cantons]
+          additionalProperties: false
+          properties: { federal: { type: number }, cantons: { type: number } }
     WhoPaysPeriods:
       type: object
       description: "Dieselbe Frage für zwei Zeiträume. Sie stehen immer nebeneinander, mit dem Zeitraum daneben und demselben Massstab. Sonst sähe eine Last, die erst nach 2050 beginnt, wie null aus."
@@ -2563,27 +2569,36 @@ components:
           additionalProperties: { $ref: "#/components/schemas/Run" }
         effects:
           type: array
-          description: "jede Massnahme für sich, dazu ein Eintrag «together» für das Zusammenwirken"
+          description: "jede Massnahme für sich, «other» für Regler ohne Massnahme und «together» für das Zusammenwirken"
           items:
             type: object
             required: [step, by_year]
             properties:
               step: { type: string }
-              by_year: { type: object, description: "Änderung des Fonds Ende 2050 und Ende 2070, in Prozentpunkten einer Jahresausgabe" }
+              by_year: { type: object, description: "Änderung des Fonds Ende 2050, Ende 2070 und im Zieljahr, in Prozentpunkten einer Jahresausgabe. null heisst nicht gerechnet" }
               who_pays: { $ref: "#/components/schemas/WhoPaysPeriods" }
               legal:
                 type: object
-                description: "Weg ins Recht aus web/recht/huerden.yaml"
+                description: "Weg ins Recht aus web/recht/huerden.yaml. unclear sagt, ob neben dem Weg etwas nicht geklärt ist"
+                required: [path, articles]
                 properties:
                   path: { type: string, enum: [ordinance, law, constitution, unclear] }
+                  unclear: { type: boolean }
                   articles: { type: array, items: { type: string } }
         who_pays: { $ref: "#/components/schemas/WhoPaysPeriods" }
-        pension: { type: object, description: "mittlere Altersrente im Monat je Jahr, Preise von 2025, mit und ohne den Vorschlag" }
+        pension: { type: object, description: "mittlere Altersrente im Monat je Jahr, Preise von 2025, die 13. Rente auf zwölf Monate verteilt, mit und ohne den Vorschlag" }
         placeholders:
           type: object
           description: "Wert jedes Platzhalters, der im Text vorkommt, zum Beispiel «need vat_points m1 2050». So füllt die Seite Sätze, ohne den Rechner zu laden"
           additionalProperties: { type: [number, integer, "null"] }
-        turning_points: { type: object, description: "«Und wenn es anders kommt?» Fonds im Zieljahr je andere Annahme" }
+        alternatives:
+          type: object
+          description: "andere Wege (steps[].alternatives): Kennung -> Fonds Ende 2050, Ende 2070 und im Zieljahr, in Prozent einer Jahresausgabe"
+          additionalProperties: { type: object, additionalProperties: { type: [number, "null"] } }
+        turning_points:
+          type: object
+          description: "«Und wenn es anders kommt?» Annahme (Schreibweise wie bei einer Notiz, zum Beispiel «annahme:neue_renten») -> anderer Fall -> Fonds mit dem Vorschlag, dieselben Jahre wie bei alternatives"
+          additionalProperties: { type: object, additionalProperties: { type: object, additionalProperties: { type: [number, "null"] } } }
         computed_at: { type: string }
     Run:
       type: object
@@ -2812,7 +2827,7 @@ components:
           required: [type, text, places]
           properties:
             type: { const: sentence }
-            text: { type: string, description: "darf Marken enthalten: {fund_ratio@2040} oder {fund_ratio@2040|low}" }
+            text: { type: string, description: "darf Marken enthalten: {fund_ratio@2040}, {fund_ratio@2040|low} oder {fund_used_up_first}, je mit oder ohne «: Wert»" }
             places: { type: array, items: { type: integer } }
         - type: object
           required: [type, scenario, values]

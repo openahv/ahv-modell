@@ -313,7 +313,8 @@ plus 0,77, Bundesbeitrag minus 0,70, Mehrwertsteuer 0,00, Zinsen plus 0,30. Zusa
 von 29,8 auf 102,6 % einer Jahresausgabe): eingesparte Renten plus 46,2, Beiträge plus 11,9, Bundesbeitrag minus 9,3, Zinsen
 plus 10,6. Bis 2070 sind von plus 408 Mrd. schon 185 Mrd. Zinsen. Die Mehrwertsteuer wirkt erst ab 2041, weil sie bis
 2040 der Entwicklung des BSV und danach den AHV-Einkommen folgt. Die Zinsen auf dem höheren Fonds und auf der
-kleineren Schuld im Basisfall haben denselben Satz (Entscheid D-2.5, Zuschlag 0).
+kleineren Schuld im Basisfall haben denselben Satz, real 2 Prozent ([Entscheid D-2.5 (Negativer
+Fonds)](D-2-fonds-und-anlageergebnis.md#d-2-5)).
 
 *Warum 1 beim Bezug?* Das BSV schreibt am 20. Mai 2026, der Bezug der Rente verschiebe sich in der Schweiz nahezu eins zu eins mit dem Referenzalter,
 wenn man besondere Regeln für Übergangsjahrgänge ausklammert. Die AHV-Statistik passt dazu: Mit der normalen Kürzung von 6,8 % beziehen in jedem

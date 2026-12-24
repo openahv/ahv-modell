@@ -2,6 +2,7 @@
 
 import { allowedProviders } from "../chat/anbieter.js";
 import { audit } from "../kern/index.js";
+import { isWithoutCopies } from "../konten/nachtkopie.js";
 import { teamMembers } from "../konten/personen.js";
 import { waitingResults } from "../oeffentlich/fassungen.js";
 import { lastRuns } from "../plattform/aufgaben.js";
@@ -50,7 +51,9 @@ export async function getStatus({ member }) {
     settings,
     team: team.map((one) => ({ ...one, you: one.id === member.id })),
     providers: allowedProviders(),
-    jobs: runs.map(({ every, ...run }) => ({ ...run, state: stateOf({ every, ...run }, runs, startedAt) })),
+    jobs: runs
+      .filter(({ name }) => name !== "sicherung" || !isWithoutCopies())
+      .map(({ every, ...run }) => ({ ...run, state: stateOf({ every, ...run }, runs, startedAt) })),
     limits,
     waiting_results,
   };

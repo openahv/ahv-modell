@@ -15,18 +15,21 @@ Verantwortlich ist [[u impressum_name]]. Adresse und Kontakt stehen im [Impressu
 
 - Die Seite setzt **kein Cookie**, lädt nichts von fremden Servern und zählt keine Besuche.
 - Der Rechner läuft in Ihrem Browser. Ihre Einstellungen bleiben dort.
+- Auch die Suche läuft in Ihrem Browser. Was Sie ins Suchfeld schreiben, geht nirgends hin.
 - Die Seite kommt von Servern der Firma Cloudflare. Wie jeder Webserver sehen sie die IP-Adresse Ihres Anschlusses. Wir schreiben sie nirgends auf.
 - Gegen Missbrauch zählen wir Fragen, Meldungen und Versuche beim Anmelden. Gezählt wird mit einem Prüfwert, der jeden Tag anders entsteht. Nach einem Tag löschen wir ihn.
 
 ## Fragen an die KI <!--wenn fragen-->
 
-Stellen Sie der KI eine Frage, geht ihr Text an Cloudflare in den USA. Dort antwortet ein offenes Sprachmodell. Ihren Namen und Ihre IP-Adresse geben wir nicht mit. Gerechnet wird ausserhalb der Schweiz. Cloudflare nennt dafür zwei Firmen in den USA und in England, sonst kein Land. <!--wenn fragen-->
+Stellen Sie der KI eine Frage, geht ihr Text an Cloudflare in den USA. Damit sie Rückfragen versteht, gehen höchstens drei Ihrer Fragen davor mit, im Rechner auch, welche Regler Sie verstellt haben. Dort antwortet ein offenes Sprachmodell. Ihren Namen und Ihre IP-Adresse geben wir nicht mit. Gerechnet wird ausserhalb der Schweiz. Cloudflare nennt dafür zwei Firmen in den USA und in England, sonst kein Land. <!--wenn fragen-->
 
 Cloudflare sagt zu, Fragen und Antworten nicht zu speichern und kein Modell damit zu trainieren. Auch wir speichern sie nicht. Fragen mit einer AHV-Nummer, einer Telefonnummer oder einer Mail-Adresse nimmt die Seite nicht an. <!--wenn fragen-->
 
 ## Meldungen und Rückmeldungen <!--wenn meldung-->
 
 Dafür braucht es kein Konto. Wir speichern Ihren Text und die Angaben, die Sie vor dem Senden sehen. Ein Jahr nach dem Abschluss löschen wir den Text, bei Beleidigung, Drohung und anderen Rechtsfällen nach drei Jahren. Ihre Mail-Adresse löschen wir schon 30 Tage nach dem Abschluss. Der betroffenen Person sagen wir von uns aus nicht, wer gemeldet hat. <!--wenn meldung-->
+
+Nach dem Senden merkt sich Ihr Browser Kennung, Schlüssel, Art und Datum der Meldung, damit Sie die Antwort wiederfinden. Den Haken dafür können Sie entfernen. Öffnen Sie «Hilfe» oder «Meine Meldungen», fragt er damit bei uns nach neuen Antworten. Was Sie schreiben und noch nicht gesendet haben, bleibt in Ihrem Browser, bis Sie das Fenster schliessen. <!--wenn meldung-->
 
 ## Mit einem Konto
 

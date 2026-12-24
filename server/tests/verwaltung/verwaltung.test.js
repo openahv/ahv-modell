@@ -125,8 +125,18 @@ test("jede Einstellung hat eine Vorgabe und nimmt nur, was Sinn ergibt", async (
   assert.deepEqual((await log())[0], { actor_id: "team", action: "setting.set", object: "einstellung:away_from", reason: "2027-03-08" });
 });
 
+test("wo es absichtlich keine Kopie der Daten gibt, ist auch keine überfällig", async () => {
+  const server = await newServer({ stage: 1 });
+  server.secrets.OPENAHV_ABLAGE = "keine";
+  const team = await teamMember(server);
+  const names = async () => (await team.call("GET", "/admin/status")).body.jobs.map(({ name }) => name);
+  assert.equal((await names()).includes("sicherung"), false);
+  assert.equal((await names()).includes("mails"), true);
+});
+
 test("der Stand sagt, was zuletzt lief, was scheiterte und was ausblieb", async () => {
   const server = await newServer({ stage: 1 });
+  server.secrets.OPENAHV_ABLAGE = "https://ablage.test/kopien";
   const team = await teamMember(server);
   const jobs = async () => {
     const { body } = await server.call("GET", "/admin/status", null, { cookie: await signIn("team") });

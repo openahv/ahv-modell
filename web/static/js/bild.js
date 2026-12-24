@@ -1,5 +1,5 @@
-// Eine Grafik der Seite als Bild (PNG) sichern, etwa für eine Folie: mit Titel und Quelle, in doppelter Grösse. Das Bild entsteht im
-// Browser; nichts wird gesendet.
+// Eine Grafik der Seite als Bild (PNG) sichern, etwa für eine Folie: mit Titel, Untertitel und Quelle, in doppelter Grösse. Das Bild
+// entsteht im Browser; nichts wird gesendet.
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const LOOKS = ["fill", "stroke", "stroke-width", "stroke-dasharray", "stroke-linejoin", "stroke-linecap", "opacity", "font-size", "font-weight", "font-style", "font-family", "paint-order", "text-anchor", "visibility"];
@@ -38,14 +38,16 @@ function wrapped(text, width, font) {
   return lines;
 }
 
-export async function saveImage(svg, { title, source, name }) {
+// heading: die Überschrift, deren Schrift der Titel im Bild bekommt.
+export async function saveImage(svg, { title, subtitle = "", source, name, heading = svg.closest("section")?.querySelector("h2") }) {
   const { width, height } = svg.viewBox.baseVal;
-  const heading = svg.closest("section")?.querySelector("h2");
   const family = heading ? getComputedStyle(heading).fontFamily : "Georgia, serif"; // dieselbe Schrift wie der Titel der Seite
   const plain = getComputedStyle(document.body).fontFamily;
   const titleLines = wrapped(title, width, `700 26px ${family}`);
+  const underLines = subtitle ? wrapped(subtitle, width, `15px ${plain}`) : [];
   const sourceLines = wrapped(source, width, `13px ${plain}`);
-  const top = EDGE + titleLines.length * 32 + 8;
+  const under = EDGE + titleLines.length * 32; // hier beginnt der Untertitel
+  const top = under + underLines.length * 21 + 8;
   const full = { width: width + 2 * EDGE, height: top + height + 18 + sourceLines.length * 18 + EDGE - 6 };
   const root = document.createElementNS(SVG_NS, "svg");
   for (const [key, value] of Object.entries({ xmlns: SVG_NS, viewBox: `0 0 ${full.width} ${full.height}`, width: full.width * SCALE, height: full.height * SCALE })) root.setAttribute(key, value);
@@ -53,7 +55,7 @@ export async function saveImage(svg, { title, source, name }) {
   for (const [key, value] of Object.entries({ width: full.width, height: full.height, fill: "#ffffff" })) ground.setAttribute(key, value);
   const drawing = standalone(svg);
   for (const [key, value] of Object.entries({ x: EDGE, y: top, width, height })) drawing.setAttribute(key, value);
-  root.append(ground, ...titleLines.map((line, place) => textLine(line, EDGE + 22 + place * 32, 26, 700, "#1d2430", family)), drawing, ...sourceLines.map((line, place) => textLine(line, top + height + 26 + place * 18, 13, 400, "#4b5563", plain)));
+  root.append(ground, ...titleLines.map((line, place) => textLine(line, EDGE + 22 + place * 32, 26, 700, "#1d2430", family)), ...underLines.map((line, place) => textLine(line, under + 12 + place * 21, 15, 400, "#4b5563", plain)), drawing, ...sourceLines.map((line, place) => textLine(line, top + height + 26 + place * 18, 13, 400, "#4b5563", plain)));
 
   const image = new Image();
   image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(root))}`;
