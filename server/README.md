@@ -39,6 +39,10 @@ Beispiele neu.
 | `npm run ordnen` | bringt den Code in Form und meldet Fehler, `npm run pruefen` meldet nur | 1 Sekunde |
 | `npm run erzeugen` | leitet `src/rahmen/aufrufe.js` neu aus `schnittstelle.yaml` ab | 1 Sekunde |
 
+Jeder dieser Vorgänge endet von selbst, sobald er 2 GB Speicher braucht (`tests/hilfe/speicherwacht.js`). Wer einen Test einzeln startet, gibt
+`--import ./tests/hilfe/speicherwacht.js` mit. **Nie einen Knoten der Seite mit `assert.equal` vergleichen,** sondern `assert.ok(a === b)`: Scheitert der
+Vergleich, schreibt Node sonst den ganzen Seitenbaum aus und füllt den Speicher, bis der Laptop abstürzt.
+
 ## Wo was steht
 
 | Ort | Inhalt |
@@ -112,7 +116,7 @@ Das bekommt jede Funktion, alles schon geprüft:
 | `firstStep` | dieselbe Form, aber nur bei einer halben Anmeldung ohne zweiten Faktor. Dann ist `member` null, ausser bei Aufrufen mit dem Recht `first_step` |
 | `connection` | Prüfwert des Anschlusses, jeden Tag ein anderer. Nie die IP-Adresse |
 | `later(promise)` | Arbeit, die nach der Antwort weiterläuft, zum Beispiel ein Versand |
-| `signal` | bricht ab, sobald bei einer Antwort Stück für Stück niemand mehr liest. Gehört in jeden Aufruf der KI |
+| `signal` | bricht ab, sobald die Person das Fenster schliesst. Gehört in jeden Aufruf der KI. Sicher erfährt es der Server nur, wenn die Antwort schon läuft: Bei Antworten Stück für Stück darum zuerst den Strom beginnen und erst darin die KI fragen |
 | `header(name)`, `origin`, `call` | eine Kopfzeile, die eigene Adresse, der Eintrag aus der Schnittstelle |
 
 Zurück kommt der Inhalt der Antwort, `undefined` heisst 204. Er enthält genau die Felder, die in der Schnittstelle stehen. In Tests und auf

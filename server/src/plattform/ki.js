@@ -8,7 +8,9 @@
 //
 //   models       der Reihe nach, zum Beispiel [{ provider: "cloudflare", model: "@cf/…" }, { provider: "cloudflare", model: "@cf/…" }]
 //   before       async ({ provider, model }) => true oder false, vor jedem Versuch. Hier bucht der Baustein ab, was der Versuch höchstens kostet
-//   signal       aus den Angaben des Aufrufs. Bricht ab, sobald die Person das Fenster schliesst. Danach fragt der Aufruf kein weiteres Modell
+//   signal       aus den Angaben des Aufrufs. Bricht ab, sobald die Person das Fenster schliesst. Danach fragt der Aufruf kein weiteres Modell. Fragen Sie
+//                die KI erst im Strom: `return events((async function* () { const answer = await ai.ask(…) … })())`. In der Laufzeit von Cloudflare kam das
+//                Zeichen im Versuch erst an, wenn die Antwort schon lief (24.12.2026, lokal)
 //   instruction  die Anweisung des Projekts, nie mit Text von Besuchenden vermischt
 //   messages     [{ role: "user", content: "…" }]
 //   form         JSON-Schema, wenn die Antwort eine feste Form haben muss, sonst weglassen
@@ -61,12 +63,18 @@ export function aiOf(providers) {
           answer.usage = usage;
         };
         const source = providers[provider]({ ...request, model, signal: stop.signal, used })[Symbol.asyncIterator]();
+        // Erst das Zeichen, dann das Ende: So hört der Anbieter auf zu zählen und räumt auch auf, wenn er gerade an einem Stück steht.
+        const end = () => {
+          stop.abort();
+          source.return?.().catch(() => {});
+        };
+        signal?.addEventListener("abort", end, { once: true }); // auch wenn nie jemand ein Stück abholt
         let first;
         try {
           first = await nextWord(source, patience, signal);
           if (first.done) throw new Error("Die Antwort ist leer");
         } catch (error) {
-          stop.abort();
+          end();
           signal?.throwIfAborted();
           problem = error;
           continue;
@@ -75,7 +83,7 @@ export function aiOf(providers) {
           try {
             for (let next = first; !next.done; next = await nextWord(source, silence, signal)) yield next.value;
           } finally {
-            stop.abort(); // auch wenn die Person das Fenster schliesst, sonst zählt der Anbieter weiter
+            end(); // auch wenn niemand mehr weiterliest
           }
         })();
         return answer;

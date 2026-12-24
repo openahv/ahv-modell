@@ -10,6 +10,7 @@ CREATE TABLE document (
   revision           INTEGER NOT NULL DEFAULT 1,             -- steigt bei jedem Speichern. Eine alte Nummer gibt einen Konflikt
   share_token        TEXT UNIQUE,                            -- 128 Bit, NULL = kein Link. Im Klartext, damit die Person ihn wieder sieht. Wer hier lesen kann, liest auch den Entwurf
   public_edition     INTEGER,                                -- neuste öffentliche Fassung. Setzt nur die Datenbank selbst (edition_moves)
+  hidden_at          TEXT,                                   -- verborgen seit. Solange zeigt auch der geheime Link nichts. Bleibt stehen, wenn die Person danach alles zurücknimmt, bis das Team etwas zeigt oder freigibt. Setzt nur die Datenbank selbst (edition_moves, precaution_released)
   last_number        INTEGER NOT NULL DEFAULT 0,             -- höchste Nummer, die es je gab. Auch nach dem Löschen bekommt keine zweite Fassung dieselbe, sonst zeigte ein Zitat einen anderen Text
   created_at         TEXT NOT NULL,
   updated_at         TEXT NOT NULL,

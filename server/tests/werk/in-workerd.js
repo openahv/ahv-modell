@@ -23,6 +23,7 @@ import { startMailServer } from "../hilfe/postfach.js";
 import { startStorage } from "../hilfe/speicher.js";
 import { accountChecks } from "../konten/in-workerd.js";
 import { readConfig } from "./einstellungen.js";
+import "../hilfe/speicherwacht.js";
 
 process.env.WRANGLER_SEND_METRICS = "false";
 const server = fileURLToPath(new URL("../../", import.meta.url));

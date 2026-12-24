@@ -11,7 +11,6 @@
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
-import { pipeline, Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { ACCOUNTS } from "../../web/static/js/plattform/beispiele.js";
@@ -20,7 +19,7 @@ import { answer, runSchedule } from "./app.js";
 import { COOKIE, signed } from "./kern/index.js";
 import { SCHEDULE } from "./plattform/aufgaben.js";
 import { clock, db, random, useEnvironment } from "./plattform/index.js";
-import { findFile, nodeEnvironment, TYPES, typeOf } from "./plattform/node.js";
+import { findFile, listener, nodeEnvironment, TYPES, typeOf } from "./plattform/node.js";
 import { PAGE_POLICY } from "./rahmen/kopfzeilen.js";
 
 const { values: options } = parseArgs({
@@ -128,37 +127,17 @@ async function staticFile(path) {
   return new Response(await readFile(found), { status: file ? 200 : 404, headers: { ...HEADERS, "Content-Type": typeOf(found) } });
 }
 
-async function handle(incoming) {
-  // Nur diese eine Adresse, damit keine fremde Webseite den Server über einen eigenen Namen erreicht.
-  if (incoming.headers.host !== host) return new Response("Falsche Adresse", { status: 421 });
-  const url = new URL(incoming.url, `http://${host}`);
+async function handle(request, address) {
+  const url = new URL(request.url);
   if (url.pathname === "/lokal") return localPage(url);
   if (url.pathname === "/lokal.js") return new Response(LOCAL_SCRIPT, { headers: { ...HEADERS, "Content-Type": TYPES[".js"] } });
   const same = rewrites().find(([from]) => url.pathname.startsWith(from));
   if (same) return staticFile(same[1]);
   if (!DYNAMIC.test(url.pathname)) return staticFile(decodeURIComponent(url.pathname));
-  const hasBody = !["GET", "HEAD"].includes(incoming.method);
-  const headers = new Headers(Object.entries(incoming.headers).flatMap(([name, value]) => (value === undefined ? [] : [[name, String(value)]])));
-  const request = new Request(url, { method: incoming.method, headers, ...(hasBody ? { body: Readable.toWeb(incoming), duplex: "half" } : {}) });
-  return answer(request, { address: incoming.socket.remoteAddress ?? "", later: (promise) => promise.catch((error) => console.error(error)) });
+  return answer(request, { address, later: (promise) => promise.catch((error) => console.error(error)) });
 }
 
-createServer(async (incoming, outgoing) => {
-  try {
-    const response = await handle(incoming);
-    const headers = Object.fromEntries(response.headers);
-    const cookies = response.headers.getSetCookie();
-    outgoing.writeHead(response.status, cookies.length ? { ...headers, "set-cookie": cookies } : headers);
-    // pipeline() sagt es der Quelle, wenn die Person das Fenster schliesst. Sonst schriebe die KI ins Leere weiter.
-    if (response.body) pipeline(Readable.fromWeb(response.body), outgoing, () => {});
-    else outgoing.end();
-  } catch (error) {
-    // Auf dem Laptop soll ein Fehler auffallen. Im Betrieb steht hier nie eine Einzelheit.
-    console.error(error);
-    if (!outgoing.headersSent) outgoing.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
-    outgoing.end(String(error?.stack ?? error));
-  }
-}).listen(port, "127.0.0.1", () => {
+createServer(listener(host, handle)).listen(port, "127.0.0.1", () => {
   const start = findFile(options.seite, "/");
   const mode = start === null ? "fehlt" : (/ data-plattform="(\w+)"/.exec(readFileSync(start, "utf8"))?.[1] ?? "aus");
   const hints = {

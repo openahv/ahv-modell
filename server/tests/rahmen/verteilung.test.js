@@ -47,30 +47,81 @@ for (const stage of [1, 2, 3]) {
   });
 }
 
+const HEADERS = { "Content-Type": "application/json", "X-OpenAHV": "1", Origin: ORIGIN };
+const STREAMED = CALLS.find((entry) => entry.stream);
+const pause = () => new Promise((resolve) => setTimeout(resolve, 10));
+
+/** Eine Anfrage an den Baustein `run`, die die Person mit `signal` abbrechen kann. */
+async function askWith(signal, run, { strict = true } = {}) {
+  const parts = { [STREAMED.part]: { routes: { [STREAMED.id]: run } } };
+  await newServer({ parts, strict });
+  await db.run("UPDATE switch SET is_on = 1");
+  const body = JSON.stringify(exampleOf(STREAMED.body));
+  const request = new Request(`${ORIGIN}/api/v1${pathOf(STREAMED)}`, { method: STREAMED.method, headers: HEADERS, body, signal });
+  return answerRequest(request, { address: "203.0.113.7", later: () => {}, parts });
+}
+
+test("geht die Person, bevor die Antwort beginnt, bricht der Baustein ab, und niemand meldet eine Störung", async (context) => {
+  const report = context.mock.method(console, "error", () => {});
+  const away = new AbortController();
+  let left = null;
+  const waiting = ({ signal }) => {
+    left = signal;
+    if (!signal.aborted) setTimeout(() => away.abort(), 5);
+    return new Promise((_, reject) => (signal.aborted ? reject(signal.reason) : signal.addEventListener("abort", () => reject(signal.reason))));
+  };
+  assert.equal((await askWith(away.signal, waiting)).status, 499);
+  assert.equal(left.aborted, true);
+  left = null;
+  assert.equal((await askWith(AbortSignal.abort(), waiting)).status, 499, "schon weg, als die Anfrage ankam");
+  assert.equal(left.aborted, true);
+  assert.equal(report.mock.callCount(), 0);
+});
+
+test("geht die Person im selben Moment, in dem etwas kaputtgeht, steht die Störung trotzdem im Protokoll", async (context) => {
+  const report = context.mock.method(console, "error", () => {});
+  const away = new AbortController();
+  const breaks = async () => {
+    away.abort();
+    throw new Error("kaputt");
+  };
+  assert.equal((await askWith(away.signal, breaks, { strict: false })).status, 503);
+  assert.match(report.mock.calls[0].arguments[0], /kaputt/);
+  const breaking = async function* (signal) {
+    yield exampleOf(STREAMED.stream);
+    await new Promise((resolve) => signal.addEventListener("abort", resolve));
+    throw new Error("auch kaputt");
+  };
+  const response = await askWith(null, async ({ signal }) => events(breaking(signal)));
+  const reader = response.body.getReader();
+  await reader.read();
+  const next = reader.read();
+  await pause(); // erst jetzt wartet der Baustein wirklich
+  await reader.cancel();
+  await next;
+  await pause();
+  assert.match(report.mock.calls[1].arguments[0], /auch kaputt/);
+});
+
 test("Antwort Stück für Stück: Schliesst die Person das Fenster, erfährt es der Baustein sofort, und niemand meldet eine Störung", async (context) => {
-  const call = CALLS.find((entry) => entry.stream);
   let left = null; // das Signal, das der Baustein bekommen hat
   const slow = async function* (signal) {
     left = signal;
-    yield exampleOf(call.stream);
+    yield exampleOf(STREAMED.stream);
     await new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
   };
-  const parts = { [call.part]: { routes: { [call.id]: async ({ signal }) => events(slow(signal)) } } };
-  await newServer({ parts });
-  await db.run("UPDATE switch SET is_on = 1");
   const report = context.mock.method(console, "error", () => {});
-  const headers = { "Content-Type": "application/json", "X-OpenAHV": "1", Origin: ORIGIN };
-  const request = new Request(`${ORIGIN}/api/v1${pathOf(call)}`, { method: call.method, headers, body: JSON.stringify(exampleOf(call.body)) });
-  const response = await answerRequest(request, { address: "203.0.113.7", later: () => {}, parts });
+  const response = await askWith(null, async ({ signal }) => events(slow(signal)));
   assert.equal(response.status, 200);
   const reader = response.body.getReader();
   assert.match(new TextDecoder().decode((await reader.read()).value), /^data: \{/);
-  const next = reader.read(); // hängt am Baustein
+  const next = reader.read();
+  await pause(); // erst jetzt wartet der Baustein wirklich
   assert.equal(left.aborted, false);
   await reader.cancel();
   await next;
   assert.equal(left.aborted, true);
-  await new Promise((resolve) => setTimeout(resolve, 10));
+  await pause();
   assert.equal(report.mock.callCount(), 0);
 });
 
@@ -93,7 +144,8 @@ test("unter einer fremden Adresse gibt es nichts, auch nicht für Angemeldete", 
   }
 });
 
-test("ist der Riegel zu oder fehlt er, geht nichts, auch nicht für das Team", async () => {
+test("ist der Riegel zu oder fehlt er, geht nichts, auch nicht für das Team", async (context) => {
+  context.mock.method(console, "error", () => {});
   const server = await newServer({ parts: PROBE });
   await addMember("t1", { role: "team" });
   const cookie = await signIn("t1");

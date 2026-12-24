@@ -10,6 +10,7 @@ import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { Worker } from "node:worker_threads";
+import "../hilfe/speicherwacht.js";
 
 const { values: options, positionals } = parseArgs({ allowPositionals: true, options: { text: { type: "boolean", default: false } } });
 const folder = fileURLToPath(new URL("../../../web/texts/de/plattform/seiten/", import.meta.url));

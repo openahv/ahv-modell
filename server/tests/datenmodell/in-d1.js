@@ -12,6 +12,7 @@ import { database } from "../../src/plattform/db.js";
 import { migrationsOf } from "../../src/plattform/sqlite.js";
 import { PROMISES, prepare } from "../plattform/motoren.js";
 import { CASES, play } from "./spielen.js";
+import "../hilfe/speicherwacht.js";
 
 process.env.WRANGLER_SEND_METRICS = "false";
 const folder = mkdtempSync(join(tmpdir(), "openahv-d1-"));

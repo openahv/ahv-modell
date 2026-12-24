@@ -55,18 +55,24 @@ function show({ t, place }) {
     el("div", { class: "p-buttons" }, el("button", { type: "submit", class: "knopf" }, t("notiz.speichern"))),
   );
   let id = newId(); // bleibt gleich, bis die Notiz sicher angekommen ist
+  let revision = 0;
   onSubmit(form, async () => {
     const { version, commit } = await currentModel();
-    const note = { anchor: "seite:muster-notizen", anchor_label: t("notiz.anker"), body: text.value, model: { version, commit }, revision: 0 };
+    const body = text.value;
+    const note = { anchor: "seite:muster-notizen", anchor_label: t("notiz.anker"), body, model: { version, commit }, revision };
+    let saved;
     try {
-      await call("PUT", `/notes/${id}`, note);
+      saved = await call("PUT", `/notes/${id}`, note);
     } catch (error) {
-      if (error.code !== "conflict") throw error;
+      if (error.code !== "conflict" || revision > 0) throw error;
       // Beim letzten Versuch kam nur die Antwort nicht an, und seither hat sich der Text geändert. Niemand sonst kennt diese Kennung, also gilt er.
-      await call("PUT", `/notes/${id}`, { ...note, revision: error.current.revision });
+      saved = await call("PUT", `/notes/${id}`, { ...note, revision: error.current.revision });
     }
-    id = newId();
-    text.value = "";
+    // Wer beim Speichern weiterschrieb, behält seinen Text und schreibt an derselben Notiz weiter.
+    if (text.value === body) {
+      [id, revision] = [newId(), 0];
+      text.value = "";
+    } else revision = saved.revision;
     announce(t("notiz.gespeichert"));
     await refresh();
   });

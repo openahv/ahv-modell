@@ -174,6 +174,9 @@ const json = (status, body, headers = {}) =>
     headers: { ...API_HEADERS, ...(body === null ? {} : { "Content-Type": "application/json; charset=utf-8" }), ...headers },
   });
 
+// Ist die Person weg, brechen die Bausteine mit diesem Fehler ab. Das ist keine Störung. Alles andere bleibt eine, auch wenn es im selben Moment geschieht.
+const isLeaving = (error, { signal }) => signal.aborted && (error === signal.reason || error?.name === "AbortError");
+
 function eventStream(call, source, leave) {
   const encoder = new TextEncoder();
   const iterator = source[Symbol.asyncIterator]();
@@ -188,7 +191,7 @@ function eventStream(call, source, leave) {
         }
         controller.enqueue(encoder.encode(`data: ${JSON.stringify(value)}\n\n`));
       } catch (error) {
-        if (leave.signal.aborted) return; // die Person ist weg, das ist keine Störung
+        if (isLeaving(error, leave)) return;
         report(call, error);
         controller.error(error);
       }
@@ -256,7 +259,10 @@ export async function answerCall(request, { parts, connection, later }) {
   const url = new URL(request.url);
   const found = findCall(request.method, url.pathname.slice(PREFIX.length));
   const call = found?.call ?? null;
+  // Bricht ab, sobald die Person weg ist: Bevor die Antwort beginnt, sagt es die Anfrage, danach der Strom (eventStream).
   const leave = new AbortController();
+  if (request.signal?.aborted) leave.abort();
+  request.signal?.addEventListener("abort", () => leave.abort(), { once: true });
   try {
     if (!(await brake(connection))) throw new ApiError("too_many", { retryAfter: 60 });
     if (!call) throw new ApiError("not_found");
@@ -283,6 +289,7 @@ export async function answerCall(request, { parts, connection, later }) {
     if (!run) throw new ApiError("unavailable", { headers: { "X-Kommt-Noch": call.id } });
     return toResponse(call, await run(context), leave);
   } catch (error) {
+    if (isLeaving(error, leave)) return new Response(null, { status: 499 }); // liest niemand mehr
     return errorResponse(call, error);
   }
 }

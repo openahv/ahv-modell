@@ -5,6 +5,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { migrationsOf } from "../../src/plattform/sqlite.js";
 import { CASES, play } from "./spielen.js";
+import "../hilfe/speicherwacht.js";
 
 const schema = migrationsOf("main")
   .map(({ sql }) => sql)

@@ -39,6 +39,7 @@
 #p-account li { margin: 0; }
 #p-account li > * { display: block; width: 100%; padding: 0.55rem 1rem; color: var(--tinte); text-decoration: none; }
 #p-account li > *:hover { background: var(--amtlich); }
+#p-account li > .p-error { color: var(--p-urgent); background: none; }
 #p-account li:last-child { margin-top: 0.35rem; padding-top: 0.35rem; border-top: 1px solid var(--linie); }
 .fuss ul { margin: 0; padding: 0; list-style: none; }
 .fuss li { margin: 0; }

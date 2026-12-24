@@ -5,25 +5,29 @@
 //
 // Gemerkt wird nur «hier ist jemand angemeldet», nie wer. Das steht in einem zweiten Cookie neben dem der Sitzung, denn nur ein Cookie lebt gleich lang
 // wie sie und gilt in jedem Fenster: auf dem eigenen Gerät dreissig Tage, auf einem fremden, bis der Browser schliesst. Ohne Konto gibt es keines.
+// Dazu steht darin eine Zufallszahl je Anmelden, zum Beispiel «eigen.7f3k9a2m». Holt der Browser eine Seite mit «Zurück» aus seinem Speicher, merkt sie
+// daran ohne den Server, ob sich seither jemand ab- oder neu angemeldet hat.
 
-import { call, isPreview } from "./api.js";
+import { call, isPreview, newId } from "./api.js";
 
 const MARK = "__Host-openahv-da";
 const MONTH = 30 * 86_400; // Sekunden
 const listeners = new Set();
 let loading = null;
 let known = null;
+let round = 0; // steigt bei jedem An- und Abmelden und mit jeder neuen Frage. Eine Antwort von vorher zählt dann nicht mehr
 
 const markNow = () => {
   const entry = globalThis.document?.cookie?.split("; ").find((text) => text.startsWith(`${MARK}=`));
   return entry?.slice(MARK.length + 1) || null;
 };
+let shown = markNow(); // das Merkzeichen, zu dem passt, was auf dieser Seite steht
+
 function writeMark(value, seconds = null) {
   if (isPreview() || !globalThis.document) return; // die Vorschau hinterlässt nichts
   // biome-ignore lint/suspicious/noDocumentCookie: cookieStore fehlt in Browsern, die noch viele benutzen
   document.cookie = `${MARK}=${value}; Path=/; Secure; SameSite=Lax${seconds === null ? "" : `; Max-Age=${seconds}`}`;
 }
-const markOwn = () => writeMark("eigen", MONTH);
 
 // Fenster desselben Browsers sagen einander, wenn sich jemand an- oder abmeldet. Sonst stünde nach dem Abmelden im anderen Fenster noch alles da. Wer kein
 // Konto hat, öffnet diesen Kanal nie.
@@ -31,7 +35,8 @@ let windows = null;
 function listen() {
   if (windows || isPreview() || typeof BroadcastChannel !== "function") return;
   windows = new BroadcastChannel("openahv.sitzung");
-  windows.addEventListener("message", () => lookAgain());
+  // Schweigt der Server jetzt, bleibt alles stehen. Meist hat sich dieselbe Person neu angemeldet, weil hier ein Text wartet.
+  windows.addEventListener("message", () => lookAgain().catch(() => {}));
   windows.unref?.(); // gibt es nur in Node. Ohne das endeten die Tests nie
 }
 
@@ -44,53 +49,72 @@ function tell(member, elsewhere = false) {
   if (!same || elsewhere) for (const listener of listeners) listener(member, { elsewhere });
 }
 
+function forgetAnswer() {
+  round += 1;
+  loading = null;
+}
+
 /** Merkt sich, dass hier jemand angemeldet ist. Ruft «konten» nach dem Anmelden auf. */
 export function rememberSignIn(ownDevice) {
-  if (ownDevice) markOwn();
-  else writeMark("fremd");
-  loading = null;
+  const number = newId().slice(0, 8);
+  if (ownDevice) writeMark(`eigen.${number}`, MONTH);
+  else writeMark(`fremd.${number}`);
+  forgetAnswer();
   listen();
   windows?.postMessage("angemeldet");
 }
 
 /**
  * Vergisst es wieder. Rufen «konten» beim Abmelden und api.js auf, wenn der Server die Sitzung nicht mehr kennt.
- * @param {{ signedOut?: boolean }} [more] signedOut: Die Person hat sich selbst abgemeldet. Dann erfahren es auch die anderen Fenster. Ist die Sitzung nur
- *   abgelaufen, bleibt überall stehen, was jemand gerade schreibt
+ * @param {{ signedOut?: boolean }} [more] signedOut: Die Person hat sich selbst abgemeldet. Dann erfahren es auch die anderen Fenster, und «Zurück» zeigt
+ *   nichts mehr von ihr. Ist die Sitzung nur abgelaufen, bleibt überall stehen, was jemand gerade schreibt
  */
 export function forgetSignIn({ signedOut = false } = {}) {
   writeMark("", 0);
-  loading = null;
-  if (signedOut) listen();
-  if (signedOut) windows?.postMessage("abgemeldet");
+  forgetAnswer();
+  if (signedOut) {
+    listen();
+    windows?.postMessage("abgemeldet");
+  } else shown = null;
   tell(null);
 }
 
-async function ask(elsewhere = false) {
+async function ask(elsewhere) {
+  round += 1;
+  const mine = round;
   listen();
-  const answer = await call("GET", "/session");
+  const answer = await call("GET", "/session").catch((error) => {
+    if (mine === round) throw error;
+  });
+  if (mine !== round) return session(); // inzwischen ist hier jemand anderes oder niemand mehr
   const member = answer.signed_in && answer.stage === "full" ? { ...answer.member, ends_at: answer.ends_at ?? null } : null;
   if (!answer.signed_in) forgetSignIn();
   // Safari vergisst, was ein Skript speichert, nach sieben Tagen. Wer regelmässig kommt, bleibt so erkannt, solange die Sitzung gilt.
-  else if (markNow() === "eigen") markOwn();
+  else if (markNow()?.startsWith("eigen")) writeMark(markNow(), MONTH);
+  shown = markNow();
   // Ist die Sitzung nur abgelaufen, soll keine Seite neu laden und dabei einen Text verlieren.
   tell(member, elsewhere && member !== null);
   return member;
 }
 
-// In einem anderen Fenster hat sich etwas geändert, oder der Browser holt diese Seite mit «Zurück» aus dem Speicher, so wie sie einmal war.
-function lookAgain() {
-  loading = null;
-  if (!isRemembered()) tell(null, true);
-  else {
-    loading = ask(true);
-    loading.catch(() => {
-      loading = null;
-    });
-  }
+function askAnew(elsewhere = false) {
+  loading = ask(elsewhere);
+  loading.catch(() => {
+    loading = null;
+  });
+  return loading;
+}
+
+// In einem anderen Fenster hat sich etwas geändert, oder diese Seite kommt aus dem Speicher des Browsers zurück und passt nicht mehr.
+async function lookAgain() {
+  forgetAnswer();
+  if (isRemembered()) return askAnew(true);
+  shown = null;
+  tell(null, true);
 }
 globalThis.addEventListener?.("pageshow", (event) => {
-  if (event.persisted && (known !== null || isRemembered())) lookAgain();
+  // Schweigt der Server jetzt, weiss niemand, wem gehört, was hier noch steht. Dann lieber weg damit.
+  if (event.persisted && markNow() !== shown) lookAgain().catch(() => tell(null, true));
 });
 
 /**
@@ -101,13 +125,7 @@ globalThis.addEventListener?.("pageshow", (event) => {
  */
 export function session({ renew = false } = {}) {
   if (!isRemembered()) return Promise.resolve(null);
-  if (renew || loading === null) {
-    loading = ask();
-    loading.catch(() => {
-      loading = null;
-    });
-  }
-  return loading;
+  return renew || loading === null ? askAnew() : loading;
 }
 
 /** Darf die Person das? `what` ist save, share, publish oder moderate. Vor dem ersten session() immer nein. */
@@ -115,7 +133,8 @@ export const can = (what) => known?.can.includes(what) ?? false;
 
 /**
  * Ruft `listener(member | null, { elsewhere })` bei jedem An- und Abmelden auf. Gibt eine Funktion zurück, die das beendet.
- * elsewhere: Es geschah in einem anderen Fenster. Seiten mit `startPage(…, { needs })` laden dann von selbst neu, wenn es jemand anderes ist.
+ * elsewhere: Es geschah in einem anderen Fenster oder, während diese Seite im Speicher des Browsers lag. Seiten mit `startPage(…, { needs })` laden dann
+ * von selbst neu, wenn es jemand anderes ist.
  */
 export function onSessionChange(listener) {
   listeners.add(listener);

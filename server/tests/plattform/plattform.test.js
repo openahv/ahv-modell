@@ -91,7 +91,8 @@ test("Zähler: von einem Anschluss bleibt nach einem Tag nichts, die Einladungen
   await count("invite", { all: true });
 });
 
-test("Aufgaben: Ist der Riegel zu oder fehlt er, ruht alles, auch die Mails von damals", async () => {
+test("Aufgaben: Ist der Riegel zu oder fehlt er, ruht alles, auch die Mails von damals", async (context) => {
+  const report = context.mock.method(console, "error", () => {});
   const server = await newServer();
   await addMember("p1");
   await db.batch([queueMail("reminder", { member: "p1" })]);
@@ -99,6 +100,11 @@ test("Aufgaben: Ist der Riegel zu oder fehlt er, ruht alles, auch die Mails von 
     await secondDb.run(sql);
     for (const cron of Object.values(SCHEDULE)) assert.deepEqual(await runSchedule(cron), [], sql);
     assert.deepEqual([server.mail.box.length, await db.value("SELECT count(*) FROM job_run")], [0, 0], sql);
+    // Zugemacht hat ihn das Team. Fehlt er oder schweigt die zweite Datenbank, stünde sonst alles still, ohne dass es jemand erfährt.
+    const broken = !sql.includes("is_open");
+    assert.equal(report.mock.callCount(), broken ? Object.keys(SCHEDULE).length : 0, sql);
+    for (const { arguments: said } of report.mock.calls) assert.match(said[0], /"what":"gate_unreadable","reason":"[^"]+"/);
+    report.mock.resetCalls();
   }
   const open = await newServer();
   await addMember("p1");

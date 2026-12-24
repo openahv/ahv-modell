@@ -247,13 +247,15 @@ test("eine Seite für Angemeldete lädt neu, sobald in einem anderen Fenster jem
     other.rememberSignIn(true); // dieselbe Person, zum Beispiel nach dem Ablauf
     await later(null, 50);
     assert.equal(reload.mock.callCount(), 0, "wer sich neu anmeldet, verliert hier keinen Text");
+    const reloaded = async (times) => {
+      for (let round = 0; round < 500 && reload.mock.callCount() < times; round += 1) await later(null, 10);
+      return reload.mock.callCount();
+    };
     who = "p2";
     other.rememberSignIn(true);
-    await later(null, 50);
-    assert.equal(reload.mock.callCount(), 1);
+    assert.equal(await reloaded(1), 1);
     other.forgetSignIn({ signedOut: true });
-    await later(null, 50);
-    assert.equal(reload.mock.callCount(), 2);
+    assert.equal(await reloaded(2), 2);
   } finally {
     globalThis.fetch = texts;
     forgetSignIn();
