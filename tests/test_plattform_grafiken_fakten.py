@@ -590,9 +590,10 @@ def data_of(site: Path, name: str) -> dict[str, Any]:
     return json.loads((site / "daten" / "fakten" / f"{name}.json").read_text(encoding="utf-8"))
 
 
-def test_the_build_writes_five_files_and_one_page_per_chart(site: Path) -> None:
+def test_the_build_writes_two_lists_and_five_files_per_chart(site: Path) -> None:
     written = {p.relative_to(site).as_posix() for p in site.rglob("*") if p.is_file()}
-    expected = {FRAME, "grafiken.html", "daten/fakten/verzeichnis.json"}
+    lists = {"daten/fakten/verzeichnis.json", "daten/fakten/reihen.json"}
+    expected = {FRAME, "grafiken.html", *lists}
     for name in NAMES:
         expected |= {f"grafiken/{name}{end}" for end in (".html", ".svg", "-quadrat.svg", ".csv")}
         expected.add(f"daten/fakten/{name}.json")
@@ -713,9 +714,12 @@ def test_the_data_of_a_chart_fits_the_interface(site: Path) -> None:
     interface = read_yaml(paths.REPO_ROOT / "server" / "schnittstelle.yaml")
     form = interface["components"]["schemas"]["ChartValues"]["properties"]["series"]
     fields = form["additionalProperties"]["properties"]
+    # Only in the files of the site: how a series is called in someone's own chart. A stored
+    # edition never has these, ``eigene.test.js`` checks that.
+    names = {"alone", "alone_short", "axis"}
     for name in NAMES:
         for series in data_of(site, name)["values"]["series"].values():
-            unknown = set(series) - set(fields) - {"id"}
+            unknown = set(series) - set(fields) - {"id"} - names
             assert not unknown, f"{name}: {unknown}"
             assert len(series["x"]) == len(series["y"]) and series["sources"]
 

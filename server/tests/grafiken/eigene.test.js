@@ -415,3 +415,20 @@ test("Bei Balken und Flächen steht im Bild, in welcher Reihenfolge sie stehen, 
   const single = await drawn(chart({ form: "bar", x: { from: 2018, to: 2020 }, series: [pie[0]] }));
   assert.ok(single.measure.startsWith("Gezeigt: "), "Bei einer Reihe gibt es keine Reihenfolge");
 });
+
+test("Eine freigegebene Fassung enthält je Reihe nur, was in der Schnittstelle steht", async () => {
+  const known = new Set(Object.keys(FORMS.ChartValues.properties.series.additionalProperties.properties));
+  assert.ok(known.has("label") && known.size > 10);
+  const contents = [
+    chart({ x: { from: 1970, to: 2020 }, series: [fact("satz/satz"), fact("kuchen/a", "r2")] }),
+    chart({ x: { from: 2010, to: 2060 }, series: [fact("aussicht/kommt")] }),
+    { ...FUND, series: [run("fund"), run("fund", "r2", { setting: setting("low"), label: "Reform" })] },
+  ];
+  for (const content of contents)
+    for (const [name, series] of Object.entries((await computeValues(content)).series))
+      assert.deepEqual(
+        Object.keys(series).filter((key) => !known.has(key)),
+        [],
+        name,
+      );
+});
