@@ -25,8 +25,8 @@ export const DATA = [
   queue("Nachrichten: das Team steht hinten an", "DESC, id LIMIT", "ASC, id LIMIT", "kommt vor allem"),
   queue(
     "Nachrichten: ohne Konto geht vor",
-    'coalesce(member_id IN (${team.map(() => "?").join()}), 0)',
-    'coalesce(member_id IN (${team.map(() => "?").join()}), 2)',
+    "coalesce(member_id IN (SELECT value FROM json_each(?)), 0)",
+    "coalesce(member_id IN (SELECT value FROM json_each(?)), 2)",
     "kommt vor allem",
   ),
   queue("Nachrichten: das Team hat keine Grenze", "{ member: memberId, all }", "{ member: all && memberId, all }", "was ans Team geht"),
