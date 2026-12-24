@@ -72,9 +72,9 @@ x-limits:
     counted_by: part
     rules: [{ per: code, max: 1, seconds: 300 }]
   mail:
-    text: 10 Bitten je Anschluss und Stunde und 80 Mails am Tag für alle zusammen, denn das Postfach schafft laut Infomaniak 200 in 24 Stunden. Dazu 3 Mails je Adresse und Stunde, siehe «mail_place».
+    text: 10 Bitten je Anschluss und Stunde und 30 je Kalendertag, sonst verbrauchte ein einziger die Mails für alle. 80 Mails am Tag für alle zusammen, denn das Postfach schafft laut Infomaniak 200 in 24 Stunden. Dazu 3 Mails je Adresse und Stunde, siehe «mail_place».
     counted_by: part
-    rules: [{ per: connection, max: 10, seconds: 3600 }, { per: all, max: 80, seconds: 86400 }]
+    rules: [{ per: connection, max: 10, seconds: 3600 }, { per: connection, max: 30, seconds: 86400 }, { per: all, max: 80, seconds: 86400 }]
   mail_place:
     text: 3 Mails je Adresse und Stunde, egal worum jemand bittet. Jede belegt einen Platz, und die Grenze gilt je Platz. Einer ist für einen Code zum eigenen Konto da, einer für einen Link zum neuen Passwort, den dritten nimmt, was zuerst kommt. Sonst hielte jemand mit drei fremden Bitten die echte Person draussen. Ist der Code oder der Link benutzt, wird der Platz frei. Geht keine Mail mehr hinaus, gilt wieder 10 Minuten, was zuletzt ankam.
     counted_by: part

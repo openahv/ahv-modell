@@ -197,6 +197,17 @@ export const SIGN_IN = [
     "anmelden",
     "höchstens drei Mails",
   ),
+  {
+    ...mistake(
+      "Mails: ein Anschluss verbraucht die Mails des Tages",
+      "",
+      '{"per":"connection","max":10,"seconds":3600},{"per":"connection","max":30,"seconds":86400}',
+      '{"per":"connection","max":10,"seconds":3600},{"per":"connection","max":3000,"seconds":86400}',
+      "anmelden",
+      "einziger Anschluss verbraucht",
+    ),
+    file: "src/rahmen/aufrufe.js",
+  },
   mistake("Mails: auch eine gescheiterte zählt", "codes", "      undo.push(leave);\n", "", "anmelden", "nicht hinaus"),
   mistake(
     "Mails: Codes, die nie ankamen, verdrängen den letzten",

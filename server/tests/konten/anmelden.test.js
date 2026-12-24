@@ -311,6 +311,22 @@ test("wer eine Adresse kennt, verbraucht damit nie alle Mails des Tages", async 
   assert.equal(server.mail.box.at(-1).to, "andere@beispiel.test");
 });
 
+test("ein einziger Anschluss verbraucht nie alle Mails des Tages, auch nicht mit vielen Adressen", async () => {
+  const server = await newServer({ stage: 2, now: "2027-03-01T12:00:00.000Z" });
+  const known = Array.from({ length: 5 }, (_, i) => `person${i}@beispiel.test`);
+  for (const email of [...known, MAIL]) await newAccount(server, email);
+  server.mail.box.length = 0;
+  const attacker = elsewhere(server, 1);
+  for (let hour = 0; hour < 23; hour += 1) {
+    advanceClock({ hours: 1, seconds: 1 });
+    for (let i = 0; i < 10; i += 1) await attacker.call("POST", "/session/code", { email: known[i % 5], purpose: "recovery" });
+  }
+  // Der Prüfwert des Anschlusses entsteht jeden Tag neu. Über Mitternacht hinweg sind es darum zweimal dreissig, und für die anderen bleiben zwanzig
+  assert.equal(server.mail.box.length, 60);
+  await askCode(elsewhere(server, 2), "recovery");
+  assert.equal(server.mail.box.at(-1).to, MAIL);
+});
+
 test("ging eine Mail nicht hinaus, zählt sie nicht, und der letzte Code, der ankam, gilt weiter", async () => {
   const server = await newServer({ stage: 2 });
   await newAccount(server, MAIL, { app: true });
