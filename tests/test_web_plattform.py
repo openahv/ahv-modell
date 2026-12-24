@@ -101,34 +101,20 @@ def dist(tmp_path: Path) -> Path:
         "seite": {"quellcode_oeffentlich": True},
     }.items():
         (folder / "daten" / f"{name}.json").write_text(json.dumps(content), encoding="utf-8")
-    write_small_model(folder, MODEL_PARTS, RULES)
+    write_bundle(folder, MODEL_PARTS)
     return folder
 
 
-MODEL_PARTS = {
-    "parameters/base.yaml": "vat: 1.4\n",
-    "src/ahv_model/model.py": "def run(): ...\n",
-    "web_result.py": "def card(): ...\n",
-}
+MODEL_PARTS = {"parameters/base.yaml": "vat: 1.4\n", "src/ahv_model/model.py": "def run(): ...\n"}
 """A model small enough for a test, name of the file -> content."""
 
-RULES = {"wege": ["law"], "regler": {"vat": {"wege": [{"weg": "constitution"}]}}}
 
-
-def write_small_model(
-    folder: Path, parts: dict[str, str], rules: dict[str, Any], *, packed: int = zipfile.ZIP_STORED
-) -> None:
-    """What :func:`plattform.files_of_model` reads, where the build of the website puts it."""
+def write_bundle(folder: Path, parts: dict[str, str], packed: int = zipfile.ZIP_STORED) -> None:
+    """The model for the browser, where the build of the website puts it."""
     (folder / "modell").mkdir(exist_ok=True)
-    (folder / "daten" / "recht").mkdir(exist_ok=True)
     with zipfile.ZipFile(folder / "modell" / "ahv-modell.zip", "w", packed) as archive:
         for name, content in parts.items():
-            if name != "web_result.py":
-                archive.writestr(name, content)
-    (folder / "daten" / "recht" / "web_result.py").write_text(
-        parts["web_result.py"], encoding="utf-8", newline="\n"
-    )
-    (folder / "daten" / "recht" / "huerden.json").write_text(json.dumps(rules), encoding="utf-8")
+            archive.writestr(name, content)
 
 
 @pytest.fixture
@@ -702,22 +688,6 @@ def catalogue() -> dict[str, dict[str, str]]:
     return {path.stem: read_yaml(path) for path in sorted(TEXTS.glob("*.yaml"))}
 
 
-def own_scripts() -> list[Path]:
-    """Every script of the platform that we wrote."""
-    return [
-        path
-        for path in sorted(SCRIPTS.rglob("*.js"))
-        if path.relative_to(SCRIPTS).as_posix() not in FOREIGN
-    ]
-
-
-def test_a_library_from_others_is_named_and_unchanged() -> None:
-    """Nobody can hide code of their own behind the exception for libraries."""
-    for path in SCRIPTS.rglob("fremd/**/*.js"):
-        name = path.relative_to(SCRIPTS).as_posix()
-        assert hashlib.sha256(path.read_bytes()).hexdigest() == FOREIGN.get(name), name
-
-
 def test_a_page_names_the_scripts_it_always_needs(tmp_path: Path) -> None:
     """Then the browser fetches them at once, and what loads later on purpose stays out."""
     files = {
@@ -738,6 +708,22 @@ def test_a_page_names_the_scripts_it_always_needs(tmp_path: Path) -> None:
         "/js/kern.js",
         "/js/plattform/c.js",
     ]
+
+
+def own_scripts() -> list[Path]:
+    """Every script of the platform that we wrote."""
+    return [
+        path
+        for path in sorted(SCRIPTS.rglob("*.js"))
+        if path.relative_to(SCRIPTS).as_posix() not in FOREIGN
+    ]
+
+
+def test_a_library_from_others_is_named_and_unchanged() -> None:
+    """Nobody can hide code of their own behind the exception for libraries."""
+    for path in SCRIPTS.rglob("fremd/**/*.js"):
+        name = path.relative_to(SCRIPTS).as_posix()
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == FOREIGN.get(name), name
 
 
 def test_every_text_is_used_and_every_used_text_exists() -> None:
@@ -870,51 +856,71 @@ def test_the_platform_knows_which_model_the_site_shows(dist: Path) -> None:
     assert written == {**MODEL, "data_as_of": "2025-12-31"}
 
 
-def fingerprint_after(dist: Path, **stand: str) -> str:
-    """Build again and return the fingerprint of the model."""
-    if stand:
-        path = dist / "daten" / "stand.json"
-        path.write_text(json.dumps({**STAND, **stand}), encoding="utf-8")
+def fingerprint_now(dist: Path) -> str:
+    """Write the file again and return the fingerprint of the model."""
     plattform.write_model(dist)
-    return json.loads((dist / "daten/plattform/modell.json").read_text(encoding="utf-8"))[
-        "fingerprint"
-    ]
+    written = json.loads((dist / "daten/plattform/modell.json").read_text(encoding="utf-8"))
+    return written["fingerprint"]
 
 
-def test_the_fingerprint_ignores_everything_but_the_model(dist: Path) -> None:
-    """A new commit, another packing or another order of the files is still the same model."""
-    before = fingerprint_after(dist)
-    assert fingerprint_after(dist, commit="f" * 40) == before
-    backwards = dict(reversed(MODEL_PARTS.items()))
-    write_small_model(dist, backwards, dict(reversed(RULES.items())), packed=zipfile.ZIP_DEFLATED)
-    assert fingerprint_after(dist) == before
+@pytest.fixture
+def small_rules(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
+    """The other two files behind the fingerprint, to change in a test."""
+    code, law = tmp_path / "web_result.py", tmp_path / "huerden.yaml"
+    code.write_text("def card(): ...\n", encoding="utf-8")
+    law.write_text("stufen: [law]\nregler: {vat: {wege: [{weg: law}]}}\n", encoding="utf-8")
+    monkeypatch.setattr(plattform, "RESULT_FILE", code)
+    monkeypatch.setattr(plattform, "LAW_FILE", law)
+    return SimpleNamespace(code=code, law=law)
+
+
+def test_the_fingerprint_ignores_everything_but_the_model(
+    dist: Path, small_rules: SimpleNamespace
+) -> None:
+    """A new commit, another packing, another order or a comment is still the same model."""
+    before = fingerprint_now(dist)
+    stand = json.dumps({**STAND, "commit": "f" * 40})
+    (dist / "daten" / "stand.json").write_text(stand, encoding="utf-8")
+    assert fingerprint_now(dist) == before
+    write_bundle(dist, dict(reversed(MODEL_PARTS.items())), zipfile.ZIP_DEFLATED)
+    assert fingerprint_now(dist) == before
+    small_rules.law.write_text(
+        "# geprüft\nregler: {vat: {wege: [{weg: law}]}}\nstufen: [law]\n", encoding="utf-8"
+    )
+    assert fingerprint_now(dist) == before
 
 
 @pytest.mark.parametrize(
-    ("parts", "rules"),
+    "parts",
     [
-        ({"parameters/base.yaml": "vat: 1.5\n"}, {}),
-        ({"src/ahv_model/model.py": "def run(): return 1\n"}, {}),
-        ({"web_result.py": "def card(): return 1\n"}, {}),
-        ({"parameters/new.yaml": ""}, {}),
-        ({}, {"regler": {"vat": {"wege": [{"weg": "law"}]}}}),
+        {"parameters/base.yaml": "vat: 1.5\n"},
+        {"src/ahv_model/model.py": "def run(): return 1\n"},
+        {"parameters/new.yaml": ""},
+        {
+            "parameters/base.yaml": MODEL_PARTS["src/ahv_model/model.py"],
+            "src/ahv_model/model.py": "",
+        },
     ],
-    ids=["Parameter", "Rechnung", "Ergebnis", "neue Datei", "Hürde im Recht"],
+    ids=["Parameter", "Rechnung", "neue Datei", "Inhalt in einer anderen Datei"],
 )
-def test_the_fingerprint_changes_with_the_model(
-    dist: Path, parts: dict[str, str], rules: dict[str, Any]
-) -> None:
+def test_the_fingerprint_changes_with_the_model(dist: Path, parts: dict[str, str]) -> None:
     """Then every proposal is computed again."""
-    before = fingerprint_after(dist)
-    write_small_model(dist, {**MODEL_PARTS, **parts}, {**RULES, **rules})
-    assert fingerprint_after(dist) != before
+    before = fingerprint_now(dist)
+    write_bundle(dist, {**MODEL_PARTS, **parts})
+    assert fingerprint_now(dist) != before
 
 
-def test_content_cannot_move_between_two_files_unnoticed() -> None:
-    """Name and content are kept apart, so two different models never look the same."""
-    one = plattform.fingerprint({"a": b"x", "b": b"y"})
-    assert one != plattform.fingerprint({"a": b"y", "b": b"x"})
-    assert one != plattform.fingerprint({"a": b"xb", "": b"y"})
+def test_the_fingerprint_changes_with_the_result_and_the_way_into_law(
+    dist: Path, small_rules: SimpleNamespace
+) -> None:
+    """Both are part of every stored result, but not of the model for the calculator."""
+    before = fingerprint_now(dist)
+    small_rules.code.write_text("def card(): return 1\n", encoding="utf-8")
+    second = fingerprint_now(dist)
+    small_rules.law.write_text(
+        "stufen: [law]\nregler: {vat: {wege: [{weg: constitution}]}}\n", encoding="utf-8"
+    )
+    assert len({before, second, fingerprint_now(dist)}) == 3
 
 
 def test_without_the_model_the_build_stops_and_says_so(dist: Path) -> None:

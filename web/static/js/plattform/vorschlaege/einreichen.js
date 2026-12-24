@@ -503,7 +503,7 @@ export async function showShare(host, item) {
 
     function controls() {
       if (why) {
-        const text = t(member.role === "team" ? "nicht.teilen_team" : "nicht.teilen");
+        const text = { "nicht.team": t("nicht.teilen_team"), "nicht.gesperrt": t("nicht.teilen_gesperrt") }[why] ?? t("nicht.teilen");
         return [el("div", { class: "hinweis" }, el("p", {}, text), el("a", { href: "/konto" }, t("weg.konto")))];
       }
       const address = doc.share_token ? `${location.origin}/teilen#${doc.share_token}` : null;
