@@ -145,7 +145,7 @@ export function fourAnswers(ctx, { summary, content, result, known }) {
     "dl",
     { class: "v-answers" },
     one("was", whatAnswer(ctx, summary, result)),
-    one("wirkung", effectAnswer(ctx, result), lateNote(t, content, known)),
+    one("wirkung", el("div", { class: "v-slide" }, effectAnswer(ctx, result)), lateNote(t, content, known)),
     one("zahlt", payAnswer(ctx, result?.who_pays ?? null)),
     one("braucht", needAnswer(ctx, result)),
   );

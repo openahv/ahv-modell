@@ -94,7 +94,9 @@ function details(ctx, result) {
   );
   const pays = section(
     t("last.titel"),
-    result?.who_pays ? whoPays(result.who_pays, { sum: true, large: true }) : el("p", {}, t("vorschlag.nicht_gerechnet")),
+    result?.who_pays
+      ? el("div", { class: "v-slide" }, whoPays(result.who_pays, { sum: true, large: true }))
+      : el("p", {}, t("vorschlag.nicht_gerechnet")),
     el("p", {}, t("last.weitergabe")),
     el("p", {}, t("last.rentenalter")),
   );
@@ -160,7 +162,7 @@ function measureCard(ctx, content, { title, ids, effect }) {
   );
 }
 
-const PRINT_LINES = 50; // so viele Zeilen Massnahmen haben mit dem Rest auf zwei Seiten Platz
+const PRINT_LINES = 42; // so viele Zeilen Massnahmen haben mit dem Rest auf zwei Seiten Platz
 
 function changes(ctx, content, result) {
   const { t, known } = ctx;
@@ -175,7 +177,7 @@ function changes(ctx, content, result) {
   const own = settingWords(ctx.t2, known, ctx.uncertain, content.settings.values).filter(({ measure }) => !measure);
   // Passen die Massnahmen nicht auf zwei Seiten, fallen sie im Druck ganz weg, nie nur ein Teil.
   const lines = [...content.steps.map((step) => step.levers), ...(rest.length ? [rest] : [])].reduce((sum, ids) => sum + 4 + ids.length, 0);
-  const tooLong = lines > PRINT_LINES;
+  const tooLong = lines + (own.length ? own.length + 5 : 0) > PRINT_LINES; // eigene Annahmen stehen mit Titel und Satz auch da
   return [
     tooLong ? el("p", { class: "nur-druck" }, t("druck.massnahmen", { zahl: cards.length })) : null,
     el(
@@ -468,7 +470,7 @@ function comparison(ctx, doc) {
       ANSWER_YEARS.map((year) => el("p", {}, t("heute.fonds", { jahr: year, satz: monthsText(t, fundMonths(result, year)) }))),
       result?.who_pays
         ? [
-            whoPays(result.who_pays, { sum: true, scale }),
+            el("div", { class: "v-slide" }, whoPays(result.who_pays, { sum: true, scale })),
             PERIODS.map((period) => el("p", { class: "klein" }, `${t(`traeger.${period}`)}: ${payersText(t, result.who_pays[period])}`)),
           ]
         : el("p", {}, t("vorschlag.nicht_gerechnet")),
