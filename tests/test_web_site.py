@@ -1595,7 +1595,7 @@ process.stdout.write(JSON.stringify(answers));
 """
 
 TABLE_YEARS: tuple[tuple[tuple[int, int, int | None, int], list[int]], ...] = (
-    ((2025, 2070, 2029, 5), [2029, 2030, 2040, 2050, 2070]),  # the reform of the feedback
+    ((2025, 2070, 2029, 5), [2029, 2030, 2040, 2050, 2070]),  # an effect from 2029 on
     ((2025, 2070, 2029, 4), [2029, 2030, 2050, 2070]),  # on a phone
     ((2025, 2040, 2029, 5), [2029, 2030, 2035, 2040]),
     ((2025, 2070, 2026, 5), [2026, 2030, 2040, 2050, 2070]),
