@@ -65,7 +65,9 @@ async function talkOf(t, ticket) {
       return node;
     }),
     ticket.github_issue !== null && ticket.state !== "closed" ? await issueLine(t, ticket.github_issue) : null,
-    ticket.fixed_version ? el("li", { class: "h-remark" }, t("meldung.version", { version: ticket.fixed_version })) : null,
+    ticket.fixed_version && ticket.state === "closed"
+      ? el("li", { class: "h-remark" }, t("meldung.version", { version: ticket.fixed_version }))
+      : null,
   );
 }
 

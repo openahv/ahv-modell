@@ -451,6 +451,48 @@ test("eine öffentliche Zeile lässt sich ändern und wegnehmen, auch wenn der F
   assert.equal((await read(server, sent)).state, "closed", "der Fall bleibt zu");
 });
 
+test("geht etwas Behobenes doch wieder an die Entwicklung, steht es öffentlich als bekannt da", async () => {
+  const server = await newServer({ stage: 1 });
+  const team = await teamMember(server);
+  const sent = await send(server);
+  const line = async () => (await server.call("GET", "/public/outcomes")).body.items.map(({ result, version }) => [result, version]);
+  const done = {
+    do: "close",
+    result: "fixed",
+    fixed_version: "2.1.0",
+    message: "Behoben.",
+    outcome: "Die Zahl ist berichtigt.",
+    outcome_public: true,
+  };
+  await team.decide(sent.code, done);
+  assert.deepEqual(await line(), [["fixed", "2.1.0"]]);
+  await write(server, sent, "Es stimmt immer noch nicht.");
+  const { details } = await team.look(sent.code);
+  const again = { number: 7, seen: details.seen, message: "Sie haben recht.", outcome: "Die Zahl ist noch falsch.", outcome_public: true };
+  assert.equal((await team.call("POST", `/admin/tickets/${sent.code}/issue`, again)).status, 204);
+  assert.deepEqual(await line(), [["known", null]]);
+  assert.equal((await read(server, sent)).fixed_version, null);
+});
+
+test("zu einem Fall steht öffentlich höchstens eine Zeile, auch wenn eine Meldung keinen Haken hat", async () => {
+  const server = await newServer({ stage: 1 });
+  const team = await teamMember(server);
+  const [first, second] = [await send(server), await send(server)];
+  const lines = async () => (await server.call("GET", "/public/outcomes")).body.items.map(({ code, outcome }) => [code, outcome]);
+  await team.decide(first.code, { do: "answer", outcome: "Wir prüfen die Zahl.", outcome_public: true });
+  assert.deepEqual(await lines(), [[first.code, "Wir prüfen die Zahl."]]);
+  const close = { do: "close", result: "explained", message: "So ist es gemeint.", codes: [second.code] };
+  await team.decide(first.code, { ...close, outcome: "Die Zahl stimmt.", outcome_public: true });
+  assert.deepEqual(await lines(), [[second.code, "Die Zahl stimmt."]]);
+
+  // Wegnehmen gilt ebenso für den ganzen Fall, aber nie für einen früheren
+  const third = await send(server);
+  await team.decide(first.code, { do: "answer", outcome: "Nochmals offen.", outcome_public: true });
+  assert.equal((await team.look(third.code)).details.outcome_public, true);
+  await team.decide(first.code, { ...close, codes: [third.code], outcome_public: false });
+  assert.deepEqual(await lines(), [[second.code, "Die Zahl stimmt."]]);
+});
+
 test("fragt jemand nach dem Verbergen nochmals nach, bleibt der Beleg", async () => {
   const server = await newServer({ stage: 1 });
   const team = await teamMember(server);

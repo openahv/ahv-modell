@@ -10,7 +10,7 @@ import { attachedList } from "../hilfe/anhang.js";
 import { FOR_ALL_TO_READ } from "../hilfe/arten.js";
 import { placeOfSpot } from "../hilfe/stellen.js";
 import { formatMoment } from "../zahlen.js";
-import { answerForm, issueForm, mergeForm, outcomeForm } from "./antworten.js";
+import { answerForm, issueForm, mergeForm, moveDrafts, outcomeForm } from "./antworten.js";
 import { agoInWords, dueInWords } from "./zeit.js";
 
 // Was nach dem Entscheid geschah. Erledigt ist nur, was abgeschlossen ist
@@ -20,7 +20,7 @@ const PURPOSES = ["question", "identity", "law", "data"];
 
 /** Öffnet einen Fall. Die Kennungen und Texte sind Eingaben von aussen, darum entsteht hier alles aus Knoten und nie aus HTML. */
 export async function showTicket(page, host, code, { now, quiet, items, titleOf, finished }) {
-  const { t, h } = page;
+  const { t, h, member } = page;
   const path = `/admin/tickets/${code}`;
   let found = null;
   let isMine = false;
@@ -40,7 +40,9 @@ export async function showTicket(page, host, code, { now, quiet, items, titleOf,
     found = await call("GET", path);
     // Zu Beginn haben alle einen Haken. Was später dazukommt, hat noch niemand gelesen
     const codes = found.details.reports.map((report) => report.code);
-    picked = new Set(before ? codes.filter((one) => picked.has(one)) : codes);
+    // Bei einer einzigen gibt es keinen Haken
+    picked = new Set(before && codes.length > 1 ? codes.filter((one) => picked.has(one)) : codes);
+    moveDrafts(found.ref, before ? [before.ref, ...codes] : codes);
   }
 
   // ---- Was geschrieben wurde ----------------------------------------------------------------------------------------------------------------
@@ -190,6 +192,8 @@ export async function showTicket(page, host, code, { now, quiet, items, titleOf,
     } catch (error) {
       if (error.code === "conflict") {
         await read();
+        const { held_by: holder } = found.details;
+        isMine = holder === null || holder === member.id; // sonst steht oben, wer ihn hat, und «Trotzdem übernehmen»
         await drawCase();
         form?.refresh?.();
       }

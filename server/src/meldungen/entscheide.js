@@ -94,31 +94,43 @@ const mailSteps = (rows, template) =>
       .map(async ({ id, code }) => queueMail(template, { ticket: id }, { code, secret: await secretOf(id) })),
   );
 
-/** «Was wurde daraus?» gehört zum Fall. Öffentlich steht es nur einmal, bei der ältesten Meldung. */
-function outcomeStep(rows, { outcome, outcome_public: isPublic }) {
-  if (outcome === undefined && isPublic === undefined) return null;
+const OPEN = new Set(["new", "in_progress"]);
+
+/** «Was wurde daraus?» gehört zum Fall. Öffentlich steht es nur einmal, bei der ältesten Meldung, für die der Entscheid gilt. */
+function outcomeSteps(rows, { outcome, outcome_public: isPublic }) {
+  if (outcome === undefined && isPublic === undefined) return [];
   const text = outcome?.trim();
   if (isPublic && !(text ?? rows[0].outcome)) throw invalid("outcome");
   if (text && hasAhvNumber(text)) throw invalid("outcome");
   const allowed = rows.every(({ kind, person_gone }) => FOR_ALL_TO_READ.has(kind) && person_gone < 2);
   if (!allowed && (text || isPublic)) throw invalid("outcome");
   return [
-    `UPDATE ticket SET outcome = coalesce(?1, outcome), outcome_public = CASE WHEN id = ?2 THEN coalesce(?3, outcome_public) ELSE 0 END
-     WHERE id IN (SELECT value FROM json_each(?4))`,
-    text ?? null,
-    rows[0].id,
-    isPublic ?? null,
-    idsOf(rows),
+    // Stand die Zeile bisher bei einer Meldung ohne Haken, wandert sie oder geht mit. Was von einem früheren Fall ist, bleibt
+    isPublic !== undefined &&
+      OPEN.has(rows[0].state) && [
+        "UPDATE ticket SET outcome_public = 0 WHERE outcome_public = 1 AND state IN ('new', 'in_progress') AND coalesce(case_key, id) = ?",
+        rows[0].case_key ?? rows[0].id,
+      ],
+    [
+      `UPDATE ticket SET outcome = coalesce(?1, outcome), outcome_public = CASE WHEN id = ?2 THEN coalesce(?3, outcome_public) ELSE 0 END
+       WHERE id IN (SELECT value FROM json_each(?4))`,
+      text ?? null,
+      rows[0].id,
+      isPublic ?? null,
+      idsOf(rows),
+    ],
   ];
 }
 
 /**
  * Was sich an den Meldungen selbst ändert. state «open» heisst: Arbeitet die Entwicklung noch daran, wartet die Meldung wieder auf sie. Was verborgen ist,
- * bleibt es, ausser das Team zeigt es wieder («kept»). Sonst verlöre eine spätere Nachfrage den Beleg.
+ * bleibt es, ausser das Team zeigt es wieder («kept»). Sonst verlöre eine spätere Nachfrage den Beleg. Geht etwas an die Entwicklung, gilt ein früheres
+ * «behoben» nicht mehr, auch nicht in «Was wurde daraus?».
  */
 const changeStep = (rows, { state, due = null, result = null, version = null, issue = null, by = null }) => [
   `UPDATE ticket SET state = CASE ?1 WHEN 'open' THEN iif(github_issue IS NULL OR issue_closed = 1, 'in_progress', 'waiting') ELSE ?1 END,
-     due_at = coalesce(?2, due_at), result = iif(result = 'hidden' AND ?3 <> 'kept', result, coalesce(?3, result)), fixed_version = coalesce(?4, fixed_version),
+     due_at = coalesce(?2, due_at), result = CASE WHEN result = 'hidden' AND ?3 IS NOT 'kept' THEN result WHEN ?5 IS NULL THEN coalesce(?3, result) END,
+     fixed_version = iif(?1 = 'closed' OR ?5 IS NOT NULL, ?4, fixed_version),
      issue_closed = iif(?5 IS NULL, issue_closed, 0), github_issue = coalesce(?5, github_issue), decided_by = ?6,
      closed_at = iif(?1 = 'closed', ?7, NULL), delete_on = CASE WHEN ?1 <> 'closed' THEN NULL WHEN kind IN (SELECT value FROM json_each(?8)) THEN ?9 ELSE ?10 END,
      handled_by = NULL, handled_at = ?7, updated_at = ?7
@@ -203,7 +215,7 @@ async function decide(row, name, decision, by) {
       return await db.batch([
         unchanged(rows),
         text && messageStep(rows, text),
-        outcomeStep(rows, decision),
+        ...outcomeSteps(rows, decision),
         changeStep(rows, change),
         ...(text ? await mailSteps(rows, mail) : []),
         audit(by, `ticket.${name}`, `meldung:${rows[0].code}`, reason),
@@ -256,7 +268,7 @@ async function changeOutcome(row, decision, by) {
   if (isOwn(row, by)) throw new ApiError("not_allowed");
   if (decision.outcome === undefined && decision.outcome_public === undefined) throw invalid("outcome");
   await db.batch([
-    outcomeStep([row], decision),
+    ...outcomeSteps([row], decision),
     audit(by, "ticket.outcome", `meldung:${row.code}`, decision.outcome_public === false ? "nicht mehr öffentlich" : "neuer Satz"),
   ]);
 }

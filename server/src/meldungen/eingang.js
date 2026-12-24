@@ -79,26 +79,35 @@ const valuesOf = (row) => [
 ];
 
 async function insert(row) {
-  const [id, code, due] = [random.id(), random.code(), dueAt(row.kind, clock.now())];
+  const id = random.id();
   await db.run(
     `INSERT INTO ticket (kind, subject, document_id, about_id, context, body, wants_reply, reporter_name, reply_email, member_id, case_key, updated_at,
        id, code, secret_hash, client_key, due_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ...valuesOf(row),
     id,
-    code,
+    random.code(),
     await hash(await secretOf(id)),
     row.client_key,
-    due,
+    dueAt(row.kind, clock.now()),
     clock.now(),
   );
-  return { id, code, due_at: due };
 }
 
-const known = (clientKey) => db.one("SELECT id, code, kind, body, due_at FROM ticket WHERE client_key = ?", clientKey);
+const known = (clientKey) =>
+  db.one(
+    "SELECT id, code, kind, subject, about_id, context, body, wants_reply, reporter_name, reply_email, member_id, due_at FROM ticket WHERE client_key = ?",
+    clientKey,
+  );
+
+/** Ist ausser dem Text alles gleich? Sonst stünde in der ersten Meldung etwas anderes, als die Person jetzt vor sich sieht. */
+const isSameBesidesText = (first, row) =>
+  ["kind", "subject", "about_id", "context", "reporter_name", "reply_email", "member_id"].every((name) => first[name] === row[name]) &&
+  (first.wants_reply === 1) === row.wants_reply;
 
 /**
  * Dieselbe Meldung kommt nochmals: Die Antwort ging unterwegs verloren. Hat die Person inzwischen weitergeschrieben, gilt, was jetzt dasteht. Hat das
- * Team den ersten Text schon offen gehabt, bleibt der stehen, und der neue folgt als Nachricht.
+ * Team den ersten Text schon offen gehabt, bleibt der stehen, und der neue folgt als Nachricht. Hat sie auch etwas anderes geändert, zum Beispiel die Art
+ * oder ihre Adresse, ist es eine eigene Meldung. Eine Lücke darf nicht als «falsche Zahl» weiterlaufen, nur weil die erste Antwort verloren ging.
  */
 async function again(first, row) {
   const replaced = await db.run(
@@ -109,6 +118,7 @@ async function again(first, row) {
     first.kind === row.kind ? first.due_at : dueAt(row.kind, clock.now()),
     first.id,
   );
+  if (!replaced && !isSameBesidesText(first, row)) return store({ ...row, client_key: `${row.client_key}+` });
   if (!replaced && row.body !== first.body) await append(first, row.body);
   return known(row.client_key);
 }
@@ -118,7 +128,8 @@ async function store(row) {
     const first = await known(row.client_key);
     if (first) return again(first, row);
     try {
-      return await insert(row);
+      await insert(row);
+      return await known(row.client_key);
     } catch (error) {
       // «client_key»: Dieselbe Anfrage lief zweimal zugleich. «code»: Diese Kennung gibt es schon
       if (!(error instanceof DbError) || error.kind !== "unique") throw error;
@@ -130,8 +141,8 @@ async function store(row) {
 export async function createTicket({ body, member }) {
   await checkBrake(body.kind);
   const row = await rowOf(body, member);
-  const { id, code, due_at } = await store(row);
+  const { id, code, due_at, member_id: account } = await store(row);
   const shift = URGENT.has(body.kind) ? (due) => due : await shiftedByHolidays();
   // Ist die Anmeldung beim Schreiben abgelaufen, hängt die Meldung an keinem Konto. Das muss die Person wissen, sonst sucht sie die Antwort am falschen Ort
-  return { code, secret: await secretOf(id), due_at: shift(due_at), with_account: row.member_id !== null };
+  return { code, secret: await secretOf(id), due_at: shift(due_at), with_account: account !== null };
 }

@@ -43,6 +43,16 @@ export const TICKETS = [
   // ---- Lesen und schreiben
   ["lesen", "", [["", ticket({ context: { page: "start" } })]], read],
   ["lesen, was zweimal gesendet wurde", "", [ticket(), ticket({ body: "Doch anders." })], read],
+  [
+    "lesen, was die Person nach dem Nachsehen mit einer anderen Art nochmals sendet",
+    "",
+    [
+      ["", ticket()],
+      [TEAM, decide({ do: "take" })],
+      ["", ticket({ kind: "security", subject: "" })],
+    ],
+    read,
+  ],
   ["lesen mit falschem Schlüssel", "", [ticket()], own("read", { secret: "falsch" })],
   ["lesen ohne Schlüssel mit Konto", G, [ticket({ with_account: true })], ["POST", "/tickets/NEUE/read", {}]],
   ["Fremdes lesen mit Konto", I, [[G, ticket({ with_account: true })]], ["POST", "/tickets/NEUE/read", {}]],

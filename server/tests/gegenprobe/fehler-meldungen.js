@@ -195,8 +195,8 @@ export const REPORTS = [
   cases(
     "nach einer Nachfrage ist der Beleg weg",
     "meldungen/entscheide",
-    "result = iif(result = 'hidden' AND ?3 <> 'kept', result, coalesce(?3, result))",
-    "result = coalesce(?3, result)",
+    "WHEN result = 'hidden' AND ?3 IS NOT 'kept' THEN result WHEN",
+    "WHEN",
     "nach dem Verbergen",
   ),
   cases(
@@ -244,9 +244,35 @@ export const REPORTS = [
   team(
     "eine neue Meldung bekommt die Antwort mit",
     "verwaltung/fall-meldung",
-    "before ? codes.filter((one) => picked.has(one)) : codes",
+    "before && codes.length > 1 ? codes.filter((one) => picked.has(one)) : codes",
     "codes",
     "kommt beim Schreiben",
   ),
   team("vom Gerät geht alles ins öffentliche GitHub", "verwaltung/antworten", "isOwnDevice(context.device) &&", "context.device &&", "vom Gerät nur"),
+  send(
+    "eine Lücke läuft als falsche Zahl weiter",
+    "meldungen/eingang",
+    "if (!replaced && !isSameBesidesText(first, row))",
+    "if (false)",
+    "eigene Meldung",
+  ),
+  cases("zu einem Fall stehen zwei Zeilen öffentlich", "meldungen/entscheide", "OPEN.has(rows[0].state) && [", "false && [", "höchstens eine Zeile"),
+  cases(
+    "öffentlich steht weiter «behoben»",
+    "meldungen/entscheide",
+    "WHEN ?5 IS NULL THEN coalesce(?3, result) END",
+    "ELSE coalesce(?3, result) END",
+    "steht es öffentlich als bekannt",
+  ),
+  team("eine Rückfrage schliesst den Fall", "verwaltung/antworten", 'draftOf(ref).set("after", value);', "", "bleibt eine Rückfrage"),
+  team("wer den Fall übernahm, steht nirgends", "verwaltung/fall-meldung", "holder === null || holder === member.id", "true", "steht da, wer"),
+  team(
+    "ein Satz aus einer Meldung ohne Haken wird öffentlich",
+    "verwaltung/antworten",
+    "publicProblem(t, outcome, details.reports)",
+    "publicProblem(t, outcome, [])",
+    "ohne Haken geht kein Satz",
+  ),
+  team("vor den Ferien rutscht alles nach hinten", "verwaltung/schalter", "if (!from.value !== !until.value)", "if (false)", "Dienst, Ferien"),
+  cases("Ferien ohne Anfang", "verwaltung/einstellungen", "from <= due.slice(0, 10) && ", "", "vor den Ferien fällig"),
 ];

@@ -16,18 +16,36 @@ import { ANSWERED_ON_SITE, hasGap, resultsFor, selectGap, TEMPLATES, templatesFo
 
 const LONGEST = { message: 4000, outcome: 600, title: 200, issue: 1500 };
 const PAUSE = 300; // Millisekunden ohne Taste, bis die Suche antwortet
-const drafts = new Map(); // Kennung des Falls und Formular -> Text. Nur in diesem Fenster, nie gespeichert
+// Kennung des Falls -> Name des Feldes -> was darin steht. Nur in diesem Fenster, nie gespeichert
+const drafts = new Map();
+const renamed = new Map(); // Ein Fall heisst nach seiner ersten Meldung. Kommt eine andere nach vorn, heisst er anders
+const nameOf = (ref) => (renamed.has(ref) ? nameOf(renamed.get(ref)) : ref);
+const draftOf = (ref) => {
+  const name = nameOf(ref);
+  if (!drafts.has(name)) drafts.set(name, new Map());
+  return drafts.get(name);
+};
+
+/** Was zu einer dieser Meldungen gemerkt war, gehört ab jetzt zum Fall `ref`. */
+export function moveDrafts(ref, codes) {
+  renamed.delete(ref);
+  for (const code of codes) {
+    if (code === ref || renamed.has(code)) continue;
+    const before = drafts.get(code);
+    drafts.delete(code);
+    renamed.set(code, ref);
+    if (before) drafts.set(ref, new Map([...draftOf(ref), ...before]));
+  }
+}
 
 /** Merkt sich, was in einem Feld steht. «Zurück» und ein anderer Fall löschen es nicht. */
-function keepIn(key, input, start = "") {
-  input.value = drafts.get(key) ?? start;
-  input.addEventListener("input", () => drafts.set(key, input.value));
+function keepIn(ref, name, input, start = "") {
+  input.value = draftOf(ref).get(name) ?? start;
+  for (const event of ["input", "change"]) input.addEventListener(event, () => draftOf(ref).set(name, input.value));
   return input;
 }
 /** Der Fall ist entschieden. Was dazu noch gemerkt war, braucht niemand mehr. */
-function forgetDrafts(ref) {
-  for (const key of drafts.keys()) if (key.startsWith(`${ref} `)) drafts.delete(key);
-}
+const forgetDrafts = (ref) => drafts.delete(nameOf(ref));
 
 const wants = (reports) => reports.some((report) => report.wants_reply);
 /** Alle Texte der Menschen in diesem Fall. Davon darf nichts wörtlich öffentlich werden. */
@@ -60,8 +78,8 @@ function formOf(t, { content, submit, cancel, run }) {
 }
 
 /** Der Satz an die Person mit dem, was dabei hilft: Er bleibt gemerkt, und eine AHV-Nummer oder eine offene Klammer hält ihn auf. */
-function messageField(t, { key, label, preset = "", hint = null }) {
-  const input = keepIn(key, el("textarea", { maxlength: LONGEST.message, class: "v-message" }));
+function messageField(t, { ref, name, label, preset = "", hint = null }) {
+  const input = keepIn(ref, name, el("textarea", { maxlength: LONGEST.message, class: "v-message" }));
   // Eigene Worte verschwinden nie. Steht schon etwas da, kommt die übernommene Antwort darunter
   if (preset && !input.value.includes(preset)) input.value = [input.value.trim(), preset].filter(Boolean).join("\n\n");
   return {
@@ -69,7 +87,7 @@ function messageField(t, { key, label, preset = "", hint = null }) {
     node: field(label, input, { hint, name: "message" }),
     set(text) {
       input.value = text;
-      drafts.set(key, text);
+      draftOf(ref).set(name, text);
     },
     /** @returns {string} der Text, oder er wirft mit dem Satz, der sagt, was fehlt */
     read({ required }) {
@@ -93,17 +111,17 @@ function publicProblem(t, text, reports) {
 }
 
 /** Der Haken für «Was wurde daraus?» und der Satz dazu, den alle lesen. */
-function outcomeField(t, { found, chosen, label }) {
-  const isPublicKey = `${found.ref} public`;
+function outcomeField(t, { found, label }) {
+  const { ref, details } = found;
   const check = el("input", { type: "checkbox" });
-  const input = keepIn(`${found.ref} outcome`, el("textarea", { maxlength: LONGEST.outcome, class: "v-outcome" }), found.details.outcome);
+  const input = keepIn(ref, "outcome", el("textarea", { maxlength: LONGEST.outcome, class: "v-outcome" }), details.outcome);
   const box = field(t("antwort.satz"), input, { name: "outcome" });
   const show = () => {
     box.hidden = !check.checked;
   };
-  check.checked = drafts.get(isPublicKey) ?? found.details.outcome_public;
+  check.checked = draftOf(ref).get("public") ?? details.outcome_public;
   check.addEventListener("change", () => {
-    drafts.set(isPublicKey, check.checked);
+    draftOf(ref).set("public", check.checked);
     show();
     if (check.checked) input.focus();
   });
@@ -117,10 +135,10 @@ function outcomeField(t, { found, chosen, label }) {
       box,
     ),
     read() {
-      if (!check.checked) return found.details.outcome_public ? { outcome_public: false } : {};
+      if (!check.checked) return details.outcome_public ? { outcome_public: false } : {};
       const outcome = input.value.trim();
       if (!outcome) throw refuse("outcome", t("antwort.satz_leer"));
-      const problem = publicProblem(t, outcome, chosen());
+      const problem = publicProblem(t, outcome, details.reports); // auch aus Meldungen ohne Haken darf nichts hinaus
       if (problem) throw refuse("outcome", problem);
       return { outcome, outcome_public: true };
     },
@@ -131,10 +149,12 @@ function outcomeField(t, { found, chosen, label }) {
 
 export function answerForm(page, { found, chosen, decide, preset, cancel }) {
   const { t, h } = page;
-  const { kind, may_publish: mayPublish, reports, reason } = found.details;
+  const { ref } = found;
+  const { kind, may_publish: mayPublish, reports, reason, github_issue: issue } = found.details;
   const isWanted = wants(reports);
   const message = messageField(t, {
-    key: `${found.ref} answer`,
+    ref,
+    name: "answer",
     label: t("antwort.text"),
     preset: preset.text,
     hint: isWanted ? t("antwort.absender") : t("antwort.niemand"),
@@ -146,13 +166,22 @@ export function answerForm(page, { found, chosen, decide, preset, cancel }) {
     {},
     [
       ...resultsFor(kind).map((name) => [name, t("antwort.zu", { ergebnis: h(`ergebnis.${name}`) })]),
-      ...(isWanted ? [["ask", t("antwort.fragen")]] : []),
+      // Arbeitet die Entwicklung noch daran, schliesst sich nichts von selbst
+      ...(isWanted ? [["ask", t(issue === null || reason === "issue_closed" ? "antwort.fragen" : "antwort.fragen_offen")]] : []),
       ["open", t("antwort.offen")],
     ].map(([value, label]) => el("option", { value }, label)),
   );
-  const version = el("input", { maxlength: 20, autocomplete: "off" });
+  const version = keepIn(ref, "version", el("input", { maxlength: 20, autocomplete: "off" }));
+  const isOffered = (value) => [...after.options].some((option) => option.value === value);
+  /** Eine Rückfrage darf nach «Zurück» nicht plötzlich den Fall abschliessen. */
+  const setAfter = (value) => {
+    if (!isOffered(value)) return;
+    after.value = value;
+    draftOf(ref).set("after", value);
+  };
+  setAfter(draftOf(ref).get("after"));
   const versionBox = field(t("antwort.version"), version, { name: "fixed_version" });
-  const outcome = mayPublish ? outcomeField(t, { found, chosen, label: t("antwort.oeffentlich") }) : null;
+  const outcome = mayPublish ? outcomeField(t, { found, label: t("antwort.oeffentlich") }) : null;
   const submit = el("button", { type: "submit", class: "knopf" });
   const showAfter = () => {
     const isEnd = after.value !== "ask" && after.value !== "open";
@@ -162,7 +191,10 @@ export function answerForm(page, { found, chosen, decide, preset, cancel }) {
     submit.textContent =
       after.value === "ask" ? t("antwort.frage_senden") : howMany > 1 ? t("antwort.senden_alle", { zahl: howMany }) : t("antwort.senden");
   };
-  after.addEventListener("change", showAfter);
+  after.addEventListener("change", () => {
+    setAfter(after.value);
+    showAfter();
+  });
 
   let inserted = "";
   const choose = (name) => {
@@ -174,7 +206,7 @@ export function answerForm(page, { found, chosen, decide, preset, cancel }) {
     const own = message.input.value.trim();
     message.set(own && own !== inserted ? `${own}\n\n${text}` : text);
     inserted = text;
-    if ([...after.options].some(({ value }) => value === TEMPLATES[name])) after.value = TEMPLATES[name];
+    setAfter(TEMPLATES[name]);
     showAfter();
     selectGap(message.input);
   };
@@ -255,7 +287,7 @@ export function answerForm(page, { found, chosen, decide, preset, cancel }) {
       forgetDrafts(found.ref);
     },
   });
-  if (preset.result && resultsFor(kind).includes(preset.result)) after.value = preset.result;
+  if (preset.result && resultsFor(kind).includes(preset.result)) setAfter(preset.result);
   showAfter();
   return {
     node,
@@ -289,9 +321,10 @@ async function footOf(t, { code, context }, place) {
 
 export function issueForm(page, { found, chosen, decide, path, cancel }) {
   const { t } = page;
+  const { ref } = found;
   const { reports, may_publish: mayPublish } = found.details;
-  const title = keepIn(`${found.ref} title`, el("input", { maxlength: LONGEST.title, autocomplete: "off" }));
-  const text = keepIn(`${found.ref} text`, el("textarea", { maxlength: LONGEST.issue, class: "v-issue" }));
+  const title = keepIn(ref, "title", el("input", { maxlength: LONGEST.title, autocomplete: "off" }));
+  const text = keepIn(ref, "text", el("textarea", { maxlength: LONGEST.issue, class: "v-issue" }));
   const foot = el("p", { class: "v-foot" });
   let footLines = [];
   let start = ""; // Der Titel beginnt mit der Stelle, dahinter kommt nur noch, was nicht stimmt
@@ -350,15 +383,16 @@ export function issueForm(page, { found, chosen, decide, path, cancel }) {
     .catch(() => {});
 
   // ---- Danach: die Nummer und ein Satz an die Person ----
-  const number = keepIn(`${found.ref} number`, el("input", { inputmode: "text", autocomplete: "off", maxlength: 200 }));
+  const number = keepIn(ref, "number", el("input", { inputmode: "text", autocomplete: "off", maxlength: 200 }));
   const message = messageField(t, {
-    key: `${found.ref} issue`,
+    ref,
+    name: "issue",
     label: t("github.satz"),
     preset: "",
     hint: wants(reports) ? null : t("antwort.niemand"),
   });
   if (!message.input.value && wants(reports)) message.set(t("github.satz_vorgabe"));
-  const outcome = mayPublish ? outcomeField(t, { found, chosen, label: t("github.bekannt") }) : null;
+  const outcome = mayPublish ? outcomeField(t, { found, label: t("github.bekannt") }) : null;
   const form = formOf(t, {
     content: [field(t("github.nummer"), number, { hint: t("github.nummer_satz"), name: "number" }), message.node, outcome?.node],
     submit: el("button", { type: "submit", class: "knopf" }, t("github.vermerken")),
@@ -382,7 +416,7 @@ export function issueForm(page, { found, chosen, decide, path, cancel }) {
 
 /** Im erledigten Fall bleibt eines zu tun: die Zeile in «Was wurde daraus?» ändern, zeigen oder wegnehmen. */
 export function outcomeForm({ t }, { found, saveOutcome, cancel }) {
-  const outcome = outcomeField(t, { found, chosen: () => found.details.reports, label: t("antwort.oeffentlich") });
+  const outcome = outcomeField(t, { found, label: t("antwort.oeffentlich") });
   const form = formOf(t, {
     content: outcome.node,
     submit: el("button", { type: "submit", class: "knopf" }, t("zeile.speichern")),
@@ -417,7 +451,7 @@ export function mergeForm(page, { found, others, decide, preset, titleOf, cancel
     const input = el("input", { type: "radio", name: "into", value: ref, checked: index === 0 && preset.into ? "" : null });
     return el("label", { class: "h-choice" }, input, el("span", {}, name, el("small", {}, more)));
   });
-  const message = messageField(t, { key: `${found.ref} merge`, label: t("dazu.nachricht"), hint: t("dazu.nachricht_satz") });
+  const message = messageField(t, { ref: found.ref, name: "merge", label: t("dazu.nachricht"), hint: t("dazu.nachricht_satz") });
   if (preset.into && !message.input.value) message.set(t("dazu.vorgabe"));
   const box = el(
     "fieldset",

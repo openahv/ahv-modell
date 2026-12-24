@@ -243,6 +243,92 @@ test("schreibt die Person dazwischen, steht das Neue da, und der Text bleibt", a
   assert.equal(sent().length, 2);
 });
 
+test("eine Rückfrage bleibt eine Rückfrage, auch nach «Zurück»", async (t) => {
+  const sent = received(t, "handleTicket");
+  const page = await admin("#eingang/T8WK3C");
+  await page.press("Antworten");
+  await page.fill("Vorlage", "welche_zahl");
+  await page.press("Zurück", 1);
+  await page.press("Antworten");
+  assert.equal(page.fieldOf("Danach").value, "ask");
+  await page.press("Frage senden und weiter");
+  await done(page, "Frage gesendet");
+  assert.equal(sent()[0].do, "ask");
+});
+
+test("hat inzwischen jemand anderes den Fall, steht da, wer, und wie man ihn übernimmt", async () => {
+  const page = await admin("#eingang/F9TB4M");
+  await page.press("Antworten");
+  await page.fill("Antwort", "Danke, wir schauen es an.");
+  await meanwhile(OTHER, "POST", "/admin/tickets/F9TB4M", { do: "take", over: true });
+  await page.press("Senden und weiter");
+  await page.see("Beispielperson U hat diesen Fall gerade offen.");
+  await page.press("Trotzdem übernehmen");
+  await page.press("Antworten");
+  assert.equal(page.fieldOf("Antwort").value, "Danke, wir schauen es an.");
+  await page.press("Senden und weiter");
+  await done(page);
+});
+
+test("wird die erste von zwei Meldungen zurückgezogen, bleibt der Text, und die andere zählt ohne Haken", async (t) => {
+  const page = await admin("#eingang/T8WK3C");
+  await page.fill("Meldung W2NC6J", false);
+  await page.press("Antworten");
+  await page.fill("Antwort", "Danke, die Zahl stimmt.");
+  const real = HANDLERS.getTicketCase;
+  t.mock.method(HANDLERS, "getTicketCase", (request) => {
+    const found = structuredClone(real(request));
+    if (!["T8WK3C", "W2NC6J"].includes(request.path.code)) return found;
+    found.details.reports = found.details.reports.filter(({ code }) => code === "W2NC6J");
+    return Object.assign(found, { ref: "W2NC6J", count: 1 });
+  });
+  const codes = [];
+  const handle = HANDLERS.handleTicket;
+  t.mock.method(HANDLERS, "handleTicket", (request) => {
+    if (request.body.do === "take") return handle(request);
+    codes.push(request.body.codes);
+    if (codes.length === 1) throw new Refusal("conflict");
+    return handle(request);
+  });
+  await page.press("Senden und weiter");
+  await page.see("Inzwischen hat sich etwas geändert.");
+  await page.press("Zurück", 1);
+  await page.press("Antworten");
+  assert.equal(page.fieldOf("Antwort").value, "Danke, die Zahl stimmt.", "der Fall heisst jetzt anders, der Text ist noch da");
+  await page.press("Senden und weiter");
+  await done(page);
+  assert.deepEqual(codes, [["T8WK3C"], ["W2NC6J"]]);
+});
+
+test("auch aus einer Meldung ohne Haken geht kein Satz in «Was wurde daraus?»", async (t) => {
+  const sent = received(t, "handleTicket");
+  const page = await admin("#eingang/T8WK3C");
+  await page.fill("Meldung W2NC6J", false);
+  await page.press("Antworten");
+  await page.fill("Antwort", "Danke, die Zahl stimmt.");
+  await page.fill("Auch in «Was wurde daraus?» zeigen", true);
+  await page.fill("Satz für alle", "Jemand fragte: Warum ist der Fonds 2050 so hoch?");
+  await page.press("Senden und weiter");
+  await page.see("Diese Worte stehen auch in der Meldung");
+  assert.deepEqual(sent(), []);
+  await page.fill("Satz für alle", "Die Zahl zum Stand 2050 stimmt.");
+  await page.press("Senden und weiter");
+  await done(page);
+});
+
+test("arbeitet die Entwicklung noch daran, verspricht die Auswahl nicht, dass sich der Fall von selbst schliesst", async (t) => {
+  const real = HANDLERS.getTicketCase;
+  t.mock.method(HANDLERS, "getTicketCase", (request) => {
+    const found = structuredClone(real(request));
+    Object.assign(found.details, { reason: "person_wrote", github_issue: 41 });
+    return found;
+  });
+  const page = await admin("#eingang/F9TB4M");
+  await page.press("Antworten");
+  await page.see("Auf Antwort warten, die Entwicklung arbeitet weiter");
+  page.hides("schliesst er nach 14 Tagen");
+});
+
 test("kommt beim Schreiben eine Meldung dazu, geht die Antwort nicht auch an sie", async (t) => {
   const page = await admin("#eingang/F9TB4M");
   await page.press("Antworten");

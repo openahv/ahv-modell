@@ -164,12 +164,22 @@ function createTicket({ state, member, body }) {
     owner: with_account ? (member?.id ?? null) : null,
     updated_at: now(),
   };
-  let ticket = state.tickets.find((entry) => entry.key === body.client_key);
+  const isUntouched = (one) => one.state === "new" && one.handled_at === null && !one.messages.length;
+  const isSameBesidesText = (one) =>
+    ["kind", "subject", "about", "wants_reply", "reporter_name", "reply_email", "owner"].every((name) => one[name] === said[name]) &&
+    JSON.stringify(one.context) === JSON.stringify(context);
+  let key = body.client_key;
+  let ticket = state.tickets.find((entry) => entry.key === key);
+  // Hat das Team sie schon gesehen und die Person mehr als den Text geändert, ist es eine eigene Meldung
+  while (ticket && !isUntouched(ticket) && !isSameBesidesText(ticket)) {
+    key += "+";
+    ticket = state.tickets.find((entry) => entry.key === key);
+  }
   if (!ticket) {
     ticket = {
       ...EMPTY,
       ...said,
-      key: body.client_key,
+      key,
       secret: newId(),
       code: newCode(),
       due_at: dueAt(kind, now()),
@@ -177,10 +187,9 @@ function createTicket({ state, member, body }) {
       messages: [],
     };
     state.tickets.push(ticket);
-  } else if (ticket.state === "new" && ticket.handled_at === null && !ticket.messages.length)
-    Object.assign(ticket, said, ticket.kind === kind ? {} : { due_at: dueAt(kind, now()) });
+  } else if (isUntouched(ticket)) Object.assign(ticket, said, ticket.kind === kind ? {} : { due_at: dueAt(kind, now()) });
   else if (ticket.body !== text) append(ticket, text);
-  return { code: ticket.code, secret: ticket.secret, due_at: shifted(state, ticket), with_account: said.owner !== null };
+  return { code: ticket.code, secret: ticket.secret, due_at: shifted(state, ticket), with_account: ticket.owner !== null };
 }
 
 function outcomes(state) {
@@ -337,6 +346,7 @@ export function ticketCase(state, code) {
   const tickets = isOpen(ticket) ? inCase(state, ticket) : [ticket];
   const [first] = tickets;
   const shown = tickets.slice(0, MOST);
+  const told = shown.find((entry) => entry.outcome_public) ?? first;
   return {
     ...caseBase(state, tickets),
     details: {
@@ -348,8 +358,8 @@ export function ticketCase(state, code) {
       held_by: heldBy(tickets),
       github_issue: first.github_issue,
       result: first.result,
-      outcome: first.outcome,
-      outcome_public: first.outcome_public,
+      outcome: told.outcome,
+      outcome_public: told.outcome_public,
       may_publish: FOR_ALL_TO_READ.has(first.kind),
       reports: shown.map(reportOf),
       alike: alike(state, ticket),
@@ -419,7 +429,14 @@ const DECISIONS = {
   issue(tickets, { number }, text) {
     if (!tickets.every(({ kind }) => FOR_ALL_TO_READ.has(kind))) throw invalid("number");
     if (!text && tickets.some(({ wants_reply, github_issue }) => wants_reply && github_issue === null)) throw invalid("message");
-    return { state: "waiting", github_issue: number, issue_closed: false, reason: howMany(tickets, `Eintrag ${number}`) };
+    return {
+      state: "waiting",
+      github_issue: number,
+      issue_closed: false,
+      result: null,
+      fixed_version: null,
+      reason: howMany(tickets, `Eintrag ${number}`),
+    };
   },
 };
 
@@ -428,7 +445,7 @@ export function decideTicket(state, code, decision, by) {
   const ticket = state.tickets.find((entry) => entry.code === code);
   if (!ticket) throw new Refusal("not_found");
   if (decision.do === "take") return take(state, ticket, decision, by);
-  if (decision.do === "outcome") return changeOutcome(ticket, decision, by);
+  if (decision.do === "outcome") return changeOutcome(state, ticket, decision, by);
   if (!decision.seen) throw invalid("seen");
   const text = decision.message?.trim() ?? "";
   if (hasAhvNumber(text)) throw invalid("message");
@@ -438,6 +455,7 @@ export function decideTicket(state, code, decision, by) {
   const outcome = decision.outcome?.trim();
   if (decision.outcome_public && !(outcome ?? tickets[0].outcome)) throw invalid("outcome");
   if ((outcome || decision.outcome_public) && !tickets.every(({ kind }) => FOR_ALL_TO_READ.has(kind))) throw invalid("outcome");
+  if (decision.outcome_public !== undefined) for (const entry of inCase(state, ticket)) entry.outcome_public = false;
   for (const [index, entry] of tickets.entries()) {
     if (text) entry.messages.push({ author: "team", body: text, created_at: now() });
     if (outcome !== undefined) entry.outcome = outcome;
@@ -445,19 +463,20 @@ export function decideTicket(state, code, decision, by) {
       entry.outcome_public = index === 0 ? (decision.outcome_public ?? entry.outcome_public) : false;
     Object.assign(entry, { handled_by: null, handled_at: now(), updated_at: now(), closed_at: null, delete_on: null });
     const wasHidden = entry.result === "hidden" && change.result !== "kept"; // was verborgen ist, bleibt es
-    for (const [name, value] of Object.entries(change)) if (value !== null && !(wasHidden && name === "result")) entry[name] = value;
+    for (const [name, value] of Object.entries(change)) if (!(wasHidden && name === "result")) entry[name] = value;
     if (entry.state === "closed") Object.assign(entry, { closed_at: now(), delete_on: deleteOn(entry.kind, now()) });
   }
   return { action: `ticket.${decision.do}`, object: `meldung:${tickets[0].code}`, reason };
 }
 
 /** Ändert die öffentliche Zeile oder nimmt sie weg, auch wenn der Fall längst zu ist. */
-function changeOutcome(ticket, { outcome, outcome_public: isPublic }, by) {
+function changeOutcome(state, ticket, { outcome, outcome_public: isPublic }, by) {
   if (isOwn(ticket, by)) throw new Refusal("not_allowed");
   if (outcome === undefined && isPublic === undefined) throw invalid("outcome");
   if (isPublic && !(outcome?.trim() ?? ticket.outcome)) throw invalid("outcome");
   if ((outcome?.trim() || isPublic) && !FOR_ALL_TO_READ.has(ticket.kind)) throw invalid("outcome");
   if (outcome !== undefined) ticket.outcome = outcome.trim();
+  if (isPublic !== undefined && isOpen(ticket)) for (const entry of inCase(state, ticket)) entry.outcome_public = false;
   if (isPublic !== undefined) ticket.outcome_public = isPublic;
   return { action: "ticket.outcome", object: `meldung:${ticket.code}`, reason: isPublic === false ? "nicht mehr öffentlich" : "neuer Satz" };
 }
@@ -472,7 +491,8 @@ function merge(state, ticket, decision, text, by) {
     if (text) entry.messages.push({ author: "team", body: text, created_at: now() });
     Object.assign(entry, {
       state: waits ? "waiting" : "in_progress",
-      ...(waits ? { github_issue: target.github_issue, issue_closed: false } : {}),
+      ...(waits ? { github_issue: target.github_issue, issue_closed: false, fixed_version: null } : {}),
+      result: waits && entry.result !== "hidden" ? null : entry.result,
       case_key: keyOf(target),
       due_at: [entry.due_at, target.due_at].sort()[0],
       handled_by: null,

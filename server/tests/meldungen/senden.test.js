@@ -90,6 +90,25 @@ test("dieselbe Meldung nochmals gesendet: ein Eintrag, dieselbe Antwort, der neu
   );
 });
 
+test("hat das Team sie schon offen und die Person mehr als den Text geändert, ist es eine eigene Meldung", async () => {
+  const server = await newServer({ stage: 1 });
+  const first = report({ body: "Ich komme an fremde Daten." });
+  const one = await send(server, first);
+  await (await teamMember(server)).call("POST", `/admin/tickets/${one.code}`, { do: "take" });
+  const changed = { ...first, kind: "security", subject: "", reply_email: "person@beispiel.test" };
+  const two = await send(server, changed);
+  assert.notEqual(two.code, one.code);
+  assert.deepEqual(await send(server, changed), two, "auch sie gibt es nur einmal");
+  const rows = await db.all("SELECT kind, subject, body, reply_email FROM ticket ORDER BY rowid");
+  assert.deepEqual(
+    rows.map((row) => ({ ...row })),
+    [
+      { kind: "wrong_number", subject: "seite:rechner", body: "Ich komme an fremde Daten.", reply_email: null },
+      { kind: "security", subject: "", body: "Ich komme an fremde Daten.", reply_email: "person@beispiel.test" },
+    ],
+  );
+});
+
 test("dieselbe Meldung zweimal im selben Moment gibt einen Eintrag", async () => {
   const server = await newServer({ stage: 1 });
   const body = report();

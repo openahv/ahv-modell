@@ -107,6 +107,7 @@ export async function caseOf(kind, ref) {
     isOpen ? db.value("SELECT count(*) FROM ticket WHERE state IN ('new', 'in_progress') AND coalesce(case_key, id) = ?", row.case_key ?? row.id) : 1,
   ]);
   const [first] = rows;
+  const told = rows.find((one) => one.outcome_public === 1) ?? first;
   const held = rows.find(({ handled_by, handled_at }) => handled_by !== null && handled_at > heldSince());
   const today = rows.filter(({ created_at }) => created_at > clock.plus({ hours: -24 })).length;
   const due = rows.map(({ due_at }) => due_at).sort()[0];
@@ -132,8 +133,8 @@ export async function caseOf(kind, ref) {
       held_by: held?.handled_by ?? null,
       github_issue: first.github_issue,
       result: first.result,
-      outcome: first.outcome,
-      outcome_public: first.outcome_public === 1,
+      outcome: told.outcome,
+      outcome_public: told.outcome_public === 1,
       // Ist die Person weg, um die es ging, darf hier nichts mehr über sie stehen, auch nichts Neues (W-41)
       may_publish: FOR_ALL_TO_READ.has(first.kind) && rows.every(({ person_gone }) => person_gone < 2),
       reports: rows.map((one) => reportOf(one, talks.get(one.id))),
