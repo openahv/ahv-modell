@@ -1,0 +1,195 @@
+// Eine Antwort der KI auf dem Bildschirm, Stück für Stück, so wie gespraech.js sie freigibt: Sätze mit ihren Stellen, eine Einstellung zum Rechnen, Beispiele
+// oder ein fester Satz. Was fehlt oder schiefging, steht ebenso da.
+
+import { decimalsOf, formatNumber } from "../../format.js";
+import { ApiError } from "../api.js";
+import { clear, el, errorText } from "../bausteine.js";
+import { answerTo } from "./gespraech.js";
+import { number } from "./modell.js";
+import { knowledge, linkTo, opensHere, yearsOf } from "./suchlogik.js";
+
+const DAY = 86_400_000;
+export const SERVICES = { cloudflare: "Cloudflare", infomaniak: "Infomaniak" };
+
+/** Eine Uhrzeit in der Schweiz für «bis … Uhr»: «1» oder «14.30». */
+export function clock(time) {
+  const parts = new Intl.DateTimeFormat("de-CH", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Europe/Zurich" });
+  const [hour, minute] = ["hour", "minute"].map((name) => parts.formatToParts(time).find(({ type }) => type === name).value);
+  return minute === "00" ? String(Number(hour)) : `${Number(hour)}.${minute}`;
+}
+// Die Tagesmenge beginnt um Mitternacht nach Weltzeit von vorn.
+const nextDay = () => new Date(Math.ceil((Date.now() + 1) / DAY) * DAY);
+
+// Eine Stelle als Link. Eine fertige Antwort und eine Karte mit Zahlen gehen gleich hier auf.
+const targetOf = (place, onOpen, more, ...content) =>
+  opensHere(place)
+    ? el("button", { type: "button", class: "p-link", ...more, onclick: () => onOpen(place.id) }, content)
+    : el("a", { ...more, href: linkTo(place.link) }, content);
+
+// Die Stellen unter der Antwort, in der Reihenfolge, in der die Sätze sie nennen. mark(): die kleine Zahl hinter einem Satz.
+function sources(t, onOpen) {
+  const numbers = new Map();
+  const list = el("ol", {});
+  const box = el("div", { class: "q-sources", hidden: true }, el("p", { class: "q-label" }, t("ki.stellen")), list);
+  const where = ({ title, page }) => (page === title ? null : el("span", { class: "q-where" }, page));
+  // Eine fertige Antwort stützt sich selbst auf Stellen, zum Beispiel auf einen Artikel im Gesetz. Sie stehen gleich dabei.
+  const behind = ({ read = [] }) =>
+    read.length
+      ? el(
+          "ul",
+          {},
+          read.map((one) => el("li", {}, el("a", { href: linkTo(one.link) }, one.title), where(one))),
+        )
+      : null;
+  const add = (place) => {
+    numbers.set(place.id, numbers.size + 1);
+    list.append(el("li", {}, targetOf(place, onOpen, {}, place.title), where(place), behind(place)));
+    box.hidden = false;
+  };
+  const mark = (place) => {
+    if (!numbers.has(place.id)) add(place);
+    const label = { "aria-label": t("ki.stelle", { zahl: numbers.get(place.id), titel: place.title }) };
+    return el("sup", {}, targetOf(place, onOpen, label, String(numbers.get(place.id))));
+  };
+  return { box, mark };
+}
+
+// Der Satz, wenn der Server nicht will. Die Suche geht immer weiter.
+function troubleText(t, error) {
+  if (!(error instanceof ApiError)) {
+    console.error(error);
+    return t("fehler.unavailable");
+  }
+  if (error.code === "too_many") return t("ki.pause", { zeit: clock(new Date(Date.now() + (error.retryAfter ?? 3600) * 1000)) });
+  return errorText(error);
+}
+
+/**
+ * Fragt die KI und zeigt, was kommt.
+ * @param {(key: string, values?: object) => string} t
+ * @param {{ question: string, earlier: string[], page: string, status: { model: string, stage: string }, onOpen: (id: string) => void,
+ *   onAgain: () => void, onReport: (what: "report" | "feedback", text: string) => void }} talk
+ * @returns {{ node: HTMLElement, stop: () => void, finished: Promise<{ wentOut: boolean, error: ApiError | null }> }}
+ *   wentOut: ob die Frage den Browser verliess. error: warum es keine oder nur eine halbe Antwort gibt
+ */
+export function askAndShow(t, { question, earlier, page, status, onOpen, onAgain, onReport }) {
+  const stop = new AbortController();
+  const { box: places, mark } = sources(t, onOpen);
+  const busy = el(
+    "p",
+    { class: "q-busy" },
+    el("span", { role: "status" }, t("ki.schreibt")),
+    el("span", { class: "q-dots", "aria-hidden": "true" }, el("span", {}), el("span", {}), el("span", {})),
+  );
+  const badge = el("p", { class: "q-badge" }, t("ki.marke"));
+  const text = el("p", { class: "q-text", "aria-live": "polite" });
+  const more = el("div", {});
+  const notes = el("div", { class: "q-notes", "aria-live": "polite" });
+  const node = el(
+    "article",
+    { class: "p-card q-answer q-ki", "aria-busy": "true" },
+    badge,
+    el("h3", { tabindex: -1 }, question),
+    text,
+    more,
+    busy,
+    notes,
+    places,
+  );
+  const note = (...content) => notes.append(el("p", {}, content));
+  const link = (label, run) => el("button", { type: "button", class: "p-link", onclick: run }, label);
+  const written = () => t("ki.bericht", { frage: question, antwort: text.textContent.trim() });
+  let held = 0;
+  let isEmpty = true; // es steht noch nichts da, was die Frage beantwortet
+
+  const show = {
+    personal({ kind }) {
+      badge.remove();
+      note(t(`ki.privat.${kind}`));
+    },
+    fixed({ text: sentence, place }) {
+      badge.textContent = t("ki.marke_fest");
+      text.append(el("span", {}, sentence), " ");
+      if (place) more.append(el("p", {}, targetOf(place, onOpen, {}, t("ki.mehr_dazu", { titel: place.title }))));
+    },
+    sentence({ parts, places: cited, language }) {
+      const pieces = parts.map((part) => {
+        if (typeof part === "string") return part;
+        return [part.origin ? number(t, [part.label, part.origin]) : part.label, part.note ? ` (${part.note})` : null];
+      });
+      text.append(el("span", { lang: language === "de" ? null : language }, pieces, cited.map(mark)), " ");
+    },
+    run({ scenario, values, megabytes }) {
+      const spot = el("div", {}, el("p", { class: "q-busy", role: "status" }, t("laden.laeuft")));
+      more.append(spot);
+      const load = async () => {
+        const [{ runCard }, { rules }] = await Promise.all([import("./rechnen.js"), knowledge()]);
+        return runCard(t, { scenario, values }, { page, years: yearsOf(question, rules), megabytes });
+      };
+      load().then(
+        (card) => clear(spot).append(card),
+        (error) => {
+          console.error(error);
+          clear(spot).append(el("p", { class: "hinweis", role: "alert" }, t("fragen.laedt_nicht")));
+        },
+      );
+    },
+    limits({ name, min, max, step, percent }) {
+      const scale = percent ? 100 : 1;
+      const digits = decimalsOf(Number((step * scale).toPrecision(6)));
+      const [low, high, by] = [min, max, step].map((value) => formatNumber(value * scale, digits));
+      note(t("ki.grenzen", { name, von: low, bis: high, schritt: by }));
+    },
+    options({ entries }) {
+      const list = entries.map((entry) => el("li", {}, targetOf(entry, onOpen, {}, entry.title)));
+      more.append(el("p", {}, t(list.length ? "ki.welcher_wert" : "ki.kein_wert")), el("ul", {}, list));
+    },
+    unknown: ({ text: sentence }) =>
+      note(
+        sentence,
+        " ",
+        link(t("fragen.schreiben"), () => onReport("feedback", written())),
+      ),
+    late: () => note(t(isEmpty ? "ki.zu_langsam" : "ki.abgebrochen"), " ", link(t("ki.nochmals"), onAgain)),
+    held() {
+      held += 1;
+    },
+    done({ provider, model }) {
+      if (held) note(isEmpty ? t("ki.nichts_belegt") : held === 1 ? t("ki.satz_fehlt") : t("ki.saetze_fehlen", { zahl: held }));
+      if (!model) return;
+      const isSmall = status.stage === "small" || model !== status.model;
+      const words = { modell: model, dienst: SERVICES[provider] ?? provider, zeit: clock(nextDay()) };
+      node.append(
+        el("p", { class: "klein" }, t("ki.geprueft"), " ", t(isSmall ? "ki.modell_klein" : "ki.modell", words)),
+        el(
+          "div",
+          { class: "p-buttons" },
+          link(t("fragen.stimmt_nicht"), () => onReport("report", written())),
+        ),
+      );
+    },
+  };
+
+  const run = async () => {
+    let wentOut = true;
+    let isOver = false;
+    try {
+      for await (const event of answerTo({ question, earlier, page, signal: stop.signal })) {
+        if (event.type === "personal") wentOut = false;
+        show[event.type](event);
+        if (!["held", "done", "late"].includes(event.type)) isEmpty = false;
+        isOver ||= ["personal", "done", "late"].includes(event.type);
+      }
+      if (!isOver) note(t("ki.abgebrochen")); // jemand hat schon das Nächste gefragt
+      return { wentOut, error: null };
+    } catch (error) {
+      const again = error.code === "outdated" ? link(t("ki.neu_laden"), () => location.reload()) : link(t("ki.nochmals"), onAgain);
+      note(isEmpty ? "" : `${t("ki.abgebrochen")} `, troubleText(t, error), error.code === "too_many" ? null : [" ", again]);
+      return { wentOut, error };
+    } finally {
+      busy.remove();
+      node.removeAttribute("aria-busy");
+    }
+  };
+  return { node, stop: () => stop.abort(), finished: run() };
+}

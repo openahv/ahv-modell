@@ -17,7 +17,7 @@ before(() => {
 after(() => restore());
 beforeEach(() => {
   preview.reset();
-  Object.assign(play, { answers: [], left: null });
+  Object.assign(play, { answers: [], left: null, seen: [] });
 });
 
 const listOf = async (events) => {

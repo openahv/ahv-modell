@@ -29,6 +29,12 @@ export function valuesAsked(slider, numbers, text) {
   return found;
 }
 
+// Ein Regler geht in Schritten, das Rentenalter zum Beispiel um drei Monate. Das Modell nimmt nichts dazwischen.
+function isOnStep(value, { min, step }) {
+  const count = (value - min) / step;
+  return Math.abs(count - Math.round(count)) < 1e-6;
+}
+
 // «ab 2035» in der Frage gilt, auch wenn die KI das Jahr vergisst oder verwechselt.
 const SINCE = /(?<!\p{L})(?:ab|dès|à partir de|dal|a partire dal|from|starting in)\s+(?:dem jahr\s+|l'an\s+)?(\d{4})(?!\d)/iu;
 
@@ -49,6 +55,7 @@ export function checkRun({ scenario = "base", values }, facts, numbers, text) {
     const from = slider.from && SINCE.test(text) ? Number(SINCE.exec(text)[1]) : (wanted?.from ?? null);
     if (typeof value !== "number" || !Number.isFinite(value) || value < slider.min || value > slider.max)
       return { ok: false, reason: "range", slider: id };
+    if (!isOnStep(value, slider)) return { ok: false, reason: "step", slider: id };
     if (!valuesAsked(slider, numbers, text).some((one) => Math.abs(one - value) <= 1e-6 * Math.max(1, Math.abs(value))))
       return { ok: false, reason: "value", slider: id };
     if (from !== null && (!slider.from || from < years.first || from > years.last)) return { ok: false, reason: "year", slider: id };

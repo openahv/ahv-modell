@@ -15,8 +15,11 @@ const MINUTES = 5; // so lange gilt eine Erlaubnis
 const SENTENCES = 5;
 const MODELS = { smart: "Beispielmodell", small: "Kleines Beispielmodell", search: "Beispielmodell" };
 
-/** Für Tests. answers: Listen von Ereignissen, mit denen die KI auf die nächsten Fragen antwortet. left: so viele Antworten bleiben heute noch. */
-export const play = { answers: [], left: null };
+/**
+ * Für Tests. answers: Listen von Ereignissen, mit denen die KI auf die nächsten Fragen antwortet. Steht ein Fehler darin, bricht die Leitung dort ab.
+ * left: so viele Antworten bleiben heute noch. seen: was bisher bei ihr ankam
+ */
+export const play = { answers: [], left: null, seen: [] };
 
 export function seed(state) {
   state.chat = { left: PER_DAY, permits: {} };
@@ -142,6 +145,7 @@ export const handlers = {
   },
 
   planChat({ state: { chat }, body }) {
+    play.seen.push(body);
     checkQuestion(body);
     if (stageOf(chat) === "search") throw pause();
     const plan = planOf(body.question);
@@ -166,6 +170,7 @@ export const handlers = {
     async function* events() {
       for (const event of [...found, { type: "done", provider: "cloudflare", model: MODELS[stage] }]) {
         await new Promise((resolve) => setTimeout(resolve, wait));
+        if (event instanceof Error) throw event;
         yield event;
       }
     }

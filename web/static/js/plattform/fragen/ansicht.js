@@ -1,12 +1,14 @@
-// VORLÄUFIG (133): die Suche mit fertigen Antworten, noch ohne KI. Sie bleibt auch danach der Weg, wenn die KI fehlt oder die Tagesmenge aufgebraucht ist.
+// Fragen stellen und Antworten lesen, auf der Seite «Fragen» und im Fenster «Hilfe».
 //
-// Treffer erscheinen schon beim Tippen. Ist der beste eine fertige Antwort, steht sie offen da. Alles läuft im Browser, keine Frage geht hinaus.
+// Treffer erscheinen schon beim Tippen. Ist der beste eine fertige Antwort, steht sie offen da. Das läuft im Browser, keine Frage geht hinaus. Die KI
+// bekommt eine Frage erst, wenn jemand sie abschickt und vorher einmal zugestimmt hat. Fehlt sie oder macht sie Pause, bleibt die Suche.
 
-import { laeufe, openWoher, start } from "../../kern.js";
-import { announce, clear, el, field, icon, ready } from "../bausteine.js";
-import { loadData } from "../daten.js";
+import { clear, el, field, icon, ready } from "../bausteine.js";
 import { textsOf } from "../texte.js";
-import { entryOf, knowledge, LONGEST, linkTo, placeOf, searchSite, yearsOf } from "./suchlogik.js";
+import { askAndShow, clock, SERVICES } from "./antwort.js";
+import { chatStatus } from "./gespraech.js";
+import { number } from "./modell.js";
+import { entryOf, knowledge, LONGEST, linkTo, opensHere, placeOf, readyAnswer, searchSite, yearsOf } from "./suchlogik.js";
 
 const PAUSE = 250; // Millisekunden ohne Taste, bis die Suche läuft
 const SHORTEST = 3; // ab so vielen Zeichen sucht sie beim Tippen
@@ -19,7 +21,26 @@ const root = () => document.body.dataset.root ?? "";
 document.head.append(el("link", { rel: "stylesheet", href: `${root()}css/plattform/fragen.css` }));
 
 // Die Hilfe öffnet auch die Fragen. Darum lädt sie erst auf Klick, sonst brauchten sich die beiden Dateien gegenseitig.
-const help = async (what, spot) => (await import("../hilfe/fenster.js")).openHelp(what, spot);
+const help = async (what, spot, more) => (await import("../hilfe/fenster.js")).openHelp(what, spot, more);
+
+let views = 0; // für Kennungen, die es auf der Seite nur einmal geben darf
+
+// Wer einmal zustimmt, muss es in diesem Fenster nicht nochmals tun. Es gilt nur für den Dienst, der dabei genannt war.
+const CONSENT = "openahv.ki";
+let consent = "";
+try {
+  consent = sessionStorage.getItem(CONSENT) ?? "";
+} catch {
+  // Der Browser speichert nichts. Dann gilt das Ja, bis die Seite schliesst.
+}
+function rememberConsent(provider) {
+  consent = provider;
+  try {
+    sessionStorage.setItem(CONSENT, provider);
+  } catch {
+    // wie oben
+  }
+}
 
 /** Was in der Liste zu einem Treffer steht: Seite, Titel, erster Satz und, wenn es nur noch Geschichte ist, ein Vermerk. */
 export function hitContent(t, hit) {
@@ -70,23 +91,6 @@ export function summary(t, { hits, exact }) {
   if (!hits.length) return t("fragen.nichts");
   if (!exact) return t("fragen.entfernt");
   return hits.length === 1 ? t("fragen.ein_treffer") : t("fragen.treffer", { zahl: hits.length });
-}
-
-// Eine Zahl aus dem Modell. Ein Klick zeigt, woher sie stammt. Das macht kern.js, sobald die Seite die Läufe des Modells geladen hat. Die Seiten der Plattform laden sie erst hier.
-function number(t, [label, origin]) {
-  const show = async () => {
-    if (laeufe) return;
-    try {
-      // Ohne Netz merkt sich kern.js den Fehler. Darum holt loadData() die Dateien zuerst, dort hilft ein zweiter Klick.
-      await Promise.all(["texte", "laeufe", "stand", "annahmen"].map(loadData));
-      await start();
-      await openWoher(origin);
-    } catch (error) {
-      console.error(error);
-      announce(t("fragen.laedt_nicht"));
-    }
-  };
-  return el("button", { type: "button", class: "zahl", title: t("fragen.woher"), dataset: { woher: origin }, onclick: show }, label);
 }
 
 // Der Weg, einen Fehler in genau dieser Antwort zu melden.
@@ -160,9 +164,6 @@ function numberCard(t, place, asked) {
   return card;
 }
 
-/** Ob ein Treffer hier aufgeht. Alles andere führt auf seine Seite. */
-export const opensHere = (hit) => ["answer", "number"].includes(hit.kind);
-
 // Die Karte einer Stelle. Steht in der Frage ein Jahr, zeigt eine Karte mit Zahlen dieses.
 async function cardOf(t, id, question) {
   const [place, { rules }] = await Promise.all([placeOf(id), knowledge()]);
@@ -172,16 +173,23 @@ async function cardOf(t, id, question) {
 /**
  * Fragen stellen und Antworten lesen.
  * @param {HTMLElement} host Platz auf der Seite, wird geleert
- * @param {{ page?: string, spot?: string, question?: string, place?: string }} [options] page: wo die Person gerade ist, zum Beispiel «rechner».
+ * @param {{ page?: string, question?: string, place?: string }} [options] page: wo die Person gerade ist, zum Beispiel «rechner».
  *   question: gleich suchen. place: Kennung des Treffers, der offen dasteht, sonst der beste
  * @returns {Promise<{ ask: (question: string, place?: string) => Promise<void> }>}
  */
 export async function showQuestions(host, { page = "", question = "", place = "" } = {}) {
   const [t] = await Promise.all([textsOf("fragen"), ready()]);
-  const input = el("input", { type: "search", maxlength: LONGEST, autocomplete: "off", enterkeyhint: "search" });
+  const input = el("input", { type: "search", maxlength: LONGEST, autocomplete: "off" });
+  const submit = el("button", { type: "submit", class: "knopf" });
   const samples = el("ul", { class: "q-samples", "aria-label": t("fragen.oft") });
+  const about = el("div", { class: "q-about" }); // wer antwortet und wohin die Frage geht
+  const talk = el("div", { class: "q-talk" });
   const count = el("p", { class: "q-count", role: "status" });
   const found = el("div", {});
+
+  // ---- Suchen --------------------------------------------------------------------------------------------------------------------------------------
+
+  let sought = ""; // die Frage, zu der die Treffer gehören
   let latest = 0; // die Nummer der letzten Suche: Eine langsame ältere überschreibt nie eine neuere
   let timer = 0;
 
@@ -190,12 +198,13 @@ export async function showQuestions(host, { page = "", question = "", place = ""
     clear(found).append(...content);
   };
   const alarm = () => el("p", { class: "hinweis", role: "alert" }, t("fragen.laedt_nicht"));
+  const button = (label, run, more = {}) => el("button", { type: "button", class: "p-link", ...more, onclick: run }, label);
   const line = (hit) =>
     el(
       "li",
       {},
       opensHere(hit)
-        ? el("button", { type: "button", onclick: () => search(hit.id) }, hitContent(t, hit))
+        ? el("button", { type: "button", onclick: () => search(sought, { chosen: hit.id }) }, hitContent(t, hit))
         : el("a", { href: hit.link }, hitContent(t, hit)),
     );
   const nothing = () =>
@@ -203,15 +212,16 @@ export async function showQuestions(host, { page = "", question = "", place = ""
       "p",
       {},
       `${t("fragen.nichts_schreiben")} `,
-      el("button", { type: "button", class: "p-link", onclick: () => help("feedback", "suche") }, t("fragen.schreiben")),
+      button(t("fragen.schreiben"), () => help("feedback", "suche")),
     );
 
-  // chosen: Kennung des Treffers, den jemand angeklickt hat. Er geht auf, die übrigen bleiben darunter stehen.
-  const search = async (chosen = "") => {
+  // chosen: Kennung des Treffers, den jemand angeklickt hat. Er geht auf, die übrigen bleiben darunter stehen. under: Die Treffer stehen unter einer Antwort
+  // der KI. Dann sind sie nur eine Liste. before: was über den Treffern steht
+  const search = async (text, { chosen = "", under = false, before = null } = {}) => {
     clearTimeout(timer);
     latest += 1;
     const mine = latest;
-    const text = input.value.trim();
+    sought = text;
     if (!text) return show("");
     try {
       await knowledge();
@@ -222,45 +232,156 @@ export async function showQuestions(host, { page = "", question = "", place = ""
     const [entry, result] = await Promise.all([chosen ? entryOf(chosen) : null, findHits(text, page, HITS)]);
     const { hits, exact } = result;
     const picked = entry && opensHere(entry) ? chosen : ""; // sonst nennt ein alter Link etwas, das es hier nicht mehr gibt
-    const open = picked || (exact && opensHere(hits[0]) ? hits[0].id : "");
+    const open = picked || (exact && !under && opensHere(hits[0]) ? hits[0].id : "");
     const card = open ? await cardOf(t, open, text).catch(() => null) : null;
     if (mine !== latest) return;
     const rest = card ? hits.filter((hit) => hit.id !== open) : hits;
     show(
-      summary(t, result),
+      under ? t(hits.length ? "ki.sofort" : "fragen.nichts") : summary(t, result),
+      ...(before ? [before] : []),
       ...(card ? [card] : []),
       ...(picked && !card ? [alarm()] : []),
       ...(card && rest.length ? [el("h3", {}, t("fragen.auch"))] : []),
       ...(rest.length ? [el("div", { class: "suche-treffer" }, el("ul", {}, rest.map(line)))] : []),
-      ...(exact ? [] : [nothing()]),
+      ...(exact || under ? [] : [nothing()]),
     );
     if (picked) card?.querySelector("h3").focus();
   };
   const ask = (text, id = "") => {
     input.value = text.slice(0, LONGEST);
-    return search(id);
+    return search(input.value.trim(), { chosen: id });
   };
+
+  // ---- Die KI fragen -------------------------------------------------------------------------------------------------------------------------------
+
+  let status = null; // was der Server über die KI sagt (ChatStatus), sonst null
+  let asked = []; // die Fragen dieses Gesprächs. Die letzten gehen mit, damit «Und mit 67?» einen Sinn hat
+  let current = null; // die Antwort, die gerade zuoberst steht
+  const past = el("div", {});
+  const older = el("details", { class: "q-past", hidden: true }, el("summary", {}, t("ki.frueher")), past);
+
+  const mayAsk = () => status?.available === true && consent === status.provider;
+  const service = () => SERVICES[status.provider] ?? status.provider;
+
+  function drawAbout() {
+    clear(submit).append(...(mayAsk() ? [icon("ai"), t("ki.fragen")] : [icon("search"), t("fragen.suchen")]));
+    input.enterKeyHint = mayAsk() ? "send" : "search";
+    clear(about);
+    if (!status || status.provider === "none") return;
+    if (!status.available) {
+      if (status.resets_at) about.append(el("p", { class: "klein" }, t("ki.pause", { zeit: clock(new Date(status.resets_at)) })));
+      return;
+    }
+    if (mayAsk()) {
+      const others = asked.length ? [" ", t("ki.gehen_mit"), " ", button(t("ki.neu"), startAnew), "."] : [];
+      about.append(el("p", { class: "klein" }, t("ki.dienst", { dienst: service() }), " ", button(t("ki.nur_suchen"), withdraw), ".", others));
+      return;
+    }
+    views += 1;
+    const id = `q-about-${views}`;
+    about.append(
+      el(
+        "p",
+        { id },
+        el("strong", {}, t("ki.hinweis")),
+        ` ${t(`ki.wohin.${status.provider}`)} `,
+        el("a", { href: `${root()}datenschutz` }, t("ki.datenschutz")),
+      ),
+      el("button", { type: "button", class: "knopf-leise p-small", "aria-describedby": id, onclick: agree }, icon("ai"), t("ki.einverstanden")),
+    );
+  }
+  function agree() {
+    rememberConsent(status.provider);
+    drawAbout();
+    const text = input.value.trim() || sought;
+    if (text) askAi(text);
+    else input.focus();
+  }
+  function withdraw() {
+    rememberConsent("");
+    drawAbout();
+    input.focus();
+  }
+  function startAnew() {
+    asked = [];
+    drawAbout();
+    input.focus();
+  }
+
+  // Die neuste Antwort steht zuoberst, die früheren sind darunter zugeklappt.
+  function putAway() {
+    if (!current) return;
+    current.stop();
+    past.prepend(el("details", {}, el("summary", {}, current.question), current.node));
+    older.hidden = false;
+  }
+  async function askAi(text) {
+    putAway();
+    const earlier = asked.slice(-3);
+    const talked = askAndShow(t, {
+      question: text,
+      earlier,
+      page,
+      status,
+      onOpen: (id) => search(text, { chosen: id }),
+      onAgain: () => askAi(text),
+      onReport: (what, written) => help(what, "ki:antwort", { text: written }),
+    });
+    current = { ...talked, question: text };
+    clear(talk).append(talked.node, older);
+    input.value = "";
+    search(text, { under: true });
+    talked.node.scrollIntoView?.({ block: "nearest" });
+    const { wentOut, error } = await talked.finished;
+    if (wentOut && !error) asked.push(text);
+    if (!wentOut) input.value = text; // die Person nimmt die Nummer heraus und fragt nochmals
+    if (error?.code === "too_many" || error?.code === "unavailable") status = await chatStatus();
+    drawAbout();
+  }
+
+  const send = async (event) => {
+    event.preventDefault();
+    const text = input.value.trim();
+    if (!text) return input.focus();
+    if (!status?.available) return search(text);
+    // Steht genau diese Frage schon beantwortet da, braucht es keine KI. Die Zahlen der fertigen Antwort prüft der Bau, und sie kostet nichts.
+    const known = await readyAnswer(text).catch(() => "");
+    const instead = mayAsk() ? button(t("ki.trotzdem"), () => askAi(text)) : null;
+    if (known) return search(text, { chosen: known, before: el("p", { class: "klein" }, t("ki.schon_da"), instead ? [" ", instead] : null) });
+    if (mayAsk()) return askAi(text);
+    await search(text);
+    about.querySelector("button")?.focus();
+  };
+
+  // ---- Aufbau --------------------------------------------------------------------------------------------------------------------------------------
 
   input.addEventListener("input", () => {
     clearTimeout(timer);
-    const typed = input.value.trim().length;
-    if (!typed || typed >= SHORTEST) timer = setTimeout(() => search(), PAUSE);
+    const typed = input.value.trim();
+    if (!typed || typed.length >= SHORTEST) timer = setTimeout(() => search(input.value.trim()), PAUSE);
   });
   const box = field(t("fragen.frage"), input);
-  const row = el("div", { class: "q-line" }, el("button", { type: "submit", class: "knopf" }, icon("search"), t("fragen.suchen")));
+  const row = el("div", { class: "q-line" }, submit);
   input.replaceWith(row);
   row.prepend(input);
-  const send = (event) => {
-    event.preventDefault();
-    search();
-  };
+  drawAbout();
   clear(host).append(
-    el("div", { class: "q-view" }, el("form", { role: "search", onsubmit: send }, box, samples), el("div", { class: "q-found" }, count, found)),
+    el(
+      "div",
+      { class: "q-view" },
+      el("form", { role: "search", onsubmit: send }, box, about, samples),
+      talk,
+      el("div", { class: "q-found" }, count, found),
+    ),
   );
+  chatStatus().then((answer) => {
+    status = answer;
+    drawAbout();
+  });
 
   try {
     const index = await knowledge();
-    const titles = new Map(index.places.map((place) => [place.id, place.title]));
+    const titles = new Map(index.places.map((one) => [one.id, one.title]));
     const listed = index.samples[page.replace(/\.html$/, "")] ?? index.samples.default;
     samples.append(...listed.map((id) => el("li", {}, el("button", { type: "button", onclick: () => ask(titles.get(id)) }, titles.get(id)))));
   } catch {

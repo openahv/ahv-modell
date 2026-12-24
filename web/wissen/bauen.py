@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import math
 import operator
 import re
 import shutil
@@ -846,7 +847,8 @@ def chat_facts(work: Workshop, places: Iterable[Place]) -> dict[str, Any]:
 
     Every slider of the main view with its limits, the value of today and how a change is given:
     ``from`` a year on (a law) or ``until`` a year (a development). A share is told in percent.
-    ``examples`` are the ready answers that set a slider, for questions that name no value.
+    ``examples`` are the ready answers that set a slider, for questions that name no value,
+    ``megabytes`` is what a browser loads at most before it can calculate.
     """
     model, parameters = work.data["model"], work.data["parameters"]
     groups = read_json(work.dist / "daten" / "regler.json")["groups"]
@@ -867,6 +869,7 @@ def chat_facts(work: Workshop, places: Iterable[Place]) -> dict[str, Any]:
             **entry,
             "min": slider["min"],
             "max": slider["max"],
+            "step": slider["step"],
             "now": now,
             "percent": parameters[name]["unit"].startswith("Anteil"),
             "from": slider["reform"],
@@ -878,6 +881,8 @@ def chat_facts(work: Workshop, places: Iterable[Place]) -> dict[str, Any]:
             for name in re.findall(r"[#&](\w+)=", place.calculator):
                 if name in examples:
                     examples[name].append(place.id)
+    loaded = [path for name in ("pyodide", "modell") for path in (work.dist / name).rglob("*")]
+    size = sum(path.stat().st_size for path in loaded if path.is_file())
     return {
         "sliders": sliders,
         "examples": {name: listed for name, listed in examples.items() if listed},
@@ -890,6 +895,7 @@ def chat_facts(work: Workshop, places: Iterable[Place]) -> dict[str, Any]:
             event: {run: work.data["runs"][run]["landmarks"][event] for run in model["official"]}
             for event in EVENTS
         },
+        "megabytes": math.ceil(size / 1e6),
     }
 
 

@@ -293,6 +293,8 @@ test("ein unbekannter Regler, ein Wert ausserhalb der Grenzen und ein fremdes Ja
   assert.equal(run("Stell 66 ein.", { geheim: { value: 66 } }).reason, "slider");
   assert.equal(run("Stell 66 ein.", { __proto__: null, constructor: { value: 66 } }).reason, "slider");
   assert.equal(run("Was bringt Rentenalter 95?", age(95)).reason, "range");
+  assert.equal(run("Was bringt Rentenalter 66,3?", age(66.3)).reason, "step");
+  assert.equal(run("Was bringt Rentenalter 66,5?", age(66.5)).ok, true);
   assert.equal(run("Was bringt Rentenalter 66 ab 2030?", age(Number.NaN)).reason, "range");
   assert.equal(run("Was bringt Rentenalter 66 ab 2200?", age(66, { from: 2200 })).reason, "year");
   assert.equal(run("Was bringt Rentenalter 66?", age(66, { from: 2041 })).reason, "year");

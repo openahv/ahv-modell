@@ -53,11 +53,11 @@ async function optionsFor(ids, index, question, page) {
  *
  *   { type: "personal", kind }              in der Frage steht zum Beispiel eine Telefonnummer. Nichts ging hinaus
  *   { type: "fixed", name, text, place }    ein fester Satz, zum Beispiel weil jemand eine Empfehlung will
- *   { type: "sentence", parts, places }     ein geprüfter Satz. parts: Text und { label, origin, note }. places: die Stellen, die ihn belegen
- *   { type: "run", scenario, values }       eine Einstellung mit genau den Werten der Frage
- *   { type: "limits", name, min, max }      so weit reicht der Regler, den die Frage meint
+ *   { type: "sentence", parts, places, language }  ein geprüfter Satz. parts: Text und { label, origin, note }. places: die Stellen, die ihn belegen
+ *   { type: "run", scenario, values, megabytes }   eine Einstellung mit genau den Werten der Frage. megabytes: so gross ist das Modell
+ *   { type: "limits", name, min, max, step }  so weit und in solchen Schritten geht der Regler, den die Frage meint
  *   { type: "options", entries }            fertige Antworten, wenn die Frage keinen Wert nennt
- *   { type: "unknown" }                     die Seite weiss es nicht
+ *   { type: "unknown", text }               die Seite weiss es nicht, und wo man sonst fragen kann
  *   { type: "held" }                        ein Satz liess sich nicht belegen und fehlt
  *   { type: "late" }                        nach zehn Sekunden war noch nichts da, oder die Antwort bricht hier ab
  *   { type: "done", provider, model }       fertig. Ohne model hat keine KI geantwortet
@@ -111,8 +111,10 @@ async function* events({ question, earlier, page, settings }, { wait, signal, on
     if (plan.case !== "legal") return yield { type: "done", provider: "none", model: "" };
   }
   const places = await wait(placesFor(index, { question, terms: plan.terms, earlier, page, language: plan.language }, placeOf));
+  const unknown = { type: "unknown", text: index.cases.unknown.text };
   if (!places.length) {
-    yield { type: "unknown" };
+    onEvent();
+    yield unknown;
     return yield { type: "done", provider: "none", model: "" };
   }
 
@@ -124,7 +126,7 @@ async function* events({ question, earlier, page, settings }, { wait, signal, on
     if (event.type === "sentence") {
       const checked = check.sentence(event);
       if (checked.ok && !(hasGap && leans(event.text)))
-        yield { type: "sentence", parts: checked.parts, places: checked.places.map((number) => places[number]) };
+        yield { type: "sentence", parts: checked.parts, places: checked.places.map((number) => places[number]), language: plan.language };
       else {
         hasGap = true;
         yield { type: "held" };
@@ -132,11 +134,11 @@ async function* events({ question, earlier, page, settings }, { wait, signal, on
     } else if (event.type === "run") {
       const checked = check.run(event);
       const slider = facts.sliders[checked.slider];
-      if (checked.ok) yield { type: "run", scenario: checked.scenario, values: checked.values };
-      else if (checked.reason === "range") yield { type: "limits", name: slider.name, min: slider.min, max: slider.max, percent: slider.percent };
+      if (checked.ok) yield { type: "run", scenario: checked.scenario, values: checked.values, megabytes: facts.megabytes };
+      else if (["range", "step"].includes(checked.reason)) yield { type: "limits", ...slider };
       else yield { type: "held" };
     } else if (event.type === "options") yield { type: "options", entries: await optionsFor(event.ids, index, question, page) };
-    else if (event.type === "unknown") yield { type: "unknown" };
+    else if (event.type === "unknown") yield unknown;
     else if (event.type === "done") yield { type: "done", provider: event.provider, model: event.model };
   }
 }

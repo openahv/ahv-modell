@@ -5,6 +5,18 @@ import { stem, wordsOf } from "../../../web/static/js/plattform/fragen/suchlogik
 export const STAND = "abcdef1234";
 
 const marked = (text, marks) => ({ text, marks: marks.map(([label, origin]) => [label, origin, text.indexOf(label)]) });
+// Eine fertige Antwort in Stücken, so zeigt sie die Ansicht: Text und dazwischen [Zahl, Herkunft].
+function partsOf({ text, marks }) {
+  let from = 0;
+  const parts = marks
+    .toSorted((a, b) => a[2] - b[2])
+    .flatMap(([label, origin, at]) => {
+      const before = text.slice(from, at);
+      from = at + label.length;
+      return [before, [label, origin]];
+    });
+  return [...parts, text.slice(from)].filter((part) => part !== "");
+}
 const place = (id, kind, title, text, marks = [], more = {}) => ({
   id,
   kind,
@@ -13,6 +25,7 @@ const place = (id, kind, title, text, marks = [], more = {}) => ({
   page: "Fragen",
   earlier: false,
   pieces: [marked(text, marks)],
+  ...(kind === "answer" ? { parts: partsOf(marked(text, marks)), read: [] } : {}),
   ...more,
 });
 
@@ -111,19 +124,26 @@ export const PLACES = {
   }),
 };
 
-const slider = (name, min, max, now, more = {}) => ({ name, min, max, now, percent: false, from: true, until: null, ...more });
+const slider = (name, min, max, step, now, more = {}) => ({ name, min, max, step, now, percent: false, from: true, until: null, ...more });
 export const FACTS = {
   sliders: {
-    reference_age_men: slider("Rentenalter der Männer in Jahren", 60, 70, 65),
-    reference_age_women: slider("Rentenalter der Frauen in Jahren", 60, 70, 65),
-    contribution_rate_employee: slider("AHV-Beitrag der Angestellten in Prozent des Lohns", 0.03, 0.06, 0.0435, { percent: true, half: true }),
-    contribution_rate_employer: slider("AHV-Beitrag der Arbeitgebenden in Prozent des Lohns", 0.03, 0.06, 0.0435, { percent: true, half: true }),
-    vat_ahv_standard_rate_points: slider("Mehrwertsteuer für die AHV in Prozentpunkten", 0, 3, 1.4),
-    immigration: slider("Einwanderungen pro Jahr in Personen", 0, 300_000, 165_000, { from: false, until: 2055 }),
-    couple_pension_cap_factor: slider("Höchstbetrag der Renten eines Ehepaars", 1.5, 2, 1.5, { percent: true, off: 2 }),
+    reference_age_men: slider("Rentenalter der Männer in Jahren", 60, 70, 0.25, 65),
+    reference_age_women: slider("Rentenalter der Frauen in Jahren", 60, 70, 0.25, 65),
+    contribution_rate_employee: slider("AHV-Beitrag der Angestellten in Prozent des Lohns", 0.03, 0.06, 0.0005, 0.0435, {
+      percent: true,
+      half: true,
+    }),
+    contribution_rate_employer: slider("AHV-Beitrag der Arbeitgebenden in Prozent des Lohns", 0.03, 0.06, 0.0005, 0.0435, {
+      percent: true,
+      half: true,
+    }),
+    vat_ahv_standard_rate_points: slider("Mehrwertsteuer für die AHV in Prozentpunkten", 0, 3, 0.1, 1.4),
+    immigration: slider("Einwanderungen pro Jahr in Personen", 0, 300_000, 2500, 165_000, { from: false, until: 2055 }),
+    couple_pension_cap_factor: slider("Höchstbetrag der Renten eines Ehepaars", 1.5, 2, 0.05, 1.5, { percent: true, off: 2 }),
   },
   examples: { reference_age_men: ["antwort.rentenalter_66"], reference_age_women: ["antwort.rentenalter_66"] },
   years: { first: 2026, last: 2130, start: 2030 },
+  megabytes: 30,
   landmarks: {
     fund_used_up_first: { base: 2045, low: 2039, high: null },
     pay_as_you_go_negative_first: { base: 2026, low: 2026, high: 2026 },

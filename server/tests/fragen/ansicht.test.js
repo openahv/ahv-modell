@@ -141,7 +141,8 @@ test("ohne Netz sagt die Ansicht es, und danach geht es ohne Neuladen weiter", a
 test("Sätze und Index laden nur einmal", async () => {
   const { host } = await open();
   await open();
-  assert.deepEqual(asked, []);
+  const files = asked.filter((path) => !path.startsWith("/api/")); // ob die KI bereit ist, fragt jede Ansicht
+  assert.deepEqual(files, []);
   assert.deepEqual(
     [...host.querySelectorAll(".q-samples button")].map((button) => button.textContent),
     ["Wann ist der Fonds leer?"],

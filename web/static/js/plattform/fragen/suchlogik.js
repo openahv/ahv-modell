@@ -276,6 +276,17 @@ export async function entryOf(id) {
   return place && !isOver(place, dayHere()) ? place : null;
 }
 
+/** Ob eine Stelle in der Ansicht aufgeht: eine fertige Antwort oder eine Karte mit Zahlen. Alles andere führt auf seine Seite. */
+export const opensHere = ({ kind }) => kind === "answer" || kind === "number";
+
+/** Die Kennung der fertigen Antwort, die genau so gefragt ist, sonst «». Endungen, Satzzeichen und die Reihenfolge der Wörter zählen nicht. */
+export async function readyAnswer(question) {
+  const index = await knowledge();
+  const asked = formsOf(question, false, index.rules);
+  const place = index.places.find((one) => one.kind === "answer" && !isOver(one, dayHere()) && likeness(one, asked, index.rules) === 1);
+  return place?.id ?? "";
+}
+
 // Der ganze Text einer Stelle aus dem Index: { id, title, link, pieces, … }, bei einer fertigen Antwort auch parts und read.
 export async function placeOf(id) {
   if (!(await entryOf(id))) throw new Error(`Die Stelle «${id}» gibt es nicht`);

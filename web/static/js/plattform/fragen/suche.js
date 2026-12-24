@@ -2,8 +2,8 @@
 
 import { clear, el, fromStage } from "../bausteine.js";
 import { textsOf } from "../texte.js";
-import { findHits, hitContent, opensHere, summary } from "./ansicht.js";
-import { knowledge, LONGEST } from "./suchlogik.js";
+import { findHits, hitContent, summary } from "./ansicht.js";
+import { knowledge, LONGEST, opensHere } from "./suchlogik.js";
 
 const HITS = 8;
 let latest = 0; // die Nummer der letzten Suche: Eine langsame ältere überschreibt nie eine neuere
