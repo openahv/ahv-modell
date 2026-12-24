@@ -50,7 +50,8 @@ CREATE TABLE ticket (
   -- Meldungen zu Personen, Daten und Sicherheit stehen nie einzeln in der öffentlichen Liste
   CHECK (outcome_public = 0 OR kind IN ('feedback', 'wrong_number', 'wrong_answer', 'broken', 'barrier'))
 ) STRICT;
-CREATE INDEX ticket_state ON ticket (state, updated_at);              -- was offen ist oder wartet, alle fünf Minuten gefragt
+-- «ticket_state»: was offen ist oder wartet, alle fünf Minuten gefragt. D1 nimmt nach dem Strichpunkt keine Bemerkung an
+CREATE INDEX ticket_state ON ticket (state, updated_at);
 CREATE INDEX ticket_document ON ticket (document_id) WHERE document_id IS NOT NULL;
 CREATE INDEX ticket_about ON ticket (about_id) WHERE about_id IS NOT NULL;
 CREATE INDEX ticket_subject ON ticket (subject, kind);
