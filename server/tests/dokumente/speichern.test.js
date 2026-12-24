@@ -260,6 +260,27 @@ test("Zurück und Vor: 30 Schritte, auch über das Löschen, und Getipptes am St
   assert.equal(draft.canRedo, false);
 });
 
+test("zurückgenommen, was vielleicht schon im Konto ist: «Gespeichert» heisst es erst, wenn auch das Zurücknehmen dort ist", async () => {
+  const { browser, inAccount } = await start();
+  const laptop = await browser();
+  const window = laptop.window();
+  const draft = begin(window);
+  write(draft, "Bleibt", null);
+  await draft.send();
+  laptop.line = () => "after"; // es kommt an, nur die Antwort nicht
+  write(draft, "Doch nicht", null);
+  await draft.send();
+  draft.undo();
+  assert.equal((await inAccount(draft.id)).content.summary, "Doch nicht");
+  await pass(PACE.device);
+  assert.equal(draft.state.place, "device");
+  window.shoot();
+  laptop.line = () => "";
+  const again = await openDraft(draft.id, laptop.window());
+  await again.send();
+  assert.deepEqual([(await inAccount(draft.id)).content.summary, again.state.place], ["Bleibt", "account"]);
+});
+
 test("«Zurück» nimmt nie weg, was inzwischen vom anderen Gerät kam", async () => {
   const { browser } = await start();
   const [laptop, phone] = [await browser(), await browser()];

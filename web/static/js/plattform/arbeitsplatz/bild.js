@@ -134,7 +134,24 @@ export async function showReasoning(
     spot: { step: null, lever: null },
   };
   let write = null;
+  // Nimmt das Zeichnen ein Feld mit dem Fokus weg, meldet Chrome mittendrin «focusout», und das kann den Inhalt ändern. Dann kommt eine zweite Zeichnung
+  // gleich nach der ersten, nie mitten in ihr.
+  let isDrawing = false;
+  let isWanted = false;
   const draw = () => {
+    isWanted = true;
+    if (isDrawing) return;
+    isDrawing = true;
+    try {
+      while (isWanted) {
+        isWanted = false;
+        drawOnce();
+      }
+    } finally {
+      isDrawing = false;
+    }
+  };
+  const drawOnce = () => {
     if (edit) shown.content = edit.content;
     const values = readResult(shown.content, shown.result);
     const say = shown.isBusy ? (key, more) => t(key === "lesen.nicht_gerechnet" ? "lesen.wird_gerechnet" : key, more) : t;

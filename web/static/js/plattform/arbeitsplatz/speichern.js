@@ -111,9 +111,10 @@ class Draft {
     return this.#redo.length > 0;
   }
   // Gleiches ist hier auch dasselbe Objekt, dafür sorgt #hold(). So kostet die Frage nichts, auch nicht bei jedem Buchstaben.
+  // Solange eine Anfrage unterwegs ist, weiss niemand, was im Konto steht. Auch wer gerade zurücknahm, was unterwegs ist, hat darum noch etwas Offenes.
   get #isDirty() {
     if (this.#base === null) return this.#changedAt !== null;
-    return this.#mine !== this.#base.state || this.#aside !== null;
+    return this.#mine !== this.#base.state || this.#aside !== null || this.#sent !== null;
   }
   #hold(state) {
     this.#mine = this.#base !== null && same(state, this.#base.state) ? this.#base.state : state;

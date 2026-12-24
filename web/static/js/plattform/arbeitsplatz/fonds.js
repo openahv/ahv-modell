@@ -404,8 +404,10 @@ export function showFund(host, { t, setting, levers, contentNow, notesAt, onNote
 
   function drawTable() {
     if (!table.open) return;
-    const own = setting.isPlain() ? null : setting.state.result && pointsOf(setting.state.result);
+    const isPlain = setting.isPlain(); // ohne eigene Einstellung gibt es nur eine Reihe
+    const own = isPlain ? null : setting.state.result && pointsOf(setting.state.result);
     const plain = pointsOf(setting.plain);
+    const heads = [t("sehen.jahr"), ...(isPlain ? [say(`lauf.${setting.state.scenario}`)] : [t("sehen.vorschlag"), t("sehen.ohne_aenderung")])];
     const cell = (points, year) => {
       const value = points && valueOfYear(points, year);
       return el("td", {}, value === undefined || value === null ? "" : inWords(value));
@@ -424,13 +426,13 @@ export function showFund(host, { t, setting, levers, contentNow, notesAt, onNote
             el(
               "tr",
               {},
-              [t("sehen.jahr"), t("sehen.vorschlag"), t("sehen.ohne_aenderung")].map((text) => el("th", { scope: "col" }, text)),
+              heads.map((text) => el("th", { scope: "col" }, text)),
             ),
           ),
           el(
             "tbody",
             {},
-            plain.map(([year]) => el("tr", {}, el("th", { scope: "row" }, String(year)), cell(own, year), cell(plain, year))),
+            plain.map(([year]) => el("tr", {}, el("th", { scope: "row" }, String(year)), isPlain ? null : cell(own, year), cell(plain, year))),
           ),
         ),
       ),

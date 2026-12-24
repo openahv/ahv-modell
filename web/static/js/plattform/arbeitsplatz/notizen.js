@@ -38,7 +38,7 @@ export function showNotes(
   let group = groups[0]?.name;
   let most = AT_ONCE;
   let isTyping = false;
-  let isDrawing = false; // nimmt das Zeichnen ein Feld weg, meldet Chrome mittendrin, es habe den Fokus verloren
+  let isDrawing = false; // nimmt das Zeichnen ein Feld mit dem Fokus weg, meldet Chrome mittendrin «focusout»
   let before = null; // die Notiz, wie sie war, bevor jemand hineinschrieb
   // Kennung -> Rang. Solange die Liste offen ist, springt keine Notiz an den Anfang, nur weil jemand daran schreibt. Was dazukommt, steht oben.
   const ranks = new Map();
@@ -141,8 +141,11 @@ export function showNotes(
   function draw() {
     if (isDrawing) return;
     isDrawing = true;
-    drawAll();
-    isDrawing = false;
+    try {
+      drawAll();
+    } finally {
+      isDrawing = false;
+    }
   }
   function drawAll() {
     const all = ordered();

@@ -28,7 +28,17 @@ const WIDE = ["(min-width: 62rem)", "(min-width: 72rem)"];
 globalThis.matchMedia = (query) => ({ matches: WIDE.includes(query) && screen.isWide, addEventListener() {}, removeEventListener() {} });
 globalThis.DOMParser ??= window.DOMParser;
 globalThis.getSelection ??= () => document.getSelection();
-Object.assign(globalThis, { scrollX: 0, scrollY: 0, innerWidth: 1280, innerHeight: 800 });
+Object.assign(globalThis, { scrollX: 0, scrollY: 0, innerWidth: 1280, innerHeight: 800, scrollTo() {} });
+// Nimmt jemand ein Feld mit dem Fokus aus der Seite, meldet Chrome zuerst «focusout», und dieselbe Seite zeichnet vielleicht mittendrin nochmals.
+const { remove } = window.Element.prototype;
+window.Element.prototype.remove = function removeLikeChrome() {
+  const { parentNode } = this;
+  const { activeElement } = document;
+  if (parentNode && activeElement !== document.body && this.contains(activeElement))
+    activeElement.dispatchEvent(new window.FocusEvent("focusout", { bubbles: true }));
+  if (parentNode !== this.parentNode) throw new Error("Dieser Knoten steht nicht mehr dort, vielleicht hat ihn «focusout» bewegt");
+  remove.call(this);
+};
 export const opened = []; // neue Fenster
 window.open = (address) => opened.push(address);
 
