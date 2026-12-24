@@ -51,7 +51,7 @@ from ahv_model import web_export  # noqa: E402
 from ahv_model.yaml_io import read_yaml  # noqa: E402
 
 BUILD_FILE = WEB_DIR / "build.py"
-CONTENT = ("antworten", "alltag", "aussen", "begriffe", "faelle", "zahlen")
+CONTENT = ("antworten", "alltag", "aussen", "begriffe", "faelle", "regler", "zahlen")
 """The files with words next to this script, without their ending."""
 
 OUTSIDE_KINDS = ("law", "office")
@@ -796,6 +796,54 @@ def index_of(
     }
 
 
+EVENTS = ("fund_used_up_first", "pay_as_you_go_negative_first")
+"""Landmarks whose year a sentence of the AI may claim, checked against the export."""
+
+
+def chat_facts(work: Workshop) -> dict[str, Any]:
+    """What the server tells the AI about the calculator and what the checker knows of the model.
+
+    Every slider of the main view with its limits, the value of today and how a change is given:
+    ``from`` a year on (a law) or ``until`` a year (a development). A share is told in percent.
+    """
+    model, parameters = work.data["model"], work.data["parameters"]
+    groups = read_json(work.dist / "daten" / "regler.json")["groups"]
+    listed = work.content["regler"]["sliders"]
+    missing = {name for group in groups for name in group["parameters"]} - set(listed)
+    if missing:
+        work.problems.append(f"regler.yaml: es fehlen {', '.join(sorted(missing))}")
+    sliders = {}
+    for name, entry in listed.items():
+        slider = parameters.get(name, {}).get("slider") or {}
+        if not slider.get("offered"):
+            work.problems.append(f"regler.yaml: den Regler «{name}» gibt es nicht")
+            continue
+        values = parameters[name]["values"][web_export.BASE]
+        year = parameters[name]["horizon"] or model["last_year"]
+        now = values[work.site.year_index(year)] if isinstance(values, list) else values
+        sliders[name] = {
+            **entry,
+            "min": slider["min"],
+            "max": slider["max"],
+            "now": now,
+            "percent": parameters[name]["unit"].startswith("Anteil"),
+            "from": slider["reform"],
+            "until": slider["support_year"],
+        }
+    return {
+        "sliders": sliders,
+        "years": {
+            "first": model["first_projection_year"],
+            "last": model["last_year"],
+            "start": model["reform_start"],
+        },
+        "landmarks": {
+            event: {run: work.data["runs"][run]["landmarks"][event] for run in model["official"]}
+            for event in EVENTS
+        },
+    }
+
+
 def file_of(place: Place, known: Mapping[str, Place]) -> dict[str, Any]:
     """The file of one place, with its whole text."""
     content = {
@@ -860,6 +908,7 @@ def publish(
     known = {place.id: place for place in places}
     work.problems += place_problems(work, places)
     index = index_of(work, places, asked or {})
+    chat = chat_facts(work)
     if work.problems:
         raise KnowledgeError("Wissensbasis:\n  " + "\n  ".join(work.problems))
     folder = work.dist / "daten" / "wissen"
@@ -868,6 +917,8 @@ def publish(
     (folder / work.commit).mkdir(parents=True)
     written = json.dumps(index, ensure_ascii=False, separators=(",", ":"))
     (folder / f"index-{work.commit}.json").write_text(written, encoding="utf-8", newline="\n")
+    told = json.dumps(chat, ensure_ascii=False, separators=(",", ":"))
+    (folder / f"chat-{work.commit}.json").write_text(told, encoding="utf-8", newline="\n")
     for place in places:
         content = json.dumps(file_of(place, known), ensure_ascii=False, separators=(",", ":"))
         path = folder / work.commit / f"{place.id}.json"
