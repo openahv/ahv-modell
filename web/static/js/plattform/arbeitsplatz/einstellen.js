@@ -5,10 +5,11 @@
 //
 // Welche Antwort des Modells noch gilt, entscheidet ../../lauf.js, dieselbe Regel wie im öffentlichen Rechner.
 
-import { settingGroups } from "../../beschreibung.js";
-import { isAssumption, settingId, unfitting } from "../../einstellung.js";
+import { scenarioNumber, settingGroups } from "../../beschreibung.js";
+import { hasValue, isAssumption, settingId, settingNumber, unfitting } from "../../einstellung.js";
 import { createRuns } from "../../lauf.js";
 import { setSettings } from "./bearbeiten.js";
+import { createAhead } from "./voraus.js";
 
 const SOON = 120; // Millisekunden nach einer fertigen Änderung, bis der volle Lauf beginnt
 const CALM = 400; // danach rechnet das Modell jeden Regler für sich allein
@@ -18,7 +19,7 @@ export const FUND = "fund_ratio";
  * @param {{ draft: object, levers: Awaited<ReturnType<import("./hebel.js").loadLevers>>, model: object, isWritable: () => boolean, onDraw: (what: "zug" |
  *   "lauf" | "neu" | "wirkung") => void, onMove?: (isMoving: boolean) => void }} setup
  *   onDraw: «zug», ein Regler bewegt sich. «lauf», das Modell hat geantwortet. «neu», die Einstellung ist eine andere. «wirkung», die Wirkung je Regler ist da
- *   onMove: solange jemand zieht, soll nichts anderes den Rechner besetzen
+ *   onMove: Solange jemand zieht oder das Modell dafür vorausrechnet, soll nichts anderes den Rechner besetzen
  */
 export function openSetting({ draft, levers, model, isWritable, onDraw, onMove = () => {} }) {
   const { annahmen, regler } = levers;
@@ -38,6 +39,14 @@ export function openSetting({ draft, levers, model, isWritable, onDraw, onMove =
   let timer = null;
   let effectsTimer = null;
   let token = 0; // die Nummer der letzten Wirkung, eine ältere zählt nicht mehr
+  let moves = 0; // die Schritte beim Ziehen, der Reihe nach
+  let followed = 0; // der letzte Schritt, zu dem etwas auf dem Bildschirm steht. Eine spätere Antwort zu einem früheren zählt nicht mehr
+  let asked = 0; // Läufe, auf die gerade jemand wartet
+  let isAhead = false; // das Modell rechnet gerade im Voraus
+  let isBusy = false; // was onMove zuletzt hörte
+  let isShown = true;
+  let opened = null; // der offene Regler
+  let level = null; // zu welcher Stellung dieses Reglers die Linie gehört, die gerade dasteht
   let isClosed = false;
   const split = new Set(); // Paare, die die Person getrennt hat, obwohl beide denselben Wert haben
 
@@ -58,6 +67,35 @@ export function openSetting({ draft, levers, model, isWritable, onDraw, onMove =
   };
   const together = (id) => (isCoupled(id) ? [id, levers.partnerOf(id)] : [id]);
 
+  const levelOf = (id) => (hasValue(state.values[id]) ? settingNumber(state.values[id]) : scenarioNumber(annahmen, id, state.scenario));
+  const levelNow = () => (opened === null ? null : levelOf(opened));
+  const ahead = createAhead({
+    levers,
+    now: () => state,
+    together,
+    levelOf,
+    isFree: () => asked === 0,
+    onWork(isWorking) {
+      isAhead = isWorking;
+      tellMove();
+    },
+  });
+  const tellMove = () => {
+    const next = runs.moving() || isAhead;
+    if (next !== isBusy) onMove(next);
+    isBusy = next;
+  };
+  /** Wer auf eine Antwort wartet, geht vor. Danach rechnet das Modell wieder im Voraus. */
+  async function first(run) {
+    asked += 1;
+    try {
+      return await run();
+    } finally {
+      asked -= 1;
+      ahead.wake();
+    }
+  }
+
   // ---- Verstellen ------------------------------------------------------------------------------------------------------------------------------
 
   function put(id, setting) {
@@ -76,11 +114,12 @@ export function openSetting({ draft, levers, model, isWritable, onDraw, onMove =
     lastKey = `regler:${levers.pairOf(id)?.lead ?? id}`;
     problem = null;
     if (live) {
-      if (!runs.moving()) onMove(true);
       runs.move();
+      tellMove();
       clearTimeout(timer);
       dropEffects();
       onDraw("zug");
+      ahead.wake();
       follow();
     } else done(SOON);
   }
@@ -88,7 +127,7 @@ export function openSetting({ draft, levers, model, isWritable, onDraw, onMove =
   /** Eine fertige Änderung: in den Vorschlag schreiben und nachrechnen. */
   function done(delay = 0) {
     runs.rest();
-    onMove(false);
+    tellMove();
     dropEffects();
     commit();
     onDraw("neu");
@@ -128,14 +167,30 @@ export function openSetting({ draft, levers, model, isWritable, onDraw, onMove =
     timer = setTimeout(calculate, delay);
   }
 
-  // Während des Ziehens: nur der Lauf selbst. Kommt eine Antwort zu spät, zählt sie nicht mehr.
+  // Während des Ziehens: nur der Lauf selbst, oder was schon im Voraus gerechnet ist. Kommt eine Antwort zu spät, zählt sie nicht mehr.
   async function follow() {
     if (kernel === null) return;
-    const answer = isPlain() ? { result: null, id: idNow() } : await runs.live();
-    if (answer === null || isClosed) return;
-    state.result = answer.result;
-    shown = answer.id;
-    onDraw("lauf");
+    moves += 1;
+    const mine = moves;
+    const here = levelNow();
+    const show = ({ result, id, level: at = here }) => {
+      if (isClosed || mine < followed) return;
+      followed = mine;
+      state.result = result;
+      shown = id;
+      level = at;
+      onDraw("lauf");
+    };
+    const id = idNow();
+    const known = ahead.get(id);
+    if (isPlain() || known) {
+      show({ result: isPlain() ? null : known, id });
+      return;
+    }
+    const near = ahead.near(level);
+    if (near) show(near);
+    const answer = await first(runs.live);
+    if (answer !== null) show(answer);
   }
 
   async function calculate() {
@@ -147,11 +202,12 @@ export function openSetting({ draft, levers, model, isWritable, onDraw, onMove =
       onDraw("lauf");
       return;
     }
-    const answer = await runs.full();
+    const answer = await first(runs.full);
     if (answer === null || isClosed) return; // inzwischen steht etwas anderes da, dessen Lauf folgt
     if (answer.ok) state.result = answer.result;
     else back(answer);
     shown = idNow();
+    level = levelNow();
     onDraw(answer.ok ? "lauf" : "neu");
     effectsTimer = setTimeout(effects, CALM, token);
   }
@@ -256,12 +312,25 @@ export function openSetting({ draft, levers, model, isWritable, onDraw, onMove =
     use(given) {
       kernel = given;
       later(0);
+      ahead.use(given);
+    },
+    /** Dieser Regler ist offen. Seine Nachbarwerte rechnet das Modell im Voraus. @param {string | null} id */
+    look(id) {
+      if (id !== opened) level = id === null ? null : levelOf(id);
+      opened = id;
+      ahead.look(isShown ? id : null);
+    },
+    /** Steht die Arbeitsfläche gerade da? In einer anderen Ansicht zieht niemand an einem Regler. */
+    show(isOn) {
+      isShown = isOn;
+      ahead.look(isOn ? opened : null);
     },
     get kernel() {
       return kernel;
     },
     stop() {
       isClosed = true;
+      ahead.stop();
       token += 1;
       clearTimeout(timer);
       clearTimeout(effectsTimer);

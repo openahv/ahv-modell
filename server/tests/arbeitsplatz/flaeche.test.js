@@ -103,6 +103,30 @@ test("ziehen: Die Grafik geht mit, in den Vorschlag kommt der Wert beim Loslasse
   assert.equal(inHead("Zurücknehmen").disabled, true, "es war ein einziger Schritt");
 });
 
+test("die Nachbarwerte des offenen Reglers sind schon gerechnet: Beim Ziehen steht das genaue Ergebnis gleich da, bei jeder Art von Karte", async () => {
+  await openDesk();
+  await isDone();
+  for (const [id, to, name] of [
+    [VAT, 2.5],
+    [MEN, 68],
+    ["immigration", 150_000, "Einwanderungen"],
+    ["fund_start", 70_000, "Kapital der AHV"],
+  ]) {
+    if (name) take(name);
+    else openLever(id);
+    await until(() => box(id)?.querySelector("details").open, `${id} geht nicht auf`);
+    const before = machine.asked.length;
+    await until(() => machine.isIdle(), "Das Modell rechnet nicht im Voraus");
+    drag(id, to);
+    assert.ok(!see().classList.contains("w-old"), `${id}: die Zahl gilt sofort`);
+    assert.equal(machine.asked.length, before, `${id}: beim Ziehen fragt niemand das Modell`);
+    release(id);
+    await isDone();
+    await isSaved();
+    assert.equal(value(), monthsWith((await inAccount()).settings.values), id);
+  }
+});
+
 test("solange das Modell rechnet, steht nie eine alte Zahl als fertig da", async () => {
   await openDesk();
   await isDone();

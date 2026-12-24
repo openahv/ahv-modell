@@ -10,6 +10,7 @@ const mistakesIn = (file, test) => (name, from, to, only) => ({
 });
 const setting = mistakesIn("einstellen", "einstellen");
 const shaping = mistakesIn("bearbeiten", "einstellen");
+const ahead = mistakesIn("voraus", "einstellen");
 const fund = mistakesIn("fonds", "flaeche");
 const desk = mistakesIn("flaeche", "flaeche");
 const levers = mistakesIn("stellen", "flaeche");
@@ -43,6 +44,22 @@ export const DESK = [
   ),
   shaping("eine Annahme wird zur Massnahme", "Object.keys(values).filter(levers.isMeasure)", "Object.keys(values)", "eine Annahme keine"),
   shaping("beim Zurückstellen geht Geschriebenes verloren", "isUntouched(content, step, before, levers.titleOf)", "true", "zurückgestellt"),
+  // ---- Im Voraus gerechnet
+  ahead(
+    "Ergebnisse von vorher gelten weiter, obwohl ein anderer Regler verstellt ist",
+    "      results.clear();\n      place = null;",
+    "      place = null;",
+    "anderer Regler, gelten",
+  ),
+  ahead("wer wartet, muss sich hinten anstellen", " && isFree()) {", ") {", "geht vor"),
+  ahead("ein langsames Gerät rechnet minutenlang voraus", "spent < BUDGET && ", "", "langsamen Gerät"),
+  ahead(
+    "das Zwischenbild läuft dem Regler voraus",
+    "const isOnTheWay = value !== from && (value - from) * (value - place) <= 0;",
+    "const isOnTheWay = value !== from;",
+    "Bis das genaue",
+  ),
+  setting("ein Zwischenbild gilt als fertig", "    if (near) show(near);", "    if (near) show({ ...near, id });", "Bis das genaue"),
   // ---- Sehen
   fund(
     "vor dem ersten Lauf steht der Wert des Szenarios da",

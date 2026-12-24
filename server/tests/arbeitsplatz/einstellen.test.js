@@ -1,5 +1,6 @@
 // Die Einstellung eines Vorschlags ohne Bildschirm: ein Zug ist ein Schritt, eine alte Zahl gilt nie als fertig, Paare laufen zusammen, und jede Reform hat ihre
 // Massnahme. Der Rechner ist gespielt, die Regler sind die echten aus dem Bau der Seite, soweit sie hier nötig sind.
+// biome-ignore-all lint/suspicious/noThenProperty: «then» heisst in einer Einstellung «danach»
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -20,9 +21,15 @@ const NAMES = {
 };
 /** Dieselbe Form wie loadLevers(), klein und ohne Dateien. */
 const levers = {
-  annahmen: { parameters: Object.fromEntries([...LAWS, "immigration"].map((id) => [id, { slider: {} }])), uncertain: { assumptions: [] } },
+  annahmen: {
+    parameters: Object.fromEntries([...LAWS, "immigration"].map((id) => [id, { slider: {}, values: { base: 1 } }])),
+    uncertain: { assumptions: [] },
+  },
   regler: { settings: {} },
-  runs: { runs: { base: { name: "base" }, low: { name: "low" }, high: { name: "high" } } },
+  runs: {
+    model: { first_projection_year: 2026, reform_start: 2030 },
+    runs: { base: { name: "base" }, low: { name: "low" }, high: { name: "high" } },
+  },
   isMeasure: (id) => LAWS.includes(id),
   cardOf: (id) => id,
   pairOf: (id) => (PAIR.includes(id) ? { lead: PAIR[0], partner: PAIR[1] } : null),
@@ -68,7 +75,8 @@ function newKernel({ refuses = () => false } = {}) {
   return {
     calls,
     waiting,
-    rechnen: (scenario, values, need) => ask(need === false && calls.at(-1) !== "zug" ? "lauf" : "lauf", scenario, values),
+    rechnen: (scenario, values) => ask("lauf", scenario, values),
+    ahead: (scenario, values) => ask("voraus", scenario, values),
     wirkung: async ({ step, groups }) => {
       calls.push("wirkung");
       return step === undefined ? { ok: true, effects: { groups } } : { ok: true, steps: Object.keys(groups).length };
@@ -82,8 +90,12 @@ async function answer(kernel, order = (list) => list) {
   await tick();
 }
 
-function open(t, options = {}) {
+function open(t, { sliders = {}, ...options } = {}) {
   t.mock.timers.enable({ apis: ["setTimeout"] });
+  for (const [id, { slider }] of Object.entries(levers.annahmen.parameters)) {
+    for (const name of Object.keys(slider)) delete slider[name];
+    Object.assign(slider, sliders[id]);
+  }
   const draft = newDraft();
   const drawn = [];
   const moving = [];
@@ -208,6 +220,148 @@ test("nach dem Lauf rechnet das Modell jeden Regler allein, ein Paar als einen, 
   assert.equal(drawn.at(-1), "wirkung");
   setting.change("vat_ahv_standard_rate_points", 3);
   assert.equal(setting.state.effects, null);
+});
+
+// ---- Im Voraus gerechnet ------------------------------------------------------------------------------------------------------------------------------------
+
+const LAW = { min: 0, max: 3, step: 0.5, reform: true };
+const reform = (value) => ({ reform: { value, start: 2030, per_year: null } });
+/** Lässt das Modell alles rechnen, was es im Leerlauf rechnen will. */
+async function idle(kernel) {
+  for (let round = 0; round < 200 && kernel.waiting.length; round += 1) await answer(kernel);
+}
+
+test("der offene Regler: Das Modell rechnet jede Stellung im Voraus, und beim Ziehen steht sie sofort da, als fertiges Ergebnis", async (t) => {
+  const { setting, kernel } = open(t, { sliders: { vat_ahv_standard_rate_points: LAW } });
+  setting.use(kernel);
+  setting.look("vat_ahv_standard_rate_points");
+  t.mock.timers.tick(299);
+  await tick();
+  assert.deepEqual(kernel.calls, [], "wer eine Karte nur kurz öffnet, löst nichts aus");
+  t.mock.timers.tick(200);
+  await idle(kernel);
+  assert.deepEqual(kernel.calls, Array(7).fill("voraus"));
+  for (const value of [2, 2.5, 3, 0.5]) {
+    setting.change("vat_ahv_standard_rate_points", reform(value), true);
+    assert.deepEqual(seen(setting), { vat_ahv_standard_rate_points: reform(value) }, "ohne zu warten");
+  }
+  assert.ok(!kernel.calls.includes("lauf"), "beim Ziehen fragt niemand das Modell");
+});
+
+test("ein gekoppeltes Paar, eine zweite Stufe, ein Punkt einer Entwicklung, eine blosse Zahl: Das Vorausgerechnete passt zu dem, was die Karte schreibt", async (t) => {
+  const stages = (value) => ({ reform: { value: 1, start: 2028, per_year: null, then: [{ value, start: 2036, per_year: null }] } });
+  const near = (level) => ({ support: 100, near: { year: 2070, level } });
+  const cases = [
+    [PAIR[0], { min: 60, max: 70, step: 1, reform: true }, reform(66), reform(68), PAIR],
+    ["vat_ahv_standard_rate_points", LAW, stages(1.5), stages(2.5)],
+    ["immigration", { min: 0, max: 300, step: 10, support_year: 2055 }, near(90), near(150)],
+    ["contribution_rate_employee", { min: 1, max: 9, step: 1 }, 4, 7],
+  ];
+  for (const [id, slider, before, after, ids = [id]] of cases) {
+    const { setting, kernel } = open(t, { sliders: Object.fromEntries(ids.map((one) => [one, slider])) });
+    setting.use(kernel);
+    setting.change(id, before);
+    t.mock.timers.tick(200);
+    await idle(kernel);
+    setting.look(id);
+    t.mock.timers.tick(300);
+    await idle(kernel);
+    const count = kernel.calls.filter((call) => call === "lauf").length;
+    setting.change(id, after, true);
+    assert.deepEqual(seen(setting), Object.fromEntries(ids.map((one) => [one, after])), id);
+    assert.equal(kernel.calls.filter((call) => call === "lauf").length, count, id);
+    setting.stop();
+    t.mock.timers.reset();
+  }
+});
+
+test("ein feiner Regler: Bis das genaue Ergebnis da ist, steht das letzte auf dem Weg dorthin, als unfertig", async (t) => {
+  const { setting, kernel, drawn } = open(t, { sliders: { immigration: { min: 0, max: 300_000, step: 1000 } } });
+  setting.use(kernel);
+  setting.change("immigration", 100_000);
+  t.mock.timers.tick(200);
+  await idle(kernel);
+  setting.look("immigration");
+  t.mock.timers.tick(300);
+  await idle(kernel);
+  assert.equal(kernel.calls.filter((call) => call === "voraus").length, 61, "nicht jede der 301 Stellungen");
+  drawn.length = 0;
+  setting.change("immigration", 152_000, true);
+  assert.deepEqual([drawn.includes("lauf"), setting.isCurrent, setting.state.result.of], [true, false, { immigration: 150_000 }]);
+  setting.change("immigration", 149_000, true);
+  assert.deepEqual(setting.state.result.of, { immigration: 150_000 }, "zurück um ein Weniges: 145'000 läge schon hinter dem Regler");
+  await answer(kernel);
+  await answer(kernel);
+  assert.deepEqual(seen(setting), { immigration: 149_000 });
+});
+
+test("zuerst rechnet es gleich daneben, dann grob über den ganzen Regler, und in die Richtung, in die er sich bewegt", async (t) => {
+  const { setting, kernel } = open(t, { sliders: { vat_ahv_standard_rate_points: { min: 0, max: 40, step: 1 } } });
+  const asked = [];
+  kernel.ahead = async (_scenario, values) => {
+    asked.push(values.vat_ahv_standard_rate_points);
+    await new Promise((resolve) => kernel.waiting.push(resolve));
+    return { ok: true, result: { of: values } };
+  };
+  setting.use(kernel);
+  setting.change("vat_ahv_standard_rate_points", 20);
+  t.mock.timers.tick(200);
+  await idle(kernel);
+  setting.look("vat_ahv_standard_rate_points");
+  t.mock.timers.tick(300);
+  for (let round = 0; round < 8; round += 1) await answer(kernel);
+  assert.deepEqual(asked.slice(0, 9), [20, 19, 21, 18, 22, 12, 28, 4, 36]);
+  setting.change("vat_ahv_standard_rate_points", 21, true);
+  await answer(kernel);
+  await answer(kernel);
+  assert.ok(
+    asked.slice(-2).every((value) => value > 21),
+    "jetzt geht es nach oben",
+  );
+});
+
+test("ändert sich ein anderer Regler, gelten die Ergebnisse von vorher nicht mehr", async (t) => {
+  const { setting, kernel } = open(t, { sliders: { vat_ahv_standard_rate_points: LAW, immigration: { min: 0, max: 10, step: 1 } } });
+  setting.use(kernel);
+  setting.look("vat_ahv_standard_rate_points");
+  t.mock.timers.tick(300);
+  await idle(kernel);
+  setting.change("immigration", 7);
+  t.mock.timers.tick(200);
+  setting.change("vat_ahv_standard_rate_points", reform(2), true);
+  assert.equal(seen(setting), null, "ohne die Einwanderung wäre es ein falsches Ergebnis");
+  assert.equal(setting.state.result?.of.vat_ahv_standard_rate_points, undefined, "auch nicht als Zwischenbild");
+  await idle(kernel);
+  assert.deepEqual(seen(setting), { immigration: 7, vat_ahv_standard_rate_points: reform(2) });
+});
+
+test("wer auf eine Antwort wartet, geht vor", async (t) => {
+  const { setting, kernel } = open(t, { sliders: { vat_ahv_standard_rate_points: LAW } });
+  setting.use(kernel);
+  setting.look("vat_ahv_standard_rate_points");
+  t.mock.timers.tick(300);
+  await answer(kernel);
+  setting.change("immigration", 5); // etwas anderes, dessen Lauf jetzt ansteht
+  t.mock.timers.tick(200);
+  await answer(kernel, (list) => list.filter((_, index) => index === 0));
+  assert.equal(kernel.calls.at(-1), "lauf");
+  assert.equal(kernel.waiting.length, 0, "solange er läuft, kommt nichts dazu");
+});
+
+test("auf einem langsamen Gerät rechnet das Modell nur eine Weile voraus", async (t) => {
+  const { setting, kernel } = open(t, { sliders: { vat_ahv_standard_rate_points: { min: 0, max: 40, step: 1 } } });
+  let now = 0;
+  t.mock.method(performance, "now", () => now);
+  const { ahead } = kernel;
+  kernel.ahead = (...request) => {
+    now += 2000; // jeder Lauf dauert zwei Sekunden
+    return ahead(...request);
+  };
+  setting.use(kernel);
+  setting.look("vat_ahv_standard_rate_points");
+  t.mock.timers.tick(300);
+  await idle(kernel);
+  assert.equal(kernel.calls.filter((call) => call === "voraus").length, 5);
 });
 
 test("wer nicht schreiben darf, verstellt nichts", (t) => {

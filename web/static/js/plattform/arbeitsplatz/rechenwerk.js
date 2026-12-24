@@ -35,12 +35,23 @@ export function startKernel() {
 /** Rechnet einen ganzen Vorschlag wie computeResult(), aber mit dem Rechner dieser Seite. */
 export const compute = async (content, options = {}) => computeResult(content, { ...options, kernel: await startKernel() });
 
+/** Dazu ein Lauf im Voraus (voraus.js). Er wartet wie nebenbei(), rechnet aber nur den Lauf selbst und nicht den Finanzierungsbedarf, der viele weitere kostet. */
+class Kernel extends Rechenkern {
+  ahead(basedOn, values) {
+    return new Promise((resolve) => {
+      this.count += 1;
+      this.tasks.set(this.count, resolve);
+      this.worker.postMessage({ type: "nebenbei", id: this.count, request: { based_on: basedOn, values, need: false } });
+    });
+  }
+}
+
 async function begin() {
   let kernel = null;
   tell({ phase: "laedt", share: 0 });
   try {
     const { stand, runs } = await loadLevers();
-    kernel = new Rechenkern((step) => tell({ share: SHARES[step] }), stand.bytecode);
+    kernel = new Kernel((step) => tell({ share: SHARES[step] }), stand.bytecode);
     await kernel.start();
     tell({ share: SHARES.selbsttest });
     if (!(await isExact(kernel, runs))) throw new Error("Der Rechner trifft die veröffentlichten Zahlen nicht");

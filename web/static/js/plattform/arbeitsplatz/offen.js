@@ -122,6 +122,7 @@ export async function showWork({ t, member, place, draft, notebook, view, toList
   function arrange() {
     const isDesk = current === "rechnen";
     deskHost.hidden = !isDesk;
+    desk?.show(isDesk);
     if (isDesk) {
       whyHost.prepend(reasonHost);
       column.setBase({ title: titleOfSelection(), content: whyHost, wide: WIDE });
@@ -179,6 +180,7 @@ export async function showWork({ t, member, place, draft, notebook, view, toList
       desk.stop();
       return;
     }
+    desk.show(current === "rechnen");
     selectedPapers = notes.at(papersHost, placeOfSelection(), { isNamed: true });
     reasoning?.select(desk.selected);
     showNumbers(); // jetzt stehen auch die Regler in Worten da

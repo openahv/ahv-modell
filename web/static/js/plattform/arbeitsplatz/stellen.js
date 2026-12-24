@@ -43,6 +43,21 @@ export function showLevers(host, { t, draft, setting, levers, notesAt, onNote, o
   let selected = { step: null, lever: null };
   let everyday = {}; // Alltagswörter: «Rentenalter» findet auch «Referenzalter»
 
+  // Ein einfacher Schieber meldet jeden Schritt wie eine fertige Eingabe. Solange ihn jemand hält, ist es hier eine Bewegung, und die Linie geht mit.
+  let isSliding = false;
+  const isRange = ({ target }) => target.type === "range";
+  host.addEventListener(
+    "input",
+    (event) => {
+      isSliding = isRange(event);
+    },
+    true,
+  );
+  host.addEventListener("input", () => {
+    isSliding = false;
+  });
+  host.addEventListener("change", (event) => isRange(event) && setting.settle());
+
   // ---- Karten ----------------------------------------------------------------------------------------------------------------------------------------
 
   const ctx = {
@@ -51,7 +66,7 @@ export function showLevers(host, { t, draft, setting, levers, notesAt, onNote, o
     withoutEffect: new Set(regler.without_effect),
     settings: regler.settings,
     scenarioValue: (id) => scenarioNumber(annahmen, id, state.scenario),
-    change: setting.change,
+    change: (id, value, live = false) => setting.change(id, value, live || isSliding),
     settle: setting.settle,
     ready: () => setting.kernel !== null,
     effects: () => state.effects,
@@ -369,6 +384,7 @@ export function showLevers(host, { t, draft, setting, levers, notesAt, onNote, o
 
   let drawnScenario = null;
   function draw() {
+    setting.look(opened);
     drawUsed();
     markSelected();
     if (setting.isMoving) return; // beim Ziehen bewegen sich nur die Karten
