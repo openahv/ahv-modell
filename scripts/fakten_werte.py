@@ -654,20 +654,426 @@ def bevoelkerung_szenarien(registry: SourceRegistry, root: Path) -> pd.DataFrame
     return complete(rows, years, source)
 
 
+RESIDENCE = {
+    "home_men": ("Altersrenten an Männer in der Schweiz", 4, "Schweiz", "Männer"),
+    "home_women": ("Altersrenten an Frauen in der Schweiz", 5, "Schweiz", "Frauen"),
+    "abroad_men": ("Altersrenten an Männer im Ausland", 18, "Ausland", "Männer"),
+    "abroad_women": ("Altersrenten an Frauen im Ausland", 19, "Ausland", "Frauen"),
+}
+"""Quantity -> name, row, residence and sex in the long series of the BSV."""
+
+
+def altersrenten_wohnsitz(registry: SourceRegistry, root: Path) -> pd.DataFrame:
+    """Old-age pensions in December by residence, 1948 to 2025 without 1970 to 1974."""
+    source = "bsv_ahv_renten_seit_1948"
+    rows: list[dict[str, object]] = []
+    for sheet, where in workbook_sheets(registry, root, source, ["1"]):
+        for quantity, (label, number, residence, sex) in RESIDENCE.items():
+            kind = normalise_text(sheet[f"C{number}"].value), normalise_text(sheet[f"D{number}"].value)
+            if kind != ("Altersrente", sex):
+                raise LayoutError(f"{where}, Zeile {number}: Altersrente {sex} erwartet, {kind}")
+            line = Line(quantity, label, number, residence)
+            rows += read_wide(
+                sheet,
+                [line],
+                where=where,
+                header=3,
+                label_column="A",
+                unit="Renten",
+                source=source,
+                years=EVERY_YEAR,
+            )
+    return complete(rows, set(EVERY_YEAR) - set(range(1970, 1975)), source)
+
+
+ABROAD = {
+    "count_total": ("Altersrenten, alle", "Anzahl Renten", "Wohnsitzstaat - Total", "Total"),
+    "count_home": ("Altersrenten in der Schweiz", "Anzahl Renten", "Schweiz", "Total"),
+    "count_abroad": ("Altersrenten im Ausland", "Anzahl Renten", "Ausland", "Total"),
+    "count_abroad_swiss": (
+        "Altersrenten an Schweizerinnen und Schweizer im Ausland",
+        "Anzahl Renten",
+        "Ausland",
+        "Schweiz",
+    ),
+    "sum_total": ("Rentensumme, alle", "Rentensumme in tausend Franken", "Wohnsitzstaat - Total", "Total"),
+    "sum_home": ("Rentensumme in der Schweiz", "Rentensumme in tausend Franken", "Schweiz", "Total"),
+    "sum_abroad": ("Rentensumme im Ausland", "Rentensumme in tausend Franken", "Ausland", "Total"),
+}
+"""Quantity -> name, what the cube counts, residence and nationality."""
+
+
+def altersrenten_ausland(registry: SourceRegistry, root: Path) -> pd.DataFrame:
+    """Number and sum of the old-age pensions of December by residence, since 2001."""
+    source = "bfs_ahv_renten_wohnsitz_staatsangehoerigkeit"
+    cube = read_px(raw_file(registry, source, root))
+    years = range(2001, LAST + 1)
+    rows: list[dict[str, object]] = []
+    for quantity, (label, unit, residence, nation) in ABROAD.items():
+        nationality = "Staatsangehörigkeit - Total" if nation == "Total" else nation
+        for year in years:
+            choice = {
+                "Beobachtungseinheit": unit,
+                "Rententyp": "Altersrente",
+                "Wohnsitzstaat (Kategorie)": residence,
+                "Staatsangehörigkeit (Kategorie)": nationality,
+                "Geschlecht": "Geschlecht - Total",
+                "Jahr": str(year),
+            }
+            rows.append(
+                {
+                    "quantity": quantity,
+                    "label": label,
+                    "scenario": "actual",
+                    "year": year,
+                    "value": float(cube.select(choice)),
+                    "unit": "Renten" if unit == "Anzahl Renten" else "Tausend CHF im Dezember",
+                    "source_id": source,
+                    "at": f"Würfel px-x-1305000000_101: «{unit}», Altersrente, Wohnsitz "
+                    f"«{residence}», «{nationality}», Jahr «{year}»",
+                }
+            )
+    return complete(rows, years, source)
+
+
+ACTIVITY = {
+    "65plus": ("65 Jahre und älter", {"all": 33, "men": 80, "women": 127}),
+    "15_64": ("15-64 Jahre", {"all": 37, "men": 84, "women": 131}),
+}
+"""Age group -> text in the first column and the row of each sex (part «Total» of each block)."""
+
+
+def erwerbsquoten(registry: SourceRegistry, root: Path) -> pd.DataFrame:
+    """Share of an age group that works or looks for work, 2010 to 2025, also in full-time posts."""
+    rows: list[dict[str, object]] = []
+    years = range(2010, LAST + 1)
+    names = {"all": "alle", "men": "Männer", "women": "Frauen"}
+    for prefix, source, kind in (
+        ("rate", "bfs_sake_erwerbsquoten", "Erwerbsquote"),
+        ("fte", "bfs_sake_erwerbsquoten_vzae", "Erwerbsquote in Vollzeitäquivalenten"),
+    ):
+        for sheet, where in workbook_sheets(registry, root, source, ["Alter_Jahreswerte"]):
+            for block, cell in (("men", "A52"), ("women", "A99")):
+                if normalise_text(sheet[cell].value) != names[block]:
+                    raise LayoutError(f"{where}, Zelle {cell}: «{names[block]}» erwartet")
+            for group, (text, places) in ACTIVITY.items():
+                for sex, number in places.items():
+                    total = max(
+                        n for n in range(1, number) if normalise_text(sheet[f"A{n}"].value) == "Total"
+                    )
+                    if number - total > 12:
+                        raise LayoutError(f"{where}, Zeile {number}: nicht im Teil «Total»")
+                    line = Line(f"{prefix}_{sex}_{group}", f"{kind}, {names[sex]}, {text}", number, text)
+                    rows += read_wide(
+                        sheet,
+                        [line],
+                        where=where,
+                        header=5,
+                        label_column="A",
+                        unit="Prozent",
+                        source=source,
+                        years=years,
+                    )
+    return complete(rows, years, "erwerbsquoten")
+
+
+def ueberlebende_65(registry: SourceRegistry, root: Path) -> pd.DataFrame:
+    """How many of 100 000 newborns reach 65 with the mortality of one year, 1876 to 2022.
+
+    From 2023 on the life tables of the BFS are projections, so they are left out.
+    """
+    source = "bfs_periodensterbetafeln_2023"
+    cube = read_px(raw_file(registry, source, root))
+    years = range(1876, 2023)
+    rows: list[dict[str, object]] = []
+    for quantity, sex, name in (("men", "Mann", "Männer"), ("women", "Frau", "Frauen")):
+        for year in years:
+            choice = {
+                "Jahr": str(year),
+                "Geschlecht": sex,
+                "Alter": "0 Jahre",
+                "Beobachtungseinheit": "Überlebende (Sx)",
+            }
+            if cube.select(choice) != 100_000:
+                raise LayoutError(f"{source}: {year} beginnt nicht mit 100 000 Geborenen")
+            rows.append(
+                {
+                    "quantity": quantity,
+                    "label": f"Überlebende bis 65 von 100 000 Geborenen, {name}",
+                    "scenario": "actual",
+                    "year": year,
+                    "value": float(cube.select({**choice, "Alter": "65 Jahre"})),
+                    "unit": "Personen",
+                    "source_id": source,
+                    "at": f"Würfel px-x-0102020300_102: Jahr «{year}», Geschlecht «{sex}», "
+                    "Alter «65 Jahre», Beobachtungseinheit «Überlebende (Sx)»",
+                }
+            )
+    return complete(rows, years, source)
+
+
+def geburten_todesfaelle(registry: SourceRegistry, root: Path) -> pd.DataFrame:
+    """Live births and deaths of the permanent resident population, 1861 to 2025."""
+    source = "bfs_bilanz_wohnbevoelkerung"
+    years = range(1861, LAST + 1)
+    columns = (("births", "Lebendgeburten", "C", "Lebend"), ("deaths", "Todesfälle", "D", "Todes"))
+    rows: list[dict[str, object]] = []
+    for sheet, where in workbook_sheets(registry, root, source, ["su-d-01.02.04.05"]):
+        for quantity, label, column, heading in columns:
+            if not normalise_text(sheet[f"{column}3"].value).startswith(heading):
+                raise LayoutError(f"{where}, Zelle {column}3: «{heading}» erwartet")
+            for number in range(6, sheet.max_row + 1):
+                # The year 2010 carries the number of a footnote: «2010 7».
+                year = re.fullmatch(r"(\d{4})(?: ?7)?", normalise_text(sheet[f"A{number}"].value))
+                value = sheet[f"{column}{number}"].value
+                if not year or int(year[1]) not in years or not isinstance(value, int | float):
+                    continue
+                rows.append(
+                    {
+                        "quantity": quantity,
+                        "label": label,
+                        "scenario": "actual",
+                        "year": int(year[1]),
+                        "value": float(value),
+                        "unit": "Personen",
+                        "source_id": source,
+                        "at": f"Blatt «{sheet.title}», Zelle {column}{number} (Jahr {year[1]})",
+                    }
+                )
+    return complete(rows, years, source)
+
+
+LONG_AGES = {
+    "total": ("alle Alter", 0),
+    "under_20": ("0 bis 19 Jahre", 0),
+    "from_65": ("65 Jahre und älter", 65),
+    "from_80": ("80 Jahre und älter", 80),
+}
+"""Groups of the long series -> name and youngest age; «under_20» ends at 19."""
+
+
+def bevoelkerung_lang(registry: SourceRegistry, root: Path) -> pd.DataFrame:
+    """Permanent resident population on 31 December since 1860, for the long charts on ages."""
+    source = "bfs_staendige_wohnbevoelkerung_alter"
+    table = read_px(raw_file(registry, source, root))
+    year_name, sex, age = table.dimensions
+    total = table.dimensions[sex][0]
+    names = table.dimensions[age]
+    ages = {a: place for place, name in enumerate(names) if (a := age_of(name)) is not None}
+    if sorted(ages) != list(range(len(ages))) or len(ages) < 99:
+        raise LayoutError(f"{source}: die Einzelalter sind nicht lückenlos")
+    years = range(1860, LAST + 1)
+    rows: list[dict[str, object]] = []
+    for year in years:
+        values = table.select({year_name: str(year), sex: total})
+        if not isinstance(values, np.ndarray):
+            raise LayoutError(f"{source}: die Auswahl trifft nur eine Zahl")
+        for key, (text, youngest) in LONG_AGES.items():
+            oldest = 19 if key == "under_20" else len(ages)
+            rows.append(
+                {
+                    "quantity": key,
+                    "label": f"Ständige Wohnbevölkerung am 31. Dezember, {text}",
+                    "scenario": "actual",
+                    "year": year,
+                    "value": float(sum(values[p] for a, p in ages.items() if youngest <= a <= oldest)),
+                    "unit": "Personen",
+                    "source_id": source,
+                    "at": f"Würfel px-x-0102030000_101: Jahr «{year}», Geschlecht «{total}», "
+                    f"Summe der Einzelalter ({text})",
+                }
+            )
+    return complete(rows, years, source)
+
+
+MOVES = {
+    "immigration": ("Einwanderung", "B", "B2", "Einwanderung"),
+    "emigration": ("Auswanderung", "E", "E2", "Auswanderung"),
+    "immigration_swiss": ("Einwanderung von Schweizerinnen und Schweizern", "C", "C3", "Schweizer"),
+    "emigration_swiss": ("Auswanderung von Schweizerinnen und Schweizern", "F", "F3", "Schweizer"),
+}
+"""Quantity -> name, column of the values, cell and text of the heading."""
+
+
+def wanderung(registry: SourceRegistry, root: Path) -> pd.DataFrame:
+    """Moves into and out of Switzerland of the permanent resident population, since 1981."""
+    source = "bfs_wanderung_staatsangehoerigkeit"
+    years = range(1981, LAST + 1)
+    rows: list[dict[str, object]] = []
+    for sheet, where in workbook_sheets(registry, root, source, ["su-d-01.05.04.01.01"]):
+        for quantity, (label, column, cell, heading) in MOVES.items():
+            if not normalise_text(sheet[cell].value).startswith(heading):
+                raise LayoutError(f"{where}, Zelle {cell}: «{heading}» erwartet")
+            for number in range(4, sheet.max_row + 1):
+                # The year 2011 carries the number of a footnote: «2011 2».
+                year = re.fullmatch(r"(\d{4})(?: ?2)?", normalise_text(sheet[f"A{number}"].value))
+                value = sheet[f"{column}{number}"].value
+                if not year or int(year[1]) not in years or not isinstance(value, int | float):
+                    continue
+                rows.append(
+                    {
+                        "quantity": quantity,
+                        "label": label,
+                        "scenario": "actual",
+                        "year": int(year[1]),
+                        "value": float(value),
+                        "unit": "Personen",
+                        "source_id": source,
+                        "at": f"Blatt «{sheet.title}», Zelle {column}{number} (Jahr {year[1]})",
+                    }
+                )
+    return complete(rows, years, source)
+
+
+def rentenalter_steps(registry: SourceRegistry, root: Path) -> list[tuple[str, int, float, str]]:
+    """Every change of the ordinary retirement age: (sex, year, age, place), table AHV 4.1.
+
+    The table of the SVS gives 1948, 2000 and 2024 to 2028. The years of the earlier changes for
+    women stand in the text on the same page, which the script compares word for word.
+    """
+    source = "bsv_svs_2026"
+    pages = pdf_pages(registry, root, source)
+    found = [(n, text) for n, text in enumerate(pages, 1) if "Entwicklung des Referenzalters" in text]
+    if len(found) != 1:
+        raise LayoutError(f"{source}: die Tabelle AHV 4.1 steht nicht auf genau einer Seite")
+    page, text = found[0]
+    flat = normalise_text(text.replace("-\n", "").replace("\n", " "))
+    flat = re.sub(r"\s+", " ", flat)
+    expected = (
+        "1948 2000 2024 2025 2026 2027 2028",
+        "Männer 65 65 65 65 65 65 65",
+        "Frauen 65 62 64 64,25 64,50 64,75 65",
+        "1957 auf 63 und 1964 auf 62",
+        "(2001: 63 Jahre, 2005: 64 Jahre)",
+    )
+    for piece in expected:
+        if piece not in flat:
+            raise LayoutError(f"{source}, S. {page}: «{piece}» erwartet")
+    table = f"S. {page}, Tabelle AHV 4.1, «Ordentliches Referenzalter»"
+    words = f"S. {page}, Text zum Referenzalter"
+    women = (
+        (1948, 65, table),
+        (1957, 63, words),
+        (1964, 62, words),
+        (2001, 63, words),
+        (2005, 64, words),
+        (2025, 64.25, table),
+        (2026, 64.5, table),
+        (2027, 64.75, table),
+        (2028, 65, table),
+    )
+    men = ((1948, 65, table), (2028, 65, table))
+    return [("men", *row) for row in men] + [("women", *row) for row in women]
+
+
+def rentenalter(registry: SourceRegistry, root: Path) -> pd.DataFrame:
+    """Ordinary retirement age (since 2024 «Referenzalter») of men and women since 1948."""
+    names = {"men": "Männer", "women": "Frauen"}
+    return pd.DataFrame(
+        {
+            "quantity": sex,
+            "label": f"Ordentliches Rentenalter, {names[sex]}",
+            "scenario": "actual",
+            "year": year,
+            "value": float(age),
+            "unit": "Jahre",
+            "source_id": "bsv_svs_2026",
+            "at": place,
+        }
+        for sex, year, age, place in rentenalter_steps(registry, root)
+    )
+
+
+def jahre_ab_rentenalter(registry: SourceRegistry, root: Path) -> pd.DataFrame:
+    """Years left at the ordinary retirement age of each year, with the mortality of that year.
+
+    Until 1980 from the life tables, then from the yearly tables, as in :func:`lebenserwartung_65`.
+    An age between two birthdays (women 2025: 64,25) is interpolated between the two.
+    """
+    tables = "bfs_periodensterbetafeln_2023"
+    cube = read_px(raw_file(registry, tables, root))
+    steps = rentenalter_steps(registry, root)
+    rows: list[dict[str, object]] = []
+    for quantity, (name, sex, source, sheet_name) in SEXES.items():
+        label = f"Weitere Lebensjahre ab dem ordentlichen Rentenalter, {name}"
+        yearly: dict[int, dict[int, dict[str, object]]] = {}
+        for age in range(62, 66):
+            line = Line(quantity, label, age + 3, str(age))
+            found = bsv_rows(
+                registry, root, source, sheet_name, [line], header=2, label_column="A", unit="Jahre"
+            )
+            yearly[age] = {int(str(row["year"])): row for row in found}
+        first = min(yearly[65])
+
+        def left(year: int, age: int, sex: str = sex) -> float:
+            choice = {
+                "Jahr": str(year),
+                "Geschlecht": sex,
+                "Alter": f"{age} Jahre",
+                "Beobachtungseinheit": "Lebenserwartung (ex)",
+            }
+            return float(cube.select(choice))
+
+        for year in EVERY_YEAR:
+            age = max((y, a) for who, y, a, _ in steps if who == quantity and y <= year)[1]
+            low = int(age)
+            share = age - low
+            ages = [(low, 1 - share)] + ([(low + 1, share)] if share else [])
+            total = 0.0
+            places = []
+            for one, weight in ages:
+                if year >= first:
+                    row = yearly[one][year]
+                    value = float(str(row["value"]))
+                    if year <= 2022 and abs(left(year, one) - value) > SEAM:
+                        raise LayoutError(f"{source}: {year}, Alter {one} weicht von «{tables}» ab")
+                    places.append(str(row["at"]))
+                else:
+                    value = left(year, one)
+                    places.append(
+                        f"Würfel px-x-0102020300_102: Jahr «{year}», Geschlecht «{sex}», "
+                        f"Alter «{one} Jahre», «Lebenserwartung (ex)»"
+                    )
+                total += weight * value
+            note = " (dazwischen gerechnet)" if share else ""
+            rows.append(
+                {
+                    "quantity": quantity,
+                    "label": label,
+                    "scenario": "actual",
+                    "year": year,
+                    "value": total,
+                    "unit": "Jahre",
+                    "source_id": source if year >= first else tables,
+                    "at": f"Rentenalter {age:g}: " + " und ".join(places) + note,
+                }
+            )
+    return complete(rows, EVERY_YEAR, tables)
+
+
 TABLES: dict[str, Callable[[SourceRegistry, Path], pd.DataFrame]] = {
     "ahv_einnahmen": ahv_einnahmen,
     "ahv_finanzen": ahv_finanzen,
     "altersrenten": altersrenten,
+    "altersrenten_ausland": altersrenten_ausland,
+    "altersrenten_wohnsitz": altersrenten_wohnsitz,
     "beitragssatz": beitragssatz,
     "beitragszahlende": beitragszahlende,
     "bevoelkerung": bevoelkerung,
+    "bevoelkerung_lang": bevoelkerung_lang,
     "bevoelkerung_szenarien": bevoelkerung_szenarien,
     "bip": bip,
+    "erwerbsquoten": erwerbsquoten,
+    "geburten_todesfaelle": geburten_todesfaelle,
     "geburtenziffer": geburtenziffer,
+    "jahre_ab_rentenalter": jahre_ab_rentenalter,
     "lebenserwartung_65": lebenserwartung_65,
     "loehne": loehne,
     "preise": preise,
+    "rentenalter": rentenalter,
     "rentenhoehe": rentenhoehe,
+    "ueberlebende_65": ueberlebende_65,
+    "wanderung": wanderung,
 }
 """Name of the file (without ``.csv``) -> the function that builds it."""
 

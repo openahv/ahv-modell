@@ -34,6 +34,13 @@ permissions:
         Sozialversicherungen, Bereich Datengrundlagen und Analysen
       from: Impressum der Schweizerischen Sozialversicherungsstatistik 2026, S. 2
       link: https://www.bsv.admin.ch/de/svs
+  openahv:
+    plain: Frei nutzbar, auch für Zeitungen und Firmen. «OpenAHV» und der Link gehören dazu.
+    wording: >-
+      Diese Lizenz (CC BY 4.0) gilt für die Dokumentation (`docs/`), die Grafiken, die aufbereiteten Daten (`data/processed/`), die
+      Parameterdateien (`parameters/`) und die Texte der Webseite (`web/texts/`) von OpenAHV.
+    from: Lizenz von OpenAHV für Texte, Grafiken und Daten
+    link: https://github.com/openahv/ahv-modell/blob/main/LICENSE-docs
   erlass:
     plain: Erlasse des Bundes sind frei nutzbar.
     wording: "Durch das Urheberrecht nicht geschützt sind: a. Gesetze, Verordnungen, völkerrechtliche Verträge und andere amtliche Erlasse"
@@ -114,3 +121,43 @@ sources:
     name: Bundesrat, Verordnung über die Rentenanpassung ab 2027 (AS 2026 542)
     link: https://www.fedlex.admin.ch/eli/oc/2026/542/de
     permission: erlass
+  bsv_ahv_renten_seit_1948:
+    name: BSV, AHV-Renten im Dezember nach Wohnsitzstaat, seit 1948
+    link: https://www.bsv.admin.ch/de/statistik-ahv
+    permission: bund
+    charts_only: true
+  bfs_ahv_renten_wohnsitz_staatsangehoerigkeit:
+    name: BFS, AHV-Renten nach Wohnsitz (px-x-1305000000_101), Daten vom BSV
+    link: https://statistik.admin.ch/de/asset/36569357
+    permission: bfs
+  bfs_sake_erwerbsquoten:
+    name: BFS, Erwerbsquoten nach Geschlecht und Alter (T 03.02.00.01.02)
+    link: https://www.bfs.admin.ch/asset/de/je-d-03.02.00.01.02
+    permission: bfs
+    charts_only: true
+  bfs_sake_erwerbsquoten_vzae:
+    name: BFS, Erwerbsquoten in Vollzeitäquivalenten
+    link: https://dam-api.bfs.admin.ch/hub/api/dam/assets/36890533/master
+    permission: bfs
+    charts_only: true
+  bfs_bilanz_wohnbevoelkerung:
+    name: BFS, Bilanz der ständigen Wohnbevölkerung (su-d-01.02.04.05)
+    link: https://statistik.admin.ch/de/asset/36681813
+    permission: bfs
+    charts_only: true
+  bfs_wanderung_staatsangehoerigkeit:
+    name: BFS, Internationale Wanderung (su-d-01.05.04.01.01)
+    link: https://statistik.admin.ch/de/asset/36681881
+    permission: bfs
+    charts_only: true
+  openahv_modell:
+    name: OpenAHV, offenes Rechenmodell der AHV
+    link: https://openahv.pages.dev/annahmen
+    permission: openahv
+    own: Rechenmodell der AHV-Finanzen. Alle Annahmen, Quellen und Formeln liegen offen
+    charts_only: true
+  bsv_svs_2026:
+    name: BSV, Sozialversicherungsstatistik 2026, Tabelle AHV 4.1
+    link: https://www.bsv.admin.ch/de/svs
+    permission: svs
+    charts_only: true

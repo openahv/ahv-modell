@@ -1,0 +1,70 @@
+group: wie-viele-sind-wir
+rank: 23
+content:
+  form: line
+  title: Wie viele Jahre folgen im Schnitt nach dem Rentenalter?
+  statement: "Mit der Sterblichkeit von 1948 waren es ab dem Rentenalter im Schnitt {maenner@1948} Jahre für Männer und {frauen@1948} für Frauen. Mit jener von 2025 sind es {maenner@2025} und {frauen@2025} Jahre."
+  x: {from: 1948, to: 2025}
+  series: [frauen, maenner]
+  marks: [{x: 1948}, {x: 2000}, {x: 2025}]
+series:
+  frauen:
+    label: Frauen
+    unit: Jahre
+    decimals: 1
+    value: rest
+    from: {rest: {table: jahre_ab_rentenalter, quantity: women}}
+  maenner:
+    label: Männer
+    unit: Jahre
+    decimals: 1
+    value: rest
+    from: {rest: {table: jahre_ab_rentenalter, quantity: men}}
+extra:
+  alter_frauen:
+    label: Ordentliches Rentenalter der Frauen
+    unit: Jahre
+    decimals: 2
+    value: a
+    from: {a: {table: rentenalter, quantity: women}}
+  alter_maenner:
+    label: Ordentliches Rentenalter der Männer
+    unit: Jahre
+    decimals: 0
+    value: a
+    from: {a: {table: rentenalter, quantity: men}}
+about:
+  measure: Weitere Lebensjahre ab dem ordentlichen Rentenalter (Referenzalter), mit der Sterblichkeit des jeweiligen Jahres, 1948 bis 2025
+  reading: "{maenner@2025} heisst: Ein Mann mit {alter_maenner@1948} hätte im Schnitt noch so viele Jahre vor sich, wenn die Sterblichkeit von 2025 so bliebe."
+  misreading: >-
+    Das ist nicht die Zeit, die ein Jahrgang tatsächlich Rente bezieht, denn die Sterblichkeit ändert sich. Vorbezug und Aufschub zählen
+    nicht. Bei den Frauen springt die Linie, wenn das Rentenalter ändert: 2025 liegt es bei {alter_frauen@2025} Jahren.
+  note: Gerechnet ab dem ordentlichen Rentenalter des jeweiligen Jahres.
+  breaks:
+    - {from: 1981, to: 1981, kind: changed, text: "Bis 1980 stammen die Werte aus den Sterbetafeln des BFS, ab 1981 aus seiner jährlichen Tabelle."}
+    - {from: 2025, to: 2025, kind: estimated, of: frauen, text: "2025 lag das Rentenalter der Frauen zwischen zwei Geburtstagen. Der Wert ist zwischen den beiden Altern gerechnet."}
+  sources: [bfs_periodensterbetafeln_2023, bfs_lebenserwartung_alter_maenner, bfs_lebenserwartung_alter_frauen, bsv_svs_2026]
+  words: [
+    Rentendauer, Bezugsdauer, Rentenjahre, Ruhestandsjahre, wie lange Rente, Lebenserwartung, Restlebenszeit, Rentenalter, Referenzalter,
+    Pensionsalter, Jahre in Pension, Lebensabend
+  ]
+  questions:
+    - Wie lange bekommt man im Schnitt die AHV?
+    - Wie viele Jahre ist man pensioniert?
+    - Wie lange bezieht eine Frau eine Rente?
+    - Wie lange bezieht ein Mann eine Rente?
+    - Dauert der Ruhestand heute länger als früher?
+    - Wie viele Jahre lebt man nach der Pensionierung?
+    - Wie lange zahlt die AHV eine Rente?
+    - Wie hat sich die Dauer der Rente seit 1948 verändert?
+    - Wie viel länger ist die Rente als früher?
+    - Wie viele Jahre Rente hatte man 1948?
+  see_also: [lebenserwartung-mit-65, rentenalter-seit-1948, wer-erreicht-65]
+holds:
+  - {above: frauen, than: maenner}
+  - {rises: maenner, from: 1948, to: 2025}
+checks:
+  - {of: maenner, year: 2013, value: 19.1, within: 0.6, source: "BFS, Jährliche Sterbetafel Männer (2013 bis 2025)"}
+  - {of: maenner, year: 2025, value: 20.7, within: 0.6, source: "BFS, Jährliche Sterbetafel Männer (2013 bis 2025)"}
+  - {of: frauen, year: 2013, value: 23.0, within: 0.6, source: "BFS, Jährliche Sterbetafel Frauen (2013 bis 2025), Alter 64"}
+  - {of: frauen, year: 2024, value: 23.9, within: 0.6, source: "BFS, Jährliche Sterbetafel Frauen (2013 bis 2025), Alter 64"}

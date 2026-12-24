@@ -1,0 +1,84 @@
+group: wer-zahlt-wer-bezieht
+rank: 15
+content:
+  form: line
+  title: Welcher Teil der Altersrenten geht ins Ausland?
+  statement: "Im Dezember 2025 gingen {anzahl@2025|0} Prozent der Altersrenten an Menschen im Ausland. Gemessen am Geld waren es {summe@2025|0} Prozent der Rentensumme."
+  x: {from: 2001, to: 2025}
+  series: [anzahl, summe]
+  marks: [{x: 2001}, {x: 2025}]
+series:
+  anzahl:
+    label: Anteil an der Zahl der Renten
+    short: Zahl
+    unit: Prozent
+    decimals: 1
+    value: 100 * ausland / alle
+    from:
+      ausland: {table: altersrenten_ausland, quantity: count_abroad}
+      alle: {table: altersrenten_ausland, quantity: count_total}
+  summe:
+    label: Anteil an der Rentensumme
+    short: Summe
+    unit: Prozent
+    decimals: 1
+    value: 100 * ausland / alle
+    from:
+      ausland: {table: altersrenten_ausland, quantity: sum_abroad}
+      alle: {table: altersrenten_ausland, quantity: sum_total}
+extra:
+  rente_ausland:
+    label: Durchschnittliche Altersrente im Ausland
+    unit: Franken
+    decimals: 0
+    value: 1000 * geld / zahl
+    from:
+      geld: {table: altersrenten_ausland, quantity: sum_abroad}
+      zahl: {table: altersrenten_ausland, quantity: count_abroad}
+  rente_inland:
+    label: Durchschnittliche Altersrente in der Schweiz
+    unit: Franken
+    decimals: 0
+    value: 1000 * geld / zahl
+    from:
+      geld: {table: altersrenten_ausland, quantity: sum_home}
+      zahl: {table: altersrenten_ausland, quantity: count_home}
+  schweizer:
+    label: Anteil mit Schweizer Pass an den Renten im Ausland
+    unit: Prozent
+    decimals: 0
+    value: 100 * teil / ausland
+    from:
+      teil: {table: altersrenten_ausland, quantity: count_abroad_swiss}
+      ausland: {table: altersrenten_ausland, quantity: count_abroad}
+about:
+  measure: Anteil des Auslands an den Altersrenten der AHV, nach Zahl und nach Summe, jeweils im Dezember, 2001 bis 2025
+  reading: "Im Schnitt betrug die Monatsrente im Dezember 2025 im Ausland {rente_ausland@2025} Franken und in der Schweiz {rente_inland@2025} Franken."
+  misreading: >-
+    Ausland heisst nicht ausländisch: {schweizer@2025} Prozent dieser Renten gingen an Schweizerinnen und Schweizer. Die Höhe einer Rente
+    richtet sich nach Beitragsjahren und Einkommen. Wer im Ausland wohnt, hat oft nur einige Jahre in der Schweiz Beiträge bezahlt.
+  note: Schweizerinnen und Schweizer im Ausland sind mitgezählt.
+  sources: [bfs_ahv_renten_wohnsitz_staatsangehoerigkeit]
+  words: [
+    Ausland, Renten ins Ausland, Rentenexport, Export, Auswanderer, Rückwanderer, Spanien, Portugal, Italien, Deutschland, Frankreich,
+    Auslandschweizer, Ausländer, Grenzgänger, Rentensumme, Teilrente
+  ]
+  questions:
+    - Wie viel AHV-Geld geht ins Ausland?
+    - Wie viele Renten werden ins Ausland bezahlt?
+    - Bekommen Ausländer im Ausland eine AHV-Rente?
+    - Wie hoch sind die Renten im Ausland?
+    - Wie viel Prozent der AHV fliessen ins Ausland?
+    - Exportiert die Schweiz viele Renten?
+    - Bekommen Auslandschweizer die AHV?
+    - Wie viele Rentner leben im Ausland?
+    - Wird die AHV nach Spanien oder Italien ausbezahlt?
+    - Welcher Anteil der Rentensumme bleibt in der Schweiz?
+  see_also: [altersrenten-schweiz-und-ausland, wer-bezahlt-die-ahv, zahlende-je-rente]
+holds:
+  - {above: anzahl, than: summe}
+checks:
+  - {of: anzahl, year: 2001, value: 23.0637, within: 0.01, source: "BSV, AHV-Renten seit 1948, nach Wohnsitzstaat"}
+  - {of: anzahl, year: 2025, value: 31.0044, within: 0.01, source: "BSV, AHV-Renten seit 1948, nach Wohnsitzstaat"}
+  - {of: summe, year: 2010, value: 12.249, within: 0.05, source: "BSV, AHV-Renten seit 1948, nach Wohnsitzstaat"}
+  - {of: summe, year: 2025, value: 13.811, within: 0.05, source: "BSV, AHV-Renten seit 1948, nach Wohnsitzstaat"}

@@ -1,0 +1,72 @@
+group: wer-zahlt-wer-bezieht
+rank: 17
+content:
+  form: line
+  title: Wie viele Frauen und Männer stehen im Erwerbsleben?
+  statement: "2025 waren {frauen@2025} Prozent der Frauen von 15 bis 64 Jahren erwerbstätig oder auf Arbeitssuche, 2010 waren es {frauen@2010}. Bei den Männern waren es 2025 {maenner@2025} und 2010 {maenner@2010} Prozent."
+  x: {from: 2010, to: 2025}
+  series: [frauen, maenner]
+  marks: [{x: 2010}, {x: 2025}]
+series:
+  frauen:
+    label: Frauen
+    unit: Prozent
+    decimals: 1
+    value: quote
+    from: {quote: {table: erwerbsquoten, quantity: rate_women_15_64}}
+  maenner:
+    label: Männer
+    unit: Prozent
+    decimals: 1
+    value: quote
+    from: {quote: {table: erwerbsquoten, quantity: rate_men_15_64}}
+extra:
+  vz_frauen:
+    label: Frauen in Vollzeitstellen gerechnet
+    unit: Prozent
+    decimals: 1
+    value: quote
+    from: {quote: {table: erwerbsquoten, quantity: fte_women_15_64}}
+  vz_maenner:
+    label: Männer in Vollzeitstellen gerechnet
+    unit: Prozent
+    decimals: 1
+    value: quote
+    from: {quote: {table: erwerbsquoten, quantity: fte_men_15_64}}
+typed:
+  "100": Personen, auf die gerechnet wird
+  "15": Alter
+  "64": Alter
+about:
+  measure: Erwerbsquote von 15 bis 64 Jahren nach Geschlecht, Jahresdurchschnitt in Prozent, ständige Wohnbevölkerung, 2010 bis 2025
+  reading: "{frauen@2025} Prozent heisst: Von 100 Frauen zwischen 15 und 64 arbeiteten rund {frauen@2025|0} oder suchten Arbeit."
+  misreading: >-
+    Gezählt werden Personen, nicht Stellenprozente, schon eine Stunde pro Woche genügt. In Vollzeitstellen gerechnet waren es 2025
+    {vz_frauen@2025} Prozent bei den Frauen und {vz_maenner@2025} Prozent bei den Männern.
+  breaks:
+    - {from: 2021, to: 2021, kind: changed, short: "neue Befragung", text: "2021 wurde die Befragung umgestellt. Ein Teil des Unterschieds zu 2020 kann daher kommen."}
+  sources: [bfs_sake_erwerbsquoten, bfs_sake_erwerbsquoten_vzae]
+  words: [
+    Frauenerwerbstätigkeit, Frauenerwerbsquote, erwerbstätige Frauen, berufstätige Frauen, Erwerbsbeteiligung, Erwerbsquote, Teilzeit, Vollzeit,
+    Stellenprozente, Mütter, Hausfrauen, Gleichstellung, Männer
+  ]
+  questions:
+    - Arbeiten heute mehr Frauen als früher?
+    - Wie viele Frauen sind berufstätig?
+    - Wie hoch ist die Erwerbsquote der Frauen?
+    - Wie viele Männer arbeiten?
+    - Wie gross ist der Unterschied zwischen Frauen und Männern bei der Arbeit?
+    - Wie viele Frauen arbeiten in der Schweiz?
+    - Wie viele Frauen zwischen 15 und 64 haben einen Job?
+    - Steigt die Beschäftigung der Frauen?
+    - Wie viel arbeiten Frauen in Vollzeitstellen gerechnet?
+    - Arbeiten Frauen weniger als Männer?
+  see_also: [arbeiten-nach-65, zahlende-je-rente, beitragszahlende]
+holds:
+  - {rises: frauen, from: 2010, to: 2025}
+  - {above: maenner, than: frauen, from: 2010}
+checks:
+  - {of: frauen, year: 2023, value: 80.964, within: 1.5, why: "Modellwert im Szenario auf Grundlage derselben Befragung", source: "BFS, Szenarien Erwerbsbevölkerung (px-x-0301000000_101)"}
+  - {of: frauen, year: 2025, value: 81.391, within: 1.5, why: "Modellwert im Szenario auf Grundlage derselben Befragung", source: "BFS, Szenarien Erwerbsbevölkerung (px-x-0301000000_101)"}
+  - {of: maenner, year: 2023, value: 88.235, within: 1.5, why: "Modellwert im Szenario auf Grundlage derselben Befragung", source: "BFS, Szenarien Erwerbsbevölkerung (px-x-0301000000_101)"}
+  - {of: maenner, year: 2025, value: 88.252, within: 1.5, why: "Modellwert im Szenario auf Grundlage derselben Befragung", source: "BFS, Szenarien Erwerbsbevölkerung (px-x-0301000000_101)"}

@@ -1,0 +1,59 @@
+group: was-bekomme-ich
+rank: 24
+content:
+  form: step
+  title: Welches Rentenalter galt seit 1948?
+  statement: "1948 galt für alle das Alter {frauen@1948|0}. Für Frauen lag es ab 1957 bei {frauen@1957|0} Jahren, ab 1964 bei {frauen@1964|0}, ab 2001 bei {frauen@2001|0}, ab 2005 bei {frauen@2005|0}. Seit 2025 steigt es, ab 2028 gilt wieder für alle {frauen@2028|0}."
+  x: {from: 1948, to: 2028}
+  series: [maenner, frauen]
+  marks: [{x: 1957, of: frauen}, {x: 1964, of: frauen}, {x: 2005, of: frauen}, {x: 2028, of: frauen}]
+series:
+  maenner:
+    label: Männer
+    unit: Jahre
+    decimals: 2
+    value: a
+    until: 2028
+    from: {a: {table: rentenalter, quantity: men}}
+  frauen:
+    label: Frauen
+    unit: Jahre
+    decimals: 2
+    value: a
+    until: 2028
+    from: {a: {table: rentenalter, quantity: women}}
+about:
+  measure: Ordentliches Rentenalter (im Gesetz heute Referenzalter) nach Geschlecht, 1948 bis 2028
+  reading: Die Stufen sind Änderungen des Gesetzes. Ab diesem Alter gibt es die Altersrente ohne Abzug und ohne Zuschlag.
+  misreading: >-
+    Niemand muss genau dann in Rente gehen: Ein Aufschub ist seit 1969 möglich, ein Vorbezug seit 1997, mit Zuschlag oder Abzug. Für Frauen
+    der Jahrgänge 1961 bis 1969 gelten besondere Regeln. Die Werte bis 2028 stehen schon im Gesetz.
+  breaks:
+    - {from: 2025, to: 2028, kind: changed, of: frauen, text: "Von 2025 bis 2028 steigt das Alter der Frauen jedes Jahr um drei Monate. Welches Alter für eine Frau gilt, hängt von ihrem Jahrgang ab."}
+  sources: [bsv_svs_2026]
+  words: [
+    Rentenalter, Referenzalter, Pensionsalter, Frauenrentenalter, AHV 21, AHV-Alter, Altersgrenze, Rentenaltererhöhung, früher in Rente,
+    Pensionierung, Gleichstellung, Jahrgang
+  ]
+  questions:
+    - Ab wann gab es früher die AHV?
+    - Wann wurde das Rentenalter der Frauen erhöht?
+    - Seit wann ist das Rentenalter 65?
+    - War das Rentenalter für Männer je höher oder tiefer?
+    - Wie alt musste eine Frau 1970 sein, um AHV zu bekommen?
+    - Wie hoch war das Rentenalter 1948?
+    - Wie hat sich das Rentenalter verändert?
+    - Wann wurde das Rentenalter gesenkt?
+    - Ab welchem Alter bekommt man die AHV-Rente?
+    - Welches Rentenalter gilt ab 2028?
+  see_also: [jahre-mit-rente, lebenserwartung-mit-65, arbeiten-nach-65]
+holds:
+  - {steady: maenner, from: 1948}
+  - {lowest: frauen, in: 1964}
+checks:
+  - {of: frauen, year: 1948, value: 65, within: 0.01, source: "Botschaft zur AHV 21, BBl 2019 6305"}
+  - {of: frauen, year: 1957, value: 63, within: 0.01, source: "Botschaft zur AHV 21, BBl 2019 6305"}
+  - {of: frauen, year: 1964, value: 62, within: 0.01, source: "Botschaft zur AHV 21, BBl 2019 6305"}
+  - {of: frauen, year: 2001, value: 63, within: 0.01, source: "Botschaft zur AHV 21, BBl 2019 6305"}
+  - {of: frauen, year: 2005, value: 64, within: 0.01, source: "Botschaft zur AHV 21, BBl 2019 6305"}
+  - {of: frauen, year: 2025, value: 64.25, within: 0.01, source: "AHVG Stand 1. Januar 2026, Übergangsbestimmung, Jahrgang 1961"}

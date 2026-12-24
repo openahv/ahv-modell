@@ -188,3 +188,157 @@ fonds-in-monaten: >-
   Schwankungsreserve, Sicherheitsreserve, Sparbüchse, Sparguthaben, Sparheft, Sparkonto, Sparschwein, Sparstrumpf, Speck, Spekulation, Staatsbankrott,
   Staatsfonds, Tank, Tankanzeige, tilgen, Tresor, Überbrückung, Überbrückungskredit, usglehnt, Vermögensverwaltung, versiegen, verspekuliert, vorgesorgt,
   Vorrat, Vorratskammer, Wertschriften, Winterspeck, zahlungsfähig, Zahlungsunfähigkeit, zurückbezahlt, zurückzahlen, zusammenbrechen, Zusammenbruch
+
+beitragszahlende: >-
+  abgezogen, abliefern, AHV-Abzug, AHV-Beitrag, Aktive, Angestellte, Angestellter, Anmeldung, Arbeiter, Arbeiterinnen, Arbeitnehmer, Arbeitnehmerin,
+  Ausgleichskasse, AVS, beisteuern, Beitragende, Beitragsabrechnung, Beitragsleistende, Beitragsmarke, Beitragspflichtige, Belegschaft, berappen,
+  Berufstätige, beschäftigt, Beschäftigte, bezahlen, blechen, Büezer, Büetzer, chrampfen, Coiffeuse, einbezahlen, eingezahlt, einzahlt, Einzahlerzahl,
+  Einzahlende, Erwerbsarbeit, Erwerbseinkommen, Erwerbstätige, Ferienjob, Festangestellte, Freelancer, Frontalier, Gewerbler, Handwerker, Hausmann,
+  Hausfrau, IK-Auszug, individuelles Konto, Lehrling, Lohnabrechnung, Lohnausweis, Lohnbezüger, Lohnempfänger, Lohnzettel, Mindestbeitrag, mitzahlen,
+  Mitzahler, Nebenerwerb, Nebenjob, Nichterwerbstätig, ohne Erwerb, Pendler, Pflichtige, Privatier, Saisonnier, Schaffende, Schwarzarbeit,
+  Selbständige, Selbstständigerwerbende, Sold, Stift, Studentenjob, Studenten, Stundenlohn, Teilzeit, Temporärarbeit, Unternehmer, Versichertenzahl,
+  Versicherungspflicht, Zahlende, Zahlerzahl, Zahlstelle, Zahltag, abrechnen, Arbeitskraft, Werktätige, Köpfe, Personenzahl, Millionen Leute,
+  Arbeitsbevölkerung, Jobber, Aushilfe, Praktikum, Praktikant, Bauer, Landwirt, Wirtin, Putzfrau, Nanny, Haushalthilfe, Kurzaufenthalter,
+  Frühpensionierte, Sackgeldjob, erwerbslos
+
+altersrenten-schweiz-und-ausland: >-
+  Grosseltern, Grosi, Grossvati, Pensionäre, Pensionärin, Ruheständler, Ruhestand, pensioniert, Pension, Senioren, Seniorinnen, AHVler, Altersrentner,
+  Altersrentnerin, Rentnerzahl, Rentenzahl, Rentenempfänger, Empfänger, Rentenberechtigte, Rentenbezüger, Leistungsbezüger, Rentenberg, Rentnerberg,
+  Rentnerstaat, Rentnerland, ausgewandert, Ruhestand im Süden, Thailand, Mallorca, Kosovo, Türkei, USA, Kanada, Österreich, ausserhalb, jenseits der
+  Grenze, Heimatland, heimgekehrt, Inland, inländisch, ausländisch, Domizil, wohnhaft, Wohnort, verzogen, Alterspensum, Ehepaarrente, Einzelrente,
+  Frauenrente, Männerrente, Bezügerzahl, Bestand, Monatsrente, Dezemberrente, Kurve, Zunahme, Wachstum, verdoppelt, gestiegen, seit 1948,
+  Gründungsjahr, erste Rente, Nachkriegszeit, Jahrtausendwende, wie viele Alte bekommen Geld, Leute mit Rente, Altersleistung, Altersversorgung, erste
+  Säule, 1. Säule, Volkspension, Staatsrente, Sozialrente, Bundesrente, Greise, Betagte, Silver Ager, Lebensabend, Feierabend, Babyboomer, Jahrgänge,
+  Neurentner, Neurentnerinnen, Pensionswelle, Rentenwelle, ins Ausland gezogen, im Ruhestand, AHV-Bezüger, AHV-Rentnerin, Opa, Oma, Nani, Neni, Ätti,
+  Müetti, Alte, Ältere, Seniorenzahl, Generation Gold, Rentnerin mit AHV, Rentenalltag, Rentenkasse
+
+renten-ins-ausland: >-
+  abfliessen, abgeflossen, Abfluss, verschickt, überwiesen, Überweisung, Auslandrenten, Auslandzahlungen, Rentenzahlungen ins Ausland, Geld ins
+  Ausland, Milliarden ins Ausland, exportiert, Exportrente, Rückkehr, Heimkehrer, Gastarbeiter, Saisonniers, Fremdarbeiter, Zugewanderte, Zuwanderer,
+  Migranten, Ausländerinnen, Ausländeranteil, EU, EFTA, Personenfreizügigkeit, Abkommen, Sozialversicherungsabkommen, Staatsvertrag, Kaufkraft,
+  Kaufkraftanpassung, Indexierung, billiges Land, Lebenskosten, Thailand, Mallorca, Kosovo, Serbien, Kroatien, Mazedonien, Nordmazedonien, Türkei,
+  Brasilien, Philippinen, USA, Kanada, Australien, Österreich, Liechtenstein, Grossbritannien, Niederlande, Belgien, Griechenland, Balkan, Südeuropa,
+  Nachbarländer, Tessiner Grenze, Frontaliers, Italiener, Spanier, Portugiesen, Deutsche, Franzosen, Secondos, Heimatstaat, Auswandern, ausgewandert,
+  Lebensabend im Süden, Ruhestand am Meer, Wegzug, wegziehen, emigriert, Emigration, Diaspora, Doppelbürger, Nationalität, Staatsangehörigkeit,
+  Schweizer Pass, Passinhaber, Herkunft, jenseits der Grenze, Kleinrenten, Minirenten, tiefe Renten, kurze Beitragsdauer, Beitragslücken, wenige
+  Beitragsjahre, Durchschnittsrente, Rentenhöhe, Geldfluss, Wohnsitzstaat, Konto im Ausland, Ausgleichskasse Genf, ZAS, SAK, Auslandversicherte,
+  Verteilung, Weltweit, Länder, Übersee, Europa, Drittstaaten, Landesgrenze, zurückgewandert, Heimreise, Kuba, Marokko, Tunesien, Albanien, Bosnien,
+  Polen, Ungarn, Rumänien, Sri Lanka, Vietnam
+
+arbeiten-nach-65: >-
+  weiterschaffen, weiter schaffen, länger chrampfen, nicht aufhören, weitermachen, Ruhestand verschieben, Pensionierung aufschieben, Rentenaufschub,
+  Aufschub, weiterarbeitend, Arbeitsrentner, Rentnerjob, Seniorenjob, Seniorenarbeit, Alterserwerbstätigkeit, Erwerbstätigkeit im Alter, Silver
+  Worker, Grosi arbeitet, Opa arbeitet, Pensum im Alter, Teilpension, Teilruhestand, gleitende Pensionierung, Nachberufsphase, Zuverdienst,
+  dazuverdienen, Zusatzverdienst, Freibetrag, 16'800, AHV-Freibetrag, Rentnerfreibetrag, Lohn nach Pension, Job mit 66, Job mit 70, mit 67 arbeiten,
+  mit 70 arbeiten, Siebzigjährige, älter als 65, über 65, ab 65, 65plus, Seniorinnen im Beruf, ältere Arbeitnehmer, Ältere im Büro, Berufstätige
+  Rentner, selbstständig im Alter, Bauern im Alter, Verwaltungsrat, Praxis weiterführen, Ehrenamt, bezahlte Stunde, aktiv bleiben, Beschäftigte im
+  Alter, Arbeitsmarkt Alter, Fachkräftemangel Senioren, Erfahrung, Teilzeit im Alter, Temporärjob, Aushilfe im Alter, Stellensuche 65,
+  Altersguillotine, Zwangspensionierung, Arbeitsvertrag endet, nach dem Referenzalter, Referenzalter überschritten, Weiterbeschäftigung, Anreiz, Lust
+  auf Arbeit, Geld reicht nicht, arbeiten müssen, arbeiten wollen, Altersarmut Job, Ruheständler im Einsatz, SAKE, Arbeitskräfteerhebung,
+  Vollzeitäquivalent, Quote Senioren, Anteil Weiterarbeitende, Pensionäre im Job, noch berufstätig, noch angestellt, noch im Laden, Zeitung austragen,
+  Schulbusfahrer, Nachtarbeit im Alter, Lebensarbeitszeit, Arbeitsleben, Erwerbsleben, Berufsausstieg, Ausstieg, aufhören, Feierabend für immer,
+  Rentenbeginn, Pensionsgrenze, Altersgrenze, AHV-Alter vorbei, drüber hinaus, später in Rente, noch nicht pensioniert, längeres Arbeiten, Arbeit nach
+  Rentenbeginn
+
+frauen-im-erwerbsleben: >-
+  Frauenarbeit, Arbeitsmarktbeteiligung, Frau und Beruf, Beruf und Familie, Vereinbarkeit, Familienarbeit, Care-Arbeit, unbezahlte Arbeit, Hausarbeit,
+  Haushalt, Kinderbetreuung, Krippe, Kita, Wiedereinstieg, Babypause, Elternzeit, Mutterschaft, Mami, Mamis, Frau am Herd, Rollenbild,
+  Gleichberechtigung, Emanzipation, Frauenquote, Lohngleichheit, Geschlechtergraben, Geschlechterunterschied, Frauen und Männer, weiblich, männlich,
+  Damen, Herren, Arbeiterinnen, Angestellte Frauen, Verkäuferin, Pflegefachfrau, Lehrerin, Sekretärin, Chefin, Unternehmerin, Bäuerin,
+  Doppelverdiener, Alleinverdiener, Ernährermodell, Zweitverdienst, Kleinpensum, Halbtagsstelle, 50 Prozent Pensum, 80 Prozent Pensum, Pensum,
+  Teilzeitarbeit, Teilzeitfrauen, Vollzeitstellen, Arbeitsvolumen, Arbeitspensum, Beschäftigungsgrad, Beschäftigungsquote, Erwerbstätigkeit,
+  Erwerbsarbeit, Erwerbspersonen, Arbeitssuchende, erwerbslos, nicht erwerbstätig, zu Hause, daheim bleiben, Job, Stelle, Berufstätigkeit,
+  Arbeitswelt, Arbeitsmarkt, Arbeitskräfte, Fachkräfte, Fachkräftepotenzial, Individualbesteuerung, Heiratsstrafe, Altersvorsorge Frauen, Rentenlücke,
+  Gender Pension Gap, Frauenrente, Splitting, Erziehungsgutschrift, Betreuungsgutschrift, Frauen schaffen, berufstätig, angestellt, selbstständig,
+  Erwerbsalter, Erwerbsbevölkerung, 15 bis 64, Lehrtochter, Studentin, junge Frauen, ältere Frauen, Schweizerinnen, Ausländerinnen, Männerquote,
+  Männerarbeit, Papi, Väter, Vaterschaft, SAKE, Arbeitskräfteerhebung, Anteil Berufstätige, mehr Frauen im Büro, Frauen an der Arbeit
+
+wer-erreicht-65: >-
+  Überlebenswahrscheinlichkeit, Sterberisiko, Mortalität, Todesfälle vor 65, Frühtod, jung sterben, vorzeitig sterben, nie pensioniert, Rente nie
+  erlebt, AHV nie erlebt, umsonst einbezahlt, eingezahlt und gestorben, Pension erleben, Ruhestand erleben, Pensionierung erleben, Grossmutter werden,
+  alt werden, Chance alt zu werden, Wahrscheinlichkeit, Kindersterblichkeit, Säuglingssterblichkeit, Spanische Grippe, Grippewelle, Grippe 1918,
+  Seuche, Epidemie, Pandemie, Tuberkulose, Kriegsjahre, Gesundheit, Medizin, Fortschritt, Hygiene, Impfung, Antibiotika, Unfalltod, Herzinfarkt,
+  Krebs, Suizid, Überleben, Überlebensrate, Überlebenskurve, von 100, von hundert, Anteil Überlebende, Neugeborene, Baby, Säugling, Jahrgang,
+  Geburtsjahrgang, Generation, Urgrossvater, Urgrossmutter, Vorfahren, Ahnen, damals, anno dazumal, früher, 19. Jahrhundert, 1876, 1900, 1918, 1948,
+  Gründung AHV, historisch, lange Reihe, Geschichte, Männersterblichkeit, Frauensterblichkeit, Buben, Mädchen, Männer, Frauen, fünfundsechzig,
+  Altersgrenze erreichen, AHV-Alter erreichen, Referenzalter erreichen, durchhalten, schaffe ich 65, Lebensrisiko, Versicherung Todesfall,
+  Lebensversicherung, Todesalter, Sterbealter, Sterbeziffern, Periodentafel, BFS Sterbetafel, Demografie, Bevölkerung, Volksgesundheit, Langlebigkeit,
+  älter werden, Alterung, Sterblichkeit früher, Totenschein, Friedhof, Nachruf, Witwen, Waisen, Hinterlassene, Verlust, Vorsorge
+
+geburten-und-todesfaelle: >-
+  geboren, sterben, gestorben, Tod, Geburt, Storch, Nachwuchs, Baby-Boom, Babyflaute, Geburtenrückgang, Geburtenzahl, Sterbezahl, Sterberate,
+  Geburtenrate, Mortalität, Bevölkerungsbilanz, Saldo der Natur, mehr Särge als Wiegen, Wiegen, Särge, Kreissaal, Gebärsaal, Hebammen, Friedhof,
+  Bestattungen, Beerdigungen, Todesanzeigen, Zivilstandsamt, Geburtsanzeige, Kindersegen, Kinderzahl, weniger Kinder, mehr Tote, aussterben,
+  schrumpfen, Schrumpfung, Bevölkerungsrückgang, Bevölkerungsentwicklung, natürliches Wachstum, Zuwachs, Überhang, Defizit an Kindern, Geburtenknick,
+  Pillenknick, Grippe 1918, Spanische Grippe, Corona Tote, Covid Todesfälle, Übersterblichkeit, Kriegsjahre, seit 1861, historische Zahlen, 19.
+  Jahrhundert, Demografie, Statistik Geburten, Geburten pro Jahr, Tote pro Jahr, Jahrgang, Jahrgangsstärke, Neugeborenenzahl, Kinderzimmer, Spital,
+  Geburtsklinik, Familiengründung, Elternschaft, Eltern werden, kinderlos, Nachkommen, Enkel, Generationenwechsel, Ersatz, Lebenszyklus, Wiege, Bahre,
+  Jahresbilanz, Vergleich Geburten Todesfälle, lebend geboren, Verstorbene, Ableben, Verluste, Babys pro Jahr, Geburtenschwund, Todeszahlen,
+  Totenzahl, Bevölkerungsrechnung, Einwohnerzahl, Geburtsjahr, Sterbejahr, Sterbeziffer, Geburtenziffer brutto, mehr Geburten, weniger Todesfälle,
+  Überschuss, Bilanz Leben, Kommen und Gehen, Wachstum ohne Migration, Eigenwachstum, natürliche Zunahme, Rekordtief, tiefster Stand
+
+mehr-ab-65-als-unter-20: >-
+  Alte und Junge, Altersstruktur, Altersaufbau, Alterspyramide, Pyramide, Altersverhältnis, Jugendquotient, Altenquotient, Kreuzung, überholen,
+  Mehrheit der Alten, Generationenkonflikt, Jugend, Jungen, Alten, Kinderzahl, Schüler, Schulklassen, Lehrlinge, Studierende, Teenager, Teenies, Kids,
+  Büebli, Meitli, Pensionierte, Rentner, AHV-Alter, Ruhestandsalter, Grosseltern, Enkelkinder, Überalterte Gesellschaft, alternde Gesellschaft,
+  ergraut, Ergrauung, graue Schweiz, silberne Gesellschaft, Demografie, demografischer Wandel, Bevölkerungsstruktur, Bevölkerungsstatistik,
+  Wohnbevölkerung, Kipppunkt, Wendepunkt, historisch, erstmals, zum ersten Mal, Premiere, 1860, seit Messbeginn, Altersgruppe, Jahrgänge,
+  Jugendanteil, Seniorenanteil, Anteil Alte, Anteil Junge, Verhältnis Jung Alt, Nachwuchs fehlt, Nachwuchsmangel, Zukunft, Gegenwart, Schulen
+  schliessen, Spielplatz, Altersheim voll, Kindergarten, Volksschule, Berufsschule, Gymnasium, Matura, Junioren, Juniorinnen, Seniorenklub, Verein,
+  Dorfbild, Sitzplätze für Alte, zwanzig, fünfundsechzig, Lebensphasen, Lebensalter, Durchschnittsalter, Medianalter, älteres Semester, junge
+  Semester, Minderjährige, Volljährige, Erwachsene, Heranwachsende, Kleinkinder, Säuglinge, Schulkinder, Zählung, Volkszählung, Einwohner nach Alter,
+  Vergleich Alter, mehr Grauköpfe, Haare grau, Jung gegen Alt, Altersgrenze 20, Altersgrenze 65, Grossfamilie, Familientreffen
+
+achtzig-und-aelter: >-
+  80plus, Achtzigplus, über 80, über achtzig, 80-Jährige, 90-Jährige, 100-Jährige, Greise, Greisinnen, Steinalte, uralt, Alterspflege, Pflegeheime,
+  Pflegebedarf, Pflegenotstand, Pflegekosten, Pflegepersonal, Spitex, Betreuung im Alter, Demenz, Alzheimer, Gebrechlichkeit, Hilflosenentschädigung,
+  Betreutes Wohnen, Alterswohnung, Alterszentrum, Seniorenheim, Seniorenresidenz, Grosi, Grosspapi, Urgrosi, Uroma, Uropa, Ururgrosseltern,
+  Jubiläumsgeburtstag, achtzigster Geburtstag, runder Geburtstag, Lebensabend, hochbetagt, Viertes Alter, viertes Lebensalter, alte Menschen, sehr
+  alte Leute, fitte Alte, rüstig, Langlebigkeit, alt und gebrechlich, Gesundheitskosten, Krankenkasse Alter, Arzt, Spitalbetten, Geriatrie,
+  Altersmedizin, Gerontologie, Angehörigenpflege, pflegende Angehörige, Rollator, Rollstuhl, Gehstock, Hörgerät, Notrufknopf, Mahlzeitendienst,
+  Seniorentaxi, Witwen, verwitwet, Lebenserwartung, Methusalem, betagte Menschen, Hochaltrige, Alterswelle, Altersexplosion, Wachstum der Alten,
+  Zunahme Hochbetagte, fünfmal, vervielfacht, seit 1970, seit 1860, Fläche Bevölkerung, Zahl der Alten, Altenanteil, Anteil Hochbetagte, Bevölkerung
+  80, Volkszählung, Alte Leute, Alterung, Betreuungsbedarf, Heimplätze, Bettenmangel, Zahnarzt Alter, Altersbeschwerden, Sturzgefahr, hohes
+  Lebensalter, Lebensende, Vorsorgeauftrag, Patientenverfügung, Testament, Erbschaft, Altersgebrechen, Seniorenbetreuung, Haushaltshilfe im Alter,
+  Treppenlift, Altersschwäche, hochbejahrt, betagt
+
+ein-und-auswanderung: >-
+  eingewandert, ausgewandert, Immigration, Emigration, Zugezogene, Fortgezogene, Wegzüger, Zuzüger, Neuzuzüger, Ausländer, Ausländerinnen, Expats,
+  Fachkräfte aus dem Ausland, Gastarbeiter, Flüchtlinge, Asyl, Asylsuchende, Personenfreizügigkeit, Masseneinwanderung, 10-Millionen-Schweiz,
+  Nachhaltigkeitsinitiative, Dichtestress, Kontingente, Bilaterale, EU-Bürger, Deutsche, Italiener, Portugiesen, Franzosen, Spanier, Eritreer,
+  Ukraine, Ukrainer, Secondos, Herkunft, Grenze, Grenzübertritt, Auslandschweizer, Heimkehrer, Schweizer im Ausland, Koffer packen, ins Ausland
+  ziehen, Weggehen, Kommen, Gehen, Bruttozuwanderung, Netto, Saldo, Zuwanderungssaldo, Wanderungsbilanz, Wanderungsgewinn, Wanderungsverlust,
+  Bevölkerungswachstum, Zuwanderungsland, Einwanderungsland, Aufenthaltsbewilligung, B-Ausweis, C-Ausweis, Niederlassung, Kurzaufenthalter,
+  Familiennachzug, Arbeitsmigration, Binnenmarkt, Zuzugsquote, wie viele kommen, wie viele gehen, Völkerwanderung, Mobilität, Umzug, Wohnungsnot,
+  Mieten, Infrastruktur, Züge voll, Schulraum, Arbeitsmarkt, Fachkräftemangel, Zuwanderer AHV, Einwanderer zahlen ein, Migrantinnen, Migranten, Fremde
+  Staaten, Nationalität, Schweizerpass, Einbürgerung, Statuswechsel, STATPOP, seit 1981, Rekordjahr, Höchststand, Rückgang Zuwanderung, Ankunft,
+  Abreise, Landeswechsel, Wohnsitzwechsel, neu in der Schweiz, Schweiz verlassen, Heimat verlassen, Zugereiste, Auswanderungswelle,
+  Einwanderungswelle, Zuwanderungsstopp, Begrenzung, Zuwanderungsdebatte, Immigranten, Emigranten
+
+jahre-mit-rente: >-
+  Rentenbezugszeit, Rentenzeit, Pensionszeit, Pensionierungsdauer, Ruhestandsdauer, Jahre Ruhestand, wie viele Jahre Pension, wie lange pensioniert,
+  lange pensioniert, Jahre ohne Arbeit, Jahre nach 65, nach dem Berufsleben, nach der Pensionierung leben, Zeit geniessen, Lebenszeit, Restjahre,
+  restliche Jahre, verbleibende Jahre, Lebensrest, Bezugsjahre, Auszahlungsdauer, Zahlungsdauer, Dauerrente, lebenslange Rente, Langlebigkeitsrisiko,
+  Rentner leben länger, immer länger Rente, Rentendauer Frauen, Rentendauer Männer, Unterschied Frauen Männer, Sterblichkeit, Periodensterbetafel,
+  fernere Lebenserwartung, Restlebenserwartung, Durchschnittsalter Tod, sterben mit 85, achtzig werden, Seniorenzeit, goldene Jahre, dritter
+  Lebensabschnitt, dritte Lebensphase, Lebensphase Alter, Renten Leben, Rente kassieren, Rente geniessen, lange im Ruhestand, Kosten Langlebigkeit,
+  Finanzierung Lebenserwartung, Rentenlaufzeit, Laufzeit Rente, wie alt nach Rente, Jahre Freizeit, Feierabend Jahrzehnte, zwanzig Jahre Rente, früher
+  kurz pensioniert, Grossväter früher, 1948 Rente, Nachkriegszeit Rente, Rente heute und damals, Vergleich früher heute, Rentenalter Vergleich, Alter
+  bei Pensionierung, Pensionierungsalter, AHV-Jahre, AHV-Dauer, Versicherungsmathematik, Umwandlungssatz, Pensionskasse Dauer, Kapital oder Rente,
+  Vorbezug, Aufschub, Frauen leben länger, Männer sterben früher, Gesundheit im Alter, gesunde Jahre, fitte Jahre, Reisen im Ruhestand, Zeit für
+  Enkel, Lebensplanung, Altersplanung, Vorsorgeplanung, Budget Alter, wie lange reicht Geld, Ersparnisse, Erben, Witwenjahre, verwitwet, Tod nach
+  Pension, Pensionsschock, Generationen Rente, immer mehr Rentenjahre, Nachhaltigkeit AHV, Alterung, Lebenserwartungsgewinn, Rentenphase, Zeit nach
+  der Arbeit, Jahre auf der Bank, Lebensbilanz, Rentenglück, Rentenerwartung, wie alt wird man im Ruhestand, Altersjahre
+
+rentenalter-seit-1948: >-
+  Rentenalter Frauen, Rentenalter Männer, Rente mit 62, Rente mit 63, Rente mit 64, Rente mit 65, Rente mit 66, Rente mit 67, Pensionierung mit 62,
+  Pensionierung mit 63, Frauen 64, Frauen 65, 64 Jahre, 65 Jahre, AHV-Reform, AHV-Revision, 10. AHV-Revision, 4. AHV-Revision, 6. AHV-Revision,
+  Abstimmung 2022, Volksabstimmung, Übergangsgeneration, Übergangsjahrgang, Kompensation, Rentenzuschlag, Kürzungssatz, Vorbezug, Frühpensionierung,
+  Aufschub, Rentenaufschub, flexibles Rentenalter, Flexibilisierung, Frauenalter, Männeralter, Ungleichheit, Benachteiligung, Ehefrauen, ledige
+  Frauen, Ehepaarrente, Splitting, Gründung AHV, Einführung AHV, AHV-Gesetz, Gesetzesänderung, historisches Rentenalter, Geschichte AHV, Rentenalter
+  Geschichte, Stufen, Erhöhung, Senkung, gesenkt, erhöht, angehoben, Anhebung, schrittweise, drei Monate, Jahrgang 1961, Jahrgang 1962, Jahrgang 1963,
+  Jahrgang 1964, Jahrgang 1969, ordentliches Rentenalter, gesetzliches Alter, Pensionsgrenze, Stichtag, wann darf ich, wann kann ich, wann bin ich
+  pensioniert, wann gibt es AHV, ab wann Rente, Rentenbeginn, Rentenanspruch, Anspruch Altersrente, früher galt, 1957, 1964, 2001, 2005, 2025, 2028,
+  gleiches Rentenalter, Einheitsalter, Gleichbehandlung, Reformen, Parlament, Bundesrat, Referendum, Initiative, Renteninitiative, Jungfreisinnige,
+  Koppelung Lebenserwartung, Rentenalter 66, Rentenalter 67, höheres Rentenalter, tieferes Rentenalter, Rentenalter Schweiz, Pensionsalter Schweiz,
+  Ruhestandsalter, Alter der Rente, Rentenalter früher, Rentenalter heute
