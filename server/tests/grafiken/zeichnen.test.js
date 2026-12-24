@@ -646,7 +646,7 @@ test("in jedem Bild stehen Etikett, Titel, Satz, Lesehilfe, Quelle, Stand, Erlau
     for (const invention of random(60, 21)) {
       const { svg, width, height } = buildPicture(cardOf(invention), t, form);
       const found = shownTexts(svg.children).map((item) => item.children.join(""));
-      const text = found.join(" ");
+      const text = found.join(" ").replaceAll("\u00a0", " ");
       for (const part of [
         "Wie viele Beispiele gibt es?",
         "Es gibt Beispiele.",

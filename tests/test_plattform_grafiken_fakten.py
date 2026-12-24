@@ -17,6 +17,7 @@ import random
 import re
 import shutil
 import sys
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import replace
 from functools import cache
@@ -186,13 +187,25 @@ def charts() -> dict[str, Any]:
     return daten.load_facts()
 
 
-def test_there_are_the_twelve_charts_of_part_a(charts: dict[str, Any]) -> None:
-    assert list(charts) == [
+def test_there_are_forty_facts_four_scenarios_and_four_calculations(charts: dict[str, Any]) -> None:
+    """The twelve of the first part come first, then every theme has its share."""
+    kinds = Counter(kind_of(chart) for chart in charts.values())
+    assert kinds["fact"] >= 40 and kinds["federal"] >= 4 and kinds["computed"] == 4, kinds
+    assert min(Counter(chart.fact.group for chart in charts.values()).values()) >= 3
+    assert list(charts)[:12] == [
         *("zahlende-je-rente", "erwerbsalter-je-person-ab-65", "lebenserwartung-mit-65"),
         *("kinder-je-frau", "babyboomer", "beitragssatz", "wer-bezahlt-die-ahv"),
         *("mindest-und-hoechstrente", "renten-loehne-preise", "ausgaben-und-wirtschaft"),
         *("umlageergebnis", "fonds-in-monaten"),
     ]
+
+
+def kind_of(chart: Any) -> str:
+    """What a chart shows beyond the last observed year; ``fact`` if there is nothing."""
+    if bauen.calculated_on(chart):
+        return "computed"
+    beyond = any((s.measured_to or 0) < max(s.values) for s in chart.series.values())
+    return "federal" if beyond else "fact"
 
 
 def test_a_chart_must_point_to_charts_that_exist(charts: dict[str, Any]) -> None:
@@ -543,7 +556,10 @@ def test_every_picture_says_everything_by_itself(site: Path, name: str) -> None:
             *data["sources"],
         ):
             assert sentence.replace("\u00a0", " ") in words, f"{ending}: {sentence}"
-        assert "Fakt" in words and f"Daten abgerufen am {data['as_of']}." in words
+        assert "Rechnung" in words if data["computed"] else "Fakt" in words or "Szenario" in words
+        assert data["as_of"] or data["computed"]
+        for said, day in (("Daten abgerufen", data["as_of"]), ("Gerechnet", data["computed"])):
+            assert (f"{said} am {day}." in words) is bool(day)
         assert "CC BY 4.0" in words and f"openahv.pages.dev/grafiken/{name}" in words
         assert "ein unabhängiges Projekt, keine Stelle des Bundes" in words
         assert not re.search(r"<script|<image|<foreignObject|href=|\sstyle=", picture)
@@ -664,11 +680,13 @@ def test_the_search_finds_a_chart_with_its_own_questions(site: Path, tmp_path: P
     assert len(lost) <= len(questions) // 50, lost
 
 
-def test_only_a_scenario_carries_the_badge_of_a_scenario(site: Path) -> None:
+def test_the_badge_says_what_a_chart_shows(site: Path, charts: dict[str, Any]) -> None:
+    """Nobody may take a scenario of the state or our own calculation for a measurement."""
     index = json.loads((site / "daten/fakten/verzeichnis.json").read_text(encoding="utf-8"))
-    kinds = {entry["name"]: entry["kinds"] for entry in index["facts"]}
-    assert kinds.pop("babyboomer") == ["fact", "federal"]
-    assert set(map(tuple, kinds.values())) == {("fact",)}
+    for entry in index["facts"]:
+        kind = kind_of(charts[entry["name"]])
+        assert entry["kinds"] in ([kind], ["fact", kind]), entry["name"]
+    assert index["facts"][4]["kinds"] == ["fact", "federal"], "babyboomer"
 
 
 def test_without_node_the_build_says_what_is_missing(monkeypatch: pytest.MonkeyPatch) -> None:

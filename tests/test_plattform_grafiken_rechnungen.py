@@ -48,7 +48,11 @@ def test_the_table_is_what_the_model_says_today() -> None:
 @pytest.mark.parametrize("scenario", web_export.OFFICIAL)
 @pytest.mark.parametrize("start", [2028, 2030, 2040])
 def test_the_needed_points_fill_the_gap(scenario: str, start: int) -> None:
-    """Set with the sliders of the calculator, the answer brings the fund to one year in 2050."""
+    """Set with the sliders of the calculator, the answer brings the fund to one year in 2050.
+
+    The slider for VAT ends at 3 points in all. Where the answer lies beyond, only the contributions
+    are tested this way.
+    """
     law = web_export.resolved_settings(web_export.BASE, {}).values
 
     def higher(share: float, *names: str) -> dict[str, Any]:
@@ -56,10 +60,11 @@ def test_the_needed_points_fill_the_gap(scenario: str, start: int) -> None:
 
     vat = stored("vat_points", scenario, start)
     contributions = stored("contribution_points", scenario, start)
-    for values in (
-        higher(vat, web_export.NEED_VAT),
-        higher(contributions / 200, *web_export.NEED_CONTRIBUTIONS),
-    ):
+    settings = [higher(contributions / 200, *web_export.NEED_CONTRIBUTIONS)]
+    if float(law[web_export.NEED_VAT][-1]) + vat <= 3:
+        settings.append(higher(vat, web_export.NEED_VAT))
+    assert len(settings) == 2 or (scenario, start) in {("low", 2030), ("low", 2040), ("base", 2040)}
+    for values in settings:
         fund = rechnungen.yearly_of(scenario, values)["fund_ratio"]
         assert fund.loc[2050] == pytest.approx(100, abs=0.01)
     assert rechnungen.unchanged(scenario)["fund_ratio"].loc[2050] < 100, "ohne Erhöhung fehlt Geld"
