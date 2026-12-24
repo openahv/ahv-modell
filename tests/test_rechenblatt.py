@@ -7,6 +7,7 @@ Vorzeichen, Neutralität und Stetigkeit der Hebel.
 import ast
 import random
 from collections.abc import Callable
+from dataclasses import replace
 from functools import cache
 from pathlib import Path
 
@@ -16,12 +17,13 @@ import pytest
 
 import tests.rechenblatt as sheet_module
 from ahv_model import web_export
-from ahv_model.model import run
+from ahv_model.model import load_inputs, run
 from ahv_model.parameters import Override, Scenario, SourceRef, resolve
 from ahv_model.reference_age_effect import (
+    COUNT_OF_THE_BSV,
     FEDERAL_COUNCIL_AHV21_WOMEN,
     effect_without_thirteenth_pension,
-    run_paths,
+    price_ratio_2025_over_2022,
 )
 from tests.rechenblatt import LAST, YEARS, Sheet, Value, reform
 
@@ -161,6 +163,15 @@ LEVERS: dict[str, Settings] = {
     "Referenzalter 62 ab 2030": ages(62),
     "Referenzalter 60 ab 2030": ages(60),
     "Referenzalter 63,5 in Schritten": ages(63.5, 2028, 0.25),
+    "Referenzalter 67, Bezug und Mindestalter folgen zur Hälfte": {
+        **ages(67),
+        "reference_age_pass_through": 0.5,
+        "early_withdrawal_minimum_age_shift": 0.5,
+    },
+    "Referenzalter 66 ab 2027, Kürzung 4 Prozent ab 2030": {
+        **ages(66, 2027),
+        "early_withdrawal_reduction_rate": reform(0.068, 0.04, 2030),
+    },
     "Referenzalter 60, Neurenten an der Maximalrente": {
         **ages(60),
         "structural_factor_men": 0.015,
@@ -214,6 +225,16 @@ LEVERS: dict[str, Settings] = {
         "total_fertility_rate_after_2055": 1.28,
     },
     "Gutschriften halb": {"credit_effect_factor": reform(1.0, 0.5, 2027)},
+    "Plafond nur für neue Renten ab 2030, Referenzalter 66 ab 2028": {
+        **ages(66, 2028),
+        "couple_pension_cap_factor": reform(1.5, 2.0, 2030),
+        "couple_cap_new_pensions_only": 1.0,
+    },
+    "45 Beitragsjahre und halbe Gutschriften ab 2030, Referenzalter 64 ab 2028": {
+        **ages(64, 2028),
+        "full_pension_contribution_years": reform(44, 45, 2030),
+        "credit_effect_factor": reform(1.0, 0.5, 2030),
+    },
     "Bundesbeitrag 26 Prozent": {"federal_contribution_rate": reform(0.202, 0.26, 2029)},
     "Mehrwertsteuer plus 1 Punkt": {"vat_ahv_standard_rate_points": reform(1.4, 2.4, 2028)},
     "Ohne Mehrwertsteuer ab 2036": {"vat_levied_until": 2035.0},
@@ -232,6 +253,16 @@ LEVERS: dict[str, Settings] = {
         "immigration_after_2055": 0.0,
     },
     "Mehr Auswanderung": {"emigration": 180_000.0, "emigration_after_2055": 180_000.0},
+    "Weniger Einwanderung, Referenzalter 66": {
+        "immigration": 120_000.0,
+        "immigration_after_2055": 120_000.0,
+        **ages(66),
+    },
+    "Mehr Auswanderung, Referenzalter 64": {
+        "emigration": 180_000.0,
+        "emigration_after_2055": 180_000.0,
+        **ages(64),
+    },
     "Keine Auswanderung": {"emigration": 0.0, "emigration_after_2055": 0.0},
     "Mehr Kommen und Gehen, Referenzalter 66": {
         "emigration": 180_000.0,
@@ -463,17 +494,33 @@ def test_a_year_less_costs_about_what_a_year_more_saves() -> None:
 def test_women_back_to_64_cost_what_the_step_to_65_saved() -> None:
     """Gegenprobe amtlich: AHV 21 (Frauen 64 auf 65) spart 2030 1230 Mio. Franken zu Preisen von 2022.
 
-    Botschaft zur Renteninitiative, BBl 2022 1711, Tabelle 5. Gezählt wie der Bund: der Dezember für das ganze Jahr, das
-    Fenster des Vorbezugs wandert mit, ohne die 13. Altersrente, die es 2022 nicht gab. Das Modell kommt auf 1185 Mio.
+    Botschaft zur Renteninitiative, BBl 2022 1711, Tabelle 5. Gezählt wie der Bund: der Dezember für das ganze Jahr, ohne die
+    13. Altersrente, die es 2022 nicht gab, und ohne den leichteren Vorbezug der Jahrgänge 1961 bis 1969, der beim Bund in einer eigenen
+    Spalte steht. Das Modell kommt auf 1127 Mio. Beim Bund wandert das Fenster des Vorbezugs mit, im Modell bleibt das Mindestalter
+    bei 63 Jahren (Entscheid C-1.5). Darum kommen hier von Hand dazu: Vorbezüge mit 62, gekürzt für zwei Jahre, und das zweite
+    Jahr Kürzung mit 63. Zusammen sind es 1177 Mio. Bis zum 23. Dezember 2026 wanderte das Fenster in dieser Probe im Modell
+    mit, und 10 Prozent der Frauen bezogen dabei schon mit 61 vor, was das Gesetz nicht erlaubt (damals 1185 Mio.).
     """
-    before = run_paths(count_of_the_bsv=True).yearly
-    after = run_paths(
-        women={2026: 65.0, 2030: 64.0}, minimum_age_shift=1.0, count_of_the_bsv=True
-    ).yearly
+    settings = {**COUNT_OF_THE_BSV, "early_withdrawal_transition_last_cohort": 1960.0}
+    inputs = load_inputs("base")
+    fixed = {name: np.full(len(inputs.years), value) for name, value in settings.items()}
+    lower = np.where(inputs.years >= 2030, 64.0, inputs["reference_age_women"])
+    before = run(replace(inputs, values={**inputs.values, **fixed}))
+    after = run(replace(inputs, values={**inputs.values, **fixed, "reference_age_women": lower}))
     saved_by_ahv_21 = -FEDERAL_COUNCIL_AHV21_WOMEN[2030]["expenditure"]
     assert saved_by_ahv_21 == 1230
-    cost = effect_without_thirteenth_pension(before, after, "expenditure", 2030)
-    assert cost == pytest.approx(saved_by_ahv_21, rel=0.05)
+    cost = effect_without_thirteenth_pension(before.yearly, after.yearly, "expenditure", 2030)
+    assert cost == pytest.approx(1127, abs=2)
+    women = after.demography.population.population[2030 - 2025, 1]
+    two_years = Sheet().men_drawing_early()  # gekürzt für zwei Jahre, gemessen an der Neurente
+    one_year = two_years / (1 - 2 * 0.068) * (1 - 0.068)
+    drawn = women[62] * two_years + women[63] * (two_years - one_year)
+    of_the_year = after.yearly.loc[2030]
+    pension = of_the_year["new_pension_level_women"] * of_the_year["minimum_pension"] * 12 / 1e6
+    more = inputs.at_start("early_withdrawal_rate_women") * drawn * pension
+    more /= float(before.yearly["price_index"].loc[2030]) * price_ratio_2025_over_2022()
+    assert 40 < more < 55
+    assert cost + more == pytest.approx(saved_by_ahv_21, rel=0.05)
 
 
 def test_last_year_is_the_horizon_of_the_sheet() -> None:

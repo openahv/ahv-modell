@@ -125,7 +125,9 @@ export function createCards(ctx) {
   function paceText(id, per) {
     const display = cardOf(id)?.pace_display;
     if (!display || per === null || per === undefined) return null;
-    return `${formatSigned(per * display.factor, display.decimals)} ${t(`karte.einheit.${display.unit}`)}`;
+    const pace = per * display.factor;
+    if (Math.abs(pace) < 0.5 / 10 ** display.decimals) return t("karte.tempo_gleich"); // «0,0000 Kinder pro Frau und Jahr» sagt niemandem etwas
+    return `${formatSigned(pace, display.decimals)} ${t(`karte.einheit.${display.unit}`)}`;
   }
 
   function currentPace(id) {

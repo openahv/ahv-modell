@@ -546,9 +546,8 @@ async function model() {
   if (kern) return kern;
   if (!stand.runtime_available) return null;
   nodes.status.hidden = false;
-  const next = new Rechenkern((step) => {
-    nodes.status.textContent = t(`rechner.status_${step}`);
-  }, stand.bytecode);
+  nodes.status.textContent = t("vortrag.laedt");
+  const next = new Rechenkern(() => {}, stand.bytecode);
   try {
     await next.start();
     kern = next;
@@ -600,8 +599,15 @@ function fill() {
   return filled;
 }
 
+// Solange noch etwas fehlt, wartet das Vorführen: Sonst begänne es mit einem Teil der Folien.
+function holdShow(on) {
+  nodes.show.disabled = on;
+  nodes.show.textContent = t(on ? "vortrag.vorfuehren_wartet" : "vortrag.vorfuehren");
+}
+
 async function compute() {
   filling = true;
+  if (!state.presenting && nextTask()) holdShow(true);
   for (let task = nextTask(); task; task = nextTask()) {
     const { one, scenario, effect } = task;
     const key = effect ? resultKey(stand, one.scenario, one.values, "wirkung") : keyOf(one, scenario);
@@ -624,6 +630,7 @@ async function compute() {
     renderSoon();
   }
   if (kern) nodes.status.hidden = true;
+  holdShow(false);
   filling = false;
 }
 
@@ -772,6 +779,7 @@ async function build() {
   nodes.message = el("p", { class: "klein vortrag-meldung", role: "status" });
   nodes.status = el("p", { class: "klein vortrag-meldung", role: "status", hidden: true });
   nodes.article = el("article", { class: "vortrag", tabindex: -1 });
+  nodes.show = button(t("vortrag.vorfuehren"), () => present(true), "knopf");
   nodes.pages = el("span", { class: "vortrag-seite", "aria-live": "polite" });
   nodes.pager = el("div", { class: "vortrag-blaettern", hidden: true }, button(t("vortrag.zurueck"), () => showPage(page - 1)), nodes.pages, button(t("vortrag.weiter"), () => showPage(page + 1)), button(t("vortrag.beenden"), () => present(false)));
   const shared = state.foreign
@@ -785,7 +793,7 @@ async function build() {
     { class: "vortrag-leiste nur-bildschirm" },
     el("details", { class: "vortrag-auswahl" }, nodes.choiceTitle, el("div", { class: "vortrag-wahl" }, el("p", { class: "vortrag-wahl-titel" }, t("vortrag.wahl_varianten")), nodes.choices, el("p", { class: "vortrag-wahl-titel" }, t("vortrag.wahl_teile")), nodes.partList)),
     nodes.ends,
-    button(t("vortrag.vorfuehren"), () => present(true), "knopf"),
+    nodes.show,
     button(t("rechner.link_kopieren"), copyLink),
     button(t("vortrag.drucken"), async () => {
       await fill();

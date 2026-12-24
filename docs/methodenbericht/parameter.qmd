@@ -36,7 +36,8 @@ Abgewiesen wird ein Parameter
   ([Entscheid Q-2.10 (Regler und Reglerbereiche)](../entscheidungen/Q-2-parameter.md#q-2-10)).
 
 **Regler.** Der Regler (`slider`) eines Parameters legt fest, in welchem Bereich und in welchen Schritten man ihn
-verändern darf: heute in Szenariodateien, später auf einer Webseite mit Schiebereglern. Ein Zeitpfad gibt Werte für
+verändern darf, in Szenariodateien und auf der Webseite. Die Webseite bietet nicht jeden Regler an
+([Entscheid Q-2.10 (Regler und Reglerbereiche)](../entscheidungen/Q-2-parameter.md#q-2-10), Punkt 7). Ein Zeitpfad gibt Werte für
 Stützjahre; dazwischen wird linear interpoliert, davor und danach bleibt der Wert gleich (@eq-zeitpfad im Kapitel
 [F Unsicherheit](f-unsicherheit.qmd)).
 

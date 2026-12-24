@@ -340,7 +340,8 @@ def alternative_results() -> tuple[pd.DataFrame, pd.DataFrame]:
     )
     shift = parameters["credit_effect_new_pension"] * (kappa - 1)
     shift[0] = 0.0
-    with mock.patch("ahv_model.benefits.credit_shift", lambda *args, **kwargs: shift):
+    by_sex = np.repeat(shift[:, None], 2, axis=1)  # the same for men and women
+    with mock.patch("ahv_model.benefits.credit_shift", lambda *args, **kwargs: by_sex):
         alternative = run(parameters)
     return base.yearly, alternative.yearly
 

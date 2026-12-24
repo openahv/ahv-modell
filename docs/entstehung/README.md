@@ -1,8 +1,8 @@
 # So ist OpenAHV entstanden
 
 OpenAHV ist ein offenes Projektionsmodell der AHV-Finanzen von 2025 bis 2130. Gebaut wurde es mit Claude, den
-KI-Modellen von Anthropic. Geprüft wurde es von anderen Claude-Modellen: Ein Modell prüft nie, was es selbst gebaut
-hat. Dazu kommen automatische Tests, eine Nachrechnung eines Stichjahres ohne Blick in den Code und der Abgleich mit
+KI-Modellen von Anthropic. Die Rechnung prüfte immer ein anderes Claude-Modell als jenes, das sie gebaut
+hat. Nur bei Routinearbeit und den späteren Teilen der Webseite war das nicht so (siehe unten). Dazu kommen automatische Tests, eine Nachrechnung eines Stichjahres ohne Blick in den Code und der Abgleich mit
 amtlichen Zahlen. **Bisher nur von KI geprüft; eine Prüfung durch Fachleute steht aus.** Diese Seiten zeigen, wie das
 Modell in acht Bauschritten und mit der Webseite entstanden ist, mit Ziel, Bauauftrag, Quellen, Entscheiden und
 Prüfung je Schritt. Was die Prüfungen im Einzelnen ergaben und wo das Modell seine Ziele verfehlt, steht auf den
@@ -80,6 +80,9 @@ Bau)](../entscheidungen/G-4-pruefung-und-freigabe.md#g-4-4)).
 | 7 | Claude Opus 5.5, mit Ultracode (Stresstest) | Claude Sonnet 5.5 |
 | 8 | Claude Opus 5.5 | Claude Sonnet 5.5 |
 | 9 | Claude Fable 5.2 (Seiten «Methode» mit Claude Opus 5.5, Routine und Tests mit Claude Sonnet) | erster Stand: Claude Opus 5.5 (Zahlen und Technik) und Claude Sonnet 5.5 (Texte); spätere Teile mit Tests |
+
+In den Schritten 1, 4, 6 und 7 hat Claude Sonnet Routinearbeit gebaut und auch geprüft. Die späteren Teile der Webseite prüfte bis
+Version 1.0 noch kein anderes Modell.
 
 Die Prüfung mit Claude Sonnet 5.5 setzt mehrere unabhängige Prüfer ein, mit getrennten Prüfpunkten, und einen
 Skeptiker, der jeden gemeldeten Fehler nachprüft. Bei Bauten von Fable prüfte zusätzlich Claude Opus 5.5. Dazu kommen

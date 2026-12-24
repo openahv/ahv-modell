@@ -45,6 +45,7 @@ from ahv_model.reference_age import (
     behavioural_reference_ages,
     claiming_reference_ages,
     current_law_reference_ages,
+    draws_under_the_new_law,
     early_drawing_extension,
     reference_age_of_the_year,
     reference_ages,
@@ -138,7 +139,12 @@ def run(parameters: ResolvedParameters, start: StartPopulation = "observed") -> 
         behaviour, reference_age, current_law, earliest_age_shift, early_years
     )
     window_extension = early_drawing_extension(
-        claiming, reference_age, current_law, earliest_age_shift, early_years
+        claiming,
+        reference_age,
+        current_law,
+        earliest_age_shift,
+        early_years,
+        draws_under_the_new_law(parameters, reference_age, current_law, early_years),
     )
     demography = run_demography(
         parameters,

@@ -28,6 +28,11 @@ So hält es auch das Modell. Andere Wirtschaftsannahmen je Szenario zu kombinier
 wäre eine eigene Konstruktion ohne Quelle; ihre Wirkung zeigt stattdessen die Sensitivität
 ([Entscheid L-3.1 (Bandbreiten der Sensitivität)](L-3-sensitivitaet-und-unsicherheit.md#l-3-1)).
 
+Die Szenarien sind keine Prognosen, und die Wirklichkeit lag oft daneben. Die Verwaltungskontrolle des Parlaments hat 2018 die Szenarien von 2002, 2005 und
+2010 geprüft. Die Zunahme der Bevölkerung war in fast allen Jahren unterschätzt, sogar im hohen Szenario, vor allem wegen der Zuwanderung (BBl 2019
+1983 und 1984). Bei den Menschen im Rentenalter war es zuletzt umgekehrt. Die Szenarien von 2015 und 2020 erwarteten für 2025 mehr, als es gab (Kapitel
+«Validierung», Abschnitt «Zerlegung des Fehlers»).
+
 Die Namen beschreiben die Bevölkerung, nicht die Lage der AHV. Das hohe Szenario verbindet mehr Geburten, mehr
 Zuwanderung und eine höhere Lebenserwartung; für die AHV heben sich diese Wirkungen teilweise auf, weil mehr Erwerbstätige
 mehr Beiträge bringen und eine höhere Lebenserwartung mehr Renten kostet. Dass «hoch» im Modell in jedem Jahr über der
@@ -43,6 +48,8 @@ Abgleichs ([Entscheid D-4.1 (Prüfschwellen gegen die Finanzperspektiven)](D-4-a
 - `bsv_fp_2026_exogene_annahmen` (BSV, Exogene Annahmen 2026), Fundstelle: S. 1, Tabelle «Exogene Annahmen,
   Indikatoren», Block «Alle Szenarien» (Teuerung, Reallohn) und Blöcke «Referenzszenario», «Szenario tief», «Szenario
   hoch» (Strukturfaktoren).
+- `pvk_bevoelkerungsszenarien_2018` (Parlamentarische Verwaltungskontrolle, Zweckmässigkeit der Bevölkerungsszenarien des BFS), Fundstelle: BBl 2019
+  1983 und 1984.
 
 **Verworfene Alternativen:**
 
@@ -226,6 +233,25 @@ geltende Ordnung unverändert prüfbar. Diese Fragen sind Reformen und stehen ni
 - die Wirkung der Mehrwertsteuer auf das Budget der Haushalte;
 - Rückwirkungen einer Massnahme auf Bruttoinlandprodukt, Lohnsumme oder Wanderung, als eigene spätere Stufe.
 
+*Wie gross die Rückwirkungen sind.* Das BSV hat sie 2026 für drei Massnahmen schätzen lassen (BAK Economics, Forschungsbericht 08/26). Höhere
+Lohnbeiträge senken dort die Reallöhne und die Zahl der Stellen etwas. Eine höhere Mehrwertsteuer hebt vor allem die Preise. Setzt man diese Zahlen in das
+Modell ein, passen sich auch die Renten an. Die Wirkung des Hebels auf den Fonds ändert sich dann um so viel:
+
+| Hebel ab 2030 | Fonds 2040 | Fonds 2070 |
+|---|---:|---:|
+| Lohnbeiträge 1 Punkt höher | −3,2 Prozent | −2,7 Prozent |
+| Mehrwertsteuer 1 Punkt höher | 0,0 Prozent | −0,3 Prozent |
+| Referenzalter 1 Jahr höher | −1,2 Prozent | −0,4 Prozent |
+
+Das rechnet `scripts/rueckwirkung.py`, ohne die Minimalrente auf 5 Franken zu runden, weil ein einziger Schritt so viel ausmacht wie die ganze
+Rückwirkung. Dass bei einem höheren Referenzalter mehr Menschen arbeiten, rechnet das Modell schon selbst. Die Beiträge wachsen dadurch 2040 um 0,9 Prozent,
+so stark wie die Lohnsumme in der Studie.
+
+Die Rechnung hat drei Grenzen. Die Studie nimmt 0,75 Punkte höhere Lohnbeiträge an, hier sind sie linear auf einen Punkt umgerechnet. Sie endet 2040, hier
+gilt die Abweichung von 2040 auch danach. Und sie ist selbst ein Modell: Die meisten Arbeiten über frühere Reformen finden keine gesicherte Wirkung
+höherer Lohnbeiträge auf die Beschäftigung (Demografik, Forschungsbericht 07/26, S. v). Weil die Rückwirkungen klein und unsicher sind, rechnet das Modell
+ohne sie.
+
 Ein offener Punkt für die Reformmodule betrifft die Hinterlassenen im Ausland: Ihr Treiber folgt der Zahl der
 Altersrenten im Ausland des anderen Geschlechts und damit dem Referenzalter der verstorbenen Person
 ([Entscheid C-2.4 (Hinterlassenenrenten im Ausland)](C-2-hinterlassenen-und-kinderrenten.md#c-2-4)). Im Basisfall
@@ -238,12 +264,16 @@ der hinterbliebenen Person ist noch nicht gebaut.
   Jahresausgabe); Art. 33ter Abs. 2, S. 26 (Mischindex mit gesetzlichem Gewicht der Löhne).
 - `bsv_fp_2026_geltende_ordnung` (BSV, Finanzperspektiven gemäss geltender Ordnung), Fundstelle: Blatt
   «Referenzszenario» (Projektion der geltenden Ordnung als Massstab).
+- `bak_2026_finanzierungsoptionen` (BAK Economics für das BSV, Auswirkungen von Massnahmen zur Stabilisierung der AHV), Fundstelle: Tab. 2-4, S. 10;
+  Tab. 3-3, S. 23; Tab. 5-3, S. 38 (Reallohn, Vollzeitstellen und Preisniveau 2030 bis 2040).
+- `demografik_2026_literaturstudie` (Demografik für das BSV, Literaturstudie zu denselben Massnahmen), Fundstelle: S. v.
 
 **Verworfene Alternativen:**
 
 - Reaktionen der Politik einbauen, etwa eine Erhöhung der Mehrwertsteuer, sobald der Fonds sinkt: nicht Gesetz, nicht
   vorhersagbar, und die Lücke verschwände aus den Ergebnissen.
 - Die Projektion bei 2040 enden lassen: verbirgt die langfristige Lücke, die die Finanzierung der AHV bestimmt.
+- Die geschätzten Rückwirkungen fest einbauen: Sie enden 2040, gelten nur für drei Massnahmen in einer Grösse und sind unsicher.
 - Hebel des Gesetzes als Annahmen in der Sensitivität: Das Gewicht der Löhne im Rentenindex ist Gesetz; eine Änderung
   ist eine Reform.
 
@@ -264,7 +294,7 @@ von `uv run ahv build-docs`).
 
 **Geprüft:** Kein eigener Test für den Satz; er steht im Textkatalog, dessen Schlüssel `tests/test_texts.py` prüft. Die
 Zahlen zu den Hinterlassenen im Ausland prüft `tests/test_benefits_docs.py`, Test `test_variables_have_every_key_as_text`
-(Variablen `widows_men_67_2032` und `widows_men_67_2040`).
+(Variablen `widows_men_67_2032` und `widows_men_67_2040`), jene zu den Rückwirkungen `tests/test_lever_feedback.py`.
 
 **Festgelegt von:** der KI (Claude).
 
@@ -292,7 +322,9 @@ Reallohn, Strukturfaktor, Teuerung und reale Rendite auf ihrem letzten amtlichen
    ([Entscheid D-1.5 (Mehrwertsteuer nach 2040)](D-1-einnahmen.md#d-1-5),
    [Entscheid D-1.6 (Übrige Einnahmen)](D-1-einnahmen.md#d-1-6)).
 
-**Begründung:** Nach dem Horizont gibt es keine amtliche Quelle mehr; jeder Wert ist eine eigene Annahme. Den letzten
+**Begründung:** Nach dem Horizont erläutert kein Amt mehr, womit es rechnet. Jeder Wert ist darum eine eigene Annahme. Für die Sterblichkeit gibt es ältere
+Tafeln des BFS von 2023, die bis 2150 reichen. Das Modell folgt ihnen nicht, weil das Szenario von 2025 neuer ist, und zeigt den Unterschied als
+Vergleichslauf ([Entscheid L-2.4 (Vergleichsläufe zur Lebenserwartung)](L-2-alternative-parametersaetze.md#l-2-4)). Den letzten
 amtlichen Wert zu halten, ist die einfachste und durchsichtigste: Sie fügt keinen eigenen Trend hinzu, den niemand
 begründet, und lässt sich für Aussenstehende in einem Satz prüfen. Die Annahmen des BSV sind schon vor 2040 konstant
 (Reallohn 0,6 und Teuerung 1,0 Prozent), die Würfel (Datentabellen) des BFS halten Geburten und Wanderung 2056 bis

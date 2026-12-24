@@ -1,6 +1,6 @@
 [project]
 name = "ahv-model"
-version = "1.1.0"
+version = "2.0.0"
 description = "OpenAHV: offenes, prüfbares Projektionsmodell der AHV-Finanzen 2025–2130"
 readme = "README.md"
 license = "AGPL-3.0-or-later"

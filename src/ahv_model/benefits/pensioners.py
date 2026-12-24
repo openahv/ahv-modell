@@ -380,21 +380,25 @@ def early_share(profile: np.ndarray, first_offset: int) -> np.ndarray:
 
 
 def share_at_reference_age(
-    profile: np.ndarray, first_offset: int, offset: np.ndarray
+    profile: np.ndarray,
+    first_offset: int,
+    offset: np.ndarray,
+    window_extension: np.ndarray | None = None,
+    early: EarlyDrawing | None = None,
 ) -> np.ndarray:
-    r"""Share of the pensions of a cell that is drawn at the reference age, not before.
+    r"""Share of the pensions of a cell that is drawn from the claiming age on, not before.
 
     The rate at :math:`d \le 0` is :math:`u^{\beta}(d)\,\beta_s(0) + u^{v}(d)\,v_s`
-    (:func:`take_up_rate`); its first part draws at the reference age, without a cut (decision
-    C-1.5):
+    (:func:`take_up_rate`); its first part draws from the claiming age on, its second part before
+    (decisions C-1.5 and C-1.7):
 
     .. math::
 
         \phi_s(d) = \frac{u^{\beta}(d)\,\beta_s(0)}
-            {u^{\beta}(d)\,\beta_s(0) + \bigl(1 - u^{\beta}(d)\bigr)\,v_s}
+            {u^{\beta}(d)\,\beta_s(0) + u^{v}(d)\,v_s}
 
-    with :math:`u^{\beta}(d)` between 0 (one year before the reference age and earlier) and 1 (from
-    the reference age on).
+    with the weights of :func:`interpolation_weights` for the window of the cell, the same as for
+    the number of pensions: 0 one year before the claiming age and earlier, 1 from there on.
 
     Parameters
     ----------
@@ -403,16 +407,28 @@ def share_at_reference_age(
     first_offset : int
         :math:`d_0`, the years past the reference age of the first point.
     offset : numpy.ndarray
-        :math:`d`, years past the reference age, ``[year, sex, age]``.
+        :math:`d`, years past the claiming age, ``[year, sex, age]``.
+    window_extension : numpy.ndarray or None
+        :math:`e`, as in :func:`take_up_rate`.
+    early : EarlyDrawing or None
+        Window and rate of early drawing by cell, for the women, as in :func:`take_up_rate`.
 
     Returns
     -------
     numpy.ndarray
-        :math:`\phi_s`, share, ``[year, sex, age]``.
+        :math:`\phi_s`, share, ``[year, sex, age]``; 0 where nobody draws.
     """
-    weight, _ = interpolation_weights(offset, 0.0)
-    at_reference_age = weight * profile[:, -first_offset][None, :, None]
-    return at_reference_age / (at_reference_age + (1 - weight) * profile[:, 1][None, :, None])
+    years = np.full(offset.shape, -first_offset - 1.0)
+    rate = np.broadcast_to(profile[:, 1][None, :, None], offset.shape)
+    if early is not None:
+        years = np.where(early.cells, early.years, years)
+        rate = np.where(early.cells, early.rate, rate)
+    if window_extension is not None:
+        years = years + window_extension
+    from_claiming_age, before = interpolation_weights(offset, years)
+    from_claiming_age = from_claiming_age * profile[:, -first_offset][None, :, None]
+    drawn = from_claiming_age + before * rate
+    return np.divide(from_claiming_age, drawn, out=np.zeros(drawn.shape), where=drawn > 0)
 
 
 def pensioners(population: np.ndarray, rate: np.ndarray) -> np.ndarray:

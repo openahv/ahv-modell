@@ -3,8 +3,9 @@
 ``web/static/js/einstellung.js`` reads the part of the address after «#». A link may name a slider
 the website no longer offers (Entscheid Q-2.10, point 7) or a value outside its range; the page
 leaves it out and says so, as with every name it does not know. A jump mark on the page or the card
-of a slider is no setting, so following one keeps the settings. The PDF links to the uncertain
-assumptions this way (Entscheid L-3.6). The logic runs with node, as in ``tests/test_web_ux.py``.
+of a slider is no setting, so following one keeps the settings. Other documents link to the
+uncertain assumptions this way (Entscheid L-3.6). The logic runs with node, as in
+``tests/test_web_ux.py``.
 """
 
 from __future__ import annotations
@@ -149,7 +150,7 @@ def test_a_link_gives_back_the_settings_it_was_written_from(tmp_path: Path) -> N
 
 
 def test_a_jump_mark_or_the_card_of_a_slider_is_no_setting(tmp_path: Path) -> None:
-    targets = ["#inhalt", "#alle", "#regler=immigration", "#unsicher", "#u-neue_renten"]
+    targets = ["#inhalt", "#regler=immigration", "#topf=birth_capital", "#unsicher", "#u-pflege"]
     settings = ["", "#s=low", "#immigration=120000", "#von=2025&bis=2130", "#regler=a_b&s=low"]
     answers = read(tmp_path, [*targets, *settings])
     assert [answer["target"] for answer in answers] == [True] * 5 + [False] * 5
@@ -213,6 +214,33 @@ def test_the_page_knows_every_other_entry_its_scripts_read_from_an_address(tmp_p
     switches = re.search(r"const flags = \{([^}]*)\}", scripts["zeitraum.js"])
     assert switches is not None
     named |= set(re.findall(r"(\w+):", switches.group(1)))
-    assert {"s", "v", "von", "bis", "bsv", "rueck", "regler", "bild", "varianten"} == named
+    assert {"s", "v", "von", "bis", "bsv", "rueck", "bild", "varianten"} < named
+    assert {"regler", "topf"} < named and len(named) == 10
     [answer] = read(tmp_path, ["#" + "&".join(f"{name}=1" for name in sorted(named))])
     assert (answer["dropped"], answer["values"]) == ([], {})
+
+
+def test_the_card_a_link_names_stays_in_view_until_someone_takes_over() -> None:
+    """On a phone everything stands in one column. The result comes after the jump to the card, with
+    the chart of a pot 700 pixels of it, and pushed the card out of sight. Whoever touches, scrolls
+    or types has taken over; from then on the page stays where they put it."""
+    script = (JS_DIR / "rechner.js").read_text(encoding="utf-8")
+    assert "if (part) keepInView(() => stacked.matches && scrollToPart(part));" in script
+    keep = script[script.index("function keepInView(show)") :]
+    keep = keep[: keep.index("\n}\n")]
+    assert '["pointerdown", "touchstart", "wheel", "keydown"]' in keep
+    assert "watch.disconnect()" in keep
+    assert '"#rechner, #rechner .toepfe"' in keep  # beside a longer column a pot changes no height
+
+
+def test_a_link_shows_what_it_is_about() -> None:
+    """The card it names, the chart of a pot («topf=») or the card of its uncertain assumption, on
+    the first visit and in a tab that is already open (Entscheid Q-2.10)."""
+    script = (JS_DIR / "rechner.js").read_text(encoding="utf-8")
+    show = script[script.index("const showWanted = ") :]
+    show = show[: show.index("\n  };\n")]
+    assert "showPot(pot)" in show and "showCard(named)" in show
+    assert "ids.every(isAssumption)" in show and "uncertainty.open(" in show
+    assert "showWanted(wanted);" in script and "showWanted(asked);" in script
+    change = script[script.index('addEventListener("hashchange"') :]
+    assert change.index("const asked = ") < change.index("settled();")  # it rewrites the address

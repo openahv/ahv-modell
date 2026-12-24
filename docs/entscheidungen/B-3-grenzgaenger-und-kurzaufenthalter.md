@@ -28,7 +28,7 @@ neben einer amtlichen Zahl. Nach 2055 hält das Modell die Zahl fest
 
 Das Modell gibt ihnen die Vollzeitäquivalente je Person und das Einkommen je Vollzeitstelle der beitragspflichtigen Erwerbspersonen der
 Wohnbevölkerung desselben Geschlechts. In Wirklichkeit verdienen sie etwas weniger. Nach der Volkswirtschaftlichen Gesamtrechnung erhielten sie und die Kurzaufenthalter 2025 je Person 81’200
-Franken Arbeitnehmerentgelt, die übrigen Erwerbstätigen 94’300, also 14 Prozent mehr als sie. Die Vereinfachung bleibt, weil eine zweite sie fast aufhebt: Das Modell
+Franken Arbeitnehmerentgelt, die übrigen Erwerbstätigen 94’300, also 16 Prozent mehr als sie. Die Vereinfachung bleibt, weil eine zweite sie fast aufhebt: Das Modell
 gibt auch allen Altern denselben Lohn, obwohl Ältere mehr verdienen und ihr Anteil steigt. Beides zusammen ändert den Fonds 2040 um −0,5 und 2070 um +3,6 Prozentpunkte. Ihre Altersstruktur braucht das Modell dafür nicht. Weil ihr Einkommen 2025
 im gemessenen AHV-pflichtigen Einkommen steckt, zählt nur ihr Wachstum: Wachsen sie gleich schnell wie die
 Wohnbevölkerung, ändern sie die Beiträge nicht. Das Modell startet mit dem Szenario des BFS (417’592 Ende 2025), nicht mit der Messung (408’396,

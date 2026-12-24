@@ -59,8 +59,9 @@ validierung.qmd:
       - validation.rolling_contributions_3_crossing_start = 2019
       - validation.rolling_contributions_3_crossing_signed < -1
       - "|validation.rolling_contributions_3_others_signed| < 1"
-  - satz: "Ein Drift unter ±0,4 Prozentpunkten pro Jahr bleibt bei zehn Jahren unsichtbar"
+  - satz: "Ein Drift unter rund ±0,9 Prozentpunkten pro Jahr, gut zwei Standardfehler, bleibt bei zehn Jahren unsichtbar"
     gilt:
+      - 0.376 < validation.contribution_drift_error < 0.42  # mal 2,26 (t-Wert bei zehn Jahren) gibt rund 0,9
       - "|validation.contribution_drift_signed| < validation.contribution_drift_error"
       - "|labour.bsv_deviation_yearly| < validation.contribution_drift_error"
       - labour.bsv_deviation_max_year = 2040

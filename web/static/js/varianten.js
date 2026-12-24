@@ -2,17 +2,17 @@
 // Grafik und stellt sie auf der Seite «Vorstellen» vor. Die Varianten liegen im Speicher des Browsers (speicher.js); was jede Variante
 // ergibt, rechnet das Modell. Diese Datei zeigt nur an.
 
-import { describeSettings, valueText } from "./beschreibung.js";
+import { describeSettings, idOfSetting, valueText } from "./beschreibung.js";
 import { pointsOf, stagesOf } from "./einstellung.js";
 import { formatQuantity } from "./format.js";
 import { clear, el, formatParameter, laeufe, root, stand, t, texts, valueAt } from "./kern.js";
 import { calm } from "./ruhe.js";
-import { addSolution, changeSolution, copySolution, draft, fileOf, forgetEverything, moveSolution, onSolutions, readFile, readResult, removeSolution, resultKey, sameAs, settingKey, shareHash, showSolution, solution, solutions, storageWorks, takeSolutions, writeDraft, writeResult } from "./speicher.js";
+import { addSolution, changeSolution, copySolution, draft, fileOf, forgetEverything, moveSolution, onSolutions, openedBy, readFile, readResult, removeSolution, resultKey, sameAs, settingKey, shareHash, showSolution, solution, solutions, storageWorks, takeSolutions, writeDraft, writeResult } from "./speicher.js";
 import { SHORT_RANGE } from "./zeitraum.js";
 import { fundYears } from "./zeitreihen.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
-const ACTIVE = "openahv.aktiv"; // welche Variante offen ist, bleibt beim Neuladen des Tabs erhalten
+const ACTIVE = "openahv.aktiv"; // welche Variante offen ist und mit welcher Einstellung, bleibt beim Neuladen des Tabs erhalten
 
 // Die Klasse der Farbe einer Variante, dieselbe im Rechner und auf der Seite «Vorstellen».
 export const colourClass = (one) => (one.colour === null || one.colour === undefined ? "variante-grau" : `variante-${one.colour}`);
@@ -70,22 +70,26 @@ export function createSolutions(ctx) {
   const { annahmen, state } = ctx;
   const results = new Map(); // Schlüssel -> Ergebnis des Laufs
   const failed = new Set();
-  let active = sessionStorageGet();
+  const left = opened(); // womit dieser Tab vor dem Neuladen dastand
+  let active = null;
+  let borrowed = false; // die Einstellung kommt aus einem Link, und die Person hat sie noch nicht verändert
   let renaming = null;
   let undo = null; // { name, back() } nach dem Löschen
   let working = false;
 
-  function sessionStorageGet() {
+  const here = () => idOfSetting(annahmen, state.scenario, state.values);
+  function opened() {
     try {
-      return sessionStorage.getItem(ACTIVE);
+      const { id = null, setting = null } = JSON.parse(sessionStorage.getItem(ACTIVE)) ?? {};
+      return { id, setting };
     } catch {
-      return null;
+      return { id: null, setting: null };
     }
   }
   function setActive(id) {
     active = id;
     try {
-      if (id) sessionStorage.setItem(ACTIVE, id);
+      if (id) sessionStorage.setItem(ACTIVE, JSON.stringify({ id, setting: here() }));
       else sessionStorage.removeItem(ACTIVE);
     } catch {
       // ohne Speicher gilt es bis zum Neuladen
@@ -158,6 +162,10 @@ export function createSolutions(ctx) {
     ctx.changed();
   }
 
+  // Der Vorschlag für den Namen: jener des Beispiels, wenn genau seine Einstellung dasteht, sonst einer aus den Einstellungen.
+  const examples = () => [...document.querySelectorAll(".fragen-knoepfe a")].map((link) => ({ name: link.textContent.trim(), ...ctx.read(link.hash) }));
+  const proposedName = () => examples().find((one) => idOfSetting(annahmen, one.scenario, one.values) === here())?.name ?? suggestName(annahmen, state.values, state.scenario);
+
   // Der Weg zur Seite «Vorstellen»: Wer noch nichts gespeichert hat, stellt die offene Einstellung vor.
   const presentLink = (cls) =>
     el(
@@ -180,7 +188,7 @@ export function createSolutions(ctx) {
     if (bar.hidden) return;
     const button = (text, onclick, cls = "knopf-leise") => el("button", { type: "button", class: cls, onclick }, text);
     if (!one) {
-      field.placeholder = suggestName(annahmen, state.values, state.scenario);
+      field.placeholder = proposedName();
       const typing = document.activeElement === field;
       bar.replaceChildren(field, button(t("variante.speichern"), saveNew, "knopf klein"));
       if (typing) field.focus();
@@ -189,7 +197,7 @@ export function createSolutions(ctx) {
     const name = el("strong", { class: `variante-name ${colourClass(one)}` }, one.name);
     if (isSame(one)) bar.replaceChildren(name, el("span", { class: "klein" }, t("variante.gespeichert")), button(t("variante.neu"), ctx.clear), presentLink("knopf-leise"));
     else bar.replaceChildren(name, el("span", { class: "klein" }, t("variante.geaendert")), button(t("variante.sichern"), saveChanged, "knopf klein"), button(t("variante.als_neue"), saveNew), button(t("variante.verwerfen"), () => ctx.load(one.scenario, one.values)));
-    if (!isSame(one)) field.placeholder = suggestName(annahmen, state.values, state.scenario);
+    if (!isSame(one)) field.placeholder = proposedName();
   }
 
   // --- Die Liste ---------------------------------------------------------------------------------------------------------
@@ -333,7 +341,9 @@ export function createSolutions(ctx) {
 
   function draftEntry() {
     const last = draft();
-    if (!last || sameAs(last.scenario, last.values) || (hasSettings() && !current())) return null;
+    if (!last || sameAs(last.scenario, last.values)) return null;
+    // Steht der letzte Stand gerade da, braucht es ihn nicht nochmals. Ein fremder Link ist nicht der letzte Stand der Person.
+    if (hasSettings() && !current() && (!borrowed || idOfSetting(annahmen, last.scenario, last.values) === here())) return null;
     if (current() && !isSame(current())) return null; // die offene Variante ist gerade geändert: Das ist der letzte Stand
     const name = suggestName(annahmen, last.values, last.scenario);
     return el(
@@ -349,10 +359,7 @@ export function createSolutions(ctx) {
 
   // Zum Anfangen: die fertigen Beispiele der Seite als eigene Varianten übernehmen.
   function takeExamples() {
-    for (const link of document.querySelectorAll(".fragen-knoepfe a")) {
-      const { scenario, values } = ctx.read(link.hash);
-      if (!sameAs(scenario, values)) addSolution({ name: link.textContent.trim(), scenario, values, version: stand.version });
-    }
+    for (const { name, scenario, values } of examples()) if (!sameAs(scenario, values)) addSolution({ name, scenario, values, version: stand.version });
     fill();
   }
 
@@ -407,16 +414,21 @@ export function createSolutions(ctx) {
     // Nach jedem fertigen Lauf: den Stand ohne Namen merken und das Ergebnis der offenen Variante behalten.
     remember() {
       if (active && !hasSettings() && !Object.keys(current()?.values ?? {}).length) setActive(null);
-      if (hasSettings() && !sameAs(state.scenario, state.values)) writeDraft(state.scenario, state.values);
+      if (hasSettings() && !borrowed && !sameAs(state.scenario, state.values)) writeDraft(state.scenario, state.values);
       undo = null;
       drawAll();
     },
     leave: () => setActive(null),
-    // Eine Einstellung, die einer gespeicherten Variante gleicht (etwa aus einem Link), öffnet diese.
-    recognise() {
-      const same = hasSettings() ? sameAs(state.scenario, state.values) : null;
-      if (same) setActive(same.id);
-      else if (!hasSettings()) setActive(null);
+    // Die Person hat etwas verändert: Die offene Variante gehört zu dem, was jetzt dasteht.
+    moved() {
+      borrowed = false;
+      if (active) setActive(active);
+    },
+    // Die Einstellung kommt aus der Adresse, beim Laden der Seite (loading) oder weil ein anderer Link offen ist.
+    recognise(loading = false) {
+      const id = openedBy(state.scenario, state.values, here(), loading ? left : null);
+      borrowed = hasSettings() && id === null;
+      setActive(id);
     },
     // Die Varianten, die neben der eigenen Einstellung in der Grafik stehen: [{ solution, result }].
     compared: () => solutions().filter((one) => one.shown && !(one.id === active && isSame(one)) && resultOf(one)).map((one) => ({ solution: one, result: resultOf(one) })),

@@ -245,14 +245,14 @@ Streitpunkt: Gutschriften ab 2027 anderthalbmal so hoch (Wirkung auf die Neurent
 
 | Grösse | 2030 | 2040 | 2050 | 2070 | 2100 | 2130 |
 |---|---:|---:|---:|---:|---:|---:|
-| Fonds, Mio. Franken | 57’147 | 20’695 | −33’233 | −256’081 | −914’001 | −1’416’794 |
-| Differenz zu «Basis» | −382 | −5’026 | −16’814 | −72’514 | −298’826 | −933’183 |
-| Fonds in % der Ausgaben | 86,4 | 23,7 | −30,4 | −153,7 | −313,1 | −285,0 |
-| Differenz zu «Basis» | −0,8 | −6,0 | −15,2 | −41,9 | −99,4 | −186,4 |
-| Umlageergebnis, Mio. Franken | −2’462 | −4’264 | −4’526 | −6’456 | 4’286 | 46’616 |
-| Differenz zu «Basis» | −155 | −599 | −1’100 | −1’931 | −3’300 | −5’482 |
-| Ausgaben, Mio. Franken | 66’139 | 87’204 | 109’429 | 166’590 | 291’876 | 497’052 |
-| Differenz zu «Basis» | 194 | 751 | 1’379 | 2’420 | 4’136 | 6’870 |
+| Fonds, Mio. Franken | 57’183 | 20’865 | −32’882 | −255’337 | −912’185 | −1’412’362 |
+| Differenz zu «Basis» | −346 | −4’856 | −16’463 | −71’771 | −297’011 | −928’750 |
+| Fonds in % der Ausgaben | 86,5 | 23,9 | −30,1 | −153,3 | −312,5 | −284,1 |
+| Differenz zu «Basis» | −0,8 | −5,8 | −14,9 | −41,5 | −98,7 | −185,5 |
+| Umlageergebnis, Mio. Franken | −2’452 | −4’253 | −4’517 | −6’456 | 4’286 | 46’616 |
+| Differenz zu «Basis» | −145 | −588 | −1’091 | −1’931 | −3’300 | −5’482 |
+| Ausgaben, Mio. Franken | 66’127 | 87’191 | 109’418 | 166’590 | 291’876 | 497’052 |
+| Differenz zu «Basis» | 181 | 737 | 1’367 | 2’420 | 4’136 | 6’870 |
 
 ### gutschriften_halbe_hoehe
 
@@ -260,14 +260,14 @@ Streitpunkt: Gutschriften ab 2027 halb so hoch (Wirkung auf die Neurenten −50 
 
 | Grösse | 2030 | 2040 | 2050 | 2070 | 2100 | 2130 |
 |---|---:|---:|---:|---:|---:|---:|
-| Fonds, Mio. Franken | 57’910 | 30’747 | 374 | −111’092 | −316’444 | 447’940 |
-| Differenz zu «Basis» | 382 | 5’026 | 16’793 | 72’475 | 298’731 | 931’551 |
-| Fonds in % der Ausgaben | 88,1 | 35,9 | 0,4 | −68,7 | −111,6 | 92,7 |
-| Differenz zu «Basis» | 0,8 | 6,1 | 15,5 | 43,1 | 102,2 | 191,3 |
-| Umlageergebnis, Mio. Franken | −2’153 | −3’066 | −2’325 | −2’594 | 10’887 | 57’580 |
-| Differenz zu «Basis» | 155 | 599 | 1’100 | 1’931 | 3’300 | 5’482 |
-| Ausgaben, Mio. Franken | 65’752 | 85’703 | 106’671 | 161’750 | 283’605 | 483’313 |
-| Differenz zu «Basis» | −194 | −751 | −1’379 | −2’420 | −4’136 | −6’870 |
+| Fonds, Mio. Franken | 57’874 | 30’577 | 24 | −111’833 | −318’255 | 443’549 |
+| Differenz zu «Basis» | 346 | 4’856 | 16’443 | 71’733 | 296’920 | 927’160 |
+| Fonds in % der Ausgaben | 88,0 | 35,7 | 0,0 | −69,1 | −112,2 | 91,8 |
+| Differenz zu «Basis» | 0,8 | 5,9 | 15,2 | 42,7 | 101,6 | 190,4 |
+| Umlageergebnis, Mio. Franken | −2’162 | −3’077 | −2’335 | −2’594 | 10’887 | 57’580 |
+| Differenz zu «Basis» | 145 | 588 | 1’091 | 1’931 | 3’300 | 5’482 |
+| Ausgaben, Mio. Franken | 65’764 | 85’717 | 106’683 | 161’750 | 283’605 | 483’313 |
+| Differenz zu «Basis» | −181 | −737 | −1’367 | −2’420 | −4’136 | −6’870 |
 
 ### iv_zins_1_ab_2027
 

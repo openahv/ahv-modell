@@ -107,7 +107,7 @@ function numbersOf(setting) {
 
 // Ein Teil nach «#», der keine Einstellung ist, sondern ein Ziel auf der Seite: eine Sprungmarke («#inhalt», «#alle») oder die
 // Karte eines Reglers («#regler=…»). Wer ihm folgt, behält seine Einstellung.
-export const isTarget = (hash) => /^#(regler=[^&]*|[^=]+)$/.test(hash);
+export const isTarget = (hash) => /^#((regler|topf)=[^&]*|[^=]+)$/.test(hash);
 
 // Alte Links nennen beim Solidaritätsfonds ein festes Auszahlungsjahr. Der Regler zählt heute die Jahre ab der ersten Einlage;
 // der Link gibt dasselbe Jahr. Liegt es vor der ersten Einlage, zahlt der Topf ab der ersten Einlage, wie früher.
@@ -131,8 +131,8 @@ function bothPassThroughs(annahmen, query, values) {
 }
 
 // Was ausser Einstellungen in einer Adresse stehen darf: Szenario und Version, Zeitraum und Vergleichsreihen (zeitraum.js), die Karte
-// eines Reglers, eine Grafik und geteilte Varianten (speicher.js).
-const OTHER_KEYS = new Set(["s", "v", "von", "bis", "bsv", "rueck", "regler", "bild", "varianten"]);
+// eines Reglers, die Grafik eines Topfs, eine Grafik und geteilte Varianten (speicher.js).
+const OTHER_KEYS = new Set(["s", "v", "von", "bis", "bsv", "rueck", "regler", "topf", "bild", "varianten"]);
 
 // Alle Einstellungen und das Ausgangsszenario aus dem Teil einer Adresse nach «#». «v» ist die Version des Modells,
 // mit der der Link entstand. «dropped» nennt die Angaben, die der Rechner weglässt: Regler, die es nicht (mehr) gibt,

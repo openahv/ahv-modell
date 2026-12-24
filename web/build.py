@@ -702,10 +702,10 @@ def example_enough(
     if min(gain.min(), gap.min()) <= 0:
         raise BuildError("Karte «Referenzalter»: Gewinn oder Lücke ist nicht in jedem Jahr positiv")
     return {
-        "gewinn_von": format_number(float(gain.min()), 0),
-        "gewinn_bis": format_number(float(gain.max()), 0),
-        "luecke_von": format_number(float(gap.min()), 0),
-        "luecke_bis": format_number(float(gap.max()), 0),
+        "gewinn_von": format_number(float(gain.min()), 1),
+        "gewinn_bis": format_number(float(gain.max()), 1),
+        "luecke_von": format_number(float(gap.min()), 1),
+        "luecke_bis": format_number(float(gap.max()), 1),
         "jahr": str(year),
         "bis": str(floor.last_year_below),
         "tief": ratio(floor.lowest),
@@ -789,9 +789,9 @@ def address_of(based_on: str, values: Mapping[str, Any]) -> str:
     return "&".join(scenario + [f"{key}={written(value)}" for key, value in values.items()])
 
 
-NO_SETTING = frozenset({"v", "regler", "von", "bis", "bsv", "rueck"})
-"""What an address may name besides settings and the scenario: its version, the open card, the
-period and the comparison series of the charts."""
+NO_SETTING = frozenset({"v", "regler", "topf", "von", "bis", "bsv", "rueck"})
+"""What an address may name besides settings and the scenario: its version, the card or the pot to
+show, the period and the comparison series of the charts."""
 
 
 def settings_of(address: str) -> tuple[str, dict[str, Any]]:

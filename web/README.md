@@ -74,6 +74,10 @@ stärksten», «hält die Schwelle», «steigt danach wieder»), prüft `tests/t
   Links aus `links.yaml` steht das Ergebnis sofort da (`vorab.js`): Der Bau hat es mit demselben Modell gerechnet (`daten/beispiel-<id>.json`
   und `daten/vorab-<kennung>.json`, genau die Antwort des Modells im Browser). Für jede andere Einstellung steht «…», nie die Zahl ohne
   Einstellung. **Wer einen Link in ein Dokument setzt, trägt ihn in `links.yaml` ein.** Ein Eintrag kostet den Bau etwa eine halbe Sekunde.
+- **Was ein Link zeigt:** `regler=<id>` öffnet die Karte eines Reglers, `topf=birth_capital` oder `topf=solidarity_fund` die Grafik eines Topfs. Stellt der
+  Link nur eine unsichere Annahme um, öffnet er deren Karte, bei mehreren ihren Abschnitt. Sonst beginnt die Seite oben. Auf dem Handy bleibt
+  das Ziel gleich unter der Grafik des Fonds, bis jemand die Seite bedient. Nach einem Link ist nie eine gespeicherte Variante offen, ausser
+  er gleicht ihr genau (`openedBy` in `speicher.js`).
 - **Welche Antwort gilt** (`lauf.js`, Entscheid G-3.6, Punkt 9): Ein Lauf, der schon rechnet, lässt sich nicht abbrechen. Seine Antwort kommt nur
   auf den Bildschirm, wenn sie zur Einstellung gehört, die dann dasteht (Szenario, Regler und Zieljahr des Finanzierungsbedarfs). Sonst bleibt
   «rechnet» stehen, bis der Lauf der neuen Einstellung fertig ist. Nur beim Ziehen darf die Grafik ein Stück hinter dem Regler herlaufen.
