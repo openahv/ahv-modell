@@ -1329,7 +1329,7 @@ def einkommen(registry: SourceRegistry, root: Path) -> pd.DataFrame:
 
 
 def durchschnittsrente(registry: SourceRegistry, root: Path) -> pd.DataFrame:
-    """Mean old-age pension in Switzerland in December by sex (table AHV 3.3), without 1970 to 1974."""
+    """Mean old-age pension in Switzerland in December by sex (AHV 3.3), without 1970 to 1974."""
     source = "bsv_svs_2026_ahv_beziehende"
     for sheet, where in workbook_sheets(registry, root, source, ["AHV_AVS_3.3"]):
         for cell, text in (
@@ -1483,7 +1483,8 @@ def sozialleistungen(registry: SourceRegistry, root: Path) -> pd.DataFrame:
                     "value": float(thousands + rest),
                     "unit": "Mio. CHF",
                     "source_id": source,
-                    "at": f"S. {page}, Tabelle GRSV 11, Block «Sozialleistungen», Zeile «{name}», Spalte {year}",
+                    "at": f"S. {page}, Tabelle GRSV 11, Block «Sozialleistungen», "
+                    f"Zeile «{name}», Spalte {year}",
                 }
             )
     return pd.DataFrame(rows)
@@ -1501,7 +1502,7 @@ def reference_script(name: str) -> ModuleType:
 
 
 def bsv_fonds(registry: SourceRegistry, root: Path) -> pd.DataFrame:
-    """Fund, debt of the IV, expenditure and revenue in the three scenarios of the BSV, 2025 to 2040.
+    """Fund, debt of the IV, expenditure and revenue in the scenarios of the BSV, 2025 to 2040.
 
     Variant «geltende Ordnung», constant prices of 2025, read from the original file.
     """

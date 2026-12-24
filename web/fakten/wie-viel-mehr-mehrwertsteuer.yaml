@@ -33,9 +33,9 @@ about:
   measure: Zusätzliche Prozentpunkte Mehrwertsteuer für die AHV, jedes Jahr gleich viel, je nach Jahr, in dem die Erhöhung beginnt
   reading: "{mitte@2030} Prozentpunkte heisst: Der Normalsatz läge von 2030 an um {mitte@2030} Punkte höher als nach heutigem Gesetz, die tieferen Sätze im gleichen Verhältnis."
   misreading: >-
-    Das ist keine Empfehlung. Statt der Mehrwertsteuer liessen sich auch der Lohnbeitrag, das Rentenalter oder die Renten ändern. Wächst die
-    Bevölkerung laut tiefem Szenario des Bundes, bräuchte es {tief@2030} statt {mitte@2030} Prozentpunkte, laut hohem {hoch@2030}. Ohne Erhöhung wäre der
-    Fonds nach der gleichen Rechnung vor 2050 aufgebraucht, ausser im hohen Szenario.
+    Das ist keine Empfehlung. Man könnte auch den Lohnbeitrag, das Rentenalter oder die Renten ändern. Wächst die Bevölkerung laut tiefem
+    Szenario des Bundes, bräuchte es {tief@2030} statt {mitte@2030} Prozentpunkte, laut hohem {hoch@2030}. Ohne Erhöhung wäre der Fonds vor
+    2050 aufgebraucht, ausser im hohen Szenario.
   note: Geltendes Recht ohne weitere Reformen. Das Darlehen an die IV zählt zum Fonds.
   breaks:
     - {from: 2028, to: 2040, kind: changed, text: "Das Ziel steht im AHV-Gesetz als Richtwert: Der Fonds soll in der Regel nicht unter den Betrag einer Jahresausgabe sinken (Art. 107 Abs. 3). Das Zieljahr 2050 haben wir gewählt. Im Rechner von OpenAHV kann man es ändern."}

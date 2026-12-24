@@ -233,23 +233,25 @@ class View:
 
     def places(self, source: str) -> list[str]:
         """Where the newest value of every quantity of a source stands."""
-        newest: dict[str, tuple[float, str]] = {}
+        newest: dict[tuple[str, str], tuple[float, str]] = {}  # by its name and by the scenario
         for series in self.chart.series.values():
             for key, column in series.inputs.items():
-                label = label_of(series.text.inputs[key])
+                found = series.text.inputs[key]
+                name = (label_of(found), found.latest().scenario)
                 for year, (origin, place) in column.places.items():
-                    if origin == source and year >= newest.get(label, (0, ""))[0]:
-                        newest[label] = (year, place)
+                    if origin == source and year >= newest.get(name, (0, ""))[0]:
+                        newest[name] = (year, place)
         for series, year in self.chart.borrowed:
             for key, column in series.inputs.items():
                 origin, place = column.places.get(year, ("", ""))
-                label = label_of(series.text.inputs[key])
-                if origin == source and year >= newest.get(label, (0, ""))[0]:
-                    newest[label] = (year, place)
-        return [
+                name = (label_of(series.text.inputs[key]), "actual")
+                if origin == source and year >= newest.get(name, (0, ""))[0]:
+                    newest[name] = (year, place)
+        lines = [
             self.t("herkunft.stelle", was=label, jahr=f"{int(year)}", ort=place)
-            for label, (year, place) in newest.items()
+            for (label, _), (year, place) in newest.items()
         ]
+        return list(dict.fromkeys(lines))
 
     def permission(self) -> str:
         """What a reader may do with the numbers, each permission once and in its own words."""

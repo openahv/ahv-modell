@@ -83,6 +83,10 @@ class Origin(Strict):
     then: Origin | None = None
     """What continues the values after their last year, e.g. a scenario after the observed years."""
 
+    def latest(self) -> Origin:
+        """Where the last years come from."""
+        return self.then.latest() if self.then else self
+
 
 class Guide(Strict):
     """A value the chart marks with a line across, e.g. what the law asks for."""

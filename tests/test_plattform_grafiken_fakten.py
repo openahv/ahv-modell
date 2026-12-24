@@ -110,6 +110,19 @@ SAID = {
 
 def said_there(row: dict[str, Any], book: str) -> float:
     """A value the original writes in a sentence or in a line of a printed table."""
+    if "Tabelle GRSV 11" in row["at"]:
+        page = book[book.index("GRSV Ausgabenstruktur In Millionen Franken") :]
+        head = re.search(r"In Millionen Franken ((?:\d{4} )+)", page)
+        line = re.search(r"Zeile «(\w+)»", row["at"])
+        assert head is not None and line is not None
+        years = head[1].split()
+        cells = re.compile(rf"\b{line[1]}((?: \d{{1,2}} \d{{3}}){{{len(years)}}})").search(
+            page, head.end()
+        )
+        assert cells is not None
+        assert cells.end() < page.index("Sozial leistungen"), "vor dem Total der Leistungen"
+        values = re.findall(r"\d{1,2} \d{3}", cells[1])
+        return float(values[years.index(str(row["year"]))].replace(" ", ""))
     if row["source_id"] == "bsv_hintergrund_mwst_2026":
         quote = re.search(r"«(.+)»", row["at"])
         assert quote is not None and quote[1] in book, row["at"]
@@ -138,9 +151,12 @@ def value_there(row: dict[str, Any]) -> float:
         sheet = book[re.findall(r"Blatt «(.+?)»", place)[0]]
         low, high = float(sheet[between[2]].value), float(sheet[between[3]].value)
         return low + (high - low) * float(f"0.{between[1]}")
+    if parts := re.fullmatch(r"(Blatt .+, Zelle \w+) minus (Blatt .+, Zelle \w+)", place):
+        return value_there({**row, "at": parts[1]}) - value_there({**row, "at": parts[2]})
     if cell := re.search(r"Blatt «(.+?)», Zelle ([A-Z]+\d+)", place):
-        found = book[cell[1]][cell[2]].value
-        return 0.0 if str(found).strip() in ("–", "-") else float(found)
+        there = book[cell[1]][cell[2]]
+        found, whole = there.value, row["unit"] == "Prozent" and "%" in there.number_format
+        return 0.0 if str(found).strip() in ("–", "-") else float(found) * (100 if whole else 1)
     if row["source_id"] in ("bsv_hintergrund_mwst_2026", "bsv_svs_2026"):
         return said_there(row, book)
     if isinstance(book, PxTable):
@@ -157,11 +173,11 @@ def value_there(row: dict[str, Any]) -> float:
             }
         if place.endswith("«Lebenserwartung (ex)»"):
             choice["Beobachtungseinheit"] = "Lebenserwartung (ex)"
-        if row["source_id"] == "bfs_szenarien_2025_einzelalter":
+        if re.fullmatch(r"bfs_szenarien_20\d\d_einzelalter", row["source_id"]):
             choice |= {
                 "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit - Total",
                 "Geschlecht": "Geschlecht - Total",
-                "Beobachtungseinheit": "Bevölkerungsstand am 31. Dezember",
+                list(book.dimensions)[-1]: "Bevölkerungsstand am 31. Dezember",
             }
         if "Alter" in choice or "Rententyp" in choice:
             return float(book.select(choice))
@@ -298,7 +314,7 @@ def test_a_chart_must_point_to_charts_that_exist(charts: dict[str, Any]) -> None
 def test_every_day_a_source_was_read_is_named() -> None:
     """The newest day alone would make the older source look newer than it is."""
     sources = daten.load_source_texts()
-    days = {key: sources.registry[key].retrieved for key in sources.texts}
+    days = {key: sources.registry[key].retrieved for key, t in sources.texts.items() if not t.own}
     first, last = min(days, key=days.__getitem__), max(days, key=days.__getitem__)
     assert days[first] < days[last]
     seite = bauen.fakten_seiten
@@ -481,7 +497,10 @@ def test_every_permission_stands_in_the_words_of_the_office() -> None:
     assert "Autor, Titel und Link zum Datensatz" in permissions["bfs"].wording
     assert "uneingeschränkt weiterverwendet" in permissions["bund"].wording
     assert permissions["svs"].wording == permissions["bund"].wording
+    assert sources.texts["openahv_modell"].permission == "openahv"
     for key, text in sources.texts.items():
+        if text.own:
+            continue
         limited = "nicht für kommerzielle Nutzung" in sources.registry[key].license
         against = permissions[text.permission].against
         assert (against is not None) == limited, f"{key}: what the publisher forbids stands there"
@@ -658,7 +677,7 @@ def test_the_table_for_excel_holds_the_numbers_of_the_chart(site: Path, name: st
         written = [float(row[place]) for row in numbers if row[place]]
         assert written == pytest.approx(series["y"], rel=1e-9)
     about = {row[0]: row[1] for row in rows[rows.index([]) + 1 :] if row}
-    assert about["Frage"] == data["content"]["title"]
+    assert about["Frage"] == data["content"]["title"].replace("\u00a0", " ")
     assert about["Adresse"] == f"https://openahv.pages.dev/grafiken/{name}"
     assert not [cell for row in rows for cell in row if re.match(r"[=+@]", cell)]
 
@@ -730,7 +749,7 @@ def test_the_search_and_the_ai_read_the_statement_first(site: Path) -> None:
     for place, name in zip(places, NAMES, strict=True):
         content = data_of(site, name)["content"]
         text = "\n".join(piece.text for piece in place.pieces)
-        assert place.title == content["title"]
+        assert place.title == stellen.plain(content["title"])
         assert place.pieces[0].text.startswith(stellen.plain(content["statement"]))
         for unwanted in ("Alle Grafiken", "Mitnehmen", "Weiter schauen", "spezialgesetzliche"):
             assert unwanted not in text, f"{name}: {unwanted}"
