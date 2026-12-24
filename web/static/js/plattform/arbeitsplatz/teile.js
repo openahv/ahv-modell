@@ -6,7 +6,7 @@ import { monthsOf } from "../zahlen.js";
 import { splitMarks } from "./inhalt.js";
 import { markText } from "./werte.js";
 
-/** Monate im Bild, auf eine Stelle nach dem Komma. Hier zählt jemand die Balken zusammen, und auf halbe gerundet ginge die Summe oft nicht auf. */
+/** Monate im Bild, immer mit einer Stelle nach dem Komma, auch «13,0». So stehen Balken und Summe gleich genau untereinander. */
 export const inMonths = (value) => formatNumber(value, 1);
 export const change = (value) => formatSigned(value, 1);
 

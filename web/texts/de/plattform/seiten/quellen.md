@@ -21,7 +21,7 @@ Amtlich rechnet das Bundesamt für Sozialversicherungen. OpenAHV weicht davon ab
 
 <ul class="kacheln">
 <li class="kachel"><h3><a href="/annahmen">Annahmen und Quellen</a></h3><p>Jede Annahme mit Quelle, Unsicherheit und den Möglichkeiten, die wir nicht gewählt haben.</p></li>
-<li class="kachel"><h3><a href="/methode/">Methode</a></h3><p>Wie das Modell rechnet, Schritt für Schritt und mit Formeln.</p></li>
+<li class="kachel"><h3><a href="/methode/">Methode</a></h3><p>Wie das Modell rechnet, Schritt für Schritt und mit Formeln.</p><p class="p-hint">Direkt zu: <a href="/methode/einfach">in einfachen Worten</a>, <a href="/methode/glossar">Glossar</a>, <a href="/methode/datenstand">Datenstand</a>, <a href="/methode/grenzen">Grenzen des Modells</a>, <a href="/methode/vorwort">Vorwort</a>, <a href="/methode/summary" lang="en" hreflang="en">Summary</a></p></li>
 <li class="kachel"><h3><a href="/entscheide/">Entscheide</a></h3><p>Alle Entscheide mit Begründung und Wirkung auf das Ergebnis.</p></li>
 <li class="kachel"><h3><a href="/szenarien">Szenarien</a></h3><p>Was herauskommt, wenn Bevölkerung oder Wirtschaft anders wachsen.</p></li>
 <li class="kachel"><h3><a href="/aenderungen">Änderungen</a></h3><p>Was sich am Modell geändert hat, mit der Zahl vorher und nachher.</p></li>

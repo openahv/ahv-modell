@@ -118,6 +118,22 @@ export const PAGES = [
     tests: ["tests/browser/konten.test.js"],
     only: "Passkey braucht",
   },
+  {
+    name: "Fenster rechts: Ein ersetztes Fenster hört weiter auf die Zurück-Taste",
+    file: "../web/static/js/plattform/bausteine.js",
+    from: "  panel?.watcher?.destroy();\n",
+    to: "",
+    tests: ["tests/browser/bausteine.test.js"],
+    only: "Zurück-Taste",
+  },
+  {
+    name: "Kopf: Eine breite Formel ist nur mit der Maus zu sehen",
+    file: "../web/static/js/plattform/rahmen.js",
+    from: 'formula.setAttribute("tabindex", "0")',
+    to: 'formula.removeAttribute("tabindex")',
+    tests: ["tests/browser/rahmen.test.js"],
+    only: "eine Formel",
+  },
   page("vom Wortlaut der Einwilligung fehlt die Hälfte", "konto", " ${t(`einwilligung.${purpose}_mehr`)}", "", "eine Einwilligung zurückziehen"),
   page("die Seite ist schon gewählt", "person", '    el("option", { value: "" }, t("weg.ort_waehlen")),\n', "", "nicht selbst ändern kann"),
   page(
