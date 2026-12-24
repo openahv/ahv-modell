@@ -4,11 +4,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { answer, preview } from "../../../web/static/js/plattform/attrappe.js";
+import { setOutside } from "../../src/plattform/abruf.js";
 import { db } from "../../src/plattform/index.js";
 import { advanceClock } from "../../src/plattform/uhr.js";
 import { seed } from "../../werkzeuge/beispiele.js";
 import { signIn } from "../hilfe/anmeldung.js";
 import { newServer } from "../hilfe/server.js";
+import { ACCOUNT } from "./gleich-konten.js";
 
 const G = "beispiel-g";
 const A = "beispiel-a";
@@ -18,7 +20,8 @@ const save = (more, id = NEW) => ["PUT", `/notes/${id}`, note(more)];
 const erase = ["DELETE", `/notes/${NEW}`];
 const EARLY = "since=2000-01-01T00:00:00.000Z";
 
-// [Name, wer, Schritte davor, Anfrage]. EIGEN und FREMD stehen für die Kennung eines eigenen und eines fremden Dokuments.
+// [Name, wer, Schritte davor, Anfrage]. EIGEN und FREMD stehen für die Kennung eines eigenen und eines fremden Dokuments, GEMACHT für den Zeitpunkt der
+// letzten Ersatzcodes.
 const CASES = [
   ["Liste", G, [], ["GET", "/notes"]],
   ["Liste als Besuch", "", [], ["GET", "/notes"]],
@@ -78,6 +81,7 @@ const CASES = [
   ["angemeldet als Team", "beispiel-team", [], ["GET", "/session"]],
   ["angemeldet, aber gesperrt", "beispiel-j", [], ["GET", "/session"]],
   ["nicht angemeldet", "", [], ["GET", "/session"]],
+  ...ACCOUNT,
 ];
 
 async function realServer() {
@@ -85,12 +89,15 @@ async function realServer() {
   await seed();
   const idOf = (code) => db.value("SELECT id FROM document WHERE code = ?", code);
   const cookies = {};
+  setOutside(async () => new Response("")); // Kein Fall geht ins Netz
   return {
     own: await idOf("Q5KB9T"),
     foreign: await idOf("K7M2QX"),
+    mailCode: () => server.mail.box.at(-1)?.data.code,
     async send(who, [method, path, body = null]) {
       if (who) cookies[who] ??= await signIn(who);
       const result = await server.call(method, path, body, { cookie: cookies[who] ?? null });
+      await server.settle(); // Mails gehen erst nach der Antwort hinaus
       advanceClock({ seconds: 1 });
       return result;
     },
@@ -101,6 +108,7 @@ function fakeServer() {
   return {
     own: "dokument-q5kb9t-beispiel",
     foreign: "dokument-k7m2qx-beispiel",
+    mailCode: () => "123456",
     async send(who, [method, path, body = null]) {
       preview.be(who, { freshUntil: "2999-01-01T00:00:00.000Z" });
       await new Promise((resolve) => setTimeout(resolve, 2)); // damit zwei Änderungen nie dieselbe Zeit tragen
@@ -110,9 +118,19 @@ function fakeServer() {
 }
 
 // Zeiten, zufällige Kennungen und Merkzeichen sind verschieden. Ihre Form und ihr Dasein müssen gleich sein.
-const MOVING = { id: (value) => (value.startsWith("beispiel-") || value === NEW ? value : "KENNUNG"), next: (value) => value && "MERKZEICHEN" };
+const always = (word) => (value) => value && word;
+const MOVING = {
+  id: (value) => (value.startsWith("beispiel-") || value === NEW ? value : "KENNUNG"),
+  next: always("MERKZEICHEN"),
+  registration: always("KENNUNG"),
+  codes: always("ERSATZCODE"),
+  secret: always("SCHLÜSSEL"),
+  uri: always("ADRESSE"),
+  added_on: always("TAG"),
+  text: (value) => value.replace(/^https:.*\/person\/\w+$/, "LINK ZURÜCK"),
+};
 function comparable(value, name = "") {
-  if (Array.isArray(value)) return value.map((entry) => comparable(entry));
+  if (Array.isArray(value)) return value.map((entry) => comparable(entry, name));
   if (value && typeof value === "object")
     return Object.fromEntries(
       Object.keys(value)
@@ -129,10 +147,15 @@ test("beide Server antworten auf dieselbe Anfrage gleich", async () => {
     const results = [];
     for (const make of [fakeServer, realServer]) {
       const server = await make();
-      const fill = (step) => JSON.parse(JSON.stringify(step).replaceAll("EIGEN", server.own).replaceAll("FREMD", server.foreign));
+      let last = ""; // Kennung aus der letzten Antwort
+      let made = "";
+      const words = () => ({ EIGEN: server.own, FREMD: server.foreign, MAILCODE: server.mailCode(), LETZTE: last, GEMACHT: made });
+      const fill = (step) => JSON.parse(JSON.stringify(step).replace(/EIGEN|FREMD|MAILCODE|LETZTE|GEMACHT/g, (word) => words()[word]));
       for (const step of before) {
         const [person, what] = Array.isArray(step[1]) ? step : [who, step];
-        await server.send(person, fill(what));
+        const { body } = await server.send(person, fill(what));
+        last = body?.id ?? body?.registration ?? body?.passkeys?.[0]?.id ?? last;
+        made = body?.made_at ?? made;
       }
       const { status, body } = await server.send(who, fill(request));
       results.push(JSON.stringify(comparable({ status, body })).replaceAll(server.own, "EIGEN").replaceAll(server.foreign, "FREMD"));

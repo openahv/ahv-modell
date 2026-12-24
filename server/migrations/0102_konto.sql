@@ -6,7 +6,10 @@ CREATE TABLE member (
   role               TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('member', 'team')),
   created_at         TEXT NOT NULL,
   notice_seen        TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(notice_seen)), -- welche Hinweise schon weggeklickt sind («Ihr Vorschlag ergibt neu …»). Setzt PUT /account/notices
-  last_seen_on       TEXT                                    -- nur der Tag. Nach 24 Monaten ohne Besuch und nach zwei Mails löscht die nächtliche Aufgabe Konten, von denen nichts öffentlich ist
+  reset_from         TEXT,                                   -- das Team hat alle Faktoren entfernt. Ab dann genügt der Code aus der Mail, um neue einzurichten, vorher nichts. Leer, sobald wieder einer da ist
+  last_seen_on       TEXT,                                   -- nur der Tag. Nach 24 Monaten ohne Besuch und nach zwei Mails löscht die nächtliche Aufgabe Konten, von denen nichts öffentlich ist
+  unused_mails       INTEGER NOT NULL DEFAULT 0 CHECK (unused_mails BETWEEN 0 AND 2), -- wie viele dieser zwei Mails schon gingen. Der nächste Besuch stellt es auf 0
+  unused_mailed_on   TEXT
 ) STRICT;
 
 -- Öffentliche Angaben zur Person. Name, Tätigkeit und «spricht für» hat ein Mensch im Team angesehen, bevor sie jemand liest.
@@ -20,6 +23,7 @@ CREATE TABLE profile (
   speaks_for_confirmed_at TEXT,                              -- die Organisation hat bestätigt, dass diese Person für sie spricht. Das gilt für die Person, nicht für einen einzelnen Vorschlag
   pending               TEXT CHECK (pending IS NULL OR (json_valid(pending) AND length(pending) <= 1000)), -- neuer Name, neue Tätigkeit oder neues «spricht für», wartet auf das Team. Bis dahin gilt das alte
   pending_since         TEXT,
+  answer                TEXT CHECK (answer IS NULL OR (json_valid(answer) AND length(answer) <= 1500)), -- was das Team abgelehnt hat und warum. Sieht nur die Person, bis sie wieder etwas ändert
   about                 TEXT NOT NULL DEFAULT '' CHECK (length(about) <= 1200),       -- eigene Worte, erscheint sofort und wird nachher angeschaut
   website               TEXT CHECK (website IS NULL OR website LIKE 'https://%'),
   text_changed_at       TEXT,                                -- «about», «website» oder Interessen neu und noch nicht angeschaut. Jede Änderung wird so ein Fall
@@ -58,9 +62,28 @@ CREATE TABLE recovery_code (
   member_id          TEXT NOT NULL REFERENCES member (id) ON DELETE CASCADE,
   number             INTEGER NOT NULL CHECK (number BETWEEN 1 AND 10),
   code_hash          TEXT NOT NULL CHECK (code_hash LIKE '$argon2id$%'), -- geschützt wie ein Passwort, weil weniger als 112 Bit Zufall (ASVS 6.5.2)
+  created_at         TEXT NOT NULL,
   used_at            TEXT,
+  kept               INTEGER NOT NULL DEFAULT 0 CHECK (kept IN (0, 1)), -- 1, sobald die Person sagt, dass sie die zehn abgelegt hat
   PRIMARY KEY (member_id, number)
 ) STRICT;
+
+-- Sechs Ziffern per Mail: Konto eröffnen, nach zu vielen Versuchen wieder hinein, Gerät verloren, neue Adresse. Ein Code gilt zehn Minuten und einmal.
+-- Eine begonnene Registrierung legt noch kein Konto an. Kommt der Code nie, ist die Adresse nach spätestens zwei Stunden weg.
+CREATE TABLE mail_code (
+  id                 TEXT PRIMARY KEY,                       -- beim Eröffnen kennt sie nur der Browser, der begonnen hat
+  purpose            TEXT NOT NULL CHECK (purpose IN ('signup', 'unlock', 'recovery', 'change_email')),
+  email              TEXT NOT NULL COLLATE NOCASE,
+  member_id          TEXT REFERENCES member (id) ON DELETE CASCADE, -- beim Eröffnen leer, bis der Code ein Konto ergeben hat
+  code_hash          TEXT NOT NULL,                          -- Prüfwert mit unserem Geheimnis. Sechs Ziffern liessen sich sonst durchprobieren
+  data               TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(data) AND length(data) <= 400), -- Wortlaut der Einwilligung, Einladung
+  wrong              INTEGER NOT NULL DEFAULT 0 CHECK (wrong BETWEEN 0 AND 50), -- falsche Eingaben, alle Anschlüsse zusammen
+  created_at         TEXT NOT NULL,
+  expires_at         TEXT NOT NULL,
+  CHECK (purpose = 'signup' OR member_id IS NOT NULL)
+) STRICT;
+CREATE INDEX mail_code_email ON mail_code (email, purpose, created_at);
+CREATE INDEX mail_code_age ON mail_code (created_at);
 
 -- Domains von Organisationen, von einem Menschen einmal angesehen. Danach geht die nächste Person derselben Organisation schneller.
 CREATE TABLE org_domain (
@@ -82,16 +105,20 @@ CREATE TABLE verification (
   status             TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'confirmed', 'rejected', 'expired', 'revoked')),
   confirmed_name     TEXT,                                   -- der bestätigte Name. Nur unter ihm erscheint etwas
   pending_email      TEXT,                                   -- Adresse der Organisation, nur bis zum Entscheid, höchstens 30 Tage (nächtliche Aufgabe)
-  code_hash          TEXT,                                   -- Prüfwert des Codes aus der Mail, 10 Minuten gültig, 5 Versuche
+  code_hash          TEXT,                                   -- Prüfwert des Codes aus der Mail, 10 Minuten gültig, 5 Versuche. Leer = die Adresse gehört der Person
   code_expires_at    TEXT,
   code_attempts      INTEGER NOT NULL DEFAULT 0 CHECK (code_attempts BETWEEN 0 AND 5),
   proof_domain       TEXT CHECK (proof_domain IS NULL OR length(proof_domain) <= 253),
   proof_url          TEXT CHECK (proof_url IS NULL OR (proof_url LIKE 'https://%' AND length(proof_url) <= 500)), -- die nächtliche Aufgabe leert sie, sobald die Bestätigung nicht mehr gilt
-  public_label       TEXT NOT NULL DEFAULT '' CHECK (length(public_label) <= 160), -- «Person bestätigt über …»
+  public_label       TEXT NOT NULL DEFAULT '' CHECK (length(public_label) <= 240), -- «Person bestätigt über …»
   requested_at       TEXT NOT NULL,
+  submitted_at       TEXT,                                   -- dem Team vorgelegt, von da an läuft die Frist. Leer = die Person ist noch dran
+  findings           TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(findings) AND length(findings) <= 1000), -- was die Seite selbst geprüft hat, zum Beispiel «Link gefunden». Nur für die Prüfkarte
+  reason             TEXT CHECK (reason IS NULL OR length(reason) <= 1000), -- Grund bei einem Nein oder einem Entzug. Sieht nur die Person
   decided_at         TEXT,
   decided_by         TEXT,
   expires_at         TEXT,
+  reminded           INTEGER NOT NULL DEFAULT 0 CHECK (reminded BETWEEN 0 AND 2), -- wie viele Mails vor dem Ablauf schon gingen
   CHECK (method = 'back_link' OR place IS NULL),
   -- Nach dem Entscheid bleibt von der Mail nur die Domain
   CHECK (status = 'pending' OR (pending_email IS NULL AND code_hash IS NULL)),
@@ -100,7 +127,7 @@ CREATE TABLE verification (
          AND confirmed_name IS NOT NULL AND public_label <> '' AND expires_at IS NOT NULL))
 ) STRICT;
 CREATE INDEX verification_member ON verification (member_id, status);
-CREATE INDEX verification_waiting ON verification (requested_at) WHERE status = 'pending';
+CREATE INDEX verification_waiting ON verification (submitted_at) WHERE status = 'pending';
 
 -- Einladung für die ersten Fachleute. Das Team schreibt an eine Adresse, die auf der Webseite der Organisation steht. Wer sie einlöst, hat den
 -- Beleg «Mail der Organisation» schon erbracht. Beim Einlösen kommt zusätzlich der sechsstellige Code an dieselbe Adresse, ein weitergeleiteter
@@ -124,7 +151,7 @@ CREATE TABLE security_event (
   id                 INTEGER PRIMARY KEY AUTOINCREMENT,
   member_id          TEXT NOT NULL REFERENCES member (id) ON DELETE CASCADE,
   kind               TEXT NOT NULL CHECK (kind IN ('sign_in', 'sign_in_failed', 'password_changed', 'email_changed',
-                       'factor_added', 'factor_removed', 'recovery_used', 'sessions_ended', 'exported')),
+                       'factor_added', 'factor_removed', 'codes_renewed', 'recovery_used', 'sessions_ended', 'exported')),
   at                 TEXT NOT NULL,
   device             TEXT CHECK (device IS NULL OR length(device) <= 60)
 ) STRICT;

@@ -2,11 +2,18 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { argumentsFor, planOf } from "../../werkzeuge/ausliefern.js";
+import { argumentsFor, planOf, tablesFor } from "../../werkzeuge/ausliefern.js";
 
 const HEAD = "a".repeat(40);
 const body = (mode, stage) =>
   mode === "aus" ? '<body data-page="index" data-root="">' : `<body data-page="index" data-root="" data-plattform="${mode}" data-stufe="${stage}">`;
+const VARS = {
+  OPENAHV_ADRESSEN: "openahv.test, zweite.test",
+  OPENAHV_MAILSERVER: "mail.beispiel.test:465",
+  OPENAHV_POSTFACH: "konto@openahv.test",
+  OPENAHV_ABLAGE: "https://speicher.beispiel.test/kopien",
+  OPENAHV_KOPIE_FUER: "person-1=öffentlich",
+};
 const facts = (more = {}) => ({
   target: "echt",
   page: body("an", 1),
@@ -15,8 +22,8 @@ const facts = (more = {}) => ({
   head: HEAD,
   changed: false,
   databases: [{ database_id: "5d1f0c6e-1111-4222-8333-444455556666" }],
-  address: "openahv.test",
   ...more,
+  vars: { ...VARS, ...more.vars },
   site: { plattform: "an", plattform_stufe: 1, site_url: "https://openahv.test", ...more.site },
 });
 
@@ -53,7 +60,8 @@ for (const [name, more, sentence] of [
   ["der nachgestellte Server liegt noch da", { scripts: ["api.js", "attrappe.js"] }, /hingehört: attrappe\.js\./],
   ["die erfundenen Personen liegen noch da", { scripts: ["api.js", "beispiele.js"] }, /hingehört: beispiele\.js\./],
   ["eine Stufe für die echte Seite", { stage: "3" }, /steht in web\/site\.yaml/],
-  ["Bilder und Mails nennen zwei Adressen", { address: "alt.test" }, /Bildern steht openahv\.test .* Mails alt\.test/],
+  ["es gäbe keine Sicherung", { vars: { OPENAHV_ABLAGE: "keine" } }, /braucht eine Sicherung/],
+  ["Bilder und Mails nennen zwei Adressen", { vars: { OPENAHV_ADRESSEN: "alt.test" } }, /Bildern steht openahv\.test .* Mails alt\.test/],
   ["eine Stufe, die es nicht gibt", { target: "test", stage: "4", page: body("an", 4) }, /gibt es nicht/],
 ])
   test(`ausgeliefert wird nicht: ${name}`, () => {
@@ -65,11 +73,31 @@ for (const [name, more, sentence] of [
   });
 
 test("ohne Plattform und in der Testumgebung darf die Adresse eine andere sein", () => {
-  assert.deepEqual(planOf(facts({ address: "alt.test", site: { plattform: "aus" }, page: body("aus"), scripts: [] })).problems, []);
-  assert.deepEqual(planOf(facts({ address: "test.openahv.test", target: "test", stage: "1" })).problems, []);
+  const off = { site: { plattform: "aus" }, page: body("aus"), scripts: [] };
+  assert.deepEqual(planOf(facts({ vars: { OPENAHV_ADRESSEN: "alt.test" }, ...off })).problems, []);
+  assert.deepEqual(planOf(facts({ vars: { OPENAHV_ADRESSEN: "test.openahv.test" }, target: "test", stage: "1" })).problems, []);
 });
 
 test("ohne echte Datenbank geht nur eine Probe", () => {
   const plan = planOf(facts({ databases: [{ database_id: "00000000-0000-0000-0000-000000000001" }] }));
   assert.deepEqual([plan.problems.length, plan.missing.length], [0, 1]);
+});
+
+test("fehlt eine Angabe für Mails oder Sicherung, nennt sie das Werkzeug beim Namen", () => {
+  const { problems, missing } = planOf(facts({ vars: { OPENAHV_ABLAGE: "", OPENAHV_KOPIE_FUER: undefined } }));
+  assert.deepEqual([problems, missing.length], [[], 1]);
+  assert.match(missing[0], /bei OPENAHV_ABLAGE, OPENAHV_KOPIE_FUER\. /);
+  const test = facts({ target: "test", stage: "1", vars: { OPENAHV_ABLAGE: "keine", OPENAHV_KOPIE_FUER: undefined } });
+  assert.deepEqual(planOf(test).missing, [], "in der Testumgebung gibt es absichtlich keine");
+  const off = { site: { plattform: "aus" }, page: body("aus"), scripts: [] };
+  assert.deepEqual(planOf(facts({ vars: { OPENAHV_ABLAGE: "" }, ...off })).missing, [], "ist die Plattform aus, braucht es nichts davon");
+});
+
+test("die Tabellen kommen vor dem Server, in beiden Datenbanken der richtigen Umgebung", () => {
+  const databases = [{ binding: "DB" }, { binding: "STOP_LIST" }];
+  assert.deepEqual(tablesFor({ target: "test", databases }), [
+    ["d1", "migrations", "apply", "DB", "--remote", "--env=test"],
+    ["d1", "migrations", "apply", "STOP_LIST", "--remote", "--env=test"],
+  ]);
+  assert.equal(tablesFor({ target: "echt", databases })[0].at(-1), "--env=");
 });

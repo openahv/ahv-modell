@@ -17,7 +17,6 @@ export const ROLES = {
 /** Was gelten muss: «erreicht» oder das Wort des Fehlers. Von Hand aus den Regeln der Schnittstelle abgeleitet und nicht aus dem Code des Kerns. */
 export function expected(call, person, stage) {
   if (call.stage > stage) return "not_found";
-  if (call.right === "service") return "not_signed_in";
   const right = call.publicFrom && stage < call.publicFrom ? "member" : call.right;
   if (right === "visitor") return "erreicht";
   if (!person) return "not_signed_in";

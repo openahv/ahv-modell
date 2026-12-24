@@ -792,6 +792,11 @@ works(
     ["SELECT verification FROM visible_edition", "confirmed"],
   ],
 );
+works(
+  "eine Sitzung beginnt ohne Faktor und als fremdes Gerät",
+  [["INSERT INTO auth_session (id, expiresAt, token, createdAt, updatedAt, userId) VALUES ('s', ?, 't', ?, ?, 'p1')", NOW, NOW, NOW]],
+  [["SELECT ownDevice || ' ' || (factorAt IS NULL) FROM auth_session", "0 1"]],
+);
 works("ohne eigene Vorschläge ins Team", [INTO_TEAM], [["SELECT role FROM member WHERE id = 'p1'", "team"]]);
 works("mit einem früher abgelehnten Vorschlag ins Team", [submit(1), reject(1), INTO_TEAM], [["SELECT role FROM member WHERE id = 'p1'", "team"]]);
 works("privaten Entwurf löschen hinterlässt keine Spur", [["DELETE FROM document"]], [[GONE, 0]]);

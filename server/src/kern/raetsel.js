@@ -1,5 +1,3 @@
-// VORLÄUFIG, gehört dem Baustein «konten». Namen und Bedeutung bleiben.
-//
 // Die Rechenaufgabe gegen Massen (ALTCHA). Der Browser rechnet rund eine Sekunde, der Server prüft in weniger als einer Millisekunde. Kein fremder
 // Dienst, kein Cookie, nichts zum Ankreuzen. count() verlangt sie von selbst, wenn eine Grenze es sagt, und api.js im Browser löst sie von selbst.
 

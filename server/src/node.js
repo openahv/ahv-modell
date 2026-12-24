@@ -16,7 +16,7 @@ import { parseArgs } from "node:util";
 import { ACCOUNTS } from "../../web/static/js/plattform/beispiele.js";
 import { seed } from "../werkzeuge/beispiele.js";
 import { answer, runSchedule } from "./app.js";
-import { COOKIE } from "./kern/index.js";
+import { COOKIE, signed } from "./kern/index.js";
 import { SCHEDULE } from "./plattform/aufgaben.js";
 import { clock, db, random, useEnvironment } from "./plattform/index.js";
 import { findFile, listener, nodeEnvironment, TYPES, typeOf } from "./plattform/node.js";
@@ -76,7 +76,7 @@ async function becomePerson(id, url) {
   const now = clock.now();
   const factorAt = url.searchParams.has("erster-schritt") ? null : now;
   await db.run(
-    "INSERT INTO auth_session (id, expiresAt, token, createdAt, updatedAt, userId, factorAt) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    "INSERT INTO auth_session (id, expiresAt, token, createdAt, updatedAt, userId, factorAt, ownDevice) VALUES (?, ?, ?, ?, ?, ?, ?, 1)",
     random.id(),
     clock.plus({ days: 7 }),
     token,
@@ -85,7 +85,7 @@ async function becomePerson(id, url) {
     id,
     factorAt,
   );
-  return localHtml(`<div data-angemeldet></div>${go}`, cookie(token));
+  return localHtml(`<div data-angemeldet></div>${go}`, cookie(await signed(token)));
 }
 
 async function localPage(url) {
