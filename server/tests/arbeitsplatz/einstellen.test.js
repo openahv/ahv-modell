@@ -273,12 +273,12 @@ test("der offene Regler: Das Modell rechnet jede Stellung im Voraus, und beim Zi
   const { setting, kernel } = open(t, { sliders: { vat_ahv_standard_rate_points: LAW } });
   setting.use(kernel);
   setting.look("vat_ahv_standard_rate_points");
-  t.mock.timers.tick(299);
+  t.mock.timers.tick(99);
   await tick();
   assert.deepEqual(kernel.calls, [], "wer eine Karte nur kurz öffnet, löst nichts aus");
   t.mock.timers.tick(200);
   await idle(kernel);
-  assert.deepEqual(kernel.calls, Array(7).fill("voraus"));
+  assert.deepEqual(kernel.calls, Array(6).fill("voraus"), "sieben Stellungen, und die siebte ist das Szenario selbst");
   for (const value of [2, 2.5, 3, 0.5]) {
     setting.change("vat_ahv_standard_rate_points", reform(value), true);
     assert.deepEqual(seen(setting), { vat_ahv_standard_rate_points: reform(value) }, "ohne zu warten");
@@ -322,7 +322,7 @@ test("ein feiner Regler: Bis das genaue Ergebnis da ist, steht das letzte auf de
   setting.look("immigration");
   t.mock.timers.tick(300);
   await idle(kernel);
-  assert.equal(kernel.calls.filter((call) => call === "voraus").length, 61, "nicht jede der 301 Stellungen");
+  assert.equal(kernel.calls.filter((call) => call === "voraus").length, 60, "nicht jede der 301 Stellungen, und die jetzige liegt schon da");
   drawn.length = 0;
   setting.change("immigration", 152_000, true);
   assert.deepEqual([drawn.includes("lauf"), setting.isCurrent, setting.state.result.of], [true, false, { immigration: 150_000 }]);
@@ -347,7 +347,7 @@ test("zuerst rechnet es gleich daneben, dann grob über den ganzen Regler, und i
   setting.look("vat_ahv_standard_rate_points");
   t.mock.timers.tick(300);
   for (let round = 0; round < 8; round += 1) await answer(kernel);
-  assert.deepEqual(asked.slice(0, 9), [20, 19, 21, 18, 22, 12, 28, 4, 36]);
+  assert.deepEqual(asked.slice(0, 9), [19, 21, 18, 22, 12, 28, 4, 36, 16]);
   setting.change("vat_ahv_standard_rate_points", 21, true);
   await answer(kernel);
   await answer(kernel);
@@ -483,11 +483,11 @@ test("eine Karte zu und wieder geöffnet: Was bereitlag, gilt noch", async (t) =
   setting.use(kernel);
   setting.look("vat_ahv_standard_rate_points");
   await pass(1000);
-  assert.equal(asked.length, 7);
+  assert.equal(asked.length, 6);
   setting.look(null);
   setting.look("vat_ahv_standard_rate_points");
   await pass(1000);
-  assert.equal(asked.length, 7);
+  assert.equal(asked.length, 6);
 });
 
 test("zieht jemand etwas anderes in derselben Karte, zum Beispiel das Jahr, rechnet das Modell nur, was dasteht, und nichts im Voraus", async (t) => {

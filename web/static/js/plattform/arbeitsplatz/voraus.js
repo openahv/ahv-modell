@@ -12,10 +12,10 @@ import { pointsOf, settingOfPoints, settingOfStages, stagesOf, startFlag } from 
 
 const MOST = 60; // so viele Stellungen eines Reglers liegen höchstens bereit
 const BUDGET = 9000; // so viele Millisekunden rechnet das Modell höchstens dafür. Auf einem langsamen Gerät sind es darum weniger Stellungen
-const PAUSE = 300; // wer Karten nur durchblättert, löst nichts aus
+const PAUSE = 100; // wer Karten nur durchblättert, löst nichts aus
 const BESIDE = 2; // so viele Stellungen auf jeder Seite kommen zuerst
 const TRAIL = 250; // aus so vielen Millisekunden liest sich ab, wie schnell sich der Regler bewegt
-const STILL = 3; // bleibt der nächste Schritt dreimal so lange aus wie die letzten, steht die Hand still
+const STILL = 1.2; // kommt der nächste Schritt etwas später als die letzten, steht die Hand wohl still
 const FRAME = 16; // schneller aufeinander folgen zwei Schritte nicht, der Browser zeichnet sechzigmal in der Sekunde
 
 /**
@@ -52,9 +52,20 @@ export function positionsOf({ min, max, step }) {
  * @param {{ levers: object, now: () => { scenario: string, values: object }, together: (id: string) => string[], levelOf: (id: string) => number,
  *   isFree: () => boolean, isMoving?: () => boolean, onWork?: (isWorking: boolean) => void, onResult?: () => void }} setup now: was eingestellt ist.
  *   together: Regler, die sich mit diesem bewegen. levelOf: wo er steht. isFree: Niemand wartet gerade auf eine andere Antwort. isMoving: Jemand zieht gerade.
- *   onWork: Das Modell rechnet jetzt im Voraus, oder es ist damit fertig. onResult: Eine Stellung mehr liegt bereit
+ *   onWork: Das Modell rechnet jetzt im Voraus, oder es ist damit fertig. onResult: Eine Stellung mehr liegt bereit. resultNow: das Ergebnis zu genau dem,
+ *   was dasteht, oder null
  */
-export function createAhead({ levers, now, together, levelOf, isFree, isMoving = () => false, onWork = () => {}, onResult = () => {} }) {
+export function createAhead({
+  levers,
+  now,
+  together,
+  levelOf,
+  isFree,
+  isMoving = () => false,
+  onWork = () => {},
+  onResult = () => {},
+  resultNow = () => null,
+}) {
   const results = new Map(); // Einstellung als Text -> { value, result }. result ist null, wenn das Modell damit nicht rechnen kann
   let kernel = null;
   let lever = null;
@@ -123,7 +134,8 @@ export function createAhead({ levers, now, together, levelOf, isFree, isMoving =
     if (isMoving()) wishes.push(place); // bei einem feinen Regler liegt genau diese Stellung vielleicht noch nicht bereit
     for (const value of wishes) {
       const wanted = at(value);
-      if (!results.has(wanted.key)) return wanted;
+      const isPlain = Object.keys(wanted.values).length === 0; // die Zahlen des Szenarios liegen schon auf der Seite
+      if (!isPlain && !results.has(wanted.key)) return wanted;
     }
     return null;
   }
@@ -178,6 +190,9 @@ export function createAhead({ levers, now, together, levelOf, isFree, isMoving =
     direction = place === null ? 0 : Math.sign(value - place) || direction;
     place = value;
     if (isMove) trail = [...trail.slice(1 - MOST), { value, time: performance.now() }];
+    const here = at(place);
+    const result = resultNow();
+    if (result !== null && here.key === levers.idOf(now())) results.set(here.key, { value, result });
     run();
   }
   return {

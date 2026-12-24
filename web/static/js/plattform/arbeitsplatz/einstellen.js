@@ -89,6 +89,7 @@ export function openSetting({ draft, levers, model, isWritable, onDraw, onMove =
       if (isCurrent()) return;
       if (runs.moving() || ahead.get(idNow())) showReady(); // nach dem Loslassen nur noch, was genau dazugehört
     },
+    resultNow: () => (isCurrent() ? state.result : null),
   });
   const tellMove = () => {
     if (isClosed) return;

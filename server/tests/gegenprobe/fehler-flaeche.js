@@ -88,6 +88,13 @@ export const DESK = [
     "etwas anderes in derselben Karte",
   ),
   ahead("wer über den amtlichen Wert zieht, verliert Jahr und Tempo", "    if (isMove) remember();\n", "", "amtlichen Wert"),
+  ahead("was schon dasteht, rechnet das Modell nochmals", "if (result !== null && here.key === levers.idOf(now()))", "if (false)", "gleich daneben"),
+  ahead(
+    "das Szenario selbst rechnet das Modell nochmals",
+    "if (!isPlain && !results.has(wanted.key))",
+    "if (!results.has(wanted.key))",
+    "sofort da, als fertiges",
+  ),
   ahead("auf dem amtlichen Wert rechnet das Modell nochmals", "if (stages.length === 1 && value === official) return null;", "", "amtlichen Wert"),
   setting("beim Ziehen fragt jeder Schritt das Modell nochmals", " || ahead.leads(idNow())) return;", ") return;", "zielt der Lauf"),
   setting(
