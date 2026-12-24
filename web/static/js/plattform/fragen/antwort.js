@@ -117,7 +117,6 @@ export function askAndShow(t, { question, earlier, page, settings = null, status
   let held = 0;
   let isFixed = false; // gerade steht nur der feste Satz da
   let isChecked = false; // es steht ein Text da, den die KI ausgewählt hat
-  let hasLaw = false; // darunter ein Artikel eines Gesetzes
   let isEmpty = true; // es steht noch nichts da, was die Frage beantwortet
 
   const show = {
@@ -126,6 +125,12 @@ export function askAndShow(t, { question, earlier, page, settings = null, status
       note(t(`ki_privat.${kind}`));
     },
     repeated() {},
+    // Aus dem Gesetz steht kein Wort da, nur wo es steht.
+    article({ places: [place] }) {
+      isChecked = true;
+      text.append(el("p", {}, targetOf(place, onOpen, {}, place.title), ". ", t("ki.artikel")));
+      said.push(`${place.title}. ${t("ki.artikel")}`);
+    },
     language: ({ language }) => note(el("span", { lang: language }, t(`ki_sprache.${language}`))),
     fixed({ text: sentence, place }) {
       badge.textContent = t("ki.marke_fest");
@@ -145,7 +150,6 @@ export function askAndShow(t, { question, earlier, page, settings = null, status
       if (isFixed) text.before(el("p", { class: "q-badge" }, t("ki.marke")));
       isFixed = false;
       isChecked = true;
-      hasLaw ||= cited.some(({ kind }) => kind === "law");
       text.append(el("p", {}, pieces, cited.map(mark)));
       const plain = parts.map((part) => part.label ?? part).join("");
       said.push(`${plain} ${cited.map((place) => `[${numberOf(place)}]`).join("")}`);
@@ -201,13 +205,7 @@ export function askAndShow(t, { question, earlier, page, settings = null, status
       const isSmall = status.stage === "small" || model !== status.model;
       const words = { modell: model, dienst: SERVICES[provider] ?? provider, zeit: clock(nextDay()) };
       node.append(
-        el(
-          "p",
-          { class: "klein" },
-          isChecked ? `${t("ki.geprueft")} ` : "",
-          hasLaw ? `${t("ki.auszug")} ` : "",
-          t(isSmall ? "ki.modell_klein" : "ki.modell", words),
-        ),
+        el("p", { class: "klein" }, isChecked ? `${t("ki.geprueft")} ` : "", t(isSmall ? "ki.modell_klein" : "ki.modell", words)),
         el(
           "div",
           { class: "p-buttons" },

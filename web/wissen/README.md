@@ -69,12 +69,11 @@ Eine Ausnahme gehört dazu, sobald ein Satz ohne sie für jemanden falsch wäre,
 
 ## Was die KI damit macht
 
-Sie wählt aus, die Seite spricht. **Kein Wort der KI erscheint.** Zu jedem ihrer Sätze zeigt die Seite den ganzen Text, den er meint: eine fertige Antwort mit ihrer Frage, einen Begriff, einen Artikel eines Gesetzes, einen Absatz von «Fragen» oder «Grenzen», oder eine Zeile mit Zahlen des Modells. Der Code steht in `web/static/js/plattform/fragen/geprueft.js`. Für die Texte hier heisst das:
+Sie wählt aus, die Seite spricht. **Kein Wort der KI erscheint.** Zu jedem ihrer Sätze zeigt die Seite den ganzen Text, den er meint: eine fertige Antwort mit ihrer Frage, einen Begriff, einen Absatz von «Fragen» oder «Grenzen», oder eine Zeile mit Zahlen des Modells. Der Code steht in `web/static/js/plattform/fragen/geprueft.js`. Für die Texte hier heisst das:
 
-- Jede fertige Antwort und jeder Artikel muss allein stimmen, mit Bedingungen, Ausnahmen und Datum.
-- **Ein Artikel erscheint nur mit `alone: true`.** Das setzt, wer ihn mit dem ganzen Gesetz und den Verordnungen verglichen hat und nichts fand, was ihn einschränkt. Bei «Art. 40: ab 63» fehlt es, weil Frauen der Übergangsgeneration nach Art. 40c schon ab 62 dürfen. Ohne die Zeile führt nur ein Link zum Artikel, und die fertige Antwort erklärt ihn. Fehlt einer Liste eine Zeile oder das Ende, erscheint sie nie.
+- Jede fertige Antwort muss allein stimmen, mit Bedingungen, Ausnahmen und Datum.
+- **Aus einem Gesetz erscheint nie ein Wort als Antwort.** Die Ausnahme steht oft in einem anderen Absatz, einem anderen Artikel oder in einer Verordnung, und eine Liste davon würde nie vollständig. Eine Frage zum Recht beantwortet eine fertige Antwort, die sich auf den Artikel stützt (`read`). Gibt es keine, nennt die Seite nur den Artikel mit Link zum Bund. In der Suche ohne KI steht bei jedem Auszug, dass er einer ist.
 - **Beträge, die wechseln, brauchen im selben Satz ein Jahr** («2026 mindestens 1’260 Franken»). Welche das sind, steht unter `amounts` in `aussen.yaml`. Sonst bricht der Bau ab.
-- Gilt ein Absatz des Gesetzes nicht mehr so, wie er dasteht, zum Beispiel nach einem Urteil, kommt er nicht in `aussen.yaml`. Eine fertige Antwort erklärt es dann.
 - Texte über 1100 Zeichen erscheinen nicht als Antwort.
 
 ## Wann der Bau abbricht
