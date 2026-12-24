@@ -32,7 +32,8 @@ export async function askOnce({ question, earlier = [], page = "" }, { knowledge
   const asked = { question, ...(earlier.length ? { previous_questions: earlier } : {}) };
   const started = performance.now();
   const calls = [];
-  const noteCall = ({ model, named, usage }) => calls.push({ model, named, usage });
+  const noteCall = ({ model, named, usage, swapped = [] }) =>
+    calls.push(...swapped.map((one) => ({ model: one.model, named: one.named, usage: null })), { model, named, usage });
   const found = await plan(asked, provider, signal, noteCall);
   if (!found) throw new NothingLeft("Das kleine Modell darf heute nicht mehr");
   const result = { plan: found, places: [], raw: [], shown: [], calls, firstAfter: null };

@@ -49,6 +49,27 @@ test("meldet der Dienst keinen Verbrauch oder geht die Person mittendrin, bleibt
   assert.ok((await counter("chat:neuronen")) > 100, "der Versuch beim ersten Modell zählt weiter");
 });
 
+test("fällt das kleine Modell aus, ordnet das kluge ein, und die KI antwortet weiter", async () => {
+  const chat = await newChat({ now: EVENING });
+  chat.ai.down.add(MODELS.gemma.model);
+  const { events } = await chat.both(QUESTION, "Ja. [1]");
+  assert.equal(events.at(-1).model, "DeepSeek V4.1 Flash");
+  assert.deepEqual(
+    chat.ai.requests.map(({ model }) => model),
+    [MODELS.gemma.model, MODELS.deepseek.model, MODELS.deepseek.model],
+  );
+});
+
+test("nennt sich das Modell anders, erscheint von seiner Antwort nichts", async () => {
+  const chat = await newChat({ now: EVENING });
+  chat.ai.answers.push("FALL: frage\nSPRACHE: de\nWÖRTER: AHV-Fonds");
+  const { body } = await chat.plan(QUESTION);
+  chat.ai.calledAs = "@cf/meta/ein-anderes-modell";
+  const answer = await chat.ask(QUESTION, body.permit).catch((error) => ({ events: [], error }));
+  assert.ok(!answer.events?.some(({ type }) => type === "sentence" || type === "done"));
+  assert.equal(await counter("chat"), 0);
+});
+
 test("ab 7000 Neuronen antwortet das kleine Modell, ab 9500 keines mehr bis Mitternacht", async () => {
   const chat = await newChat({ now: EVENING });
   assert.deepEqual([(await chat.status()).stage, (await chat.status()).model], ["smart", "DeepSeek V4.1 Flash"]);

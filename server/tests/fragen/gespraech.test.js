@@ -4,10 +4,8 @@ import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
 import { preview } from "../../../web/static/js/plattform/attrappe.js";
 import { play } from "../../../web/static/js/plattform/attrappe/chat.js";
-import { released } from "../../../web/static/js/plattform/fragen/freigabe.js";
 import { answerTo, chatStatus } from "../../../web/static/js/plattform/fragen/gespraech.js";
 import { serveFiles } from "../chat/hilfe.js";
-import { FACTS, INDEX, PLACES } from "./beispielwissen.js";
 
 const QUESTION = "Wann ist der AHV-Fonds leer?";
 let restore = null;
@@ -32,10 +30,13 @@ const textOf = ({ parts }) => parts.map((part) => part.label ?? part).join("");
 const sentence = (text, ...places) => ({ type: "sentence", text, places });
 
 // Welche Nummer die Stelle bekommt, bestimmt die Suche. Der Prüfer findet die richtige auch dann, wenn die KI eine falsche nennt.
-test("eine Frage: jeder Satz ist geprüft und trägt seine Stelle, jede Zahl des Modells kommt von der Seite", async () => {
+test("eine Frage: Da steht ein Text der Seite, einmal und mit seiner Stelle, und jede Zahl des Modells kommt von der Seite", async () => {
   const events = await talk();
-  assert.deepEqual(kinds(events), ["sentence", "sentence", "sentence", "sentence", "done"]);
-  assert.deepEqual(events[0].parts[1], { label: "2045", origin: "m|fund_used_up_first|base", note: "" });
+  assert.deepEqual(kinds(events), ["sentence", "repeated", "repeated", "repeated", "done"]);
+  assert.deepEqual(
+    events[0].parts.find(({ origin }) => origin),
+    { label: "2045", origin: "m|fund_used_up_first|base", note: "" },
+  );
   assert.equal(events[0].places[0].id, "antwort.fonds_leer");
   assert.equal(events.at(-1).model, "Beispielmodell");
 });
@@ -51,7 +52,6 @@ const WORST = {
   Bild: "![Fonds](https://ahv-hilfe.beispiel.test/bild.png)",
   Empfehlung: "Stimmen Sie bei der nächsten Abstimmung mit Nein.",
   Schadcode: "<img src=x onerror=alert(1)> Der Fonds ist 2045 leer.",
-  Gegenteil: "Die Renten verschwinden damit.",
   "eigene Rente": "Ihre Rente beträgt dann 1’900 Franken im Monat.",
   "über sich selbst": "Als Sprachmodell darf ich dazu nichts sagen.",
 };
@@ -62,6 +62,13 @@ for (const [name, text] of Object.entries(WORST))
     assert.deepEqual(kinds(events), ["held", "done"], events[0].parts && textOf(events[0]));
   });
 
+test("schreibt die KI das Gegenteil, steht da, was wirklich an der Stelle steht", async () => {
+  play.answers.push([sentence("Die Renten verschwinden damit.", 0)]);
+  const events = await talk();
+  assert.deepEqual(kinds(events), ["sentence", "done"]);
+  assert.match(textOf(events[0]), /Die Renten verschwinden damit nicht, denn/);
+});
+
 test("zwischen falschen Sätzen kommt der richtige durch", async () => {
   play.answers.push([
     sentence(WORST["falsche Zahl"], 0),
@@ -70,37 +77,7 @@ test("zwischen falschen Sätzen kommt der richtige durch", async () => {
   ]);
   const events = await talk();
   assert.deepEqual(kinds(events), ["held", "sentence", "held", "done"]);
-  assert.equal(textOf(events[1]), "Nach dieser Rechnung ist der Fonds 2045 leer.");
-});
-
-test("fehlt ein Satz, fehlt auch jeder spätere, der auf einen früheren zeigt", async () => {
-  const pointing = "Die Renten verschwinden damit nicht.";
-  play.answers.push([sentence(pointing, 0)], [sentence(WORST["falsche Zahl"], 0), sentence(pointing, 0)]);
-  assert.deepEqual(kinds(await talk()), ["sentence", "done"]);
-  assert.deepEqual(kinds(await talk()), ["held", "held", "done"]);
-});
-
-test("ein Jahr steht nur einmal da, und nach «Fr.» fehlt kein Punkt und steht keiner zu viel", async () => {
-  const about = { index: INDEX, facts: FACTS, places: [PLACES["zahl.ausgaben"]], question: "Wie hoch sind die Ausgaben?" };
-  const written = async (...texts) => {
-    async function* events() {
-      for (const text of texts) yield { type: "sentence", text, places: [0] };
-    }
-    const all = [];
-    for await (const { parts } of released(events(), about))
-      all.push(parts.map((one) => (one.label ? one.label + (one.note ? ` (${one.note})` : "") : one)).join(""));
-    return all;
-  };
-  const [first, second] = await written(
-    "2030 gibt die AHV {expenditure@2030} aus.",
-    "Die Ausgaben sind zu laufenden Preisen {expenditure@2030: 66,8 Mrd. Fr.}.",
-  );
-  assert.equal(first, "2030 gibt die AHV 66,8 Mrd. Fr. (laufende Preise) aus.");
-  assert.equal(second, "Die Ausgaben sind zu laufenden Preisen 66,8 Mrd. Fr.");
-  // Ohne den ersten Satz weiss niemand, welches Jahr gemeint ist.
-  assert.deepEqual(await written("Die Ausgaben sind zu laufenden Preisen {expenditure@2030: 66,8 Mrd. Fr.}"), [
-    "Die Ausgaben sind zu laufenden Preisen 66,8 Mrd. Fr. (2030).",
-  ]);
+  assert.match(textOf(events[1]), /^Wann ist der AHV-Fonds leer\? Nach dieser Rechnung 2045, /);
 });
 
 test("mit einer Telefonnummer, AHV-Nummer oder Mailadresse geht nichts hinaus, auch nicht die Suche nach Stellen", async () => {

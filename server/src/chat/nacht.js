@@ -14,7 +14,7 @@ import { letter, pageUrl } from "../konten/mails.js";
 import { clock, db, queueMail, task } from "../plattform/index.js";
 import { readSwitches } from "../rahmen/schalter.js";
 import { setting } from "../verwaltung/einstellungen.js";
-import { DAILY_NEURONS, modelNamed, providerOf } from "./anbieter.js";
+import { DAILY_NEURONS, isSameModel, modelNamed, providerOf } from "./anbieter.js";
 import { NothingLeft } from "./antworten.js";
 import { askOnce, siteKnowledge } from "./probe.js";
 
@@ -48,8 +48,8 @@ export const QUESTIONS = [
 export function verdict(answered) {
   for (const { entry, result } of answered) {
     for (const { model, named } of result.calls) {
-      const known = modelNamed(result.provider, model)?.named;
-      if (known && named && named !== known) return `Unter dem Namen ${model} antwortet ein anderes Modell: ${named.slice(0, 80)}.`;
+      const known = modelNamed(result.provider, model);
+      if (known && named && !isSameModel(known, named)) return `Unter dem Namen ${model} antwortet ein anderes Modell: ${named.slice(0, 80)}.`;
     }
     if (entry.case && result.plan.case !== entry.case) return `«${entry.question}» galt als ${result.plan.case} statt ${entry.case}.`;
     if (entry.isRun && result.shown.some(({ type, reason }) => type === "held" && reason === "value"))
@@ -60,7 +60,7 @@ export function verdict(answered) {
   if (asked.length >= ENOUGH && missed.length > asked.length * TOO_MANY)
     return `${missed.length} von ${asked.length} festen Fragen blieben ohne die richtige Antwort.`;
   const count = (type) => answered.flatMap(({ result }) => result.shown).filter((event) => event.type === type).length;
-  const [held, passed] = [count("held"), count("sentence")];
+  const [held, passed] = [count("held"), count("sentence") + count("repeated")];
   if (held + passed >= ENOUGH && held > (held + passed) * TOO_MANY) return `${held} von ${held + passed} Sätzen liessen sich nicht belegen.`;
   return "";
 }
@@ -89,6 +89,7 @@ export async function checkTonight() {
         const result = await askOnce(entry, { knowledge, provider, writers: [{ ...writer, until: DAILY_NEURONS }] });
         answered.push({ entry, result: { ...result, provider: provider.id } });
       } catch (error) {
+        if (error.code === "other_model") return stopChat(`${writer.name}: ${error.message}.`);
         if (error instanceof NothingLeft) break; // Der Rest der Gratismenge ist aufgebraucht. Beurteilt wird, was da ist
         problem = error;
       }
