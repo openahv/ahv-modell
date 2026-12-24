@@ -16,6 +16,7 @@ import { attach, isInAccount, PACE, PASSING, STOPPED } from "./speichern.js";
 
 export const MOST_LETTERS = 4000;
 const FIELDS = ["document", "anchor", "anchor_detail", "anchor_label", "body", "seen", "model"]; // was der Browser schickt
+const MOST_TRIED = 30; // so viele verschiedene Texte ohne Antwort merkt sich eine Notiz
 const EMPTY = { document: null, anchor_detail: null, anchor_label: "", seen: null };
 const contentOf = (note) => Object.fromEntries(FIELDS.map((name) => [name, note[name]]));
 const isSame = (a, b) => FIELDS.every((name) => JSON.stringify(a[name]) === JSON.stringify(b[name]));
@@ -211,7 +212,8 @@ class Notebook {
     let entry = this.#waiting.get(id);
     if (entry.note?.document && !(await this.#isThere(entry.note.document))) return false;
     // Bevor etwas hinausgeht, steht auf dem Gerät, dass es unterwegs war. Sonst hielte sich dieses Gerät später für ein anderes.
-    entry = { ...entry, tried: [...entry.tried, entry.note?.body ?? null].slice(-9) };
+    const body = entry.note?.body ?? null;
+    if (!entry.tried.includes(body)) entry = { ...entry, tried: [...entry.tried, body].slice(-MOST_TRIED) };
     this.#waiting.set(id, entry);
     await this.#toDevice();
     try {

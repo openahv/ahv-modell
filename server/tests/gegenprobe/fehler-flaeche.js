@@ -36,7 +36,7 @@ export const DESK = [
     "if (levers.idOf(settings) === idNow()) return;",
     "ausser jemand zieht",
   ),
-  setting("was nicht geht, bleibt stehen", "    else back(answer);\n", "", "kann das Modell nicht"),
+  setting("was nicht geht, bleibt stehen", '    else if (!back(answer)) return onDraw("neu");\n', "", "kann das Modell nicht"),
   setting(
     "wer nur lesen darf, verstellt trotzdem",
     "    if (!isWritable()) {\n      onDraw",
@@ -63,6 +63,15 @@ export const DESK = [
   setting("ein Zwischenbild gilt als fertig", "    if (near) show(near);", "    if (near) show({ ...near, id });", "Bis das genaue"),
   // ---- Absturz, zurück zur letzten Einstellung, Fokus
   crash("nach einem Absturz wartet die Seite ewig", "  kernel?.end();\n", "  kernel?.worker?.terminate();\n", "mitten im Rechnen"),
+  {
+    ...desk(
+      "startet jemand anderes das Modell neu, merken es die Regler nicht",
+      '    if (state.phase === "bereit") load();\n',
+      "",
+      "gehört es auch wieder",
+    ),
+    tests: ["tests/arbeitsplatz/flaeche-ohne-netz.test.js"],
+  },
   crash(
     "wer den toten Rechner noch fragt, bekommt nie eine Antwort",
     "    this.worker.postMessage = () => this.giveUp();\n",

@@ -190,7 +190,7 @@ test("gelöscht bleibt gelöscht, auch wenn die Antwort auf das Speichern verlor
     await notebook.send();
     laptop.line = () => "before";
     notebook.remove(id);
-    await pass(PACE.device + 100);
+    for (let again = 0; again < 40; again += 1) await notebook.send(); // eine Stunde ohne Leitung
     window.shoot();
     laptop.line = () => "";
     const next = await opened(laptop.window());

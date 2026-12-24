@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, mock, test } from "node:test";
-import { newDraft, openDraft, PACE } from "../../../web/static/js/plattform/arbeitsplatz/speichern.js";
+import { newDraft, openDraft, PACE, whenSaved } from "../../../web/static/js/plattform/arbeitsplatz/speichern.js";
 import { valueAt, withValueAt } from "../../../web/static/js/plattform/arbeitsplatz/zusammenfuehren.js";
 import { runTasks } from "../../src/plattform/aufgaben.js";
 import { db } from "../../src/plattform/index.js";
@@ -321,6 +321,40 @@ test("ein anderes Gerät legt es in den Papierkorb: Nichts geht verloren, zurüc
   await draft.revive();
   assert.notEqual(draft.id, old);
   assert.deepEqual([(await inAccount(draft.id)).content.summary, await inAccount(old), laptop.entries.size], ["Einen Monat später", null, 0]);
+});
+
+test("auf einem fremden Gerät steht es nur in diesem Fenster: Liegt es anderswo im Papierkorb, lässt das Fenster es trotzdem nicht los", async () => {
+  const { browser, inAccount, server } = await start();
+  const cafe = await browser({ own: false });
+  const draft = begin(cafe.window(), { keep: true });
+  await quiet();
+  await server.call("DELETE", `/documents/${draft.id}`, null, { cookie: cafe.cookie });
+  write(draft, "Im Café geschrieben");
+  let isDone = false;
+  whenSaved(draft).then(() => {
+    isDone = true;
+  });
+  await pass(PACE.foreign * 3);
+  assert.deepEqual([draft.state.gone, draft.state.place, isDone], [true, "window", false]);
+  await draft.revive();
+  await quiet();
+  assert.deepEqual([isDone, (await inAccount(draft.id)).content.summary], [true, "Im Café geschrieben"]);
+});
+
+test("ein anderes Fenster übernimmt, während noch eine Antwort fehlt: Dieses hört erst auf, wenn auch das Letzte unterwegs war", async () => {
+  const { browser, inAccount } = await start();
+  const laptop = await browser();
+  const draft = begin(laptop.window(), { keep: true });
+  await quiet();
+  laptop.line = (method) => (method === "PUT" ? "after" : "");
+  write(draft, "Eins");
+  await draft.send();
+  write(draft, "Eins und zwei");
+  laptop.line = () => "";
+  const done = whenSaved(draft).then(() => draft.close()); // so macht es die Seite mit einem Vorschlag, den niemand anschaut
+  await draft.lose();
+  await done;
+  assert.equal((await inAccount(draft.id)).content.summary, "Eins und zwei");
 });
 
 test("beim Anlegen liegt es schon im Papierkorb: Die Seite erfährt es", async () => {

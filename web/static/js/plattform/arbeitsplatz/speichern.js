@@ -398,6 +398,11 @@ class Draft {
     this.close();
   }
 
+  /** Geht es mit diesem Dokument hier nicht mehr weiter? Nach lose() erst, wenn das Letzte unterwegs war. */
+  get isClosed() {
+    return this.#closed;
+  }
+
   /** Hört auf. Was noch auf dem Gerät liegt, bleibt dort. */
   close() {
     this.#closed = true;
@@ -469,23 +474,30 @@ export function newDraft(kind, start, { device, id = newId(), keep = false, ask 
 
 /**
  * Öffnet ein Dokument aus dem Konto und legt dazu, was davon noch auf diesem Gerät liegt.
+ * @param {{ device: object, ask?: typeof call, rules?: object, onMade?: (draft: Draft) => void }} setup onMade: Das Dokument ist da, aber noch ist nichts
+ *   hinausgegangen
  * @returns {Promise<Draft>} Wirft ApiError, wenn es weder hier noch dort etwas gibt
  */
-export async function openDraft(id, { device, ask = call, rules }) {
+export async function openDraft(id, { device, ask = call, rules, onMade = () => {} }) {
   const known = await device.read("document", id).catch(() => null);
+  const make = (setup) => {
+    const draft = new Draft({ id, device, ask, rules, ...setup });
+    onMade(draft);
+    return draft;
+  };
   let document = null;
   try {
     document = await ask("GET", `/documents/${id}`);
   } catch (error) {
     if (!(error instanceof ApiError) || known === null) throw error;
-    const draft = new Draft({ id, device, ask, rules, ...known });
+    const draft = make(known);
     // Gibt es das Dokument im Konto noch gar nicht, wird es jetzt angelegt. Alles andere klärt der nächste Versuch.
     draft.resume();
     return draft;
   }
   const base = { revision: document.revision, updated_at: document.updated_at, state: stateOf(document) };
-  if (known === null) return new Draft({ id, kind: document.kind, device, ask, rules, base, mine: base.state, document });
-  const draft = new Draft({ id, device, ask, rules, ...known });
+  if (known === null) return make({ kind: document.kind, base, mine: base.state, document });
+  const draft = make(known);
   draft.arrive(document);
   await draft.resume();
   return draft;
@@ -500,12 +512,12 @@ export async function isInAccount(device, id) {
   return known === null || known.base !== null;
 }
 
-/** Wartet, bis alles von diesem Dokument im Konto ist, oder bis es von hier aus nicht mehr weitergeht. */
+/** Wartet, bis dieses Fenster nichts mehr davon braucht: Alles ist im Konto, oder es liegt sicher auf dem Gerät, und hier geht es nicht weiter. */
 export const whenSaved = (draft) =>
   new Promise((resolve) => {
     const check = () => {
-      const { place, readOnly, gone } = draft.state;
-      if (place !== "account" && !readOnly && !gone) return;
+      const { place, gone } = draft.state;
+      if (place !== "account" && !draft.isClosed && !(gone && place === "device")) return;
       stop();
       resolve();
     };
@@ -513,7 +525,26 @@ export const whenSaved = (draft) =>
     draft.send().then(check);
   });
 
-/** Verbindet ein Dokument mit der Seite, solange es diesem Fenster gehört. `hold` kommt von claim(). */
+/**
+ * Belegt ein Dokument für dieses Fenster. Übernimmt es ein anderes, erfährt es davon auch ein Dokument, das hier gerade erst entsteht. Sonst schickten beide,
+ * und dieses Fenster nähme dem anderen vom Gerät, was dort eben geschrieben wurde.
+ * @returns {Promise<{ held: boolean, take: () => Promise<void>, release: () => void, watch: (draft: Draft) => void }>} watch: Das ist das Dokument dazu
+ */
+export async function claimDraft(id) {
+  let draft = null;
+  let isLost = false;
+  const hold = await claim(`dokument.${id}`, () => {
+    isLost = true;
+    draft?.lose();
+  });
+  hold.watch = (made) => {
+    draft = made;
+    if (isLost) made.close();
+  };
+  return hold;
+}
+
+/** Verbindet ein Dokument mit der Seite, solange es diesem Fenster gehört. `hold` kommt von claimDraft(). */
 export function own(draft, hold, member) {
   const detach = attach(draft, member);
   return {
@@ -531,16 +562,17 @@ export function own(draft, hold, member) {
  * @returns {Promise<{ draft: Draft, release: () => void } | null>} null: Ein anderes Fenster hat es offen. Dann schickt es jenes
  */
 export async function holdDraft(id, member, device) {
-  let draft = null;
-  const hold = await claim(`dokument.${id}`, () => draft?.lose());
+  const hold = await claimDraft(id);
   if (!hold.held) return null;
   try {
-    draft = await openDraft(id, { device });
+    const draft = await openDraft(id, { device, onMade: hold.watch });
+    if (!draft.state.readOnly) return own(draft, hold, member);
   } catch (error) {
     hold.release();
     throw error;
   }
-  return own(draft, hold, member);
+  hold.release();
+  return null;
 }
 
 /** Die Vorschläge, von denen auf diesem Gerät noch etwas auf das Konto wartet. Grafiken und Folien schickt die Seite, die ihre Regeln kennt. */

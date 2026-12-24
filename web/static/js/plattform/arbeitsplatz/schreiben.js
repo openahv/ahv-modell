@@ -119,10 +119,12 @@ export async function startWriting({ draft, root, follow, special, onLever = () 
     const place = placeOf(node);
     const id = place.slice(0, place.lastIndexOf("."));
     const isStillThere = node.closest(`[data-spot="${CSS.escape(id)}"]`)?.contains(relatedTarget) || relatedTarget?.closest?.("dialog");
+    const text = edit.textAt(draft.content, place);
     press.after(() => {
-      const text = edit.textAt(draft.content, place);
-      if (!NEW.test(place) && text !== text.trimEnd()) change((content) => edit.setText(content, place, text.trimEnd()), { key: place });
-      if (!isStillThere && edit.isBlank(draft.content, id)) change((content) => edit.remove(content, id), { key: place, ...WHOLE_STAY });
+      // Ging der Klick auf «Zurück», steht inzwischen etwas anderes da. Daran ändert das Aufräumen nichts, sonst gäbe es kein «Vor» mehr.
+      const isSame = edit.textAt(draft.content, place) === text;
+      if (isSame && !NEW.test(place) && text !== text.trimEnd()) change((content) => edit.setText(content, place, text.trimEnd()), { key: place });
+      if (isSame && !isStillThere && edit.isBlank(draft.content, id)) change((content) => edit.remove(content, id), { key: place, ...WHOLE_STAY });
       follow(); // beim Tippen blieb stehen, was denselben Text noch anderswo zeigt, zum Beispiel die Auswahl «Gehört zu»
     });
   }

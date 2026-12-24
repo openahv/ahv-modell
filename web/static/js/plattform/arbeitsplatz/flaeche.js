@@ -81,7 +81,7 @@ export async function openDesk(host, { t, draft, notes, isWritable, onSelect, on
 
   const load = () =>
     startKernel().then(
-      (kernel) => setting.use(kernel),
+      (kernel) => kernel !== setting.kernel && setting.use(kernel),
       () => {}, // der Zustand steht in kernelState()
     );
   function drawStatus({ phase, share } = kernelState()) {
@@ -97,7 +97,11 @@ export async function openDesk(host, { t, draft, notes, isWritable, onSelect, on
     }
     progress.value = share;
   }
-  const stopKernel = onKernel(drawStatus);
+  // Nach einem Absturz startet ihn vielleicht jemand anderes, zum Beispiel die Rechnung für die Begründung. Auch dann gehört er den Reglern.
+  const stopKernel = onKernel((state) => {
+    drawStatus(state);
+    if (state.phase === "bereit") load();
+  });
 
   // ---- Orte und Namen ------------------------------------------------------------------------------------------------------------------------------------
 

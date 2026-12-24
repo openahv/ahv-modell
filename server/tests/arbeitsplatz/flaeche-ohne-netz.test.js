@@ -56,3 +56,17 @@ test("stürzt das Modell mitten im Rechnen ab, wartet danach nichts ewig: Nach �
   await until(() => machine.ahead > 0, "Im Voraus rechnet es nicht mehr");
   await until(() => machine.proposals > before, "Die Begründung bekommt keine Zahlen mehr");
 });
+
+test("startet nach einem Absturz jemand anderes das Modell neu, gehört es auch wieder den Reglern", async () => {
+  await open(`#${G}`);
+  await until(() => document.querySelector(".w-desk") && !document.querySelector(".w-wait"), "Das Modell antwortet nicht");
+  document.querySelector(".w-used .w-lever summary").click();
+  machine.crash();
+  const status = await until(() => document.querySelector(".w-status:not([hidden])"), "Vom Absturz steht nichts da");
+  const range = document.querySelector('.w-used .w-lever input[type="range"]');
+  range.value = "69"; // die Begründung rechnet neu und holt sich dafür einen neuen Rechner
+  for (const name of ["input", "change"]) range.dispatchEvent(new Event(name, { bubbles: true }));
+  await until(() => document.querySelector(".w-old"), "Die alte Zahl sieht aus wie eine fertige");
+  await until(() => status.hidden, "Niemand startet das Modell neu");
+  await until(() => !document.querySelector(".w-old"), "Die Grafik bleibt bei der alten Zahl");
+});

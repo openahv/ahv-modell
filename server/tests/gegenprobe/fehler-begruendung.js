@@ -43,7 +43,7 @@ export const WORKPLACE = [
   // ---- Schreiben
   adapting("Aufgeklapptes geht zu", 'new Set(["open", "style"])', 'new Set(["style"])', "Aufgeklapptes"),
   adapting("wer umordnet, verliert den Fokus", "back?.focus({ preventScroll: true });", "", "Aufgeklapptes"),
-  adapting("Gelöschtes bleibt stehen", "for (const child of old) if (!used.has(child)) child.remove();", "", "umordnen"),
+  adapting("Gelöschtes bleibt stehen", "    child.remove();\n  };", "  };", "umordnen"),
   editing("ein Verweis zeigt auf einen gelöschten Beleg", 'if (found.kind === "evidence") for (', "if (false) for (", "zufällige|wegnehmen"),
   editing("zwei stärkste Einwände", "for (const one of rivals) delete one.main;", "", "höchstens ein"),
   editing("mehr, als der Server annimmt", "if (!roomFor(kind, content)) return null;", "", "kein Platz"),
@@ -84,7 +84,11 @@ export const WORKPLACE = [
   // ---- Die Seite
   open("läuft die Sitzung ab, geht das Feld zu", 'may("save");', 'may("save") && draft.state.problem === null;', "Sitzung läuft"),
   page("zwei Fenster schreiben zugleich", "if (!hold.held) {", "if (false) {", "zwei Fenstern"),
-  page("zurück in der Liste ist weg, was nicht ins Konto kam", '!(draft.state.place === "account" ||', '!(draft.state.place !== "" ||', "ohne Platz"),
+  page("zurück in der Liste ist weg, was nicht ins Konto kam", "    await whenSaved(entry.draft);\n", "", "ohne Platz"),
+  {
+    ...page("ein Vorschlag geht zu, während ihn jemand öffnet", " || entry.draft.id === here || ", " || ", "während er noch"),
+    tests: ["tests/arbeitsplatz/seite-gleichzeitig.test.js"],
+  },
   list("Öffentliches verschwindet ohne Rückfrage", "if (isSeen && !(await", "if (false && !(await", "Rückfrage"),
   head("«Gespeichert», obwohl es nicht im Konto ist", 'if (place === "account") return {', "if (true) return {", "im Kopf"),
   situation("ein Streit bleibt still", "const { length } = draft.conflicts;", "const length = 0;", "jede Störung"),

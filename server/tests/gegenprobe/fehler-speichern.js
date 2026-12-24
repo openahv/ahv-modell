@@ -106,6 +106,39 @@ export const SAVING = [
   ),
   device("beim Umziehen gewinnt der ältere Stand", "if ((await deviceStore.read(key)) === null) await", "await", "einer anderen Person"),
   signingOut("beim Abmelden zieht nichts um", "if (member && !isPreview()) await keepOthers(member.id).catch(() => {});", "", "einer anderen Person"),
+  // ---- Zweite Runde: übernehmen, während etwas noch lädt oder unterwegs ist
+  {
+    ...waiting(
+      "wer einen Vorschlag gerade holt, merkt nicht, dass ihn ein anderes Fenster übernimmt",
+      "    if (isLost) made.close();\n",
+      "",
+      "inzwischen auf das Gerät",
+    ),
+    tests: ["tests/dokumente/uebernehmen.test.js"],
+  },
+  {
+    ...waiting("das Dokument erfährt erst nach dem Speichern, wem es gehört", "    onMade(draft);\n", "", "inzwischen auf das Gerät"),
+    tests: ["tests/dokumente/uebernehmen.test.js"],
+  },
+  saving(
+    "was nur im Fenster steht, ist weg, sobald es anderswo im Papierkorb liegt",
+    '!(gone && place === "device")',
+    "!gone",
+    "fremden Gerät steht es nur",
+  ),
+  saving("nach dem Übernehmen hört das alte Fenster zu früh auf", "!draft.isClosed &&", "!draft.state.readOnly &&", "auch das Letzte unterwegs"),
+  inBook(
+    "nach vielen Versuchen vergisst eine gelöschte Notiz, dass der Text ihr eigener war",
+    "    if (!entry.tried.includes(body)) entry",
+    "    entry",
+    "gelöscht bleibt gelöscht",
+  ),
+  mistakesIn("arbeitsplatz/schreiben", "arbeitsplatz/schreiben")(
+    "nach einem Klick auf «Zurück» gibt es kein «Vor»",
+    "const isSame = edit.textAt(draft.content, place) === text;",
+    "const isSame = true;",
+    "geht «Vor»",
+  ),
   // ---- Was vom letzten Besuch liegen blieb, und weglegen
   inBook(
     "eine gelöschte Notiz kommt nach dem Neuladen wieder",

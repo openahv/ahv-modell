@@ -9,13 +9,13 @@ import { can, isOwnDevice } from "../sitzung.js";
 import { formatDay } from "../zahlen.js";
 import { anchorOfAddress, lookUp, openDirectory } from "./anker.js";
 import { groupOf, groupsOfSite, openFinder } from "./finden.js";
-import { claim, openDevice } from "./geraet.js";
+import { openDevice } from "./geraet.js";
 import { emptyProposal } from "./inhalt.js";
 import { showReading } from "./lesen.js";
 import { showList } from "./liste.js";
 import { startNotebook } from "./notizbuch.js";
 import { showWork, VIEWS } from "./offen.js";
-import { holdDraft, isInAccount, leftOn, newDraft, openDraft, own, whenSaved } from "./speichern.js";
+import { claimDraft, holdDraft, isInAccount, leftOn, newDraft, openDraft, own, whenSaved } from "./speichern.js";
 import { listenToKeys, showKeys } from "./tasten.js";
 
 const WAY = /^#([\w-]{20,40})(?:\/([a-z]+))?$/;
@@ -72,7 +72,9 @@ export async function start({ t, member, place }) {
 
   /** Behält einen Vorschlag, den gerade niemand anschaut, bis er im Konto ist. */
   async function keep(draft) {
-    const entry = own(draft, await claim(`dokument.${draft.id}`, () => draft.lose()), member);
+    const hold = await claimDraft(draft.id);
+    hold.watch(draft);
+    const entry = own(draft, hold, member);
     open.add(entry);
     finish(entry);
     return {
@@ -93,15 +95,19 @@ export async function start({ t, member, place }) {
     const known = entryOf(id);
     if (known) return show(known, view, mine);
     let entry = null;
-    const hold = await claim(`dokument.${id}`, () => entry?.draft.lose());
+    const hold = await claimDraft(id);
     if (!hold.held && take) await hold.take();
     if (mine !== round) return hold.release();
     if (!hold.held) {
       box.append(elsewhere(() => openOne(id, view, { take: true })));
       return;
     }
-    const load = async () =>
-      isNew ? newDraft("proposal", { title: "", draft: emptyProposal(await currentModel()) }, { device, id }) : openDraft(id, { device });
+    const load = async () => {
+      if (!isNew) return openDraft(id, { device, onMade: hold.watch });
+      const draft = newDraft("proposal", { title: "", draft: emptyProposal(await currentModel()) }, { device, id });
+      hold.watch(draft);
+      return draft;
+    };
     let showing = null;
     // Geht das Laden nicht, steht der Grund da und ein Knopf, der es nochmals versucht. Darum beginnt das Zeigen hier drin.
     await patiently(box, load, (draft) => {

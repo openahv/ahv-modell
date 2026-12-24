@@ -279,6 +279,29 @@ test("aus einem Feld heraus auf einen Knopf darunter klicken: Bis der Klick da i
   await until(() => draft.content.open.length === count);
 });
 
+test("aus einem Feld heraus auf «Zurück» klicken: Danach geht «Vor», das Aufräumen kommt nicht dazwischen", async () => {
+  await write(example());
+  const node = field("goal.why");
+  type(node, " Hallo ");
+  const before = draft.content.goal.why;
+  draft.change(
+    (now) => {
+      now.draft.turning_point = "Etwas anderes.";
+    },
+    { key: "turning_point" },
+  );
+  type(node, "Welt ");
+  const after = draft.content.goal.why;
+  const back = document.body.appendChild(document.createElement("button"));
+  back.addEventListener("click", () => shown.undo());
+  await clickAway(back);
+  await pause();
+  await pause();
+  assert.equal(draft.content.goal.why, before);
+  draft.redo();
+  assert.equal(draft.content.goal.why, after);
+});
+
 test("weglegen nimmt den Fokus nicht mit, und «Rückgängig» holt alles wieder", async () => {
   await write(example());
   const before = structuredClone(draft.content);

@@ -7,7 +7,7 @@
 import { formatSigned } from "../../format.js";
 import { call } from "../api.js";
 import { announce, clear, el, errorText, monthsInWords, ready } from "../bausteine.js";
-import { session } from "../sitzung.js";
+import { can, session } from "../sitzung.js";
 import { formatMonths, monthsPhrase } from "../zahlen.js";
 
 const YEARS = ["2050", "2070"];
@@ -94,7 +94,7 @@ export function showNews({ t, code, editions, onDone = () => {} }) {
       " ",
       notice.kind === "new_model" ? el("a", { href: "/aenderungen.html" }, t("neues.was")) : null,
       " ",
-      el("button", { type: "button", class: "p-link", onclick: seen }, t("neues.verstanden")),
+      can("save") ? el("button", { type: "button", class: "p-link", onclick: seen }, t("neues.verstanden")) : null, // gesperrt nimmt der Server es nicht an
     );
   }
   draw().catch(() => {}); // ohne Leitung steht der Hinweis beim nächsten Mal da

@@ -158,6 +158,20 @@ test("ohne Verbindung: weiterschreiben geht, die Seite sagt, wo es liegt, und na
   assert.equal((await inAccount(FIRST)).goal.text, "Ohne Netz geschrieben. Und noch etwas.");
 });
 
+test("zurück in die Liste und gleich wieder hinein: Was gerade noch gespeichert wird, bleibt offen und lässt sich weiterschreiben", async () => {
+  await open(`#${FIRST}`);
+  await opened();
+  type("goal.text", "Noch unterwegs.");
+  goTo("#");
+  goTo(`#${FIRST}`);
+  await until(() => head() && field("goal.text"), "Er öffnet sich nicht");
+  await until(async () => (await inAccount(FIRST)).goal.text.includes("Noch unterwegs."), "Es kam nie im Konto an");
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  assert.equal(situation(), "", "niemand anderes hat ihn offen");
+  type("goal.text", " Und weiter.");
+  await until(async () => (await inAccount(FIRST)).goal.text.endsWith("Und weiter."), "Danach speichert er nicht mehr");
+});
+
 test("ohne Verbindung und ohne Platz auf dem Gerät: Zurück in der Liste ist es noch da, bis es im Konto ist", async () => {
   const shelf = globalThis.sessionStorage;
   const full = (name, value) => {
@@ -419,6 +433,7 @@ test("ein gesperrtes Konto liest alles und ändert nichts", async (t) => {
   await open();
   await page.see(T["liste.gesperrt"]);
   await page.see("Rentenalter 66");
+  await until(() => document.querySelector(".a-news:not([hidden])"), "Der Hinweis auf das neue Modell fehlt");
   assert.equal(document.querySelectorAll(".a-list button").length, 0);
   await page.press("Rentenalter 66");
   await opened();
