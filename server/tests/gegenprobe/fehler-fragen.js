@@ -246,7 +246,12 @@ export const QUESTIONS = [
   day("nach dem letzten Nachlesen gilt ein Gesetz weiter", 'checked !== "" && checked < day', "false", "nachgelesen"),
   day("ein Treffer zeigt den Betrag von gestern", "!isOver(one, day)).map(", "true).map(", "Zeile eines Treffers"),
   day("ein Treffer zeigt den Betrag von morgen", '(one.since ?? "") <= day && ', "", "Zeile eines Treffers"),
-  view("wer weitertippt, bekommt die Treffer der alten Frage", "if (input.value.trim() === text && status?.available)", "if (status?.available)", "weitertippt"),
+  view(
+    "wer weitertippt, bekommt die Treffer der alten Frage",
+    "if (input.value.trim() === text && status?.available)",
+    "if (status?.available)",
+    "weitertippt",
+  ),
   view("schwieg der Server einmal, fragt ihn niemand mehr", "standing = null; // Schwieg", "// Schwieg", "schwieg"),
   view(
     "die Seite fragt den Server ohne Klick",
