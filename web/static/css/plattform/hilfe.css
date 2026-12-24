@@ -1,0 +1,82 @@
+/* Fenster «Hilfe», «Meine Meldungen», «Was wurde daraus?». Gehört 134. Alle Klassen beginnen mit «h-». */
+
+.h-or { display: flex; align-items: center; gap: 0.7rem; margin: 1.4rem 0 0.7rem; font-size: 0.9rem; color: var(--tinte-2); }
+.h-or::before, .h-or::after { flex: 1; height: 1px; content: ""; background: var(--linie); }
+.h-label { margin: 0 0 0.25rem; font: 600 1rem/1.4 var(--schrift); }
+.h-pension { margin: 1rem 0 0; padding: 0.7rem 0.9rem; font-size: 0.95rem; background: var(--amtlich); border-radius: 5px; }
+
+/* Die Wege: ganze Zeile anklickbar, auch mit dem Daumen */
+.h-ways { margin: 0 0 0.9rem; padding: 0; list-style: none; border: 1px solid var(--linie); border-radius: 6px; }
+.h-ways li { margin: 0; }
+.h-ways li + li { border-top: 1px solid var(--linie); }
+.h-way {
+  display: flex; align-items: center; gap: 0.8rem; width: 100%; min-height: 3.6rem; padding: 0.6rem 0.8rem; font: inherit; color: inherit; text-align: left;
+  text-decoration: none; background: none; border: 0; border-radius: 6px; cursor: pointer;
+}
+.h-way:hover { background: var(--amtlich); }
+.h-way:focus-visible { outline-offset: -3px; }
+.h-way > span:nth-child(2) { flex: 1; min-width: 0; }
+.h-way small { display: block; font-size: 0.9rem; color: var(--tinte-2); }
+.h-news { padding: 0.05rem 0.6rem; font-size: 0.86rem; font-weight: 600; white-space: nowrap; color: #064b3a; background: var(--p-good-ground); border: 1px solid var(--p-good-edge); border-radius: 999px; }
+
+/* Formular */
+.h-form { max-width: 40rem; }
+.h-choices { margin: 0 0 1.1rem; padding: 0; border: 0; }
+.h-choices legend { padding: 0; }
+.h-choice { display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.4rem 0.6rem; line-height: 1.4; border: 1px solid transparent; border-radius: 5px; cursor: pointer; }
+.h-choice:hover { background: var(--amtlich); }
+.h-choice:has(input:checked) { background: var(--amtlich); border-color: var(--linie-stark); }
+.h-choice input { flex: none; width: 1.2rem; height: 1.2rem; margin: 0.1rem 0 0; accent-color: var(--akzent); }
+.h-choice small, .h-form .p-check small, .h-kept small { display: block; font-size: 0.9rem; color: var(--tinte-2); }
+.h-mail { margin: 0 0 1.1rem; }
+.h-mail summary { padding: 0.25rem 0; font-weight: 600; color: var(--akzent-dunkel); cursor: pointer; }
+.h-mail .p-field { margin: 0.5rem 0 0; }
+.h-hits { margin: -0.4rem 0 1.1rem; padding: 0.6rem 0.8rem; font-size: 0.95rem; background: var(--p-computed); border: 1px solid var(--p-computed-line); border-radius: 5px; }
+.h-hits ul { margin: 0; padding-left: 1.1rem; }
+
+/* Was mitgeht: eine Zeile je Angabe, rechts das Kreuz */
+.h-attached { margin: 0 0 0.6rem; padding: 0; list-style: none; border: 1px solid var(--linie); border-radius: 6px; }
+.h-attached:empty { display: none; }
+.h-attached > li { display: flex; align-items: flex-start; gap: 0.5rem; margin: 0; padding: 0.5rem 0.3rem 0.5rem 0.8rem; }
+.h-attached > li + li { border-top: 1px solid var(--linie); }
+.h-attached > li > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.h-attached p { margin: 0; }
+.h-attached .h-label { font-size: 0.86rem; font-weight: 400; color: var(--tinte-2); }
+.h-attached > li > button { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; color: var(--tinte-2); background: none; border: 0; border-radius: 5px; cursor: pointer; }
+.h-attached > li > button:hover { color: var(--tinte); background: var(--amtlich); }
+.h-attached summary { padding: 0.2rem 0; font-size: 0.9rem; color: var(--akzent-dunkel); cursor: pointer; }
+.h-long { white-space: pre-wrap; }
+
+/* Quittung */
+.h-thanks { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.4rem; font-size: 1.2rem; color: var(--p-good); }
+.h-code { font-family: ui-monospace, Consolas, monospace; letter-spacing: 0.06em; }
+.h-steps { margin: 0 0 1.2rem; padding: 0; list-style: none; }
+.h-steps li { position: relative; margin: 0; padding: 0 0 0.8rem 1.6rem; }
+.h-steps li::before { position: absolute; top: 0.35rem; left: 0; width: 0.8rem; height: 0.8rem; content: ""; background: var(--karte); border: 2px solid var(--linie-stark); border-radius: 50%; }
+.h-steps li:not(:last-child)::after { position: absolute; top: 1.35rem; bottom: -0.2rem; left: 0.44rem; width: 2px; content: ""; background: var(--linie); }
+.h-steps li.h-done::before { background: var(--p-good); border-color: var(--p-good); }
+.h-steps small { display: block; font-size: 0.9rem; color: var(--tinte-2); }
+.h-link { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin: 0 0 0.5rem; }
+.h-link a { flex: 1 1 14rem; min-width: 0; padding: 0.55rem 0.7rem; overflow-wrap: anywhere; font: 0.92rem/1.4 ui-monospace, Consolas, monospace; background: var(--amtlich); border-radius: 5px; }
+
+/* Meine Meldungen und eine Meldung */
+.h-kept { max-width: 46rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+.h-kept > li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.9rem; margin: 0; padding: 0.8rem 0; border-top: 1px solid var(--linie); }
+.h-kept > li:last-child { border-bottom: 1px solid var(--linie); }
+.h-kept > li > div { flex: 1 1 15rem; min-width: 0; }
+.h-talk { max-width: 46rem; margin: 0 0 1.4rem; padding: 0; list-style: none; }
+.h-talk > li { margin: 0 0 0.8rem; padding: 0.8rem 1rem; background: var(--p-person); border: 1px solid var(--p-person-edge); border-radius: 6px 6px 6px 0; }
+.h-talk > li.h-team { margin-left: 1.5rem; background: var(--p-computed); border-color: var(--p-computed-line); border-radius: 6px 6px 0; }
+.h-talk > li.h-remark { padding: 0.2rem 0; font-size: 0.95rem; color: var(--tinte-2); background: none; border: 0; }
+.h-talk p { margin: 0 0 0.5rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+.h-talk > li > :last-child { margin-bottom: 0; }
+.h-talk .h-who { font-size: 0.9rem; font-weight: 600; }
+.h-talk .h-attached { background: var(--karte); }
+
+/* Was wurde daraus? */
+.h-outcomes { max-width: 46rem; margin: 0 0 1.6rem; padding: 0; list-style: none; }
+.h-outcomes > li { margin: 0; padding: 0.9rem 0; border-top: 1px solid var(--linie); }
+.h-outcomes > li:last-child { border-bottom: 1px solid var(--linie); }
+.h-outcomes p { margin: 0 0 0.3rem; overflow-wrap: anywhere; }
+@media (max-width: 30rem) { .h-talk > li.h-team { margin-left: 0.6rem; } }
+@media print { .h-form, .h-link button { display: none; } }

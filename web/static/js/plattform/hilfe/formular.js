@@ -1,0 +1,216 @@
+// Das Formular für Meldung und Rückmeldung. Es steht im Fenster «Hilfe» und auf der Seite «Meine Meldungen».
+//
+// Drei Versprechen: Vor dem Senden steht alles da, was mitgeht. Antwortet der Server nicht, bleibt der Text stehen. Und wer nochmals sendet, meldet nichts
+// doppelt, denn die Meldung behält ihre Kennung.
+
+import { ApiError, call, newId } from "../api.js";
+import { announce, clear, el, field, onSubmit, showError } from "../bausteine.js";
+import { searchSite } from "../fragen/suchlogik.js";
+import { hasAhvNumber, withoutAhvNumbers } from "./angaben.js";
+import { attachmentRow, attachmentsFor } from "./anhang.js";
+import { draftFor, keepDraft } from "./gemerkt.js";
+
+const LONGEST = 4000;
+const PAUSE = 500; // Millisekunden ohne Taste, bis passende Stellen erscheinen
+const ENOUGH = 12; // ab so vielen Zeichen
+
+// Was man melden kann. Der zweite Satz steht nur, wo er hilft.
+const KINDS = [
+  { kind: "wrong_number" },
+  { kind: "broken" },
+  { kind: "barrier" },
+  { kind: "data_request", more: true },
+  { kind: "security", more: true },
+];
+const SEARCHED = new Set(["wrong_number", "wrong_answer", "broken", "barrier"]); // hier hilft vielleicht schon eine Stelle der Seite
+const FAST = new Set(["data_request", "security"]);
+const OWN_SENTENCE = { offline: "senden.offline", paused: "senden.pause" };
+
+const kindsFor = (chat) => (chat ? [{ kind: "wrong_answer" }, ...KINDS.slice(1)] : KINDS);
+
+/**
+ * @param {(key: string, values?: object) => string} t
+ * @param {{ what: "report" | "feedback", spot?: string, chat?: object | null, text?: string, onSent: (sent: object) => void }} options
+ *   spot: worum es geht. chat: Frage und Antwort der KI, Form chat in TicketContext. text: steht schon im Feld
+ *   onSent: bekommt Kennung, Schlüssel, Frist und Art der angekommenen Meldung
+ * @returns {HTMLFormElement} Das Formular ist sofort da. Was mitgeht, erscheint darin, sobald es geladen ist
+ */
+export function ticketForm(t, { what, spot = "", chat = null, text = "", onSent }) {
+  const isFeedback = what === "feedback";
+  const kinds = kindsFor(chat);
+  const draft = draftFor(what, spot);
+  const removed = new Set();
+  let key = draft?.key ?? newId();
+  let kind = isFeedback ? "feedback" : (kinds.find((one) => one.kind === draft?.kind)?.kind ?? kinds[0].kind);
+  let rows = [];
+
+  // ---- Felder -------------------------------------------------------------------------------------------------------------------------------
+  const body = el("textarea", { maxlength: LONGEST, required: true });
+  body.value = draft?.body ?? text;
+  const wish = el("input", { type: "checkbox", checked: draft?.wish ? "" : null });
+  const mail = el("input", { type: "email", autocomplete: "email", maxlength: 254 });
+  const wantsReply = () => !isFeedback || wish.checked;
+
+  const choice = ({ kind: value, more = false }) =>
+    el(
+      "label",
+      { class: "h-choice" },
+      el("input", { type: "radio", name: "kind", value, checked: value === kind ? "" : null, onchange: () => choose(value) }),
+      el("span", {}, t(`melden.${value}`), more ? el("small", {}, t(`melden.${value}_satz`)) : null),
+    );
+  const hint = el("p", { class: "p-hint" });
+  const bodyField = field(t(isFeedback ? "rueckmeldung.text" : "melden.text"), body, { name: "body" });
+  if (!isFeedback) bodyField.querySelector("label").after(hint);
+  hint.id = `${body.id}-hint`;
+  if (!isFeedback) body.setAttribute("aria-describedby", `${hint.id} ${body.getAttribute("aria-describedby")}`);
+
+  const number = el(
+    "div",
+    { class: "hinweis", role: "alert", hidden: true },
+    el("p", {}, t("senden.ahv")),
+    el("button", { type: "button", class: "knopf-leise p-small", onclick: dropNumber }, t("senden.ahv_weg")),
+  );
+  const hits = el("div", { class: "h-hits", hidden: true });
+  const list = el("ul", { class: "h-attached" });
+  const nothing = el("p", { class: "p-hint" });
+  const mailBox = el(
+    "details",
+    { class: "h-mail" },
+    el("summary", {}, t("senden.mail")),
+    field(t("senden.mail_feld"), mail, { hint: t("senden.mail_hinweis"), name: "reply_email" }),
+  );
+  const deadline = el("p", { class: "p-hint" });
+  const send = el("button", { type: "submit", class: "knopf" }, t("senden.knopf"));
+  const heading = el("h3", { class: "h-label", tabindex: -1 }, t("anhang.titel"));
+
+  // ---- Was sich mit der Wahl ändert ---------------------------------------------------------------------------------------------------------
+  const isShown = (row) => !removed.has(row.id);
+  function showRows() {
+    clear(list).append(
+      ...rows.filter(isShown).map((row) =>
+        attachmentRow(t, row, () => {
+          removed.add(row.id);
+          showAll();
+          heading.focus(); // die Zeile mit dem Knopf ist weg
+          const back = () => {
+            removed.delete(row.id);
+            showAll();
+            heading.focus();
+          };
+          announce(t("anhang.entfernt", { was: row.name }), { label: t("anhang.wieder"), run: back });
+        }),
+      ),
+    );
+    nothing.textContent = rows.some(isShown) ? t("anhang.mehr_nicht") : `${t("anhang.nichts")} ${t("anhang.mehr_nicht")}`;
+  }
+  const withAccount = () => rows.some((row) => row.id === "account" && isShown(row));
+  function showAll() {
+    showRows();
+    mailBox.hidden = !wantsReply() || withAccount();
+    const wait = isFeedback ? (wish.checked ? "zwei" : "keine") : FAST.has(kind) ? "tag" : "woche";
+    deadline.textContent = t(`senden.frist_${wait}`);
+    if (!isFeedback) hint.textContent = t(`melden.text_${kind}`);
+  }
+  let latest = 0;
+  async function choose(value) {
+    kind = value;
+    latest += 1;
+    const mine = latest;
+    showAll();
+    keep();
+    list.setAttribute("aria-busy", "true");
+    const found = await attachmentsFor(t, { kind, spot, chat });
+    if (mine !== latest) return; // inzwischen ist etwas anderes gewählt
+    rows = found;
+    list.removeAttribute("aria-busy");
+    showAll();
+  }
+  const keep = () => keepDraft({ what, spot, kind, key, wish: wish.checked, body: body.value });
+  const checkNumber = () => {
+    number.hidden = !hasAhvNumber(body.value);
+  };
+  function dropNumber() {
+    body.value = withoutAhvNumbers(body.value);
+    checkNumber();
+    keep();
+    body.focus();
+  }
+
+  // ---- Passende Stellen, während jemand schreibt --------------------------------------------------------------------------------------------
+  let timer = 0;
+  async function suggest() {
+    const typed = body.value;
+    const found = SEARCHED.has(kind) && typed.trim().length >= ENOUGH ? await searchSite(typed, document.body.dataset.page ?? "", { count: 3 }) : [];
+    if (typed !== body.value) return;
+    hits.hidden = !found.length;
+    clear(hits).append(
+      ...(found.length
+        ? [
+            el("p", { class: "h-label" }, t("melden.passt")),
+            el(
+              "ul",
+              {},
+              found.map((hit) =>
+                el("li", {}, el("a", { href: hit.link, target: "_blank", rel: "noopener" }, hit.title), ` ${t("melden.neues_fenster")}`),
+              ),
+            ),
+          ]
+        : []),
+    );
+  }
+
+  body.addEventListener("input", () => {
+    checkNumber();
+    keep();
+    clearTimeout(timer);
+    timer = setTimeout(suggest, PAUSE);
+  });
+  wish.addEventListener("change", () => {
+    showAll();
+    keep();
+  });
+
+  // ---- Zusammensetzen und senden ------------------------------------------------------------------------------------------------------------
+  const form = el(
+    "form",
+    { class: "h-form" },
+    isFeedback ? null : el("fieldset", { class: "h-choices" }, el("legend", { class: "h-label" }, t("melden.was")), kinds.map(choice)),
+    bodyField,
+    number,
+    hits,
+    isFeedback
+      ? el("label", { class: "p-check" }, wish, el("span", {}, t("rueckmeldung.antwort"), el("small", {}, t("rueckmeldung.antwort_satz"))))
+      : null,
+    mailBox,
+    heading,
+    list,
+    nothing,
+    deadline,
+    el("div", { class: "p-buttons" }, send),
+  );
+  const refuse = (sentence) => showError(form, new ApiError("invalid", { field: "body" }), t(sentence));
+
+  onSubmit(form, async () => {
+    if (body.value.trim().length < 3) return refuse("senden.leer");
+    if (hasAhvNumber(body.value)) return refuse("senden.ahv");
+    // Genau die Zeilen, die gerade dastehen
+    const ticket = { client_key: key, kind, body: body.value.trim(), context: {}, wants_reply: wantsReply() };
+    for (const row of rows.filter(isShown)) row.put(ticket);
+    if (!mailBox.hidden && mail.value.trim()) ticket.reply_email = mail.value.trim();
+    let answer;
+    try {
+      answer = await call("POST", "/tickets", ticket);
+    } catch (error) {
+      if (!OWN_SENTENCE[error.code]) throw error;
+      send.textContent = t("senden.nochmals");
+      return showError(form, error, t(OWN_SENTENCE[error.code]));
+    }
+    keepDraft(null);
+    key = newId();
+    onSent({ ...answer, kind, wants_reply: ticket.wants_reply, mail: Boolean(ticket.reply_email), account: ticket.with_account === true });
+  });
+
+  choose(kind);
+  checkNumber();
+  return form;
+}

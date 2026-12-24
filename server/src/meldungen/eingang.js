@@ -1,0 +1,116 @@
+// Eine Meldung kommt an. Es geht ohne Konto und ohne Mail. Gespeichert wird genau, was in der Anfrage steht, und das ist genau, was die Person vor dem
+// Senden gesehen hat. Ist jemand angemeldet, steht das nur dabei, wenn die Zeile «Ihr Konto» noch da war.
+
+import { hasAhvNumber } from "../../../web/static/js/plattform/hilfe/angaben.js";
+import { ABOUT_CONTENT, caseKey, dueAt, FOR_ALL_TO_READ, sameWords, URGENT } from "../../../web/static/js/plattform/hilfe/arten.js";
+import { clock, db, hash, random } from "../plattform/index.js";
+import { DbError } from "../plattform/db.js";
+import { ApiError } from "../rahmen/fehler.js";
+import { readSwitches } from "../rahmen/schalter.js";
+import { shiftedByHolidays } from "../verwaltung/einstellungen.js";
+import { append } from "./gespraech.js";
+import { secretOf } from "./zugang.js";
+
+const LONGEST_CONTEXT = 20_000; // Zeichen, wie in der Datenbank
+const TRIES = 5; // so oft zieht der Server eine neue Kennung, falls es sie schon gibt
+
+const invalid = (field) => new ApiError("invalid", { field });
+
+/** Was keiner Person, keinen Daten und nicht der Sicherheit gilt, wartet, solange das Team die Notbremse gezogen hat. */
+async function checkBrake(kind) {
+  if (FOR_ALL_TO_READ.has(kind) && !(await readSwitches()).tickets) throw new ApiError("paused", { retryAfter: 3600 });
+}
+
+async function rowOf(body, member) {
+  const { kind, subject = "", context, wants_reply = true, reporter_name = null, reply_email = null, with_account = false } = body;
+  const text = body.body.trim();
+  if (!text) throw invalid("body");
+  // Zum Einspruch gehört ein Entscheid, gegen den er sich richtet. Den kennt erst die Verwaltung der Vorschläge
+  if (kind === "appeal") throw invalid("kind");
+  if (reporter_name && !ABOUT_CONTENT.has(kind)) throw invalid("reporter_name");
+  const attached = JSON.stringify(context);
+  if (attached.length > LONGEST_CONTEXT) throw new ApiError("too_large");
+  for (const [field, value] of Object.entries({ body: text, context: attached, reporter_name: reporter_name ?? "" }))
+    if (hasAhvNumber(value)) throw invalid(field);
+  return {
+    kind,
+    subject,
+    context: attached,
+    body: text,
+    wants_reply,
+    reporter_name: reporter_name?.trim() || null,
+    reply_email: reply_email?.trim().toLowerCase() || null,
+    member_id: with_account ? (member?.id ?? null) : null,
+    case_key: caseKey({ kind, subject, wants_reply }, (await hash(sameWords(text))).slice(0, 32)),
+    client_key: body.client_key,
+  };
+}
+
+// Was die Person geschrieben hat, in der Reihenfolge der Spalten unten.
+const valuesOf = (row) => [
+  row.kind,
+  row.subject,
+  row.context,
+  row.body,
+  row.wants_reply,
+  row.reporter_name,
+  row.reply_email,
+  row.member_id,
+  row.case_key,
+  clock.now(),
+];
+
+async function insert(row) {
+  const [id, code, due] = [random.id(), random.code(), dueAt(row.kind, clock.now())];
+  await db.run(
+    `INSERT INTO ticket (kind, subject, context, body, wants_reply, reporter_name, reply_email, member_id, case_key, updated_at,
+       id, code, secret_hash, client_key, due_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ...valuesOf(row),
+    id,
+    code,
+    await hash(await secretOf(id)),
+    row.client_key,
+    due,
+    clock.now(),
+  );
+  return { id, code, due_at: due };
+}
+
+const known = (clientKey) => db.one("SELECT id, code, kind, body, due_at FROM ticket WHERE client_key = ?", clientKey);
+
+/**
+ * Dieselbe Meldung kommt nochmals: Die Antwort ging unterwegs verloren. Hat die Person inzwischen weitergeschrieben, gilt, was jetzt dasteht. Hat das
+ * Team den ersten Text schon offen gehabt, bleibt der stehen, und der neue folgt als Nachricht.
+ */
+async function again(first, row) {
+  const replaced = await db.run(
+    `UPDATE ticket SET kind = ?, subject = ?, context = ?, body = ?, wants_reply = ?, reporter_name = ?, reply_email = ?, member_id = ?, case_key = ?, updated_at = ?, due_at = ?
+     WHERE id = ? AND state = 'new' AND handled_at IS NULL AND NOT EXISTS (SELECT 1 FROM ticket_message WHERE ticket_id = ticket.id)`,
+    ...valuesOf(row),
+    first.kind === row.kind ? first.due_at : dueAt(row.kind, clock.now()),
+    first.id,
+  );
+  if (!replaced && row.body !== first.body) await append(first, row.body);
+  return known(row.client_key);
+}
+
+async function store(row) {
+  for (let round = 0; round < TRIES; round += 1) {
+    const first = await known(row.client_key);
+    if (first) return again(first, row);
+    try {
+      return await insert(row);
+    } catch (error) {
+      // «client_key»: Dieselbe Anfrage lief zweimal zugleich. «code»: Diese Kennung gibt es schon
+      if (!(error instanceof DbError) || error.kind !== "unique") throw error;
+    }
+  }
+  throw new ApiError("unavailable", { retryAfter: 30 });
+}
+
+export async function createTicket({ body, member }) {
+  await checkBrake(body.kind);
+  const { id, code, due_at } = await store(await rowOf(body, member));
+  const shift = URGENT.has(body.kind) ? (due) => due : await shiftedByHolidays();
+  return { code, secret: await secretOf(id), due_at: shift(due_at) };
+}

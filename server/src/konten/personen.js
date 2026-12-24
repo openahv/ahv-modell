@@ -59,4 +59,18 @@ export async function contactOf(memberId) {
 /** Gehört dieses Konto zum Team? Nur für den Versand von Mails. Was jemand darf, sagt may(). */
 export const isTeam = async (memberId) => (await db.value("SELECT 1 FROM member WHERE id = ? AND role = 'team'", memberId)) === 1;
 
+/** Alle im Team mit Namen, auch wer gerade gesperrt ist. Für die Verwaltung. */
+export const teamMembers = () =>
+  db.all(
+    "SELECT m.id, p.display_name AS name, m.status FROM member m JOIN profile p ON p.member_id = m.id WHERE m.role = 'team' ORDER BY p.display_name, m.id",
+  );
+
+/** Namen zu Kennungen, nur fürs Anzeigen in der Verwaltung. Wer kein Konto mehr hat, fehlt. @returns {Promise<Map<string, string>>} */
+export const displayNames = async (ids) =>
+  new Map(
+    (await db.all("SELECT member_id, display_name FROM profile WHERE member_id IN (SELECT value FROM json_each(?))", JSON.stringify([...ids]))).map(
+      (row) => [row.member_id, row.display_name],
+    ),
+  );
+
 export { decidePerson } from "./entscheide.js";

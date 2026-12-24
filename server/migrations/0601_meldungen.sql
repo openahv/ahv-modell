@@ -3,7 +3,7 @@
 CREATE TABLE ticket (
   id                 TEXT PRIMARY KEY,
   code               TEXT NOT NULL UNIQUE CHECK (length(code) = 6),   -- öffentlich, steht auch in CHANGELOG.md
-  secret_hash        TEXT NOT NULL,                                   -- Prüfwert des Schlüssels im Link (mindestens 80 Bit Zufall)
+  secret_hash        TEXT NOT NULL,                                   -- Prüfwert des Schlüssels im Link. Den Schlüssel selbst (128 Bit) leitet der Server aus «id» und seinem Geheimnis ab
   client_key         TEXT NOT NULL UNIQUE,                            -- vom Browser. Nochmaliges Senden legt nichts doppelt an
   kind               TEXT NOT NULL CHECK (kind IN (
                        'feedback',                                    -- Idee, Lob, Kritik, Frage ans Team
@@ -23,9 +23,10 @@ CREATE TABLE ticket (
   email_confirmed_at TEXT,                                            -- Voraussetzung für das vorläufige Verbergen nach 24 Stunden
   state              TEXT NOT NULL DEFAULT 'new' CHECK (state IN ('new', 'in_progress', 'waiting', 'closed')),
   due_at             TEXT NOT NULL,                                   -- 24 Stunden, 2 Arbeitstage, 7 oder 14 Tage (Einspruch 14)
-  group_id           TEXT REFERENCES ticket (id) ON DELETE SET NULL,  -- gehört zum selben Fall wie …
+  case_key           TEXT CHECK (case_key IS NULL OR length(case_key) BETWEEN 1 AND 260), -- Meldungen mit demselben Wert sind ein Fall. NULL = ein Fall für sich
   handled_by         TEXT,                                            -- wer den Fall gerade offen hat, verfällt nach 15 Minuten
-  handled_at         TEXT,
+  handled_at         TEXT,                                            -- wann das Team sie zuletzt offen hatte oder etwas entschied
+  alarms             INTEGER NOT NULL DEFAULT 0 CHECK (alarms IN (0, 1, 2)), -- Dringendes: 1 = Mail an den Dienst, 2 = nach 6 Stunden auch an die Vertretung
   decided_by         TEXT,                                            -- wer den Fall abgeschlossen hat
   not_by             TEXT,                                            -- nur beim Einspruch: wer den ersten Entscheid traf («system» bei automatischen)
   github_issue       INTEGER,
@@ -34,7 +35,8 @@ CREATE TABLE ticket (
   outcome            TEXT NOT NULL DEFAULT '' CHECK (length(outcome) <= 600), -- «Was wurde daraus?», in Worten des Teams
   outcome_public     INTEGER NOT NULL DEFAULT 0 CHECK (outcome_public IN (0, 1)),
   created_at         TEXT NOT NULL,
-  updated_at         TEXT NOT NULL,
+  updated_at         TEXT NOT NULL,                                   -- wann sich zuletzt etwas änderte, das lesen muss, wer entscheidet
+  read_at            TEXT,                                            -- wann die Person zuletzt die Antworten gelesen hat
   closed_at          TEXT,
   delete_on          TEXT,                                            -- Text und Verlauf: 12 Monate nach dem Abschluss, Rechtsfälle 3 Jahre
   person_gone        INTEGER NOT NULL DEFAULT 0 CHECK (person_gone IN (0, 1, 2)), -- Konto gelöscht hat: 1 = wer gemeldet hat, 2 = um wen es geht
@@ -49,8 +51,11 @@ CREATE TABLE ticket (
 ) STRICT;
 CREATE INDEX ticket_document ON ticket (document_id) WHERE state <> 'closed';
 CREATE INDEX ticket_due ON ticket (due_at) WHERE state <> 'closed';
-CREATE INDEX ticket_subject ON ticket (subject, kind) WHERE state <> 'closed';
-CREATE INDEX ticket_outcome ON ticket (closed_at) WHERE outcome_public = 1;
+CREATE INDEX ticket_subject ON ticket (subject, kind);
+CREATE INDEX ticket_case ON ticket (case_key) WHERE case_key IS NOT NULL;
+CREATE INDEX ticket_member ON ticket (member_id) WHERE member_id IS NOT NULL;
+CREATE INDEX ticket_issue ON ticket (github_issue) WHERE github_issue IS NOT NULL AND state <> 'closed';
+CREATE INDEX ticket_outcome ON ticket (updated_at) WHERE outcome_public = 1;
 -- Auch ohne «body»: Ist der Text schon weg, kann noch Verlauf da sein
 CREATE INDEX ticket_delete ON ticket (delete_on) WHERE delete_on IS NOT NULL;
 

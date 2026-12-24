@@ -1,51 +1,62 @@
-// Nachgestellt: der Eingang des Teams, Schalter und Zustand. Gehört dem Baustein «verwaltung» (134).
+// Nachgestellt: der Eingang des Teams, Personen, Schalter, Einstellungen, Stand und Protokoll. Gehört dem Baustein «verwaltung» (134). Antwortet wie der
+// Server, gleich.test.js vergleicht. Die Fälle zu Personen und Fassungen kommen, wenn ihre Seiten da sind, bis dahin genügt, was hier steht.
 
 import { inDays, list, now, Refusal } from "../attrappe.js";
+import { contactOf, decideTicket, ticketCase, ticketCases, ticketView } from "./meldungen.js";
 
-export function seed(state) {
+const invalid = (field) => new Refusal("invalid", { field });
+const PROVIDERS = [{ id: "beispiel", name: "Beispiel-Dienst", model: "Beispielmodell", country: "Schweiz" }];
+
+export function seed(state, { PROPOSALS }) {
   state.switches = { platform: true, sign_in: true, registration: true, publishing: true, chat: true, tickets: true };
   state.settings = {
     away_until: "",
-    on_duty: "Beispielperson T",
-    deputy: "Beispielperson U",
+    on_duty: "beispiel-team",
+    deputy: "beispiel-team-2",
     new_publishers_per_week: "5",
-    chat_per_day: "180",
-    chat_provider: "cloudflare",
+    chat_per_day: "100",
+    chat_provider: "beispiel",
   };
-  state.log = [
-    { at: "2027-05-30T09:14:00.000Z", actor: "Beispielperson T", action: "edition.approve", object: "vorschlag:Q5KB9T/1", reason: "" },
-    { at: "2027-05-29T09:00:00.000Z", actor: "Beispielperson U", action: "invitation.create", object: "einladung", reason: "" },
-  ];
+  state.log = PROPOSALS.flatMap(({ code, editions }) =>
+    editions.map(({ number, published_at: at }) => ({
+      at,
+      actor: "beispiel-team",
+      action: "edition.approve",
+      object: `vorschlag:${code}/${number}`,
+      reason: "",
+    })),
+  ).reverse();
 }
 
 const nameOf = (state, id) => state.profiles[id]?.display_name ?? "";
-const minutesFor = { verification: 6, edition: 4, ticket: 3 };
+const record = (state, { action, object, reason = "" }) => state.log.unshift({ at: now(), actor: state.who, action, object, reason });
+const memberOf = (state, id) => {
+  const member = state.members.find((entry) => entry.id === id);
+  if (!member) throw new Refusal("not_found");
+  return member;
+};
+
+// ---- Fälle zu Personen und Fassungen ------------------------------------------------------------------------------------------------------------
+
 const baseCase = (kind, ref, title, due_at, more = {}) => ({
   kind,
   ref,
   title,
   urgency: "normal",
   due_at,
-  minutes: minutesFor[kind] ?? 2,
+  minutes: 3,
   count: 1,
   open_with: null,
   checks: [],
   details: {},
   ...more,
 });
+const isPending = (entry) => entry.status === "pending" && entry.next?.do.startsWith("wait");
 
 function verificationCases(state) {
   return state.verifications
-    .filter((entry) => entry.status === "pending")
-    .map((entry) =>
-      baseCase("verification", entry.id, nameOf(state, entry.member), inDays(3), {
-        checks: [
-          { label: "Zweiter Faktor eingerichtet", ok: true, detail: "" },
-          { label: "Gespräch geführt", ok: null, detail: "" },
-        ],
-        details: { method: entry.method, name: nameOf(state, entry.member), headline: state.profiles[entry.member]?.headline ?? "" },
-      }),
-    );
+    .filter(isPending)
+    .map((entry) => baseCase("verification", entry.member, nameOf(state, entry.member), inDays(2), { minutes: entry.method === "call" ? 10 : 3 }));
 }
 function editionCases(state) {
   return state.documents.flatMap((document) =>
@@ -53,6 +64,7 @@ function editionCases(state) {
       .filter((edition) => edition.state === "waiting")
       .map((edition) =>
         baseCase("edition", `${document.code}/${edition.number}`, edition.title, inDays(4, edition.submitted_at), {
+          minutes: 4,
           checks: [
             { label: "Person bestätigt", ok: true, detail: "" },
             { label: "Nachgerechnet", ok: edition.result !== null, detail: "" },
@@ -62,48 +74,104 @@ function editionCases(state) {
       ),
   );
 }
-const ticketCases = (state) =>
-  state.tickets
-    .filter((ticket) => ticket.state !== "closed")
-    .map((ticket) =>
-      baseCase("ticket", ticket.code, ticket.body.slice(0, 80), ticket.due_at, {
-        urgency: ["threat", "private_data", "security"].includes(ticket.kind) ? "now" : "normal",
-        details: { kind: ticket.kind, subject: ticket.subject, body: ticket.body, messages: ticket.messages },
-      }),
-    );
-
-function caseOf(cases, ref) {
-  const found = cases.find((entry) => entry.ref === ref);
-  if (!found) throw new Refusal("not_found");
-  return found;
-}
-const personView = (state, member) => ({
-  id: member.id,
-  name: nameOf(state, member.id),
-  handle: state.profiles[member.id].handle ?? "",
-  status: member.blocked ? "blocked" : "active",
-  verification: state.verifications.find((entry) => entry.member === member.id && entry.status === "confirmed")?.public_label ?? null,
-  documents_public: state.documents.filter(
-    (document) => document.owner === member.id && document.editions.some((edition) => edition.state === "public"),
-  ).length,
-  cases: 0,
-});
-const memberOf = (state, id) => {
-  const member = state.members.find((entry) => entry.id === id);
-  if (!member) throw new Refusal("not_found");
-  return member;
+const found = (one) => {
+  if (!one) throw new Refusal("not_found");
+  return one;
 };
-const record = (state, action, object, reason = "") => state.log.unshift({ at: now(), actor: nameOf(state, state.who), action, object, reason });
+const inboxOf = (state) =>
+  [...verificationCases(state), ...editionCases(state), ...ticketCases(state)].sort((a, b) => a.due_at.localeCompare(b.due_at));
+
+// ---- Personen -----------------------------------------------------------------------------------------------------------------------------------
+
+const confirmedOf = (state, id) => state.verifications.find((entry) => entry.member === id && entry.status === "confirmed") ?? null;
+
+function personCase(state, member) {
+  const profile = state.profiles[member.id];
+  const { since, answer_by: _answerBy, ...pending } = profile.pending ?? {};
+  const confirmed = confirmedOf(state, member.id);
+  return baseCase("profile", member.id, profile.display_name, inDays(4, since ?? now()), {
+    details: {
+      seen: String(profile.revision),
+      name: profile.display_name,
+      handle: profile.handle,
+      headline: profile.headline,
+      speaks_for: profile.speaks_for,
+      member_since: member.since,
+      status: member.blocked ? "blocked" : "active",
+      verification: confirmed && {
+        status: member.verified ? "confirmed" : "revoked",
+        confirmed_name: profile.display_name,
+        public_label: confirmed.public_label,
+        expires_at: confirmed.expires_at,
+      },
+      hidden: member.hidden === true,
+      pending: profile.pending ? pending : null,
+      pending_since: since ?? null,
+    },
+  });
+}
+
+const NEEDS_REASON = new Set(["reject", "revoke", "block", "unblock", "end_sessions", "reset_factors"]);
+// Was ein Entscheid über eine Person bewirkt. false heisst: Das ist schon so.
+const PERSON = {
+  block: (member) => !member.blocked && Object.assign(member, { blocked: true }),
+  unblock: (member) => member.blocked && Object.assign(member, { blocked: false }),
+  revoke: (member) => member.verified && Object.assign(member, { verified: false }),
+  end_sessions: () => true,
+  reset_factors: (member) => !member.reset && Object.assign(member, { reset: true }),
+  hide: (member) => !member.hidden && Object.assign(member, { hidden: true }),
+  show: (member) => member.hidden && Object.assign(member, { hidden: false }),
+};
+
+function decidePerson({ state, path, body, member: by }) {
+  if (path.id === by.id) throw new Refusal("not_allowed");
+  const member = memberOf(state, path.id);
+  const reason = body.reason?.trim() ?? "";
+  if (NEEDS_REASON.has(body.decision) && !reason && !body.rule) throw invalid("reason");
+  if (body.decision === "hide" && !body.rule) throw invalid("rule");
+  if (!PERSON[body.decision]?.(member)) throw new Refusal("conflict");
+  record(state, { action: `account.${body.decision}`, object: `konto:${member.id}`, reason: [body.rule, reason].filter(Boolean).join(": ") });
+}
+
+// ---- Schalter und Einstellungen ----------------------------------------------------------------------------------------------------------------
+
+const isDay = (text) => /^\d{4}-\d\d-\d\d$/.test(text) && !Number.isNaN(Date.parse(text)) && new Date(text).toISOString().slice(0, 10) === text;
+const upTo = (most) => (value) => /^\d{1,4}$/.test(value) && Number(value) <= most;
+const inTeam = (value, state) => value === "" || state.members.some(({ id, role, blocked }) => id === value && role === "team" && !blocked);
+const FITS = {
+  away_until: (value) => value === "" || (isDay(value) && value <= inDays(366).slice(0, 10)),
+  on_duty: inTeam,
+  deputy: inTeam,
+  new_publishers_per_week: upTo(1000),
+  chat_per_day: upTo(120),
+  chat_provider: (value) => PROVIDERS.some(({ id }) => id === value),
+};
+
+const ran = (name, hours) => ({ name, state: "ok", last_ok_at: inDays(-hours / 24), last_error_at: null, last_error: "" });
+const statusOf = (state, member) => ({
+  switches: state.switches,
+  settings: state.settings,
+  team: state.members
+    .filter(({ role }) => role === "team")
+    .map(({ id, name, blocked }) => ({ id, name, status: blocked ? "blocked" : "active", you: id === member.id })),
+  providers: PROVIDERS,
+  jobs: [ran("sicherung", 6), ran("mails", 0.05), ran("dringendes", 0.05), ran("meldungen", 6)],
+  limits: [
+    { name: "mail", used: 12, of: 80 },
+    { name: "notice", used: 41, of: 50 },
+    { name: "question", used: 100 - state.questionsLeft, of: 100 },
+  ],
+  waiting_results: 0,
+});
 
 export const handlers = {
   getInbox({ state }) {
-    const cases = [...ticketCases(state), ...editionCases(state), ...verificationCases(state)].sort((a, b) => a.due_at.localeCompare(b.due_at));
-    return list(cases, { minutes: cases.reduce((sum, entry) => sum + entry.minutes, 0) });
+    const cases = inboxOf(state);
+    return list(cases.slice(0, 50), { total: cases.length, minutes: cases.reduce((sum, entry) => sum + entry.minutes, 0) });
   },
-  getVerificationCase: ({ state, path }) => caseOf(verificationCases(state), path.id),
+  getVerificationCase: ({ state, path }) => found(verificationCases(state).find(({ ref }) => ref === path.id)),
   decideVerification({ state, path, body }) {
-    const verification = state.verifications.find((entry) => entry.id === path.id && entry.status === "pending");
-    if (!verification) throw new Refusal("not_found");
+    const verification = found(state.verifications.find((entry) => entry.member === path.id && isPending(entry)));
     if (body.decision === "confirm") {
       Object.assign(verification, {
         status: "confirmed",
@@ -115,81 +183,80 @@ export const handlers = {
       const profile = state.profiles[verification.member];
       Object.assign(profile, { visible: true, handle: profile.handle ?? profile.display_name.toLowerCase().replace(/[^a-z0-9]+/g, "-") });
     } else Object.assign(verification, { status: "rejected", next: null });
-    record(state, `verification.${body.decision}`, `person:${verification.member}`);
+    record(state, { action: `account.${body.decision}`, object: `konto:${verification.member}` });
   },
-  getEditionCase: ({ state, path }) => caseOf(editionCases(state), `${path.code}/${path.number}`),
+  getEditionCase: ({ state, path }) => found(editionCases(state).find(({ ref }) => ref === `${path.code}/${path.number}`)),
   decideEdition({ state, path, body }) {
     const editions = state.documents.find((document) => document.code === path.code)?.editions ?? [];
-    const edition = editions.find((entry) => entry.number === Number(path.number));
-    if (!edition) throw new Refusal("not_found");
+    const edition = found(editions.find((entry) => entry.number === Number(path.number)));
     if (body.decision === "approve") {
       if (edition.result === null) throw new Refusal("result_missing");
       Object.assign(edition, { state: "public", published_at: now() });
     } else {
-      if (!body.rule) throw new Refusal("invalid", { field: "rule" });
+      if (!body.rule) throw invalid("rule");
       const ended = { ended_at: now(), reason_code: body.rule, reason: body.reason ?? "" };
       // Verbergen trifft alle öffentlichen Fassungen zusammen
       if (body.decision === "hide")
         for (const entry of editions.filter((one) => one.state === "public")) Object.assign(entry, ended, { state: "hidden" });
       else Object.assign(edition, ended, { state: "rejected" });
     }
-    record(state, `edition.${body.decision}`, `vorschlag:${path.code}/${path.number}`);
+    record(state, { action: `edition.${body.decision}`, object: `vorschlag:${path.code}/${path.number}` });
   },
-  findPeople: ({ state, query }) =>
-    list(
-      state.members
-        .filter((member) => nameOf(state, member.id).toLowerCase().includes(query.query.toLowerCase()))
-        .map((member) => personView(state, member)),
-    ),
-  getPersonCase({ state, path }) {
-    const member = memberOf(state, path.id);
-    return baseCase("profile", member.id, nameOf(state, member.id), inDays(4), { details: personView(state, member) });
+  findPeople({ state, query }) {
+    const wanted = query.query.trim().toLowerCase();
+    const people = state.members.map((member) => ({ member, profile: state.profiles[member.id] }));
+    return list(
+      people
+        .filter(({ profile }) => profile.display_name.toLowerCase().includes(wanted) || profile.handle?.includes(wanted))
+        .sort((a, b) => a.profile.display_name.localeCompare(b.profile.display_name))
+        .map(({ member, profile }) => ({
+          id: member.id,
+          name: profile.display_name,
+          handle: profile.handle,
+          status: member.blocked ? "blocked" : "active",
+          verification: confirmedOf(state, member.id)?.public_label ?? null,
+        })),
+    );
   },
-  decidePerson({ state, path, body }) {
-    const member = memberOf(state, path.id);
-    if (body.decision === "block") member.blocked = true;
-    if (body.decision === "unblock") member.blocked = false;
-    if (body.decision === "revoke") member.verified = false;
-    record(state, `member.${body.decision}`, `person:${member.id}`);
+  getPersonCase: ({ state, path }) => personCase(state, memberOf(state, path.id)),
+  decidePerson,
+  getTicketCase({ state, path, query }) {
+    const one = found(ticketCase(state, path.code));
+    if (!query.contact) return one;
+    const reason = { question: "Rückfrage", identity: "Identität klären", law: "Rechtsfall", data: "Auskunft oder Löschen" }[query.contact];
+    record(state, { action: "ticket.show_contact", object: `meldung:${path.code}`, reason });
+    return { ...one, details: { ...one.details, contact: contactOf(state, path.code) } };
   },
-  getTicketCase: ({ state, path }) => caseOf(ticketCases(state), path.code),
-  handleTicket({ state, path, body }) {
-    const ticket = state.tickets.find((entry) => entry.code === path.code);
-    if (!ticket) throw new Refusal("not_found");
-    if (body.message) ticket.messages.push({ author: "team", body: body.message, created_at: now() });
-    Object.assign(ticket, {
-      state: { take: "in_progress", answer: "in_progress", ask: "waiting", close: "closed", merge: "closed" }[body.do],
-      result: body.result ?? ticket.result,
-      outcome: body.outcome ?? ticket.outcome,
-    });
-    record(state, `ticket.${body.do}`, `meldung:${ticket.code}`);
-    const { owner: _owner, secret: _secret, key: _key, seen: _seen, ...view } = ticket;
-    return view;
+  handleTicket({ state, path, body, member }) {
+    const entry = decideTicket(state, path.code, body, member);
+    if (entry) record(state, entry);
+    return ticketView(
+      state,
+      state.tickets.find(({ code }) => code === path.code),
+    );
   },
-  linkIssue: () => null,
-  getStatus: ({ state }) => ({
-    switches: state.switches,
-    settings: state.settings,
-    jobs: [
-      { name: "mails", last_ok_at: now(), last_error_at: null },
-      { name: "sicherung", last_ok_at: "2027-06-01T02:13:00.000Z", last_error_at: null },
-    ],
-    limits: [
-      { name: "Anfragen an den Server", used: 8200, of: 100_000 },
-      { name: "Mails", used: 41, of: 3000 },
-      { name: "Fragen an die KI", used: 180 - state.questionsLeft, of: 180 },
-    ],
-    waiting_results: 0,
-  }),
+  linkIssue({ state, path, body, member }) {
+    record(state, decideTicket(state, path.code, { do: "issue", ...body }, member));
+  },
+  getStatus: ({ state, member }) => statusOf(state, member),
   setSwitch({ state, path, body }) {
-    if (!(path.name in state.switches)) throw new Refusal("not_found");
+    const reason = body.reason.trim();
+    if (!reason) throw invalid("reason");
+    if (path.name === "sign_in" && body.on) throw new Refusal("not_allowed");
     state.switches[path.name] = body.on;
-    record(state, body.on ? "switch.on" : "switch.off", `schalter:${path.name}`, body.reason);
+    record(state, { action: "switch.set", object: `schalter:${path.name}`, reason: `${body.on ? "an" : "aus"}, ${reason}` });
   },
   setSetting({ state, path, body }) {
-    if (!(path.name in state.settings)) throw new Refusal("not_found");
-    state.settings[path.name] = body.value;
-    record(state, "setting.change", `einstellung:${path.name}`, body.value);
+    const value = body.value.trim();
+    if (!FITS[path.name](value, state)) throw invalid("value");
+    state.settings[path.name] = value;
+    record(state, { action: "setting.set", object: `einstellung:${path.name}`, reason: value });
   },
-  getAuditLog: ({ state }) => list(state.log),
+  getAuditLog: ({ state }) =>
+    list(
+      state.log.map(({ actor, object, ...entry }) => {
+        const about = /^konto:(.+)$/.exec(object)?.[1];
+        return { ...entry, object, actor: nameOf(state, actor), about: about ? nameOf(state, about) || "Konto gelöscht" : null };
+      }),
+    ),
 };

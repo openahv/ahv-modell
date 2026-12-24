@@ -3,6 +3,7 @@
 
 import { ACCOUNTS, MODEL, PEOPLE, PROPOSALS } from "../../web/static/js/plattform/beispiele.js";
 import { clock, db, hash, random } from "../src/plattform/index.js";
+import { ticketSteps } from "./beispiele-meldungen.js";
 
 // Die Beispiele spielen im Frühling 2027. Vorher rücken alle Tage gleich weit zurück, damit Neues immer jünger ist als sie.
 const NEWEST = PROPOSALS.flatMap((proposal) => proposal.editions.map((edition) => edition.published_at))
@@ -179,8 +180,7 @@ export async function seed() {
     [
       "INSERT INTO verification (id, member_id, method, strength, status, requested_at, submitted_at) VALUES (?, 'beispiel-h', 'call', 'strong', 'pending', ?, ?)",
       random.id(),
-      STARTED,
-      STARTED,
+      ...Array(2).fill(clock.plus({ days: -2 })),
     ],
   ]);
   const documents = {};
@@ -215,6 +215,7 @@ export async function seed() {
       STARTED,
       STARTED,
     ],
+    ...(await ticketSteps()),
   ]);
   return documents;
 }

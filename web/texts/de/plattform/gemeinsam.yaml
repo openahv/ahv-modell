@@ -98,13 +98,6 @@ teilen.mit_link: "Wer den geheimen Link hat, kann das lesen."
 teilen.kopieren: "Link kopieren"
 teilen.ein: "Geheimen Link erstellen"
 teilen.aus: "Link abschalten"
-hilfe.titel: "Hilfe"
-hilfe.fragen: "Die KI fragen"
-hilfe.melden: "Etwas stimmt nicht"
-hilfe.rueckmeldung: "Rückmeldung geben"
-hilfe.was: "Was möchten Sie sagen?"
-hilfe.senden: "Senden"
-hilfe.danke: "Danke. Ihre Kennung ist {kennung}."
 
 # --- Leiste der Vorschau mit nachgestelltem Server ---
 vorschau.titel: "Vorschau"
