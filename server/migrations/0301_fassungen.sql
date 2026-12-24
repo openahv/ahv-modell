@@ -42,7 +42,7 @@ CREATE TABLE edition_result (
   model_commit       TEXT NOT NULL CHECK (length(model_commit) = 40),
   model_version      TEXT NOT NULL,
   data_as_of         TEXT NOT NULL,                          -- Datenstand, zum Beispiel «2026-11-30»
-  card               TEXT NOT NULL CHECK (json_valid(card) AND length(card) <= 4000), -- die wenigen Zahlen der Karte. So liest die Liste nie ein ganzes Ergebnis
+  card               TEXT NOT NULL CHECK (json_valid(card) AND length(card) <= 4000), -- die wenigen Zahlen der Karte. So liest die Liste nie ein ganzes Ergebnis. Bei Grafik und Folien «null»
   result             TEXT NOT NULL CHECK (json_valid(result) AND length(result) <= 200000),
   computed_by        TEXT NOT NULL,                          -- member.id des Teams
   computed_at        TEXT NOT NULL,
@@ -84,7 +84,11 @@ WHEN NOT EXISTS (SELECT 1 FROM consent c JOIN document d ON d.id = c.object AND 
                  WHERE c.id = NEW.consent_id AND c.object = NEW.document_id AND c.withdrawn_at IS NULL)
 BEGIN SELECT RAISE(ABORT, 'edition: ohne gültige Einwilligung zu diesem Dokument'); END;
 
--- Wer freigibt, veröffentlicht hier selbst nichts. Wer ins Team kommt, darf nichts Öffentliches und nichts Wartendes haben.
+CREATE TRIGGER edition_not_in_trash BEFORE INSERT ON edition WHEN EXISTS (SELECT 1 FROM document WHERE id = NEW.document_id AND deleted_at IS NOT NULL)
+BEGIN SELECT RAISE(ABORT, 'edition: das Dokument liegt im Papierkorb'); END;
+
+-- Wer freigibt, veröffentlicht hier selbst nichts. Wer ins Team kommt, darf nichts Öffentliches und nichts Wartendes haben. Was früher abgelehnt wurde,
+-- darf bleiben, denn freigeben lässt es sich nicht mehr (edition_needs_person).
 CREATE TRIGGER edition_not_by_team BEFORE INSERT ON edition
 WHEN EXISTS (SELECT 1 FROM document d JOIN member m ON m.id = d.owner_id AND m.role = 'team' WHERE d.id = NEW.document_id)
 BEGIN SELECT RAISE(ABORT, 'edition: wer im Team ist, veröffentlicht nicht'); END;
@@ -96,21 +100,23 @@ CREATE TRIGGER edition_needs_result BEFORE UPDATE OF state ON edition
 WHEN NEW.state = 'public' AND NOT EXISTS (SELECT 1 FROM edition_result r WHERE r.document_id = NEW.document_id AND r.number = NEW.number)
 BEGIN SELECT RAISE(ABORT, 'edition: ohne nachgerechnetes Ergebnis nicht öffentlich'); END;
 
--- Öffentlich erscheint etwas nur unter dem bestätigten Namen, und «für den Verband» nur, wenn dieser es bestätigt hat. Was schon einmal erschienen war und
--- wieder gezeigt wird, braucht das nicht neu: Dort genügt der bestätigte Name, auch nach Ablauf. Sonst bliebe zu Unrecht Verborgenes für immer zu.
+-- Öffentlich erscheint etwas nur unter dem bestätigten Namen, und «für den Verband» nur, wenn dieser es bestätigt hat. Die Bestätigung gilt bis zu ihrem
+-- Datum, auch wenn die Aufgabe, die sie danach auf «abgelaufen» stellt, noch nicht gelaufen ist. Verborgenes wieder zu zeigen, braucht das nicht neu: Dort
+-- genügt der bestätigte Name, auch nach Ablauf. Sonst bliebe zu Unrecht Verborgenes für immer zu.
 CREATE TRIGGER edition_needs_person BEFORE UPDATE OF state ON edition
 WHEN NEW.state = 'public' AND OLD.state <> 'public' AND NOT EXISTS (
   SELECT 1 FROM document d
-  JOIN member m ON m.id = d.owner_id AND m.status = 'active'
+  JOIN member m ON m.id = d.owner_id AND m.status = 'active' AND m.role = 'member'
   JOIN verification v ON v.member_id = m.id AND v.confirmed_name = NEW.author_name
-   AND (v.status = 'confirmed' OR (v.status = 'expired' AND OLD.state = 'hidden' AND OLD.published_at IS NOT NULL))
+   AND ((v.status = 'confirmed' AND v.expires_at > coalesce(NEW.decided_at, NEW.published_at)) OR (OLD.state = 'hidden' AND v.status IN ('confirmed', 'expired')))
   LEFT JOIN profile p ON p.member_id = m.id
-  WHERE d.id = NEW.document_id AND (NEW.author_speaks_for = '' OR (OLD.state = 'hidden' AND OLD.published_at IS NOT NULL)
+  WHERE d.id = NEW.document_id AND (NEW.author_speaks_for = '' OR OLD.state = 'hidden'
     OR (p.speaks_for = NEW.author_speaks_for AND p.speaks_for_confirmed_at IS NOT NULL)))
 BEGIN SELECT RAISE(ABORT, 'edition: Person oder Organisation nicht bestätigt'); END;
 
 -- Zwei Wege führen in die Öffentlichkeit. Entweder hat jemand aus dem Team neu entschieden. Oder nur der Text unterscheidet sich von der Fassung,
--- die gerade öffentlich ist, seither wurde nichts abgelehnt, und weder zum Vorschlag noch zur Person ist eine dringende Meldung offen.
+-- die gerade öffentlich ist, seither wurde nichts abgelehnt, und weder zum Vorschlag noch zur Person ist eine dringende Meldung offen. Was zählt, ist der
+-- Zeitpunkt der Ablehnung und nicht die Nummer: Eine ältere Fassung kann noch warten, während eine neuere schon erschienen ist.
 CREATE TRIGGER edition_needs_approval BEFORE UPDATE OF state ON edition
 WHEN NEW.state = 'public' AND OLD.state <> 'public'
  AND NOT (NEW.decided_at IS NOT OLD.decided_at
@@ -119,7 +125,7 @@ WHEN NEW.state = 'public' AND OLD.state <> 'public'
             SELECT 1 FROM document d JOIN edition e ON e.document_id = d.id AND e.number = d.public_edition
             WHERE d.id = NEW.document_id AND e.basis = NEW.basis AND e.title = NEW.title AND e.author_name = NEW.author_name
               AND e.author_headline = NEW.author_headline AND e.author_speaks_for = NEW.author_speaks_for
-              AND NOT EXISTS (SELECT 1 FROM edition x WHERE x.document_id = d.id AND x.number > e.number AND x.state = 'rejected')
+              AND NOT EXISTS (SELECT 1 FROM edition x WHERE x.document_id = d.id AND x.state = 'rejected' AND x.decided_at >= coalesce(e.decided_at, e.published_at))
               AND NOT EXISTS (SELECT 1 FROM ticket t WHERE (t.document_id = d.id OR t.about_id = d.owner_id) AND t.state <> 'closed' AND t.kind IN ('threat', 'private_data', 'identity'))))
 BEGIN SELECT RAISE(ABORT, 'edition: wartet auf das Team'); END;
 
@@ -129,15 +135,16 @@ WHEN (OLD.withdrawn_at IS NOT NULL AND NEW.withdrawn_at IS NOT OLD.withdrawn_at)
   OR (OLD.withdrawn_at IS NOT NULL AND OLD.published_at IS NULL AND NEW.state = 'public')
 BEGIN SELECT RAISE(ABORT, 'edition: zurückgezogen bleibt zurückgezogen'); END;
 
--- Verbergen und Zurückziehen treffen immer alle erschienenen Fassungen zusammen. Sonst bliebe dieselbe Stelle in einer älteren lesbar.
--- Danach steht in document.public_edition die neuste, die noch gilt.
+-- Verbergen trifft immer alle erschienenen Fassungen zusammen. Sonst bliebe dieselbe Stelle in einer älteren lesbar. Zurückziehen trifft auch, was noch
+-- wartet oder abgelehnt ist. Sonst gäbe das Team etwas frei, obwohl die Person nichts mehr öffentlich haben will. Danach steht in document.public_edition
+-- die neuste, die noch gilt.
 CREATE TRIGGER edition_moves AFTER UPDATE OF state, withdrawn_at ON edition
 BEGIN
   UPDATE edition SET state = 'hidden', decided_by = NEW.decided_by, decided_at = NEW.decided_at, reason_code = NEW.reason_code, reason = NEW.reason
     WHERE NEW.state = 'hidden' AND OLD.state = 'public' AND document_id = NEW.document_id AND state = 'public';
   UPDATE edition SET withdrawn_at = NEW.withdrawn_at
     WHERE NEW.withdrawn_at IS NOT NULL AND OLD.withdrawn_at IS NULL AND NEW.published_at IS NOT NULL
-      AND document_id = NEW.document_id AND published_at IS NOT NULL AND withdrawn_at IS NULL;
+      AND document_id = NEW.document_id AND withdrawn_at IS NULL;
   UPDATE document SET public_edition = (SELECT max(number) FROM edition WHERE document_id = NEW.document_id AND state = 'public' AND withdrawn_at IS NULL)
     WHERE id = NEW.document_id;
 END;
@@ -147,8 +154,11 @@ BEGIN SELECT RAISE(ABORT, 'document: public_edition setzt nur die Datenbank'); E
 
 CREATE TRIGGER edition_is_frozen BEFORE UPDATE OF document_id, number, title, summary, content, basis, author_headline, author_speaks_for, author_interests, change_note, license, consent_id, submitted_at ON edition
 BEGIN SELECT RAISE(ABORT, 'edition: eingefroren'); END;
-CREATE TRIGGER edition_waits_once BEFORE UPDATE OF state ON edition WHEN NEW.state = 'waiting' AND OLD.state <> 'waiting'
-BEGIN SELECT RAISE(ABORT, 'edition: wartet nur einmal'); END;
+-- Aus «wartet» wird öffentlich oder abgelehnt. Verbergen lässt sich nur, was öffentlich ist. Abgelehntes und Verborgenes macht nur ein neuer Entscheid
+-- öffentlich. Lehnte jemand etwas Erschienenes ab, stünde es in keiner Sicht und auch nicht unter dem Gelöschten.
+CREATE TRIGGER edition_state_path BEFORE UPDATE OF state ON edition
+WHEN NEW.state NOT IN (OLD.state, 'public') AND NOT (OLD.state = 'waiting' AND NEW.state = 'rejected') AND NOT (OLD.state = 'public' AND NEW.state = 'hidden')
+BEGIN SELECT RAISE(ABORT, 'edition: diesen Weg gibt es nicht'); END;
 CREATE TRIGGER edition_published_once BEFORE UPDATE OF published_at ON edition WHEN OLD.published_at IS NOT NULL AND NEW.published_at IS NOT OLD.published_at
 BEGIN SELECT RAISE(ABORT, 'edition: erschienen ist sie nur einmal'); END;
 -- Der Name folgt der Bestätigung, auch in alten Fassungen (Recht auf Berichtigung, Art. 32 DSG). Einen anderen Namen nimmt die Datenbank nicht an.
@@ -161,6 +171,9 @@ CREATE TRIGGER verification_new_name AFTER INSERT ON verification WHEN NEW.statu
 BEGIN UPDATE edition SET author_name = NEW.confirmed_name WHERE author_name <> NEW.confirmed_name AND document_id IN (SELECT id FROM document WHERE owner_id = NEW.member_id); END;
 CREATE TRIGGER verification_changed_name AFTER UPDATE OF status, confirmed_name ON verification WHEN NEW.status = 'confirmed'
 BEGIN UPDATE edition SET author_name = NEW.confirmed_name WHERE author_name <> NEW.confirmed_name AND document_id IN (SELECT id FROM document WHERE owner_id = NEW.member_id); END;
+-- Entziehen trifft die Person und nicht nur eine Zeile. Bliebe eine ältere, abgelaufene Bestätigung stehen, hielte sie alles Öffentliche offen (W-46).
+CREATE TRIGGER verification_revoked AFTER UPDATE OF status ON verification WHEN NEW.status = 'revoked'
+BEGIN UPDATE verification SET status = 'revoked' WHERE member_id = NEW.member_id AND status IN ('confirmed', 'expired'); END;
 -- Freigeben, ablehnen, verbergen und wieder zeigen darf nur, wer jetzt im Team ist. Vorläufig verbergen darf auch die Seite selbst («system»).
 -- Über Eigenes entscheidet so niemand, denn wer im Team ist, hat keine Fassungen (edition_not_by_team, member_joins_team).
 CREATE TRIGGER edition_team_decides BEFORE UPDATE OF decided_by, decided_at ON edition
@@ -179,6 +192,9 @@ WHEN (NEW.copied_from IS NULL AND NOT EXISTS (SELECT 1 FROM member m WHERE m.id 
         WHERE r.document_id = NEW.document_id AND r.number = NEW.copied_from AND r.model_commit = NEW.model_commit AND r.model_version = NEW.model_version
           AND r.data_as_of = NEW.data_as_of AND r.card = NEW.card AND r.result = NEW.result AND r.computed_by = NEW.computed_by AND r.computed_at = NEW.computed_at))
 BEGIN SELECT RAISE(ABORT, 'edition_result: nur aus dem Team oder unverändert kopiert'); END;
+CREATE TRIGGER edition_result_card BEFORE INSERT ON edition_result
+WHEN NEW.card = 'null' AND EXISTS (SELECT 1 FROM document WHERE id = NEW.document_id AND kind = 'proposal')
+BEGIN SELECT RAISE(ABORT, 'edition_result: ein Vorschlag braucht die Zahlen seiner Karte'); END;
 -- INSERT OR REPLACE löst in SQLite weder die Regel fürs Ändern noch eine fürs Löschen aus. Darum diese zwei.
 CREATE TRIGGER edition_result_once BEFORE INSERT ON edition_result
 WHEN EXISTS (SELECT 1 FROM edition_result r WHERE r.document_id = NEW.document_id AND r.number = NEW.number AND r.model_commit = NEW.model_commit)
@@ -192,6 +208,13 @@ WHEN NEW.corrected_at IS NULL OR NEW.corrected_at IS OLD.corrected_at
   OR NEW.document_id <> OLD.document_id OR NEW.number <> OLD.number OR NEW.model_commit <> OLD.model_commit
   OR NOT EXISTS (SELECT 1 FROM member m WHERE m.id = NEW.computed_by AND m.role = 'team' AND m.status = 'active')
 BEGIN SELECT RAISE(ABORT, 'edition_result: eingefroren, ausser als Berichtigung durch das Team'); END;
+-- Gleiche «basis» heisst gleiche Zahlen. Eine Berichtigung gilt darum für alle Fassungen damit, sonst bliebe die falsche Zahl in einer Kopie stehen (W-47).
+CREATE TRIGGER edition_result_corrected AFTER UPDATE ON edition_result
+BEGIN
+  UPDATE edition_result SET card = NEW.card, result = NEW.result, data_as_of = NEW.data_as_of, computed_by = NEW.computed_by, computed_at = NEW.computed_at, corrected_at = NEW.corrected_at
+    WHERE document_id = NEW.document_id AND model_commit = NEW.model_commit AND corrected_at IS NOT NEW.corrected_at
+      AND number IN (SELECT b.number FROM edition a JOIN edition b ON b.document_id = a.document_id AND b.basis = a.basis WHERE a.document_id = NEW.document_id AND a.number = NEW.number);
+END;
 
 -- Ohne Einwilligung bleibt nichts öffentlich. Die Arbeitsfassung bleibt privat bestehen.
 CREATE TRIGGER consent_withdrawn AFTER UPDATE OF withdrawn_at ON consent WHEN NEW.purpose = 'publish' AND NEW.withdrawn_at IS NOT NULL

@@ -189,14 +189,24 @@ def test_a_page_written_again_is_the_page_of_the_whole_build(dist: Path) -> None
     (dist / "ueber.html").write_text("alt", encoding="utf-8")
     (dist / "js" / "kern.js").write_text("alt", encoding="utf-8")
     other.unlink()
+    outdated = other.with_name("grenzen.html")  # this page has one wording for both settings
+    assert not outdated.exists()
+    outdated.write_text("von einem früheren Bau", encoding="utf-8")
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv("OPENAHV_PLATTFORM", "aus")
         assert build.rebuild_pages(["ueber"], dist) == []
         assert [(dist / "ueber.html").read_bytes(), other.read_bytes()] == before
         assert (dist / "js" / "kern.js").read_bytes() != b"alt"
         assert not (dist / "js" / "plattform").exists()
+        assert build.rebuild_pages(["grenzen"], dist) == []
+        assert not outdated.exists()
         patch.setenv("OPENAHV_PLATTFORM", "an")
         assert "impressum.html" in build.rebuild_pages(["ueber"], dist)
+        patch.setenv("OPENAHV_PLATTFORM", "aus")
+        assert build.rebuild_pages(["grenzen"], dist) == []
+        assert not plattform.is_dressed(dist / "ueber.html")
+        patch.setenv("OPENAHV_PLATTFORM", "an")
+        build.rebuild_pages([], dist)
     assert plattform.is_dressed(dist / "ueber.html")
     with pytest.raises(build.BuildError, match="gibtesnicht"):
         build.rebuild_pages(["gibtesnicht"], dist)

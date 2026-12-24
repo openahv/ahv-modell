@@ -399,7 +399,7 @@ unverändert, und der Bericht nennt, welche Bedingungen des Abgleichs erfüllt s
 3. Das Verfehlen steht im Kapitel «Validierung», in der Kurzfassung, im Kapitel «Unklarheiten und Streitpunkte» und
    als Hinweis bei jeder Auswertung nach 2040
    ([Entscheid D-4.7 (Hinweis bei Ergebnissen nach 2040)](D-4-abgleich-mit-dem-bsv.md#d-4-7)).
-4. «Abgenommen» heisst: intern zur Prüfung freigegeben. Die Prüfungen am Endstand haben andere KI-Modelle gemacht. Die Prüfung durch Fachleute, die
+4. «Abgenommen» heisst: intern zur Prüfung freigegeben. Die Prüfungen am Endstand haben KI-Modelle gemacht. Die Prüfung durch Fachleute, die
    das Modell nicht gebaut haben, steht aus.
 
 **Begründung:** Stand der drei Bedingungen, aus den Läufen:

@@ -34,6 +34,9 @@ export function withoutPersons(text) {
     .slice(0, 200);
 }
 
+/** Was von einem Fehler ins Protokoll darf. Ein SyntaxError zitiert den Text, den er nicht lesen konnte, darum bleibt davon nur die Art. */
+export const reasonOf = (error) => (error instanceof SyntaxError ? "SyntaxError" : withoutPersons(`${error?.name}: ${error?.message}`));
+
 /** Führt alle Aufgaben eines Takts aus. Gibt die Namen derer zurück, die scheiterten. */
 export async function runTasks(every) {
   const failed = [];
@@ -48,7 +51,7 @@ export async function runTasks(every) {
       );
     } catch (error) {
       failed.push(name);
-      const reason = withoutPersons(`${error?.name}: ${error?.message}`);
+      const reason = reasonOf(error);
       console.error(JSON.stringify({ what: "task_failed", task: name, reason }));
       await db
         .run(

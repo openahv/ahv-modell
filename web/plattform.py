@@ -80,8 +80,10 @@ SITE_FILE = WEB_DIR / "site.yaml"
 MODES = ("aus", "vorschau", "an")
 STAGES = ("1", "2", "3")
 FOLDER = "plattform"
-PREVIEW_ONLY = ("js/plattform/attrappe", "js/plattform/attrappe.js", "js/plattform/vorschau.js")
-"""Files of the server inside the browser. They are only in the preview."""
+PREVIEW_ONLY = tuple(
+    f"js/{FOLDER}/{name}" for name in ("attrappe", "attrappe.js", "vorschau.js", "beispiele.js")
+)
+"""The server inside the browser and the invented people. They are only in the preview."""
 
 FRAME_PAGE = "grenzen.html"
 """A finished page of the website whose frame (head, menu, foot) the pages of the platform take."""
@@ -109,6 +111,12 @@ ADDRESSES = {
     *("anmelden", "konto", "konto-erstellen", "passwort"),
 }
 """Every page the platform will have. A mark ``wenn`` with another name is a typing error."""
+
+SOURCE = "quellcode"
+"""Stands in a mark like a page: ``<!--wenn quellcode-->`` holds while the source code is public."""
+
+GITHUB_LINK = re.compile(r'<a\b[^>]*\bhref="https://github\.com/[^"]*"[^>]*>(.*?)</a>', re.S)
+"""A link to github.com. While the source code is not public only its text stays."""
 
 OPEN = "noch offen"
 """What ``site.yaml`` says as long as nobody has decided it."""
@@ -349,6 +357,8 @@ class Frame:
     texts: Mapping[str, str]
     facts: Mapping[str, Mapping[str, Any]]
     """``s``: state of the build (``daten/stand.json``), ``u``: the settings of ``site.yaml``."""
+    public: bool
+    """Whether this build shows the source code (``quellcode_oeffentlich``)."""
 
     def template(self, name: str, **values: str) -> str:
         """A file of ``web/templates/plattform/`` with its texts, facts and rules applied."""
@@ -383,9 +393,10 @@ class Frame:
                 if value not in STAGES:
                     raise PlatformError(f"<!--ab {value}-->: es gibt nur die Stufen 1, 2 und 3")
                 return int(value) <= self.state.stage
-            if value not in ADDRESSES:
+            if value not in ADDRESSES | {SOURCE}:
                 raise PlatformError(f"<!--{rule} {value}-->: diese Seite ist nicht vorgesehen")
-            return (value in self.names) == (rule == "wenn")
+            there = self.public if value == SOURCE else value in self.names
+            return there == (rule == "wenn")
 
         lines = []
         for line in text.split("\n"):
@@ -433,6 +444,7 @@ def frame_of(dist: Path, state: State, pages: list[Page], language: str) -> Fram
         names=frozenset(today | {page.name for page in pages}),
         texts={**read("texte"), **own},
         facts={"s": read("stand"), "u": yaml.safe_load(SITE_FILE.read_text(encoding="utf-8"))},
+        public=read("seite")["quellcode_oeffentlich"],
     )
 
 
@@ -472,7 +484,8 @@ def dress(
         f'<script type="module" src="{root}js/{FOLDER}/{script}.js"></script>\n' for script in loads
     )
     page = page.replace("</head>\n", f"{links}</head>\n", 1)
-    return frame.rules(page.replace("</body>\n", f"{tags}</body>\n", 1))
+    page = frame.rules(page.replace("</body>\n", f"{tags}</body>\n", 1))
+    return page if frame.public else GITHUB_LINK.sub(r"\1", page)
 
 
 def in_frame(finished: str, page: Page, content: str) -> str:

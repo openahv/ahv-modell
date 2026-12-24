@@ -7,7 +7,7 @@ import { byline, clear, el, monthsInWords, payerScale, ready, whoPays } from "..
  * Zeigt ausgeloste Vorschläge, alle gleich gross und im selben Massstab.
  * @param {HTMLElement} host
  * @param {{ count?: number, search?: string, lot?: number, patience?: number }} [options] patience: Millisekunden, danach bleibt der Platz leer
- * @returns {Promise<number>} wie viele Karten da sind. 0 heisst: keine oder kein Server, dann lässt die Startseite den Abschnitt weg
+ * @returns {Promise<number>} wie viele neue Karten da sind. 0 heisst: keine oder kein Server. Dann bleibt stehen, was vorher dort stand
  */
 export async function showCards(host, { count = 3, search = "", lot = null, patience = 3000 } = {}) {
   await ready();
@@ -19,7 +19,8 @@ export async function showCards(host, { count = 3, search = "", lot = null, pati
     if (error.name !== "ApiError") throw error;
   }
   const shown = items.slice(0, count);
-  const scale = shown.length ? payerScale(shown.map((item) => item.card.who_pays)) : null;
+  if (!shown.length) return 0;
+  const scale = payerScale(shown.map((item) => item.card.who_pays));
   clear(host).append(
     el(
       "ul",

@@ -37,6 +37,7 @@ CREATE TABLE ticket (
   updated_at         TEXT NOT NULL,
   closed_at          TEXT,
   delete_on          TEXT,                                            -- Text und Verlauf: 12 Monate nach dem Abschluss, Rechtsfälle 3 Jahre
+  person_gone        INTEGER NOT NULL DEFAULT 0 CHECK (person_gone IN (0, 1)), -- die Person, die gemeldet hat oder um die es geht, hat ihr Konto gelöscht
   CHECK (state <> 'closed' OR (result IS NOT NULL AND decided_by IS NOT NULL AND closed_at IS NOT NULL AND delete_on IS NOT NULL)),
   -- Über einen Einspruch entscheidet eine andere Person
   CHECK ((kind = 'appeal') = (not_by IS NOT NULL)),
@@ -60,12 +61,19 @@ CREATE TABLE ticket_message (
 CREATE INDEX ticket_message_ticket ON ticket_message (ticket_id, created_at);
 
 -- Löscht jemand das Konto, verschwindet aus Meldungen von dieser Person und über sie alles, was ein Mensch geschrieben hat, denn darin kann ihr Name stehen.
--- Nur in Rechtsfällen, die noch offen sind oder mit Verbergen endeten, bleiben Text und Beleg, nur fürs Team und bis zum Löschtag.
+-- Das gilt auch für Meldungen zu ihren Vorschlägen und für die Antwort des Teams dazu. Nur in Rechtsfällen, die noch offen sind oder mit Verbergen endeten,
+-- bleiben Text und Beleg, nur fürs Team und bis zum Löschtag. Endet ein offener Fall später anders, verschwinden sie dann (W-41).
 CREATE TRIGGER member_gone BEFORE DELETE ON member
 BEGIN
   UPDATE ticket SET reporter_name = NULL, reply_email = NULL, email_confirmed_at = NULL, wants_reply = 0 WHERE member_id = OLD.id;
-  DELETE FROM ticket_message WHERE ticket_id IN (SELECT id FROM ticket WHERE OLD.id IN (member_id, about_id) AND NOT (kind IN ('insult', 'threat', 'private_data', 'identity', 'unlawful') AND (state <> 'closed' OR result = 'hidden')));
-  UPDATE ticket SET body = NULL, evidence = NULL, context = '{}' WHERE OLD.id IN (member_id, about_id) AND NOT (kind IN ('insult', 'threat', 'private_data', 'identity', 'unlawful') AND (state <> 'closed' OR result = 'hidden'));
+  UPDATE ticket SET outcome = '', outcome_public = 0 WHERE about_id = OLD.id OR document_id IN (SELECT id FROM document WHERE owner_id = OLD.id);
+  UPDATE ticket SET person_gone = 1 WHERE member_id = OLD.id OR about_id = OLD.id OR document_id IN (SELECT id FROM document WHERE owner_id = OLD.id);
+END;
+CREATE TRIGGER ticket_emptied AFTER UPDATE OF person_gone, state, result ON ticket
+WHEN NEW.person_gone = 1 AND NOT (NEW.kind IN ('insult', 'threat', 'private_data', 'identity', 'unlawful') AND (NEW.state <> 'closed' OR NEW.result = 'hidden'))
+BEGIN
+  DELETE FROM ticket_message WHERE ticket_id = NEW.id;
+  UPDATE ticket SET body = NULL, evidence = NULL, context = '{}' WHERE id = NEW.id;
 END;
 
 -- Vorläufig verborgen: höchstens einmal je Fassung oder Profil. Nach «bleibt sichtbar» (released_at) verbirgt die Seite dasselbe nie mehr von selbst.

@@ -57,8 +57,9 @@ parameters:
   contribution_rate_employee:
     label: Beitragssatz der Arbeitnehmenden
     description: >-
-      Anteil des massgebenden Lohns, den Arbeitnehmende als AHV-Beitrag zahlen (Art. 5 Abs. 1 AHVG). Die
-      Arbeitgebenden zahlen gleich viel dazu. Höhere Sätze bringen der AHV mehr Beiträge.
+      Anteil des massgebenden Lohns, den Arbeitnehmende als AHV-Beitrag zahlen (Art. 5 Abs. 1 AHVG). Nach
+      geltendem Gesetz zahlen die Arbeitgebenden gleich viel; ihr Satz ist ein eigener Parameter. Höhere Sätze
+      bringen der AHV mehr Beiträge.
     unit: Anteil des massgebenden Lohns (0,0435 = 4,35 %)
     kind: official
     path: {2015: 0.042, 2019: 0.042, 2020: 0.0435}

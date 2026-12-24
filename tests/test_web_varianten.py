@@ -429,3 +429,37 @@ show(told);
     )  # another link in the same tab
     solutions = (JS_DIR / "varianten.js").read_text(encoding="utf-8")
     assert "hasSettings() && !borrowed && !sameAs" in solutions  # nor is it the own last state
+
+
+def test_a_copy_stays_open_beside_its_original(tmp_path: Path) -> None:
+    """A copy starts with the setting of its original. The page took the first solution with that
+    setting for the open one: The copy stood there as «geändert», after a reload the original was
+    open, and the next change went into the original."""
+    told = run_script(
+        tmp_path,
+        """
+const { addSolution, copySolution, hasSetting, openedBy } = await open(1);
+const values = { inflation: 0.012 };
+const one = addSolution({ name: "Original", scenario: "base", values, version: "1" });
+const copy = copySolution(one.id, "Kopie");
+const name = (id) => ({ [one.id]: "Original", [copy.id]: "Kopie" })[id] ?? id;
+const text = JSON.stringify(values);
+show({
+  both: [hasSetting(one, "base", values), hasSetting(copy, "base", values)],
+  reloaded: name(openedBy("base", values, text, { id: copy.id, setting: text })),
+  link_like_the_open_copy: name(openedBy("base", values, text, { id: copy.id, setting: null })),
+  nothing_open: name(openedBy("base", values, text)),
+  another_was_open: name(openedBy("base", values, text, { id: "gone", setting: text })),
+});
+""",
+    )
+    assert told == {
+        "both": [True, True],
+        "reloaded": "Kopie",
+        "link_like_the_open_copy": "Kopie",
+        "nothing_open": "Original",
+        "another_was_open": "Original",
+    }
+    script = (JS_DIR / "varianten.js").read_text(encoding="utf-8")
+    assert "const isSame = (one) => one && hasSetting(one, state.scenario, state.values);" in script
+    assert "loading ? left : { id: active, setting: null }" in script

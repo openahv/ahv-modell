@@ -17,6 +17,11 @@ test("kein Wert steht im SQL-Text, immer als Fragezeichen", () => {
   }
 });
 
+test("kein Suchtext steht in einem LIKE oder GLOB, D1 nimmt dort höchstens 50 Bytes an", () => {
+  for (const [name, text] of FILES)
+    assert.doesNotMatch(text, /\b(?:LIKE|GLOB) \?/i, `${name}: instr(lower(spalte), lower(?)) > 0 geht mit jeder Länge`);
+});
+
 test("Cloudflare kommt nur in src/plattform/ vor", () => {
   for (const [name, text] of FILES) {
     if (name.startsWith("plattform/") || ["index.js", "node.js"].includes(name)) continue; // die zwei Einstiege

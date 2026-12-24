@@ -39,12 +39,13 @@ export async function giveConsent(memberId, documentId, textVersion) {
 
 /** Personen nach Name oder Adresse des Profils, für die Verwaltung. Nie nach Mail. Höchstens 50. */
 export async function findPeople(text) {
-  const pattern = `%${text.replace(/[\\%_]/g, "\\$&")}%`;
+  // instr() statt LIKE, denn D1 nimmt dort höchstens 50 Bytes an
   return db.all(
     `SELECT m.id, p.display_name AS name, p.handle, m.status, (SELECT v.public_label FROM verification v WHERE v.member_id = m.id AND v.status = 'confirmed' LIMIT 1) AS verification
-     FROM member m JOIN profile p ON p.member_id = m.id WHERE p.display_name LIKE ? ESCAPE '\\' OR p.handle LIKE ? ESCAPE '\\' ORDER BY p.display_name LIMIT 50`,
-    pattern,
-    pattern,
+     FROM member m JOIN profile p ON p.member_id = m.id
+     WHERE instr(lower(p.display_name), lower(?)) > 0 OR instr(p.handle, lower(?)) > 0 ORDER BY p.display_name LIMIT 50`,
+    text,
+    text,
   );
 }
 

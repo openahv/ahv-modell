@@ -45,7 +45,7 @@ async function signOut() {
       return;
     }
   }
-  forgetSignIn();
+  forgetSignIn({ signedOut: true });
   location.assign("/");
 }
 
@@ -59,6 +59,10 @@ if (account) {
   };
   document.addEventListener("click", close);
   account.addEventListener("keydown", close);
+  // Wer mit der Tabulatortaste weitergeht, soll nicht hinter dem offenen Menü landen.
+  account.addEventListener("focusout", ({ relatedTarget }) => {
+    if (relatedTarget && !account.contains(relatedTarget)) account.open = false;
+  });
   byId("p-sign-out").addEventListener("click", signOut);
   onSessionChange(showAccount);
   if (isRemembered()) {

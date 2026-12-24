@@ -3,6 +3,7 @@
 //
 // Zwei Geräte: Wer speichert, nennt den Stand, den er kennt (revision). Gilt inzwischen ein anderer, kommt dieser zurück (409), und nichts wird
 // überschrieben. Löschen: zuerst in die Löschliste, danach bleibt nur eine leere Zeile mit der Kennung. So erfahren andere Geräte über «since» davon.
+// Kam eine Antwort nicht an, sendet das Gerät dasselbe nochmals. Steht es schon da, ist das kein Streit, sondern erledigt.
 
 import { ownerOf } from "../dokumente/arbeitsfassung.js";
 import { rememberGone } from "../kern/loeschliste.js";
@@ -11,12 +12,16 @@ import { reply } from "../rahmen/antwort.js";
 import { ApiError } from "../rahmen/fehler.js";
 
 const PAGE = 50; // wie maxItems in der Schnittstelle
+const OVERLAP = { seconds: -30 }; // so weit greift der nächste Abgleich zurück
 const MAX_SEEN = 400; // Zeichen des JSON, wie in der Datenbank
 const TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/; // so schreibt clock.now(). Nur so lassen sich Zeiten als Text vergleichen
 
 const sizeOf = (text) => [...text].length; // Zeichen, wie die Datenbank zählt
 const toJson = (value) => (value === null ? null : JSON.stringify(value));
 const fromJson = (text) => (text === null ? null : JSON.parse(text));
+
+/** Steht alles, was die Anfrage nennt, schon genau so da? */
+const isKnown = (known, { revision: _, ...body }) => Object.keys(body).every((name) => JSON.stringify(known[name]) === JSON.stringify(body[name]));
 
 const view = (row) => ({
   id: row.id,
@@ -87,8 +92,9 @@ export const routes = {
   // Die älteste Änderung zuerst. Ändert sich beim Blättern eine Notiz, rückt sie ans Ende und geht nicht verloren.
   async listNotes({ query, member }) {
     const { document = null, since = null, cursor = null } = query;
-    // Vor dem Lesen, sonst ginge eine Änderung verloren, die genau dazwischen kommt. Lieber kommt eine Notiz zweimal.
-    const as_of = clock.now();
+    // Die Zeit einer Notiz entsteht, bevor sie in der Datenbank steht. Ein anderes Gerät kann genau dazwischen fragen. Darum greift der nächste
+    // Abgleich ein Stück zurück. Lieber kommt eine Notiz zweimal als nie.
+    const as_of = clock.plus(OVERLAP);
     const [time, id] = cursor === null ? ["", ""] : readCursor(cursor);
     const rows = await db.all(
       `SELECT * FROM note WHERE owner_id = ? AND deleted_at IS NULL AND (? IS NULL OR document_id = ?) AND (? IS NULL OR updated_at >= ?)
@@ -119,7 +125,7 @@ export const routes = {
   async saveNote({ path, body, member }) {
     const row = await ownNote(path.id, member);
     const known = row && view(row);
-    if (known && known.revision !== body.revision) return reply(409, known);
+    if (known && known.revision !== body.revision) return isKnown(known, body) ? known : reply(409, known);
     if (!known && body.revision !== 0) throw new ApiError("not_found");
     const note = { document: null, anchor_detail: null, anchor_label: "", seen: null, ...known, ...body };
     await check(note, known, member);

@@ -7,7 +7,7 @@ import { pointsOf, stagesOf } from "./einstellung.js";
 import { formatQuantity } from "./format.js";
 import { clear, el, formatParameter, laeufe, root, stand, t, texts, valueAt } from "./kern.js";
 import { calm } from "./ruhe.js";
-import { addSolution, changeSolution, copySolution, draft, fileOf, forgetEverything, moveSolution, onSolutions, openedBy, readFile, readResult, removeSolution, resultKey, sameAs, settingKey, shareHash, showSolution, solution, solutions, storageWorks, takeSolutions, writeDraft, writeResult } from "./speicher.js";
+import { addSolution, changeSolution, copySolution, draft, fileOf, forgetEverything, hasSetting, moveSolution, onSolutions, openedBy, readFile, readResult, removeSolution, resultKey, sameAs, settingKey, shareHash, showSolution, solution, solutions, storageWorks, takeSolutions, writeDraft, writeResult } from "./speicher.js";
 import { SHORT_RANGE } from "./zeitraum.js";
 import { fundYears } from "./zeitreihen.js";
 
@@ -99,7 +99,7 @@ export function createSolutions(ctx) {
   const keyOf = (one) => resultKey(stand, one.scenario, one.values);
   const resultOf = (one) => results.get(keyOf(one)) ?? null;
   const hasSettings = () => Object.keys(state.values).length > 0;
-  const isSame = (one) => one && sameAs(state.scenario, state.values)?.id === one.id;
+  const isSame = (one) => one && hasSetting(one, state.scenario, state.values);
   const current = () => solution(active);
 
   // --- Ergebnisse: aus dem Speicher oder vorgerechnet, sonst rechnet das Modell sie nacheinander -----------------
@@ -426,7 +426,7 @@ export function createSolutions(ctx) {
     },
     // Die Einstellung kommt aus der Adresse, beim Laden der Seite (loading) oder weil ein anderer Link offen ist.
     recognise(loading = false) {
-      const id = openedBy(state.scenario, state.values, here(), loading ? left : null);
+      const id = openedBy(state.scenario, state.values, here(), loading ? left : { id: active, setting: null });
       borrowed = hasSettings() && id === null;
       setActive(id);
     },

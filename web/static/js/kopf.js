@@ -66,7 +66,7 @@ function render() {
     results.append(
       el("h3", {}, group.label),
       el("ul", {}, group.entries.map(resultLink)),
-      group.more ? el("p", { class: "klein" }, text("suche.weitere", { zahl: group.more })) : null,
+      group.more ? el("p", { class: "klein" }, text("suche.weitere", { zahl: group.more })) : "",
     );
   }
 }

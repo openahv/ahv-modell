@@ -39,7 +39,7 @@ Das BSV hat Methodenbeschrieb und Code seines Basismodells der AHV-Ausgaben ver�
 
 ## Mit KI gebaut, von KI geprüft
 
-OpenAHV ist mit der KI Claude gebaut. Jede Änderung braucht bestandene Tests, die Prüfung durch ein anderes KI-Modell als beim Bau und die Freigabe durch einen Menschen, bevor sie ins Modell kommt ([[d G-4.1]], [[d G-4.2]]). Diese Freigabe ersetzt keine fachliche Prüfung: Im Einzelnen geprüft haben den Code bisher nur KI-Modelle. Wo es für eine Frage keine amtliche Zahl gibt, hat die KI eine Annahme nach Forschung und Fachpraxis festgelegt und im Entscheidkatalog begründet; solche Werte sind als «Annahme, festgelegt von der KI (Claude)» bezeichnet ([[d Q-2.9]]).
+OpenAHV ist mit der KI Claude gebaut. Jede Änderung braucht bestandene Tests und die Freigabe durch einen Menschen, bevor sie ins Modell kommt ([[d G-4.1]]). Die wichtigsten Änderungen prüft zudem ein anderes KI-Modell als beim Bau, nicht jede ([[d G-4.2]]). Diese Freigabe ersetzt keine fachliche Prüfung: Im Einzelnen geprüft haben den Code bisher nur KI-Modelle. Wo es für eine Frage keine amtliche Zahl gibt, hat die KI eine Annahme nach Forschung und Fachpraxis festgelegt und im Entscheidkatalog begründet; solche Werte sind als «Annahme, festgelegt von der KI (Claude)» bezeichnet ([[d Q-2.9]]).
 
 **Bisher nur von KI geprüft; eine Prüfung durch Fachleute steht aus.** Was geprüft ist und wo das Modell seine Ziele verfehlt, steht unter [Grenzen und Prüfung](grenzen.html#pruefung).
 
@@ -70,7 +70,7 @@ Wer eine Zahl zitiert, nennt die Version und den Datenstand (im Fuss jeder Seite
 
 Die Seite hat keine eigenen Formeln ([[d G-3.1]], [[d G-3.6]]):
 
-1. **Veröffentlichte Läufe.** Beim Bau der Seite rechnet das Modell die drei Szenarien und [[n scenario_files]] zusätzliche Parametersätze. Die Seite zeigt diese Zahlen; ein Test stellt sicher, dass sie Bit für Bit die Zahlen des Modells sind. Auch die Ergebnisse und die Werte der Parameter in den Texten setzt der Bau aus dem Modell ein; keine dieser Zahlen ist von Hand getippt. Von Hand stehen nur Jahre, die sagen, welcher Wert gemeint ist, oder die ein Gesetz oder ein Entscheid nennt.
+1. **Veröffentlichte Läufe.** Beim Bau der Seite rechnet das Modell die drei Szenarien und [[n scenario_files]] zusätzliche Parametersätze. Die Seite zeigt diese Zahlen; ein Test stellt sicher, dass sie Bit für Bit die Zahlen des Modells sind. Auch fast alle Ergebnisse und Werte der Parameter in den Texten setzt der Bau aus dem Modell ein. Von Hand stehen nur ein paar gerundete Zahlen und Jahre, die sagen, welcher Wert gemeint ist, oder die ein Gesetz oder ein Entscheid nennt.
 2. **Rechner.** Für eigene Annahmen lädt der Browser den unveränderten Python-Code des Modells und rechnet damit selbst, mit der Laufzeit Pyodide (Python als WebAssembly, Version [[s runtime]]). Ein Selbsttest vergleicht nach dem Start den Basisfall mit den veröffentlichten Zahlen.
 @offen 3. **Nachrechnen ohne diese Seite.** Wer das Repo lädt, erhält dieselben Zahlen mit `uv run ahv run`. Jede Jahrestabelle steht zudem als CSV-Datei bereit, mit allen Zwischengrössen.
 @zu 3. **Nachrechnen ohne diese Seite.** Wer das Repo lädt, sobald es öffentlich ist, erhält dieselben Zahlen mit `uv run ahv run`. Jede Jahrestabelle steht zudem als CSV-Datei bereit, mit allen Zwischengrössen.

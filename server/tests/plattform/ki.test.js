@@ -86,6 +86,63 @@ test("wer nicht mehr liest, bricht die Anfrage beim Anbieter ab", async () => {
   assert.equal(stopped.aborted, true);
 });
 
+test("ein leeres Stück ist noch kein Wort: Das nächste Modell kommt dran, auch wenn endlos Leeres kommt", async () => {
+  const ai = aiOf({
+    async *cloudflare({ model, signal }) {
+      if (model === "leer und kaputt") {
+        yield "";
+        throw new Error("weg");
+      }
+      while (model === "endlos leer" && !signal.aborted) {
+        await new Promise((resolve) => setTimeout(resolve, 2));
+        yield "";
+      }
+      yield "";
+      yield "da";
+      yield "";
+      yield "!";
+    },
+  });
+  const models = ["leer und kaputt", "endlos leer", "gut"].map((model) => ({ provider: "cloudflare", model }));
+  const answer = await ai.ask(question({ models, patience: 30 }));
+  assert.equal(answer.model, "gut");
+  assert.equal(await read(answer), "da!");
+});
+
+// Ein Modell, das nach dem ersten Wort stehen bleibt und auf kein Zeichen hört
+const stuck = (seen) =>
+  aiOf({
+    async *cloudflare({ model, signal }) {
+      seen.push({ model, signal });
+      if (model !== "stumm") yield "Angefangen";
+      await new Promise(() => {});
+    },
+  });
+
+test("bleibt ein Modell mitten im Satz stehen, endet die Antwort mit einem Fehler", async () => {
+  const seen = [];
+  const answer = await stuck(seen).ask(question({ silence: 20 }));
+  await assert.rejects(read(answer), /Seit 20 Millisekunden/);
+  assert.equal(seen[0].signal.aborted, true);
+});
+
+test("schliesst die Person das Fenster, endet die Anfrage sofort, und kein weiteres Modell wird gefragt", async () => {
+  for (const model of ["mitten im Satz", "stumm"]) {
+    const seen = [];
+    const leave = new AbortController();
+    const models = [{ provider: "cloudflare", model }, SMALL];
+    const reading = stuck(seen)
+      .ask(question({ models, signal: leave.signal }))
+      .then(read);
+    setTimeout(() => leave.abort(), 20);
+    await assert.rejects(reading, { name: "AbortError" }, model);
+    assert.deepEqual([seen.length, seen[0].signal.aborted], [1, true], model);
+  }
+  const gone = [];
+  await assert.rejects(stuck(gone).ask(question({ signal: AbortSignal.abort() })), { name: "AbortError" });
+  assert.equal(gone.length, 0);
+});
+
 test("vor jedem Versuch fragt der Aufruf, ob das Modell noch darf", async () => {
   const ai = fakeAi();
   const booked = [];

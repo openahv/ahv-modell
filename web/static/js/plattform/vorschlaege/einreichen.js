@@ -1,7 +1,7 @@
 // VORLÄUFIG (131): die kürzeste Fassung, die beim nachgestellten Server etwas bewirkt.
 
 import { call } from "../api.js";
-import { announce, clear, clearErrors, copyText, el, field, ready, showError } from "../bausteine.js";
+import { announce, clear, copyText, el, field, onSubmit, ready, showError } from "../bausteine.js";
 
 /**
  * Formular «Einreichen»: Zusammenfassung, was neu ist, für wen man spricht, das ausdrückliche Ja und die Lizenz.
@@ -14,30 +14,24 @@ export async function showSubmit(host, item, { onDone = null } = {}) {
   const summary = el("textarea", { maxlength: 400, required: true });
   summary.value = item.draft.summary ?? "";
   const yes = el("input", { type: "checkbox", required: true });
-  const send = async (event) => {
-    event.preventDefault();
-    clearErrors(form);
-    try {
-      const edition = await call("POST", `/documents/${item.id}/editions`, {
-        revision: item.revision,
-        summary: summary.value,
-        on_behalf: false,
-        consent: { text_version: "2027-01" },
-        license: "CC-BY-4.0",
-      });
-      announce(t(edition.state === "waiting" ? "einreichen.wartet" : "einreichen.sofort"));
-      onDone?.(edition);
-    } catch (error) {
-      showError(form, error);
-    }
-  };
   const form = el(
     "form",
-    { onsubmit: send },
+    {},
     field(t("einreichen.zusammenfassung"), summary, { name: "summary" }),
     el("label", { class: "p-check" }, yes, el("span", {}, t("einreichen.ja"))),
     el("div", { class: "p-buttons" }, el("button", { type: "submit", class: "knopf" }, t("einreichen.knopf"))),
   );
+  onSubmit(form, async () => {
+    const edition = await call("POST", `/documents/${item.id}/editions`, {
+      revision: item.revision,
+      summary: summary.value,
+      on_behalf: false,
+      consent: { text_version: "2027-01" },
+      license: "CC-BY-4.0",
+    });
+    announce(t(edition.state === "waiting" ? "einreichen.wartet" : "einreichen.sofort"));
+    onDone?.(edition);
+  });
   clear(host).append(form);
 }
 
