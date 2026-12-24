@@ -13,6 +13,14 @@
 .gw-title:focus { background: #fff; border-color: var(--akzent); }
 .gw-actions { margin-left: auto; }
 .gw-actions .p-buttons { margin: 0; }
+@media (max-width: 48rem) {
+  /* Auf dem Handy bleibt der Kopf oben stehen, sonst nähme er den halben Bildschirm. Zurück und Titel stehen auf der ersten Zeile. */
+  .gw-bar { position: static; }
+  .gw-title { flex: 1 1 calc(100% - 3.5rem); }
+  .gw-bar .a-saved { order: 0; }
+  .gw-bar .gw-actions { width: 100%; margin-left: 0; }
+  .gw-actions :is(.knopf, .knopf-leise) { flex: 1 1 auto; justify-content: center; }
+}
 .gw-bar [data-key^="up"] svg, .gw-series [data-key^="up."] svg { transform: rotate(180deg); }
 
 .gw-desk { display: grid; gap: 1.2rem 1.6rem; align-items: start; }

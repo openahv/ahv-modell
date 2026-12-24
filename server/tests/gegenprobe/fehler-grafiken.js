@@ -391,4 +391,6 @@ export const CHARTS = [
   decks("Eine späte Folie verdrängt die gewählte", "place === stage && slide.id !== chosen", "false"),
   decks("Getippte Zahlen auf Folien bleiben unerwähnt", "} else showTyped();", "}"),
   seen("Zwei Einheiten auf einer Achse, öffentlich", `if (blockedBy(content, offers)) throw`, "if (false) throw"),
+  office("In der Legende stehen Jahre statt Namen", "if (parts.length < 2 || isShared) return parts;", "if (parts.length < 2) return parts;"),
+  office("Eine ganz gerechnete Reihe hat volle Balken", "if (isHatched) next", "if (false) next"),
 ];

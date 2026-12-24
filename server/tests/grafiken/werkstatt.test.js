@@ -348,16 +348,20 @@ test("Selbst getippte Zahlen auf einer Folie nennt die Seite", async () => {
 });
 
 test("Eine veröffentlichte Grafik mit zwei Einheiten zeigt lieber nichts", async (t) => {
-  t.after(await publish("chart", FUND));
+  const series = [
+    { id: "r1", ref: "fakt:menschen/alt" },
+    { id: "r2", ref: "fakt:satz/satz" },
+  ]; // prettier-ignore
+  const one = { ...FUND, x: { from: 1990, to: 2020 }, series: [series[0]] };
+  t.after(await publish("chart", one));
   const real = HANDLERS.getPublished;
-  const two = {
-    ...FUND,
-    series: [
-      { id: "r1", ref: "fakt:menschen/alt" },
-      { id: "r2", ref: "fakt:satz/satz" },
-    ],
-  }; // prettier-ignore
-  HANDLERS.getPublished = (request) => ({ ...real(request), content: two });
+  // Die Werte wären alle da. Nur stünden Millionen und Prozent auf derselben Achse.
+  const { s1 } = (await computeValues({ ...one, series: [series[1]] })).series;
+  HANDLERS.getPublished = (request) => {
+    const view = structuredClone(real(request));
+    view.result.series.s2 = structuredClone(s1);
+    return { ...view, content: { ...one, series } };
+  };
   const page = await openPage("grafik", { files: FILES, hash: "/K7M2QX" });
   await page.see("Das lässt sich gerade nicht zeigen.");
   assert.equal(document.querySelector(".gf-plot svg"), null);

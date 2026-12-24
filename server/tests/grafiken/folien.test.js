@@ -12,7 +12,7 @@ import { FILES, FUND } from "./zahlen.js";
 const J = "../../../web/static/js/plattform/grafiken/";
 const { composeDeck, composeSlide, drawPage, PAGE, scenarioOf, spokenText: spoken } = await import(`${J}folienbau.js`);
 const { toFile } = await import(`${J}knoten.js`);
-const { computeValues } = await import(`${J}stand.js`);
+const { computeValues, present } = await import(`${J}stand.js`);
 const { textWidth } = await import(`${J}schrift.js`);
 const { chartData, deckFile, patchChart, patchSheet } = await import(`${J}powerpoint.js`);
 const { textsOf } = await import("../../../web/static/js/plattform/texte.js");
@@ -189,10 +189,19 @@ test("PowerPoint: Stufen, Lücken und der Strich zwischen Gemessenem und Gerechn
     ],
   ); // prettier-ignore
   const bars = chartData(content("aussicht", { form: "bar", x: { from: 2024, to: 2027 } }), values("aussicht"), t);
+  assert.ok(bars.isShared);
+  const filled = bars.series.map(({ name, isHatched, values: list }) => [name, isHatched, list.map((value) => value !== null)]);
+  assert.deepEqual(filled, [
+    ["kommt", false, [true, true, false, false]],
+    ["kommt, Szenario des Bundes", true, [false, false, true, true]],
+  ]);
+  const beside = { ...three, form: "bar", x: { from: 2025, to: 2027 } };
+  const resolved = present(beside, await computeValues(beside));
+  const pair = chartData(resolved.content, resolved.values, t);
   assert.deepEqual(
-    [bars.series.length, bars.series[0].name, bars.series[0].isLater],
-    [1, "kommt, Szenario des Bundes ab 2026", [false, false, true, true]],
-  ); // prettier-ignore
+    [pair.isShared, pair.series[0].name, pair.series[0].isLater],
+    [false, "Fonds, BFS Referenz, gerechnet ab 2026", [false, true, true]],
+  );
   const parts = chartData(content("kuchen"), values("kuchen"), t);
   assert.deepEqual([parts.type, parts.isStacked, parts.low, parts.high], ["bar", true, 0, 100]);
 });
@@ -253,6 +262,8 @@ for (const [name, slides] of Object.entries(DECKS))
     for (const [index, { years, series, low, high }] of wanted.entries()) {
       const xml = file.charts[index];
       assert.match(xml, /<c:dispBlanksAs val="gap"\/>/, "Fehlende Jahre bleiben Lücken");
+      // Hat eine einzige Reihe Balken mit eigener Form, zählt PowerPoint in der Legende alle Jahre auf.
+      assert.ok(series.length > 1 || !xml.includes("<c:dPt>"), "In der Legende stehen Namen und nicht die Jahre");
       assert.match(xml, new RegExp(`<c:max val="${high}"/>\\s*<c:min val="${low}"/>`));
       assert.ok(low <= 0, "Die Achse beginnt bei null oder darunter");
       const parts = [...xml.matchAll(/<c:ser>.*?<\/c:ser>/gs)].map(([part]) => part);
@@ -277,6 +288,7 @@ for (const [name, slides] of Object.entries(DECKS))
           (one.isLater ?? []).flatMap((is, at) => (is ? [at] : [])),
           "Gerechnete Balken sind schraffiert",
         );
+        assert.equal(parts[place].split("<c:invertIfNegative")[0].includes("<a:pattFill"), one.isHatched);
       }
     }
     assert.equal(file.notes.includes("begrüssen"), false, "Notizen gehen nur auf Wunsch mit");

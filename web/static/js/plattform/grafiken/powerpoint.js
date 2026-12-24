@@ -67,7 +67,7 @@ const isLonely = (values) =>
  * @param {object} values Form ChartValues
  * @param {(key: string, values?: object) => string} t Sätze aus grafiken.yaml
  * @returns {{ type: "line" | "bar", isStacked: boolean, years: number[], series: { name: string, values: (number | null)[], colour: string,
- *   isDashed: boolean, hasDots: boolean, isLater: boolean[] | null }[], low: number, high: number, step: number, unit: string }}
+ *   isDashed: boolean, hasDots: boolean, isHatched: boolean, isLater: boolean[] | null }[], isShared: boolean, low: number, high: number, step: number, unit: string }}
  */
 export function chartData(content, values, t) {
   const { form, x } = content;
@@ -81,26 +81,30 @@ export function chartData(content, values, t) {
     t(
       `danach.${(one.breaks ?? []).some(({ kind, short }) => kind === "estimated" && short) && (one.measured_to ?? 0) >= to ? "estimated" : kindAfter(one)}`,
     ); // prettier-ignore
+  const isShared = form === "bar" && list.length === 1; // Gemessenes und Gerechnetes einer einzigen Reihe teilen sich den Platz
   const series = list.flatMap((one) => {
     const all = yearly(one, form, years);
     const isLater = years.map((year, index) => all[index] !== null && !(isMeasured(one, year) && !isGuessed(one, year)));
-    const { measured, later } = split(one, all, years);
-    const look = { colour: one.colour, hasDots: isLine && isLonely(all), isLater: isLine ? null : isLater };
     const name = one.short || one.label; // der ganze Name steht unter dem Titel
+    const look = { colour: one.colour, hasDots: isLine && isLonely(all), isDashed: false, isHatched: false, isLater: null };
+    if (!isLine) {
+      const only = (wanted) => all.map((value, index) => (isLater[index] === wanted ? value : null));
+      const [fixed, rest] = [only(false), only(true)];
+      const parts = [
+        ...(isAny(fixed) ? [{ ...look, name, values: fixed }] : []),
+        ...(isAny(rest) ? [{ ...look, name: `${name}, ${word(one)}`, values: rest, isHatched: true }] : []),
+      ];
+      if (parts.length < 2 || isShared) return parts;
+      // Mehrere Reihen stehen nebeneinander, und jede halbe hätte ihren eigenen Platz. Darum bleibt es eine, und ihr Name sagt, ab wann gerechnet ist.
+      const ends = Math.floor(one.measured_to ?? from);
+      const since = ends < to ? t("bild.ab", { art: word(one), jahr: ends + 1 }) : t("folie.teils", { art: word(one) });
+      return [{ ...look, name: `${name}, ${since}`, values: all, isLater }];
+    }
+    const { measured, later } = split(one, all, years);
     // Ist jedes gemessene Jahr auch der Anfang einer gestrichelten Linie, bliebe von der durchgezogenen nur ein unsichtbarer Punkt.
-    const isCovered = isLine && measured.every((value, index) => value === null || later[index] !== null);
+    const isCovered = measured.every((value, index) => value === null || later[index] !== null);
     if (!isAny(later)) return [{ ...look, name, values: measured, isDashed: false }];
     if (!isAny(measured) || isCovered) return [{ ...look, name: `${name}, ${word(one)}`, values: later, isDashed: true }];
-    // Balken stehen nebeneinander. Zwei halbe Reihen hätten je einen eigenen Platz, darum bleibt es eine, und ihr Name sagt, ab wann gerechnet ist.
-    if (!isLine)
-      return [
-        {
-          ...look,
-          name: `${name}, ${t("bild.ab", { art: word(one), jahr: Math.floor(one.measured_to ?? from) + 1 })}`,
-          values: all,
-          isDashed: false,
-        },
-      ]; // prettier-ignore
     return [
       { ...look, name, values: measured, isDashed: false },
       { ...look, name: `${name}, ${word(one)}`, values: later, isDashed: true },
@@ -114,6 +118,7 @@ export function chartData(content, values, t) {
   return {
     type: isLine ? "line" : "bar",
     isStacked: form === "stacked",
+    isShared,
     years,
     series,
     low: ticks[0],
@@ -205,7 +210,7 @@ function addChart(slide, box, t, name) {
       chartColors: data.series.map(({ colour }) => plain(colour)),
       displayBlanksAs: "gap",
       barDir: "col",
-      barGrouping: data.isStacked ? "stacked" : "clustered",
+      barGrouping: data.isStacked || data.isShared ? "stacked" : "clustered",
       barGapWidthPct: data.isStacked ? 8 : 40,
       lineSize: size * 0.16,
       lineDataSymbol: "none",
@@ -239,21 +244,24 @@ function addChart(slide, box, t, name) {
 
 const columnName = (index) => (index < 26 ? "" : String.fromCharCode(64 + Math.floor(index / 26))) + String.fromCharCode(65 + (index % 26));
 
-const hatched = (index, colour) =>
-  `<c:dPt><c:idx val="${index}"/><c:invertIfNegative val="0"/><c:bubble3D val="0"/><c:spPr><a:pattFill prst="wdUpDiag"><a:fgClr><a:srgbClr val="${plain(colour)}"/></a:fgClr>` +
-  `<a:bgClr><a:srgbClr val="FFFFFF"/></a:bgClr></a:pattFill><a:ln w="9525"><a:solidFill><a:srgbClr val="${plain(colour)}"/></a:solidFill></a:ln></c:spPr></c:dPt>`;
+const hatch = (colour) =>
+  `<a:pattFill prst="wdUpDiag"><a:fgClr><a:srgbClr val="${plain(colour)}"/></a:fgClr><a:bgClr><a:srgbClr val="FFFFFF"/></a:bgClr></a:pattFill>` +
+  `<a:ln w="9525"><a:solidFill><a:srgbClr val="${plain(colour)}"/></a:solidFill></a:ln>`;
+const hatchedBar = (index, colour) =>
+  `<c:dPt><c:idx val="${index}"/><c:invertIfNegative val="0"/><c:bubble3D val="0"/><c:spPr>${hatch(colour)}</c:spPr></c:dPt>`;
 
 /** Strich, Schraffur, Punkte und Lücken einer Grafik. */
 export function patchChart(xml, series) {
   let place = -1;
   return xml.replace(/<c:ser>.*?<\/c:ser>/gs, (part) => {
     place += 1;
-    const { isDashed, hasDots, isLater, colour } = series[place];
+    const { isDashed, hasDots, isHatched, isLater, colour } = series[place];
     let next = part.replace(/<c:pt idx="\d+"><c:v><\/c:v><\/c:pt>/g, "");
+    // Balken haben keinen Strich. Was nicht gemessen ist, ist schraffiert statt voll.
+    if (isHatched) next = next.replace(/<a:solidFill>.*?<\/a:solidFill>/s, hatch(colour));
     if (isLater) {
-      // Balken haben keinen Strich. Was nicht gemessen ist, ist schraffiert statt voll.
-      const later = isLater.flatMap((is, index) => (is ? [hatched(index, colour)] : [])).join("");
-      return next.replace('<c:invertIfNegative val="0"/>', `<c:invertIfNegative val="0"/>${later}`);
+      const later = isLater.flatMap((is, index) => (is ? [hatchedBar(index, colour)] : [])).join("");
+      next = next.replace('<c:invertIfNegative val="0"/>', `<c:invertIfNegative val="0"/>${later}`);
     }
     if (isDashed) next = next.replace('<a:prstDash val="solid"/><a:round/></a:ln>', '<a:prstDash val="dash"/><a:round/></a:ln>');
     if (hasDots) next = next.replace('<c:symbol val="none"/>', '<c:symbol val="circle"/>');
