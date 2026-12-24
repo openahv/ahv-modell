@@ -329,11 +329,11 @@ und der Prozentwert ein Verhältnis zweier Grössen, die sich beide ändern: Er 
 Bei Beträgen eines Jahres ist $Z$ klein (der Mischindex und die Geburtenziffer 2070: unter 2 Prozent der Gesamtwirkung der
 Ausgaben), beim Fonds und seinem Prozentwert gross.
 
-*Pro Jahr und zusammengezählt.* Eine Fachperson las die frühere Tabelle falsch, aus drei guten Gründen. Beim Bundesbeitrag
-von 26 Prozent ab 2029 stand 2030 +3,7 Milliarden; sie erwartete 7,4, zwei Jahre zusammen. Beides stimmt, die Tabelle sagte
-nicht, was sie zeigt. Der Fonds stieg 2100 um «+626,2» Prozentpunkte, während die Grafik daneben einen Stand in Prozent zeigt;
-gelesen wurden 626 Milliarden. Und bei einer Rendite von 2,2 statt 2 Prozent standen Ausgaben, Einnahmen und Ergebnis auf
-0,00, der Fonds änderte sich trotzdem, weil die Zeile mit den Zinsen fehlte. Jetzt steht 2030 +3,7 pro Jahr und +7,3
+*Pro Jahr und zusammengezählt.* Die frühere Tabelle war missverständlich, aus drei Gründen. Beim Bundesbeitrag von
+26 Prozent ab 2029 stand 2030 +3,7 Milliarden, ohne zu sagen, dass es nur dieses eine Jahr ist. Der Fonds stieg 2100 um
+«+626,2» Prozentpunkte, während die Grafik daneben einen Stand in Prozent zeigt; die Zahl liess sich als Milliarden lesen.
+Und bei einer Rendite von 2,2 statt 2 Prozent standen Ausgaben, Einnahmen und Ergebnis auf 0,00, der Fonds änderte sich
+trotzdem, weil die Zeile mit den Zinsen fehlte. Jetzt steht 2030 +3,7 pro Jahr und +7,3
 zusammen seit 2029 (3,63 und 3,68), mit Zinsen +7,5, und der Fonds steht bei 99,0 statt 87,2 Prozent. Bei der Rendite steht
 alles in der Zeile der Zinsen.
 

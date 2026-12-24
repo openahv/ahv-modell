@@ -31,7 +31,7 @@ Das BSV hat Methodenbeschrieb und Code seines Basismodells der AHV-Ausgaben ver�
 
 ## Mit KI gebaut, von KI geprüft
 
-OpenAHV ist mit der KI Claude gebaut. Jede Änderung braucht bestandene Tests, die Prüfung durch ein anderes KI-Modell als beim Bau und die Freigabe durch einen Menschen, bevor sie ins Modell kommt ([[d G-4.1]], [[d G-4.2]]). Diese Freigabe ersetzt keine fachliche Prüfung: Im Einzelnen geprüft haben den Code bisher nur KI-Modelle. Wo es für eine Frage keine amtliche Zahl gibt, hat die KI eine Annahme nach Forschung und Fachpraxis festgelegt und im Entscheidkatalog begründet; solche Werte sind als «Annahme, festgelegt von der KI (Claude)» bezeichnet ([[d Q-2.9]]).
+OpenAHV ist mit der KI Claude gebaut. Jede Änderung braucht bestandene Tests und die Freigabe durch einen Menschen, bevor sie ins Modell kommt ([[d G-4.1]]). Die wichtigsten Änderungen prüft zudem ein anderes KI-Modell als beim Bau, nicht jede ([[d G-4.2]]). Diese Freigabe ersetzt keine fachliche Prüfung: Im Einzelnen geprüft haben den Code bisher nur KI-Modelle. Wo es für eine Frage keine amtliche Zahl gibt, hat die KI eine Annahme nach Forschung und Fachpraxis festgelegt und im Entscheidkatalog begründet; solche Werte sind als «Annahme, festgelegt von der KI (Claude)» bezeichnet ([[d Q-2.9]]).
 
 **Bisher nur von KI geprüft; eine Prüfung durch Fachleute steht aus.** Was geprüft ist und wo das Modell seine Ziele verfehlt, steht unter [Grenzen und Prüfung](grenzen.html#pruefung).
 

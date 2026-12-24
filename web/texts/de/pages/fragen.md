@@ -86,7 +86,7 @@ Zum Teil, und das Modell sagt offen, wo nicht. **Bisher nur von KI geprüft; ein
 
 ## Wie wurde das Modell gebaut?
 
-Das Modell rechnet Jahr für Jahr: Bevölkerung, Erwerb und Beiträge, Renten, Fonds. Es folgt dem Recht der Finanzperspektiven des BSV vom 2.7.2026 ([[d L-1.2]]). Gebaut hat es die KI Claude. Jede Änderung braucht bestandene Tests, die Prüfung durch ein anderes KI-Modell und die Freigabe durch einen Menschen ([[d G-4.1]], [[d G-4.2]]). Wo es keine amtliche Zahl gibt, hat die KI eine Annahme festgelegt und im Entscheidkatalog begründet. [Der Methodenbericht](methode/index.html) beschreibt alles Kapitel für Kapitel. [Die Entscheide](entscheide/index.html) begründen jede Wahl.
+Das Modell rechnet Jahr für Jahr: Bevölkerung, Erwerb und Beiträge, Renten, Fonds. Es folgt dem Recht der Finanzperspektiven des BSV vom 2.7.2026 ([[d L-1.2]]). Gebaut hat es die KI Claude. Jede Änderung braucht bestandene Tests und die Freigabe durch einen Menschen ([[d G-4.1]]). Die wichtigsten Änderungen prüft zudem ein anderes KI-Modell, nicht jede ([[d G-4.2]]). Wo es keine amtliche Zahl gibt, hat die KI eine Annahme festgelegt und im Entscheidkatalog begründet. [Der Methodenbericht](methode/index.html) beschreibt alles Kapitel für Kapitel. [Die Entscheide](entscheide/index.html) begründen jede Wahl.
 
 ## Wie rechnet das Modell, Schritt für Schritt?
 

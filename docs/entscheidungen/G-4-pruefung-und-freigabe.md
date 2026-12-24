@@ -108,6 +108,9 @@ Bauschritt sagt eine Zeile unter `docs/entstehung/`, welches Modell gebaut und w
 ([Entscheid G-4.1 (Freigabe durch Menschen)](G-4-pruefung-und-freigabe.md#g-4-1)). Bis Version 1.0 wich der Bau in zwei Punkten von der
 Aufteilung ab: Erwerb und Beiträge, Finanzen, Langfrist und die Prüfung an der Vergangenheit hat Opus gebaut und Sonnet geprüft. Routinearbeit
 von Sonnet prüfte in vier Bauschritten Sonnet selbst, Opus sah danach den Endstand durch ([So ist OpenAHV entstanden](../entstehung/README.md)).
+In der Schlussprüfung vom Dezember 2026 hat Opus 5.6 geprüft und die Korrekturen auch gebaut, je in getrennten Sitzungen. Sonnet 5.6 hat
+danach die zehn wichtigsten Regeln geprüft, nicht den übrigen Code, die Rückrechnung und die Webseite (Punkt G2 im Register
+[Geprüft und bewusst so belassen](gepruefte-punkte.md)).
 
 **Festgelegt von:** dem Projekt OpenAHV.
 
