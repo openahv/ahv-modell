@@ -280,7 +280,7 @@ export const REPORTS = [
   help(
     "auf einem fremden Gerät ist der Haken gesetzt",
     "hilfe/fenster",
-    "const isForeign = isRemembered() && !isOwnDevice();",
+    "const isForeign = isForeignDevice();",
     "const isForeign = false;",
     "auf einem fremden Gerät",
   ),
@@ -309,4 +309,13 @@ export const REPORTS = [
   ),
   cases("jedes Laden steht im Protokoll", "meldungen/entscheide", "WHERE open > 0 AND mine = 0", "WHERE open > 0", "einen Fall öffnen"),
   admin("eine Einstellung geht ohne Grund", "verwaltung/einstellungen", "if (!why) throw", "if (false) throw", "zu jeder Einstellung"),
+  help("nach der Sitzung gilt ein fremdes Gerät als eigenes", "sitzung", 'sessionStorage.setItem(FOREIGN, "ja");', "", "auf einem fremden Gerät"),
+  help("die Quittung bleibt im anderen Fenster stehen", "hilfe/fenster", "elsewhere && member === null &&", "false &&", "in einem anderen Fenster"),
+  help(
+    "die Meldung bleibt im anderen Fenster stehen",
+    "hilfe/meldung",
+    "  clear(page.place);\n  location.reload();\n",
+    "",
+    "in einem anderen Fenster",
+  ),
 ];

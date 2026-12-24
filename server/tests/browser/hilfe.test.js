@@ -15,7 +15,7 @@ const { HANDLERS } = await import("../../../web/static/js/plattform/attrappe.js"
 const { closePanel } = await import("../../../web/static/js/plattform/bausteine.js");
 Object.assign(globalThis, { innerWidth: 1280, innerHeight: 800 });
 const { openHelp, receipt } = await import("../../../web/static/js/plattform/hilfe/fenster.js");
-const { forgetSignIn, rememberSignIn } = await import("../../../web/static/js/plattform/sitzung.js");
+const { forgetSignIn, rememberSignIn, session } = await import("../../../web/static/js/plattform/sitzung.js");
 const { textsOf } = await import("../../../web/static/js/plattform/texte.js");
 afterEach(() => {
   closePanel();
@@ -402,7 +402,8 @@ test("auf einem fremden Gerät bleibt nur etwas liegen, wenn jemand den Haken se
     localStorage.clear();
     document.querySelector("main").replaceChildren(
       ...forReal(() => {
-        if (ownDevice === null) forgetSignIn();
+        if (ownDevice === null)
+          forgetSignIn(); // die Sitzung ist abgelaufen
         else rememberSignIn(ownDevice);
         return receipt(texts, sent);
       }).filter(Boolean),
@@ -415,8 +416,10 @@ test("auf einem fremden Gerät bleibt nur etwas liegen, wenn jemand den Haken se
     assert.equal(show(ownDevice).checked, true);
     assert.ok(localStorage.getItem("openahv.meldungen").includes("NEUE22"));
   }
-  assert.equal(show(false).checked, false);
-  assert.equal(localStorage.length, 0);
+  for (const ownDevice of [false, null]) {
+    assert.equal(show(ownDevice).checked, false, "fremd bleibt es auch nach dem Ende der Sitzung");
+    assert.equal(localStorage.length, 0);
+  }
   await page.see("dass dieses Gerät nicht Ihnen gehört");
   await page.fill("Auf diesem Gerät merken", true);
   assert.ok(localStorage.getItem("openahv.meldungen").includes("NEUE22"), "wer es ausdrücklich will, darf");
@@ -429,6 +432,35 @@ test("wer sich abmeldet, lässt keinen angefangenen Text zurück. Läuft nur die
   assert.ok(sessionStorage.getItem("openahv.entwuerfe").includes("Noch nicht fertig"));
   forReal(() => forgetSignIn({ signedOut: true }));
   assert.equal(sessionStorage.getItem("openahv.entwuerfe"), null);
+});
+
+/** In einem anderen Fenster hat sich die Person abgemeldet, und diese Seite erfährt es, zum Beispiel weil «Zurück» sie wieder holt. */
+async function signedOutElsewhere() {
+  // biome-ignore lint/suspicious/noDocumentCookie: So steht das Merkzeichen im Browser, solange jemand angemeldet ist
+  document.cookie = "__Host-openahv-da=eigen.7f3k9a2m; Path=/; Secure";
+  await session({ renew: true });
+  // biome-ignore lint/suspicious/noDocumentCookie: und so nimmt es das andere Fenster weg
+  document.cookie = "__Host-openahv-da=; Path=/; Secure; Max-Age=0";
+  forReal(() => window.dispatchEvent(Object.assign(new window.Event("pageshow"), { persisted: true })));
+}
+
+test("nach dem Abmelden steht auch in einem anderen Fenster keine Meldung mehr da", async (t) => {
+  const { page, panel } = await help(t, "report", "", { who: "beispiel-g" });
+  await page.fill("Was stimmt nicht?", "Mein halber Text");
+  await signedOutElsewhere();
+  assert.equal(panel() === null, true, "das Fenster mit dem Text ist zu");
+  await openHelp("report", "");
+  await page.fill("Was stimmt nicht?", "Mit meinem Konto");
+  await page.press("Senden");
+  await page.see("Ihr Link zur Antwort");
+  await signedOutElsewhere();
+  assert.equal(panel() === null, true, "die Quittung mit dem Link auch");
+  const mine = await openPage("meldung", { files: FILES, stage: 1, who: "beispiel-g", keep: true });
+  await mine.see("Meldung ");
+  assert.ok(document.querySelector("main").textContent.length > 100);
+  await signedOutElsewhere();
+  assert.equal(document.querySelector("[data-platz]").textContent, "");
+  assert.equal(await mine.leaves(), "neu laden");
 });
 
 test("wer in einer Rückmeldung eigene Daten löschen will, kommt mit einem Klick zur Frist von 24 Stunden", async (t) => {

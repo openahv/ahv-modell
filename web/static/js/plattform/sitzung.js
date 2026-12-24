@@ -23,6 +23,20 @@ const markNow = () => {
 };
 let shown = markNow(); // das Merkzeichen, zu dem passt, was auf dieser Seite steht
 
+// Ist die Sitzung auf einem fremden Gerät zu Ende, fehlt auch das Merkzeichen. Fremd bleibt das Gerät trotzdem, darum merkt es sich jedes Fenster, bis es
+// schliesst.
+const FOREIGN = "openahv.fremd";
+function noteDevice() {
+  const mark = markNow();
+  try {
+    if (mark?.startsWith("fremd")) sessionStorage.setItem(FOREIGN, "ja");
+    else if (mark) sessionStorage.removeItem(FOREIGN);
+  } catch {
+    // Wo sich nichts speichern lässt, bleibt auch nichts liegen
+  }
+}
+noteDevice();
+
 function writeMark(value, seconds = null) {
   if (isPreview() || !globalThis.document) return; // die Vorschau hinterlässt nichts
   // biome-ignore lint/suspicious/noDocumentCookie: cookieStore fehlt in Browsern, die noch viele benutzen
@@ -51,6 +65,17 @@ export const isRemembered = () => isPreview() || markNow() !== null;
  */
 export const isOwnDevice = () => isPreview() || (markNow()?.startsWith("eigen") ?? false);
 
+/** Hat hier jemand gesagt, dass es ein fremdes Gerät ist? Das gilt in diesem Fenster auch nach dem Ende der Sitzung. Ohne Anmeldung weiss es niemand. */
+export function isForeignDevice() {
+  if (isPreview()) return false;
+  noteDevice();
+  try {
+    return sessionStorage.getItem(FOREIGN) !== null;
+  } catch {
+    return false;
+  }
+}
+
 // Was dem Konto gehört und auf diesem Gerät liegt, zum Beispiel ein Entwurf, der noch nicht ankam (arbeitsplatz/geraet.js).
 const forgetDevice = () => globalThis.indexedDB?.deleteDatabase("openahv.konto");
 // Eine angefangene Meldung liegt in jedem Fenster für sich (hilfe/gemerkt.js). Sonst läse sie, wer sich als Nächstes an den Computer setzt.
@@ -78,6 +103,7 @@ export function rememberSignIn(ownDevice) {
   const number = newId().slice(0, 8);
   if (ownDevice) writeMark(`eigen.${number}`, MONTH);
   else writeMark(`fremd.${number}`);
+  noteDevice();
   forgetAnswer();
   listen();
   windows?.postMessage("angemeldet");

@@ -10,7 +10,7 @@
 
 import { closePanel, copyText, el, icon, openPanel, ready } from "../bausteine.js";
 import { showQuestions } from "../fragen/ansicht.js";
-import { isOwnDevice, isRemembered, session } from "../sitzung.js";
+import { isForeignDevice, isRemembered, onSessionChange, session } from "../sitzung.js";
 import { textsOf } from "../texte.js";
 import { formatDay } from "../zahlen.js";
 import { ticketForm } from "./formular.js";
@@ -21,6 +21,11 @@ const root = () => document.body.dataset.root ?? "";
 // Der Stil kommt mit dem Fenster. «Meine Meldungen» und «Was wurde daraus?» haben ihn schon.
 if (!document.head.querySelector('link[href$="css/plattform/hilfe.css"]'))
   document.head.append(el("link", { rel: "stylesheet", href: `${root()}css/plattform/hilfe.css` }));
+
+// Hat sich in einem anderen Fenster jemand abgemeldet, oder kommt diese Seite danach mit «Zurück» wieder, darf hier weder ein Text noch ein Link stehen.
+onSessionChange((member, { elsewhere }) => {
+  if (elsewhere && member === null && document.querySelector(".p-panel :is(.h-form, .h-link, .h-ways)")) closePanel();
+});
 
 /** Ein Weg im Eingang: Zeichen, Name und ein Satz dazu. target: eine Funktion oder eine Adresse. */
 export function wayTo(sign, title, text, target, end = icon("right")) {
@@ -83,7 +88,7 @@ export function receipt(t, sent) {
   const entry = { code, secret, kind, at: new Date().toISOString() };
   // Was mit dem Konto gesendet ist, steht dort und nie im Browser. Sonst läse es nach dem Abmelden die nächste Person. Und auf einem fremden Gerät bleibt nur
   // etwas liegen, wenn jemand den Haken selbst setzt
-  const isForeign = isRemembered() && !isOwnDevice();
+  const isForeign = isForeignDevice();
   const canKeep = account ? false : isForeign || remember(entry);
   const keep = el("input", {
     type: "checkbox",
