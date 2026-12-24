@@ -10,6 +10,7 @@ from __future__ import annotations
 import copy
 import dataclasses
 import json
+import math
 import re
 import shutil
 import subprocess
@@ -813,18 +814,59 @@ def test_the_catalogue_asks_about_every_slider_of_the_main_view(work: Any) -> No
     assert main - named == set()
 
 
+def as_calculator(work: Any, wanted: dict[str, Any]) -> dict[str, Any]:
+    """The values of a question as ``settingsOf`` in ``fragen/rechnen.js`` hands them on."""
+    gradual = ("reference_age_men", "reference_age_women", "full_pension_contribution_years")
+    values: dict[str, Any] = {}
+    for parameter, one in wanted.items():
+        slider = work.data["parameters"][parameter]["slider"]
+        if slider["reform"]:
+            start = one.get("from", work.data["model"]["reform_start"])
+            pace = 0.25 if parameter in gradual else None
+            values[parameter] = {
+                "reform": {"value": one["value"], "start": start, "per_year": pace}
+            }
+        elif slider["support_year"]:
+            year = one.get("until", slider["support_year"])
+            values[parameter] = (
+                {"support": one["value"]}
+                if year == slider["support_year"]
+                else {"near": [{"year": year, "level": one["value"]}]}
+            )
+        else:
+            values[parameter] = one["value"]
+    return values
+
+
 def test_the_calculator_takes_every_setting_of_the_catalogue(work: Any) -> None:
     """A value within its slider, «from» where a reform starts and «until» where a path ends."""
     _, questions = catalogue()
     settings = [(entry["id"], entry["run"]) for entry in questions if entry["do"] == "run"]
     assert len(settings) > 8
+    parameters = web_export.inputs().parameter_set
     for name, setting in settings:
+        values = as_calculator(work, setting)
+        assert web_export.slider_problems(parameters, web_export.BASE, values) == [], name
         for parameter, wanted in setting.items():
             slider = work.data["parameters"][parameter]["slider"]
             assert slider["offered"], (name, parameter)
             assert slider["min"] <= wanted["value"] <= slider["max"], (name, parameter)
             assert not ("from" in wanted and not slider["reform"]), (name, parameter)
             assert not ("until" in wanted and not slider["support_year"]), (name, parameter)
+
+
+def test_the_questions_get_the_numbers_of_the_website(work: Any) -> None:
+    """``bauen.py --pruefsatz``: what ``server/betrieb/ki/messen.js`` compares an answer with."""
+    groups, questions = catalogue()
+    filled = bauen.filled_questions(work, read_yaml(CATALOGUE))
+    assert filled["commit"] == work.commit
+    assert [entry["id"] for entry in filled["questions"]] == [entry["id"] for entry in questions]
+    assert {entry["group"] for entry in filled["questions"]} == set(groups)
+    facts = [fact for entry in filled["questions"] for fact in entry["facts"]]
+    assert "[[" not in json.dumps(facts, ensure_ascii=False)
+    marked = [(fact["text"], *mark) for fact in facts for mark in fact["marks"]]
+    assert len(marked) > 40
+    assert all(text[at:].startswith(label) for text, label, _, at in marked)
 
 
 # --------------------------------------------------------------------------------------
@@ -888,6 +930,7 @@ def test_the_ai_gets_every_slider_with_its_limits(
     for name, slider in facts["sliders"].items():
         assert slider["min"] <= slider["now"] <= slider["max"], name
         assert slider["name"].strip(), name
+        assert slider["step"] > 0, name
         # a law starts in a year, a development is reached in one, a few hold for all years
         assert not (slider["from"] and slider["until"]), name
     assert facts["sliders"]["reference_age_men"]["from"]
@@ -897,6 +940,10 @@ def test_the_ai_gets_every_slider_with_its_limits(
         assert listed
         assert all(f"{name}=" in known[place].calculator for place in listed)
     assert facts["landmarks"]["fund_used_up_first"]["base"]
+    # what a browser loads before it calculates: the runtime and the model, if the build has them
+    loaded = [path for name in ("pyodide", "modell") for path in (dist / name).rglob("*")]
+    size = sum(path.stat().st_size for path in loaded if path.is_file())
+    assert facts["megabytes"] == math.ceil(size / 1e6)
 
 
 def test_the_checker_passes_true_sentences_and_stops_false_ones(

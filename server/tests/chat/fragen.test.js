@@ -1,7 +1,10 @@
 // Die zwei Aufrufe einer Frage: einordnen und antworten. Was die KI bekommt, was sie nie bekommt und was gespeichert wird.
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { parse } from "yaml";
+import { personalIn } from "../../../web/static/js/plattform/fragen/persoenlich.js";
 import { db } from "../../src/plattform/index.js";
 import { advanceClock } from "../../src/plattform/uhr.js";
 import { counter, newChat, PLACES } from "./hilfe.js";
@@ -85,6 +88,18 @@ test("ohne Wert in der Frage kommen vorbereitete Beispiele, ohne Antwort ein «w
     ["unknown", "sentence", "done"],
   );
   assert.equal(await counter("chat:weiss_nicht:all"), 1);
+});
+
+test("keine der 240 Prüffragen und keine Zahl zur AHV gilt als persönliche Angabe", () => {
+  const { questions } = parse(readFileSync(new URL("../../betrieb/ki/fragen.yaml", import.meta.url), "utf8"));
+  assert.equal(questions.length, 240);
+  const numbers = [
+    "Was kostet 1’250’000’000 Franken?",
+    "165000 oder 120 000 Einwanderungen?",
+    "2030 bis 2040, 2050 und 2060?",
+    "Ab 01.01.2030 mit 66?",
+  ];
+  for (const question of [...questions.map(({ q }) => q), ...numbers]) assert.equal(personalIn(question), null, question);
 });
 
 test("AHV-Nummer, Telefon, Mail und Kontonummer nimmt der Server nicht an und fragt die KI nicht", async () => {
