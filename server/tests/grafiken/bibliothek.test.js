@@ -36,6 +36,7 @@ const RANKED = {
   rente: { rentenhoehe: 9, babyboomer: 3, beitragssatz: 2.9 },
   tief: { anderswo: 9 },
   marsmenschen: { gesetz: 9, babyboomer: 3, rentenhoehe: 0.5, beitragssatz: 0.4, anderswo: 0.3 },
+  mondlandung: { babyboomer: 0.5 },
 };
 const FITS = ["lohnabzug", "rente", "tief"];
 const search = { loads: true, there: true, loaded: 0, asked: [], before: {} };
@@ -333,9 +334,16 @@ test("der Umschalter erscheint erst, wenn es verschiedene Arten gibt, und gilt a
     "ein leeres Thema hat keinen Sprung",
   );
   await type("rente");
-  assert.deepEqual([shown(), status()], [["beitragssatz"], NOTHING], "nur, was zur gewählten Art gehört");
-  press("Alle");
+  const OTHER = "Von dieser Art passt keine, von einer anderen schon.";
+  await until(() => status() === OTHER);
+  assert.deepEqual([shown(), buttons()], [[], ["Alle Arten zeigen", "Alle Grafiken zeigen"]], "es gibt etwas dazu, nur nicht von dieser Art");
+  press("Alle Arten zeigen");
   await until(() => shown().length === 2);
+  assert.equal(all(".p-switcher button")[0].getAttribute("aria-pressed"), "true", "der Umschalter steht wieder auf «Alle»");
+  press("Rechnung");
+  await type("mondlandung");
+  await until(() => status() === NOTHING);
+  assert.deepEqual(shown(), ["beitragssatz"], "was nur entfernt passt, gilt nicht als Treffer einer anderen Art");
 });
 
 test("«Rückgängig» nach dem Abmelden bringt nichts von der Person in den Browser", async () => {

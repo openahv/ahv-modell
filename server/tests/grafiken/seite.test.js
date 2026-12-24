@@ -247,7 +247,7 @@ test("die Seite ersetzt das feste Bild, zeigt die Knöpfe und kopiert Satz, Link
   for (const what of ["cite", "link", "embed"]) take(what);
   await until(() => copied.length === 3);
   assert.deepEqual(copied.map(plain), [
-    "2020 waren es 20,0 Beispiele. Quelle: Beispielamt, Tabelle 1, beispiel.test/1. Grafik: OpenAHV, https://openahv.test/grafiken/beispiel, Daten abgerufen am 3.12.2026.",
+    "2020 waren es 20,0 Beispiele. Quelle: Beispielamt, Tabelle 1, beispiel.test/1. Grafik: OpenAHV, https://openahv.test/grafiken/beispiel. Daten abgerufen am 3.12.2026.",
     "https://openahv.test/grafiken/beispiel",
     "https://openahv.test/grafiken/beispiel.svg",
   ]);

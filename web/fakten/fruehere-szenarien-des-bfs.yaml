@@ -1,0 +1,61 @@
+group: wie-geht-es-weiter
+rank: 46
+content:
+  form: line
+  title: Wie nah lagen frühere Bevölkerungsszenarien bei den Menschen ab 65?
+  statement: "2015 rechnete das BFS für Ende 2025 mit {s2015@2025} Millionen Menschen ab 65, 2020 mit {s2020@2025} Millionen. Gezählt wurden {ergebnis@2025} Millionen."
+  x: {from: 2015, to: 2025}
+  series: [ergebnis, s2015, s2020]
+  marks: [{x: 2025, of: ergebnis}]
+series:
+  ergebnis:
+    label: Gezählt
+    unit: Millionen
+    decimals: 2
+    value: n / 1000000
+    from: {n: {table: bevoelkerung, quantity: from_65}}
+  s2015:
+    label: Szenario 2015
+    short: "2015"
+    unit: Millionen
+    decimals: 2
+    kind: federal
+    value: n / 1000000
+    from: {n: {table: bevoelkerung_fruehere, quantity: from_65_2015, scenario: base}}
+  s2020:
+    label: Szenario 2020
+    short: "2020"
+    unit: Millionen
+    decimals: 2
+    kind: federal
+    value: n / 1000000
+    from: {n: {table: bevoelkerung_fruehere, quantity: from_65_2020, scenario: base}}
+typed:
+  "65": Alter
+about:
+  measure: Personen ab 65 in der ständigen Wohnbevölkerung am Jahresende, gemessen und nach den Referenzszenarien des BFS von 2015 und 2020
+  reading: "Liegt eine gestrichelte Linie über der durchgezogenen, erwartete das Szenario mehr Menschen ab 65, als es dann gab."
+  misreading: >-
+    Ein Szenario ist keine Vorhersage, sondern rechnet mit Annahmen. Die Pandemie kam im Szenario von 2015 nicht vor, wie viel vom Abstand sie
+    erklärt, ist hier nicht gerechnet. Aus den Menschen ab 65 allein folgt nichts über die Treffsicherheit zur ganzen Bevölkerung.
+  sources: [bfs_staendige_wohnbevoelkerung_alter, bfs_szenarien_2015_einzelalter, bfs_szenarien_2020_einzelalter]
+  words: [
+    Szenario, Bevölkerungsszenarien, Prognose, Vorhersage, Treffsicherheit, Bundesamt für Statistik, BFS, ab 65, Senioren, Rentneralter,
+    Rückblick, überschätzt, unterschätzt, Pandemie, Corona
+  ]
+  questions:
+    - Wie gut waren die Bevölkerungsszenarien des Bundes?
+    - Hat das BFS die Zahl der Alten richtig geschätzt?
+    - Wie viele Rentner wurden für 2025 vorausgesagt?
+    - Lagen die Szenarien von 2015 daneben?
+    - Kann man den Szenarien des BFS vertrauen?
+    - Gibt es weniger alte Menschen als erwartet?
+    - Wie hat Corona die Zahl der Älteren verändert?
+  see_also: [fruehere-prognosen-des-bsv, babyboomer, erwerbsalter-bis-2055]
+holds:
+  - {above: s2015, than: ergebnis, from: 2025}
+  - {above: s2020, than: ergebnis, from: 2025}
+checks:
+  - {of: ergebnis, year: 2015, value: 1.495052, within: 0.01, source: "BFS, Demografische Bilanz nach Alter (px-x-0102020000_103)"}
+  - {of: ergebnis, year: 2020, value: 1.62967, within: 0.01, source: "BFS, Demografische Bilanz nach Alter (px-x-0102020000_103)"}
+  - {of: ergebnis, year: 2025, value: 1.810648, within: 0.01, source: "BFS, Demografische Bilanz nach Alter (px-x-0102020000_103)"}

@@ -251,6 +251,46 @@ test("auch gestapelte Flächen zeigen, was nicht gemessen ist: durchscheinend, o
   assert.equal(stackOf(2020, 2025, [y, y]).edges.length, 0, "alles gemessen");
 });
 
+test("lauter einzelne Punkte: Jede Reihe hat ihre Form, auch ohne Farbe", () => {
+  const x = [1990, 2000, 2010];
+  const rows = [1, 2, 3, 4].map((step) =>
+    invented(
+      x,
+      x.map((_, index) => step * 10 + index),
+    ),
+  );
+  const { content, values } = chart("line", 1990, 2010, rows, { marks: [{ x: 2000 }] });
+  const { shapes } = buildPlot(content, values, box);
+  const outlines = all(shapes, "path").filter((path) => path.attributes.d.endsWith("Z"));
+  const formOf = (path) => path.attributes.d.replace(/[^A-Z]/g, "");
+  const byColour = Map.groupBy(
+    outlines.filter((path) => path.attributes.fill === "#ffffff"),
+    (path) => path.attributes.stroke,
+  );
+  assert.equal(byColour.size, 3, "drei Reihen haben eine eigene Form, die erste den Kreis");
+  assert.deepEqual(
+    [...byColour.values()].map((some) => new Set(some.map(formOf)).size),
+    [1, 1, 1],
+    "eine Reihe, eine Form",
+  );
+  assert.equal(new Set([...byColour.values()].map(([one]) => formOf(one))).size, 3, "keine Form zweimal");
+  const filled = outlines.filter((path) => path.attributes.fill !== "#ffffff");
+  assert.equal(filled.length, 3, "auch die markierten Punkte behalten ihre Form");
+  const joined = chart("line", 1990, 1992, [invented([1990, 1991, 1992], [1, 2, 3]), invented([1990, 1992], [5, 6])]);
+  assert.equal(
+    all(buildPlot(joined.content, joined.values, box).shapes, "path").filter((path) => path.attributes.d.endsWith("Z")).length,
+    0,
+    "eine Linie sagt schon, wer wer ist",
+  );
+});
+
+test("gerundete Teile ergeben 100 Prozent: Die Achse hört bei 100 auf", () => {
+  const x = [2000, 2001];
+  const { content, values } = chart("stacked", 2000, 2001, [invented(x, [60, 60.00004]), invented(x, [40, 40])]);
+  const plot = buildPlot(content, values, box);
+  assert.ok(Math.abs(plot.scale.y(100) - plot.scale.top) < 0.01, "sonst sähe es aus, als fehlte etwas");
+});
+
 test("fehlt in einem Stapel ein Jahr, hat er dort eine Lücke", () => {
   for (const [ys, name] of [
     [[[5, 5, null, null, 5, 5], span(1, 6)], "bei einer Reihe"],
@@ -314,6 +354,41 @@ test("das Band zwischen zwei Reihen hat eine Lücke, wo Zahlen fehlen", () => {
   const plot = buildPlot(content, values, box);
   const bands = all(plot.shapes, "path").filter((path) => path.attributes.fill === "#dfe3e8");
   assert.equal(bands.length, 2);
+});
+
+test("beide Ränder eines Bands tragen ihren Namen, breit am Rand und schmal in der Legende", () => {
+  const years = span(2020, 2025);
+  const edge = (label, more) =>
+    invented(
+      years,
+      years.map((year) => year - 2018 + more),
+      { label, short: label, entry: { role: "range" } },
+    );
+  const middle = invented(
+    years,
+    years.map((year) => year - 2018),
+    { label: "Mitte", short: "Mitte" },
+  );
+  const { content, values } = chart("line", 2020, 2025, [middle, edge("tief", -1), edge("hoch", 3)]);
+  const wide = all(buildPlot(content, values, box).shapes, "text").map((text) => text.children.join(""));
+  assert.ok(
+    ["Mitte", "tief", "hoch"].every((name) => wide.some((text) => text.startsWith(name))),
+    wide.join(" | "),
+  );
+  const long = structuredClone(values);
+  for (const one of Object.values(long.series)) one.label = one.short = `${one.label}, ein sehr langer Name für ein schmales Bild`;
+  const narrow = buildPlot(content, long, { ...box, width: 300 });
+  assert.equal(narrow.legend.length, 3);
+});
+
+test("im Bild steht 63 und nicht 63,00", () => {
+  const ages = invented(span(2020, 2025), [63, 63, 64, 64.25, 64.5, 65], { decimals: 2 });
+  const { content, values } = chart("line", 2020, 2025, [ages], { marks: [{ x: 2020 }, { x: 2023 }, { x: 2025 }] });
+  const said = all(buildPlot(content, values, box).shapes, "text").map((text) => text.children.join(""));
+  assert.ok(
+    ["2020: 63", "2023: 64,25", "2025: 65"].every((one) => said.includes(one)),
+    said.join(" | "),
+  );
 });
 
 test("ohne Zahlen oder mit lauter Nullen gibt es nie ein kaputtes Bild", () => {
@@ -611,7 +686,7 @@ test("in jedem Bild stehen Etikett, Titel, Satz, Lesehilfe, Quelle, Stand, Erlau
     for (const invention of random(60, 21)) {
       const { svg, width, height } = buildPicture(cardOf(invention), t, form);
       const found = shownTexts(svg.children).map((item) => item.children.join(""));
-      const text = found.join(" ");
+      const text = found.join(" ").replaceAll("\u00a0", " ");
       for (const part of [
         "Wie viele Beispiele gibt es?",
         "Es gibt Beispiele.",

@@ -1,0 +1,77 @@
+group: wie-viele-sind-wir
+rank: 22
+content:
+  form: line
+  title: Wie viele Menschen wandern ein und aus?
+  statement: "2025 wanderten {ein@2025} Menschen in die Schweiz ein und {aus@2025} aus. Einwanderung minus Auswanderung ergibt {saldo@2025}."
+  x: {from: 1981, to: 2025}
+  series: [ein, aus]
+  marks: [{x: 2025}]
+series:
+  ein:
+    label: Einwanderung
+    unit: Personen
+    decimals: 0
+    value: n
+    from: {n: {table: wanderung, quantity: immigration}}
+  aus:
+    label: Auswanderung
+    unit: Personen
+    decimals: 0
+    value: n
+    from: {n: {table: wanderung, quantity: emigration}}
+extra:
+  saldo:
+    label: Einwanderung minus Auswanderung
+    unit: Personen
+    decimals: 0
+    value: e - a
+    from:
+      e: {table: wanderung, quantity: immigration}
+      a: {table: wanderung, quantity: emigration}
+  ein_ch:
+    label: Einwanderung von Schweizerinnen und Schweizern
+    unit: Personen
+    decimals: 0
+    value: n
+    from: {n: {table: wanderung, quantity: immigration_swiss}}
+  aus_ch:
+    label: Auswanderung von Schweizerinnen und Schweizern
+    unit: Personen
+    decimals: 0
+    value: n
+    from: {n: {table: wanderung, quantity: emigration_swiss}}
+typed:
+  "10": Seite der Publikation des BFS
+about:
+  measure: Ein- und Auswanderung der ständigen Wohnbevölkerung je Jahr, 1981 bis 2025
+  reading: "Der Abstand zwischen den Linien ist der Saldo. Liegt die Einwanderung oben, zogen mehr Menschen zu als weg."
+  misreading: >-
+    Gezählt sind alle Nationalitäten: 2025 wanderten {ein_ch@2025} Schweizerinnen und Schweizer ein und {aus_ch@2025} aus. Einwanderung allein
+    ist nicht das Wachstum, denn viele ziehen auch wieder weg.
+  breaks:
+    - {from: 2023, to: 2023, kind: event, short: "2023: Schutzstatus S zählt mit", text: "Die Einwanderung von 2022 und 2023 hat laut BFS zwei Gründe. Es kamen viele Arbeitskräfte aus dem Europäischen Wirtschaftsraum. Und 2023 zählten Menschen mit Schutzstatus S, die 2022 vor dem Krieg in der Ukraine geflohen waren, zum ersten Mal zur ständigen Wohnbevölkerung, weil sie nun länger als ein Jahr hier waren (BFS, Szenarien zur Bevölkerungsentwicklung 2025 bis 2055, S. 10)."}
+    - {from: 2011, to: 2011, kind: changed, short: "neue Zählweise", text: "Ab 2011 gelten ein neues Verfahren und eine neue Definition der ständigen Wohnbevölkerung. Vorher und nachher sind nicht voll vergleichbar."}
+    - {from: 1981, to: 2010, kind: changed, text: "Bis 2010 zählen auch Statuswechsel und Übertritte aus dem Asylprozess mit, ab 2011 Übertritte aus der nichtständigen Wohnbevölkerung."}
+  sources: [bfs_wanderung_staatsangehoerigkeit]
+  words: [
+    Zuwanderung, Einwanderung, Auswanderung, Abwanderung, Wanderungssaldo, Nettozuwanderung, Migration, Zuzug, Wegzug, Einwanderer,
+    Auswanderer, Rückwanderer
+  ]
+  questions:
+    - Wie viele Menschen wandern in die Schweiz ein?
+    - Wie viele verlassen die Schweiz jedes Jahr?
+    - Wie hoch ist die Nettozuwanderung?
+    - Wandern mehr Menschen ein als aus?
+    - Wie viele Schweizer wandern aus?
+    - Wie hat sich die Zuwanderung entwickelt?
+    - Wie viele Ausländer ziehen in die Schweiz?
+    - Wie viele Leute kommen pro Jahr und wie viele gehen?
+    - Wie gross war der Wanderungssaldo 2025?
+    - Gab es Jahre, in denen mehr Leute gingen als kamen?
+  see_also: [geburten-und-todesfaelle, beitragszahlende, erwerbsalter-je-person-ab-65]
+checks:
+  - {of: ein, year: 1981, value: 121420, within: 0.01, source: "BFS, Demografische Bilanz nach Alter (px-x-0102020000_103)"}
+  - {of: aus, year: 2000, value: 90078, within: 0.01, source: "BFS, Demografische Bilanz nach Alter (px-x-0102020000_103)"}
+  - {of: ein, year: 2025, value: 204261, within: 0.01, source: "BFS, Demografische Bilanz nach Alter (px-x-0102020000_103)"}
+  - {of: aus, year: 2025, value: 133829, within: 0.01, source: "BFS, Demografische Bilanz nach Alter (px-x-0102020000_103)"}

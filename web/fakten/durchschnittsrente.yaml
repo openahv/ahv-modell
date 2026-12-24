@@ -1,0 +1,56 @@
+group: was-bekomme-ich
+rank: 35
+content:
+  form: line
+  title: Wie hoch ist die AHV-Altersrente im Durchschnitt?
+  statement: "Im Dezember 2025 erhielten Frauen mit Wohnsitz in der Schweiz im Schnitt {frauen@2025} Franken Altersrente im Monat, Männer {maenner@2025} Franken."
+  x: {from: 1948, to: 2025}
+  series: [frauen, maenner]
+  marks: [{x: 1975}, {x: 1997}, {x: 2025}]
+series:
+  frauen:
+    label: Frauen
+    unit: Franken
+    decimals: 0
+    value: rente
+    from: {rente: {table: durchschnittsrente, quantity: women}}
+  maenner:
+    label: Männer
+    unit: Franken
+    decimals: 0
+    value: rente
+    from: {rente: {table: durchschnittsrente, quantity: men}}
+typed:
+  "20": Zuschlag für Verwitwete in Prozent (BSV, AHV-Statistik 2025, S. 6)
+about:
+  measure: Mittlere Altersrente im Monat Dezember, Wohnsitz Schweiz, in Franken des jeweiligen Jahres, 1948 bis 2025 ohne 1970 bis 1974
+  reading: "{frauen@2025} Franken heisst: So hoch war die Altersrente einer Frau im Dezember 2025, wenn man alle Renten zusammenzählt und gleich verteilt."
+  misreading: >-
+    Frauen erhalten im Schnitt nicht mehr, weil sie mehr verdient hätten. Laut BSV ist der Hauptgrund, dass Frauen länger leben und darum öfter den
+    Zuschlag von 20 Prozent für Verwitwete bekommen. Pensionskasse und Ergänzungsleistungen sind nicht dabei.
+  note: Franken von damals, ohne Umrechnung auf heutige Kaufkraft.
+  breaks:
+    - {from: 1997, to: 1997, kind: changed, short: "ab 1997 Rente je Person", text: "Bis 1996 gab es Ehepaarrenten. Seit 1997 erhält jede Person eine eigene Rente, und die Einkommen von Ehepaaren werden geteilt. Die Werte davor und danach sind nicht voll vergleichbar."}
+    - {from: 1970, to: 1974, kind: missing, text: "Für 1970 bis 1974 gibt es keine Zahlen."}
+  sources: [bsv_svs_2026_ahv_beziehende]
+  words: [
+    Durchschnittsrente, mittlere Rente, Rente im Schnitt, Altersrente, Rentenhöhe, Frauen, Männer, Geschlecht, Franken im Monat, Monatsrente,
+    AHV-Rente, Pension, Rentenunterschied, Gender Gap, Verwitwetenzuschlag, erste Säule
+  ]
+  questions:
+    - Wie viel AHV bekommt man im Durchschnitt?
+    - Wie hoch ist die durchschnittliche AHV-Rente?
+    - Bekommen Frauen weniger AHV als Männer?
+    - Wie viel Rente erhält eine Frau im Schnitt?
+    - Wie hoch ist die Rente eines Mannes im Mittel?
+    - Wie hat sich die AHV-Rente seit 1948 entwickelt?
+    - Was ist eine normale AHV-Rente?
+  see_also: [mindest-und-hoechstrente, renten-loehne-preise, ergaenzungsleistungen]
+holds:
+  - {above: frauen, than: maenner, from: 2025}
+checks:
+  - {of: frauen, year: 1948, value: 41.55, within: 0.1, source: "BSV, AHV-Renten im Dezember seit 1948, Durchschnittsrenten, Zeile 93"}
+  - {of: maenner, year: 1975, value: 695.00, within: 0.1, source: "BSV, AHV-Renten im Dezember seit 1948, Durchschnittsrenten, Zeile 92"}
+  - {of: frauen, year: 1996, value: 1514.85, within: 0.1, source: "BSV, AHV-Renten im Dezember seit 1948, Durchschnittsrenten, Zeile 93"}
+  - {of: frauen, year: 2025, value: 1977, within: 0.1, source: "BSV, AHV-Statistik 2025, T5"}
+  - {of: maenner, year: 2025, value: 1960, within: 0.1, source: "BSV, AHV-Statistik 2025, T5"}

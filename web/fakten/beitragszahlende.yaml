@@ -1,0 +1,52 @@
+group: wer-zahlt-wer-bezieht
+rank: 13
+content:
+  form: line
+  title: Wie viele Menschen zahlen AHV-Beiträge?
+  statement: "2025 zahlten {zahlende@2025} Millionen Menschen Beiträge an die AHV. Im Jahr 2000 waren es {zahlende@2000} Millionen und 1960, nach einer Schätzung des Bundes, {zahlende@1960} Millionen."
+  x: {from: 1948, to: 2025}
+  series: [zahlende]
+  marks: [{x: 2000}, {x: 2025}]
+series:
+  zahlende:
+    label: AHV-Beitragszahlende
+    short: Zahlende
+    unit: Millionen
+    decimals: 2
+    value: personen / 1000
+    from: {personen: {table: beitragszahlende, quantity: contributors}}
+about:
+  measure: Personen, die AHV-Beiträge zahlten, in Millionen, 1948 bis 2025
+  reading: "{zahlende@2025} Millionen: So viele Menschen zahlten 2025 Beiträge, als Angestellte, als Selbstständige oder ohne Erwerbsarbeit."
+  misreading: >-
+    Gezählt sind Personen, nicht Vollzeitstellen: Ein kleines Pensum zählt gleich wie ein volles. Auch Menschen ohne Erwerbsarbeit und
+    Grenzgänger zählen mit. Mehr Zahlende heisst nicht im gleichen Mass mehr Geld, denn die Beiträge hängen vom Einkommen ab.
+  note: Punkte ohne Linie sind einzelne Jahre.
+  breaks:
+    - {from: 1948, to: 1959, kind: missing, text: "Vor 1960 gibt es nur für 1948, 1950 und 1955 eine Zahl. Darum stehen dort einzelne Punkte."}
+    - {from: 1960, to: 1980, kind: estimated, short: "1960 bis 1980 geschätzt", text: "Von 1960 bis 1980 hat das Bundesamt die Beitragszahlenden geschätzt."}
+    - {from: 2023, to: 2025, kind: preliminary, text: "Die Beitragszahlenden der letzten Jahre steigen in späteren Ausgaben meist noch etwas, weil Meldungen nachkommen."}
+  sources: [bsv_svs_2026_rahmendaten]
+  words: [
+    Beitragszahler, Beitragszahlende, Einzahler, einzahlen, Beiträge zahlen, Beitragspflicht, beitragspflichtig, Versicherte, Arbeitnehmende,
+    Selbstständige, Nichterwerbstätige, Grenzgänger, Lohnabzug, Anzahl Einzahler, Personen mit Beiträgen
+  ]
+  questions:
+    - Wie viele Menschen zahlen in die AHV ein?
+    - Wie viele Einzahler hat die AHV?
+    - Wie viele Leute bezahlen AHV-Beiträge?
+    - Zahlen heute mehr Leute ein als früher?
+    - Wie viele Beitragszahler gab es im Jahr 2000?
+    - Ist die Zahl der Einzahlenden gestiegen?
+    - Wie viele Personen sind bei der AHV beitragspflichtig?
+    - Wie viele zahlen AHV in der Schweiz?
+    - Wächst die Zahl der Beitragszahler?
+    - Wer alles zahlt AHV-Beiträge?
+  see_also: [zahlende-je-rente, altersrenten-schweiz-und-ausland, wer-bezahlt-die-ahv]
+holds:
+  - {rises: zahlende, from: 2000, to: 2025}
+checks:
+  - {of: zahlende, year: 1948, value: 2.108, within: 0.05, source: "BSV, Sozialversicherungsstatistik 2026 (PDF), Tabelle VW 3"}
+  - {of: zahlende, year: 2000, value: 4.553, within: 0.05, source: "BSV, Sozialversicherungsstatistik 2026 (PDF), Tabelle VW 3"}
+  - {of: zahlende, year: 2024, value: 6.129, within: 0.05, source: "BSV, Sozialversicherungsstatistik 2026 (PDF), Tabelle VW 3"}
+  - {of: zahlende, year: 2025, value: 6.165, within: 0.05, source: "BSV, Sozialversicherungsstatistik 2026 (PDF), Tabelle VW 3"}

@@ -1,0 +1,60 @@
+group: wie-viele-sind-wir
+rank: 18
+content:
+  form: line
+  title: Wie viele Menschen werden 65 Jahre alt?
+  statement: "Mit der Sterblichkeit von 1948 kamen von 100 Buben {maenner@1948|0} bis zum 65. Geburtstag, von 100 Mädchen {frauen@1948|0}. Mit jener von 2022 sind es {maenner@2022|0} und {frauen@2022|0}."
+  x: {from: 1876, to: 2022}
+  series: [frauen, maenner]
+  marks: [{x: 1918}, {x: 1948}, {x: 2022}]
+series:
+  frauen:
+    label: Frauen, von 100 Geborenen
+    short: Frauen
+    unit: von 100
+    decimals: 1
+    value: ueber / 1000
+    from: {ueber: {table: ueberlebende_65, quantity: women}}
+  maenner:
+    label: Männer, von 100 Geborenen
+    short: Männer
+    unit: von 100
+    decimals: 1
+    value: ueber / 1000
+    from: {ueber: {table: ueberlebende_65, quantity: men}}
+typed:
+  "100": Geborene, auf die gerechnet wird
+  "65": Alter
+about:
+  measure: Von 100 Neugeborenen erreichen so viele das Alter 65, gerechnet mit der Sterblichkeit des jeweiligen Jahres, 1876 bis 2022
+  reading: "{maenner@2022|0} bei den Männern heisst: Blieben die Sterberisiken aller Altersstufen wie 2022, würden {maenner@2022|0} von 100 Buben mindestens 65."
+  misreading: >-
+    Das sagt nichts darüber, wie alt die in einem Jahr Geborenen tatsächlich werden, denn die Sterblichkeit ändert sich im Lauf eines Lebens.
+    1918, im Jahr der Spanischen Grippe, liegen die Werte tiefer.
+  note: Werte ab 2023 rechnet das BFS in dieser Tafel voraus, darum endet die Linie 2022.
+  sources: [bfs_periodensterbetafeln_2023]
+  words: [
+    Sterblichkeit, Sterbetafel, Überlebende, Lebenschancen, früh sterben, Rentenalter erreichen, 65 werden, Geburtsjahr, Überlebenschance,
+    Lebenserwartung
+  ]
+  questions:
+    - Wie viele Menschen erreichen das Rentenalter?
+    - Wie viele Leute sterben vor 65?
+    - Wird heute fast jeder 65?
+    - Wie wahrscheinlich ist es, 65 Jahre alt zu werden?
+    - Wie viele Männer erleben die Pension?
+    - Wie war das früher mit dem Alter von 65?
+    - Wie viele Frauen werden 65?
+    - Sind früher viele vor der Rente gestorben?
+    - Wie viele von 100 Kindern werden pensioniert?
+    - Erlebt man seine AHV-Rente überhaupt?
+  see_also: [lebenserwartung-mit-65, jahre-mit-rente, achtzig-und-aelter]
+holds:
+  - {lowest: maenner, in: 1918, from: 1900}
+  - {rises: maenner, from: 1948, to: 2022}
+  - {above: frauen, than: maenner}
+checks:
+  - {of: maenner, year: 2013, value: 89.116, within: 0.5, source: "BFS, Jährliche Sterbetafel Männer (2013 bis 2025)"}
+  - {of: maenner, year: 2022, value: 90.599, within: 0.5, source: "BFS, Jährliche Sterbetafel Männer (2013 bis 2025)"}
+  - {of: frauen, year: 2013, value: 93.474, within: 0.5, source: "BFS, Jährliche Sterbetafel Frauen (2013 bis 2025)"}
+  - {of: frauen, year: 2022, value: 94.385, within: 0.5, source: "BFS, Jährliche Sterbetafel Frauen (2013 bis 2025)"}

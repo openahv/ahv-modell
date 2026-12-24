@@ -140,16 +140,19 @@ async function start() {
     const focused = document.activeElement?.closest("[data-fakt]") ? document.activeElement : null; // wer schon auf einer Karte ist, soll dort bleiben
     putBack();
     const chosen = (result.names ?? []).map((name) => cards.get(name)).filter(right);
-    const nothing = result.names !== null && !chosen.length && !state.picked;
+    // Etwas passt, aber nicht von der Art, die oben gewählt ist. Das ist nicht «Dazu haben wir nichts».
+    const otherKind = Boolean(result.names?.length) && !chosen.length && result.how !== "near";
+    const nothing = result.names !== null && !chosen.length && !otherKind;
     const everything = result.names === null || nothing; // Findet die Suche nichts, soll niemand vor einer leeren Seite stehen
     hits.append(...chosen);
     found.hidden = !chosen.length;
     list.hidden = !everything;
     document.querySelector(".gf-themes").hidden = !everything;
     if (focused) (focused.closest("[hidden]") ? heading : focused).focus({ preventScroll: true });
-    status.textContent = result.names === null ? "" : inWords(result.how, chosen.length);
+    status.textContent = result.names === null ? "" : otherKind ? t("bibliothek.andere_art") : inWords(result.how, chosen.length);
     clear(more);
     if (result.names === null) return;
+    if (otherKind) more.append(link(t("bibliothek.alle_arten"), () => kindSwitch.querySelector("button").click()));
     if (!nothing) more.append(link(t("bibliothek.alle_zeigen"), backToAll));
     if (result.how === "picked" && refs(state.picked).some((ref) => !isOnShelf(ref))) more.append(link(t("bibliothek.alle_merken"), keepAll));
     if (result.how === "near" || nothing) more.append(link(t("bibliothek.wunsch"), wish));

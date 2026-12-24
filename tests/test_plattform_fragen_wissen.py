@@ -374,7 +374,7 @@ def test_every_series_has_one_card(work: Any, known: dict[str, Any]) -> None:
 def test_pages_of_another_state_are_found(work: Any) -> None:
     """Another commit in the foot of a page, or a number the export does not hold any more."""
     assert bauen.state_problems(work) == []
-    stand = {**work.site.stand, "commit_short": "0000000000"}
+    stand = {**work.site.stand, "commit_short": "nie-gesehen"}
     other = fresh(work, site=dataclasses.replace(work.site, stand=stand))
     assert len(bauen.state_problems(other)) == len(work.pages)
     source = (work.dist / "index.html").read_text(encoding="utf-8")

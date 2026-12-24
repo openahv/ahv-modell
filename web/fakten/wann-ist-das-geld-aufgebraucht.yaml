@@ -1,0 +1,93 @@
+group: wie-geht-es-weiter
+rank: 47
+content:
+  form: line
+  title: Wann ist das Geld im AHV-Fonds aufgebraucht, wenn sich nichts ändert?
+  statement: "Nach der Rechnung von OpenAHV um das Jahr 2045. Wächst die Bevölkerung laut tiefem Szenario des Bundes, ist es um 2039 so weit. Laut hohem Szenario reicht das Geld über 2050 hinaus."
+  x: {from: 2000, to: 2050}
+  series: [mitte, {series: tief, role: range}, {series: hoch, role: range}]
+  marks: [{x: 2025}, {x: 2035}, {x: 2050, of: mitte}]
+series:
+  mitte:
+    label: BFS Referenz
+    unit: Monate
+    decimals: 1
+    value: 12 * (fonds - schuld) / ausgaben
+    from:
+      fonds: {table: ahv_finanzen, quantity: fund, then: {table: modell/rechnungen, quantity: fund, scenario: base}}
+      schuld: {table: reference/iv_schuld_1993_2025, quantity: iv_debt, then: {table: modell/rechnungen, quantity: iv_debt, scenario: base}}
+      ausgaben: {table: ahv_finanzen, quantity: expenditure, then: {table: modell/rechnungen, quantity: expenditure, scenario: base}}
+  tief:
+    label: BFS tief
+    unit: Monate
+    decimals: 1
+    value: 12 * (fonds - schuld) / ausgaben
+    from:
+      fonds: {table: ahv_finanzen, quantity: fund, then: {table: modell/rechnungen, quantity: fund, scenario: low}}
+      schuld: {table: reference/iv_schuld_1993_2025, quantity: iv_debt, then: {table: modell/rechnungen, quantity: iv_debt, scenario: low}}
+      ausgaben: {table: ahv_finanzen, quantity: expenditure, then: {table: modell/rechnungen, quantity: expenditure, scenario: low}}
+  hoch:
+    label: BFS hoch
+    unit: Monate
+    decimals: 1
+    value: 12 * (fonds - schuld) / ausgaben
+    from:
+      fonds: {table: ahv_finanzen, quantity: fund, then: {table: modell/rechnungen, quantity: fund, scenario: high}}
+      schuld: {table: reference/iv_schuld_1993_2025, quantity: iv_debt, then: {table: modell/rechnungen, quantity: iv_debt, scenario: high}}
+      ausgaben: {table: ahv_finanzen, quantity: expenditure, then: {table: modell/rechnungen, quantity: expenditure, scenario: high}}
+extra:
+  deckung:
+    label: Einnahmen ohne Ertrag des Fonds, in Prozent der Ausgaben
+    unit: Prozent
+    decimals: 0
+    value: 100 * einnahmen / ausgaben
+    from:
+      einnahmen: {table: modell/rechnungen, quantity: revenue_excl_capital_income, scenario: base}
+      ausgaben: {table: modell/rechnungen, quantity: expenditure, scenario: base}
+  amtlich:
+    label: AHV-Fonds nach dem Referenzszenario des BSV
+    unit: Monate
+    decimals: 1
+    value: 12 * (fonds - schuld) / ausgaben
+    from:
+      fonds: {table: bsv_fonds, quantity: fund, scenario: base}
+      schuld: {table: bsv_fonds, quantity: iv_debt, scenario: base}
+      ausgaben: {table: bsv_fonds, quantity: expenditure, scenario: base}
+about:
+  measure: Geld im AHV-Fonds am Jahresende ohne das Darlehen an die IV, in Monaten Ausgaben, gemessen bis 2025, danach gerechnet
+  reading: "{mitte@2035} Monate heisst: Mit dem Geld im Fonds könnte die AHV Ende 2035 noch {mitte@2035} Monate lang alles zahlen, auch wenn nichts mehr dazukäme."
+  misreading: >-
+    Aufgebraucht heisst nicht, dass es keine Renten mehr gibt: Auch 2045 decken die laufenden Einnahmen {deckung@2045} Prozent der Ausgaben.
+    Unter null zeigt die Linie Schulden. Das ist keine Vorhersage. Gerechnet ist mit geltendem Recht, und Volk und Parlament können es vorher
+    ändern.
+  note: Das Darlehen des Fonds an die IV zählt nicht mit.
+  breaks:
+    - {from: 2026, to: 2050, kind: changed, text: "Ab 2026 rechnet das Modell von OpenAHV mit den drei Bevölkerungsszenarien des BFS von 2025. «Tief» und «hoch» meinen die Bevölkerung, nicht den Fonds."}
+    - {from: 2026, to: 2040, kind: changed, text: "Bis 2040 rechnet auch das Bundesamt für Sozialversicherungen. Beim Referenzszenario reicht der Fonds Ende 2040 in unserer Rechnung für {mitte@2040} Monate, in seiner für {amtlich@2040}. Die übrigen Szenarien lassen sich nicht vergleichen, denn das Bundesamt verändert darin mehr als die Bevölkerung."}
+    - {from: 2041, to: 2050, kind: changed, text: "Für die Jahre nach 2040 gibt es keine amtliche Rechnung. Die Unsicherheit ist dort am grössten."}
+    - {from: 2007, to: 2011, kind: event, text: "Der Sprung 2007 kommt vom Erlös aus dem Gold der Nationalbank, der Rückgang 2011 von einer Zahlung an die IV."}
+  sources: [openahv_modell, bfs_ahv_finanzen, bsv_svs_2026_iv_finanzen, bsv_fp_2026_geltende_ordnung]
+  words: [
+    Fonds, AHV-Fonds, leer, pleite, bankrott, Reserve, Vermögen, Schulden, Defizit, Loch, Zukunft, Prognose, sicher, ausreichen, Finanzierung,
+    aufgebraucht, geltendes Recht
+  ]
+  questions:
+    - Wann ist die AHV pleite?
+    - Wie lange reicht das Geld der AHV noch?
+    - Bekomme ich später noch eine Rente?
+    - Wann ist der AHV-Fonds leer?
+    - Geht der AHV das Geld aus?
+    - Was passiert mit der AHV, wenn man nichts macht?
+    - Wie sicher ist meine AHV-Rente?
+    - Bis wann ist die AHV finanziert?
+  see_also: [fonds-in-monaten, wie-viel-mehr-mehrwertsteuer, was-bringt-wie-viel]
+holds:
+  - {first: mitte, below: 0, in: 2045}
+  - {first: tief, below: 0, in: 2039}
+  - {above: hoch, than: 0}
+  - {below: tief, than: mitte, from: 2026}
+  - {above: hoch, than: mitte, from: 2026}
+checks:
+  - {of: mitte, year: 2030, value: 8.4, within: 3, source: "BSV, Finanzperspektiven der AHV 2026, geltende Ordnung, Kapital ohne IV-Schuld in Prozent der Ausgaben, mal zwölf Monate", why: "Zwei Modelle mit eigenen Annahmen zu Löhnen und Erwerb"}
+  - {of: mitte, year: 2035, value: 4.56, within: 15, source: "BSV, Finanzperspektiven der AHV 2026, geltende Ordnung, Kapital ohne IV-Schuld in Prozent der Ausgaben, mal zwölf Monate", why: "Weniger als ein Monat Unterschied, weil unsere Beiträge etwas höher sind"}
+  - {of: mitte, year: 2040, value: 1.32, within: 65, source: "BSV, Finanzperspektiven der AHV 2026, geltende Ordnung, Kapital ohne IV-Schuld in Prozent der Ausgaben, mal zwölf Monate", why: "Weniger als ein Monat Unterschied, der in Prozent gross wirkt, weil der Fonds fast leer ist"}

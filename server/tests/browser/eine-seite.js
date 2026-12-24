@@ -103,8 +103,9 @@ const signedIn = who !== "" && trouble === "";
 if (document.getElementById("p-account").hidden === signedIn)
   note(`Der Kopf zeigt ${signedIn ? "keinen Namen" : "einen Namen, obwohl niemand angemeldet ist"}`);
 const text = main.textContent;
+const german = text.replace(/(?<!\p{L})(?:unter|über|bei|auf|gegen) null(?!\p{L})/giu, ""); // «Unter null zeigt die Linie Schulden» ist kein Fehler
 for (const word of ["undefined", "NaN", "[object ", "null"])
-  if (new RegExp(`(?:^|[^\\p{L}])${word.replace("[", "\\[")}`, "u").test(text)) note(`Auf der Seite steht «${word}»`);
+  if (new RegExp(`(?:^|[^\\p{L}])${word.replace("[", "\\[")}`, "u").test(german)) note(`Auf der Seite steht «${word}»`);
 for (const [mark] of text.matchAll(/\{[a-z_]+\}/g)) note(`Ein Platzhalter blieb leer: ${mark}`);
 if (main.querySelectorAll("h1").length !== 1) note(`${main.querySelectorAll("h1").length} Titel (h1) statt einem`);
 const ids = [...document.querySelectorAll("[id]")].map((node) => node.id);

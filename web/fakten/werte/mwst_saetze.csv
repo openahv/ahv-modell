@@ -1,0 +1,11 @@
+quantity,label,scenario,year,value,unit,source_id,at
+standard_rate,"Mehrwertsteuer, Normalsatz",actual,1995,6.5,Prozent,bsv_hintergrund_mwst_2026,"S. 2, «von 6,5 auf 7,5 Prozent»"
+standard_rate,"Mehrwertsteuer, Normalsatz",actual,1999,7.5,Prozent,bsv_hintergrund_mwst_2026,"S. 2, «von 6,5 auf 7,5 Prozent»"
+standard_rate,"Mehrwertsteuer, Normalsatz",actual,2001,7.6,Prozent,bsv_hintergrund_mwst_2026,"S. 2, «von 7,6 auf 8 Prozent»"
+standard_rate,"Mehrwertsteuer, Normalsatz",actual,2011,8,Prozent,bsv_hintergrund_mwst_2026,"S. 2, «von 7,6 auf 8 Prozent»"
+standard_rate,"Mehrwertsteuer, Normalsatz",actual,2018,7.7,Prozent,bsv_hintergrund_mwst_2026,"S. 2, «schliesslich auf 7,7 Prozent»"
+standard_rate,"Mehrwertsteuer, Normalsatz",actual,2024,8.1,Prozent,bsv_hintergrund_mwst_2026,"S. 3, «um 0,4 Prozentpunkte auf 8,1 Prozent erfolgt 2024»"
+ahv_points,Prozentpunkte des Normalsatzes direkt für die AHV,actual,1995,0,Prozentpunkte,bsv_hintergrund_mwst_2026,"S. 1, «in der Schweiz 1995 eingeführt»"
+ahv_points,Prozentpunkte des Normalsatzes direkt für die AHV,actual,1999,0.83,Prozentpunkte,bsv_hintergrund_mwst_2026,"S. 2, «83 Prozent des Demografieprozents»"
+ahv_points,Prozentpunkte des Normalsatzes direkt für die AHV,actual,2020,1,Prozentpunkte,bsv_hintergrund_mwst_2026,"S. 2, «ab 2020 das gesamte Demografieprozent direkt der AHV»"
+ahv_points,Prozentpunkte des Normalsatzes direkt für die AHV,actual,2024,1.4,Prozentpunkte,bsv_hintergrund_mwst_2026,"S. 3, «1,4 Prozentpunkte der MwSt in die AHV»"

@@ -38,7 +38,7 @@ function draw(fact) {
   const lookup = lookupFor(fact);
   const { content, about } = filled({ content: fact.content, about: fact.about }, lookup);
   if (undrawable(seriesOf(content, fact.values), content.form)) throw new Error("diese Zahlen lassen sich nicht zeichnen");
-  const card = { content, values: fact.values, ...about, sources: fact.source_texts, as_of: fact.as_of, address: fact.address };
+  const card = { content, values: fact.values, ...about, sources: fact.source_texts, as_of: fact.as_of, computed: fact.computed, address: fact.address };
   const pictures = Object.fromEntries(
     ["wide", "square"].map((form) => {
       const { svg, height, plotHeight, lost } = buildPicture(card, t, form);

@@ -1,0 +1,58 @@
+group: reicht-das-geld
+rank: 30
+content:
+  form: line
+  title: Wie viel nimmt die AHV ein und wie viel gibt sie aus?
+  statement: "2025 nahm die AHV ohne den Ertrag ihres Fonds {ein@2025} Milliarden Franken ein und gab {aus@2025} Milliarden aus. 1980 waren es {ein@1980} und {aus@1980} Milliarden."
+  x: {from: 1948, to: 2025}
+  series: [ein, aus]
+  marks: [{x: 2025}]
+series:
+  ein:
+    label: Einnahmen ohne Ertrag des Fonds
+    short: Einnahmen
+    unit: Milliarden Franken
+    decimals: 1
+    value: (total - anlage) / 1000
+    from:
+      total: {table: ahv_finanzen, quantity: revenue_total}
+      anlage: {table: ahv_finanzen, quantity: investment_result}
+  aus:
+    label: Ausgaben
+    unit: Milliarden Franken
+    decimals: 1
+    value: ausgaben / 1000
+    from: {ausgaben: {table: ahv_finanzen, quantity: expenditure}}
+about:
+  measure: Einnahmen ohne Anlageergebnis und Ausgaben der AHV, in Milliarden Franken des jeweiligen Jahres, 1948 bis 2025
+  reading: "Liegt die Linie der Einnahmen oben, blieb in dem Jahr Geld übrig. Liegt sie unten, gab die AHV mehr aus, als sie aus Beiträgen und Steuern einnahm."
+  misreading: >-
+    Das sind Franken des jeweiligen Jahres. Ein grosser Teil des Anstiegs kommt von Teuerung, höheren Löhnen und mehr Menschen. Für lange
+    Zeiträume sagt der Anteil an der Wirtschaftsleistung mehr. Der Ertrag des Fonds fehlt hier.
+  breaks:
+    - {from: 2025, to: 2025, kind: changed, text: "Seit 2025 führt die AHV ihre Rechnung nach neuen Regeln. Der Vergleich mit 2024 ist darum nur bedingt möglich."}
+  sources: [bfs_ahv_finanzen]
+  words: [
+    Einnahmen, Ausgaben, Budget, Rechnung, Betriebsrechnung, Milliarden, Kosten der AHV, Umsatz, Geldfluss, Haushalt, eingenommen, ausgegeben,
+    Jahresrechnung, Finanzen, Franken pro Jahr, Volumen
+  ]
+  questions:
+    - Wie viel kostet die AHV pro Jahr?
+    - Wie viele Milliarden gibt die AHV aus?
+    - Wie viel Geld nimmt die AHV ein?
+    - Wie stark sind die Ausgaben der AHV gestiegen?
+    - Sind die Einnahmen höher als die Ausgaben?
+    - Wie gross ist das Budget der AHV?
+    - Wie viel zahlt die AHV jedes Jahr an Renten aus?
+    - Was kostete die AHV früher?
+    - Wie entwickeln sich Einnahmen und Ausgaben?
+    - Nimmt die AHV genug ein?
+  see_also: [umlageergebnis, ausgaben-und-wirtschaft, ertrag-des-fonds]
+holds:
+  - {above: ein, than: aus, from: 2020}
+checks:
+  - {of: ein, year: 2025, value: 55.179, within: 0.01, source: "BSV, Finanzperspektiven der AHV gemäss geltender Ordnung, Referenzszenario, 2025"}
+  - {of: aus, year: 2025, value: 53.335, within: 0.01, source: "BSV, Finanzperspektiven der AHV gemäss geltender Ordnung, Referenzszenario, 2025"}
+  - {of: ein, year: 2000, value: 27.911, within: 0.01, source: "BSV, Sozialversicherungsstatistik 2026, S. 27"}
+  - {of: aus, year: 2000, value: 27.722, within: 0.01, source: "BSV, Sozialversicherungsstatistik 2026, S. 27"}
+  - {of: ein, year: 1948, value: 0.580, within: 0.1, source: "BSV, Sozialversicherungsstatistik 2026, S. 27"}
