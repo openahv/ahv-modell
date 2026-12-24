@@ -34,6 +34,8 @@ function showPicture(ctx) {
   ];
 }
 
+// Solange das Modell rechnet, heisst es nirgends, etwas sei nicht gerechnet.
+const SOON = { "lesen.nicht_gerechnet": "lesen.wird_gerechnet", "ziel.nicht_gerechnet": "ziel.wird_gerechnet" };
 const VIEWS = { picture: showPicture, text: showText };
 
 /** Alles, was nur beim Schreiben nötig ist. Wer nur liest, lädt davon nichts. */
@@ -156,7 +158,7 @@ export async function showReasoning(
   const drawOnce = () => {
     if (edit) shown.content = edit.content;
     const values = readResult(shown.content, shown.result);
-    const say = shown.isBusy ? (key, more) => t(key === "lesen.nicht_gerechnet" ? "lesen.wird_gerechnet" : key, more) : t;
+    const say = shown.isBusy ? (key, more) => t(SOON[key] ?? key, more) : t;
     const ctx = {
       ...shown,
       t: say,

@@ -91,6 +91,10 @@ export const WORKPLACE = [
     'may("publish") ? inDialog(t("kopf.veroeffentlichen")',
     "noch nicht bestätigt",
   ),
+  {
+    ...parts("solange es rechnet, behauptet das Modell, es rechne das nicht", "t(SOON[key] ?? key, more)", "t(key, more)", "rechne etwas nicht"),
+    file: "../web/static/js/plattform/arbeitsplatz/bild.js",
+  },
   parts("mit welchen eigenen Annahmen jemand rechnet, steht nirgends", ", ctx.describeOwn?.()]", "]", "eigenen Annahmen"),
   page("zurück in der Liste ist weg, was nicht ins Konto kam", "    await whenSaved(entry.draft);\n", "", "ohne Platz"),
   {

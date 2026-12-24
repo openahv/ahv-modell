@@ -104,7 +104,7 @@ export function showText(ctx) {
               monate_spaeter: changeInUnits(part.later.at(-1).months),
             }),
           )
-        : el("p", {}, t(isInModel ? (values.isComputed ? "zeile.nur_zusammen" : "ziel.ungerechnet") : "zeile.nur_worte")),
+        : el("p", {}, isInModel && !values.isComputed ? `${t("teil.wirkung")}: ${none}.` : t(isInModel ? "zeile.nur_zusammen" : "zeile.nur_worte")),
       part.legal ? el("p", {}, t(`recht.${part.legal.path}_satz`), part.legal.articles.length ? ` ${part.legal.articles.join(". ")}.` : null) : null,
       payers(part.whoPays),
       step.alternatives.length
@@ -173,7 +173,7 @@ export function showText(ctx) {
     el(
       "p",
       {},
-      t(verdict ?? "ziel.ungerechnet"),
+      t(verdict ?? "ziel.nicht_gerechnet"),
       values.tests
         .map((test) => testInWords(t, test))
         .filter(Boolean)

@@ -175,6 +175,18 @@ test("was das Modell nicht rechnet, heisst «nicht gerechnet», nie null und nie
   assert.doesNotMatch(all(), /\d,\d Monat/);
 });
 
+test("solange das Modell rechnet, steht nirgends, es rechne etwas nicht", async () => {
+  const waiting = await both(example(), null, { isBusy: true });
+  const without = await both(example(), null);
+  for (const view of ["picture", "text"]) {
+    assert.ok(waiting[view].includes(T["lesen.wird_gerechnet"]), view);
+    const rest = waiting[view].replaceAll("noch nicht gerechnet", "");
+    for (const never of [T["lesen.nicht_gerechnet"], T["ziel.ungerechnet"]]) assert.ok(!rest.includes(never), `${view}: ${never}`);
+    assert.ok(without[view].includes(T["lesen.nicht_gerechnet"]), view);
+  }
+  assert.ok(waiting.text.includes(T["ziel.wird_gerechnet"]) && without.text.includes(T["ziel.nicht_gerechnet"]));
+});
+
 test("ein Text ist nie Code, und ein Link führt nur zu einer Quelle oder zu einer Adresse mit https", async () => {
   const content = example();
   const evil = '<img src=x onerror="alert(1)">';
