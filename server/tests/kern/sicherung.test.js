@@ -3,8 +3,7 @@
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
-import { exportJWK, generateKeyPair } from "jose";
-import { listCopies, loadInto, readCopy, writeCopy } from "../../src/kern/sicherung.js";
+import { LOCKED_DAYS, listCopies, loadInto, newKeyPair, readCopy, secretKey, writeCopy } from "../../src/kern/sicherung.js";
 import { setOutside } from "../../src/plattform/abruf.js";
 import { database } from "../../src/plattform/db.js";
 import { clock, db, secondDb } from "../../src/plattform/index.js";
@@ -14,12 +13,9 @@ import { seed } from "../../werkzeuge/beispiele.js";
 import { newServer } from "../hilfe/server.js";
 import { fakeS3 } from "../hilfe/speicher.js";
 
-const pair = () => generateKeyPair("ECDH-ES+A256KW", { crv: "P-256", extractable: true });
-const people = await Promise.all([pair(), pair()]);
-const publicKeys = JSON.stringify(
-  await Promise.all(people.map(async ({ publicKey }, index) => ({ ...(await exportJWK(publicKey)), kid: `person-${index + 1}` }))),
-);
-const [anna, beat] = people.map((entry) => entry.privateKey);
+const people = await Promise.all(["person-1", "person-2"].map(newKeyPair));
+const publicKeys = people.map((entry) => entry.open).join(", ");
+const [anna, beat] = await Promise.all(people.map((entry) => secretKey(entry.secret)));
 const emptyDatabase = () => {
   const raw = new DatabaseSync(":memory:");
   raw.exec("PRAGMA foreign_keys = ON");
@@ -111,7 +107,7 @@ test("im Speicher steht nichts Lesbares, und Sitzungen kommen gar nicht hinein",
   assert.doesNotMatch(all, /Beispielperson|beispiel\.test|geheimer-token/);
   assert.ok(!all.includes(server.secrets.OPENAHV_GEHEIMNIS));
   assert.doesNotMatch(JSON.stringify(await readCopy(folder, anna)), /geheimer-token/);
-  const stranger = (await pair()).privateKey;
+  const stranger = await secretKey((await newKeyPair("fremd")).secret);
   await assert.rejects(readCopy(folder, stranger), /decryption/);
 });
 
@@ -136,7 +132,7 @@ test("vier Wochen lang lässt sich nichts löschen, und verdecken nützt nichts"
     [folder],
   );
   assert.ok((await readCopy(folder, anna)).main.tables.length > 20, "es gilt immer die erste Fassung");
-  advanceClock({ days: 27 });
+  advanceClock({ days: LOCKED_DAYS - 1 });
   await assert.rejects(access.send("DELETE", `/${originals[0].key}?versionId=${originals[0].id}`), /403/);
   advanceClock({ days: 1 });
   await access.send("DELETE", `/${originals[0].key}?versionId=${originals[0].id}`);
@@ -214,7 +210,7 @@ test("eingespielt wird nur in eine leere Datenbank", async (t) => {
 
 test("ohne öffentliche Schlüssel oder mit einem geheimen darin gibt es keine Kopie", async (t) => {
   const { server, place } = await start(t);
-  for (const wrong of ["[]", JSON.stringify([await exportJWK(anna)])]) {
+  for (const wrong of [" ", people[0].secret, "person-1=kurz"]) {
     server.secrets.OPENAHV_KOPIE_FUER = wrong;
     await assert.rejects(writeCopy(), /OPENAHV_KOPIE_FUER/);
   }

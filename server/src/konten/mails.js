@@ -216,6 +216,13 @@ export const mails = {
       `Waren Sie das nicht, schreiben Sie uns sofort: ${pageUrl("/meldung")}`,
     ),
 
+  team_ended: () =>
+    letter(
+      "Sie sind nicht mehr im Team von OpenAHV",
+      "Ihr Konto ist ab jetzt ein gewöhnliches Konto. Der Zugang zur Verwaltung ist zu, und alle Geräte sind abgemeldet.",
+      `Fragen dazu beantwortet das Team: ${pageUrl("/meldung")}`,
+    ),
+
   backup_missing: ({ last }) =>
     letter(
       "OpenAHV: Seit mehr als 36 Stunden gibt es keine neue Sicherung",

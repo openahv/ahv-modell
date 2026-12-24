@@ -285,7 +285,7 @@ export const SIGN_IN = [
   mistake("Hinweise: gesehene kommen wieder", "stand", ".filter((notice) => !seen[noticeKey(notice)])", "", "zugang", "Hinweise kommen"),
   // ---- Passwörter und Mails
   mistake("Passwort: gestohlene gehen", "regeln", "(await isStolen(", "(false && isStolen(", "passwort", "gestohlenes"),
-  mistake("Passwort: häufige gehen", "regeln", "isCommon(password) ||", "", "zugang", "meldet alle anderen Geräte ab"),
+  mistake("Passwort: häufige gehen", "regeln", "isCommon(password) ||", "", "passwort", "häufiges lehnt"),
   {
     ...mistake("Passwort: zu billig geschützt", "", "memorySize: 19_456", "memorySize: 1024", "passwort", "19 MiB"),
     file: "src/plattform/passwort.js",

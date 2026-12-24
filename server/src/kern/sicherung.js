@@ -2,18 +2,18 @@
 //
 // - **Lesen kann sie niemand ausser zwei Personen.** Verschlüsselt wird mit ihren öffentlichen Schlüsseln (JWE nach RFC 7516, Bibliothek jose). Die
 //   geheimen liegen in ihren Passwortspeichern. Der Server kann seine eigenen Kopien nicht mehr öffnen.
-// - **Löschen kann sie niemand.** Jedes Stück ist 28 Tage gesperrt, auch für den Schlüssel des Servers. Danach räumt der Speicher selbst auf.
+// - **Löschen kann sie niemand.** Jedes Stück ist 26 Tage gesperrt, auch für den Schlüssel des Servers. Danach räumt der Speicher selbst auf.
 // - **Unterschieben lässt sich keine.** Zuletzt kommt das Verzeichnis mit einem Prüfwert je Stück, unterschrieben mit dem Geheimnis des Servers.
 //   Fehlt es, ist die Kopie unvollständig und zählt nicht.
 //
 // Was nach dem Zurückspielen ohnehin endet (Sitzungen, Codes, wartende Mails, Zähler), kommt gar nicht erst hinein.
 
-import { GeneralEncrypt, generalDecrypt, importJWK } from "jose";
+import { GeneralEncrypt, generalDecrypt } from "jose";
 import { storage } from "../plattform/ablage.js";
 import { clock, db, hash, keyedHash, sameText, secondDb, secret } from "../plattform/index.js";
 
-/** So lange kann eine Kopie niemand löschen. Der Speicher löscht sie danach, zusammen höchstens 30 Tage (server/betrieb/ablage.js). */
-export const LOCKED_DAYS = 28;
+/** So lange kann eine Kopie niemand löschen. Danach löscht sie der Speicher, spätestens am 30. Tag. Er rundet zweimal auf ganze Tage (betrieb/ablage.js). */
+export const LOCKED_DAYS = 26;
 const WITHOUT_ROWS = new Set(["auth_session", "auth_token", "mail_code", "mail_queue", "counter"]);
 const PIECE = 4_000_000; // Zeichen je Stück. Der Server hat 128 MB Speicher, und ein Stück liegt darin mehrmals: als Zeilen, als Text, gepackt, verschlüsselt
 const CONTENTS = "inhalt.json";
@@ -75,11 +75,37 @@ async function* piecesOf(database, { name, columns }) {
 const through = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
 const encoder = new TextEncoder();
 
+// Zwei Schlüssel gehören zusammen: der öffentliche steht in den Einstellungen des Servers, der geheime im Passwortspeicher einer Person. Beide sind eine
+// Zeile Text, damit man sie kopieren kann.
+const CURVE = { name: "ECDH", namedCurve: "P-256" };
+const SECRET_START = "openahv-kopie-";
+const toText = (buffer) => btoa(String.fromCharCode(...new Uint8Array(buffer))).replace(/[+/=]/g, (sign) => ({ "+": "-", "/": "_", "=": "" })[sign]);
+const toBytes = (text) => Uint8Array.from(atob(text.replace(/[-_]/g, (sign) => ({ "-": "+", _: "/" })[sign])), (sign) => sign.charCodeAt(0));
+
+/** Ein neues Paar für eine Person. @returns {Promise<{ open: string, secret: string }>} open: «person-1=…» */
+export async function newKeyPair(name) {
+  if (!/^[a-z0-9-]{2,30}$/.test(name)) throw new TypeError("Der Name besteht aus kleinen Buchstaben, Ziffern und Strichen, zum Beispiel person-1");
+  const { publicKey, privateKey } = await crypto.subtle.generateKey(CURVE, true, ["deriveBits"]);
+  const [open, hidden] = [await crypto.subtle.exportKey("raw", publicKey), await crypto.subtle.exportKey("pkcs8", privateKey)];
+  return { open: `${name}=${toText(open)}`, secret: SECRET_START + toText(hidden) };
+}
+
+/** Der geheime Schlüssel aus der Zeile im Passwortspeicher. */
+export async function secretKey(text) {
+  const line = text.trim();
+  if (!line.startsWith(SECRET_START)) throw new Error(`Der geheime Schlüssel beginnt mit «${SECRET_START}»`);
+  return crypto.subtle.importKey("pkcs8", toBytes(line.slice(SECRET_START.length)), CURVE, false, ["deriveBits"]);
+}
+
 /** Die öffentlichen Schlüssel der Personen, die eine Kopie öffnen können. */
 async function readers() {
-  const keys = JSON.parse(secret("OPENAHV_KOPIE_FUER"));
-  if (!Array.isArray(keys) || !keys.length || keys.some((key) => key.d)) throw new Error("OPENAHV_KOPIE_FUER: eine Liste öffentlicher Schlüssel");
-  return Promise.all(keys.map(async ({ kid, ...key }) => ({ kid, key: await importJWK(key, "ECDH-ES+A256KW") })));
+  const lines = secret("OPENAHV_KOPIE_FUER")
+    .split(/[\s,]+/)
+    .filter(Boolean);
+  const people = lines.map((line) => /^([a-z0-9-]{2,30})=([\w-]{87})$/.exec(line));
+  if (!people.length || people.includes(null))
+    throw new Error("OPENAHV_KOPIE_FUER: für jede Person «name=öffentlicher Schlüssel», mit Komma getrennt");
+  return Promise.all(people.map(async ([, kid, key]) => ({ kid, key: await crypto.subtle.importKey("raw", toBytes(key), CURVE, true, []) })));
 }
 
 async function seal(content, people) {

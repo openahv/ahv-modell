@@ -1,0 +1,281 @@
+// Die Befehle für den Betrieb, so wie ein Mensch sie eintippt.
+
+import assert from "node:assert/strict";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { COMMANDS, run } from "../../betrieb/befehl.js";
+import { settingsOf } from "../../betrieb/verbinden.js";
+import { rememberGone } from "../../src/kern/loeschliste.js";
+import { newKeyPair, secretKey, writeCopy } from "../../src/kern/sicherung.js";
+import { setOutside } from "../../src/plattform/abruf.js";
+import { clock, db, secondDb } from "../../src/plattform/index.js";
+import { openSqlite, sqliteDriver } from "../../src/plattform/sqlite.js";
+import { advanceClock } from "../../src/plattform/uhr.js";
+import { seed } from "../../werkzeuge/beispiele.js";
+import { addMember, signIn } from "../hilfe/anmeldung.js";
+import { begin, lastMail } from "../hilfe/konto.js";
+import { newBrowser } from "../hilfe/geraet.js";
+import { newServer } from "../hilfe/server.js";
+import { fakeS3 } from "../hilfe/speicher.js";
+
+const code = (answer) => answer.body?.error?.code ?? answer.status;
+
+/** Tippt einen Befehl ein. `answers` sind die Antworten auf Fragen. */
+async function type(server, line, { answers = [], secrets = [], folder = null, values = {} } = {}) {
+  const lines = [];
+  const status = await run(typeof line === "string" ? line.split(" ") : line, {
+    say: (text) => lines.push(text),
+    ask: async () => answers.shift() ?? "",
+    askSecret: async () => secrets.shift() ?? "",
+    open: async () => ({ environment: server.environment, folder, close: async () => {} }),
+    values,
+  });
+  return { status, text: lines.join("\n") };
+}
+const log = async () => (await db.all("SELECT actor_id, action, reason FROM audit_log ORDER BY id")).map((row) => Object.values(row).join(" | "));
+
+test("ohne Angabe kommt die Übersicht, bei einem Tippfehler auch", async () => {
+  const server = await newServer();
+  const help = await type(server, []);
+  assert.equal(help.status, 0);
+  for (const name of Object.keys(COMMANDS)) assert.ok(help.text.includes(`  ${name} `), name);
+  assert.equal((await type(server, "tem-einladen")).status, 1);
+  assert.match((await type(server, "stand --wo hier")).text, /lokal, test, echt/);
+});
+
+test("das erste Teamkonto: ein Befehl, ein Link, und nur mit ihm entsteht es", async () => {
+  const server = await newServer({ stage: 1 });
+  const mail = "erste@beispiel.test";
+  assert.match((await type(server, "team-einladen keine-adresse")).text, /stimmt nicht/);
+  const first = await type(server, `team-einladen ${mail}`);
+  const { status, text } = await type(server, `team-einladen ${mail}`);
+  assert.equal(status, 0);
+  const tokenOf = (output) => /https:\/\/openahv\.test\/konto-erstellen#([\w-]{32})\n/.exec(output)[1];
+  assert.equal(await db.value("SELECT count(*) FROM invitation"), 1, "die zweite Einladung ersetzt die erste");
+  const browser = newBrowser(server);
+  assert.equal(code(await begin(browser, mail, { invitation: tokenOf(first.text) })), "invitation_needed");
+  const { registration } = (await begin(browser, mail, { invitation: tokenOf(text) })).body;
+  assert.equal((await browser.call("POST", "/account/confirm", { registration, code: lastMail(server, mail).data.code })).body.stage, "first_step");
+  assert.equal(await db.value("SELECT role FROM member"), "team");
+  assert.match((await type(server, `team-einladen ${mail}`)).text, /schon ein Konto/);
+  assert.deepEqual((await log()).slice(0, 2), Array(2).fill("befehl | invitation.create | Teamkonto, per Befehl"));
+});
+
+test("eine Rolle im Team endet sofort und auf allen Geräten, aber erst nach dem Ja", async () => {
+  const server = await newServer();
+  await addMember("t1", { role: "team" });
+  const cookie = await signIn("t1");
+  assert.match((await type(server, "team-beenden t1@beispiel.test", { answers: ["nein"] })).text, /niemand mehr im Team[\s\S]*Nichts geändert/);
+  assert.equal(await db.value("SELECT role FROM member"), "team");
+  assert.equal((await type(server, "team-beenden T1@beispiel.test", { answers: ["ja"] })).status, 0);
+  assert.equal(await db.value("SELECT role FROM member"), "member");
+  assert.equal((await server.call("GET", "/session", null, { cookie })).body.signed_in, false);
+  assert.equal(await secondDb.value("SELECT what FROM stop_list"), "team_ended");
+  assert.match((await type(server, "team-beenden t1@beispiel.test")).text, /nicht im Team/);
+  assert.match((await type(server, "team-beenden niemand@beispiel.test")).text, /kein Konto/);
+});
+
+test("über Konten entscheidet der Befehl nur den Zugang, mit Grund und im Protokoll", async () => {
+  const server = await newServer();
+  await addMember("t1", { role: "team" });
+  assert.match((await type(server, "konto-sperren t1@beispiel.test")).text, /fehlt der Grund/);
+  assert.equal((await type(server, "konto-sperren t1@beispiel.test Laptop gestohlen")).status, 0);
+  assert.match((await type(server, "konto-sperren t1@beispiel.test Laptop gestohlen")).text, /schon so/);
+  assert.equal((await type(server, "konto-entsperren t1@beispiel.test wieder da")).status, 0);
+  assert.equal((await type(server, "konto-abmelden t1@beispiel.test zur Sicherheit")).status, 0);
+  assert.equal((await type(server, "konto-zuruecksetzen t1@beispiel.test Gerät verloren, am Telefon erkannt")).status, 0);
+  assert.equal(await db.value("SELECT count(*) FROM auth_passkey"), 0);
+  assert.deepEqual(await log(), [
+    "befehl | account.block | Laptop gestohlen",
+    "befehl | account.unblock | wieder da",
+    "befehl | account.end_sessions | zur Sicherheit",
+    "befehl | account.reset_factors | Gerät verloren, am Telefon erkannt",
+  ]);
+});
+
+test("die Anmeldung schliessen und wieder öffnen, auch wenn das Team draussen ist", async () => {
+  const server = await newServer();
+  await addMember("t1", { role: "team" });
+  const cookie = await signIn("t1");
+  assert.equal((await type(server, "anmeldung-schliessen")).status, 0);
+  assert.equal((await server.call("GET", "/session", null, { cookie })).body.signed_in, false);
+  assert.match((await type(server, "anmeldung-schliessen")).text, /schon zu/);
+  assert.equal((await type(server, "anmeldung-oeffnen")).status, 0);
+  assert.equal((await server.call("GET", "/session", null, { cookie })).body.signed_in, true);
+});
+
+test("der Riegel: zu mit Grund, auf erst, wenn die Löschliste zur Datenbank passt", async () => {
+  const server = await newServer();
+  await addMember("p1");
+  const visit = async () => code(await server.call("GET", "/session"));
+  assert.match((await type(server, "riegel-zu")).text, /fehlt der Grund/);
+  assert.match((await type(server, "nach-ruecksprung")).text, /Zuerst den Riegel/);
+  await type(server, "riegel-zu Zurückspielen nach einem Fehler");
+  assert.equal(await visit(), "paused");
+  assert.match((await type(server, "stand")).text, /Riegel: zu seit .*2027.*, Zurückspielen nach einem Fehler/);
+  await rememberGone("p1", "erased"); // gelöscht, und durch das Zurückspielen wieder da
+  assert.match((await type(server, "riegel-auf")).text, /wieder da[\s\S]*nach-ruecksprung/);
+  assert.equal(await visit(), "paused");
+  assert.match((await type(server, "nach-ruecksprung")).text, /gelöscht 1/);
+  assert.equal(await db.value("SELECT count(*) FROM member"), 0);
+  assert.equal((await type(server, "riegel-auf")).status, 0);
+  assert.equal(await visit(), 200);
+});
+
+test("«stand» nennt, was zu tun ist", async () => {
+  const server = await newServer();
+  await addMember("t1", { role: "team" });
+  await db.run("INSERT INTO job_run (name, last_error_at, last_error) VALUES ('sicherung-lauf', ?, 'Der Speicher sagt Nein')", clock.now());
+  const { text } = await type(server, "stand");
+  for (const line of [
+    "Riegel: offen",
+    "chat AUS",
+    "Konten: 1, davon 1 im Team",
+    "Letzte Sicherung: noch nie",
+    "Gescheitert: sicherung-lauf",
+    "stimmt mit der Datenbank",
+  ])
+    assert.ok(text.includes(line), line);
+});
+
+// ---- Sicherung ------------------------------------------------------------------------------------------------------------------------------
+
+/** Ein Laptop mit Dateien in einem eigenen Ordner, wie nach «npm run dev». */
+async function laptop(t) {
+  const folder = mkdtempSync(join(tmpdir(), "openahv-test-"));
+  const server = await newServer({ pause: false });
+  const open = (name, which) => sqliteDriver(openSqlite(join(folder, name), which));
+  server.environment.driver = open("openahv.sqlite", "main");
+  server.environment.secondDriver = open("loeschliste.sqlite", "second");
+  writeFileSync(join(folder, "geheim.json"), JSON.stringify(server.secrets));
+  await seed();
+  t.after(() => {
+    server.environment.driver.raw.close();
+    server.environment.secondDriver.raw.close();
+    rmSync(folder, { recursive: true, force: true });
+  });
+  return { server, folder, enter: (line, more) => type(server, line, { folder, ...more }) };
+}
+
+test("üben auf dem Laptop: Kopie, etwas geschieht, zurückspielen, und «npm run dev» startet danach", async (t) => {
+  const { server, folder, enter } = await laptop(t);
+  assert.match((await enter("ueben-einrichten")).text, /Bereit/);
+  assert.match((await enter("kopien")).text, /Konten, \d+ Dokumente/);
+  const before = await db.value("SELECT count(*) FROM member");
+  await server.call("DELETE", "/account", null, { cookie: await signIn("beispiel-a") });
+  await db.run("UPDATE document SET title = 'kaputt'");
+  assert.match((await enter("zurueckspielen", { answers: ["nein"] })).text, /Nichts geändert/);
+  assert.equal(await db.value("SELECT count(*) FROM document WHERE title <> 'kaputt'"), 0);
+  const { status, text } = await enter("zurueckspielen", { answers: ["ja"] });
+  assert.equal(status, 0, text);
+  assert.match(text, /neuer als die Kopie und gilt|zweite Datenbank ist leer/);
+  assert.equal(await db.value("SELECT count(*) FROM document WHERE title = 'kaputt'"), 0);
+  assert.ok(before > 1);
+  assert.ok(
+    readdirSync(folder).some((name) => name.startsWith("alt-")),
+    "die alten Dateien bleiben",
+  );
+  assert.equal(await secondDb.value("SELECT is_open FROM gate"), 0, "der Riegel bleibt zu, bis ein Mensch ihn öffnet");
+  assert.equal((await enter("riegel-auf")).status, 0);
+  // Dieselbe Prüfung wie beim Start von «npm run dev»
+  for (const [name, which] of [
+    ["openahv.sqlite", "main"],
+    ["loeschliste.sqlite", "second"],
+  ])
+    openSqlite(join(folder, name), which).close();
+});
+
+/** Zwei frische, leere Datenbanken, wie sie ein Mensch bei Cloudflare angelegt hat. */
+async function emptyPair(server, { keepSecond = false } = {}) {
+  const { DatabaseSync } = await import("node:sqlite");
+  const open = () => {
+    const raw = new DatabaseSync(":memory:");
+    raw.exec("PRAGMA foreign_keys = ON");
+    return sqliteDriver(raw);
+  };
+  server.environment.driver = open();
+  if (!keepSecond) server.environment.secondDriver = open();
+}
+async function realSite(t) {
+  const server = await newServer({ pause: false });
+  await seed();
+  const place = fakeS3({ now: () => clock.now() });
+  const people = await Promise.all(["person-1", "person-2"].map(newKeyPair));
+  Object.assign(server.secrets, place.secrets, { OPENAHV_KOPIE_FUER: people.map((entry) => entry.open).join(", ") });
+  setOutside(place.answer);
+  t.after(() => setOutside());
+  await writeCopy();
+  return { server, people, enter: (line, more) => type(server, `${line} --wo echt`, more) };
+}
+
+test("Weg B: Das Konto bei Cloudflare ist weg. Aus der Kopie entsteht alles neu, auch die Löschliste", async (t) => {
+  const { server, people, enter } = await realSite(t);
+  const members = await db.value("SELECT count(*) FROM member");
+  assert.match((await enter("zurueckspielen", { secrets: [people[1].secret], answers: ["ja"] })).text, /nicht leer/);
+  await emptyPair(server);
+  assert.match((await enter("zurueckspielen", { secrets: ["falsch"] })).text, /kein geheimer Schlüssel/);
+  assert.match((await enter("zurueckspielen", { secrets: [(await newKeyPair("fremd")).secret] })).text, /öffnet die Kopie nicht/);
+  const { status, text } = await enter("zurueckspielen", { secrets: [people[1].secret], answers: ["ja"] });
+  assert.equal(status, 0, text);
+  assert.match(text, /auch die Löschliste kommt aus der Kopie/i);
+  assert.equal(await db.value("SELECT count(*) FROM member"), members);
+  assert.equal((await enter("riegel-auf")).status, 0);
+  assert.equal((await server.call("GET", "/session")).status, 200);
+});
+
+test("Weg B mit der alten Löschliste: Was seit der Kopie gelöscht wurde, bleibt weg", async (t) => {
+  const { server, people, enter } = await realSite(t);
+  await server.call("DELETE", "/account", null, { cookie: await signIn("beispiel-a") });
+  await emptyPair(server, { keepSecond: true });
+  const { text } = await enter("zurueckspielen", { secrets: [people[0].secret], answers: ["ja"] });
+  assert.match(text, /neuer als die Kopie und gilt[\s\S]*gelöscht 1/);
+  assert.equal(await db.value("SELECT count(*) FROM member WHERE id = 'beispiel-a'"), 0);
+});
+
+test("auf der echten Seite bestellt «kopie-machen» nur, denn der Laptop hat keinen Zugang zum Speicher", async (t) => {
+  const { enter } = await realSite(t);
+  await db.run("INSERT INTO job_run (name, last_ok_at) VALUES ('sicherung', ?)", clock.now());
+  assert.match((await enter("kopie-machen")).text, /nächsten Lauf/);
+  assert.equal(await db.value("SELECT last_ok_at FROM job_run WHERE name = 'sicherung'"), null);
+});
+
+test("ein neues Paar Schlüssel: zwei Zeilen, und sie gehören zusammen", async () => {
+  const server = await newServer();
+  assert.match((await type(server, "schluessel Mein-Name!")).text, /kleinen Buchstaben/);
+  const { text } = await type(server, "schluessel person-1");
+  assert.match(text, /\n {2}person-1=[\w-]{87}\n/);
+  assert.equal((await secretKey(/openahv-kopie-[\w-]+/.exec(text)[0])).type, "private");
+});
+
+test("der Speicher: anlegen, sperren, und der Befehl versucht selbst zu löschen", async (t) => {
+  t.after(() => setOutside());
+  const server = await newServer();
+  const set = (more) => {
+    const place = fakeS3({ now: () => clock.now(), made: false, ...more });
+    setOutside(place.answer);
+    server.environment.secrets = { ...server.secrets, ...place.secrets };
+    return place;
+  };
+  const enter = async (place) => {
+    const { OPENAHV_ABLAGE, OPENAHV_ABLAGE_KENNUNG, OPENAHV_ABLAGE_SCHLUESSEL } = place.secrets;
+    return type(server, "ablage-einrichten --wo echt", { values: { OPENAHV_ABLAGE }, secrets: [OPENAHV_ABLAGE_KENNUNG, OPENAHV_ABLAGE_SCHLUESSEL] });
+  };
+  const good = set();
+  const { status, text } = await enter(good);
+  assert.equal(status, 0, text);
+  assert.match(text, /Löschen trotz Sperre: abgelehnt[\s\S]*Sperre verkürzen: abgelehnt[\s\S]*bereit/);
+  assert.match(good.settings.lifecycle, /<Days>26<\/Days>/);
+  assert.match(good.settings["object-lock"], /<Mode>COMPLIANCE<\/Mode><Days>26<\/Days>/);
+  assert.equal((await enter(good)).status, 0, "zweimal schadet nicht");
+  assert.match((await enter(set({ leaky: true }))).text, /darf nicht sein/);
+});
+
+test("die Adresse des Speichers und die öffentlichen Schlüssel kommen aus wrangler.jsonc", () => {
+  for (const where of ["echt", "test"]) assert.ok(settingsOf(where).vars.OPENAHV_ADRESSEN, where);
+  assert.ok(existsSync(new URL("../../betrieb/README.md", import.meta.url)));
+  const guide = readFileSync(new URL("../../betrieb/README.md", import.meta.url), "utf8");
+  for (const name of Object.keys(COMMANDS)) assert.ok(guide.includes(name), `${name} fehlt in betrieb/README.md`);
+  advanceClock({ days: 0 });
+});

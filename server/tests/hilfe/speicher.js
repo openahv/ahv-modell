@@ -7,8 +7,17 @@ const sha256 = (data) => createHash("sha256").update(data).digest("hex");
 const hmac = (key, text) => createHmac("sha256", key).update(text).digest();
 const encoded = (text) => encodeURIComponent(text).replace(/[!'()*]/g, (sign) => `%${sign.charCodeAt(0).toString(16).toUpperCase()}`);
 
-export function fakeS3({ id = "kennung", key = crypto.randomUUID(), bucket = "openahv-sicherung", now = () => new Date().toISOString() } = {}) {
+/** `leaky`: ein schlechter Speicher, bei dem sich Gesperrtes trotzdem löschen lässt. `made`: Gibt es den Eimer schon? */
+export function fakeS3({
+  id = "kennung",
+  key = crypto.randomUUID(),
+  bucket = "openahv-sicherung",
+  now = () => new Date().toISOString(),
+  leaky = false,
+  made = true,
+} = {}) {
   const versions = []; // { key, id, at, body, lockedUntil, marker }
+  const settings = { made };
   const seen = [];
   const refuse = (status, code) => new Response(`<Error><Code>${code}</Code></Error>`, { status });
 
@@ -46,8 +55,27 @@ export function fakeS3({ id = "kennung", key = crypto.randomUUID(), bucket = "op
     if (!url.pathname.startsWith(`/${bucket}`)) return refuse(404, "NoSuchBucket");
     const name = decodeURIComponent(url.pathname.slice(bucket.length + 2));
     const query = url.searchParams;
+    if (method === "PUT" && name === "" && !url.search) {
+      if (settings.made) return refuse(409, "BucketAlreadyOwnedByYou");
+      if (sent.get("x-amz-bucket-object-lock-enabled") !== "true") return refuse(400, "InvalidRequest");
+      settings.made = true;
+      return new Response("");
+    }
+    if (!settings.made) return refuse(404, "NoSuchBucket");
     if (method === "PUT") {
       if (sent.get("content-md5") !== createHash("md5").update(bytes).digest("base64")) return refuse(400, "BadDigest");
+      for (const setting of ["object-lock", "lifecycle"])
+        if (query.has(setting)) {
+          settings[setting] = bytes.toString();
+          return new Response("");
+        }
+      if (query.has("retention")) {
+        const wanted = /<RetainUntilDate>([^<]+)</.exec(bytes.toString())[1];
+        const found = versions.find((entry) => entry.key === name && entry.id === query.get("versionId"));
+        if (!leaky && wanted < found.lockedUntil) return refuse(403, "AccessDenied");
+        found.lockedUntil = wanted;
+        return new Response("");
+      }
       if (sent.get("x-amz-object-lock-mode") !== "COMPLIANCE") return refuse(400, "InvalidRequest");
       versions.push({
         key: name,
@@ -64,7 +92,7 @@ export function fakeS3({ id = "kennung", key = crypto.randomUUID(), bucket = "op
         return new Response(null, { status: 204 });
       }
       const at = versions.findIndex((entry) => entry.key === name && entry.id === query.get("versionId"));
-      if (versions[at]?.lockedUntil > now()) return refuse(403, "AccessDenied");
+      if (!leaky && versions[at]?.lockedUntil > now()) return refuse(403, "AccessDenied");
       versions.splice(at, 1);
       return new Response(null, { status: 204 });
     }
@@ -86,6 +114,7 @@ export function fakeS3({ id = "kennung", key = crypto.randomUUID(), bucket = "op
   return {
     answer,
     versions,
+    settings,
     seen,
     /** Was in die Umgebung des Servers gehört. */
     secrets: { OPENAHV_ABLAGE: `https://s3.gva2.speicher.test/${bucket}`, OPENAHV_ABLAGE_KENNUNG: id, OPENAHV_ABLAGE_SCHLUESSEL: key },

@@ -361,22 +361,27 @@ const DECISIONS = {
 // Bei diesen steht immer ein Grund im Protokoll, sonst wüsste nach drei Jahren niemand mehr, warum.
 const NEEDS_REASON = new Set(["reject", "revoke", "block", "unblock", "end_sessions", "reset_factors"]);
 const SYSTEM = "system"; // verbirgt vorläufig nach einer Meldung. Sonst entscheidet immer ein Mensch
+/** Wer einen Befehl auf dem Server ausführt (server/betrieb/). Steht so im Protokoll. */
+export const OPERATOR = { id: "befehl" };
+const OPERATOR_MAY = new Set(["block", "unblock", "end_sessions", "reset_factors"]);
 
 /**
  * Jeder Entscheid des Teams über ein Konto, eine Bestätigung oder ein Profil. Prüft selbst, dass niemand über sich entscheidet, schreibt ins Protokoll
  * und in die Löschliste. Ist schon entschieden, was verlangt wird, kommt «conflict».
  * @param {string} id member.id
  * @param {object} decision Form Decision: confirm, reject, revoke, approve, hide, show, block, unblock, end_sessions, reset_factors, text_ok
- * @param {{ id: string }} by wer entscheidet. `{ id: "system" }` darf nur verbergen
+ * @param {{ id: string }} by wer entscheidet. `{ id: "system" }` darf nur verbergen, OPERATOR nur über den Zugang zu einem Konto
  */
 export async function decidePerson(id, decision, by) {
   if (id === by.id) throw new ApiError("not_allowed");
   const person = await db.one("SELECT id, role, status, reset_from FROM member WHERE id = ?", id);
   if (!person) throw new ApiError("not_found");
   const team =
-    by.id === SYSTEM
-      ? decision.decision === "hide"
-      : await db.value("SELECT id FROM member WHERE id = ? AND role = 'team' AND status = 'active'", by.id);
+    by === OPERATOR
+      ? OPERATOR_MAY.has(decision.decision)
+      : by.id === SYSTEM
+        ? decision.decision === "hide"
+        : await db.value("SELECT id FROM member WHERE id = ? AND role = 'team' AND status = 'active'", by.id);
   if (!team) throw new ApiError("not_allowed");
   if (!Object.hasOwn(DECISIONS, decision.decision)) throw new ApiError("invalid", { field: "decision" });
   if (NEEDS_REASON.has(decision.decision) && !decision.reason?.trim() && !decision.rule) throw new ApiError("invalid", { field: "reason" });

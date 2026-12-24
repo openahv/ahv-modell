@@ -17,6 +17,7 @@
     "test:gegenprobe": "node --disable-warning=ExperimentalWarning tests/datenmodell/gegenprobe.js",
     "test:fehler": "node tests/gegenprobe/starten.js",
     "erzeugen": "node werkzeuge/schnittstelle.js",
+    "befehl": "node --disable-warning=ExperimentalWarning betrieb/befehl.js",
     "ausliefern": "node werkzeuge/ausliefern.js",
     "pruefen": "biome check . ../web/static/js/plattform",
     "ordnen": "biome check --write . ../web/static/js/plattform"

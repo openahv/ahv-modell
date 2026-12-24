@@ -4,9 +4,8 @@
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
-import { exportJWK, generateKeyPair } from "jose";
 import { compareLists, rememberGone } from "../../src/kern/loeschliste.js";
-import { listCopies, loadInto, readCopy, writeCopy } from "../../src/kern/sicherung.js";
+import { listCopies, loadInto, newKeyPair, readCopy, secretKey, writeCopy } from "../../src/kern/sicherung.js";
 import { copyIfDue, warnIfMissing } from "../../src/konten/nachtkopie.js";
 import { decidePerson } from "../../src/konten/personen.js";
 import { applyList } from "../../src/konten/wiederherstellen.js";
@@ -22,14 +21,14 @@ import { newServer } from "../hilfe/server.js";
 import { fakeS3 } from "../hilfe/speicher.js";
 
 const TEAM = { id: "beispiel-team" };
-const reader = await generateKeyPair("ECDH-ES+A256KW", { crv: "P-256", extractable: true });
+const reader = await newKeyPair("person-1");
 const code = (answer) => answer.body?.error?.code ?? answer.status;
 
 async function start(t) {
   const server = await newServer({ stage: 3 });
   const documents = await seed();
   const place = fakeS3({ now: () => clock.now() });
-  Object.assign(server.secrets, place.secrets, { OPENAHV_KOPIE_FUER: JSON.stringify([await exportJWK(reader.publicKey)]) });
+  Object.assign(server.secrets, place.secrets, { OPENAHV_KOPIE_FUER: reader.open });
   setOutside(place.answer);
   t.after(() => setOutside());
   return { server, documents, place };
@@ -37,7 +36,7 @@ async function start(t) {
 
 /** Setzt die Hauptdatenbank auf eine Kopie zurück. Die zweite bleibt, wie sie ist. */
 async function goBack(server, folder) {
-  const { main } = await readCopy(folder, reader.privateKey);
+  const { main } = await readCopy(folder, await secretKey(reader.secret));
   const raw = new DatabaseSync(":memory:");
   raw.exec("PRAGMA foreign_keys = ON");
   server.environment.driver = sqliteDriver(raw);

@@ -110,6 +110,11 @@ test("Füllzeilen zählen nicht, und ohne den Dienst geht es weiter", async (t) 
   await checkPassword(password, MAIL);
 });
 
+test("ein häufiges lehnt der Server auch dann ab, wenn der Dienst für gestohlene schweigt", async () => {
+  setOutside();
+  for (const password of ["passwort", "Passwort123", "sommer2027", "12345678"]) await refuses(checkPassword(password, MAIL));
+});
+
 test("die eigene Mail und der Name der Seite sind kein Passwort", async () => {
   setOutside();
   for (const password of ["person@beispiel.test", "Person@Beispiel.test", "OpenAHV-2027", "Open-AHV-ist-gut"])

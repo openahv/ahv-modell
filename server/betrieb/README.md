@@ -1,0 +1,82 @@
+# Betrieb
+
+Was Menschen mit Zugang zum Server brauchen: ein paar Befehle, ein paar geheime Werte und eine Anleitung für den Notfall. Alles andere macht das Team
+in der Verwaltung, und das meiste läuft von selbst.
+
+Eine Kopie der Datenbank einspielen: [zurueckspielen.md](zurueckspielen.md). Bitte einmal üben, bevor man es braucht. Das dauert 15 Minuten.
+
+## Befehle
+
+```bash
+cd server && npm ci                                   # einmal
+npx wrangler login                                    # einmal je Gerät, öffnet den Browser
+npm run befehl                                        # zeigt alle Befehle
+npm run befehl -- stand --wo echt                     # läuft alles?
+```
+
+Ohne `--wo` gilt ein Befehl nur für diesen Laptop. `--wo test` ist die Testumgebung, `--wo echt` die echte Seite. Jeder Befehl, der etwas ändert,
+steht nachher im Protokoll der Verwaltung, mit «befehl» statt eines Namens.
+
+| Was ist los? | Befehl |
+|---|---|
+| **Das allererste Konto im Team**, oder jemand kommt neu dazu | `team-einladen anna@beispiel.ch`. Zeigt einen Link. Er gilt 14 Tage und nur für diese Adresse |
+| Jemand verlässt das Team | `team-beenden anna@beispiel.ch`. Gilt sofort, auch auf angemeldeten Geräten. Danach auch den Zugang bei Cloudflare, GitHub und Infomaniak entfernen |
+| Im Team hat jemand Gerät und Ersatzcodes verloren | Zuerst die Person anrufen und sicher sein, dass sie es ist. Dann `konto-zuruecksetzen anna@beispiel.ch Gerät verloren`. Nach 72 Stunden richtet sie den Zugang neu ein |
+| Ein Konto im Team ist in fremden Händen | `konto-sperren anna@beispiel.ch Verdacht auf Diebstahl`, später `konto-entsperren …`. Nur abmelden: `konto-abmelden …` |
+| **Eine Lücke in der Anmeldung** ist bekannt, und die Aktualisierung fehlt noch | `anmeldung-schliessen`. Lesen und Rechnen gehen weiter. Nach der Aktualisierung `anmeldung-oeffnen` |
+| Alles soll sofort zu sein | `riegel-zu Grund`, danach `riegel-auf` |
+| Mail «Seit mehr als 36 Stunden gibt es keine neue Sicherung» | `stand` zeigt, was scheitert. Meistens ist der Schlüssel für den Speicher abgelaufen. Danach `kopie-machen` |
+| Welche Kopien gibt es? | `kopien` |
+| Zurückspielen | [zurueckspielen.md](zurueckspielen.md), mit `nach-ruecksprung` und `zurueckspielen` |
+
+Zum Einrichten gibt es dazu `schluessel`, `ablage-einrichten` und `ueben-einrichten`.
+
+## Die Sicherung
+
+Jede Nacht macht der Server eine Kopie beider Datenbanken und legt sie bei einem zweiten Anbieter in der Schweiz ab.
+
+- **Lesen kann sie nur, wer einen der zwei geheimen Schlüssel hat.** Sie liegen bei zwei Personen im Passwortspeicher. Gehen beide verloren, sind alle
+  Kopien wertlos.
+- **Löschen kann sie niemand,** auch nicht der Server und nicht der Anbieter. Nach 26 Tagen endet die Sperre, und spätestens am 30. Tag ist die Kopie weg.
+- **Bleibt sie aus,** versucht es der Server jede Stunde wieder. Nach 36 Stunden bekommt das Team jeden Tag eine Mail.
+- Sitzungen, Codes und wartende Mails kommen nicht hinein. Nach dem Zurückspielen gelten sie ohnehin nicht mehr.
+
+### Einmal einrichten, 30 Minuten
+
+Das macht die Person, die für die Technik verantwortlich ist, zusammen mit einer zweiten.
+
+1. **Zwei Schlüssel machen.** Jede der zwei Personen führt auf ihrem eigenen Gerät `npm run befehl -- schluessel person-1` aus (die andere mit
+   `person-2`). Die erste Zeile ist geheim und kommt in den Passwortspeicher. Die zweite ist öffentlich.
+2. **Beide öffentlichen Zeilen eintragen,** in `server/wrangler.jsonc` unter `vars` bei `OPENAHV_KOPIE_FUER`, mit Komma getrennt.
+3. **Speicher bestellen.** Bei Infomaniak in der Public Cloud ein eigenes Projekt «openahv-sicherung» anlegen, darin unter «Object Storage» Kennung und
+   Schlüssel erzeugen. Beides gleich in den Passwortspeicher. Die Adresse heisst zum Beispiel `https://s3.gva2.infomaniak.cloud/openahv-sicherung` und
+   kommt in `wrangler.jsonc` nach `OPENAHV_ABLAGE`.
+4. **Speicher einrichten und prüfen:** `npm run befehl -- ablage-einrichten --wo echt`. Der Befehl stellt die Sperre ein und versucht danach selbst zu
+   löschen. Er meldet «bereit», wenn das scheitert. Meldet er etwas anderes, den Speicher nicht benutzen.
+5. **Die geheimen Werte dem Server geben,** siehe unten.
+6. **Nach dem ersten Ausliefern** `npm run befehl -- kopie-machen --wo echt`, eine Stunde warten, dann `npm run befehl -- kopien --wo echt`.
+
+## Geheime Werte
+
+Sie stehen an genau zwei Orten: beim Dienst und im Passwortspeicher der zwei Personen. Nie im Repo, in einer Mail oder in einem Chat, auch nicht im Chat
+mit einer KI. Eintragen: `npx wrangler secret put NAME`, dann einfügen. Für die Testumgebung mit `--env test` und mit eigenen Werten.
+
+| Name | Was es ist | Wenn es jemand Fremdes hat |
+|---|---|---|
+| `OPENAHV_GEHEIMNIS` | Zufall, mindestens 64 Zeichen. Erzeugen: `node -e "console.log(crypto.randomUUID() + crypto.randomUUID())"` | Neu setzen. Danach sind alle abgemeldet. Wer sich mit Passwort und App anmeldet, braucht einmal «Ich komme nicht mehr hinein» mit einem Ersatzcode. Passkeys gehen weiter. Das alte noch 30 Tage im Passwortspeicher behalten, die Kopien von vorher sind damit unterschrieben |
+| `OPENAHV_POSTFACH_KENNWORT` | Kennwort des Postfachs, von dem die Codes kommen | Bei Infomaniak ein neues erzeugen und eintragen |
+| `OPENAHV_ABLAGE_KENNUNG`, `OPENAHV_ABLAGE_SCHLUESSEL` | Zugang zum Speicher der Kopien | Bei Infomaniak löschen und neu erzeugen. Lesen oder löschen konnte damit niemand etwas |
+| Geheimer Schlüssel für die Kopien | Eine Zeile je Person, nur im Passwortspeicher. Der Server kennt sie nicht | Neues Paar machen, die öffentliche Zeile ersetzen. Frühere Kopien bleiben für die fremde Person lesbar, bis sie nach 30 Tagen verschwinden, falls sie an den Speicher kommt. Darum auch den Zugang zum Speicher wechseln |
+
+**Beim Zurückspielen braucht es dasselbe `OPENAHV_GEHEIMNIS` wie vorher.** Mit einem anderen erkennt niemand mehr, ob die Kopie echt ist, und die Codes
+aus den Apps gelten nicht mehr.
+
+## Was von selbst läuft
+
+| Wann | Was | Scheitert es |
+|---|---|---|
+| alle 5 Minuten | wartende Mails | versucht es bis zu acht Mal in zwei Tagen |
+| jede Stunde | Sicherung, falls die letzte älter ist als ein Tag. Abgelaufene Sitzungen, Codes und Zähler löschen | nächste Stunde wieder, nach 36 Stunden Mail ans Team |
+| jede Nacht | Bestätigungen laufen ab, vorher zwei Mails. Belege, Ereignisse und Adressen nach ihrer Frist löschen. Unbenutzte Konten nach zwei Mails löschen. Löschliste vergleichen | nächste Nacht wieder, `stand` und die Verwaltung zeigen es |
+
+Die Fristen stehen in `src/konten/aufraeumen.js` und in der Datenschutzerklärung. Ein Test vergleicht beide.

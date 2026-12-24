@@ -31,7 +31,7 @@ export async function createInvitation({ email, organisation, by, role = "member
       clock.now(),
       expires_at,
     ],
-    audit(by === "befehl" ? "system" : { id: by }, "invitation.create", `einladung:${id}`, role === "team" ? "Teamkonto, per Befehl" : ""),
+    audit({ id: by }, "invitation.create", `einladung:${id}`, role === "team" ? "Teamkonto, per Befehl" : ""),
   ]);
   return { id, token, expires_at };
 }
