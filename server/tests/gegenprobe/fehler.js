@@ -1,12 +1,15 @@
 // Absichtliche Fehler, je einer an einer heiklen Stelle. «from» muss in der Datei genau einmal vorkommen.
 // biome-ignore-all lint/suspicious/noTemplateCurlyInString: Hier stehen Ausschnitte aus dem Quelltext.
 
+import { SIGN_IN } from "./fehler-anmelden.js";
+
 const RIGHTS = ["tests/kern/vertrag.test.js"];
 const SESSION = ["tests/kern/sitzung.test.js"];
 const LIMIT = ["tests/kern/grenzen.test.js", "tests/kern/vertrag.test.js"];
 const DECISIONS = ["tests/konten/entscheide.test.js"];
 const LIST = ["tests/kern/loeschliste.test.js"];
 
+/** `only`: nur die Tests, deren Name dazu passt. Spart Zeit, wo eine Datei lange dauert. */
 export const MISTAKES = [
   {
     name: "Cookie: Unterschrift wird nicht geprüft",
@@ -162,4 +165,5 @@ export const MISTAKES = [
     to: "",
     tests: LIST,
   },
+  ...SIGN_IN,
 ];

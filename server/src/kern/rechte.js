@@ -2,7 +2,7 @@
 
 import { clock } from "../plattform/index.js";
 import { ApiError } from "../rahmen/fehler.js";
-import { readSession } from "./sitzung.js";
+import { readSession, tokenOf } from "./sitzung.js";
 
 const FRESH = { minutes: 10 };
 
@@ -10,15 +10,15 @@ const FRESH = { minutes: 10 };
 export const freshUntil = (factorAt) => clock.plus(FRESH, factorAt);
 
 /**
- * Wer fragt? Null heisst: niemand ist angemeldet.
- * @param {Request} request
+ * Wer gehört zu dieser Sitzung? Null heisst: niemand ist angemeldet.
+ * @param {string | null} token
  * @returns {Promise<null | { id: string, role: "member" | "team", status: "active" | "blocked", verified: boolean, full: boolean, fresh: boolean, noFactor: boolean, session: string }>}
  *   full: Der zweite Faktor ist gezeigt. Sonst ist die Sitzung nur ein erster Schritt und darf nichts lesen
  *   fresh: gezeigt in den letzten zehn Minuten
  *   noFactor: Das Konto hat noch gar keinen Faktor
  */
-export async function who(request) {
-  const row = await readSession(request);
+export async function personOf(token) {
+  const row = await readSession(token);
   if (!row) return null;
   return {
     id: row.id,
@@ -31,6 +31,9 @@ export async function who(request) {
     session: row.session,
   };
 }
+
+/** Wer fragt? @param {Request} request */
+export const who = async (request) => personOf(await tokenOf(request));
 
 /**
  * Darf die Person das? Wirft einen ApiError oder gibt nichts zurück.

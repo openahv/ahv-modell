@@ -63,6 +63,23 @@ CREATE TABLE recovery_code (
   PRIMARY KEY (member_id, number)
 ) STRICT;
 
+-- Sechs Ziffern per Mail: Konto eröffnen, nach zu vielen Versuchen wieder hinein, Gerät verloren, neue Adresse. Ein Code gilt zehn Minuten und einmal.
+-- Eine begonnene Registrierung legt noch kein Konto an. Kommt der Code nie, ist die Adresse nach spätestens zwei Stunden weg.
+CREATE TABLE mail_code (
+  id                 TEXT PRIMARY KEY,                       -- beim Eröffnen kennt sie nur der Browser, der begonnen hat
+  purpose            TEXT NOT NULL CHECK (purpose IN ('signup', 'unlock', 'recovery', 'change_email')),
+  email              TEXT NOT NULL COLLATE NOCASE,
+  member_id          TEXT REFERENCES member (id) ON DELETE CASCADE,
+  code_hash          TEXT NOT NULL,                          -- Prüfwert mit unserem Geheimnis. Sechs Ziffern liessen sich sonst durchprobieren
+  data               TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(data) AND length(data) <= 400), -- Wortlaut der Einwilligung, Einladung
+  wrong              INTEGER NOT NULL DEFAULT 0 CHECK (wrong BETWEEN 0 AND 50), -- falsche Eingaben, alle Anschlüsse zusammen
+  created_at         TEXT NOT NULL,
+  expires_at         TEXT NOT NULL,
+  CHECK ((purpose = 'signup') = (member_id IS NULL))
+) STRICT;
+CREATE INDEX mail_code_email ON mail_code (email, purpose, created_at);
+CREATE INDEX mail_code_age ON mail_code (created_at);
+
 -- Domains von Organisationen, von einem Menschen einmal angesehen. Danach geht die nächste Person derselben Organisation schneller.
 CREATE TABLE org_domain (
   domain             TEXT PRIMARY KEY CHECK (domain = lower(domain) AND domain NOT GLOB '*[^a-z0-9.-]*' AND domain LIKE '%_._%'),
@@ -125,7 +142,7 @@ CREATE TABLE security_event (
   id                 INTEGER PRIMARY KEY AUTOINCREMENT,
   member_id          TEXT NOT NULL REFERENCES member (id) ON DELETE CASCADE,
   kind               TEXT NOT NULL CHECK (kind IN ('sign_in', 'sign_in_failed', 'password_changed', 'email_changed',
-                       'factor_added', 'factor_removed', 'recovery_used', 'sessions_ended', 'exported')),
+                       'factor_added', 'factor_removed', 'codes_renewed', 'recovery_used', 'sessions_ended', 'exported')),
   at                 TEXT NOT NULL,
   device             TEXT CHECK (device IS NULL OR length(device) <= 60)
 ) STRICT;

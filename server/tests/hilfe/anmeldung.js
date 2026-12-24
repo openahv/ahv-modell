@@ -1,8 +1,10 @@
-// VORLÄUFIG, gehört dem Baustein «konten»: legt ein Konto und eine Sitzung direkt in der Datenbank an. Sobald es die echte Anmeldung gibt, ersetzt er
-// den Inhalt, damit alle Tests mit echten Sitzungen laufen. Die zwei Funktionen und ihre Angaben bleiben.
+// Konten und Sitzungen für Tests. Die Sitzung legt dieselbe Funktion an wie im Betrieb. Wer den ganzen Weg gehen will, vom Code in der Mail bis zum
+// Passkey, nimmt konto.js.
 
+import { openSession } from "../../src/konten/bibliothek.js";
 import { clock, db, random } from "../../src/plattform/index.js";
-import { COOKIE, endOf, signed } from "../../src/kern/sitzung.js";
+import { COOKIE, signed } from "../../src/kern/sitzung.js";
+import { ORIGIN } from "./server.js";
 
 /**
  * Legt ein Konto an. Der Name beginnt immer mit «Beispielperson».
@@ -25,10 +27,12 @@ export async function addMember(id, { role = "member", status = "active", verifi
     ],
     ["INSERT INTO consent (id, member_id, purpose, text_version, given_at) VALUES (?, ?, 'account', '2027-01', ?)", random.id(), id, now],
     factor === "passkey" && [
-      "INSERT INTO auth_passkey (id, publicKey, userId, credentialID, counter, deviceType, backedUp) VALUES (?, 'test', ?, ?, 0, 'singleDevice', 0)",
+      `INSERT INTO auth_passkey (id, name, publicKey, userId, credentialID, counter, deviceType, backedUp, createdAt)
+       VALUES (?, 'Beispielgerät', 'test', ?, ?, 0, 'singleDevice', 0, ?)`,
       random.id(),
       id,
       random.id(),
+      now,
     ],
     verified && [
       `INSERT INTO verification (id, member_id, method, strength, status, confirmed_name, public_label, requested_at, decided_at, decided_by, expires_at)
@@ -52,20 +56,7 @@ export async function addMember(id, { role = "member", status = "active", verifi
  *   er ist älter als zehn Minuten, ownDevice: false ist ein fremdes Gerät
  */
 export async function signIn(id, { full = true, fresh = true, ownDevice = true } = {}) {
-  const token = random.token();
-  const now = clock.now();
-  const factorAt = full ? (fresh ? now : clock.plus({ minutes: -11 })) : null;
-  const role = await db.value("SELECT role FROM member WHERE id = ?", id);
-  await db.run(
-    "INSERT INTO auth_session (id, expiresAt, token, createdAt, updatedAt, userId, factorAt, ownDevice) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-    random.id(),
-    endOf({ role, factorAt, ownDevice, createdAt: now }),
-    token,
-    now,
-    now,
-    id,
-    factorAt,
-    ownDevice,
-  );
-  return `${COOKIE}=${await signed(token)}`;
+  const session = await openSession(ORIGIN, id, { factor: full, device: "Testgerät", ownDevice });
+  if (full && !fresh) await db.run("UPDATE auth_session SET factorAt = ? WHERE id = ?", clock.plus({ minutes: -11 }), session.id);
+  return `${COOKIE}=${await signed(session.token)}`;
 }

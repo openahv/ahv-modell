@@ -18,6 +18,8 @@ import { CALLS } from "../../src/rahmen/aufrufe.js";
 import { seed } from "../../werkzeuge/beispiele.js";
 import { signIn } from "../hilfe/anmeldung.js";
 import { exampleOf } from "../hilfe/beispielwerte.js";
+import { startMailServer } from "../hilfe/postfach.js";
+import { accountChecks } from "../konten/in-workerd.js";
 import { readConfig } from "./einstellungen.js";
 
 process.env.WRANGLER_SEND_METRICS = "false";
@@ -42,8 +44,14 @@ delete config.$schema;
 const configPath = join(folder, "wrangler.json");
 writeFileSync(configPath, JSON.stringify(config));
 
+// Mails gehen an einen Mailserver auf diesem Rechner. So läuft auch der echte Versand mit.
+const postbox = await startMailServer();
 // Der Test meldet Personen an wie der Server selbst. Dafür kennen beide dasselbe Geheimnis.
-const secrets = { OPENAHV_GEHEIMNIS: crypto.randomUUID() + crypto.randomUUID(), OPENAHV_SICHERUNG: crypto.randomUUID() };
+const secrets = {
+  OPENAHV_GEHEIMNIS: crypto.randomUUID() + crypto.randomUUID(),
+  OPENAHV_SICHERUNG: crypto.randomUUID(),
+  OPENAHV_POSTFACH_KENNWORT: postbox.password,
+};
 const HOST = config.vars.OPENAHV_ADRESSEN;
 const ORIGIN = `https://${HOST}`;
 const harness = createTestHarness({
@@ -51,7 +59,13 @@ const harness = createTestHarness({
   workers: [
     {
       configPath,
-      vars: { ...config.vars, OPENAHV_PLATTFORM: "an", OPENAHV_STUFE: "3" },
+      vars: {
+        ...config.vars,
+        OPENAHV_PLATTFORM: "an",
+        OPENAHV_STUFE: "3",
+        OPENAHV_MAILSERVER: `localhost:${postbox.port}`,
+        OPENAHV_POSTFACH: postbox.account,
+      },
       secrets,
     },
   ],
@@ -99,6 +113,7 @@ check("eine Sitzung aus D1 gilt, und das Recht dazu", async () => {
   assert.equal((await (await send("/api/v1/admin/inbox", { headers: { Cookie: cookie } })).json()).error.code, "not_allowed");
   assert.equal((await (await send("/api/v1/profile")).json()).error.code, "not_signed_in");
 });
+for (const [name, run] of accountChecks({ send, origin: ORIGIN, postbox })) check(name, run);
 check("zu Grosses bricht ab", async () => {
   const answer = await send("/api/v1/tickets/states", { method: "POST", body: { items: "x".repeat(2_000_000) } });
   assert.equal(answer.status, 413);
@@ -152,6 +167,7 @@ for (const [name, run] of checks) {
 }
 if (problems) harness.debug();
 await harness.close();
+await postbox.close();
 rmSync(folder, { recursive: true, force: true, maxRetries: 5 });
 console.log(problems ? `${problems} Fehler` : `${checks.length} Prüfungen in der Laufzeit von Cloudflare. Alles gut.`);
 process.exit(problems ? 1 : 0);

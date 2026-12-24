@@ -1,7 +1,8 @@
 // VORLÄUFIG, gehört dem Baustein «konten». Namen und Bedeutung bleiben, der Inhalt wird vollständig.
 // Andere Bausteine greifen nie selbst in member, profile, verification oder consent. Dafür gibt es diese Funktionen.
 
-import { clock, db, random } from "../plattform/index.js";
+import { db, random } from "../plattform/index.js";
+import { checkWording, consentStep } from "./einwilligung.js";
 
 /**
  * Name, Tätigkeit, «spricht für» und Interessen, wie sie jetzt bestätigt sind. So frieren sie mit einer Fassung ein.
@@ -21,9 +22,11 @@ export async function authorDetails(memberId) {
 
 /**
  * Hält das ausdrückliche Ja zum Veröffentlichen fest. Gibt die Kennung und den Schritt zurück, der ins Bündel mit der Fassung gehört.
+ * Wirft «consent_missing», wenn das Ja nicht zum heutigen Wortlaut gehört.
  * @returns {Promise<{ id: string, step: null | [string, ...unknown[]] }>} step null: Das Ja zu diesem Dokument und Wortlaut gibt es schon
  */
 export async function giveConsent(memberId, documentId, textVersion) {
+  checkWording("publish", textVersion);
   const known = await db.value(
     "SELECT id FROM consent WHERE member_id = ? AND purpose = 'publish' AND object = ? AND text_version = ? AND withdrawn_at IS NULL",
     memberId,
@@ -32,17 +35,7 @@ export async function giveConsent(memberId, documentId, textVersion) {
   );
   if (known) return { id: known, step: null };
   const id = random.id();
-  return {
-    id,
-    step: [
-      "INSERT INTO consent (id, member_id, purpose, object, text_version, given_at) VALUES (?, ?, 'publish', ?, ?, ?)",
-      id,
-      memberId,
-      documentId,
-      textVersion,
-      clock.now(),
-    ],
-  };
+  return { id, step: consentStep({ id, memberId, purpose: "publish", object: documentId, textVersion }) };
 }
 
 /** Personen nach Name oder Adresse des Profils, für die Verwaltung. Nie nach Mail. Höchstens 50. */

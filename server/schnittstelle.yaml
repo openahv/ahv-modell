@@ -58,13 +58,25 @@ x-limits:
     counted_by: part
     rules: [{ per: address, max: 20, seconds: 600 }, { per: connection, max: 20, seconds: 600 }]
   code:
-    text: 5 Versuche je Code, jeder Code gilt 10 Minuten.
+    text: 5 falsche Eingaben je Code und Anschluss, 50 je Code für alle zusammen. So verbraucht niemand den Code einer anderen Person. Jeder Code aus einer Mail gilt 10 Minuten.
     counted_by: part
     rules: [{ per: code, max: 5, seconds: 600 }]
+  app_code:
+    text: 5 Codes aus der App je Konto in 10 Minuten und 30 am Tag. Nur falsche zählen. Ein neues Passwort beginnt von vorn, denn das alte kannte jemand.
+    counted_by: part
+    rules: [{ per: code, max: 5, seconds: 600 }, { per: code, max: 30, seconds: 86400 }]
+  once:
+    text: Jeder Code aus der App gilt einmal.
+    counted_by: part
+    rules: [{ per: code, max: 1, seconds: 300 }]
   mail:
-    text: 3 Mails je Adresse und Stunde, 10 je Anschluss und Stunde, 80 am Tag für alle zusammen, denn das Postfach schafft 100.
+    text: 3 Mails je Adresse und Stunde, 10 Bitten je Anschluss und Stunde, 80 Mails am Tag für alle zusammen, denn das Postfach schafft 100. Kommt für eine Adresse die vierte Bitte, gilt der Code aus der letzten Mail wieder 10 Minuten.
     counted_by: part
     rules: [{ per: address, max: 3, seconds: 3600 }, { per: connection, max: 10, seconds: 3600 }, { per: all, max: 80, seconds: 86400 }]
+  signup:
+    text: Neue Konten, zusätzlich zu «mail». 3 je Anschluss und Stunde, danach verlangt jedes eine Rechenaufgabe. 40 am Tag für alle zusammen, damit immer Mails für bestehende Konten übrig sind.
+    counted_by: part
+    rules: [{ per: connection, max: 3, seconds: 3600, then: puzzle }, { per: all, max: 40, seconds: 86400 }]
   verify:
     text: 5 begonnene Nachweise je Konto und Tag.
     rules: [{ per: member, max: 5, seconds: 86400 }]
@@ -170,7 +182,7 @@ paths:
       x-right: first_step
       x-stage: 1
       x-when-blocked: true
-      x-limit: code
+      x-limit: app_code
       x-when-paused: true
       requestBody:
         required: true
@@ -294,7 +306,7 @@ paths:
       x-right: member
       x-stage: 1
       x-when-blocked: true
-      x-limit: code
+      x-limit: app_code
       x-when-paused: true
       requestBody:
         required: true
@@ -322,7 +334,7 @@ paths:
       x-part: konten
       x-right: visitor
       x-stage: 1
-      x-limit: mail
+      x-limit: signup
       x-switch: registration
       requestBody:
         required: true
@@ -613,6 +625,8 @@ paths:
       x-right: member
       x-stage: 1
       x-when-blocked: true
+      parameters:
+        - { $ref: "#/components/parameters/cursor" }
       responses:
         "200":
           description: "Liste"
@@ -629,6 +643,7 @@ paths:
                   next: { type: [string, "null"] }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
   /consents:
     get:

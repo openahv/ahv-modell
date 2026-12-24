@@ -61,7 +61,6 @@ const DECISIONS = {
       ["DELETE FROM auth_passkey WHERE userId = ?", person.id],
       ["DELETE FROM auth_totp WHERE userId = ?", person.id],
       ["DELETE FROM auth_account WHERE userId = ?", person.id],
-      ["UPDATE auth_user SET twoFactorEnabled = 0 WHERE id = ?", person.id],
       ["DELETE FROM recovery_code WHERE member_id = ?", person.id],
       endSessions(person.id),
       ["UPDATE member SET reset_from = ? WHERE id = ?", from, person.id],

@@ -6,7 +6,6 @@ CREATE TABLE auth_user (
   email              TEXT NOT NULL COLLATE NOCASE UNIQUE,
   emailVerified      INTEGER NOT NULL DEFAULT 0,
   image              TEXT,                                   -- bleibt leer
-  twoFactorEnabled   INTEGER NOT NULL DEFAULT 0,
   createdAt          TEXT NOT NULL,
   updatedAt          TEXT NOT NULL
 );
@@ -52,14 +51,14 @@ CREATE TABLE auth_token (                                    -- heisst in der Bi
 );
 CREATE INDEX auth_token_identifier ON auth_token (identifier);
 
+-- Der Code aus der App. Die einzige Tabelle hier, die nicht die Bibliothek füllt: Ihr eigener Teil dafür zählt falsche Codes nur vor der Anmeldung und
+-- nimmt denselben Code zweimal an. Verschlüsselt und geprüft wird trotzdem mit ihren Funktionen.
 CREATE TABLE auth_totp (
   id                 TEXT PRIMARY KEY,
-  secret             TEXT NOT NULL,
-  backupCodes        TEXT NOT NULL,
+  secret             TEXT NOT NULL,                          -- verschlüsselt mit unserem Geheimnis
   userId             TEXT NOT NULL REFERENCES auth_user (id) ON DELETE CASCADE,
-  verified           INTEGER NOT NULL DEFAULT 0,
-  failedVerificationCount INTEGER NOT NULL DEFAULT 0,
-  lockedUntil        TEXT
+  verified           INTEGER NOT NULL DEFAULT 0 CHECK (verified IN (0, 1)), -- erst nach dem ersten richtigen Code. Bis dahin gilt eine frühere App weiter
+  createdAt          TEXT NOT NULL
 );
 CREATE INDEX auth_totp_user ON auth_totp (userId);
 

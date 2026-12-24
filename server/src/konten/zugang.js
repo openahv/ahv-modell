@@ -1,0 +1,185 @@
+// Der Zugang zum eigenen Konto: Passkeys, Passwort mit App, Ersatzcodes, Mail-Adresse.
+//
+// Den ersten Faktor richtet man in der Vorstufe ein, gleich nach dem Code aus der Mail. Für jede spätere Änderung verlangt der Kern einen Faktor, der
+// höchstens zehn Minuten alt ist. Was sich ändert, steht in den Ereignissen, und die Person bekommt eine Mail.
+// Ein Passwort öffnet das Konto nur zusammen mit der App. Darum gehen beide auch zusammen wieder weg.
+
+import { count } from "../kern/index.js";
+import { forgetGone, rememberGone } from "../kern/loeschliste.js";
+import { clock, db, mail, queueMail, random } from "../plattform/index.js";
+import { reply } from "../rahmen/antwort.js";
+import { ApiError } from "../rahmen/fehler.js";
+import { completeSignIn, useAppCode } from "./anmelden.js";
+import * as library from "./bibliothek.js";
+import { askForMail, checkCode, cleanMail, newRecoveryCodes, renewCodes, sendCode, useCode } from "./codes.js";
+import { event } from "./ereignisse.js";
+import { checkPassword } from "./regeln.js";
+import { deviceFrom, looksLikePasskey, stateOf, withSession } from "./stand.js";
+
+/** Form Factors. */
+export async function factorsOf(memberId) {
+  const passkeys = await db.all(
+    "SELECT id, coalesce(name, 'Passkey') AS name, substr(createdAt, 1, 10) AS added_on FROM auth_passkey WHERE userId = ? ORDER BY createdAt, rowid",
+    memberId,
+  );
+  const { app, left, password } = await db.one(
+    `SELECT EXISTS (SELECT 1 FROM auth_totp WHERE userId = ?1 AND verified = 1) AS app, EXISTS (SELECT 1 FROM auth_account WHERE userId = ?1) AS password,
+            (SELECT count(*) FROM recovery_code WHERE member_id = ?1 AND used_at IS NULL) AS left`,
+    memberId,
+  );
+  return { passkeys, app: app === 1, recovery_codes_left: left, password: password === 1 };
+}
+
+const loginOf = (memberId) =>
+  db.one("SELECT email, EXISTS (SELECT 1 FROM auth_account WHERE userId = auth_user.id) AS password FROM auth_user WHERE id = ?", memberId);
+
+const endOtherSessions = (member) => ["DELETE FROM auth_session WHERE userId = ? AND id <> ?", member.id, member.session];
+
+// In der Vorstufe ist der neue Faktor zugleich der zweite Schritt: Die Person hat ihn eben gezeigt.
+async function factorAdded(member, { origin, header, cookies = [], steps = [] }) {
+  const device = deviceFrom(header);
+  await db.batch([
+    ...steps,
+    ["UPDATE member SET reset_from = NULL WHERE id = ? AND reset_from IS NOT NULL", member.id],
+    event(member.id, "factor_added", device),
+    member.full && queueMail("factor_added", { member: member.id }),
+  ]);
+  if (member.full) return reply(201, await factorsOf(member.id), { cookies });
+  const { session, ownDevice } = await completeSignIn(member, { origin, device });
+  return withSession(session, { ownDevice, cookies, status: 201, body: await factorsOf(member.id) });
+}
+
+export const routes = {
+  listFactors: ({ member }) => factorsOf(member.id),
+
+  async changeAccount({ body, member, connection, origin, header, later }) {
+    const { password, email_code: code } = body;
+    const email = body.email === undefined ? null : cleanMail(body.email);
+    if ((password === undefined) === (email === null)) throw new ApiError("invalid", { field: email === null ? "password" : "email" }); // eines aufs Mal
+    if (email === null) await newPassword({ password, member, origin, header });
+    else if (!member.full) throw new ApiError("factor_missing");
+    else if (code === undefined) await askNewMail({ email, member, connection, later });
+    else await takeNewMail({ email, code, member, connection, header });
+    return stateOf(member);
+  },
+
+  async startPasskey({ member, origin }) {
+    const { options, cookies } = await library.startPasskeySetup(origin, member.id);
+    return reply(200, options, { cookies });
+  },
+
+  async addPasskey({ body, member, origin, header }) {
+    if (!looksLikePasskey(body.response)) throw new ApiError("invalid", { field: "response" });
+    const name = body.name.trim() || deviceFrom(header);
+    const added = await library.finishPasskeySetup(origin, header("Cookie"), body.response, { memberId: member.id, name });
+    if (!added) throw new ApiError("invalid", { field: "response" });
+    return factorAdded(member, { origin, header, cookies: added.cookies });
+  },
+
+  /** Gibt den Schlüssel für die App. Er gilt erst nach dem ersten richtigen Code, bis dahin bleibt eine frühere App in Kraft. */
+  async startTotp({ member }) {
+    const { email, password } = await loginOf(member.id);
+    if (!password) throw new ApiError("invalid", { field: "password" }); // zuerst das Passwort, denn die App allein öffnet nichts
+    const { stored, uri, shown } = await library.newAppSecret(email);
+    await db.batch([
+      ["DELETE FROM auth_totp WHERE userId = ? AND verified = 0", member.id],
+      ["INSERT INTO auth_totp (id, secret, userId, createdAt) VALUES (?, ?, ?, ?)", random.id(), stored, member.id, clock.now()],
+    ]);
+    return { secret: shown, uri };
+  },
+
+  async addTotp({ body, member, origin, header }) {
+    const app = await db.one("SELECT id, secret FROM auth_totp WHERE userId = ? AND verified = 0", member.id);
+    const giveBack = await count("app_code", { code: `${member.id} ${app?.id}` });
+    if (!app || !(await library.appCodeMatches(app.secret, body.code))) throw new ApiError("code_wrong", { field: "code" });
+    await useAppCode(member.id, body.code);
+    await giveBack();
+    const before = await db.value("SELECT id FROM auth_totp WHERE userId = ? AND verified = 1", member.id);
+    if (before) await rememberGone(before, "factor_removed");
+    const steps = [
+      ["DELETE FROM auth_totp WHERE userId = ? AND id <> ?", member.id, app.id],
+      ["UPDATE auth_totp SET verified = 1 WHERE id = ?", app.id],
+    ];
+    return factorAdded(member, { origin, header, steps });
+  },
+
+  /** Zehn neue Ersatzcodes. Danach gelten die alten nicht mehr, und gezeigt werden die neuen nur dieses eine Mal. */
+  async renewRecoveryCodes({ member, header }) {
+    const had = (await db.value("SELECT count(*) FROM recovery_code WHERE member_id = ?", member.id)) > 0;
+    const { codes, steps } = await newRecoveryCodes(member.id);
+    await db.batch([...steps, event(member.id, "codes_renewed", deviceFrom(header)), had && queueMail("codes_renewed", { member: member.id })]);
+    return { codes };
+  },
+
+  /** Entfernt einen Passkey oder mit «app» das Passwort samt App. Ein Weg hinein bleibt immer übrig. Alle anderen Geräte sind danach abgemeldet. */
+  async removeFactor({ path: { id }, member, header }) {
+    const app = await db.value("SELECT id FROM auth_totp WHERE userId = ? AND verified = 1", member.id);
+    const factor = id === "app" ? app : await db.value("SELECT id FROM auth_passkey WHERE id = ? AND userId = ?", id, member.id);
+    if (!factor) throw new ApiError("not_found");
+    await rememberGone(factor, "factor_removed");
+    // Die Bedingung steht im selben Befehl. So bleibt auch dann einer übrig, wenn zwei Fenster gleichzeitig die letzten zwei entfernen.
+    const gone = await db.run(
+      id === "app"
+        ? "DELETE FROM auth_totp WHERE id = ?1 AND EXISTS (SELECT 1 FROM auth_passkey WHERE userId = ?2)"
+        : `DELETE FROM auth_passkey WHERE id = ?1 AND (EXISTS (SELECT 1 FROM auth_passkey WHERE userId = ?2 AND id <> ?1)
+             OR EXISTS (SELECT 1 FROM auth_totp WHERE userId = ?2 AND verified = 1))`,
+      factor,
+      member.id,
+    );
+    if (!gone) {
+      await forgetGone(factor, "factor_removed");
+      throw new ApiError("conflict");
+    }
+    await db.batch([
+      id === "app" && ["DELETE FROM auth_account WHERE userId = ?", member.id],
+      endOtherSessions(member),
+      event(member.id, "factor_removed", deviceFrom(header)),
+      queueMail("factor_removed", { member: member.id }),
+    ]);
+    return factorsOf(member.id);
+  },
+};
+
+async function newPassword({ password, member, origin, header }) {
+  const { email } = await loginOf(member.id);
+  await checkPassword(password, email);
+  await library.setPassword(origin, member.id, password);
+  if (!member.full) return; // Beim ersten Einrichten gibt es noch nichts zu melden
+  await db.batch([
+    endOtherSessions(member),
+    event(member.id, "password_changed", deviceFrom(header)),
+    queueMail("password_changed", { member: member.id }),
+  ]);
+}
+
+// Antwortet immer gleich. Sonst fände eine angemeldete Person heraus, wer sonst noch ein Konto hat.
+const askNewMail = ({ email, member, connection, later }) =>
+  askForMail(
+    { purpose: "change_email", email, connection, later },
+    {
+      async send() {
+        const owner = await db.value("SELECT id FROM auth_user WHERE email = ?", email);
+        if (owner === member.id || !library.mailWorks(email)) return false;
+        if (owner) await mail.send({ to: email, template: "account_exists" });
+        else await sendCode({ purpose: "change_email", email, memberId: member.id });
+        return true;
+      },
+      renew: () => renewCodes("change_email", email),
+    },
+  );
+
+async function takeNewMail({ email, code, member, connection, header }) {
+  const mailed = await checkCode({ purpose: "change_email", code, connection, email, memberId: member.id });
+  const { email: before } = await loginOf(member.id);
+  // Zuerst die Nachricht an die alte Adresse. Geht sie nicht hinaus, ändert sich nichts, sonst merkte die echte Person eine Übernahme nie.
+  await mail.send({ to: before, template: "email_changed" });
+  try {
+    await db.batch([
+      ["UPDATE auth_user SET email = ?, updatedAt = ? WHERE id = ?", email, clock.now(), member.id],
+      useCode(mailed),
+      event(member.id, "email_changed", deviceFrom(header)),
+    ]);
+  } catch (error) {
+    throw error.kind === "unique" ? new ApiError("invalid", { field: "email" }) : error;
+  }
+}

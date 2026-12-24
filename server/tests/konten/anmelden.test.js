@@ -1,0 +1,348 @@
+// Anmelden mit Passkey, mit Passwort und App, und was geschieht, wenn jemand rät.
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { who } from "../../src/kern/index.js";
+import { COOKIE } from "../../src/kern/sitzung.js";
+import { sessionInLibrary } from "../../src/konten/bibliothek.js";
+import { clock, db } from "../../src/plattform/index.js";
+import { advanceClock, setClock } from "../../src/plattform/uhr.js";
+import { appCode, newBrowser, newDevice } from "../hilfe/geraet.js";
+import { elsewhere, lastMail, newAccount, PASSWORD, passkeySignIn, passwordSignIn } from "../hilfe/konto.js";
+import { newServer, ORIGIN } from "../hilfe/server.js";
+
+const MAIL = "person@beispiel.test";
+const code = (answer) => answer.body?.error?.code ?? answer.status;
+const stage = async (browser) => (await browser.call("GET", "/session")).body.stage;
+
+// ---- Passkey --------------------------------------------------------------------------------------------------------------------------------
+
+test("ein Passkey meldet in einem Schritt an", async () => {
+  const server = await newServer({ stage: 2 });
+  const { device } = await newAccount(server, MAIL);
+  const browser = elsewhere(server);
+  const answer = await passkeySignIn(browser, device);
+  assert.deepEqual([answer.status, answer.body.stage], [200, "full"]);
+  assert.deepEqual([...browser.jar.keys()], [COOKIE], "das Cookie der Aufgabe ist danach weg");
+  assert.equal((await browser.call("POST", "/account/factors/recovery")).status, 201, "der Passkey ist zugleich der frische Faktor");
+});
+
+test("ein Passkey gilt nur auf unserer Adresse, nur mit Finger oder PIN und nur für die gestellte Aufgabe", async () => {
+  const server = await newServer({ stage: 2 });
+  const { device } = await newAccount(server, MAIL);
+  const browser = elsewhere(server);
+  assert.equal(code(await passkeySignIn(browser, device, { origin: "https://openahv-login.test" })), "sign_in_failed");
+  assert.equal(code(await passkeySignIn(browser, device, { host: "openahv-login.test" })), "sign_in_failed");
+  assert.equal(code(await passkeySignIn(browser, device, { pin: false })), "sign_in_failed");
+  assert.equal(code(await passkeySignIn(browser, newDevice())), "sign_in_failed", "ein fremdes Gerät");
+  const { body: task } = await browser.call("POST", "/session/passkey/start");
+  const response = device.signIn(task);
+  const send = (from) => from.call("POST", "/session/passkey", { response, own_device: true });
+  assert.equal(code(await send(newBrowser(server))), "sign_in_failed", "ein anderer Browser hat diese Aufgabe nie bekommen");
+  const jar = new Map(browser.jar);
+  assert.equal((await send(browser)).status, 200);
+  for (const [name, value] of jar) browser.jar.set(name, value);
+  assert.equal(code(await send(browser)), "sign_in_failed", "dieselbe Antwort ein zweites Mal");
+});
+
+test("eine Antwort in falscher Form ist ein Fehler der Eingabe und keine Störung", async () => {
+  const server = await newServer({ stage: 2 });
+  const { device } = await newAccount(server, MAIL);
+  const browser = elsewhere(server);
+  const { body: task } = await browser.call("POST", "/session/passkey/start");
+  const good = device.signIn(task);
+  for (const response of [{}, { id: good.id }, { ...good, response: null }, { ...good, id: 5 }, { ...good, type: "x" }, { ...good, response: {} }])
+    assert.equal(
+      code(await browser.call("POST", "/session/passkey", { response, own_device: true })),
+      "invalid",
+      JSON.stringify(response).slice(0, 80),
+    );
+  const broken = { ...good, response: { ...good.response, clientDataJSON: "x" } };
+  assert.equal(code(await browser.call("POST", "/session/passkey", { response: broken, own_device: true })), "sign_in_failed");
+});
+
+// ---- Passwort und App -----------------------------------------------------------------------------------------------------------------------
+
+test("ein Passwort allein ist nur die Vorstufe, erst der Code aus der App meldet an", async () => {
+  const server = await newServer({ stage: 2 });
+  const { secret } = await newAccount(server, MAIL, { passkey: false, app: true });
+  const browser = elsewhere(server);
+  const first = await passwordSignIn(browser, MAIL);
+  assert.deepEqual([first.body.stage, first.body.needs, first.body.member], ["first_step", ["second_factor"], undefined]);
+  for (const [method, path] of [
+    ["GET", "/profile"],
+    ["GET", "/account/factors"],
+    ["GET", "/account/sessions"],
+    ["GET", "/documents"],
+  ])
+    assert.equal(code(await browser.call(method, path)), "factor_missing", path);
+  assert.equal(
+    code(await browser.call("POST", "/account/factors/passkey/start")),
+    "fresh_factor_needed",
+    "mit dem Passwort allein kein neuer Faktor",
+  );
+  assert.equal(code(await browser.call("PATCH", "/account", { password: "ganz neues Passwort hier" })), "fresh_factor_needed");
+  const before = browser.jar.get(COOKIE);
+  const second = await browser.call("POST", "/session/second-factor", { code: appCode(secret) });
+  assert.equal(second.body.stage, "full");
+  assert.notEqual(browser.jar.get(COOKIE), before, "nach dem Faktor gibt es eine neue Sitzung");
+  assert.equal(await db.value("SELECT count(*) FROM auth_session WHERE factorAt IS NULL"), 0, "die Vorstufe ist weg");
+});
+
+test("jeder Code aus der App gilt einmal", async () => {
+  const server = await newServer({ stage: 2 });
+  const { secret } = await newAccount(server, MAIL, { passkey: false, app: true });
+  const used = appCode(secret);
+  const [first, second] = [elsewhere(server, 1), elsewhere(server, 2)];
+  for (const browser of [first, second]) await passwordSignIn(browser, MAIL);
+  assert.equal((await first.call("POST", "/session/second-factor", { code: used })).status, 200);
+  assert.equal(code(await second.call("POST", "/session/second-factor", { code: used })), "code_wrong");
+});
+
+test("nach fünf falschen Codes ist zehn Minuten Schluss, und ein neues Passwort beginnt von vorn", async () => {
+  const server = await newServer({ stage: 2 });
+  const { secret, id } = await newAccount(server, MAIL, { passkey: false, app: true });
+  const thief = elsewhere(server); // kennt das Passwort
+  await passwordSignIn(thief, MAIL);
+  const right = appCode(secret, 1);
+  const wrong = [0, 1, 2, 3, 4, 5, 6]
+    .map((n) => String(n).repeat(6))
+    .filter((entry) => ![-1, 0, 1, 2].some((ahead) => appCode(secret, ahead) === entry));
+  for (const entry of wrong.slice(0, 5)) assert.equal(code(await thief.call("POST", "/session/second-factor", { code: entry })), "code_wrong");
+  const person = newBrowser(server);
+  await passwordSignIn(person, MAIL);
+  assert.equal(code(await person.call("POST", "/session/second-factor", { code: right })), "too_many", "auch von einem anderen Anschluss");
+  await person.call("POST", "/password/forgot", { email: MAIL });
+  const { token } = lastMail(server, MAIL, "password_reset").data;
+  assert.equal((await person.call("POST", "/password/reset", { token, password: "vier gelbe Velos im Schnee" })).status, 204);
+  assert.equal(await db.value("SELECT count(*) FROM auth_session WHERE userId = ?", id), 0, "das neue Passwort wirft die Diebin hinaus");
+  assert.equal(code(await passwordSignIn(thief, MAIL)), "sign_in_failed");
+  await passwordSignIn(person, MAIL, "vier gelbe Velos im Schnee");
+  assert.equal((await person.call("POST", "/session/second-factor", { code: right })).status, 200);
+});
+
+test("ein richtiger Code zählt nicht, sonst wäre nach fünfmal Anmelden Schluss", async () => {
+  const server = await newServer({ stage: 2 });
+  await newAccount(server, MAIL, { passkey: false, app: true });
+  const browser = newBrowser(server);
+  for (let i = 0; i < 25; i += 1) assert.equal((await passwordSignIn(browser, MAIL)).status, 200, `Versuch ${i}`);
+});
+
+// ---- Durchprobieren -------------------------------------------------------------------------------------------------------------------------
+
+const tally = (tries) => {
+  const seen = {};
+  for (const answer of tries) seen[code(answer)] = (seen[code(answer)] ?? 0) + 1;
+  return seen;
+};
+
+test("tausend falsche Passwörter gegen ein Konto von tausend Anschlüssen: zwanzig werden geprüft, und die echte Person kommt trotzdem hinein", async () => {
+  const server = await newServer({ stage: 2 });
+  const { device, secret } = await newAccount(server, MAIL, { app: true });
+  const answers = [];
+  for (let i = 0; i < 1000; i += 1) {
+    const browser = newBrowser(server, { address: `10.${Math.floor(i / 250)}.${i % 250}.1` });
+    answers.push(await passwordSignIn(browser, MAIL, `falsches Passwort ${i}`));
+  }
+  assert.deepEqual(tally(answers), { sign_in_failed: 20, too_many: 980 });
+
+  assert.equal((await passkeySignIn(newBrowser(server), device)).status, 200, "mit Passkey sofort");
+
+  const browser = newBrowser(server);
+  assert.equal(code(await passwordSignIn(browser, MAIL)), "too_many", "auch das richtige Passwort wartet");
+  // Jemand anderes hat die drei Mails der Stunde schon ausgelöst
+  for (let i = 0; i < 3; i += 1) await elsewhere(server).call("POST", "/session/code", { email: MAIL, purpose: "unlock" });
+  advanceClock({ minutes: 9 });
+  assert.equal((await browser.call("POST", "/session/code", { email: MAIL, purpose: "unlock" })).status, 202);
+  advanceClock({ minutes: 9 });
+  const { code: mail_code } = lastMail(server, MAIL, "code").data;
+  assert.equal((await passwordSignIn(browser, MAIL, PASSWORD, { mail_code })).body.stage, "first_step");
+  assert.equal((await browser.call("POST", "/session/second-factor", { code: appCode(secret, 1) })).body.stage, "full");
+});
+
+test("tausend falsche Passwörter von einem Anschluss gegen fünfhundert Konten: zwanzig werden geprüft", async () => {
+  const server = await newServer({ stage: 2 });
+  await newAccount(server, MAIL, { app: true });
+  const attacker = elsewhere(server);
+  const answers = [];
+  for (let i = 0; i < 1000; i += 1)
+    answers.push(await passwordSignIn(attacker, i % 500 === 0 ? MAIL : `konto${i % 500}@beispiel.test`, "Sommer2026!"));
+  assert.deepEqual(tally(answers), { sign_in_failed: 20, too_many: 980 });
+  assert.equal((await passwordSignIn(newBrowser(server), MAIL)).status, 200, "andere Anschlüsse merken davon nichts");
+});
+
+test("der Code aus der Mail allein öffnet nichts und erlaubt höchstens fünf Passwörter", async () => {
+  const server = await newServer({ stage: 2 });
+  await newAccount(server, MAIL, { app: true });
+  const thief = elsewhere(server); // liest das Postfach mit
+  await thief.call("POST", "/session/code", { email: MAIL, purpose: "unlock" });
+  const { code: mail_code } = lastMail(server, MAIL, "code").data;
+  const answers = [];
+  for (let i = 0; i < 12; i += 1) answers.push(await passwordSignIn(thief, MAIL, `falsches Passwort ${i}`, { mail_code }));
+  assert.deepEqual(tally(answers), { sign_in_failed: 5, too_many: 7 });
+  assert.equal(await stage(thief), "none");
+});
+
+// ---- Kein Verrat ----------------------------------------------------------------------------------------------------------------------------
+
+test("ob es ein Konto gibt, verrät keine Antwort", async () => {
+  const server = await newServer({ stage: 3 });
+  await newAccount(server, MAIL, { app: true });
+  await newAccount(server, "nur-passkey@beispiel.test");
+  const people = [MAIL, "nur-passkey@beispiel.test", "niemand@beispiel.test"];
+  const asks = {
+    anmelden: (browser, email) => passwordSignIn(browser, email, "falsches Passwort"),
+    entsperren: (browser, email) => browser.call("POST", "/session/code", { email, purpose: "unlock" }),
+    "Gerät verloren": (browser, email) => browser.call("POST", "/session/code", { email, purpose: "recovery" }),
+    "Gerät verloren, falscher Code": (browser, email) =>
+      browser.call("POST", "/session/recovery", { email, mail_code: "000000", recovery_code: "1-22222-22222" }),
+    "Passwort vergessen": (browser, email) => browser.call("POST", "/password/forgot", { email }),
+  };
+  let last = 1;
+  for (const [name, ask] of Object.entries(asks)) {
+    const answers = [];
+    for (const email of people) {
+      last += 1;
+      answers.push(await ask(elsewhere(server, last), email));
+    }
+    const plain = answers.map(({ status, text, headers }) => JSON.stringify([status, text, [...headers.keys()].sort()]));
+    assert.equal(new Set(plain).size, 1, `${name}: ${plain.join("\n")}`);
+  }
+  assert.equal(lastMail(server, "niemand@beispiel.test"), undefined);
+});
+
+test("Bitten für unbekannte Adressen verbrauchen den Vorrat an Mails nicht", async () => {
+  const server = await newServer({ stage: 2 });
+  await newAccount(server, MAIL, { app: true });
+  for (let i = 0; i < 100; i += 1) await elsewhere(server, 1 + i).call("POST", "/password/forgot", { email: `niemand${i}@beispiel.test` });
+  assert.equal((await elsewhere(server, 150).call("POST", "/password/forgot", { email: MAIL })).status, 202);
+  assert.equal(lastMail(server, MAIL).template, "password_reset");
+});
+
+// ---- Sitzung --------------------------------------------------------------------------------------------------------------------------------
+
+test("vor dem Anmelden gibt es kein Cookie, ausser der Aufgabe nach einem Klick auf «Anmelden»", async () => {
+  const server = await newServer({ stage: 2 });
+  await newAccount(server, MAIL, { app: true });
+  const browser = elsewhere(server);
+  await browser.call("GET", "/session");
+  await browser.call("POST", "/session/code", { email: MAIL, purpose: "unlock" });
+  await passwordSignIn(browser, MAIL, "falsches Passwort");
+  assert.equal(browser.cookie(), null);
+  const answer = await browser.call("POST", "/session/passkey/start");
+  const [cookie] = answer.headers.getSetCookie();
+  assert.match(cookie, /^__Host-openahv\.aufgabe=/);
+  for (const part of ["Path=/", "Secure", "HttpOnly", "SameSite=Lax", "Max-Age=300"]) assert.ok(cookie.split("; ").includes(part), part);
+});
+
+test("«Das ist mein Gerät» gilt bei beiden Wegen, ohne Haken endet alles mit dem Fenster", async () => {
+  const server = await newServer({ stage: 2 });
+  const { device, secret } = await newAccount(server, MAIL, { app: true });
+  const kept = (answer) => /Max-Age=2592000/.test(answer.headers.getSetCookie().find((line) => line.startsWith(`${COOKIE}=`)));
+  assert.equal(kept(await passkeySignIn(elsewhere(server), device, { own: true })), true);
+  assert.equal(kept(await passkeySignIn(elsewhere(server), device, { own: false })), false);
+  for (const own_device of [true, false]) {
+    const browser = elsewhere(server);
+    await passwordSignIn(browser, MAIL, PASSWORD, { own_device });
+    const answer = await browser.call("POST", "/session/second-factor", { code: appCode(secret, own_device ? 0 : 1) });
+    assert.equal(kept(answer), own_device);
+    const { ends_at } = answer.body;
+    assert.equal(ends_at, clock.plus(own_device ? { days: 7 } : { hours: 2 }));
+  }
+});
+
+test("abmelden beendet die Sitzung auf dem Server, mit «everywhere» alle", async () => {
+  const server = await newServer({ stage: 2 });
+  const { device, browser: laptop } = await newAccount(server, MAIL);
+  const [phone, tablet] = [elsewhere(server, 1), elsewhere(server, 2)];
+  for (const browser of [phone, tablet]) await passkeySignIn(browser, device);
+  const stolen = phone.cookie();
+  assert.equal((await phone.call("DELETE", "/session")).status, 204);
+  assert.equal(phone.cookie(), null);
+  assert.equal((await server.call("GET", "/session", null, { cookie: stolen })).body.signed_in, false, "das alte Cookie gilt nicht mehr");
+  assert.equal(await stage(laptop), "full");
+  assert.equal((await laptop.call("DELETE", "/session?everywhere=1")).status, 204);
+  assert.equal(await stage(tablet), "none");
+});
+
+test("wer sich neu anmeldet, lässt keine alte Sitzung zurück", async () => {
+  const server = await newServer({ stage: 2 });
+  const { device, browser } = await newAccount(server, MAIL, { app: true });
+  for (let i = 0; i < 3; i += 1) await passkeySignIn(browser, device);
+  await passwordSignIn(browser, MAIL);
+  assert.equal(await db.value("SELECT count(*) FROM auth_session"), 1);
+});
+
+test("die Bibliothek und unsere eigene Prüfung sehen immer dieselbe Sitzung", async (t) => {
+  t.after(() => setClock("2027-03-01T10:00:00.000Z"));
+  const server = await newServer({ stage: 2 });
+  setClock(null); // Die Bibliothek rechnet mit der echten Uhr
+  const { id, device, browser: laptop } = await newAccount(server, MAIL, { app: true });
+  const phone = elsewhere(server);
+  await passkeySignIn(phone, device);
+  const half = elsewhere(server, 3);
+  await passwordSignIn(half, MAIL);
+  const good = phone.cookie();
+  const cookies = {
+    laptop: laptop.cookie(),
+    handy: good,
+    vorstufe: half.cookie(),
+    leer: "",
+    "falsche Unterschrift": good.replace(/.{6}$/, "AAAAA%3D"),
+    "ohne Unterschrift": good.split(".")[0],
+    "anderer Name": good.replace(COOKIE, "openahv"),
+  };
+  const compare = async (name, cookie) => {
+    const ours = await who(new Request(`${ORIGIN}/api/v1/session`, { headers: { Cookie: cookie } }));
+    const theirs = await sessionInLibrary(ORIGIN, cookie);
+    assert.equal(ours?.session ?? null, theirs?.session.id ?? null, name);
+    assert.equal(ours?.id ?? null, theirs?.user.id ?? null, name);
+    return ours !== null;
+  };
+  const found = {};
+  for (const [name, cookie] of Object.entries(cookies)) found[name] = await compare(name, cookie);
+  assert.deepEqual(found, {
+    laptop: true,
+    handy: true,
+    vorstufe: true,
+    leer: false,
+    "falsche Unterschrift": false,
+    "ohne Unterschrift": false,
+    "anderer Name": false,
+  });
+  await db.run("UPDATE auth_session SET expiresAt = ? WHERE userId = ? AND factorAt IS NULL", clock.plus({ seconds: -1 }), id);
+  assert.equal(await compare("abgelaufen", cookies.vorstufe), false);
+  await phone.call("DELETE", "/session");
+  assert.equal(await compare("abgemeldet", cookies.handy), false);
+});
+
+test("vor heiklen Schritten zeigt die Person nochmals, dass sie es ist, und niemand anderes", async () => {
+  const server = await newServer({ stage: 2 });
+  const { device, secret, browser } = await newAccount(server, MAIL, { app: true });
+  const other = await newAccount(server, "andere@beispiel.test");
+  advanceClock({ minutes: 10 });
+  assert.equal(code(await browser.call("POST", "/account/factors/recovery")), "fresh_factor_needed");
+  const show = async (which) => {
+    const { body: task } = await browser.call("POST", "/session/passkey/start");
+    return browser.call("POST", "/session/refresh", { response: which.signIn(task) });
+  };
+  assert.equal(code(await show(other.device)), "sign_in_failed", "ein fremder Passkey genügt nicht");
+  assert.equal(code(await browser.call("POST", "/account/factors/recovery")), "fresh_factor_needed");
+  const sessions = await db.value("SELECT count(*) FROM auth_session");
+  const shown = await show(device);
+  assert.deepEqual([shown.status, shown.body.fresh_until], [200, clock.plus({ minutes: 10 })]);
+  assert.equal(await db.value("SELECT count(*) FROM auth_session"), sessions, "dabei entsteht keine zusätzliche Sitzung");
+  assert.equal((await browser.call("POST", "/account/factors/recovery")).status, 201);
+  advanceClock({ minutes: 11 });
+  assert.equal((await browser.call("POST", "/session/refresh", { code: appCode(secret) })).status, 200);
+  assert.equal(code(await browser.call("POST", "/session/refresh", {})), "invalid");
+});
+
+test("falsche Passwörter stehen in den Ereignissen der Person, höchstens einmal in der Stunde", async () => {
+  const server = await newServer({ stage: 2 });
+  const { browser } = await newAccount(server, MAIL, { app: true });
+  for (let i = 0; i < 3; i += 1) await passwordSignIn(elsewhere(server), MAIL, "falsches Passwort");
+  const { body } = await browser.call("GET", "/account/events");
+  assert.equal(body.items.filter((item) => item.kind === "sign_in_failed").length, 1);
+  assert.equal(body.items[0].device, "Firefox auf Windows");
+});

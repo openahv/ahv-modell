@@ -70,13 +70,12 @@ test("Faktoren zurücksetzen lässt keinen einzigen Weg offen", async () => {
   const server = await start();
   const now = clock.now();
   await db.batch([
-    ["INSERT INTO auth_totp (id, secret, backupCodes, userId, verified) VALUES ('t', 'x', 'x', 'person', 1)"],
+    ["INSERT INTO auth_totp (id, secret, userId, verified, createdAt) VALUES ('t', 'x', 'person', 1, ?)", clock.now()],
     [
       "INSERT INTO auth_account (id, accountId, providerId, userId, password, createdAt, updatedAt) VALUES ('a', 'person', 'credential', 'person', '$argon2id$x', ?, ?)",
       now,
       now,
     ],
-    ["UPDATE auth_user SET twoFactorEnabled = 1 WHERE id = 'person'"],
     ["INSERT INTO recovery_code (member_id, number, code_hash) VALUES ('person', 1, '$argon2id$x')"],
   ]);
   const cookie = await signIn("person");
@@ -92,7 +91,6 @@ test("Faktoren zurücksetzen lässt keinen einzigen Weg offen", async () => {
     const left = await db.all(`SELECT ${column} AS id FROM ${table}`);
     assert.ok(!left.some((row) => row.id === "person"), table);
   }
-  assert.equal(await db.value("SELECT twoFactorEnabled FROM auth_user WHERE id = 'person'"), 0);
   assert.equal(await db.value("SELECT reset_from FROM member WHERE id = 'person'"), clock.plus({ days: 3 }));
   assert.deepEqual(await listed("person"), ["factor_removed"]);
   assert.deepEqual(await waiting(), ["factors_reset person"]);

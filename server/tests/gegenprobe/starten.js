@@ -11,12 +11,22 @@ import { MISTAKES } from "./fehler.js";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const wanted = process.argv[2]?.toLowerCase() ?? "";
-const run = (tests, number) =>
-  spawnSync(
+function run(tests, number, only = null) {
+  const pattern = only === null ? [] : [`--test-name-pattern=${only}`];
+  return spawnSync(
     process.execPath,
-    ["--disable-warning=ExperimentalWarning", "--import", new URL("./laden.js", import.meta.url).href, "--test", "--test-reporter=dot", ...tests],
+    [
+      "--disable-warning=ExperimentalWarning",
+      "--import",
+      new URL("./laden.js", import.meta.url).href,
+      "--test",
+      "--test-reporter=dot",
+      ...pattern,
+      ...tests,
+    ],
     { cwd: root, encoding: "utf8", env: { ...process.env, GEGENPROBE: String(number) } },
   );
+}
 
 const chosen = MISTAKES.map((mistake, number) => ({ ...mistake, number })).filter(({ name }) => name.toLowerCase().includes(wanted));
 const files = [...new Set(chosen.flatMap(({ tests }) => tests))];
@@ -24,8 +34,8 @@ const healthy = run(files, -1);
 if (healthy.status !== 0) throw new Error(`Schon ohne Fehler scheitert ein Test:\n${healthy.stdout.slice(-2000)}`);
 
 const blind = [];
-for (const { name, tests, number } of chosen) {
-  const { status, stdout, stderr } = run(tests, number);
+for (const { name, tests, only, number } of chosen) {
+  const { status, stdout, stderr } = run(tests, number, only);
   if (/Gegenprobe «/.test(stdout + stderr)) throw new Error(/Gegenprobe «[^\n]*/.exec(stdout + stderr)[0]);
   console.log(`${status === 0 ? "NIEMAND MERKT ES" : "gemerkt         "}  ${name}`);
   if (status === 0) blind.push(name);

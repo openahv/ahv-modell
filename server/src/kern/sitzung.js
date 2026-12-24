@@ -59,8 +59,9 @@ async function verified(value) {
   }
 }
 
-export function readCookie(request, name) {
-  for (const entry of (request.headers.get("Cookie") ?? "").split(";")) {
+/** @param {string | null} header Kopfzeile Cookie */
+export function cookieIn(header, name) {
+  for (const entry of (header ?? "").split(";")) {
     const [key, ...rest] = entry.trim().split("=");
     if (key === name) return rest.join("=");
   }
@@ -69,7 +70,7 @@ export function readCookie(request, name) {
 
 /** Das Token aus dem Cookie, wenn die Unterschrift stimmt. */
 export async function tokenOf(request) {
-  const value = readCookie(request, COOKIE);
+  const value = cookieIn(request.headers.get("Cookie"), COOKIE);
   return value ? verified(value) : null;
 }
 
@@ -85,9 +86,8 @@ export const noCookie = () => `${COOKIE}=; Max-Age=0; ${SAFE}`;
 
 // ---- Prüfen ---------------------------------------------------------------------------------------------------------------------------------
 
-/** Die gültige Sitzung einer Anfrage mit allem, was über die Person zu wissen ist, oder null. */
-export async function readSession(request) {
-  const token = await tokenOf(request);
+/** Die gültige Sitzung zu einem Token mit allem, was über die Person zu wissen ist, oder null. */
+export async function readSession(token) {
   if (!token) return null;
   const row = await db.one(
     `SELECT s.id AS session, s.createdAt, s.expiresAt, s.factorAt, s.ownDevice, m.id, m.role, m.status, m.last_seen_on,
