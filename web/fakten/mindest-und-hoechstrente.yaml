@@ -3,7 +3,7 @@ rank: 8
 content:
   form: line
   title: Wie hoch sind Mindestrente und Höchstrente?
-  statement: "2025 und 2026 beträgt eine volle Rente {minimum@2025} bis {maximum@2025} Franken im Monat, ab Januar 2027 {minimum@2027} bis {maximum@2027}. 1948 waren es {minimum@1948} bis {maximum@1948} Franken, nach Preisen von 2025 sind das {minimum_real@1948} bis {maximum_real@1948}."
+  statement: "2025 und 2026 beträgt eine volle Rente {minimum@2025} bis {maximum@2025} Franken im Monat, ab Januar 2027 sind es {minimum@2027} bis {maximum@2027}. 1948 waren es {minimum@1948} bis {maximum@1948} Franken, nach Preisen von 2025 sind das {minimum_real@1948} bis {maximum_real@1948}."
   x: {from: 1948, to: 2025}
   series: [maximum_real, minimum_real]
   marks: [{x: 1975}, {x: 2025}]

@@ -133,7 +133,8 @@ class Content(Strict):
 
     form: Literal["line", "step", "area", "stacked", "bar", "range"]
     title: Annotated[Text, StringConstraints(max_length=90)]
-    statement: Annotated[Text, StringConstraints(max_length=280)]
+    statement: Annotated[Text, StringConstraints(max_length=340)]
+    """At most 280 characters once the marks are numbers, as in the interface."""
     x: Span
     series: list[Key | Shown] = Field(min_length=1, max_length=6)
     marks: list[Mark] = Field(default_factory=list, max_length=6)
