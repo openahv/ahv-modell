@@ -1,0 +1,324 @@
+// Die Bibliothek der Grafiken in einem nachgebauten Browser: suchen, nahe Fragen, Merkliste, Links. Die Suche der ganzen Seite ist hier gespielt.
+
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { registerHooks } from "node:module";
+import { beforeEach, test } from "node:test";
+import { Window } from "happy-dom";
+import { parse } from "yaml";
+
+const window = new Window({ url: "https://openahv.test/grafiken" });
+for (const name of ["document", "location", "history", "Node", "CSS", "localStorage"])
+  Object.defineProperty(globalThis, name, { value: window[name], configurable: true, writable: true });
+Object.assign(document.body.dataset, { root: "/", plattform: "an", stufe: "3" });
+globalThis.BroadcastChannel = undefined;
+let coarse = false;
+globalThis.matchMedia = (query) => ({ matches: coarse && query.includes("pointer"), addEventListener() {} });
+globalThis.scrollTo = () => {};
+
+const TEXTS = new URL("../../../web/texts/de/plattform/", import.meta.url);
+const JS = "../../../web/static/js/plattform/";
+globalThis.fetch = async (address) => {
+  const texts = /texte-([a-z-]+)\.json$/.exec(address)?.[1];
+  if (texts) return Response.json(parse(readFileSync(new URL(`${texts}.yaml`, TEXTS), "utf8")));
+  throw new TypeError("Failed to fetch");
+};
+
+// Die Suche: `known` sagt, was zu welcher Frage passt, `distant` die ganze Rangfolge, auch wenn nichts gut genug passt.
+const known = { lohnabzug: ["beitragssatz"], rente: ["rentenhoehe", "babyboomer"], tief: ["anderswo"] };
+const distant = { marsmenschen: ["gesetz", "babyboomer", "rentenhoehe", "beitragssatz", "anderswo"] };
+const search = { loads: true, there: true, loaded: 0, asked: [], before: {} };
+globalThis.play = {
+  knowledge: async () => {
+    if (!search.loads) throw new TypeError("Failed to fetch");
+    search.loaded += 1;
+    return { places: 1520 };
+  },
+  async searchSite(text, page, { count, kinds }) {
+    search.asked.push([text, page, count, kinds.join()]);
+    await search.before[text];
+    return (known[text] ?? []).map((name) => ({ id: `grafiken.${name}`, kind: "chart" }));
+  },
+  ranked(index, text) {
+    assert.equal(index.places, 1520, "der Index von knowledge()");
+    return (distant[text] ?? []).map((name) => ({ place: { id: `grafiken.${name}`, kind: name === "gesetz" ? "law" : "chart" }, score: 1 }));
+  },
+};
+const PLAYED = `data:text/javascript,${encodeURIComponent("export const { knowledge, ranked, searchSite } = globalThis.play;")}`;
+registerHooks({
+  resolve(name, context, next) {
+    if (name === "../fragen/suchlogik.js") {
+      if (!search.there) throw new TypeError("Failed to fetch dynamically imported module");
+      return { url: PLAYED, shortCircuit: true };
+    }
+    const found = next(name, context);
+    const number = /\?seite=\d+$/.exec(context.parentURL ?? "")?.[0];
+    return number && found.url.includes("/js/plattform/") ? { ...found, url: found.url + number } : found;
+  },
+});
+
+const card = (name, title, kinds, words) =>
+  `<li class="gf-card" data-fakt="${name}" data-arten="${kinds}" data-woerter="${words}"><h3><a href="/grafiken/${name}">${title}</a></h3><p>Satz</p><div class="gf-card-foot"></div></li>`;
+const PAGE = `<main><h1>Grafiken</h1><div data-suche></div>
+  <nav class="gf-themes"><ul><li><a href="#thema-lohn">Lohn</a></li><li><a href="#thema-rente">Rente</a></li></ul></nav>
+  <div data-liste>
+    <section class="gf-theme" id="thema-lohn"><h2>Lohn</h2><ul class="gf-cards">${card("beitragssatz", "Wie viel vom Lohn geht an die AHV?", "fact", "Lohnabzug")}</ul></section>
+    <section class="gf-theme" id="thema-rente"><h2>Rente</h2><ul class="gf-cards">${card("rentenhoehe", "Wie hoch ist die Rente?", "fact", "Minimalrente")}
+      ${card("babyboomer", "Wann gehen die Babyboomer in Rente?", "fact federal", "geburtenstark")}</ul></section>
+  </div>
+  <div class="gf-shelf" data-merkliste hidden></div></main>`;
+
+const pause = (time = 10) => new Promise((resolve) => setTimeout(resolve, time));
+const until = async (check) => {
+  for (let step = 0; step < 300 && !check(); step += 1) await pause();
+  assert.ok(check(), String(check));
+};
+const all = (selector) => [...document.querySelectorAll(selector)];
+const visible = (node) => !node.closest("[hidden]");
+const NOTHING = "Dazu haben wir keine Grafik gefunden. Schauen Sie in den Themen.";
+const shown = () =>
+  all("[data-fakt]")
+    .filter(visible)
+    .map((node) => node.dataset.fakt);
+const status = () => document.querySelector(".gf-status").textContent;
+const buttons = () => all(".gf-more button").map((node) => node.textContent);
+const press = (text) =>
+  all("main button, main a")
+    .find((node) => visible(node) && node.textContent === text)
+    .click();
+const isFocused = (selector) => document.activeElement?.matches(selector) ?? false; // nie den Knoten selbst vergleichen, siehe hilfe/speicherwacht.js
+const kept = () => JSON.parse(localStorage.getItem("openahv.merkliste") ?? "[]");
+async function type(text) {
+  const input = document.querySelector("#gf-search");
+  input.value = text;
+  input.dispatchEvent(new window.Event("input", { bubbles: true }));
+  await pause(300);
+}
+
+let opened = 0;
+let listeners = [];
+async function open(hash = "", page = PAGE) {
+  opened += 1;
+  listeners = [];
+  globalThis.addEventListener = (type_, listener) => listeners.push([type_, listener]);
+  document.body.innerHTML = page;
+  history.replaceState(null, "", `/grafiken${hash}`);
+  const cards = all("[data-fakt]").length;
+  await import(`${JS}grafiken/bibliothek.js?seite=${opened}`);
+  await until(() => all(".gf-shelf-button").length === cards && !document.querySelector(".gf-shelf").hasAttribute("data-wartet"));
+  await pause();
+}
+async function goTo(hash) {
+  history.replaceState(null, "", `/grafiken${hash}`);
+  for (const [type_, listener] of listeners) if (type_ === "hashchange") listener();
+  await pause();
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  Object.assign(search, { loads: true, there: true, loaded: 0, asked: [], before: {} });
+  coarse = false;
+});
+
+test("eine Frage bringt die passenden Grafiken, die beste zuerst, und die Adresse merkt sie sich", async () => {
+  await open();
+  assert.deepEqual(shown(), ["beitragssatz", "rentenhoehe", "babyboomer"]);
+  assert.equal(document.querySelector("label[for=gf-search]").textContent, "Welche Frage haben Sie?");
+  await type("rente");
+  assert.deepEqual(shown(), ["rentenhoehe", "babyboomer"]);
+  assert.equal(status(), "2 Grafiken passen.");
+  assert.equal(location.hash, "#suche=rente");
+  assert.ok(!visible(document.querySelector(".gf-themes")));
+  await type("lohnabzug");
+  assert.deepEqual([shown(), status()], [["beitragssatz"], "Eine Grafik passt."]);
+  assert.deepEqual(buttons(), ["Alle Grafiken zeigen"]);
+  assert.deepEqual(search.asked.at(-1), ["lohnabzug", "", 6, "chart"]);
+  await type("");
+  assert.deepEqual([shown(), status(), location.hash], [["beitragssatz", "rentenhoehe", "babyboomer"], "", ""]);
+  assert.deepEqual(
+    all("[data-liste] .gf-theme").map((section) => section.querySelectorAll("[data-fakt]").length),
+    [1, 2],
+    "jede Karte wieder in ihrem Thema",
+  );
+});
+
+test("passt nichts, zeigt sie die nächsten Fragen und nimmt einen Wunsch entgegen", async () => {
+  const FOUR = PAGE.replace(
+    'id="thema-rente"><h2>Rente</h2><ul class="gf-cards">',
+    (start) => start + card("anderswo", "Was gilt anderswo?", "fact", "fern"),
+  );
+  await open("#suche=marsmenschen", FOUR);
+  await until(() => status());
+  assert.equal(status(), "Diese Fragen kommen Ihrer am nächsten.");
+  assert.deepEqual(shown(), ["babyboomer", "rentenhoehe", "beitragssatz"], "höchstens drei, und nur Grafiken von hier");
+  assert.deepEqual(search.asked, [["marsmenschen", "", 6, "chart"]]);
+  assert.deepEqual(buttons(), ["Alle Grafiken zeigen", "Meine Frage ist nicht dabei"]);
+  press("Alle Grafiken zeigen");
+  assert.ok(isFocused("h1"), "der Fokus fällt nicht ins Leere");
+  await until(() => shown().length === 4);
+  assert.equal(document.querySelector("#gf-search").value, "");
+});
+
+test("eine Grafik, die es hier nicht gibt, kommt aus der Suche nicht herein", async () => {
+  await open("#suche=tief");
+  await until(() => status());
+  assert.deepEqual([shown(), status()], [["beitragssatz", "rentenhoehe", "babyboomer"], NOTHING]);
+});
+
+test("findet sie gar nichts, bleiben alle Grafiken nach Themen stehen, und die Seite sagt es", async () => {
+  await open("#suche=quantenphysik");
+  await until(() => status());
+  assert.deepEqual([shown().length, status()], [3, NOTHING]);
+  assert.ok(visible(document.querySelector(".gf-themes")));
+  assert.deepEqual(buttons(), ["Meine Frage ist nicht dabei"]);
+  await type("rente");
+  assert.deepEqual([shown().length, status()], [2, "2 Grafiken passen."]);
+  search.loads = false;
+  await type("??");
+  assert.deepEqual([shown().length, status()], [3, NOTHING], "auch ohne die Suche");
+  await type("");
+  assert.deepEqual([shown().length, status(), buttons()], [3, "", []]);
+});
+
+test("lädt die Suche nicht, zählen die Wörter auf den Karten, und die Seite sagt es", async () => {
+  await open();
+  search.loads = false;
+  await type("Wie hoch ist die MINIMALRENTE?");
+  assert.deepEqual(shown(), ["rentenhoehe"]);
+  assert.match(status(), /^Die Suche lädt gerade nicht/);
+  await type("Lohnabzug wie die Rente");
+  assert.deepEqual(shown(), ["beitragssatz", "rentenhoehe"], "ein Wort sagt mehr, je weniger Karten es tragen");
+  await type("Satz");
+  assert.deepEqual([shown().length, status()], [3, NOTHING], "ein Wort, das auf jeder Karte steht, sagt nichts");
+});
+
+test("fehlt sogar die Datei der Suche, geht es genauso weiter", async () => {
+  await open();
+  search.there = false;
+  await type("Wie hoch ist die Minimalrente?");
+  assert.deepEqual(shown(), ["rentenhoehe"]);
+  assert.match(status(), /^Die Suche lädt gerade nicht/);
+});
+
+test("die gespielte Suche gleicht der echten: Die Datei gibt es, und sie kennt dieselben Aufrufe", async () => {
+  const real = await import(`${JS}fragen/suchlogik.js`);
+  for (const name of Object.keys(globalThis.play)) assert.equal(typeof real[name], "function", name);
+});
+
+test("eine langsame alte Antwort überschreibt nie eine neue", async () => {
+  await open();
+  let go;
+  search.before.rente = new Promise((resolve) => {
+    go = resolve;
+  });
+  await type("rente");
+  await until(() => status() === "Einen Moment");
+  await type("lohnabzug");
+  go();
+  await pause(50);
+  assert.deepEqual([shown(), status()], [["beitragssatz"], "Eine Grafik passt."]);
+});
+
+test("die Suche lädt erst, wenn jemand ins Feld geht, und dann schon vor dem ersten Buchstaben", async () => {
+  await open();
+  assert.equal(search.loaded, 0, "wer nur schaut, lädt keine 400 Kilobyte");
+  const input = document.querySelector("#gf-search");
+  input.focus();
+  input.dispatchEvent(new window.Event("focus"));
+  await until(() => search.loaded > 0);
+  assert.equal(status(), "");
+});
+
+test("mit der Eingabetaste sucht es sofort, und auf dem Handy geht die Tastatur zu", async () => {
+  await open();
+  const input = document.querySelector("#gf-search");
+  for (const [touch, text] of [
+    [false, "rente"],
+    [true, "lohnabzug"],
+  ]) {
+    coarse = touch;
+    input.focus();
+    input.value = text;
+    document.querySelector(".gf-search").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+    await until(() => shown().length === known[text].length);
+    assert.equal(isFocused("#gf-search"), !touch);
+  }
+});
+
+test("die Merkliste zählt, zeigt, gibt sich als Link weiter und leert sich mit Rückweg", async () => {
+  localStorage.setItem("openahv.merkliste", '["vorschlag:K7M2QX"]');
+  await open();
+  const bar = document.querySelector(".gf-shelf");
+  assert.ok(bar.hidden, "ein Vorschlag auf der Liste gehört nicht hierher");
+  const stars = all(".gf-shelf-button");
+  assert.equal(stars[2].getAttribute("aria-label"), "Merken: Wann gehen die Babyboomer in Rente?");
+  stars[2].click();
+  await until(() => !bar.hidden);
+  assert.equal(bar.querySelector("p").textContent, "1 Grafik auf Ihrer Merkliste");
+  stars[0].click();
+  await until(() => bar.querySelector("p").textContent === "2 Grafiken auf Ihrer Merkliste");
+  const link = bar.querySelector("a");
+  assert.equal(link.getAttribute("href"), "#gemerkt=babyboomer,beitragssatz", "in der Reihenfolge, in der sie dazukamen");
+
+  const copied = [];
+  Object.defineProperty(globalThis, "navigator", { value: { clipboard: { writeText: async (text) => void copied.push(text) } }, configurable: true });
+  press("Link kopieren");
+  await until(() => copied.length);
+  assert.equal(copied[0], "https://openahv.test/grafiken#gemerkt=babyboomer,beitragssatz");
+
+  await goTo("#gemerkt=babyboomer,beitragssatz");
+  assert.deepEqual([shown(), status()], [["babyboomer", "beitragssatz"], "Eine Auswahl von 2 Grafiken."]);
+  assert.deepEqual(buttons(), ["Alle Grafiken zeigen"], "schon alle gemerkt");
+  const empty = all(".gf-shelf button").find((node) => node.textContent === "Leeren");
+  empty.focus();
+  empty.click();
+  await until(() => bar.hidden);
+  assert.deepEqual(kept(), ["vorschlag:K7M2QX"], "was keine Grafik ist, bleibt");
+  assert.ok(isFocused("h1"));
+  document.querySelector(".p-toast button").click();
+  await until(() => !bar.hidden);
+  assert.deepEqual(kept(), ["vorschlag:K7M2QX", "fakt:babyboomer", "fakt:beitragssatz"]);
+  await goTo("");
+  assert.equal(shown().length, 3, "mit «Zurück» steht wieder alles da");
+});
+
+test("ein geteilter Link zeigt die Auswahl, Unbekanntes darin stört nicht, und alles kommt mit einem Klick auf die eigene Liste", async () => {
+  await open("#gemerkt=babyboomer,gibt-es-nicht,rentenhoehe,babyboomer,%3Cimg%3E");
+  await until(() => status());
+  assert.deepEqual([shown(), status()], [["babyboomer", "rentenhoehe"], "Eine Auswahl von 2 Grafiken."]);
+  assert.deepEqual(kept(), [], "ein Link allein legt nichts ab");
+  press("Alle auf meine Merkliste");
+  await until(() => kept().length === 2);
+  await until(() => !buttons().includes("Alle auf meine Merkliste"));
+  assert.deepEqual(kept(), ["fakt:babyboomer", "fakt:rentenhoehe"]);
+  await open("#gemerkt=gibt-es-nicht");
+  assert.deepEqual([shown().length, status()], [3, ""]);
+});
+
+test("ein Sprung zu einem Thema ändert nichts", async () => {
+  await open();
+  await goTo("#thema-rente");
+  assert.deepEqual([shown().length, status()], [3, ""]);
+});
+
+test("der Umschalter erscheint erst, wenn es verschiedene Arten gibt, und gilt auch für die Suche", async () => {
+  await open();
+  assert.equal(all(".p-switcher").length, 0, "nur Fakten, nichts zu wählen");
+  await open("", PAGE.replace('data-arten="fact" data-woerter="Lohnabzug"', 'data-arten="computed" data-woerter="Lohnabzug"'));
+  assert.deepEqual(
+    all(".p-switcher button").map((node) => node.textContent),
+    ["Alle", "Fakt", "Szenario des Bundes", "Rechnung"],
+  );
+  press("Rechnung");
+  await until(() => shown().length === 1);
+  assert.deepEqual(shown(), ["beitragssatz"]);
+  assert.deepEqual(
+    all(".gf-themes li").map((node) => node.hidden),
+    [false, true],
+    "ein leeres Thema hat keinen Sprung",
+  );
+  await type("rente");
+  assert.deepEqual([shown(), status()], [["beitragssatz"], NOTHING], "nur, was zur gewählten Art gehört");
+  press("Alle");
+  await until(() => shown().length === 2);
+});

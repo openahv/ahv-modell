@@ -1,0 +1,53 @@
+group: wer-zahlt-wer-bezieht
+rank: 2
+content:
+  form: line
+  title: Wie viele Personen im Erwerbsalter kommen auf eine Person ab 65?
+  statement: "Ende 1948 kamen {verhaeltnis@1948} Personen von 20 bis 64 auf eine Person ab 65, Ende 2025 sind es {verhaeltnis@2025}."
+  x: {from: 1948, to: 2025}
+  series: [verhaeltnis]
+  marks: [{x: 1948}, {x: 2000}, {x: 2025}]
+series:
+  verhaeltnis:
+    label: Personen von 20 bis 64 je Person ab 65
+    unit: Personen
+    decimals: 1
+    value: mitte / alt
+    from:
+      mitte: {table: bevoelkerung, quantity: from_20_to_64}
+      alt: {table: bevoelkerung, quantity: from_65}
+typed:
+  "20": Alter
+  "64": Alter
+  "65": Alter
+about:
+  measure: Wohnbevölkerung von 20 bis 64, geteilt durch jene ab 65, Schweiz, am Jahresende, 1948 bis 2025
+  reading: "{verhaeltnis@2025} heisst: Auf zehn Personen ab 65 kommen {verhaeltnis@2025*10|0} Personen von 20 bis 64."
+  misreading: >-
+    Das ist nicht die Zahl der Zahlenden je Rente. Im Jahr 2025 kamen {zahlende-je-rente/verhaeltnis@2025} Beitragszahlende auf eine
+    Altersrente, denn die AHV zahlt auch Renten ins Ausland. Wie viel jemand einzahlt, hängt vom Lohn ab.
+  breaks:
+    - {from: 1948, to: 1980, kind: estimated, text: "Bis 1980 sind es Schätzungen des BFS auf der Grundlage der Volkszählungen."}
+    - {from: 2011, to: 2025, kind: changed, text: "Seit 2011 zählt das BFS mit einer neuen Statistik (STATPOP statt ESPOP)."}
+  sources: [bfs_staendige_wohnbevoelkerung_alter]
+  words: [
+    Alterung, Demografie, Überalterung, Altersquotient, Altersaufbau, Alterspyramide, Altersstruktur, Bevölkerung, Erwerbsalter, arbeitsfähiges Alter,
+    Junge, Alte, Senioren, Rentner, Pensionierte, Pensionsalter, Verhältnis
+  ]
+  questions:
+    - Wie viele Junge gibt es pro Pensionierten?
+    - Wie stark altert die Schweiz?
+    - Wie hat sich das Verhältnis von Jung und Alt verändert?
+    - Wird die Schweiz immer älter?
+    - Gibt es immer mehr alte Leute?
+    - Gibt es zu viele Alte und zu wenig Junge?
+    - Wie viele Menschen im arbeitsfähigen Alter gibt es pro Seniorin?
+    - Wie viele Leute sind im Pensionsalter?
+    - Wie ist die Bevölkerung nach Alter zusammengesetzt?
+    - Altersstruktur der Schweiz früher und heute
+  see_also: [zahlende-je-rente, babyboomer, lebenserwartung-mit-65]
+checks:
+  - {of: verhaeltnis, year: 1960, value: 5.637, within: 0.05, source: "Eurostat, demo_pjan"}
+  - {of: verhaeltnis, year: 1980, value: 4.224, within: 0.05, source: "Eurostat, demo_pjan"}
+  - {of: verhaeltnis, year: 2000, value: 3.994, within: 0.05, source: "Eurostat, demo_pjan"}
+  - {of: verhaeltnis, year: 2024, value: 3.099, within: 0.05, source: "Eurostat, demo_pjan"}

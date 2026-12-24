@@ -1,0 +1,82 @@
+# Faktengrafiken
+
+Zwölf Fragen zur AHV, jede mit einer Grafik, die man drucken darf. Titel, Antwort, Lesehilfe, Quelle, Erlaubnis und Adresse stehen im Bild selbst, denn Bilder wandern ohne ihre Seite weiter.
+
+Aus jeder Beschreibung `<name>.yaml` macht der Bau:
+
+- `grafiken/<name>.html`: die Seite dazu, mit der Tabelle und dem Bild. Sie geht auch ohne JavaScript.
+- `grafiken/<name>.svg` und `<name>-quadrat.svg`: das ganze Bild, quer und quadratisch. Diese Adressen bleiben, andere Seiten binden sie ein.
+- `grafiken/<name>.csv`: die Zahlen für Excel.
+- `daten/fakten/<name>.json`: Inhalt und Werte für `drawChart`, zum Beispiel in einem Vorschlag oder auf einer Folie.
+
+Dazu kommen die Bibliothek (`grafiken.html`) und ihr Verzeichnis (`daten/fakten/verzeichnis.json`).
+
+Ist die Plattform eingeschaltet, baut `web/build.py` das alles selbst. Allein geht es in Sekunden, wenn die Seite schon einmal gebaut ist:
+
+```bash
+uv run python web/fakten/bauen.py
+```
+
+## Was wo steht
+
+| Datei | Inhalt |
+|---|---|
+| `<name>.yaml` | eine Grafik: Frage, Antwort, Reihen, Rechnung, Lesehilfe, Prüfwerte, Wörter für die Suche |
+| `alltagswoerter.yaml` | was Menschen eintippen, wenn sie eine Grafik suchen. Nur für die Suche, auf keiner Seite zu sehen |
+| `quellen.yaml` | wie jede Quelle im Bild heisst und was man mit ihren Zahlen darf, im Wortlaut des Amts |
+| `werte/*.csv` | die amtlichen Zahlen, jede mit der Zelle, in der sie im Original steht. Nie von Hand ändern |
+| `fakten_daten.py` | liest die Beschreibungen, rechnet die Reihen und prüft alles |
+| `fakten_seiten.py` | Seiten, Tabellen und Bibliothek als HTML |
+| `bauen.py`, `zeichnen.mjs` | der Bau. Er ruft denselben Zeichner auf wie der Browser |
+| `../static/js/plattform/grafiken/` | der Zeichner, das Ablesen, die Bibliothek und die Merkliste |
+| `../texts/de/plattform/grafiken.yaml`, `bau/grafiken.yaml` | alle Sätze der Oberfläche |
+| `../../scripts/fakten_werte.py` | schreibt `werte/` aus den Originaldateien |
+
+## Eine Grafik dazulegen
+
+1. **Quelle eintragen.** Nur amtliche oder wissenschaftliche. Datei, Prüfsumme und Nutzungsbedingungen gehören in `data/sources.yaml`, Kurzname und Erlaubnis in `quellen.yaml`. Dateien des BSV bleiben draussen, ihre Zahlen kommen mit der Fundstelle hinein.
+2. **Zahlen holen.** In `scripts/fakten_werte.py` eine Funktion schreiben, dann `uv run python scripts/fakten_werte.py <tabelle>`. Das Skript bricht ab, wenn eine Überschrift anders heisst oder ein Jahr fehlt.
+3. **Beschreibung schreiben.** Am einfachsten eine ähnliche kopieren.
+4. **Wörter sammeln,** damit man die Grafik auch findet (nächster Abschnitt).
+5. **Prüfen:** `uv run pytest tests/test_plattform_grafiken_fakten.py`, dann das Bild in Farbe, in Grau und auf dem Telefon ansehen.
+6. **Zeigen Sie das Bild jemandem, der die Seite nicht kennt.** Fragen Sie, was es sagt und was nicht. Was diese Person falsch versteht, verstehen andere auch falsch.
+
+## Damit man eine Grafik findet
+
+Die Suche kennt nur Wörter, keinen Sinn. «Notvorrat» führt nur darum zum AHV-Fonds, weil das Wort in `alltagswoerter.yaml` steht.
+
+1. In die Beschreibung gehören etwa zehn Fragen (`questions`) und fünfzehn naheliegende Wörter (`words`).
+2. In `alltagswoerter.yaml` kommen gut hundert Wörter dazu, auf die man selbst nie käme: «Zahltag», «Kässeli», «Poschtizettel». Lassen Sie jemanden, der unsere Wörter nicht kennt, Fragen vieler verschiedener Menschen aufschreiben, und übernehmen Sie, was für diese eine Grafik spricht.
+3. Messen Sie danach mit neuen Fragen, die beim Sammeln niemand gesehen hat. Mindestens 27 von 30 sollen die richtige Grafik unter den ersten drei haben. Mit Fragen, die man schon kennt, misst man nur das eigene Gedächtnis.
+
+## Wie die Sätze sein müssen
+
+- **Der Titel ist eine Frage** in Alltagswörtern, die Antwort steht gleich darunter. Beide bevorzugen niemanden. «Wie stark stiegen Mindestrente, Löhne und Preise?» ist neutral, «Steigen die Renten so stark wie die Löhne?» misst nur an den Löhnen.
+- **Keine Zahl aus den Daten ist getippt.** Sie steht als Marke da, zum Beispiel `{anteil@2025}`. Alle Formen stehen oben in `saetze.js`. Wer doch eine Zahl tippt, etwa ein Alter, erklärt sie unter `typed`.
+- **Hängt ein Satz an den Daten,** zum Beispiel «zuletzt von 2014 bis 2019», kommt die Bedingung unter `holds`. Stimmt sie mit neuen Zahlen nicht mehr, bricht der Bau ab.
+- **`reading` übersetzt eine Zahl** in den Alltag. **`misreading` sagt, was man leicht falsch versteht.** Beide stehen im Bild. Darum verweist dort nichts auf eine Tabelle oder einen Abschnitt, den es nur auf der Seite gibt.
+- **`breaks` nennt jeden Bruch in den Daten:** Lücken, Schätzungen, neue Zählweisen. Mit `short` steht er auch in der Zeichnung.
+- Keine Gedankenstriche, keine Semikolons, «ss» statt «ß».
+
+## Was der Zeichner nicht zulässt
+
+Niemand kann diese Regeln abschalten, auch nicht für eine eigene Grafik.
+
+- Balken und Flächen beginnen bei null, und es gibt nur eine y-Achse.
+- Jahre haben gleiche Abstände. Fehlt ein Jahr, bleibt eine Lücke.
+- Gemessenes ist durchgezogen. Szenarien, Rechnungen und Jahre, die ein Amt selbst nur geschätzt hat, sind gestrichelt und liegen auf hellem Grund.
+- Das Etikett (Fakt, Szenario des Bundes, Rechnung) entsteht aus den Daten.
+- Jede Reihe erkennt man auch ohne Farbe.
+- Ein markierter Wert ohne Platz bricht den Bau ab. Ebenso ein Text, der der Grafik zu wenig Platz lässt.
+
+## Wann der Bau abbricht
+
+Eine Zahl weicht vom Prüfwert aus einer zweiten Quelle ab. Eine Bedingung unter `holds` stimmt nicht mehr. Eine getippte Zahl ist nicht erklärt. Eine Marke zeigt auf ein Jahr ohne Wert. Eine Quelle ist genannt und nicht gebraucht, oder gebraucht und nicht genannt. Eine Grafik verweist auf eine, die es nicht gibt. Im Bild fehlt der Platz.
+
+## Neue Zahlen vom Amt
+
+1. Die Originaldatei wie im Repo üblich erneuern (`docs/aktualisieren.md`).
+2. `uv run python scripts/fakten_werte.py` schreibt die Tabellen neu.
+3. In den Beschreibungen das letzte Jahr ändern, bei `x`, `marks`, in den Marken der Sätze und in `measure`.
+4. Neue Prüfwerte aus einer zweiten Quelle unter `checks` eintragen.
+5. Bauen. Was nicht mehr stimmt, meldet sich.

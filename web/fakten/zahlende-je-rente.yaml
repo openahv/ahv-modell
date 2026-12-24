@@ -1,0 +1,56 @@
+group: wer-zahlt-wer-bezieht
+rank: 1
+content:
+  form: line
+  title: Wie viele Personen zahlen für eine Altersrente ein?
+  statement: "1981 kamen {verhaeltnis@1981} Beitragszahlende auf eine Altersrente, im Jahr 2000 waren es {verhaeltnis@2000} und 2025 sind es {verhaeltnis@2025}."
+  x: {from: 1948, to: 2025}
+  series: [verhaeltnis]
+  marks: [{x: 1981}, {x: 2000}, {x: 2025}]
+series:
+  verhaeltnis:
+    label: Beitragszahlende je Altersrente
+    unit: Personen
+    decimals: 1
+    value: 1000 * zahlende / renten
+    from:
+      zahlende: {table: beitragszahlende, quantity: contributors}
+      renten: {table: altersrenten, quantity: pensioners}
+about:
+  measure: Personen mit Beiträgen an die AHV, geteilt durch Beziehende einer Altersrente im In- und Ausland, 1948 bis 2025
+  reading: "{verhaeltnis@2025} heisst: Auf zehn Altersrenten kommen {verhaeltnis@2025*10|0} Personen, die Beiträge zahlen."
+  misreading: >-
+    Der Vergleich mit 1948 ({verhaeltnis@1948}) übertreibt. Die AHV war neu, und erst wenige hatten Anspruch. Die Zahl sagt auch nichts über
+    den Betrag: Die Löhne sind gestiegen, und 2025 kamen {wer-bezahlt-die-ahv/ohne_beitraege@2025|0} Prozent der Einnahmen nicht aus Beiträgen
+    (ohne den Ertrag des Fonds gerechnet).
+  note: Punkte ohne Linie sind einzelne Jahre.
+  breaks:
+    - {from: 1948, to: 1959, kind: missing, text: "Vor 1960 gibt es nur für 1948, 1950 und 1955 eine Zahl. Darum stehen dort einzelne Punkte."}
+    - {from: 1960, to: 1980, kind: estimated, short: "1960 bis 1980 geschätzt", text: "Von 1960 bis 1980 hat das Bundesamt die Beitragszahlenden geschätzt."}
+    - {from: 1961, to: 1961, kind: odd, text: "1961 ist die Zahl der Renten in der Quelle auffällig tief, darum die Spitze. Den Grund nennt sie nicht."}
+    - {from: 1970, to: 1974, kind: missing, short: "ohne Zahl", text: "Für 1970 bis 1974 fehlt die Zahl der Renten."}
+    - {from: 2023, to: 2025, kind: preliminary, text: "Die Beitragszahlenden der letzten Jahre steigen in späteren Ausgaben meist noch etwas, weil Meldungen nachkommen."}
+  sources: [bsv_svs_2026_rahmendaten, bsv_svs_2026_ahv_beziehende]
+  words: [
+    einzahlen, Einzahler, Beitragszahler, Beitragszahlende, Erwerbstätige, Berufstätige, Arbeitende, Büezer, Rentner, Pensionierte, Rentenbezüger,
+    Verhältnis, finanzieren, Schultern, Generationenvertrag, Umlageverfahren
+  ]
+  questions:
+    - Wie viele Arbeitende finanzieren einen Rentner?
+    - Wie viele Einzahler gibt es pro Rentner?
+    - Wie viele zahlen heute ein und wie viele waren es früher?
+    - Wie viele Berufstätige braucht es für eine Rente?
+    - Wie viele Leute kommen für einen Pensionierten auf?
+    - Zahlen immer weniger Leute für immer mehr Rentner?
+    - Auf wie vielen Schultern liegt eine AHV-Rente?
+    - Wie viele Erwerbstätige kommen auf eine Rentnerin?
+    - Wie viele Beitragszahler kamen früher auf einen Rentner?
+    - Verhältnis von Beitragszahlern zu Rentenbezügern
+  see_also: [erwerbsalter-je-person-ab-65, babyboomer, wer-bezahlt-die-ahv]
+checks:
+  - {of: renten, year: 1975, value: 964907, within: 0.5, source: "Historische Statistik der Schweiz, T 13.3.2.3"}
+  - {of: renten, year: 1980, value: 1030003, within: 0.01, source: "Historische Statistik der Schweiz, T 13.3.2.3"}
+  - {of: renten, year: 2000, value: 1515954, within: 0.01, source: "Historische Statistik der Schweiz, T 13.3.2.3"}
+  - {of: zahlende, year: 1948, value: 2108, within: 0.01, source: "BSV, Sozialversicherungsstatistik 2017, S. 44 und 139"}
+  - {of: zahlende, year: 1975, value: 3376, within: 0.2, source: "BSV, Sozialversicherungsstatistik 2017, S. 44 und 139"}
+  - {of: zahlende, year: 2000, value: 4553, within: 0.01, source: "BSV, Sozialversicherungsstatistik 2017, S. 44 und 139"}
