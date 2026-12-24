@@ -250,13 +250,17 @@ class View:
         parts = []
         for key, names in named.items():
             one = self.sources.permissions[key]
-            which = self.t("herkunft.gilt_fuer", quellen="; ".join(names))
+            which = self.t("herkunft.gilt_fuer", quellen=" und ".join(names))
             parts.append(
                 f"<p>{f'{which} ' if len(named) > 1 else ''}{escape(one.plain, quote=False)}</p>"
-                f"<blockquote data-ohne-suche><p>«{escape(one.wording, quote=False)}»</p>"
-                f'<p><a href="{escape(one.link)}" rel="noopener">'
-                f"{escape(one.origin, quote=False)}</a></p></blockquote>"
             )
+            parts += [
+                f"<blockquote data-ohne-suche><p>«{escape(said.wording, quote=False)}»</p>"
+                f'<p><a href="{escape(said.link)}" rel="noopener">'
+                f"{escape(said.origin, quote=False)}</a></p></blockquote>"
+                for said in (one, one.against)
+                if said
+            ]
         return "".join(parts)
 
     def origin(self) -> str:

@@ -552,13 +552,20 @@ def load_facts(folder: Path = FAKTEN_DIR) -> dict[str, Chart]:
 # --------------------------------------------------------------------------------------
 
 
-class Permission(Strict):
-    """What a reader may do with the numbers of a source, in plain words and in the original."""
+class Quote(Strict):
+    """The words of an office and where they stand."""
 
-    plain: Text
     wording: Text
     origin: Text = Field(alias="from")
     link: Text
+
+
+class Permission(Quote):
+    """What a reader may do with the numbers of a source, in plain words and in the original."""
+
+    plain: Text
+    against: Quote | None = None
+    """What the publisher itself still writes, if it allows less. A reader must know both."""
 
 
 class SourceText(Strict):
