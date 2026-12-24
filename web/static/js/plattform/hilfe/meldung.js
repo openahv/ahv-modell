@@ -8,6 +8,7 @@ import { loadData } from "../daten.js";
 import { formatDay, formatMoment } from "../zahlen.js";
 import { hasAhvNumber } from "./angaben.js";
 import { attachedOf, attachmentRow } from "./anhang.js";
+import { KEPT_LONGER } from "./arten.js";
 import { openHelp, wayTo } from "./fenster.js";
 import { addressOf, forget, remembered, statesOf } from "./gemerkt.js";
 
@@ -136,7 +137,9 @@ async function showTicket({ t, place }, code, secret) {
       el(
         "p",
         { class: "p-hint" },
-        ticket.delete_on ? t("meldung.loeschtag", { datum: formatDay(ticket.delete_on) }) : t("meldung.loeschtag_spaeter"),
+        ticket.delete_on
+          ? t("meldung.loeschtag", { datum: formatDay(ticket.delete_on) })
+          : t(KEPT_LONGER.has(ticket.kind) ? "meldung.loeschtag_drei" : "meldung.loeschtag_spaeter"),
         " ",
         removeButton(t, ticket, { path, secret, leave }),
       ),

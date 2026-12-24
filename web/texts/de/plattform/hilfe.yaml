@@ -175,6 +175,7 @@ meldung.frage_hinweis: "Ohne Antwort schliessen wir die Meldung 14 Tage nach uns
 meldung.gesendet: "Ihre Nachricht ist angekommen."
 meldung.loeschtag: "Am {datum} löschen wir Text und Antworten."
 meldung.loeschtag_spaeter: "Ein Jahr nach dem Abschluss löschen wir Text und Antworten."
+meldung.loeschtag_drei: "Drei Jahre nach dem Abschluss löschen wir Text und Antworten."
 meldung.loeschen: "Jetzt löschen"
 meldung.loeschen_frage: "Meldung löschen?"
 meldung.loeschen_text: "Ihr Text und alle Antworten sind dann weg. Das lässt sich nicht rückgängig machen."

@@ -13,13 +13,17 @@ export function status({ t }, host) {
   const place = el("div", {});
   host.append(el("h2", {}, t("teil.schalter")), place);
 
-  const nameOf = (kind, name) => {
+  // Kommt später eine Aufgabe oder Menge dazu, die hier noch keinen Namen hat, steht da, wie sie heisst
+  const wordOr = (read, name) => {
     try {
-      return kind === "lauf" ? t(`lauf.${name}`) : t(`menge.${name}`);
+      return read();
     } catch {
-      return name; // eine Aufgabe oder Menge, die hier noch keinen Namen hat
+      return name;
     }
   };
+  const jobName = (name) => wordOr(() => t(`lauf.${name}`), name);
+  const amountKey = (name) => (/^(?:chat|question)/.test(name) ? "ki" : name); // wie in den Mails, server/src/verwaltung/mails.js
+  const amountName = (name) => wordOr(() => t(`menge.${amountKey(name)}`), name);
   const load = () => patiently(place, () => call("GET", "/admin/status"), show);
   /** Führt eine Änderung aus, sagt es und zeigt den neuen Stand. */
   const saved = async (said) => {
@@ -41,16 +45,14 @@ export function status({ t }, host) {
     const sentences = isSilent
       ? [good ? t("lage.still", { wann: formatMoment(good) }) : t("lage.nie")]
       : bad.map((job) => {
-          const name = nameOf("lauf", job.name);
+          const name = jobName(job.name);
           if (job.state === "failed") return t("lage.gescheitert", { name, wann: formatMoment(job.last_error_at), grund: job.last_error });
           return job.last_ok_at ? t("lage.ueberfaellig", { name, wann: formatMoment(job.last_ok_at) }) : t("lage.nie_gelaufen", { name });
         });
     for (const { name, used, of } of limits) {
       if (used < NEARLY_FULL * of) continue;
-      const folge = nameOf("menge", `${name}_folge`);
-      sentences.push(
-        t("lage.menge", { name: nameOf("menge", name), verbraucht: used, von: of, folge: folge === `${name}_folge` ? "" : folge }).trim(),
-      );
+      const after = wordOr(() => t(`menge.${amountKey(name)}_folge`), "");
+      sentences.push(t("lage.menge", { name: amountName(name), verbraucht: used, von: of, folge: after }).trim());
     }
     if (waiting) sentences.push(t("lage.rechnen", { zahl: waiting }));
     return sentences;
@@ -106,11 +108,11 @@ export function status({ t }, host) {
         el("summary", {}, t("lage.einzelheiten")),
         table(
           [t("lage.lauf"), t("lage.zuletzt"), t("lage.zustand")],
-          jobs.map((job) => [nameOf("lauf", job.name), job.last_ok_at ? formatMoment(job.last_ok_at) : "", t(`lage.${job.state}`)]),
+          jobs.map((job) => [jobName(job.name), job.last_ok_at ? formatMoment(job.last_ok_at) : "", t(`lage.${job.state}`)]),
         ),
         table(
           [t("lage.menge_titel"), t("lage.verbraucht")],
-          limits.map(({ name, used, of }) => [nameOf("menge", name), t("lage.von", { verbraucht: used, von: of })]),
+          limits.map(({ name, used, of }) => [amountName(name), t("lage.von", { verbraucht: used, von: of })]),
         ),
       ),
     );
