@@ -6,6 +6,7 @@ import { DATA } from "./fehler-daten.js";
 import { DOCUMENTS } from "./fehler-dokumente.js";
 import { PERSON } from "./fehler-person.js";
 import { PAGES } from "./fehler-seiten.js";
+import { SAVING } from "./fehler-speichern.js";
 
 const RIGHTS = ["tests/kern/vertrag.test.js"];
 const SESSION = ["tests/kern/sitzung.test.js"];
@@ -170,5 +171,6 @@ export const MISTAKES = [
   ...PERSON,
   ...DATA,
   ...DOCUMENTS,
+  ...SAVING,
   ...PAGES,
 ];

@@ -254,6 +254,40 @@ test("Antworten gehen verloren: Es entsteht ein einziges Dokument, und niemand s
   assert.deepEqual([draft.conflicts, draft.state.place], [[], "account"]);
 });
 
+test("ohne Netz, und niemand schreibt mehr: Es versucht es immer seltener, und sobald es geht, ist alles im Konto", async () => {
+  const { browser, inAccount } = await start();
+  const laptop = await browser();
+  const draft = begin(laptop.window());
+  laptop.line = () => "before";
+  write(draft, "Das Letzte vor der Pause");
+  await pass(PACE.account);
+  const times = [];
+  for (let second = 1, asked = laptop.asked; second <= 260; second += 1) {
+    await pass(1000);
+    if (laptop.asked > asked) times.push(second);
+    asked = laptop.asked;
+  }
+  assert.deepEqual(times, [10, 30, 70, 130, 190, 250]);
+  laptop.line = () => "";
+  await pass(60_000);
+  assert.deepEqual([(await inAccount(draft.id)).content.summary, draft.state.place], ["Das Letzte vor der Pause", "account"]);
+});
+
+test("die Kennung gehört schon etwas anderem: Dasselbe entsteht unter einer neuen, und das andere bleibt, wie es ist", async () => {
+  const { browser, inAccount, server } = await start();
+  await addMember("p2");
+  const id = "0123456789abcdef0123456789abcdef";
+  const other = { id, kind: "proposal", title: "Von jemand anderem", draft: proposal() };
+  assert.equal((await server.call("POST", "/documents", other, { cookie: await signIn("p2") })).status, 201);
+  const laptop = await browser();
+  const draft = begin(laptop.window(), { id });
+  write(draft, "Meines");
+  await pass(PACE.account);
+  assert.notEqual(draft.id, id);
+  assert.deepEqual([(await inAccount(draft.id)).content.summary, (await inAccount(id)).title], ["Meines", "Von jemand anderem"]);
+  assert.deepEqual([draft.state.place, draft.state.problem, laptop.entries.size], ["account", null, 0]);
+});
+
 test("die Antwort ging verloren, und das andere Gerät hat darauf schon weitergearbeitet", async () => {
   const { browser, inAccount } = await start();
   const [laptop, phone] = [await browser(), await browser()];
@@ -382,6 +416,10 @@ test("einen früheren Stand wiederherstellen: Der jetzige liegt danach im Verlau
   assert.ok((await history(draft.id)).some(({ summary }) => summary === "Dritter"));
   draft.undo();
   assert.equal(draft.content.summary, "Dritter");
+  // Auch wenn der letzte Stand im Verlauf erst eine Sekunde alt ist und der Server von sich aus noch keinen neuen anlegen würde
+  write(draft, "Vierter");
+  await draft.restore(states[0].revision);
+  assert.ok((await history(draft.id)).some(({ summary }) => summary === "Vierter"));
 });
 
 test("ein anderes Fenster übernimmt: Hier geht das Letzte noch ins Konto, danach ist nur noch lesen", async () => {
