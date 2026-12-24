@@ -37,11 +37,13 @@ CREATE TABLE ticket (
   updated_at         TEXT NOT NULL,
   closed_at          TEXT,
   delete_on          TEXT,                                            -- Text und Verlauf: 12 Monate nach dem Abschluss, Rechtsfälle 3 Jahre
-  person_gone        INTEGER NOT NULL DEFAULT 0 CHECK (person_gone IN (0, 1)), -- die Person, die gemeldet hat oder um die es geht, hat ihr Konto gelöscht
+  person_gone        INTEGER NOT NULL DEFAULT 0 CHECK (person_gone IN (0, 1, 2)), -- Konto gelöscht hat: 1 = wer gemeldet hat, 2 = um wen es geht
   CHECK (state <> 'closed' OR (result IS NOT NULL AND decided_by IS NOT NULL AND closed_at IS NOT NULL AND delete_on IS NOT NULL)),
   -- Über einen Einspruch entscheidet eine andere Person
   CHECK ((kind = 'appeal') = (not_by IS NOT NULL)),
   CHECK (kind <> 'appeal' OR decided_by IS NULL OR decided_by <> not_by),
+  -- Ist die Person weg, um die es ging, steht auch in «Was wurde daraus?» nichts mehr über sie, auch nichts Neues
+  CHECK (person_gone < 2 OR (outcome = '' AND outcome_public = 0)),
   -- Meldungen zu Personen, Daten und Sicherheit stehen nie einzeln in der öffentlichen Liste
   CHECK (outcome_public = 0 OR kind IN ('feedback', 'wrong_number', 'wrong_answer', 'broken', 'barrier'))
 ) STRICT;
@@ -49,30 +51,35 @@ CREATE INDEX ticket_document ON ticket (document_id) WHERE state <> 'closed';
 CREATE INDEX ticket_due ON ticket (due_at) WHERE state <> 'closed';
 CREATE INDEX ticket_subject ON ticket (subject, kind) WHERE state <> 'closed';
 CREATE INDEX ticket_outcome ON ticket (closed_at) WHERE outcome_public = 1;
-CREATE INDEX ticket_delete ON ticket (delete_on) WHERE body IS NOT NULL;
+-- Auch ohne «body»: Ist der Text schon weg, kann noch Verlauf da sein
+CREATE INDEX ticket_delete ON ticket (delete_on) WHERE delete_on IS NOT NULL;
 
 CREATE TABLE ticket_message (
   id                 TEXT PRIMARY KEY,
   ticket_id          TEXT NOT NULL REFERENCES ticket (id) ON DELETE CASCADE,
   author             TEXT NOT NULL CHECK (author IN ('sender', 'team')), -- die Person sieht immer nur «Team OpenAHV»
   body               TEXT NOT NULL CHECK (length(body) BETWEEN 1 AND 4000),
-  created_at         TEXT NOT NULL
+  created_at         TEXT NOT NULL,
+  goes_with_person   INTEGER NOT NULL DEFAULT 0 CHECK (goes_with_person IN (0, 1)) -- stand schon da, als jemand sein Konto löschte
 ) STRICT;
 CREATE INDEX ticket_message_ticket ON ticket_message (ticket_id, created_at);
 
 -- Löscht jemand das Konto, verschwindet aus Meldungen von dieser Person und über sie alles, was ein Mensch geschrieben hat, denn darin kann ihr Name stehen.
 -- Das gilt auch für Meldungen zu ihren Vorschlägen und für die Antwort des Teams dazu. Nur in Rechtsfällen, die noch offen sind oder mit Verbergen endeten,
--- bleiben Text und Beleg, nur fürs Team und bis zum Löschtag. Endet ein offener Fall später anders, verschwinden sie dann (W-41).
+-- bleiben Text und Beleg, nur fürs Team und bis zum Löschtag. Endet ein offener Fall später anders, verschwinden sie dann (W-41). Was das Team danach noch
+-- schreibt, bleibt: Wer gemeldet hat, wartet darauf.
 CREATE TRIGGER member_gone BEFORE DELETE ON member
 BEGIN
   UPDATE ticket SET reporter_name = NULL, reply_email = NULL, email_confirmed_at = NULL, wants_reply = 0 WHERE member_id = OLD.id;
-  UPDATE ticket SET outcome = '', outcome_public = 0 WHERE about_id = OLD.id OR document_id IN (SELECT id FROM document WHERE owner_id = OLD.id);
-  UPDATE ticket SET person_gone = 1 WHERE member_id = OLD.id OR about_id = OLD.id OR document_id IN (SELECT id FROM document WHERE owner_id = OLD.id);
+  UPDATE ticket_message SET goes_with_person = 1
+    WHERE ticket_id IN (SELECT id FROM ticket WHERE member_id = OLD.id OR about_id = OLD.id OR document_id IN (SELECT id FROM document WHERE owner_id = OLD.id));
+  UPDATE ticket SET person_gone = 2, outcome = '', outcome_public = 0 WHERE about_id = OLD.id OR document_id IN (SELECT id FROM document WHERE owner_id = OLD.id);
+  UPDATE ticket SET person_gone = max(person_gone, 1) WHERE member_id = OLD.id;
 END;
 CREATE TRIGGER ticket_emptied AFTER UPDATE OF person_gone, state, result ON ticket
-WHEN NEW.person_gone = 1 AND NOT (NEW.kind IN ('insult', 'threat', 'private_data', 'identity', 'unlawful') AND (NEW.state <> 'closed' OR NEW.result = 'hidden'))
+WHEN NEW.person_gone > 0 AND NOT (NEW.kind IN ('insult', 'threat', 'private_data', 'identity', 'unlawful') AND (NEW.state <> 'closed' OR NEW.result = 'hidden'))
 BEGIN
-  DELETE FROM ticket_message WHERE ticket_id = NEW.id;
+  DELETE FROM ticket_message WHERE ticket_id = NEW.id AND goes_with_person = 1;
   UPDATE ticket SET body = NULL, evidence = NULL, context = '{}' WHERE id = NEW.id;
 END;
 
@@ -89,3 +96,9 @@ CREATE TABLE precaution (
   UNIQUE (document_id, number),
   UNIQUE (member_id)
 ) STRICT;
+-- «Bleibt sichtbar», nachdem die Person schon alles zurückgenommen hat: Es gibt keine Fassung mehr, die das Team wieder zeigen könnte. Der geheime Link soll
+-- trotzdem wieder gehen, denn an der Meldung war nichts dran.
+CREATE TRIGGER precaution_released AFTER UPDATE OF released_at ON precaution WHEN NEW.released_at IS NOT NULL
+BEGIN
+  UPDATE document SET hidden_at = NULL WHERE id = NEW.document_id AND NOT EXISTS (SELECT 1 FROM edition WHERE document_id = NEW.document_id AND state = 'hidden');
+END;

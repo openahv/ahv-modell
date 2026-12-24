@@ -47,7 +47,8 @@ WHERE p.visible = 1 AND p.handle IS NOT NULL AND p.handle NOT IN (SELECT handle 
   AND EXISTS (SELECT 1 FROM document d WHERE d.owner_id = p.member_id AND d.public_edition IS NOT NULL AND d.deleted_at IS NULL);
 
 -- Arbeitsfassung hinter einem geheimen Link. Nur solange die Person bestätigt und nicht gesperrt ist, und nur solange der Vorschlag nicht verborgen ist. Sonst
--- stünde dieselbe Drohung hinter dem Link weiter da. Zeigt das Team ihn wieder, geht derselbe Link wieder. Was an einem Profil verborgen ist, fehlt auch hier.
+-- stünde dieselbe Drohung hinter dem Link weiter da, auch nachdem die Person alles zurückgenommen hat. Zeigt das Team ihn wieder oder gibt es eine neue
+-- Fassung frei, geht derselbe Link wieder. Was an einem Profil verborgen ist, fehlt auch hier.
 CREATE VIEW shared_draft AS
 SELECT d.share_token, d.code, d.kind, d.title, d.draft, d.updated_at, v.confirmed_name AS author_name, v.public_label,
        CASE WHEN p.hidden_at IS NULL THEN p.headline ELSE '' END AS author_headline, p.speaks_for AS author_speaks_for,
@@ -56,5 +57,4 @@ FROM document d
 JOIN member m ON m.id = d.owner_id AND m.status = 'active'
 JOIN verification v ON v.id = (SELECT id FROM verification WHERE member_id = m.id AND status = 'confirmed' ORDER BY decided_at DESC LIMIT 1)
 LEFT JOIN profile p ON p.member_id = m.id
-WHERE d.share_token IS NOT NULL AND d.deleted_at IS NULL
-  AND (d.public_edition IS NOT NULL OR NOT EXISTS (SELECT 1 FROM edition e WHERE e.document_id = d.id AND e.state = 'hidden'));
+WHERE d.share_token IS NOT NULL AND d.deleted_at IS NULL AND d.hidden_at IS NULL;
