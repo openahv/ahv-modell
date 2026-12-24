@@ -33,6 +33,12 @@ RIGHT = {
 """An answer without a mistake. The tests below break one thing of it at a time."""
 
 
+OFFICIAL = re.compile(
+    r"https://(([\w-]+\.)*admin\.ch|www\.ahv-iv\.ch|www\.parlament\.ch|support\.microsoft\.com)/"
+)
+"""Where a place outside the website may lead: offices, and the maker of Excel for a CSV file."""
+
+
 @pytest.fixture(scope="module")
 def dist(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """The whole website, built once for this module (takes up to a minute)."""
@@ -108,7 +114,7 @@ def test_every_answer_leads_somewhere(
     links = [entry["link"] for answer in answers for entry in answer["read"]]
     assert len(links) > 250
     outside = {place.link for place in known.values() if place.kind in bauen.OUTSIDE_KINDS}
-    assert all(link.startswith("https://") and ".admin.ch/" in link for link in outside)
+    assert [link for link in outside if not OFFICIAL.match(link)] == []
     assert [link for link in links if link not in outside and not work.alive(link)] == []
     opened = [answer["calculator"] for answer in answers if "calculator" in answer]
     assert len(opened) > 15
