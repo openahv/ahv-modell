@@ -391,7 +391,7 @@ td.rechts, th.rechts { text-align: right; }
 caption { text-align: left; font-weight: 600; padding: 0.4rem 0; }
 .tabelle-daten { width: 100%; background: var(--karte); }
 /* Lange Namen der Reihen brechen um, damit alle Spalten Platz haben. */
-.tabelle-daten th.z { white-space: normal; hyphens: auto; vertical-align: bottom; line-height: 1.3; min-width: 5.5rem; }
+.tabelle-daten th.z { white-space: normal; vertical-align: bottom; line-height: 1.3; min-width: 5.5rem; }
 .tabelle-text { margin: 1rem 0 0; max-width: 46rem; }
 .tabelle-hinweis { margin: 0.3rem 0 0; }
 .tabelle-feld .tabellenrahmen { margin-top: 0.6rem; }

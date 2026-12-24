@@ -271,9 +271,10 @@ export function potCard(id, { annahmen, shown, realReturn }) {
       const real = realReturn(name);
       const words = { nominal: show("nominal_return"), teuerung: show("inflation"), kosten: show("cost_rate") };
       formula.textContent = real === null ? t("topfkarte.rechnung_wartet") : t("topfkarte.rechnung", { ...words, real: `${formatNumber(real * 100, 2)} %` });
-      duration.textContent = DURATIONS[name](current?.[name]);
+      const nothing = Boolean(rows.payout_share) && shown(key("payout_share")) === 0; // der Topf zahlt dann nichts aus
+      duration.textContent = nothing ? t("topfkarte.dauer_topf_null") : DURATIONS[name](current?.[name]);
       paidBy.textContent = current?.[name] ? bearers(current[name]) : t("topfkarte.zahler_wartet");
-      limit.hidden = !rows.payout_share || shown(key("lasting_payout")) !== 1;
+      limit.hidden = !rows.payout_share || shown(key("lasting_payout")) !== 1 || nothing;
       if (!limit.hidden) limit.textContent = limitText();
       if (rows.in_federal_base) rows.in_federal_base.hidden = shown(key("financed_by_ahv")) !== 1;
     },

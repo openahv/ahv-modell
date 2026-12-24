@@ -288,9 +288,10 @@ function quantityTile(column, year) {
   const { point, own } = quantityPoints(column, year);
   const { value } = own ?? point;
   // Eine Jahresausgabe ist der Richtwert im Gesetz (Art. 107 Abs. 3 AHVG). Ohne ihn sagt eine Zahl wie 332 % nicht, ob das viel ist.
-  // Die Linie zählt das Darlehen an die IV mit. Darum kann hier noch etwas stehen, wenn daneben «aufgebraucht» steht (Entscheid D-2.1).
-  const { fund_used_up_first: empty } = (own ? state.result : laeufe.runs[state.scenario]).landmarks;
-  const onlyLoan = value >= 0 && empty !== null && empty <= year;
+  // Die Linie zählt das Darlehen an die IV mit. Darum kann hier noch etwas stehen, obwohl ohne das Darlehen nichts mehr da ist (Entscheid
+  // D-2.1). Entscheidend ist dieses Jahr: Ein Fonds, der sich nach einer Reform erholt, hat wieder Geld.
+  const run = own ? state.result : laeufe.runs[state.scenario];
+  const onlyLoan = value >= 0 && valueAt(run.yearly.fund_excl_iv_debt, year) <= 0;
   const note = t(onlyLoan ? "rechner.kachel_nur_darlehen" : value < 0 ? "rechner.kachel_unter_null" : value > 100 ? "rechner.kachel_ueber_richtwert" : "rechner.kachel_einheit");
   return tile(t(`kachel.${column}`, { jahr: year }), own ? show(own) : null, show(point), note);
 }

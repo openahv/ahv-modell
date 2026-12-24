@@ -555,6 +555,8 @@ async function savePicture(host, spec, heading) {
       ...(config.marks ?? []).map((mark) => t("grafik.bild_marke", { name: mark.label })),
       series.some((one) => one.half) ? t("grafik.bild_band") : null,
       series.some((one) => one.fan) ? `${t("faecher.legende")}.` : null,
+      series.some((one) => one.bsv || one.earlier) ? t("grafik.bild_bsv") : null,
+      series.some((one) => one.back) ? t("grafik.bild_rueck") : null,
     ].filter(Boolean);
     if (picture) await saveImage(picture, { title: spec.title(config), subtitle: spec.subtitle(config), source: [...signs, spec.imageSource?.() ?? imageSource()].join(" "), name: `openahv-${spec.id}-${config.from}-${config.to}`, heading });
   } finally {

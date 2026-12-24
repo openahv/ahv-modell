@@ -290,9 +290,11 @@ function reachTitle(done, rows) {
   const scenarios = [...new Set(done.map((one) => one.scenario))];
   const plain = fundYears(laeufe.runs[scenarios.length === 1 ? scenarios[0] : "base"]);
   const key = reachKey({ good: good.length, plain, longest, until: state.until });
-  if (!good.length) return t(key, { name: longest.name, jahr: longest.empty, ab: longest.idle, ende: state.until });
+  // Die Folie «Die Ausgangslage» nennt das Referenzszenario. Rechnen alle Varianten mit «tief» oder «hoch», sagt es der Titel.
+  const named = (title) => (scenarios.length === 1 && scenarios[0] !== "base" ? t("vortrag.reichweite_szenario", { szenario: t(`lauf.${scenarios[0]}`), titel: title }) : title);
+  if (!good.length) return named(t(key, { name: longest.name, jahr: longest.empty, ab: longest.idle, ende: state.until }));
   const who = t(whoKey(done.length, good.length), { name: good[0].name, zahl: word(good.length) });
-  return t(key, { jahr: plain.empty, ab: plain.gone, wer: who, bis: state.until });
+  return named(t(key, { jahr: plain.empty, ab: plain.gone, wer: who, bis: state.until }));
 }
 function reachSection(list) {
   const done = list.filter((one) => resultOf(one));

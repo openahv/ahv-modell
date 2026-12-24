@@ -151,7 +151,34 @@ def test_money_used_up_beside_a_fund_above_zero_is_explained() -> None:
     texts = build.load_texts("de", True)
     assert "Darlehen an die IV" in texts["rechner.kachel_nur_darlehen"]
     script = (JS_DIR / "rechner.js").read_text(encoding="utf-8")
-    assert "const onlyLoan = value >= 0 && empty !== null && empty <= year;" in script
+    assert (
+        "const onlyLoan = value >= 0 && valueAt(run.yearly.fund_excl_iv_debt, year) <= 0;" in script
+    )
+    # A fund used up in 2045 and filled again by a reform from 2048 has money again in 2070.
+    later = {"reform": {"value": 0.055, "start": 2048}}
+    run = web_export.calculate(
+        "base", {"contribution_rate_employee": later, "contribution_rate_employer": later}, False
+    )
+    place = 2070 - web_export.inputs().parameter_set.years.start
+    assert run["landmarks"]["fund_used_up_first"] < 2070
+    assert (
+        run["yearly"]["fund_excl_iv_debt"][place] > 0 and run["yearly"]["fund_ratio"][place] > 100
+    )
+
+
+def test_a_fund_with_no_share_pays_nothing_and_a_picture_names_the_other_lines() -> None:
+    """With a share of 0 the card spoke of a limit; a saved picture had unnamed lines."""
+    texts = build.load_texts("de", True)
+    pots = (JS_DIR / "toepfe.js").read_text(encoding="utf-8")
+    assert 'nothing ? t("topfkarte.dauer_topf_null")' in pots and "|| nothing;" in pots
+    assert "0 %" in texts["topfkarte.dauer_topf_null"]
+    figures = (JS_DIR / "grafik.js").read_text(encoding="utf-8")
+    assert "grafik.bild_bsv" in figures and "grafik.bild_rueck" in figures
+    talk = (JS_DIR / "vorstellen.js").read_text(encoding="utf-8")
+    assert (
+        "vortrag.reichweite_szenario" in talk
+        and "{szenario}" in texts["vortrag.reichweite_szenario"]
+    )
 
 
 FAN = """
