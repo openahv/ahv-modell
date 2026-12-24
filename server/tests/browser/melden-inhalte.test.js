@@ -262,6 +262,7 @@ test("Einspruch: Das Konto geht immer mit, eine andere Person heisst ihn gut, un
   const { page: desk, code } = await openObjection("beispiel-team");
   await desk.see("Entschieden nach der Regel: Täuschung");
   await desk.see("Die Quelle fehlt.");
+  desk.hides("Zu anderem Fall");
   await desk.press("Einspruch gutheissen");
   await desk.see("sofort wieder zu sehen");
   await desk.press("Einspruch gutheissen");

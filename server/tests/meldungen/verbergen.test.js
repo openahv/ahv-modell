@@ -328,3 +328,25 @@ test("fragt das Team zurück und niemand antwortet, kommt vorläufig Verborgenes
   assert.equal((await team("GET", "/admin/inbox")).body.items[0].urgency, "now");
   assert.equal(await stateOf(server, one.code), "hidden");
 });
+
+// Bis 131 und 129 das in ihren Entscheiden erlauben, steht es hier als offener Punkt und nicht als Fehler
+test("was vorläufig zu ist, kann ein Mensch endgültig verbergen, mit Regel und Einspruch", { todo: "wartet auf 131 und 129" }, async () => {
+  const { server, person, team, one, spot } = await published();
+  const { handle } = (await server.call("GET", `/public/documents/${one.code}`)).body.author;
+  const cases = [
+    [spot, `/admin/editions/${one.code}/1`, spot],
+    [`person:${handle}`, "/admin/people/p1", "person"],
+  ];
+  for (const [subject, path, against] of cases) {
+    const { code } = await confirmed(server, subject);
+    await wait(24);
+    await Promise.all([team.signIn(), person.signIn()]);
+    const { details } = (await team("GET", `/admin/tickets/${code}`)).body;
+    assert.equal(details.target.paused, true);
+    assert.equal((await team("POST", path, { decision: "hide", rule: "taeuschung", reason: "Ein Satz." })).status, 204);
+    const closed = { do: "close", result: "hidden", message: "Wir haben es verborgen.", seen: details.seen };
+    assert.equal((await team("POST", `/admin/tickets/${code}`, closed)).status, 200);
+    const objection = report({ kind: "appeal", subject: against, body: "Der Name stimmt." });
+    assert.equal((await person("POST", "/tickets", objection)).status, 201);
+  }
+});

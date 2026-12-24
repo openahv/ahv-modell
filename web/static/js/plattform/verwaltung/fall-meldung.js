@@ -280,7 +280,10 @@ export async function showTicket(page, host, code, { now, quiet, items, titleOf,
   const others = () =>
     items().filter(
       ({ kind, ref, details }) =>
-        kind === "ticket" && ref !== found.ref && FOR_ALL_TO_READ.has(details.kind) === FOR_ALL_TO_READ.has(found.details.kind),
+        kind === "ticket" &&
+        ref !== found.ref &&
+        ![details.kind, found.details.kind].includes("appeal") && // ein Einspruch bleibt für sich
+        FOR_ALL_TO_READ.has(details.kind) === FOR_ALL_TO_READ.has(found.details.kind),
     );
   const FORMS = { answer: answerForm, issue: issueForm, merge: mergeForm, outcome: outcomeForm, hide: hideForm, accept: acceptForm };
   /** Die öffentliche Zeile lässt sich auch ändern, wenn der Fall zu ist. Er bleibt es, und hier steht der neue Stand. */
