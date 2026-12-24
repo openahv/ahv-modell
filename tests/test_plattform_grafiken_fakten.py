@@ -476,6 +476,15 @@ def test_without_node_the_build_says_what_is_missing(monkeypatch: pytest.MonkeyP
         bauen.draw([], {})
 
 
+def test_a_mark_without_room_in_the_picture_stops_the_build(charts: dict[str, Any]) -> None:
+    """A marked value belongs to the sentence above; it must not vanish without a word."""
+    chart, sources = charts["kinder-je-frau"], daten.load_source_texts()
+    task = bauen.drawing_task(chart, sources, "openahv.test")
+    task["content"]["marks"] = [{"x": year} for year in range(1960, 2026)]
+    with pytest.raises(FactError, match=r"kinder-je-frau.yaml: Bild «wide»: kein Platz für"):
+        bauen.draw([task], bauen.load_texts("de"))
+
+
 def test_a_sentence_with_an_unknown_number_stops_the_build(charts: dict[str, Any]) -> None:
     """The scripts name the chart and the mark."""
     chart, sources = charts["kinder-je-frau"], daten.load_source_texts()

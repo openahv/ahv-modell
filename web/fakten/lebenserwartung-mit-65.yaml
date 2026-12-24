@@ -33,11 +33,21 @@ about:
     - {from: 1948, to: 1980, kind: changed, text: "Bis 1980 stammen die Werte aus den Sterbetafeln des BFS, ab 1981 aus seiner jährlichen Tabelle. Wo es beide gibt, passen sie zusammen."}
     - {from: 2020, to: 2020, kind: event, short: "Covid-19", text: "2020 ging der Wert wegen Covid-19 zurück."}
   sources: [bfs_periodensterbetafeln_2023, bfs_lebenserwartung_alter_maenner, bfs_lebenserwartung_alter_frauen]
-  words: [Lebenserwartung, Langlebigkeit, Rentenjahre, Rentendauer, sterben, Alter, Männer, Frauen]
+  words: [
+    Lebenserwartung, Langlebigkeit, Lebensjahre, Rentenjahre, Rentendauer, Ruhestand, alt werden, sterben, Sterbealter, Tod, Alter, Männer, Frauen,
+    gestiegen, länger leben
+  ]
   questions:
     - Wie alt werden wir?
     - Wie lange bekommt man im Schnitt eine Rente?
     - Leben Frauen länger als Männer?
+    - Wie viele Jahre hat man nach der Pensionierung noch?
+    - Wie lange lebt man nach der Pensionierung?
+    - Wie alt wird jemand, der heute 65 ist?
+    - Leben wir immer länger?
+    - Wie lange lebten Pensionierte früher?
+    - Um wie viel ist die Lebenserwartung gestiegen?
+    - In welchem Alter stirbt man im Durchschnitt?
   see_also: [erwerbsalter-je-person-ab-65, kinder-je-frau, babyboomer]
 holds:
   - {below: maenner, than: frauen}

@@ -135,7 +135,7 @@ function metadata(card, t) {
  * @param {Card} card
  * @param {(key: string, values?: object) => string} t Sätze aus grafiken.yaml
  * @param {"wide" | "square"} [form]
- * @returns {{ svg: object, width: number, height: number, plotHeight: number }}
+ * @returns {{ svg: object, width: number, height: number, plotHeight: number, lost: string[] }} lost: markierte Werte, für die kein Platz war
  */
 export function buildPicture(card, t, form = "wide") {
   const look = SHAPES[form];
@@ -229,7 +229,7 @@ export function buildPicture(card, t, form = "wide") {
     metadata(card, t),
     shapes,
   );
-  return { svg, width, height, plotHeight: foot - y };
+  return { svg, width, height, plotHeight: foot - y, lost: plot.lost };
 }
 
 /** Die Worte links und rechts der Grenze zwischen Gemessenem und allem danach. */

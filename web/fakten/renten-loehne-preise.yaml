@@ -35,11 +35,21 @@ about:
   breaks:
     - {from: 1980, to: 2025, kind: changed, text: "Die Preise sind Jahresmittel des Landesindexes der Konsumentenpreise, die Löhne der Nominallohnindex des BFS."}
   sources: [bfs_lohnindex_t39, bsv_svs_2026_ahv_renten_entwicklung, bfs_lik_indexierungstabellen]
-  words: [Mischindex, Rentenanpassung, Teuerungsausgleich, Teuerung, Inflation, Lohnentwicklung, Kaufkraft]
+  words: [
+    Mischindex, Rentenanpassung, Anpassung, angepasst, Teuerungsausgleich, Teuerung, Inflation, Preise, Konsumentenpreise, Lebenskosten, teurer,
+    Löhne, Lohnentwicklung, Reallohn, Kaufkraft, Wert der Rente, Vergleich, mithalten
+  ]
   questions:
     - Werden die Renten der Teuerung angepasst?
     - Halten die AHV-Renten mit den Löhnen Schritt?
     - Wie funktioniert der Mischindex?
+    - Ist die AHV-Rente noch gleich viel wert wie früher?
+    - Verlieren die Renten an Wert?
+    - Hinken die Renten den Löhnen hinterher?
+    - Was ist stärker gestiegen, die Löhne oder die Renten?
+    - Gleicht die AHV die Teuerung aus?
+    - Wie stark sind Löhne und Preise seit 1980 gestiegen?
+    - Halten die Renten mit den Preisen mit?
   see_also: [mindest-und-hoechstrente, beitragssatz, ausgaben-und-wirtschaft]
 holds:
   - {above: loehne, than: renten, from: 2025}

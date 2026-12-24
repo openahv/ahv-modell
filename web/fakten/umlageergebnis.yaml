@@ -36,11 +36,21 @@ about:
     - {from: 1948, to: 1963, kind: event, text: "Von 1948 bis 1963 nahm die AHV jedes Jahr viel mehr ein, als sie ausgab. Die Grafik beginnt darum 1964. Die Tabelle beginnt 1948."}
     - {from: 2025, to: 2025, kind: changed, text: "Seit 2025 führt die AHV ihre Rechnung nach neuen Regeln. Der Vergleich mit 2024 ist darum nur bedingt möglich."}
   sources: [bfs_ahv_finanzen]
-  words: [Defizit, Verlust, rote Zahlen, Überschuss, Umlageergebnis, Minus, Gewinn, Loch]
+  words: [
+    Defizit, Verlust, Gewinn, rote Zahlen, schwarze Zahlen, Überschuss, Fehlbetrag, Minus, Plus, Loch, Bilanz, Jahresergebnis, Umlageergebnis,
+    Einnahmen und Ausgaben, eingenommen, ausgegeben, negativ
+  ]
   questions:
     - Macht die AHV Verlust?
     - Schreibt die AHV rote Zahlen?
     - Wie viel Geld bleibt der AHV am Ende des Jahres?
+    - Wann hat die AHV mehr ausgegeben als eingenommen?
+    - Gibt die AHV mehr aus, als sie einnimmt?
+    - Ist die AHV im Minus?
+    - Hatte die AHV schon einmal ein Defizit?
+    - Hat die AHV letztes Jahr Gewinn gemacht?
+    - Reichen die Einnahmen der AHV für die Ausgaben?
+    - In welchen Jahren war die AHV im Plus und wann im Minus?
   see_also: [fonds-in-monaten, ausgaben-und-wirtschaft, wer-bezahlt-die-ahv]
 holds:
   - {below: ergebnis, than: 0, from: 2014, to: 2019}

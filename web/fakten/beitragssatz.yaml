@@ -28,11 +28,21 @@ about:
     - {from: 1975, to: 1975, kind: event, text: "Der höhere Satz von 1975 galt ab Juli."}
     - {from: 1948, to: 2026, kind: odd, text: "Für Selbständige gilt ein etwas tieferer Satz. Er ist hier nicht gezeigt."}
   sources: [bsv_beitragssaetze_seit_1948]
-  words: [Lohnabzug, Lohnprozente, Abzüge, Beitrag, Beiträge, Lohnabrechnung, Arbeitgeber, Lohnbeitrag]
+  words: [
+    Lohnabzug, Lohnabzüge, Lohnprozente, Abzug, Abzüge, Beitrag, Beiträge, Beitragssatz, Lohnbeitrag, Lohnabrechnung, Lohnausweis, Lohnzettel,
+    Bruttolohn, Nettolohn, Sozialabzüge, Sozialabgaben, Arbeitgeber, Angestellte, Prozent vom Lohn, erhöht
+  ]
   questions:
     - Wie viel AHV wird mir vom Lohn abgezogen?
     - Wie hoch ist der AHV-Beitrag?
     - Wann wurden die Lohnbeiträge zuletzt erhöht?
+    - Wie viel geht vom Lohn weg für die AHV?
+    - Wie viel Prozent vom Lohn gehen an die AHV?
+    - Wie hoch ist der AHV-Abzug auf der Lohnabrechnung?
+    - Wie viel AHV zahlt der Arbeitgeber?
+    - Wie viel zahle ich in die AHV ein?
+    - Sind die Lohnabzüge gestiegen?
+    - Wie hoch waren die Abzüge vom Lohn früher?
   see_also: [wer-bezahlt-die-ahv, zahlende-je-rente, umlageergebnis]
 checks:
   - {of: satz, year: 1969, value: 5.2, within: 0.01, source: "BSV, Sozialversicherungsstatistik 2026, Tabelle AHV 5.2"}

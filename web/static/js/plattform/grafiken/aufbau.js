@@ -8,7 +8,7 @@
 //   · Gemessenes ist durchgezogen, alles andere gestrichelt.
 
 import { around, boardFor, spread } from "./platz.js";
-import { boundaryOf, isMeasured, kindsOf, seriesOf, tickText, valueAt, valueText, yearText } from "./reihen.js";
+import { boundaryOf, inkOn, isMeasured, kindsOf, seriesOf, tickText, valueAt, valueText, yearText } from "./reihen.js";
 import { FONTS, textWidth, wrapText } from "./schrift.js";
 import { shape } from "./knoten.js";
 
@@ -223,7 +223,7 @@ function sideOf(one, year, value, series, form) {
 }
 
 /** Punkte mit Jahr und Wert, die im Satz der Grafik vorkommen, dazu auf Wunsch eine Erklärung. */
-function drawMarks(content, series, scale, size, board, { notes, named }) {
+function drawMarks(content, series, scale, size, board, { notes, told, lost }) {
   const marks = [];
   const said = new Set(); // liegen zwei Reihen in einem Punkt aufeinander, steht ihr Wert nur einmal da
   for (const mark of content.marks ?? [])
@@ -231,14 +231,17 @@ function drawMarks(content, series, scale, size, board, { notes, named }) {
       const value = valueAt(one, mark.x, content.form);
       if (value === null) continue;
       const spot = [scale.x(mark.x), scale.y(value)];
-      if (content.form !== "bar")
-        marks.push(shape("circle", { cx: spot[0], cy: spot[1], r: size * 0.36, fill: one.colour, stroke: INK.ground, "stroke-width": size * 0.13 }));
+      const dot =
+        content.form === "bar"
+          ? null
+          : shape("circle", { cx: spot[0], cy: spot[1], r: size * 0.36, fill: one.colour, stroke: INK.ground, "stroke-width": size * 0.13 });
       board.block({ x: spot[0] - size * 0.4, y: spot[1] - size * 0.4, w: size * 0.8, h: size * 0.8 });
-      if (named.has(one.id) && mark.x === one.points.at(-1)[0]) continue; // steht schon am Ende der Linie
       const head = `${yearText(mark.x)}: ${valueText(one, value)}`;
       const key = `${head} ${Math.round(spot[1])}`;
-      if (said.has(key)) continue;
-      said.add(key);
+      if (said.has(key) || (told.has(one.id) && mark.x === one.points.at(-1)[0])) {
+        marks.push(dot); // sein Wert steht schon da, beim anderen Punkt oder am Ende der Linie
+        continue;
+      }
       const more = notes && mark.text ? wrapText(mark.text, Math.min(size * 19, scale.area.w * 0.36), size * 0.9).map((text) => [text, false]) : [];
       const spotsFor = ({ w, h }) => around(spot, w, h, size * 0.62, scale.area);
       let text = block([[head, true], ...more], size);
@@ -252,12 +255,16 @@ function drawMarks(content, series, scale, size, board, { notes, named }) {
         text = block([[`${yearText(mark.x)}: ${one.short} ${valueText(one, value)}`, true]], size);
         place = board.place(spotsFor(text), { limit: 90 });
       }
-      if (!place) continue;
+      if (!place) {
+        lost.push(head); // ein Punkt ohne Wert verwirrt nur, darum fehlt er dann auch
+        continue;
+      }
+      said.add(key);
       if (place.far) {
         const toward = [Math.min(Math.max(spot[0], place.x), place.x + place.w), place.y > spot[1] ? place.y : place.y + place.h];
         marks.push(shape("line", { x1: spot[0], y1: spot[1], x2: toward[0], y2: toward[1], stroke: INK.axis, "stroke-width": 1 }));
       }
-      marks.push(text.draw(place));
+      marks.push(dot, text.draw(place));
     }
   return marks;
 }
@@ -342,14 +349,23 @@ export function buildPlot(content, values, { width, height, size, texts, notes =
   const ending = several ? main.filter((one) => one.points.at(-1)[0] >= to - (to - from) * 0.02) : [];
   // Neben gestapelten Flächen steht vor jedem Namen noch ein Farbfeld.
   const room = (names) => Math.max(0, ...names.map((text) => textWidth(text, size, "strong"))) + size * (form === "stacked" ? 1.7 : 1.1);
+  // Ist es für Namen zu schmal, steht am Rand der Wert oder eine Nummer, und in der Legende beim Namen dasselbe. So erkennt man jede Reihe auch ohne Farbe.
+  const lastValues = ending.map((one) => valueText(one, one.points.at(-1)[1]));
+  const numbers = ending.map((_, index) => String(index + 1));
+  let keys = ending.map((one, index) => (lastMarked(one) ? lastValues[index] : numbers[index]));
+  if (new Set(keys).size < keys.length) keys = numbers;
+  const inLegend = (one) => {
+    const index = ending.indexOf(one);
+    if (index < 0) return one.label;
+    return keys[index] === lastValues[index] ? `${one.label} ${keys[index]}` : `${keys[index]} ${one.label}`;
+  };
   const options = [ending.map((one) => endText(one, one.label)), ending.map((one) => endText(one, one.short))];
-  // Ist es für Namen zu schmal, stehen am Rand nur die Werte und die Namen in der Legende.
-  const bare = form !== "stacked" && ending.length > 0 && ending.every(lastMarked);
-  options.push(bare ? ending.map((one) => valueText(one, one.points.at(-1)[1])) : ending.map((one) => one.short));
-  const names = options.find((list) => room(list) <= width * 0.27) ?? null;
+  // Nur der Name genügt, wenn kein Wert dadurch wegfällt. Neben Flächen ist er auf jeden Fall besser als eine Nummer.
+  if (form === "stacked" || !ending.some(lastMarked)) options.push(ending.map((one) => one.short));
+  const names = options.find((list) => room(list) <= width * 0.27) ?? keys;
   let right = size * 0.8;
-  if (several && names) right = room(names);
-  else if (!several && form !== "bar" && main.length && lastMarked(main[0]) && width >= size * 38)
+  if (several) right = room(names);
+  else if (form !== "bar" && main.length && lastMarked(main[0]) && width >= size * 38)
     right = textWidth(`${main[0].points.at(-1)[0]}: ${valueText(main[0], main[0].points.at(-1)[1])}`, size, "strong") / 2 + size * 0.5;
 
   const band = form === "bar" ? (width - left - right) / (to - from + 1) : 0;
@@ -409,24 +425,25 @@ export function buildPlot(content, values, { width, height, size, texts, notes =
   }
 
   // Zuerst die Linien aller Reihen, dann die Beschriftungen. So weiss jede Beschriftung, wo schon etwas steht.
-  const named = new Set();
+  const told = new Set(); // Reihen, deren letzter Wert schon am Rand steht
   const legend = [];
   const marks = [];
   if (form === "stacked") {
     const layers = drawStack(shown, scale);
     shapes.push(layers.map((layer) => layer.node));
-    marks.push(nameLayers(layers, names ? ending : [], names, scale, size, legend));
+    marks.push(nameLayers(layers, ending, names, scale, size, legend));
+    if (names === keys) legend.push(...ending.map((one) => ({ label: inLegend(one), colour: one.colour })));
   } else if (form === "bar") {
     shapes.push(drawBars(shown, scale, board));
     if (shown.length > 1) legend.push(...shown.map(({ label: name, colour }) => ({ label: name, colour })));
   } else {
     shapes.push(drawRange(shown, scale));
     for (const one of [...shown].reverse()) shapes.push(drawLine(form === "step" ? held(one, to) : one, form, scale, size, board));
-    if (several && names) {
+    if (several) {
       const wanted = ending.map((one) => scale.y(one.points.at(-1)[1]));
       const spots = spread(wanted, size * ROW, plot.top + size * 0.3, plot.bottom);
       ending.forEach((one, index) => {
-        named.add(one.id);
+        if (names[index].includes(lastValues[index])) told.add(one.id);
         const x = scale.right;
         board.block({ x: x + size * 0.9, y: spots[index] - size * 0.6, w: textWidth(names[index], size, "strong"), h: size * 1.2 });
         if (Math.abs(spots[index] - wanted[index]) > size * 0.45)
@@ -435,15 +452,16 @@ export function buildPlot(content, values, { width, height, size, texts, notes =
           );
         marks.push(label(x + size * 1, spots[index] + size * 0.35, names[index], size, { strong: true, colour: INK.ink }));
       });
-      const unnamed = bare && names === options[2] ? main : main.filter((entry) => !named.has(entry.id));
-      legend.push(...unnamed.map(({ label: name, colour }) => ({ label: name, colour })));
-    } else if (several) legend.push(...main.map(({ label: name, colour }) => ({ label: name, colour })));
+      const unnamed = names === keys ? main : main.filter((one) => !ending.includes(one));
+      legend.push(...unnamed.map((one) => ({ label: inLegend(one), colour: one.colour })));
+    }
   }
-  const pointed = form === "stacked" ? [] : drawMarks(content, shown, scale, size, board, { notes, named });
+  const lost = []; // Marken, für deren Wert kein Platz ist
+  const pointed = form === "stacked" ? [] : drawMarks(content, shown, scale, size, board, { notes, told, lost });
   const guides = drawGuides(shown, scale, size, board);
   shapes.push(guides.marks, marks, pointed);
   if (notes && form !== "stacked") shapes.push(drawBreaks(content, shown, scale, size, board));
-  return { shapes: shapes.flat(Infinity).filter(Boolean), scale, series, legend, left: guides.left };
+  return { shapes: shapes.flat(Infinity).filter(Boolean), scale, series, legend, left: guides.left, lost };
 }
 
 /** Eine Stufe gilt weiter, so lange die Quelle es sagt. */
@@ -490,7 +508,11 @@ function nameLayers(layers, ending, names, scale, size, legend) {
     const x = Math.min(Math.max(scale.x(thick.year), scale.left + w / 2 + size * 0.4), scale.right - w / 2 - size * 0.4);
     if (space > size * 1.5 && middle.length * ((scale.right - scale.left) / (scale.to - scale.from)) > w)
       marks.push(
-        label(x, scale.y(thick.low + thick.value / 2) + size * 0.33, one.label, size * 0.95, { strong: true, colour: "#ffffff", anchor: "middle" }),
+        label(x, scale.y(thick.low + thick.value / 2) + size * 0.33, one.label, size * 0.95, {
+          strong: true,
+          colour: inkOn(one.colour),
+          anchor: "middle",
+        }),
       );
     else legend.push({ label: one.label, colour: one.colour });
   }

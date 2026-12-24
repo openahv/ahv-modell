@@ -9,6 +9,11 @@ import { formatNumber, NBSP } from "../../format.js";
 
 /** Farben in fester Reihenfolge, geprüft auf Kontrast und für Farbenblinde. Eine Reihe behält ihre Farbe, auch wenn andere wegfallen. */
 export const COLOURS = ["#1b64be", "#c2410c", "#0a8f78", "#8a4fbf", "#b8860b", "#1d2430"];
+/** Dieselben Farben für gestapelte Flächen, abwechselnd heller und dunkler. So unterscheiden sich Nachbarn auch in einer schwarzweissen Zeitung. */
+export const AREAS = ["#1b64be", "#dd7426", "#006e4b", "#9558cb", "#bb8a12", "#1d2430"];
+const LIGHT = ["#dd7426", "#bb8a12"];
+/** Schrift auf einer solchen Fläche. */
+export const inkOn = (colour) => (LIGHT.includes(colour) ? "#1d2430" : "#ffffff");
 export const QUIET = "#6b7685";
 
 const isNumber = (value) => typeof value === "number" && Number.isFinite(value);
@@ -19,6 +24,7 @@ const isNumber = (value) => typeof value === "number" && Number.isFinite(value);
  * @param {object} values
  */
 export function seriesOf(content, values) {
+  const palette = content.form === "stacked" ? AREAS : COLOURS;
   let slot = 0;
   return content.series.map((entry, index) => {
     const own = values.series[`s${index + 1}`];
@@ -34,7 +40,7 @@ export function seriesOf(content, values) {
       role,
       label: entry.label ?? own.label ?? "",
       short: entry.short ?? own.short ?? entry.label ?? own.label ?? "",
-      colour: role === "main" ? COLOURS[slot++ % COLOURS.length] : QUIET,
+      colour: role === "main" ? palette[slot++ % palette.length] : QUIET,
       points,
       pieces: piecesOf(points, content.form),
     };

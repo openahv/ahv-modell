@@ -39,8 +39,9 @@ function draw(fact) {
   const card = { content, values: fact.values, ...about, sources: fact.source_texts, as_of: fact.as_of, address: fact.address };
   const pictures = Object.fromEntries(
     ["wide", "square"].map((form) => {
-      const { svg, height, plotHeight } = buildPicture(card, t, form);
+      const { svg, height, plotHeight, lost } = buildPicture(card, t, form);
       if (plotHeight < height * LEAST_PLOT) throw new Error(`Bild «${form}»: die Texte sind zu lang, der Grafik bleiben nur ${Math.round(plotHeight)} Pixel`);
+      if (lost.length) throw new Error(`Bild «${form}»: kein Platz für die Marke ${lost.join(" und ")}`);
       return [form, toFile(svg)];
     }),
   );

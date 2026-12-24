@@ -59,6 +59,7 @@ export function boardFor(area) {
  */
 export function around([px, py], w, h, near, area) {
   const slack = near * 0.4;
+  const beside = near * 0.7; // ganz neben dem Punkt, falls dort eine senkrechte Linie durchläuft
   const options = [];
   for (const [ring, gap] of [near, near * 2.6, near * 5].entries()) {
     const [above, below] = [py - gap - h, py + gap];
@@ -71,6 +72,10 @@ export function around([px, py], w, h, near, area) {
       [px - w + slack, below, "end"],
       [px + gap, py - h / 2, "start"],
       [px - gap - w, py - h / 2, "end"],
+      [px - beside - w, above, "end"],
+      [px + beside, above, "start"],
+      [px + beside, below, "start"],
+      [px - beside - w, below, "end"],
     ];
     spots.forEach(([x, y, anchor], place) => {
       options.push({ x, y, w, h, anchor, far: ring > 0, rank: ring * 24 + place * 2 });

@@ -30,11 +30,21 @@ about:
     - {from: 1970, to: 1974, kind: missing, short: "1970 bis 1974 ohne Zahl", text: "Für 1970 bis 1974 fehlt die Zahl der Renten."}
     - {from: 2023, to: 2025, kind: preliminary, text: "Die Beitragszahlenden der letzten Jahre steigen in späteren Ausgaben meist noch etwas, weil Meldungen nachkommen."}
   sources: [bsv_svs_2026_rahmendaten, bsv_svs_2026_ahv_beziehende]
-  words: [einzahlen, Einzahler, Beitragszahler, Rentner, Verhältnis, Generationenvertrag, Umlageverfahren, Arbeitende]
+  words: [
+    einzahlen, Einzahler, Beitragszahler, Beitragszahlende, Erwerbstätige, Berufstätige, Arbeitende, Büezer, Rentner, Pensionierte, Rentenbezüger,
+    Verhältnis, finanzieren, Schultern, Generationenvertrag, Umlageverfahren
+  ]
   questions:
     - Wie viele Arbeitende finanzieren einen Rentner?
     - Wie viele Einzahler gibt es pro Rentner?
     - Wie viele zahlen heute ein und wie viele waren es früher?
+    - Wie viele Berufstätige braucht es für eine Rente?
+    - Wie viele Leute kommen für einen Pensionierten auf?
+    - Zahlen immer weniger Leute für immer mehr Rentner?
+    - Auf wie vielen Schultern liegt eine AHV-Rente?
+    - Wie viele Erwerbstätige kommen auf eine Rentnerin?
+    - Wie viele Beitragszahler kamen früher auf einen Rentner?
+    - Verhältnis von Beitragszahlern zu Rentenbezügern
   see_also: [erwerbsalter-je-person-ab-65, babyboomer, wer-bezahlt-die-ahv]
 checks:
   - {of: renten, year: 1975, value: 964907, within: 0.5, source: "Historische Statistik der Schweiz, T 13.3.2.3"}

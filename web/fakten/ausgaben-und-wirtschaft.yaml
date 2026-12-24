@@ -29,11 +29,21 @@ about:
     - {from: 1948, to: 1994, kind: estimated, text: "Das Bruttoinlandprodukt vor 1995 hat das BFS zurückgerechnet."}
     - {from: 2024, to: 2025, kind: preliminary, text: "Das Bruttoinlandprodukt für 2024 und 2025 wird noch revidiert."}
   sources: [bfs_ahv_finanzen, bfs_bip_lange_serie]
-  words: [BIP, Bruttoinlandprodukt, Kosten, teuer, bezahlbar, Volkswirtschaft, Wirtschaftsleistung, Anteil]
+  words: [
+    BIP, Bruttoinlandprodukt, Bruttoinlandsprodukt, Wirtschaftsleistung, Volkswirtschaft, Kosten, Rentenkosten, Ausgaben, teuer, teurer, bezahlbar,
+    leisten, Belastung, Kostenexplosion, Wohlstand, Anteil
+  ]
   questions:
     - Wie teuer ist die AHV?
     - Wie viel Prozent vom BIP kostet die AHV?
     - Können wir uns die AHV noch leisten?
+    - Wird die AHV immer teurer?
+    - Wie viel von der Wirtschaftsleistung geht an die AHV?
+    - Wie viel gibt die Schweiz für die AHV aus?
+    - Welcher Teil der Wirtschaft fliesst in die Renten?
+    - Explodieren die Kosten der AHV?
+    - Sind die Renten noch bezahlbar?
+    - Wie viel kostete die AHV früher?
   see_also: [umlageergebnis, fonds-in-monaten, wer-bezahlt-die-ahv]
 checks:
   - {of: bip, year: 1960, value: 45737, within: 0.01, source: "EU-Kommission, AMECO, UVGD Switzerland"}

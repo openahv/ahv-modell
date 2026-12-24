@@ -43,11 +43,21 @@ about:
     - {from: 2026, to: 2055, kind: changed, text: "Ab 2026 folgt das Referenzszenario des BFS von 2025. Es rechnet mit bestimmten Annahmen zu Geburten, Lebenserwartung und Zuwanderung."}
     - {from: 1948, to: 1980, kind: estimated, text: "Bis 1980 sind es Schätzungen des BFS auf der Grundlage der Volkszählungen."}
   sources: [bfs_staendige_wohnbevoelkerung_alter, bfs_szenarien_2025_einzelalter]
-  words: [Babyboom, geburtenstarke Jahrgänge, Pensionierungswelle, Rentenwelle, Pensionierung, Fachkräftemangel, Jahrgang 1964]
+  words: [
+    Babyboom, Boomer, geburtenstarke Jahrgänge, Pensionierungswelle, Pensionswelle, Rentenwelle, Pensionierung, Pensionierungen, Neurentner,
+    Berufseinsteiger, Arbeitsmarkt, Arbeitskräfte, Fachkräftemangel, nachrücken, Höhepunkt, Jahrgang 1964
+  ]
   questions:
     - Wann werden am meisten Leute pensioniert?
     - Wie lange dauert die Pensionierungswelle?
     - Kommen genug Junge nach?
+    - Wie viele Leute werden dieses Jahr 65?
+    - Wie viele gehen jedes Jahr in Rente?
+    - Wann ist der Höhepunkt der Pensionierungen?
+    - Gehen mehr Leute in Pension, als Junge anfangen zu arbeiten?
+    - Wann sind die geburtenstarken Jahrgänge pensioniert?
+    - Ist die Welle der Babyboomer irgendwann vorbei?
+    - Wie viele 20-Jährige gibt es in der Schweiz?
   see_also: [kinder-je-frau, erwerbsalter-je-person-ab-65, zahlende-je-rente]
 holds:
   - {above: alt, than: jung, from: 2020}

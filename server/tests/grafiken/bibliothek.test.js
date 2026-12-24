@@ -137,16 +137,16 @@ test("eine Frage bringt die passenden Grafiken, die beste zuerst, und die Adress
 test("passt nichts, zeigt sie die nächsten Fragen und nimmt einen Wunsch entgegen", async () => {
   await open("#suche=marsmenschen");
   await until(() => status());
-  assert.match(status(), /^Genau dazu gibt es noch keine Grafik\. Diese Fragen kommen/);
+  assert.equal(status(), "Diese Fragen kommen Ihrer am nächsten.");
   assert.deepEqual(shown(), ["babyboomer"]);
   assert.deepEqual(
     search.asked.map((entry) => entry.at(-1)),
     [false, true],
   );
-  assert.deepEqual(buttons(), ["Alle Grafiken zeigen", "Diese Grafik wünschen"]);
+  assert.deepEqual(buttons(), ["Alle Grafiken zeigen", "Meine Frage ist nicht dabei"]);
   await type("xyz");
   assert.deepEqual([shown(), status()], [[], "Dazu gibt es noch keine Grafik."]);
-  assert.deepEqual(buttons(), ["Alle Grafiken zeigen", "Diese Grafik wünschen"]);
+  assert.deepEqual(buttons(), ["Alle Grafiken zeigen", "Meine Frage ist nicht dabei"]);
   press("Alle Grafiken zeigen");
   assert.ok(isFocused("h1"), "der Fokus fällt nicht ins Leere");
   await until(() => shown().length === 3);

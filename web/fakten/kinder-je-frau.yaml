@@ -26,11 +26,21 @@ about:
   breaks:
     - {from: 1948, to: 1970, kind: changed, text: "Bis 1970 stammen die Zahlen aus dem Buch «Deux siècles d'histoire démographique suisse», danach aus der Statistik des BFS."}
   sources: [bfs_geburtenziffer_seit_1876]
-  words: [Geburtenrate, Geburten, Babys, Kinderzahl, Fertilität, Nachwuchs, Geburtenrückgang, Familie]
+  words: [
+    Geburtenrate, Geburtenziffer, Geburten, Geburtenrückgang, Babys, Kinderzahl, Kinder pro Frau, Kinderkriegen, Fertilität, Fruchtbarkeit, Nachwuchs,
+    Mütter, Familie, kinderlos, Pillenknick, Pille
+  ]
   questions:
     - Wie hoch ist die Geburtenrate in der Schweiz?
     - Gibt es zu wenig Kinder für die AHV?
     - Wann kamen am meisten Kinder zur Welt?
+    - Gibt es immer weniger Kinder?
+    - Wie viele Babys bekommt eine Frau in der Schweiz?
+    - Wie hat sich die Geburtenrate entwickelt?
+    - Wie viele Kinder hatten Familien früher?
+    - Wie viele Kinder braucht es, damit die Bevölkerung gleich gross bleibt?
+    - Ist die Geburtenrate so tief wie noch nie?
+    - Bekommen Schweizerinnen zu wenig Kinder?
   see_also: [babyboomer, erwerbsalter-je-person-ab-65, lebenserwartung-mit-65]
 holds:
   - {lowest: ziffer, in: 2025}

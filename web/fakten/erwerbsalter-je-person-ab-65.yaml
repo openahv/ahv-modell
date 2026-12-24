@@ -30,11 +30,21 @@ about:
     - {from: 1948, to: 1980, kind: estimated, text: "Bis 1980 sind es Schätzungen des BFS auf der Grundlage der Volkszählungen."}
     - {from: 2011, to: 2025, kind: changed, text: "Seit 2011 zählt das BFS mit einer neuen Statistik (STATPOP statt ESPOP)."}
   sources: [bfs_staendige_wohnbevoelkerung_alter]
-  words: [Alterung, Demografie, Überalterung, Altersquotient, Junge, Alte, Verhältnis, Rentner, Pensionierte]
+  words: [
+    Alterung, Demografie, Überalterung, Altersquotient, Altersaufbau, Alterspyramide, Altersstruktur, Bevölkerung, Erwerbsalter, arbeitsfähiges Alter,
+    Junge, Alte, Senioren, Rentner, Pensionierte, Pensionsalter, Verhältnis
+  ]
   questions:
     - Wie viele Junge gibt es pro Pensionierten?
     - Wie stark altert die Schweiz?
     - Wie hat sich das Verhältnis von Jung und Alt verändert?
+    - Wird die Schweiz immer älter?
+    - Gibt es immer mehr alte Leute?
+    - Gibt es zu viele Alte und zu wenig Junge?
+    - Wie viele Menschen im arbeitsfähigen Alter gibt es pro Seniorin?
+    - Wie viele Leute sind im Pensionsalter?
+    - Wie ist die Bevölkerung nach Alter zusammengesetzt?
+    - Altersstruktur der Schweiz früher und heute
   see_also: [zahlende-je-rente, babyboomer, lebenserwartung-mit-65]
 checks:
   - {of: verhaeltnis, year: 1960, value: 5.637, within: 0.05, source: "Eurostat, demo_pjan"}

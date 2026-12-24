@@ -8,8 +8,11 @@ import { parse } from "yaml";
 import { buildMini, buildPlot, ticksFor, yearsFor } from "../../../web/static/js/plattform/grafiken/aufbau.js";
 import { toFile, toMarkup } from "../../../web/static/js/plattform/grafiken/knoten.js";
 import {
-  boundaryOf,
+  AREAS,
   COLOURS,
+  QUIET,
+  boundaryOf,
+  inkOn,
   isMeasured,
   kindsOf,
   piecesOf,
@@ -496,6 +499,90 @@ test("ein Wert steht nie bei der falschen Linie", () => {
   assert.ok(seen > 200, `nur ${seen} Beschriftungen geprüft`);
 });
 
+/** Relative Helligkeit einer Farbe nach WCAG, dazu das Verhältnis zweier Farben. */
+function lightness(colour) {
+  const [r, g, b] = [1, 3, 5]
+    .map((at) => Number.parseInt(colour.slice(at, at + 2), 16) / 255)
+    .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+const contrast = (a, b) => {
+  const [low, high] = [lightness(a), lightness(b)].sort((x, y) => x - y);
+  return (high + 0.05) / (low + 0.05);
+};
+
+test("Farben: auf Weiss gut sichtbar, gestapelte Nachbarn auch in Grau verschieden, Schrift darauf lesbar, jede auf der Seite bekannt", () => {
+  const css = readFileSync(new URL("static/css/plattform/grafiken.css", web), "utf8");
+  for (const colour of [...COLOURS, ...AREAS, QUIET]) {
+    assert.ok(contrast(colour, "#ffffff") >= 3, `${colour} ist auf Weiss zu blass`);
+    assert.ok(css.includes(`.gf-c-${colour.slice(1)} { background: ${colour}; }`), `${colour} fehlt in grafiken.css`);
+  }
+  assert.ok(contrast(AREAS[0], AREAS[1]) >= 1.3);
+  for (const [index, colour] of AREAS.entries()) {
+    assert.ok(contrast(colour, inkOn(colour)) >= 4.5, `Schrift auf ${colour}`);
+    if (index === 0) continue;
+    // Fehlt eine Fläche in einem Jahr, liegt auch die übernächste daneben.
+    for (const next of AREAS.slice(index + 1, index + 3)) assert.ok(contrast(colour, next) >= 1.3, `${colour} und ${next} sind in Grau gleich`);
+  }
+});
+
+test("jede Reihe ist auch ohne Farbe erkennbar: am Rand ihr Name, oder am Rand und in der Legende dasselbe Zeichen", () => {
+  let keyed = 0;
+  for (const width of [300, 340, 420, 620, 900])
+    for (const { content, values, form } of random(150, width)) {
+      if (["bar", "range"].includes(form)) continue;
+      if (width < 400)
+        for (const [index, one] of Object.values(values.series).entries()) one.short = `Beispielreihe mit langem Namen ${"ABCDEF"[index]}`;
+      const { shapes, scale, series, legend } = buildPlot(content, values, {
+        ...box,
+        width,
+        height: Math.max(230, width / 2),
+        size: 12.5,
+        notes: false,
+      });
+      if (series.length < 2) continue;
+      const nearEnd = content.x.to - (content.x.to - content.x.from) * 0.02;
+      const beside = shownTexts(shapes).filter(
+        (text) => text.attributes.x > scale.right && text.attributes["font-weight"] && text.attributes["text-anchor"] !== "middle",
+      );
+      const words = beside.map((text) => text.children.join(""));
+      for (const one of series.filter(({ points: own }) => own.length && own.at(-1)[0] >= nearEnd)) {
+        const named = words.some((word) => word.startsWith(one.label) || word.startsWith(one.short));
+        const entry = legend.find(({ label: text }) => text.includes(one.label))?.label;
+        const key = words.find((word) => entry === `${one.label} ${word}` || entry === `${word} ${one.label}`);
+        if (!named) keyed += 1;
+        const seen = `Rand: ${words.join(" | ")}. Legende: ${legend.map((item) => item.label).join(" | ")}`;
+        assert.ok(named || key, `${form}, ${width}: «${one.label}» erkennt man nur an der Farbe. ${seen}`);
+      }
+      assert.equal(new Set(words).size, words.length, `${form}, ${width}: am Rand steht zweimal dasselbe: ${words.join(" | ")}`);
+    }
+  assert.ok(keyed > 50, `nur ${keyed} Fälle ohne Platz für Namen`);
+});
+
+test("steht am Rand nur ein Name oder eine Nummer, steht der markierte letzte Wert beim Punkt", () => {
+  const long = (letter, y) => invented(span(2000, 2010), y, { label: `Beispielreihe mit sehr langem Namen ${letter}`, unit: "Prozent" });
+  const { content, values } = chart("line", 2000, 2010, [long("A", span(10, 20)), long("B", span(0, 10))], { marks: [{ x: 2010, series: 1 }] });
+  for (const width of [320, 700]) {
+    const words = shownTexts(buildPlot(content, values, { ...box, width }).shapes).map((text) => text.children.join(""));
+    assert.ok(
+      words.some((word) => word.endsWith("20,0\u00a0%")),
+      `${width}: ${words.join(" | ")}`,
+    );
+  }
+});
+
+test("ein markierter Punkt steht nur da, wo auch sein Wert Platz hat, und der Zeichner nennt die Werte ohne Platz", () => {
+  const { content, values } = chart("line", 1960, 2025, [invented(span(1960, 2025), span(0, 65))], { marks: span(1960, 2025).map((x) => ({ x })) });
+  for (const width of [320, 700]) {
+    const { shapes, lost } = buildPlot(content, values, { ...box, width });
+    const dots = shapes.filter((entry) => entry.tag === "circle").length;
+    const told = shownTexts(shapes).filter((text) => /^\d{4}: /.test(text.children.join(""))).length;
+    assert.ok(lost.length > 0 && told > 3, `${width}: ${told} Werte, ${lost.length} ohne Platz`);
+    assert.equal(dots, told, `${width}: Punkte und Werte`);
+    assert.equal(told + lost.length, 66);
+  }
+});
+
 test("am schmalen Rand stehen die Werte, und die Namen stehen in der Legende", () => {
   const long = (label, y) => invented(span(2000, 2010), y, { label, unit: "Prozent" });
   const { content, values } = chart(
@@ -508,7 +595,7 @@ test("am schmalen Rand stehen die Werte, und die Namen stehen in der Legende", (
   const plot = buildPlot(content, values, { ...box, width: 320 });
   assert.deepEqual(
     plot.legend.map((entry) => entry.label),
-    ["Löhne in der ganzen Schweiz", "Mindestrente der Versicherung"],
+    ["Löhne in der ganzen Schweiz 20,0\u00a0%", "Mindestrente der Versicherung 10,0\u00a0%"],
   );
   const texts_ = shownTexts(plot.shapes).map((text) => text.children.join(""));
   assert.ok(texts_.includes("20,0\u00a0%") && texts_.includes("10,0\u00a0%"));

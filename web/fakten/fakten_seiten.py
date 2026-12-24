@@ -356,8 +356,7 @@ class View:
         """The chart as a card of the library."""
         kinds = " ".join(kind for kind, _ in self.drawn["badges"])
         answer = first_sentence(self.drawn["content"]["statement"])
-        about = self.chart.fact.about
-        words = escape(" ".join((*about.questions, *about.words)))  # if the search does not load
+        words = escape(" ".join(self.chart.fact.about.words))  # if the search does not load
         return (
             f'<li class="gf-card" data-fakt="{self.name}" data-arten="{kinds}"'
             f' data-woerter="{words}">'

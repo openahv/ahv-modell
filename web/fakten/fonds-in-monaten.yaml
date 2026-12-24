@@ -55,11 +55,21 @@ about:
     - {from: 2011, to: 2011, kind: event, text: "2011 gingen 5 Milliarden Franken an die Invalidenversicherung."}
     - {from: 2025, to: 2025, kind: changed, text: "Seit 2025 führt die AHV ihre Rechnung nach neuen Regeln. Der Vergleich mit 2024 ist darum nur bedingt möglich."}
   sources: [bfs_ahv_finanzen, bsv_svs_2026_iv_finanzen]
-  words: [AHV-Fonds, Reserve, Vermögen, leer, Polster, Ausgleichsfonds, Kapital, Erspartes]
+  words: [
+    AHV-Fonds, Ausgleichsfonds, Compenswiss, Reserve, Reserven, Rücklagen, Vermögen, Kapital, Erspartes, gespart, Polster, Notgroschen, hohe Kante,
+    Kasse, leer, Milliarden, reicht noch
+  ]
   questions:
     - Wie viel Geld hat die AHV auf der Seite?
     - Ist die AHV-Kasse bald leer?
     - Wie gross ist der AHV-Fonds?
+    - Wie lange reicht das Geld der AHV?
+    - Wie viele Monate reichen die Reserven der AHV?
+    - Wie viel hat die AHV gespart?
+    - Wie viele Milliarden liegen im AHV-Fonds?
+    - Wie dick ist das Polster der AHV?
+    - Könnte die AHV ohne neue Einnahmen weiterzahlen?
+    - Wie lange könnte man die Renten aus dem Ersparten zahlen?
   see_also: [umlageergebnis, ausgaben-und-wirtschaft, wer-bezahlt-die-ahv]
 checks:
   - {of: kapital, year: 1960, value: 5607.2, within: 0.01, source: "Historische Statistik der Schweiz, T 13.3.2.1"}
