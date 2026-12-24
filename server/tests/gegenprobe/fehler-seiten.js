@@ -77,6 +77,7 @@ export const PAGES = [
     "      announce(errorText(error));",
     "schon angemeldet",
   ),
+  page("«Jemand anderes» löscht ungesendeten Text ohne Frage", "anmelden", "    if (!(await mayLeave())) return;\n", "", "fragt zuerst nach"),
   page("nach dem Ersatzcode geht es nicht weiter", "anmelden", 'progress.keep({ step: "zugang", email, again: true, lost });', "", "Gerät verloren"),
   lost(
     "das Zeichen für das neue Passwort bleibt nach dem Speichern im Fenster",

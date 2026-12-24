@@ -239,6 +239,28 @@ test("schon angemeldet: weiter, oder jemand anderes. Kommt das Abmelden nicht an
   assert.equal(preview.who, "");
 });
 
+/** Ein Browser, in dem Ungesendetes liegt. Er kann nur sagen, was da ist. */
+function browserWith(...keys) {
+  const soon = (result) => ({ result, addEventListener: (name, run) => name === "success" && queueMicrotask(run) });
+  const store = { getAllKeys: () => soon(keys) };
+  const database = { addEventListener() {}, transaction: () => ({ objectStore: () => store }) };
+  return { databases: async () => [{ name: "openahv.konto" }], open: () => soon(database) };
+}
+
+test("schon angemeldet, und etwas liegt nur auf diesem Gerät: «Jemand anderes anmelden» fragt zuerst nach", async (t) => {
+  globalThis.indexedDB = browserWith(["beispiel-g", "document", "entwurf"]);
+  t.after(() => delete globalThis.indexedDB);
+  const page = await openPage("anmelden", { who: "beispiel-g" });
+  await page.press("Jemand anderes anmelden");
+  await page.see("nicht in Ihrem Konto");
+  await page.press("Abbrechen");
+  assert.equal(preview.who, "beispiel-g", "niemand ist abgemeldet");
+  await page.press("Jemand anderes anmelden");
+  await page.press(textsOf("arbeitsplatz")["abmelden.trotzdem"]);
+  await page.see("Ich habe noch kein Konto");
+  assert.equal(preview.who, "");
+});
+
 test("ein neues Passwort mit dem Link aus der Mail, und ein alter Link sagt, was zu tun ist", async () => {
   let page = await openPage("passwort", { hash: "#zeichen-aus-der-mail" });
   await page.fill("Neues Passwort", "12345678");

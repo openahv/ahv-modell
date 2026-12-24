@@ -119,6 +119,8 @@ function personCase(state, member) {
 }
 
 const NEEDS_REASON = new Set(["reject", "revoke", "block", "unblock", "end_sessions", "reset_factors"]);
+const REASON_IN_MAIL = new Set(["block", "unblock", "end_sessions", "reset_factors"]);
+const LONGEST_REASON = 400; // mehr passt nicht in die Mail
 // Was ein Entscheid über eine Person bewirkt. false heisst: Das ist schon so.
 const PERSON = {
   block: (member) => !member.blocked && Object.assign(member, { blocked: true }),
@@ -133,8 +135,9 @@ const PERSON = {
 function decidePerson({ state, path, body, member: by }) {
   if (path.id === by.id) throw new Refusal("not_allowed");
   const member = memberOf(state, path.id);
-  const reason = body.reason?.trim() ?? "";
+  const reason = (body.reason ?? "").replace(/[\s\p{Cc}]+/gu, " ").trim();
   if (NEEDS_REASON.has(body.decision) && !reason && !body.rule) throw invalid("reason");
+  if (REASON_IN_MAIL.has(body.decision) && reason.length > LONGEST_REASON) throw invalid("reason");
   if (body.decision === "hide" && !body.rule) throw invalid("rule");
   if (!PERSON[body.decision]?.(member)) throw new Refusal("conflict");
   record(state, { action: `account.${body.decision}`, object: `konto:${member.id}`, reason: [body.rule, reason].filter(Boolean).join(": ") });
