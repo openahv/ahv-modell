@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { runSchedule } from "../../src/app.js";
+import { count } from "../../src/kern/index.js";
 import { networkOf } from "../../src/plattform/anschluss.js";
 import { clearTasks, runTasks, SCHEDULE, task, taskNames, withoutPersons } from "../../src/plattform/aufgaben.js";
 import { clock, db, hash, keyedHash, queueMail, random, sameText, secret } from "../../src/plattform/index.js";
@@ -70,6 +72,23 @@ test("Anschluss: IPv6 zählt je Netz, IPv4 je Adresse", () => {
   assert.equal(networkOf("2001:db8::1"), "2001:db8:0:0");
   assert.equal(networkOf("::1"), "0:0:0:0");
   assert.equal(networkOf("fe80::1%eth0"), "fe80:0:0:0");
+});
+
+test("Zähler: von einem Anschluss bleibt nach einem Tag nichts, die Einladungen zählen eine Woche", async () => {
+  await newServer();
+  await count("sign_in", { connection: "a", address: "person@beispiel.test" });
+  for (let i = 0; i < 20; i += 1) await count("invite", { all: true });
+  const tooMany = (error) => error.code === "too_many";
+  await assert.rejects(count("invite", { all: true }), tooMany);
+  advanceClock({ days: 2 });
+  assert.deepEqual(await runSchedule(SCHEDULE.hour), []);
+  const left = (await db.all("SELECT name FROM counter")).map((row) => row.name);
+  assert.ok(left.length > 0 && left.every((name) => name.endsWith(":all")), left.join(" "));
+  await assert.rejects(count("invite", { all: true }), tooMany);
+  advanceClock({ days: 8 });
+  await runSchedule(SCHEDULE.hour);
+  assert.equal(await db.value("SELECT count(*) FROM counter"), 0);
+  await count("invite", { all: true });
 });
 
 test("Aufgaben: eine scheitert, die anderen laufen, und beides steht in der Verwaltung", async () => {

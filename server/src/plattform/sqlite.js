@@ -1,5 +1,6 @@
 // SQLite in Node, für Tests und für den Laptop. Verhält sich wie D1: Fremdschlüssel gelten, ein Bündel gelingt ganz oder gar nicht.
 
+import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
@@ -12,12 +13,19 @@ export const migrationsOf = (which) =>
     .sort()
     .map((name) => ({ name, sql: readFileSync(new URL(name, MIGRATIONS[which]), "utf8") }));
 
+// Fingerabdruck der eingespielten Dateien ohne ihre Kommentare. Er steht in «user_version». Solange es keine echte Datenbank gibt, ändern wir die
+// Dateien selbst. Ohne ihn passte eine ältere lokale Datenbank still nicht mehr zum Code, und wer sich anmeldet, sähe nur einen Fehler 500.
+function printOf(files) {
+  const text = files.map(({ name, sql }) => `${name} ${sql.replace(/--.*$/gm, "").replace(/\s+/g, " ")}`).join("\n");
+  return createHash("sha256").update(text).digest().readInt32BE(0);
+}
+
 /**
  * Öffnet eine Datenbank und spielt fehlende Dateien ein. Merkt sich wie das Werkzeug von Cloudflare, welche schon drin sind.
  * @param {string} path Datei oder «:memory:»
  * @param {"main" | "second"} which
  */
-export function openSqlite(path, which) {
+export function openSqlite(path, which, files = migrationsOf(which)) {
   const raw = new DatabaseSync(path);
   raw.exec("PRAGMA foreign_keys = ON");
   if (path !== ":memory:") raw.exec("PRAGMA journal_mode = WAL");
@@ -30,11 +38,17 @@ export function openSqlite(path, which) {
       .all()
       .map((row) => row.name),
   );
-  for (const { name, sql } of migrationsOf(which)) {
+  const known = files.filter(({ name }) => done.has(name));
+  if (done.size && raw.prepare("PRAGMA user_version").get().user_version !== printOf(known)) {
+    raw.close();
+    throw new Error("Die Tabellen haben sich geändert, seit diese lokale Datenbank entstand. Einmal neu anlegen mit: npm run dev -- --neu");
+  }
+  for (const { name, sql } of files) {
     if (done.has(name)) continue;
     raw.exec(`BEGIN;\n${sql}\nCOMMIT;`);
     raw.prepare("INSERT INTO d1_migrations (name) VALUES (?)").run(name);
   }
+  raw.exec(`PRAGMA user_version = ${printOf(files)}`);
   return raw;
 }
 
