@@ -288,7 +288,7 @@ def test_an_address_that_does_not_exist_shows_a_page_of_the_site(built: Built) -
     """Without ``404.html`` the web server answers every wrong address with the start page, under
     ``/entscheide/`` even without its styles. The local server does the same as the real one."""
     text = (built.dist / "404.html").read_text(encoding="utf-8")
-    assert '<body data-page="404" data-root="/">' in text
+    assert '<body data-page="404" data-root="/" ' in text
     assert 'href="/css/site.css"' in text and 'src="/js/kopf.js"' in text
     assert "404.html" not in (built.dist / "daten" / "suche.json").read_text(encoding="utf-8")
     answers = local_answers(built.dist, "/entscheide/gibt-es-nicht.html", "/index.html")
