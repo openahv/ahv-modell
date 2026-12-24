@@ -8,11 +8,8 @@ import { ApiError } from "./fehler.js";
 
 const RETRY = 300; // Sekunden, bis die Seite es wieder versuchen soll
 
-/** Wirft «paused», wenn der Riegel zu ist oder die zweite Datenbank nicht antwortet. */
-async function gateOpen() {
-  const open = await secondDb.value("SELECT is_open FROM gate WHERE id = 1").catch(() => 0);
-  if (open !== 1) throw new ApiError("paused", { retryAfter: RETRY });
-}
+/** Ist der Riegel offen? Antwortet die zweite Datenbank nicht, gilt er als zu. */
+export const isGateOpen = async () => (await secondDb.value("SELECT is_open FROM gate WHERE id = 1").catch(() => 0)) === 1;
 
 /** Alle Notbremsen als `{ platform: true, sign_in: true, … }`. Was fehlt, ist aus. */
 export async function readSwitches() {
@@ -27,8 +24,8 @@ export async function readSwitches() {
  * @returns {Promise<{ signIn: boolean }>} `signIn: false` heisst, dass gerade alle Sitzungen ruhen
  */
 export async function checkSwitches(call) {
-  const [switches] = await Promise.all([readSwitches(), gateOpen()]);
-  const paused = (!switches.platform && !call.whenPaused) || (call.switch !== null && !switches[call.switch]);
+  const [switches, open] = await Promise.all([readSwitches(), isGateOpen()]);
+  const paused = !open || (!switches.platform && !call.whenPaused) || (call.switch !== null && !switches[call.switch]);
   if (paused) throw new ApiError("paused", { retryAfter: RETRY });
   return { signIn: switches.sign_in };
 }

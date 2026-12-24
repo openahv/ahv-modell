@@ -1,6 +1,6 @@
 // Eine Antwort der KI holen. Die Form des Aufrufs steht fest, die echten Anbieter baut der Baustein «chat».
 //
-//   const answer = await ai.ask({ models, before, instruction, messages, form, effort, maxTokens });
+//   const answer = await ai.ask({ models, before, signal, instruction, messages, form, effort, maxTokens });
 //   if (!answer) …                                  kein Modell durfte antworten, dann hilft die Suche
 //   answer.provider, answer.model                   wer wirklich antwortet. Das steht unter jeder Antwort
 //   for await (const piece of answer.pieces) …      Text, so wie er ankommt. Prüfen und zerlegen tut der Baustein
@@ -8,6 +8,7 @@
 //
 //   models       der Reihe nach, zum Beispiel [{ provider: "cloudflare", model: "@cf/…" }, { provider: "cloudflare", model: "@cf/…" }]
 //   before       async ({ provider, model }) => true oder false, vor jedem Versuch. Hier bucht der Baustein ab, was der Versuch höchstens kostet
+//   signal       aus den Angaben des Aufrufs. Bricht ab, sobald die Person das Fenster schliesst. Danach fragt der Aufruf kein weiteres Modell
 //   instruction  die Anweisung des Projekts, nie mit Text von Besuchenden vermischt
 //   messages     [{ role: "user", content: "…" }]
 //   form         JSON-Schema, wenn die Antwort eine feste Form haben muss, sonst weglassen
@@ -15,19 +16,29 @@
 //   maxTokens    harte Obergrenze
 //
 // Antwortet ein Modell nicht, kommt das nächste dran. Nach dem ersten Wort wechselt es nie mehr, sonst stünden zwei Modelle in einer Antwort und der
-// Name darunter wäre falsch. Bricht eine Antwort mittendrin ab, wirft `pieces` den Fehler.
+// Name darunter wäre falsch. Bricht eine Antwort mittendrin ab oder bleibt sie stehen, wirft `pieces` den Fehler.
 
 const FIRST_WORD = 8000; // so viele Millisekunden darf es bis zum ersten Wort dauern
+const NEXT_WORD = 15_000; // und so viele von einem Stück zum nächsten
 
-async function firstOf(source, patience) {
+// Das nächste Stück mit Inhalt. Wartet nie länger als erlaubt und hört sofort auf, wenn niemand mehr liest. Ein leeres Stück ist noch kein Wort.
+async function nextWord(source, patience, signal) {
   let timer;
-  const late = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`Nach ${patience} Millisekunden kam noch kein Wort`)), patience);
+  let leave;
+  const over = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`Seit ${patience} Millisekunden kam kein Wort`)), patience);
+    leave = () => reject(signal.reason);
   });
+  signal?.addEventListener("abort", leave, { once: true });
   try {
-    return await Promise.race([source.next(), late]);
+    signal?.throwIfAborted();
+    for (;;) {
+      const piece = await Promise.race([source.next(), over]);
+      if (piece.done || piece.value !== "") return piece;
+    }
   } finally {
     clearTimeout(timer);
+    signal?.removeEventListener("abort", leave);
   }
 }
 
@@ -38,10 +49,11 @@ async function firstOf(source, patience) {
  */
 export function aiOf(providers) {
   return {
-    async ask({ models, before = async () => true, patience = FIRST_WORD, ...request }) {
+    async ask({ models, before = async () => true, signal = null, patience = FIRST_WORD, silence = NEXT_WORD, ...request }) {
       for (const { provider } of models) if (!providers[provider]) throw new TypeError(`Den Anbieter «${provider}» gibt es nicht`);
       let problem = null;
       for (const { provider, model } of models) {
+        signal?.throwIfAborted();
         if (!(await before({ provider, model }))) continue;
         const stop = new AbortController();
         const answer = { provider, model, usage: null, pieces: null };
@@ -51,16 +63,17 @@ export function aiOf(providers) {
         const source = providers[provider]({ ...request, model, signal: stop.signal, used })[Symbol.asyncIterator]();
         let first;
         try {
-          first = await firstOf(source, patience);
+          first = await nextWord(source, patience, signal);
           if (first.done) throw new Error("Die Antwort ist leer");
         } catch (error) {
           stop.abort();
+          signal?.throwIfAborted();
           problem = error;
           continue;
         }
         answer.pieces = (async function* () {
           try {
-            for (let next = first; !next.done; next = await source.next()) yield next.value;
+            for (let next = first; !next.done; next = await nextWord(source, silence, signal)) yield next.value;
           } finally {
             stop.abort(); // auch wenn die Person das Fenster schliesst, sonst zählt der Anbieter weiter
           }

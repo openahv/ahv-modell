@@ -58,7 +58,21 @@ test("anlegen, ändern, lesen: Was die Anfrage nicht nennt, bleibt, wie es war",
     revision: 2,
     updated_at: "2027-03-01T10:01:00.000Z",
   });
-  assert.deepEqual((await p1("GET", "/notes")).body, { items: [second.body], next: null, as_of: "2027-03-01T10:01:00.000Z" });
+  assert.deepEqual((await p1("GET", "/notes")).body, { items: [second.body], next: null, as_of: "2027-03-01T10:00:30.000Z" });
+});
+
+test("die Antwort ging verloren: Dasselbe nochmals senden ist kein Streit, etwas anderes schon", async () => {
+  const { p1 } = await start();
+  const full = note({ anchor_detail: { text: "Stelle" }, anchor_label: "Entscheid C-1.4", seen: { wert: 1 } });
+  const first = await p1("PUT", `/notes/${ID}`, full);
+  advanceClock({ minutes: 1 });
+  for (const body of [full, note()]) {
+    const again = await p1("PUT", `/notes/${ID}`, body);
+    assert.equal(again.status, 200);
+    assert.deepEqual(again.body, first.body, "nichts ist neu, auch nicht die Zeit");
+  }
+  for (const more of [{ body: "Anders" }, { seen: { wert: 2 } }, { anchor_detail: null }])
+    assert.equal((await p1("PUT", `/notes/${ID}`, { ...full, ...more })).status, 409, JSON.stringify(more));
 });
 
 test("nur eigene: Eine fremde Notiz sieht aus wie eine, die es nicht gibt", async () => {
@@ -138,7 +152,7 @@ test("since: nur, was sich seither geändert hat, und die Kennungen der gelösch
   await p2("PUT", `/notes/${"e".repeat(20)}`, note());
   assert.equal("deleted" in (await p1("GET", "/notes")).body, false);
 
-  advanceClock({ seconds: 1 });
+  advanceClock({ minutes: 1 });
   const path = `/notes?since=${encodeURIComponent((await p1("GET", "/notes")).body.as_of)}`;
   const nothing = (await p1("GET", path)).body;
   assert.deepEqual([nothing.items, nothing.deleted], [[], []]);
@@ -154,10 +168,21 @@ test("since: nur, was sich seither geändert hat, und die Kennungen der gelösch
   assert.deepEqual(idsOf(await p1("GET", "/notes?document=dokument-eins-beispiel")), [ids[1]]);
 });
 
-test("was genau im Augenblick des Abgleichs dazukommt, geht beim nächsten Mal nicht verloren", async () => {
-  const { p1 } = await start();
-  const { as_of } = (await p1("GET", "/notes")).body;
-  await p1("PUT", `/notes/${ID}`, note()); // die Uhr steht, also dieselbe Millisekunde
+test("was beim Abgleich noch unterwegs in die Datenbank ist, geht beim nächsten Mal nicht verloren", async () => {
+  const { server, p1 } = await start();
+  const driver = server.environment.driver;
+  let arrive;
+  const late = new Promise((resolve) => {
+    arrive = resolve;
+  });
+  server.environment.driver = { ...driver, query: async (step) => (step.sql.startsWith("INSERT INTO note") && (await late), driver.query(step)) };
+  const saving = p1("PUT", `/notes/${ID}`, note()); // die Zeit der Notiz entsteht jetzt
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  advanceClock({ seconds: 5 });
+  const { items, as_of } = (await p1("GET", "/notes")).body;
+  assert.deepEqual(items, []);
+  arrive();
+  assert.equal((await saving).status, 200);
   assert.deepEqual(idsOf(await p1("GET", `/notes?since=${encodeURIComponent(as_of)}`)), [ID]);
 });
 

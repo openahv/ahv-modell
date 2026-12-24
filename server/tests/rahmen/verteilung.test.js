@@ -3,7 +3,9 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { answer as answerRequest } from "../../src/app.js";
 import { db, secondDb } from "../../src/plattform/index.js";
+import { events } from "../../src/rahmen/antwort.js";
 import { CALLS, FORMS } from "../../src/rahmen/aufrufe.js";
 import { addMember, signIn } from "../hilfe/anmeldung.js";
 import { exampleOf, pathOf } from "../hilfe/beispielwerte.js";
@@ -44,6 +46,32 @@ for (const stage of [1, 2, 3]) {
     assert.equal(checked, CALLS.length * Object.keys(ROLES).length);
   });
 }
+
+test("Antwort Stück für Stück: Schliesst die Person das Fenster, erfährt es der Baustein sofort, und niemand meldet eine Störung", async (context) => {
+  const call = CALLS.find((entry) => entry.stream);
+  let signal = null;
+  const slow = async function* () {
+    yield exampleOf(call.stream);
+    await new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
+  };
+  const parts = { [call.part]: { routes: { [call.id]: async (given) => ({ signal } = given) && events(slow()) } } };
+  await newServer({ parts });
+  await db.run("UPDATE switch SET is_on = 1");
+  const report = context.mock.method(console, "error", () => {});
+  const headers = { "Content-Type": "application/json", "X-OpenAHV": "1", Origin: ORIGIN };
+  const request = new Request(`${ORIGIN}/api/v1${pathOf(call)}`, { method: call.method, headers, body: JSON.stringify(exampleOf(call.body)) });
+  const response = await answerRequest(request, { address: "203.0.113.7", later: () => {}, parts });
+  assert.equal(response.status, 200);
+  const reader = response.body.getReader();
+  assert.match(new TextDecoder().decode((await reader.read()).value), /^data: \{/);
+  const next = reader.read(); // hängt am Baustein
+  assert.equal(signal.aborted, false);
+  await reader.cancel();
+  await next;
+  assert.equal(signal.aborted, true);
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(report.mock.callCount(), 0);
+});
 
 test("ohne eingeschaltete Plattform gibt es keinen einzigen Aufruf", async () => {
   const server = await newServer({ platform: "off", parts: PROBE });

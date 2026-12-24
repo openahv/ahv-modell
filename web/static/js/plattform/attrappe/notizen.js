@@ -28,7 +28,9 @@ export function seed(state, { MODEL }) {
   state.goneNotes = [];
 }
 
+const OVERLAP = 30_000; // Millisekunden. So weit greift der nächste Abgleich zurück
 const view = ({ owner: _owner, ...note }) => note;
+const isKnown = (known, { revision: _, ...body }) => Object.keys(body).every((name) => JSON.stringify(known[name]) === JSON.stringify(body[name]));
 const placeOf = (note) => `${note.updated_at}~${note.id}`;
 const byPlace = (a, b) => (placeOf(a) < placeOf(b) ? -1 : 1);
 
@@ -45,14 +47,22 @@ export const handlers = {
     const later = (note) => (since === undefined || note.updated_at >= since) && (cursor === undefined || placeOf(note) > cursor);
     const found = state.notes.filter((note) => mine(note) && later(note)).sort(byPlace);
     const items = found.slice(0, PAGE);
-    const answer = { items: items.map(view), next: found.length > PAGE ? placeOf(items.at(-1)) : null, as_of: now() };
+    const answer = {
+      items: items.map(view),
+      next: found.length > PAGE ? placeOf(items.at(-1)) : null,
+      as_of: new Date(Date.parse(now()) - OVERLAP).toISOString(),
+    };
     if (since === undefined) return answer;
     return { ...answer, deleted: state.goneNotes.filter((note) => mine(note) && note.at >= since).map((note) => note.id) };
   },
   saveNote({ state, member, path, body }) {
     const known = state.notes.find((note) => note.id === path.id);
     if (known && known.owner !== member.id) throw new Refusal("not_found");
-    if ((known?.revision ?? 0) !== body.revision) throw known ? new Refusal("conflict", { body: view(known) }) : new Refusal("not_found");
+    if (known && known.revision !== body.revision) {
+      if (isKnown(view(known), body)) return view(known);
+      throw new Refusal("conflict", { body: view(known) });
+    }
+    if (!known && body.revision !== 0) throw new Refusal("not_found");
     const { version, commit } = body.model;
     const note = {
       document: null,

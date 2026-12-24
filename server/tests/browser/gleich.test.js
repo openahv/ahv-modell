@@ -55,6 +55,8 @@ const CASES = [
   ["«seen» zu lang", G, [], save({ seen: { text: "x".repeat(500) } })],
   ["fremder Vorschlag", G, [], save({ document: "FREMD" })],
   ["Vorschlag gibt es nicht", G, [], save({ document: "gibt-es-nicht" })],
+  ["dasselbe nochmals, weil die Antwort verloren ging", G, [save()], save()],
+  ["etwas anderes mit altem Stand", G, [save()], save({ body: "Anders" })],
   ["löschen", G, [save()], erase],
   ["löschen mit Inhalt", G, [save()], [...erase, {}]],
   ["nochmals löschen", G, [save(), erase], erase],
