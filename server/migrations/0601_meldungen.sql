@@ -3,7 +3,7 @@
 CREATE TABLE ticket (
   id                 TEXT PRIMARY KEY,
   code               TEXT NOT NULL UNIQUE CHECK (length(code) = 6),   -- öffentlich, steht auch in CHANGELOG.md
-  secret_hash        TEXT NOT NULL,                                   -- Prüfwert des Schlüssels im Link. Den Schlüssel selbst (128 Bit) leitet der Server aus «id» und seinem Geheimnis ab
+  secret_hash        TEXT NOT NULL,                                   -- Prüfwert des Schlüssels im Link. Den Schlüssel selbst (128 Bit) leitet der Server aus «id» und seinem Geheimnis ab. In der Datenbank steht er nur, solange eine Mail damit wartet
   client_key         TEXT NOT NULL UNIQUE,                            -- vom Browser. Nochmaliges Senden legt nichts doppelt an
   kind               TEXT NOT NULL CHECK (kind IN (
                        'feedback',                                    -- Idee, Lob, Kritik, Frage ans Team
@@ -30,6 +30,7 @@ CREATE TABLE ticket (
   decided_by         TEXT,                                            -- wer den Fall abgeschlossen hat
   not_by             TEXT,                                            -- nur beim Einspruch: wer den ersten Entscheid traf («system» bei automatischen)
   github_issue       INTEGER,
+  issue_closed       INTEGER NOT NULL DEFAULT 0 CHECK (issue_closed IN (0, 1)), -- dort nicht mehr offen. Dann wartet der Fall nicht mehr auf die Entwicklung
   fixed_version      TEXT,
   result             TEXT CHECK (result IS NULL OR result IN ('fixed', 'explained', 'as_intended', 'hidden', 'kept', 'no_action')),
   outcome            TEXT NOT NULL DEFAULT '' CHECK (length(outcome) <= 600), -- «Was wurde daraus?», in Worten des Teams
@@ -49,8 +50,9 @@ CREATE TABLE ticket (
   -- Meldungen zu Personen, Daten und Sicherheit stehen nie einzeln in der öffentlichen Liste
   CHECK (outcome_public = 0 OR kind IN ('feedback', 'wrong_number', 'wrong_answer', 'broken', 'barrier'))
 ) STRICT;
-CREATE INDEX ticket_document ON ticket (document_id) WHERE state <> 'closed';
-CREATE INDEX ticket_due ON ticket (due_at) WHERE state <> 'closed';
+CREATE INDEX ticket_state ON ticket (state, updated_at);              -- was offen ist oder wartet, alle fünf Minuten gefragt
+CREATE INDEX ticket_document ON ticket (document_id) WHERE document_id IS NOT NULL;
+CREATE INDEX ticket_about ON ticket (about_id) WHERE about_id IS NOT NULL;
 CREATE INDEX ticket_subject ON ticket (subject, kind);
 CREATE INDEX ticket_case ON ticket (case_key) WHERE case_key IS NOT NULL;
 CREATE INDEX ticket_member ON ticket (member_id) WHERE member_id IS NOT NULL;

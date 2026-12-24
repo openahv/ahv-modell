@@ -18,11 +18,18 @@ export { mails } from "./mails.js";
 
 const AT_ONCE = 50; // wie maxItems in der Schnittstelle
 
-/** Alles, was wartet, nach Fristen. Die Zahl und die Minuten gelten für alle, auch wenn hier nur die ersten fünfzig stehen. */
-async function getInbox() {
-  const all = await allCases();
+/**
+ * Alles, was wartet: Dringendes zuerst, danach nach der Frist. Zahl und Minuten gelten für alle, auch wenn hier nur fünfzig stehen. Der Zeiger ist der Platz,
+ * bei dem es weitergeht. Kommt inzwischen etwas dazu, steht ein Fall höchstens zweimal da.
+ */
+async function getInbox({ query }) {
+  const start = query.cursor === undefined ? 0 : Number(/^\d{1,6}$/.exec(query.cursor)?.[0] ?? Number.NaN);
+  if (Number.isNaN(start)) throw new ApiError("invalid", { field: "cursor" });
+  const cases = await allCases();
+  const all = [...cases.filter(({ urgency }) => urgency === "now"), ...cases.filter(({ urgency }) => urgency !== "now")];
+  const end = start + AT_ONCE;
   const minutes = all.reduce((sum, one) => sum + one.minutes, 0);
-  return { items: all.slice(0, AT_ONCE), next: null, now: clock.now(), total: all.length, minutes };
+  return { items: all.slice(start, end), next: all.length > end ? String(end) : null, now: clock.now(), total: all.length, minutes };
 }
 
 async function caseOr404(kind, ref) {

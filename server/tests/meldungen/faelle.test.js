@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { urgentOpen } from "../../src/meldungen/offen.js";
 import { clock, db } from "../../src/plattform/index.js";
 import { advanceClock } from "../../src/plattform/uhr.js";
 import { addMember, signIn } from "../hilfe/anmeldung.js";
@@ -124,6 +125,44 @@ test("in den Ferien rückt eine Frist auf den Tag danach, Dringendes nie", async
   );
 });
 
+test("eine Drohung versteckt sich nie hinter einer harmlosen Meldung, auch nicht in den Ferien", async () => {
+  const server = await newServer({ stage: 1 });
+  const team = await teamMember(server);
+  await team.call("PUT", "/admin/settings/away_until", { value: clock.plus({ days: 20 }).slice(0, 10) });
+  await send(server, { kind: "rule", subject: "vorschlag:K7M2QX/1", body: "Das ist Werbung." });
+  advanceClock({ minutes: 1 });
+  const threat = await send(server, { kind: "threat", subject: "vorschlag:K7M2QX/2", body: "Darin steht eine Drohung." });
+  const [item] = (await team.inbox()).items;
+  const found = await team.look(threat.code);
+  for (const one of [item, found]) {
+    assert.deepEqual([one.ref, one.count, one.urgency, one.details.kind], [threat.code, 2, "now", "threat"]);
+    assert.equal(one.due_at, threat.due_at, "Dringendes rückt nie nach hinten");
+  }
+});
+
+test("Dringendes steht zuerst, auch wenn fünfzig andere früher fällig sind, und der Rest kommt auf der nächsten Seite", async () => {
+  const server = await newServer({ stage: 1 });
+  await many(50, (i) => send(server, { kind: "feedback", subject: "", body: `Frage ${i}` }));
+  await many(20, () => send(server, { kind: "security", subject: "", body: "Your site has no header X." })); // ein Werkzeug, zwanzigmal
+  advanceClock({ days: 13, hours: 12 });
+  const team = await teamMember(server);
+  const threat = await send(server, { kind: "threat", subject: "", body: "Darin steht eine Drohung." });
+  const first = await team.inbox();
+  assert.deepEqual([first.total, first.items.length, first.next], [52, 50, "50"]);
+  assert.deepEqual(
+    first.items.slice(0, 2).map(({ details, count }) => [details.kind, count]),
+    [
+      ["security", 20],
+      ["threat", 1],
+    ],
+  );
+  assert.equal(first.items[1].ref, threat.code);
+  const rest = (await team.call("GET", "/admin/inbox?cursor=50")).body;
+  assert.deepEqual([rest.items.length, rest.next], [2, null]);
+  assert.equal(new Set([...first.items, ...rest.items].map(({ ref }) => ref)).size, 52);
+  assert.equal((await team.call("GET", "/admin/inbox?cursor=x")).status, 422);
+});
+
 test("drei gleiche Störungen an einem Tag sind dringend", async () => {
   const server = await newServer({ stage: 1 });
   const team = await teamMember(server);
@@ -181,6 +220,33 @@ test("was nach dem Nachsehen kam, bleibt offen: Niemand schliesst etwas, das er 
     (await team.call("POST", `/admin/tickets/${second.code}`, { do: "close", result: "explained", message: "x" })).body.error.field,
     "seen",
   );
+});
+
+test("mehr als fünfzig in einem Fall: Geschlossen wird, was das Team sah, und was Wort für Wort dasselbe sagt", async () => {
+  const server = await newServer({ stage: 1 });
+  const team = await teamMember(server);
+  const close = { do: "close", result: "explained", message: "So ist es gemeint." };
+  const sent = [];
+  for (let i = 0; i < 60; i += 1) {
+    sent.push(await send(server, { body: `Beobachtung ${i}` }));
+    advanceClock({ seconds: 1 });
+  }
+  await write(server, sent[0], "Noch etwas dazu."); // danach ist der neuste Stand jünger als alle sechzig
+  const found = await team.look(sent[0].code);
+  assert.deepEqual([found.count, found.details.reports.length], [60, 50]);
+  assert.equal((await team.decide(sent[0].code, close)).status, 200);
+  assert.deepEqual([(await read(server, sent[49])).state, (await read(server, sent[50])).state], ["closed", "new"]);
+  assert.equal((await team.inbox()).items[0].count, 10, "der Rest liegt noch da, damit ihn jemand liest");
+  // Hundertmal derselbe Text geht in einem Zug. Wer noch etwas dazu schrieb, bleibt offen
+  const same = [];
+  for (let i = 0; i < 100; i += 1) {
+    same.push(await send(server, { subject: "grafik:fonds", body: i % 2 ? "Falsch!" : " falsch! " }));
+    advanceClock({ seconds: 1 });
+  }
+  await write(server, same[70], "Bei mir steht 2040.");
+  await team.decide(same[0].code, close);
+  const left = (await team.inbox()).items.find(({ details }) => details.subject === "grafik:fonds");
+  assert.deepEqual([left.ref, left.count], [same[70].code, 1]);
 });
 
 test("nur die genannten Meldungen eines Falls lassen sich einzeln entscheiden", async () => {
@@ -285,6 +351,100 @@ test("niemand entscheidet über die eigene Meldung oder über eine zur eigenen P
     assert.deepEqual([answer.status, answer.body.error.code], [403, "not_allowed"]);
     assert.equal((await b.decide(code, { do: "close", result: "no_action", message: "Danke." })).status, 200);
   }
+});
+
+test("bei einer Person merkt sich der Server nur die zufällige Kennung, und was sie betrifft, geht mit ihrem Konto", async () => {
+  const server = await newServer({ stage: 1 });
+  const team = await teamMember(server);
+  await addMember("p-zufall", { handle: "beispiel-a" });
+  const identity = (subject) => send(server, { kind: "identity", subject, body: "Das ist nicht diese Person." });
+  const sent = await identity("person:beispiel-a");
+  await identity("person:beispiel-a");
+  await identity("person:gibt-es-nicht");
+  await identity("person:auch-nicht");
+  const rows = await db.all("SELECT * FROM ticket");
+  assert.ok(!JSON.stringify(rows).includes("beispiel-a"), "der Name aus der Adresse steht nirgends");
+  assert.deepEqual(rows.map(({ about_id }) => about_id).toSorted(), ["p-zufall", "p-zufall", null, null].toSorted());
+  assert.deepEqual((await team.inbox()).items.map(({ count }) => count).toSorted(), [1, 1, 2], "zwei Unbekannte sind nicht derselbe Fall");
+  assert.equal(await urgentOpen({ member: "p-zufall" }), true);
+  await db.run("DELETE FROM member WHERE id = 'p-zufall'");
+  assert.equal((await team.look(sent.code)).details.reports[0].person_gone, 2);
+});
+
+test("wer im Team selbst gemeldet ist oder wem der Vorschlag gehört, entscheidet nicht und erfährt nie, von wem", async () => {
+  const server = await newServer({ stage: 1 });
+  const [a, b] = [await teamMember(server, "a"), await teamMember(server, "b")];
+  await db.run("UPDATE profile SET handle = 'beispiel-a' WHERE member_id = 'a'");
+  await db.run(
+    "INSERT INTO document (id, code, kind, owner_id, draft, created_at, updated_at) VALUES ('dokument-nummer-eins-01', 'K7M2QX', 'proposal', 'a', '{}', '', '')",
+  );
+  for (const subject of ["person:beispiel-a", "vorschlag:K7M2QX/1"]) {
+    const { code } = await send(server, { kind: "insult", subject, reporter_name: "Beispielperson M" });
+    const answer = await a.decide(code, { do: "close", result: "kept", message: "Das bleibt." });
+    assert.deepEqual([answer.status, answer.body.error.code], [403, "not_allowed"], subject);
+    assert.equal((await a.call("GET", `/admin/tickets/${code}?contact=question`)).status, 403);
+    assert.equal((await b.call("GET", `/admin/tickets/${code}?contact=question`)).body.details.contact.name, "Beispielperson M");
+    assert.equal((await b.decide(code, { do: "close", result: "kept", message: "Das bleibt." })).status, 200);
+  }
+});
+
+test("zieht jemand genau dann zurück, wenn das Team schliesst, geht auch die Nachricht einer anderen Person nicht unter", async (t) => {
+  const server = await newServer({ stage: 1 });
+  const team = await teamMember(server);
+  const first = await send(server, { kind: "feedback", body: "Gut gemacht", wants_reply: false });
+  advanceClock({ seconds: 1 });
+  const second = await send(server, { kind: "feedback", body: "Schön", wants_reply: false });
+  const { details } = await team.look(first.code);
+  advanceClock({ seconds: 1 });
+  const real = db.batch;
+  let isFirst = true;
+  t.mock.method(db, "batch", async (steps) => {
+    if (isFirst && steps.some((step) => String(step?.[0]).includes("audit_log"))) {
+      isFirst = false;
+      await server.call("POST", `/tickets/${first.code}/withdraw`, { secret: first.secret });
+      await write(server, second, "Wichtig: Eine Zahl ist falsch.");
+    }
+    return real.call(db, steps);
+  });
+  const answer = await team.call("POST", `/admin/tickets/${first.code}`, { do: "close", result: "no_action", seen: details.seen });
+  assert.equal(isFirst, false);
+  assert.equal(answer.status, 409);
+  assert.equal((await read(server, second)).state, "new");
+});
+
+test("eine öffentliche Zeile lässt sich ändern und wegnehmen, auch wenn der Fall längst zu ist", async () => {
+  const server = await newServer({ stage: 1 });
+  const team = await teamMember(server);
+  const sent = await send(server);
+  const lines = async () => (await server.call("GET", "/public/outcomes")).body.items.map(({ outcome }) => outcome);
+  await team.decide(sent.code, { do: "close", result: "fixed", message: "Danke.", outcome: "Beispielperson M hat recht.", outcome_public: true });
+  assert.deepEqual(await lines(), ["Beispielperson M hat recht."]);
+  assert.equal((await team.decide(sent.code, { do: "outcome", outcome: "Die Zahl stimmt jetzt." })).status, 200);
+  assert.deepEqual(await lines(), ["Die Zahl stimmt jetzt."]);
+  assert.equal((await team.decide(sent.code, { do: "outcome", outcome_public: false })).status, 200);
+  assert.deepEqual(await lines(), []);
+  assert.equal((await team.decide(sent.code, { do: "outcome" })).status, 422);
+  assert.deepEqual(
+    (await log()).slice(1).map(({ action, reason }) => [action, reason]),
+    [
+      ["ticket.outcome", "neuer Satz"],
+      ["ticket.outcome", "nicht mehr öffentlich"],
+    ],
+  );
+  assert.equal((await read(server, sent)).state, "closed", "der Fall bleibt zu");
+});
+
+test("fragt jemand nach dem Verbergen nochmals nach, bleibt der Beleg", async () => {
+  const server = await newServer({ stage: 1 });
+  const team = await teamMember(server);
+  await addMember("p1");
+  const sent = await send(server, { kind: "insult", subject: "vorschlag:K7M2QX/1", with_account: true }, { cookie: await signIn("p1") });
+  await team.decide(sent.code, { do: "close", result: "hidden", message: "Wir haben die Stelle verborgen." });
+  await db.run("DELETE FROM member WHERE id = 'p1'");
+  await write(server, sent, "Danke, aber warum?");
+  await team.decide(sent.code, { do: "close", result: "explained", message: "Weil sie eine Person angreift." });
+  const { body, result } = await db.one("SELECT body, result FROM ticket WHERE code = ?", sent.code);
+  assert.deepEqual([result, body !== null], ["hidden", true]);
 });
 
 test("wer eine Antwort wünscht, bekommt beim Abschluss immer einen Satz", async () => {

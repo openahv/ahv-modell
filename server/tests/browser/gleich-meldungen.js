@@ -39,6 +39,7 @@ export const TICKETS = [
   ["Einspruch", "", [], ticket({ kind: "appeal" })],
   ["Name bei einer falschen Zahl", "", [], ticket({ reporter_name: "Beispielperson Z" })],
   ["Stelle mit geheimem Link", "", [], ticket({ subject: "entwurf:K7M2QX#geheim" })],
+  ["falsche Identität", "", [], ticket({ kind: "identity", subject: "person:beispielperson-g" })],
   // ---- Lesen und schreiben
   ["lesen", "", [["", ticket({ context: { page: "start" } })]], read],
   ["lesen, was zweimal gesendet wurde", "", [ticket(), ticket({ body: "Doch anders." })], read],
@@ -157,6 +158,29 @@ export const TICKETS = [
   ],
   ["zusammenlegen mit sich selbst", TEAM, seen(), decide({ do: "merge", into: "NEUE" })],
   ["zusammenlegen mit Erledigtem", TEAM, seen(), decide({ do: "merge", into: "M4XR7N" })],
+  // ---- Was im Eingang mehr als eine Meldung betrifft
+  [
+    "eine Drohung hinter einer harmlosen Meldung",
+    TEAM,
+    [
+      ["", ticket({ kind: "rule", subject: "vorschlag:K7M2QX/1" })],
+      ["", ticket({ client_key: "b".repeat(26), kind: "threat", subject: "vorschlag:K7M2QX/2" })],
+    ],
+    inbox,
+  ],
+  ["Meldung zur eigenen Person entscheiden", TEAM, seen({ kind: "insult", subject: "person:beispielperson-t" }), decide(close)],
+  ["Meldung zur eigenen Person, von wem?", TEAM, seen({ kind: "insult", subject: "person:beispielperson-t" }), look("NEUE", "?contact=question")],
+  ["nächste Seite des Eingangs", TEAM, [], ["GET", "/admin/inbox?cursor=50"]],
+  ["öffentliche Zeile wegnehmen", TEAM, [decide({ do: "outcome", outcome_public: false }, "M4XR7N")], ["GET", "/public/outcomes"]],
+  ["öffentliche Zeile ändern", TEAM, [decide({ do: "outcome", outcome: "Neu gesagt." }, "M4XR7N")], ["GET", "/public/outcomes"]],
+  ["öffentliche Zeile ohne Angabe", TEAM, [], decide({ do: "outcome" }, "M4XR7N")],
+  [
+    "öffentliche Zeile zu einer Drohung",
+    TEAM,
+    seen({ kind: "threat", subject: "person:x" }),
+    decide({ do: "outcome", outcome: "x", outcome_public: true }),
+  ],
+  ["Protokoll nach der öffentlichen Zeile", TEAM, [decide({ do: "outcome", outcome_public: false }, "M4XR7N")], log],
   ["an die Entwicklung", TEAM, seen(), ["POST", "/admin/tickets/NEUE/issue", { number: 7, seen: "GESEHEN", message: "Ist bei der Entwicklung." }]],
   ["an die Entwicklung ohne Satz", TEAM, seen(), ["POST", "/admin/tickets/NEUE/issue", { number: 7, seen: "GESEHEN" }]],
   [

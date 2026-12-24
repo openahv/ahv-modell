@@ -7,7 +7,7 @@ import { announce, askYesNo, clear, el, errorText, field, icon, onSubmit, patien
 import { loadData } from "../daten.js";
 import { formatDay, formatMoment } from "../zahlen.js";
 import { hasAhvNumber } from "./angaben.js";
-import { attachedOf, attachmentRow } from "./anhang.js";
+import { attachedList } from "./anhang.js";
 import { KEPT_LONGER } from "./arten.js";
 import { openHelp, wayTo } from "./fenster.js";
 import { addressOf, forget, remembered, statesOf } from "./gemerkt.js";
@@ -40,27 +40,18 @@ async function issueLine(t, number) {
   return el("li", { class: "h-remark" }, `${t("meldung.entwicklung")} `, link);
 }
 
+/** Was mitging. Die Namen der Stellen stehen in einer grossen Datei, darum lädt sie erst, wenn es jemand sehen will. */
+function sentAlong(t, ticket) {
+  const details = el("details", {}, el("summary", {}, t("meldung.dazu")));
+  details.addEventListener("toggle", () => details.append(attachedList(t, ticket)), { once: true });
+  return ticket.subject || Object.keys(ticket.context).length ? details : null;
+}
+
 async function talkOf(t, ticket) {
-  const attached = await attachedOf(t, ticket);
   return el(
     "ol",
     { class: "h-talk", "aria-label": t("meldung.gespraech") },
-    entry(
-      t("meldung.sie", { zeit: formatMoment(ticket.created_at) }),
-      ticket.body ?? t("meldung.text_weg"),
-      attached.length
-        ? el(
-            "details",
-            {},
-            el("summary", {}, t("meldung.dazu")),
-            el(
-              "ul",
-              { class: "h-attached" },
-              attached.map((row) => attachmentRow(t, row)),
-            ),
-          )
-        : null,
-    ),
+    entry(t("meldung.sie", { zeit: formatMoment(ticket.created_at) }), ticket.body ?? t("meldung.text_weg"), sentAlong(t, ticket)),
     ticket.messages.map(({ author, body, created_at: at }) => {
       const node = entry(t(author === "team" ? "meldung.team" : "meldung.sie", { zeit: formatMoment(at) }), body);
       node.classList.toggle("h-team", author === "team");
@@ -202,7 +193,7 @@ function ticketRow(t, ticket, reload) {
     isGone
       ? el("span", { class: "p-hint" }, t("meine.weg"))
       : isNew
-        ? el("span", { class: "h-news" }, icon("speech", 14), ` ${t("stand.antwort")}`)
+        ? el("span", { class: "h-news" }, icon("speech", 14), t("stand.antwort"))
         : stateBadge(t, ticket),
     isKept
       ? el(

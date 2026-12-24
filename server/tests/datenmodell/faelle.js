@@ -420,6 +420,9 @@ const LOG = [
   "INSERT INTO audit_log (at, actor_id, action, object) VALUES (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), 't1', 'edition.approve', 'vorschlag:K7M2QX/1')",
 ];
 blocks("Protokoll ändern", LOG, ["UPDATE audit_log SET reason = 'x'"]);
+blocks("Protokoll ersetzen", LOG, [
+  "INSERT OR REPLACE INTO audit_log (id, at, actor_id, action, object) SELECT id, at, 'x', action, object FROM audit_log LIMIT 1",
+]);
 blocks("Protokoll vor drei Jahren löschen", LOG, ["DELETE FROM audit_log"]);
 
 // Was gehen muss, und was danach gilt

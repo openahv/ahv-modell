@@ -9,6 +9,10 @@ CREATE TABLE audit_log (
   object             TEXT NOT NULL,                                   -- «vorschlag:K7M2QX/1», «konto:<member.id>», «meldung:<code>». Nie ein Name
   reason             TEXT NOT NULL DEFAULT ''                         -- Kennung der Regel oder ein Satz ohne Namen
 ) STRICT;
+CREATE INDEX audit_log_action ON audit_log (action, object, at);
+-- «INSERT OR REPLACE» löscht die alte Zeile, ohne dass eine der Regeln unten greift
+CREATE TRIGGER audit_log_no_replace BEFORE INSERT ON audit_log WHEN EXISTS (SELECT 1 FROM audit_log WHERE id = NEW.id)
+BEGIN SELECT RAISE(ABORT, 'audit_log: unveränderlich'); END;
 CREATE TRIGGER audit_log_no_update BEFORE UPDATE ON audit_log
 BEGIN SELECT RAISE(ABORT, 'audit_log: unveränderlich'); END;
 CREATE TRIGGER audit_log_no_early_delete BEFORE DELETE ON audit_log

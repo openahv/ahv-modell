@@ -171,12 +171,8 @@ export async function attachmentsFor(t, { kind, spot, chat }) {
   return rows;
 }
 
-/**
- * Was an einer gesendeten Meldung hängt, in denselben Worten wie beim Senden. Für die Person und für das Team.
- * @param {{ subject: string, context: object }} ticket
- * @returns {Promise<{ name: string, value: unknown, more?: unknown }[]>}
- */
-export async function attachedOf(t, { subject, context }) {
+/** Was an einer gesendeten Meldung hängt, in denselben Worten wie beim Senden. */
+async function attachedOf(t, { subject, context }) {
   const place = async (spot) => {
     const { label, link } = await placeOfSpot(spot).catch(() => ({ label: spot, link: null }));
     return link ? el("a", { href: link, target: "_blank", rel: "noopener" }, label) : label;
@@ -207,3 +203,20 @@ export const attachmentRow = (t, { name, value, more = null }, remove = null) =>
     ),
     remove ? el("button", { type: "button", "aria-label": t("anhang.entfernen", { was: name }), onclick: remove }, icon("cross", 16)) : null,
   );
+
+/**
+ * Die Liste zu einer gesendeten Meldung, für die Person und für das Team. Sie steht sofort da und füllt sich, sobald die Namen der Stellen geladen sind.
+ * @param {{ subject: string, context: object }} ticket
+ * @param {{ isOpen?: boolean }} [options] isOpen: was sich aufklappen lässt, ist schon offen
+ * @returns {HTMLElement | null} null, wenn nichts mitging
+ */
+export function attachedList(t, ticket, { isOpen = false } = {}) {
+  if (!ticket.subject && !Object.keys(ticket.context).length) return null;
+  const list = el("ul", { class: "h-attached", "aria-busy": "true" });
+  attachedOf(t, ticket).then((attached) => {
+    list.append(...attached.map((row) => attachmentRow(t, row)));
+    for (const details of list.querySelectorAll("details")) details.open = isOpen;
+    list.removeAttribute("aria-busy");
+  });
+  return list;
+}

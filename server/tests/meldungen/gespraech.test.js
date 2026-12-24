@@ -103,6 +103,20 @@ test("steht dazu schon eine öffentliche Zeile, bleibt nur sie, unter einer neue
   assert.equal(body.items.length, 1);
 });
 
+test("zieht jemand zurück, solange der Fall offen ist, sieht das Team noch, um welche öffentliche Zeile es geht", async () => {
+  const server = await newServer({ stage: 1 });
+  const team = await teamMember(server);
+  const sent = await send(server);
+  await team.decide(sent.code, { do: "answer", message: "Danke.", outcome: "Die Legende ist verdeckt.", outcome_public: true });
+  await server.call("POST", `/tickets/${sent.code}/withdraw`, { secret: sent.secret });
+  assert.deepEqual(
+    (await team.inbox()).items.map(({ ref, title }) => [ref, title]),
+    [[sent.code, "Die Legende ist verdeckt."]],
+  );
+  assert.equal((await team.look(sent.code)).title, "Die Legende ist verdeckt.");
+  assert.equal((await team.decide(sent.code, { do: "close", result: "fixed" })).status, 200, "ohne Satz, denn niemand wartet mehr");
+});
+
 test("ein Beleg lässt sich nicht zurückziehen, solange der Fall offen ist oder mit Verbergen endete", async () => {
   const server = await newServer({ stage: 1 });
   const team = await teamMember(server);

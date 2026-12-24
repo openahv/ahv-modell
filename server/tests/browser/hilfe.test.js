@@ -367,3 +367,12 @@ test("die öffentliche Liste trennt Bekanntes von Erledigtem, filtert und zeigt 
   await page.press("Etwas melden");
   await page.see("Was ist es?");
 });
+
+test("auf langsamer Leitung stehen Antwort und Liste da, bevor die grosse Datei mit den Titeln ankommt", async () => {
+  const files = { ...FILES, stand: new Promise(() => {}) }; // die Suche beginnt mit dieser Datei
+  let page = await openPage("meldungen", { files, stage: 1 });
+  await page.see("Auf schmalen Bildschirmen überdeckt der Hinweis die Legende.");
+  page = await openTicket("Y6DM5E", { files });
+  await page.see("Es ist bei der Entwicklung.");
+  await page.see("Eintrag 41 auf GitHub");
+});

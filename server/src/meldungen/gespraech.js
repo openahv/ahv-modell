@@ -107,7 +107,7 @@ export async function withdrawTicket({ path, body, member }) {
     ["DELETE FROM ticket WHERE id = ?", row.id],
     row.outcome_public === 1 && [
       `INSERT INTO ticket (id, code, secret_hash, client_key, kind, subject, wants_reply, state, due_at, decided_by, github_issue, fixed_version, result, outcome,
-         outcome_public, created_at, updated_at, closed_at, delete_on) VALUES (?, ?, 'gelöscht', ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
+         issue_closed, outcome_public, created_at, updated_at, closed_at, delete_on) VALUES (?, ?, 'gelöscht', ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
       id,
       row.code,
       id,
@@ -120,6 +120,7 @@ export async function withdrawTicket({ path, body, member }) {
       row.fixed_version,
       row.result,
       row.outcome,
+      row.issue_closed,
       row.created_at,
       row.updated_at,
       row.closed_at,

@@ -12,13 +12,18 @@ const ago = (days) => clock.plus({ days: -days });
 
 // ---- Dringendes -----------------------------------------------------------------------------------------------------------------------------
 
-/** Offene dringende Fälle. level: wer schon eine Mail dazu hat, siehe ticket.alarms. since: seit wann niemand hineingeschaut hat, sonst null */
+const KINDS = `kind IN (${[...URGENT].map((name) => `'${name}'`).join(", ")})`;
+
+/**
+ * Offene dringende Fälle. level: wer schon eine Mail dazu hat, siehe ticket.alarms. Kommt eine neue Drohung in einen Fall, der schon offen ist, zählt sie wie
+ * ein neuer. Weitere Meldungen zur selben Störung wecken dagegen niemanden nochmals. since: seit wann niemand hineingeschaut hat, sonst null
+ */
 const urgentCases = () =>
   db.all(
-    `SELECT coalesce(case_key, id) AS id, max(alarms) AS level, min(iif(handled_at IS NULL OR handled_at < updated_at, updated_at, NULL)) AS since
+    `SELECT coalesce(case_key, id) AS id, iif(max(${KINDS}) = 1, min(iif(${KINDS}, alarms, NULL)), max(alarms)) AS level,
+       min(iif(handled_at IS NULL OR handled_at < updated_at, updated_at, NULL)) AS since
      FROM ticket WHERE state IN ('new', 'in_progress') GROUP BY coalesce(case_key, id)
-     HAVING max(kind IN (SELECT value FROM json_each(?))) = 1 OR (max(kind = 'broken') = 1 AND sum(created_at > ?) >= ?)`,
-    JSON.stringify([...URGENT]),
+     HAVING max(${KINDS}) = 1 OR (max(kind = 'broken') = 1 AND sum(created_at > ?) >= ?)`,
     ago(1),
     ALARMING,
   );
@@ -63,18 +68,22 @@ export async function wakeTeam() {
 
 // ---- Fristen --------------------------------------------------------------------------------------------------------------------------------
 
+// Es wartet auf die Person, nicht auf die Entwicklung. Über einen Einspruch entscheidet immer ein Mensch, auch wenn keine Antwort kommt
+const WAITS_FOR_PERSON = "state = 'waiting' AND (github_issue IS NULL OR issue_closed = 1) AND kind <> 'appeal' AND updated_at < ?";
+
 /** Schliesst, was auf eine Antwort der Person wartet und seit vierzehn Tagen keine bekam. Schreibt sie später doch, ist die Meldung wieder offen. */
 export const closeUnanswered = () =>
   db.batch([
     [
-      `INSERT INTO audit_log (at, actor_id, action, object, reason) SELECT ?, 'system', 'ticket.close', 'meldung:' || code, 'no_action, keine Antwort auf unsere Frage'
-       FROM ticket WHERE state = 'waiting' AND github_issue IS NULL AND updated_at < ?`,
+      `INSERT INTO audit_log (at, actor_id, action, object, reason) SELECT ?, 'system', 'ticket.close', 'meldung:' || code, 'ohne Folge, keine Antwort auf unsere Frage'
+       FROM ticket WHERE ${WAITS_FOR_PERSON}`,
       clock.now(),
       ago(UNANSWERED),
     ],
     [
-      `UPDATE ticket SET state = 'closed', result = 'no_action', decided_by = 'system', closed_at = ?1, updated_at = ?1,
-         delete_on = iif(kind IN (SELECT value FROM json_each(?2)), ?3, ?4) WHERE state = 'waiting' AND github_issue IS NULL AND updated_at < ?5`,
+      `UPDATE ticket SET state = 'closed', result = iif(result = 'hidden', result, 'no_action'), decided_by = 'system', closed_at = ?, updated_at = ?,
+         delete_on = iif(kind IN (SELECT value FROM json_each(?)), ?, ?) WHERE ${WAITS_FOR_PERSON}`,
+      clock.now(),
       clock.now(),
       JSON.stringify([...KEPT_LONGER]),
       clock.plus({ days: KEEP.legal }).slice(0, 10),
@@ -82,6 +91,15 @@ export const closeUnanswered = () =>
       ago(UNANSWERED),
     ],
   ]);
+
+/** Ein Einspruch, zu dem die Person nichts mehr sagt, kommt zurück in den Eingang. */
+export const bringBackAppeals = () =>
+  db.run(
+    "UPDATE ticket SET state = 'in_progress', due_at = ?, updated_at = ? WHERE state = 'waiting' AND kind = 'appeal' AND updated_at < ?",
+    dueAt("appeal", clock.now()),
+    clock.now(),
+    ago(UNANSWERED),
+  );
 
 /** Die Adresse geht dreissig Tage nach dem Abschluss, Text und Verlauf am Löschtag. Eine Zeile in «Was wurde daraus?» stammt vom Team und bleibt. */
 export const forgetOld = () =>
@@ -119,7 +137,9 @@ async function openIssues(repo) {
 
 /** Was bei der Entwicklung lag und dort nicht mehr offen ist, kommt zurück in den Eingang. Dann schreibt das Team der Person, was daraus wurde. */
 export async function lookAtIssues() {
-  const waiting = await db.all("SELECT DISTINCT github_issue AS number FROM ticket WHERE state = 'waiting' AND github_issue IS NOT NULL");
+  const waiting = await db.all(
+    "SELECT DISTINCT github_issue AS number FROM ticket WHERE state = 'waiting' AND github_issue IS NOT NULL AND issue_closed = 0",
+  );
   const site = await files.json("daten/seite.json");
   if (!waiting.length || !site?.quellcode_oeffentlich) return;
   let giveBack;
@@ -135,13 +155,13 @@ export async function lookAtIssues() {
     await db.batch([
       [
         `INSERT INTO audit_log (at, actor_id, action, object, reason) SELECT ?, 'system', 'ticket.issue_closed', 'meldung:' || code, 'Eintrag ' || github_issue
-         FROM ticket WHERE state = 'waiting' AND github_issue IN (SELECT value FROM json_each(?))`,
+         FROM ticket WHERE state = 'waiting' AND issue_closed = 0 AND github_issue IN (SELECT value FROM json_each(?))`,
         clock.now(),
         done,
       ],
       [
-        `UPDATE ticket SET state = 'in_progress', due_at = iif(kind = 'feedback', ?, ?), updated_at = ?
-         WHERE state = 'waiting' AND github_issue IN (SELECT value FROM json_each(?))`,
+        `UPDATE ticket SET state = 'in_progress', issue_closed = 1, due_at = iif(kind = 'feedback', ?, ?), updated_at = ?
+         WHERE state = 'waiting' AND issue_closed = 0 AND github_issue IN (SELECT value FROM json_each(?))`,
         dueAt("feedback", clock.now()),
         dueAt("wrong_number", clock.now()),
         clock.now(),
@@ -157,6 +177,7 @@ export async function lookAtIssues() {
 task("dringendes", "5min", wakeTeam);
 task("eintraege", "hour", lookAtIssues);
 task("meldungen", "night", async () => {
-  await closeUnanswered();
-  await forgetOld();
+  // Scheitert das eine, geschieht das andere trotzdem. Eine Löschfrist hängt nie an etwas anderem
+  const failed = (await Promise.allSettled([forgetOld(), closeUnanswered(), bringBackAppeals()])).find(({ status }) => status === "rejected");
+  if (failed) throw failed.reason;
 });

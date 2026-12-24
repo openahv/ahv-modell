@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { solvePuzzle } from "../../../web/static/js/plattform/raetsel.js";
 import { clock, db } from "../../src/plattform/index.js";
 import { advanceClock } from "../../src/plattform/uhr.js";
 import { addMember, signIn } from "../hilfe/anmeldung.js";
@@ -163,6 +164,24 @@ test("nach fünf Meldungen vom selben Anschluss rechnet der Browser, nach fünfz
   const sixth = await server.call("POST", "/tickets", report(), { address });
   assert.deepEqual([sixth.status, sixth.body.error.code], [429, "task_needed"]);
   await send(server); // ein anderer Anschluss merkt nichts davon
+});
+
+test("ist diese Grenze erreicht, kann man trotzdem noch antworten: mit einer gelösten Rechenaufgabe", async () => {
+  const server = await newServer({ stage: 1 });
+  const address = "203.0.113.51";
+  let sent;
+  for (let i = 0; i < 5; i += 1) sent = await send(server, {}, { address });
+  const answer = (more = {}) => server.call("POST", `/tickets/${sent.code}/messages`, { secret: sent.secret, body: "2035", ...more }, { address });
+  const refused = await answer();
+  assert.deepEqual([refused.status, refused.body.error.code], [429, "task_needed"]);
+  assert.equal((await answer({ task: await solvePuzzle(refused.body.error.task) })).status, 201);
+});
+
+test("läuft die Anmeldung beim Schreiben ab, sagt der Server, dass die Meldung an keinem Konto hängt", async () => {
+  const server = await newServer({ stage: 1 });
+  await addMember("p1");
+  assert.equal((await send(server, { with_account: true }, { cookie: await signIn("p1") })).with_account, true);
+  assert.equal((await send(server, { with_account: true })).with_account, false);
 });
 
 test("mit falschem Schlüssel sieht es aus, als gäbe es die Meldung nicht", async () => {

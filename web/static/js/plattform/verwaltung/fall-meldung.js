@@ -6,7 +6,7 @@
 import { ApiError, call } from "../api.js";
 import { announce, clear, el, errorText, patiently } from "../bausteine.js";
 import { loadData } from "../daten.js";
-import { attachedOf, attachmentRow } from "../hilfe/anhang.js";
+import { attachedList } from "../hilfe/anhang.js";
 import { FOR_ALL_TO_READ } from "../hilfe/arten.js";
 import { placeOfSpot } from "../hilfe/stellen.js";
 import { formatMoment } from "../zahlen.js";
@@ -79,17 +79,6 @@ export async function showTicket(page, host, code, { now, quiet, items, titleOf,
     return el("details", { class: "v-contact" }, el("summary", {}, t("fall.kontakt")), place);
   }
 
-  /** Stelle und Einstellung holen ihre Namen aus grossen Dateien. Darauf wartet der Text der Person nicht, sie kommen dazu, sobald sie da sind. */
-  function attachedList(report, isOnly) {
-    if (!report.subject && !Object.keys(report.context).length) return null;
-    const list = el("ul", { class: "h-attached", "aria-busy": "true" });
-    attachedOf(h, report).then((attached) => {
-      list.append(...attached.map((row) => attachmentRow(h, row)));
-      for (const details of list.querySelectorAll("details")) details.open = isOnly; // eine Antwort der KI steht gleich da
-      list.removeAttribute("aria-busy");
-    });
-    return list;
-  }
   /** Bei hundert Meldungen mit demselben Text steht er einmal da, die anderen sind zugeklappt. Wer mehr geschrieben hat, steht immer offen. */
   function reportNodes(reports) {
     const groups = new Map();
@@ -115,7 +104,7 @@ export async function showTicket(page, host, code, { now, quiet, items, titleOf,
   }
 
   function reportNode(report, isOnly) {
-    const list = attachedList(report, isOnly);
+    const list = attachedList(h, report, { isOpen: isOnly }); // eine Antwort der KI steht gleich offen da
     const name = t("fall.meldung", { kennung: report.code, wann: agoInWords(t, report.created_at, now()) });
     const check = el("input", {
       type: "checkbox",

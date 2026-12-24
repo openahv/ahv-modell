@@ -1,8 +1,8 @@
 // Wer eine Meldung lesen darf, und wie sie für die Person aussieht, die sie geschrieben hat.
 //
 // Ein Konto braucht es nicht. Wer meldet, bekommt einen Link mit einem Schlüssel. Der Server leitet ihn aus der Kennung und seinem Geheimnis ab und
-// speichert nur den Prüfwert. So kann er denselben Link nochmals geben, wenn eine Antwort unterwegs verloren ging, und aus der Datenbank allein lässt er
-// sich nicht ablesen.
+// speichert nur den Prüfwert. So kann er denselben Link nochmals geben, wenn eine Antwort unterwegs verloren ging. In der Datenbank steht der Schlüssel nur,
+// solange eine Mail mit dem Link auf den Versand wartet.
 
 import { caseOf } from "../../../web/static/js/plattform/hilfe/arten.js";
 import { db, hash, keyedHash } from "../plattform/index.js";
@@ -55,7 +55,7 @@ export const viewOf = (row, messages, shift) => ({
   new_answer: isNews(row, messages),
   result: row.result,
   outcome: row.outcome,
-  github_issue: row.github_issue,
+  github_issue: row.issue_closed === 1 ? null : row.github_issue, // die Entwicklung ist fertig, jetzt ist wieder das Team dran
   fixed_version: row.fixed_version,
   delete_on: row.delete_on,
   created_at: row.created_at,

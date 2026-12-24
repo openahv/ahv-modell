@@ -81,6 +81,7 @@ const sameWords = (text) => text.toLowerCase().replace(/\s+/g, " ").trim();
 export function caseOf({ kind: name, subject, body, context, wants_reply: wantsReply }) {
   if (name === "feedback") return wantsReply ? { group: name, words: sameWords(body) } : { group: "lesen" }; // was niemand beantwortet haben will, zusammen
   if (ABOUT_CONTENT.has(name)) return subject ? { group: `inhalt ${subject.split("/")[0]}` } : null; // alle Fassungen eines Vorschlags zusammen
+  if (name === "security") return { group: name, words: sameWords(body) }; // dieselbe Warnung aus einem Werkzeug, vielfach verschickt
   if (!FOR_ALL_TO_READ.has(name)) return null;
   // Bei einer Antwort der KI zählt die Frage. Hat jemand die Stelle entfernt, zählt der Text
   if (context.chat) return { group: name, words: sameWords(context.chat.question) };

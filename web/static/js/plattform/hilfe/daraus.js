@@ -14,9 +14,18 @@ const monthInWords = (text) => month.format(new Date(`${text}-15T12:00:00.000Z`)
 
 const { t, place } = await startPage("hilfe");
 
-async function outcomeRow({ code, spot, outcome, result, month: at, version, decision }) {
-  const about = spot ? await placeOfSpot(spot).catch(() => null) : null;
-  const why = decision ? await entryOf(decision.toLowerCase()).catch(() => null) : null;
+/** Die Titel der Stellen stehen in einer grossen Datei. Darauf wartet die Liste nicht, sie kommen dazu, sobald sie da sind. */
+function later(promise, content) {
+  const node = el("span", {});
+  promise.then((found) => found && node.append(...content(found))).catch(() => {});
+  return node;
+}
+
+function outcomeRow({ code, spot, outcome, result, month: at, version, decision }) {
+  const about = spot && later(placeOfSpot(spot), ({ label, link }) => [link ? el("a", { href: link }, label) : label, ", "]);
+  const why =
+    decision &&
+    later(entryOf(decision.toLowerCase()), ({ link }) => [el("a", { href: linkTo(link) }, t("daraus.entscheid", { nummer: decision })), ", "]);
   return el(
     "li",
     { id: code },
@@ -25,14 +34,14 @@ async function outcomeRow({ code, spot, outcome, result, month: at, version, dec
       { class: "p-hint" },
       el("span", { class: `p-badge p-badge-${LOOK[result]}` }, t(`ergebnis.${result}`)),
       " ",
-      about ? [about.link ? el("a", { href: about.link }, about.label) : about.label, ", "] : null,
+      about || null,
       monthInWords(at),
     ),
     el("p", {}, outcome),
     el(
       "p",
       { class: "p-hint" },
-      why ? [el("a", { href: linkTo(why.link) }, t("daraus.entscheid", { nummer: decision })), ", "] : null,
+      why || null,
       [version ? t("daraus.version", { version }) : null, t("daraus.meldung", { kennung: code })].filter(Boolean).join(", "),
     ),
   );
@@ -40,8 +49,8 @@ async function outcomeRow({ code, spot, outcome, result, month: at, version, dec
 
 const outcomeList = (rows) => el("ul", { class: "h-outcomes" }, rows);
 
-async function show(items) {
-  const entries = await Promise.all(items.map(async (item) => ({ result: item.result, node: await outcomeRow(item) })));
+function show(items) {
+  const entries = items.map((item) => ({ result: item.result, node: outcomeRow(item) }));
   const known = entries.filter(({ result }) => result === "known");
   const done = entries.filter(({ result }) => result !== "known");
   const list = el("div", { "aria-live": "polite" });
@@ -64,7 +73,7 @@ place.append(
 );
 await patiently(
   host,
-  async () => show(await callAll("/public/outcomes")),
-  (nodes) => (nodes.length ? nodes : null),
+  () => callAll("/public/outcomes"),
+  (items) => (items.length ? show(items) : null),
   { empty: el("p", { class: "p-empty" }, t("daraus.leer")) },
 );

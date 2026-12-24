@@ -1,7 +1,7 @@
 // Was das Team mit einer Meldung tut: antworten, zurückfragen, abschliessen, zusammenlegen, an die Entwicklung geben.
 //
-// Ein Entscheid gilt für alle Meldungen des Falls oder nur für die genannten, und immer nur für die, die das Team so gesehen hat (`seen`). Schreibt
-// jemand im selben Moment noch etwas, bleibt diese Meldung offen. Alles geschieht in einem Bündel mit dem Eintrag ins Protokoll. Niemand entscheidet über
+// Ein Entscheid gilt für die genannten Meldungen des Falls, und immer nur so, wie das Team sie gesehen hat (`seen`). Schreibt jemand im selben Moment noch
+// etwas, bleibt diese Meldung offen. Von denen, die der Fall nicht mehr zeigt, kommen nur jene mit, die dasselbe sagen. Alles geschieht in einem Bündel mit dem Eintrag ins Protokoll. Niemand entscheidet über
 // Eigenes, und über einen Einspruch entscheidet nie, wer den ersten Entscheid traf.
 
 import { hasAhvNumber } from "../../../web/static/js/plattform/hilfe/angaben.js";
@@ -11,7 +11,7 @@ import { displayNames } from "../konten/personen.js";
 import { clock, db, queueMail, random } from "../plattform/index.js";
 import { ApiError } from "../rahmen/fehler.js";
 import { shiftedByHolidays } from "../verwaltung/einstellungen.js";
-import { HELD, openInCase } from "./faelle.js";
+import { HELD, MOST, openInCase } from "./faelle.js";
 import { messagesOf, secretOf, viewOf } from "./zugang.js";
 
 const AT_ONCE = 200; // so viele Meldungen schliesst ein Entscheid höchstens. Der Rest bleibt als derselbe Fall offen
@@ -23,7 +23,7 @@ const heldSince = () => clock.plus({ minutes: -HELD.minutes });
 const idsOf = (rows) => JSON.stringify(rows.map(({ id }) => id));
 
 async function rowOf(code) {
-  const row = await db.one("SELECT * FROM ticket WHERE code = ?", code);
+  const row = await db.one("SELECT *, (SELECT owner_id FROM document WHERE id = ticket.document_id) AS owner_id FROM ticket WHERE code = ?", code);
   if (!row) throw new ApiError("not_found");
   return row;
 }
@@ -46,32 +46,37 @@ async function take(row, { over = false }, by) {
   if (!mine.changed) throw conflict();
 }
 
+/** Geht es in der Meldung um diese Person oder um ihr Dokument? */
+const isAbout = (row, by) => [row.about_id, row.owner_id].includes(by.id);
 /** Über Eigenes entscheidet niemand: nicht über die eigene Meldung, nicht über eine zur eigenen Person, nicht über den Einspruch gegen den eigenen Entscheid. */
-const isOwn = (row, by) => [row.member_id, row.about_id, row.not_by].includes(by.id);
+const isOwn = (row, by) => isAbout(row, by) || [row.member_id, row.not_by].includes(by.id);
 
-/** Die Meldungen, für die der Entscheid gilt. */
+const wordsOf = ({ body }) => (body ?? "").toLowerCase().replace(/\s+/g, " ").trim();
+
+/** Die Meldungen, für die der Entscheid gilt. Ohne `codes` sind es die, die der Fall zeigt. */
 async function chosenFrom(row, { seen, codes = null }, by) {
   const open = await openInCase(row, AT_ONCE);
   if (open.some(({ handled_by, handled_at }) => handled_by !== null && handled_by !== by.id && handled_at > heldSince())) throw conflict();
-  const same = open.filter(({ code, updated_at }) => updated_at <= seen && (codes === null || codes.includes(code)));
-  if (!same.length) throw conflict();
-  const others = same.filter((one) => !isOwn(one, by));
+  const chosen = open.filter(({ code, updated_at }, place) => updated_at <= seen && (codes === null ? place < MOST : codes.includes(code)));
+  // Hundertmal derselbe Text braucht nicht zwei Runden. Aber was anders lautet oder schon weitergeht, liest das Team zuerst
+  const said = new Set(chosen.map(wordsOf));
+  const same = open
+    .slice(MOST)
+    .filter((one) => !chosen.includes(one) && one.updated_at <= one.created_at && one.body !== null && said.has(wordsOf(one)));
+  if (!chosen.length) throw conflict();
+  const others = [...chosen, ...same].filter((one) => !isOwn(one, by));
   if (!others.length) throw new ApiError("not_allowed");
   return others;
 }
 
-/**
- * Die erste Zeile jedes Bündels. Hat sich eine der Meldungen seit dem Nachsehen geändert, bleibt `updated_at` leer. Das nimmt die Datenbank nicht an,
- * und das ganze Bündel fällt dahin.
- */
-const unchanged = (rows, seen) => [
-  `UPDATE ticket SET updated_at = CASE WHEN ? = (SELECT count(*) FROM ticket WHERE id IN (SELECT value FROM json_each(?)) AND updated_at <= ?
-     AND state IN ('new', 'in_progress')) THEN updated_at END WHERE id = ?`,
+/** Hat sich seit dem Nachsehen eine der Meldungen geändert, oder ist eine weg, nimmt die Datenbank diese Zeile nicht an, und das ganze Bündel fällt dahin. */
+const unchanged = (rows) => [
+  `INSERT INTO ticket_message (id, ticket_id, author, body, created_at) SELECT '', '', 'team', NULL, '' WHERE ? <> (
+     SELECT count(*) FROM json_each(?) w JOIN ticket t ON t.id = w.value ->> 'id' AND t.updated_at = w.value ->> 'at' WHERE t.state IN ('new', 'in_progress'))`,
   rows.length,
-  idsOf(rows),
-  seen,
-  rows[0].id,
+  JSON.stringify(rows.map(({ id, updated_at: at }) => ({ id, at }))),
 ];
+const isChanged = (error) => error.detail === "ticket_message.body";
 
 const messageStep = (rows, text) => [
   "INSERT INTO ticket_message (id, ticket_id, author, body, created_at) SELECT value || '-' || ?, value, 'team', ?, ? FROM json_each(?)",
@@ -107,10 +112,14 @@ function outcomeStep(rows, { outcome, outcome_public: isPublic }) {
   ];
 }
 
-/** Was sich an den Meldungen selbst ändert. state «open» heisst: Arbeitet die Entwicklung daran, wartet die Meldung wieder auf sie. */
+/**
+ * Was sich an den Meldungen selbst ändert. state «open» heisst: Arbeitet die Entwicklung noch daran, wartet die Meldung wieder auf sie. Was verborgen ist,
+ * bleibt es, ausser das Team zeigt es wieder («kept»). Sonst verlöre eine spätere Nachfrage den Beleg.
+ */
 const changeStep = (rows, { state, due = null, result = null, version = null, issue = null, by = null }) => [
-  `UPDATE ticket SET state = CASE ?1 WHEN 'open' THEN iif(github_issue IS NULL, 'in_progress', 'waiting') ELSE ?1 END, due_at = coalesce(?2, due_at),
-     result = coalesce(?3, result), fixed_version = coalesce(?4, fixed_version), github_issue = coalesce(?5, github_issue), decided_by = ?6,
+  `UPDATE ticket SET state = CASE ?1 WHEN 'open' THEN iif(github_issue IS NULL OR issue_closed = 1, 'in_progress', 'waiting') ELSE ?1 END,
+     due_at = coalesce(?2, due_at), result = iif(result = 'hidden' AND ?3 <> 'kept', result, coalesce(?3, result)), fixed_version = coalesce(?4, fixed_version),
+     issue_closed = iif(?5 IS NULL, issue_closed, 0), github_issue = coalesce(?5, github_issue), decided_by = ?6,
      closed_at = iif(?1 = 'closed', ?7, NULL), delete_on = CASE WHEN ?1 <> 'closed' THEN NULL WHEN kind IN (SELECT value FROM json_each(?8)) THEN ?9 ELSE ?10 END,
      handled_by = NULL, handled_at = ?7, updated_at = ?7
    WHERE id IN (SELECT value FROM json_each(?11))`,
@@ -156,7 +165,9 @@ const DECISIONS = {
   ask(rows, decision) {
     if (!textOf(decision)) throw invalid("message");
     if (!wantsAnswer(rows)) throw invalid("do");
-    return { change: { state: "waiting" }, mail: "ticket_question", reason: howMany(rows) };
+    // Arbeitet die Entwicklung noch daran, schliesst sich nichts von selbst. Dann verspricht die Mail es auch nicht
+    const isInWork = rows.some((row) => row.github_issue !== null && row.issue_closed === 0);
+    return { change: { state: "waiting" }, mail: isInWork ? "ticket_answered" : "ticket_question", reason: howMany(rows) };
   },
   /** Abschliessen. Wer eine Antwort wünscht, bekommt immer einen Satz mit dem Grund. */
   close(rows, decision, by) {
@@ -186,7 +197,7 @@ async function decide(row, name, decision, by) {
     const { change, mail, reason } = DECISIONS[name](rows, decision, by);
     try {
       return await db.batch([
-        unchanged(rows, decision.seen),
+        unchanged(rows),
         text && messageStep(rows, text),
         outcomeStep(rows, decision),
         changeStep(rows, change),
@@ -194,7 +205,7 @@ async function decide(row, name, decision, by) {
         audit(by, `ticket.${name}`, `meldung:${rows[0].code}`, reason),
       ]);
     } catch (error) {
-      if (error.detail !== "ticket.updated_at") throw error; // Sonst hat genau dazwischen jemand geschrieben. Nochmals, ohne diese Meldung
+      if (!isChanged(error)) throw error; // Sonst hat genau dazwischen jemand geschrieben. Nochmals, ohne diese Meldung
     }
   }
   throw conflict();
@@ -207,7 +218,7 @@ async function decide(row, name, decision, by) {
 async function merge(row, decision, by) {
   if (!decision.seen) throw invalid("seen");
   const target = await db.one("SELECT * FROM ticket WHERE code = ? AND state <> 'closed'", decision.into ?? "");
-  const waits = target?.state === "waiting" && target.github_issue !== null;
+  const waits = target?.state === "waiting" && target.github_issue !== null && target.issue_closed === 0;
   // Arbeitet die Entwicklung schon an derselben Stelle, liegt jener Fall nicht mehr im Eingang, und dies ist eine neue Meldung dazu. Sonst sind es dieselben
   if (!target || (!waits && (target.case_key ?? target.id) === (row.case_key ?? row.id))) throw invalid("into");
   if (FOR_ALL_TO_READ.has(target.kind) !== FOR_ALL_TO_READ.has(row.kind)) throw invalid("into"); // Fristen und Folgen sind zu verschieden
@@ -215,24 +226,35 @@ async function merge(row, decision, by) {
   const rows = await chosenFrom(row, decision, by);
   try {
     await db.batch([
-      unchanged(rows, decision.seen),
+      unchanged(rows),
       text && messageStep(rows, text),
       changeStep(rows, waits ? { state: "waiting", issue: target.github_issue } : { state: "in_progress" }),
       [
-        `UPDATE ticket SET case_key = ?, document_id = coalesce(document_id, ?), about_id = coalesce(about_id, ?), due_at = min(due_at, ?)
-         WHERE id IN (SELECT value FROM json_each(?))`,
+        `UPDATE ticket SET case_key = ?, document_id = coalesce(document_id, ?), about_id = coalesce(about_id, ?), due_at = min(due_at, ?),
+           person_gone = iif(? = 2, 2, person_gone) WHERE id IN (SELECT value FROM json_each(?))`,
         target.case_key ?? target.id,
         target.document_id,
         target.about_id,
         target.due_at,
+        target.person_gone,
         idsOf(rows),
       ],
       ...(text ? await mailSteps(rows, "ticket_answered") : []),
       audit(by, "ticket.merge", `meldung:${rows[0].code}`, howMany(rows, `zu ${target.code}`)),
     ]);
   } catch (error) {
-    throw error.detail === "ticket.updated_at" ? conflict() : error;
+    throw isChanged(error) ? conflict() : error;
   }
+}
+
+/** Ändert die Zeile in «Was wurde daraus?» oder nimmt sie weg. Das geht auch, wenn der Fall längst zu ist. Vielleicht steht ein Name darin. */
+async function changeOutcome(row, decision, by) {
+  if (isOwn(row, by)) throw new ApiError("not_allowed");
+  if (decision.outcome === undefined && decision.outcome_public === undefined) throw invalid("outcome");
+  await db.batch([
+    outcomeStep([row], decision),
+    audit(by, "ticket.outcome", `meldung:${row.code}`, decision.outcome_public === false ? "nicht mehr öffentlich" : "neuer Satz"),
+  ]);
 }
 
 const teamView = async (code) => {
@@ -245,6 +267,7 @@ export async function decideTicket(code, decision, by) {
   const row = await rowOf(code);
   if (decision.do === "take") await take(row, decision, by);
   else if (decision.do === "merge") await merge(row, decision, by);
+  else if (decision.do === "outcome") await changeOutcome(row, decision, by);
   else await decide(row, decision.do, decision, by);
   return teamView(code);
 }
@@ -255,11 +278,13 @@ export const linkIssue = async (code, body, by) => decide(await rowOf(code), "is
 const PURPOSES = { question: "Rückfrage", identity: "Identität klären", law: "Rechtsfall", data: "Auskunft oder Löschen" };
 
 /**
- * Name, Adresse und Konto zu einer Meldung. Zuerst steht es mit Person, Zeit und Grund im Protokoll, dann erst kommt es heraus.
+ * Name, Adresse und Konto zu einer Meldung. Zuerst steht es mit Person, Zeit und Grund im Protokoll, dann erst kommt es heraus. Wer gemeldet ist, erfährt
+ * hier nie, von wem.
  * @returns {Promise<{ name: string | null, email: string | null, account: { id: string, name: string } | null }>}
  */
 export async function showContact(code, purpose, by) {
   const row = await rowOf(code);
+  if (isAbout(row, by)) throw new ApiError("not_allowed");
   await db.batch([audit(by, "ticket.show_contact", `meldung:${code}`, PURPOSES[purpose])]);
   const account = row.member_id && { id: row.member_id, name: (await displayNames([row.member_id])).get(row.member_id) ?? "" };
   return { name: row.reporter_name, email: row.reply_email, account: account || null };

@@ -169,9 +169,13 @@ const statusOf = (state, member) => ({
 });
 
 export const handlers = {
-  getInbox({ state }) {
+  getInbox({ state, query }) {
+    const start = Number(query.cursor ?? 0);
+    if (Number.isNaN(start)) throw invalid("cursor");
     const cases = inboxOf(state);
-    return list(cases.slice(0, 50), { now: now(), total: cases.length, minutes: cases.reduce((sum, entry) => sum + entry.minutes, 0) });
+    const all = [...cases.filter(({ urgency }) => urgency === "now"), ...cases.filter(({ urgency }) => urgency !== "now")];
+    const next = all.length > start + 50 ? String(start + 50) : null;
+    return { items: all.slice(start, start + 50), next, now: now(), total: all.length, minutes: all.reduce((sum, entry) => sum + entry.minutes, 0) };
   },
   getVerificationCase: ({ state, path }) => found(verificationCases(state).find(({ ref }) => ref === path.id)),
   decideVerification({ state, path, body }) {
@@ -224,12 +228,13 @@ export const handlers = {
   },
   getPersonCase: ({ state, path }) => personCase(state, memberOf(state, path.id)),
   decidePerson,
-  getTicketCase({ state, path, query }) {
+  getTicketCase({ state, path, query, member }) {
     const one = found(ticketCase(state, path.code));
     if (!query.contact) return one;
+    const contact = contactOf(state, path.code, member);
     const reason = { question: "Rückfrage", identity: "Identität klären", law: "Rechtsfall", data: "Auskunft oder Löschen" }[query.contact];
     record(state, { action: "ticket.show_contact", object: `meldung:${path.code}`, reason });
-    return { ...one, details: { ...one.details, contact: contactOf(state, path.code) } };
+    return { ...one, details: { ...one.details, contact } };
   },
   handleTicket({ state, path, body, member }) {
     const entry = decideTicket(state, path.code, body, member);

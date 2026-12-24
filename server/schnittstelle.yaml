@@ -1607,8 +1607,12 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [code, secret, due_at]
-                properties: { code: { type: string }, secret: { type: string }, due_at: { type: string } }
+                required: [code, secret, due_at, with_account]
+                properties:
+                  code: { type: string }
+                  secret: { type: string }
+                  due_at: { type: string }
+                  with_account: { type: boolean, description: "ob die Meldung am Konto hängt. false auch dann, wenn die Anmeldung beim Schreiben abgelaufen ist" }
         "403": { $ref: "#/components/responses/Error" }
         "413": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
@@ -1699,7 +1703,10 @@ paths:
               type: object
               additionalProperties: false
               required: [body]
-              properties: { secret: { type: string, maxLength: 80 }, body: { type: string, minLength: 1, maxLength: 4000 } }
+              properties:
+                secret: { type: string, maxLength: 80 }
+                body: { type: string, minLength: 1, maxLength: 4000 }
+                task: { type: string, maxLength: 1500, description: "Lösung der Rechenaufgabe, falls verlangt" }
       responses:
         "201": { description: "Angehängt", content: { application/json: { schema: { $ref: "#/components/schemas/Ticket" } } } }
         "403": { $ref: "#/components/responses/Error" }
@@ -1768,10 +1775,12 @@ paths:
     get:
       operationId: getInbox
       tags: [Verwaltung]
-      summary: "Alles, was wartet, als eine Liste von Fällen in der Reihenfolge der Fristen, mit geschätzten Minuten."
+      summary: "Alles, was wartet, als eine Liste von Fällen, Dringendes zuerst, danach in der Reihenfolge der Fristen, mit geschätzten Minuten."
       x-part: verwaltung
       x-right: team
       x-stage: 1
+      parameters:
+        - { $ref: "#/components/parameters/cursor" }
       responses:
         "200":
           description: "Liste"
@@ -1788,6 +1797,7 @@ paths:
                   minutes: { type: integer, description: "geschätzt, für alle zusammen" }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
   /admin/verifications/{id}:
     get:
@@ -2881,7 +2891,7 @@ components:
         new_answer: { type: boolean, description: "Das Team hat geschrieben, seit die Person zuletzt gelesen hat" }
         result: { type: [string, "null"], enum: [fixed, explained, as_intended, hidden, kept, no_action, null] }
         outcome: { type: string }
-        github_issue: { type: [integer, "null"], description: "Nummer des öffentlichen Eintrags, an dem die Entwicklung arbeitet" }
+        github_issue: { type: [integer, "null"], description: "Nummer des öffentlichen Eintrags, an dem die Entwicklung arbeitet. Leer, sobald sie fertig ist" }
         fixed_version: { type: [string, "null"] }
         delete_on: { type: [string, "null"], description: "Tag, an dem Text und Verlauf verschwinden" }
         created_at: { type: string }
@@ -2963,19 +2973,19 @@ components:
       properties:
         do:
           type: string
-          enum: [take, answer, ask, close, merge]
-          description: "take: Ich habe den Fall offen. answer: schreiben, der Fall bleibt offen. ask: zurückfragen, ohne Antwort schliesst er nach 14 Tagen. close: abschliessen. merge: gehört zu einem anderen Fall"
+          enum: [take, answer, ask, close, merge, outcome]
+          description: "take: Ich habe den Fall offen. answer: schreiben, der Fall bleibt offen. ask: zurückfragen, ohne Antwort schliesst er nach 14 Tagen. close: abschliessen. merge: gehört zu einem anderen Fall. outcome: nur die Zeile in «Was wurde daraus?» ändern oder wegnehmen, auch wenn der Fall zu ist"
         over: { type: boolean, description: "bei take: übernehmen, obwohl ihn gerade jemand anderes offen hat" }
         seen:
           type: string
           maxLength: 60
-          description: "Stand aus details.seen, Pflicht ausser bei take. Der Entscheid gilt nur für Meldungen, die seither gleich geblieben sind. Bleibt keine übrig, kommt conflict. So schliesst das Team nie etwas, das es nicht gelesen hat"
+          description: "Stand aus details.seen, Pflicht ausser bei take und outcome. Der Entscheid gilt nur für Meldungen, die seither gleich geblieben sind. Bleibt keine übrig, kommt conflict. So schliesst das Team nie etwas, das es nicht gelesen hat"
         codes:
           type: array
           minItems: 1
           maxItems: 50
           items: { type: string, maxLength: 6 }
-          description: "nur diese Meldungen des Falls. Fehlt es, alle"
+          description: "nur diese Meldungen des Falls. Fehlt es, alle, die der Fall zeigt, höchstens fünfzig. Von den weiteren kommen nur jene mit, die Wort für Wort dasselbe sagen. Den Rest liest das Team zuerst"
         message: { type: string, maxLength: 4000, description: "Satz an die Person. Pflicht, wenn eine der Meldungen eine Antwort wünscht" }
         result: { type: string, enum: [fixed, explained, as_intended, hidden, kept, no_action] }
         outcome: { type: string, maxLength: 600 }

@@ -13,7 +13,11 @@ const ago = (days) => inDays(-days);
 const isOpen = (ticket) => ticket.state === "new" || ticket.state === "in_progress";
 const keyOf = (ticket) => ticket.case_key ?? ticket.code;
 const bySent = (a, b) => a.created_at.localeCompare(b.created_at);
+const urgentFirst = (a, b) => Number(URGENT.has(b.kind)) - Number(URGENT.has(a.kind)) || bySent(a, b);
+const AT_ONCE = 200; // so viele Meldungen schliesst ein Entscheid höchstens
+const MOST = 50; // so viele Meldungen zeigt ein Fall
 const keyFor = (ticket) => Object.values(caseOf(ticket) ?? {}).join(" ") || null;
+const isInWork = (ticket) => ticket.github_issue !== null && !ticket.issue_closed;
 const lastOf = (ticket) => ticket.messages.at(-1)?.author ?? null;
 
 const EMPTY = {
@@ -27,7 +31,10 @@ const EMPTY = {
   case_key: null,
   handled_by: null,
   handled_at: null,
+  about: null, // um wen es geht
+  document_owner: null, // wem das Dokument gehört, um das es geht
   github_issue: null,
+  issue_closed: false,
   fixed_version: null,
   result: null,
   outcome: "",
@@ -37,6 +44,21 @@ const EMPTY = {
   delete_on: null,
   messages: [],
 };
+
+/** Worum es geht, und woran der Fall es wiedererkennt. Bei einer Person bleibt nur ihre zufällige Kennung, nie der Name aus der Adresse. */
+function aboutOf(state, said) {
+  const [, what, name] = /^(person|vorschlag):([^/]+)/.exec(said.subject) ?? [];
+  if (what === "vorschlag")
+    return {
+      document_owner: state.documents.find(({ code }) => code === name)?.owner ?? null,
+      about: null,
+      subject: said.subject,
+      case_key: keyFor(said),
+    };
+  if (what !== "person") return { document_owner: null, about: null, subject: said.subject, case_key: keyFor(said) };
+  const about = Object.entries(state.profiles).find(([, profile]) => profile.handle === name)?.[0] ?? null;
+  return { document_owner: null, about, subject: "person", case_key: keyFor({ ...said, subject: about ? `person:${about}` : "" }) };
+}
 
 export function seed(state) {
   // Wer übt, bekommt die Übungsfälle, dazu, was schon erledigt ist oder bei der Entwicklung liegt
@@ -52,8 +74,9 @@ export function seed(state) {
       ...example,
       key: example.code,
       secret: secretOf(example.code),
-      case_key: keyFor({ ...EMPTY, ...example }),
+      ...aboutOf(state, { ...EMPTY, ...example }),
       state: closed === null ? (example.state ?? "new") : "closed",
+      issue_closed: example.github_issue !== undefined && example.state === "in_progress", // ist die Entwicklung fertig, liegt der Fall wieder hier
       due_at: dueAt(example.kind, ago(due_from)),
       ...(held.has(example.code) ? { handled_by: "beispiel-team-2", handled_at: now() } : {}),
       created_at,
@@ -85,7 +108,7 @@ export const ticketView = (state, ticket) => ({
   new_answer: isNews(ticket),
   result: ticket.result,
   outcome: ticket.outcome,
-  github_issue: ticket.github_issue,
+  github_issue: ticket.issue_closed ? null : ticket.github_issue,
   fixed_version: ticket.fixed_version,
   delete_on: ticket.delete_on,
   created_at: ticket.created_at,
@@ -121,7 +144,7 @@ function append(ticket, body) {
 }
 
 function createTicket({ state, member, body }) {
-  const { kind, subject = "", context, wants_reply = true, reporter_name = null, reply_email = null, with_account = false } = body;
+  const { kind, subject: spot = "", context, wants_reply = true, reporter_name = null, reply_email = null, with_account = false } = body;
   if (FOR_ALL_TO_READ.has(kind) && !state.switches.tickets) throw new Refusal("paused", { retryAfter: 3600 });
   const text = body.body.trim();
   if (!text) throw invalid("body");
@@ -131,14 +154,13 @@ function createTicket({ state, member, body }) {
     if (hasAhvNumber(value)) throw invalid(field);
   const said = {
     kind,
-    subject,
+    ...aboutOf(state, { kind, subject: spot, context, body: text, wants_reply }),
     context,
     body: text,
     wants_reply,
     reporter_name: reporter_name?.trim() || null,
     reply_email: reply_email?.trim().toLowerCase() || null,
     owner: with_account ? (member?.id ?? null) : null,
-    case_key: keyFor({ kind, subject, body: text, context, wants_reply }),
     updated_at: now(),
   };
   let ticket = state.tickets.find((entry) => entry.key === body.client_key);
@@ -157,7 +179,7 @@ function createTicket({ state, member, body }) {
   } else if (ticket.state === "new" && ticket.handled_at === null && !ticket.messages.length)
     Object.assign(ticket, said, ticket.kind === kind ? {} : { due_at: dueAt(kind, now()) });
   else if (ticket.body !== text) append(ticket, text);
-  return { code: ticket.code, secret: ticket.secret, due_at: shifted(state, ticket) };
+  return { code: ticket.code, secret: ticket.secret, due_at: shifted(state, ticket), with_account: said.owner !== null };
 }
 
 function outcomes(state) {
@@ -220,11 +242,11 @@ export const handlers = {
 // ---- Beim Team ------------------------------------------------------------------------------------------------------------------------------
 
 const heldBy = (tickets) => tickets.find(({ handled_by, handled_at }) => handled_by !== null && handled_at > ago(HELD))?.handled_by ?? null;
-const inCase = (state, ticket) => state.tickets.filter((entry) => isOpen(entry) && keyOf(entry) === keyOf(ticket)).sort(bySent);
+const inCase = (state, ticket) => state.tickets.filter((entry) => isOpen(entry) && keyOf(entry) === keyOf(ticket)).sort(urgentFirst);
 
 function reasonOf(ticket) {
   if (lastOf(ticket) === "sender") return "person_wrote";
-  if (ticket.github_issue !== null) return "issue_closed";
+  if (ticket.issue_closed) return "issue_closed";
   return lastOf(ticket) === null ? "new" : "open";
 }
 
@@ -237,7 +259,7 @@ function caseBase(state, tickets) {
   return {
     kind: "ticket",
     ref: first.code,
-    title: beginningOf(first.body ?? ""),
+    title: beginningOf(first.body ?? first.outcome),
     urgency: urgencyOf(first.kind, tickets.filter(({ created_at }) => created_at > ago(1)).length),
     due_at: shifted(state, { kind: first.kind, due_at }),
     minutes: minutesOf(first.kind, tickets.length),
@@ -297,7 +319,7 @@ const alike = (state, ticket) =>
           code: entry.code,
           kind: entry.kind,
           state: entry.state,
-          github_issue: entry.github_issue,
+          github_issue: entry.issue_closed ? null : entry.github_issue,
           result: entry.result,
           outcome: entry.outcome,
           fixed_version: entry.fixed_version,
@@ -312,21 +334,23 @@ export function ticketCase(state, code) {
   const ticket = state.tickets.find((entry) => entry.code === code);
   if (!ticket) return null;
   const tickets = isOpen(ticket) ? inCase(state, ticket) : [ticket];
+  const [first] = tickets;
+  const shown = tickets.slice(0, MOST);
   return {
     ...caseBase(state, tickets),
     details: {
-      kind: ticket.kind,
-      subject: ticket.subject,
+      kind: first.kind,
+      subject: first.subject,
       state: ticket.state,
-      reason: isOpen(ticket) ? reasonOf(tickets[0]) : "done",
-      seen: changedAt(tickets),
+      reason: isOpen(ticket) ? reasonOf(first) : "done",
+      seen: changedAt(shown),
       held_by: heldBy(tickets),
-      github_issue: ticket.github_issue,
-      result: ticket.result,
-      outcome: ticket.outcome,
-      outcome_public: ticket.outcome_public,
-      may_publish: FOR_ALL_TO_READ.has(ticket.kind),
-      reports: tickets.slice(0, 50).map(reportOf),
+      github_issue: first.github_issue,
+      result: first.result,
+      outcome: first.outcome,
+      outcome_public: first.outcome_public,
+      may_publish: FOR_ALL_TO_READ.has(first.kind),
+      reports: shown.map(reportOf),
       alike: alike(state, ticket),
     },
   };
@@ -340,14 +364,22 @@ function take(state, ticket, { over = false }, by) {
   for (const entry of tickets) Object.assign(entry, { handled_by: by.id, handled_at: now() });
 }
 
-/** Die Meldungen, für die ein Entscheid gilt: gesehen, genannt und nicht die eigenen. */
+const isAbout = (ticket, by) => [ticket.about, ticket.document_owner].includes(by.id);
+const isOwn = (ticket, by) => ticket.owner === by.id || isAbout(ticket, by);
+const wordsOf = ({ body }) => (body ?? "").toLowerCase().replace(/\s+/g, " ").trim();
+
+/** Die Meldungen, für die ein Entscheid gilt: gesehen, genannt und nicht die eigenen. Von den weiteren nur jene, die Wort für Wort dasselbe sagen. */
 function chosenFrom(state, ticket, { seen, codes = null }, by) {
-  const open = inCase(state, ticket);
+  const open = inCase(state, ticket).slice(0, AT_ONCE);
   const holder = heldBy(open);
   if (holder && holder !== by.id) throw new Refusal("conflict");
-  const same = open.filter(({ code, updated_at }) => updated_at <= seen && (codes === null || codes.includes(code)));
-  if (!same.length) throw new Refusal("conflict");
-  const others = same.filter(({ owner }) => owner !== by.id);
+  const chosen = open.filter(({ code, updated_at }, place) => updated_at <= seen && (codes === null ? place < MOST : codes.includes(code)));
+  const said = new Set(chosen.map(wordsOf));
+  const same = open
+    .slice(MOST)
+    .filter((one) => !chosen.includes(one) && one.updated_at <= one.created_at && one.body !== null && said.has(wordsOf(one)));
+  if (!chosen.length) throw new Refusal("conflict");
+  const others = [...chosen, ...same].filter((one) => !isOwn(one, by));
   if (!others.length) throw new Refusal("not_allowed");
   return others;
 }
@@ -366,7 +398,7 @@ const howMany = (tickets, word = "") => [word, tickets.length > 1 ? `${tickets.l
 const DECISIONS = {
   answer(tickets, { outcome }, text) {
     if (!text && outcome === undefined) throw invalid("message");
-    return { state: tickets[0].github_issue === null ? "in_progress" : "waiting", due_at: dueAt(tickets[0].kind, now()), reason: howMany(tickets) };
+    return { state: isInWork(tickets[0]) ? "waiting" : "in_progress", due_at: dueAt(tickets[0].kind, now()), reason: howMany(tickets) };
   },
   ask(tickets, _decision, text) {
     if (!text) throw invalid("message");
@@ -381,7 +413,7 @@ const DECISIONS = {
   issue(tickets, { number }, text) {
     if (!tickets.every(({ kind }) => FOR_ALL_TO_READ.has(kind))) throw invalid("number");
     if (!text && tickets.some(({ wants_reply, github_issue }) => wants_reply && github_issue === null)) throw invalid("message");
-    return { state: "waiting", github_issue: number, reason: howMany(tickets, `Eintrag ${number}`) };
+    return { state: "waiting", github_issue: number, issue_closed: false, reason: howMany(tickets, `Eintrag ${number}`) };
   },
 };
 
@@ -390,6 +422,7 @@ export function decideTicket(state, code, decision, by) {
   const ticket = state.tickets.find((entry) => entry.code === code);
   if (!ticket) throw new Refusal("not_found");
   if (decision.do === "take") return take(state, ticket, decision, by);
+  if (decision.do === "outcome") return changeOutcome(ticket, decision, by);
   if (!decision.seen) throw invalid("seen");
   const text = decision.message?.trim() ?? "";
   if (hasAhvNumber(text)) throw invalid("message");
@@ -405,15 +438,27 @@ export function decideTicket(state, code, decision, by) {
     if (outcome !== undefined || decision.outcome_public !== undefined)
       entry.outcome_public = index === 0 ? (decision.outcome_public ?? entry.outcome_public) : false;
     Object.assign(entry, { handled_by: null, handled_at: now(), updated_at: now(), closed_at: null, delete_on: null });
-    for (const [name, value] of Object.entries(change)) if (value !== null) entry[name] = value;
+    const wasHidden = entry.result === "hidden" && change.result !== "kept"; // was verborgen ist, bleibt es
+    for (const [name, value] of Object.entries(change)) if (value !== null && !(wasHidden && name === "result")) entry[name] = value;
     if (entry.state === "closed") Object.assign(entry, { closed_at: now(), delete_on: deleteOn(entry.kind, now()) });
   }
   return { action: `ticket.${decision.do}`, object: `meldung:${tickets[0].code}`, reason };
 }
 
+/** Ändert die öffentliche Zeile oder nimmt sie weg, auch wenn der Fall längst zu ist. */
+function changeOutcome(ticket, { outcome, outcome_public: isPublic }, by) {
+  if (isOwn(ticket, by)) throw new Refusal("not_allowed");
+  if (outcome === undefined && isPublic === undefined) throw invalid("outcome");
+  if (isPublic && !(outcome?.trim() ?? ticket.outcome)) throw invalid("outcome");
+  if ((outcome?.trim() || isPublic) && !FOR_ALL_TO_READ.has(ticket.kind)) throw invalid("outcome");
+  if (outcome !== undefined) ticket.outcome = outcome.trim();
+  if (isPublic !== undefined) ticket.outcome_public = isPublic;
+  return { action: "ticket.outcome", object: `meldung:${ticket.code}`, reason: isPublic === false ? "nicht mehr öffentlich" : "neuer Satz" };
+}
+
 function merge(state, ticket, decision, text, by) {
   const target = state.tickets.find((entry) => entry.code === decision.into && entry.state !== "closed");
-  const waits = target?.state === "waiting" && target.github_issue !== null;
+  const waits = target?.state === "waiting" && isInWork(target);
   if (!target || (!waits && keyOf(target) === keyOf(ticket)) || FOR_ALL_TO_READ.has(target.kind) !== FOR_ALL_TO_READ.has(ticket.kind))
     throw invalid("into");
   const tickets = chosenFrom(state, ticket, decision, by);
@@ -421,7 +466,7 @@ function merge(state, ticket, decision, text, by) {
     if (text) entry.messages.push({ author: "team", body: text, created_at: now() });
     Object.assign(entry, {
       state: waits ? "waiting" : "in_progress",
-      github_issue: waits ? target.github_issue : entry.github_issue,
+      ...(waits ? { github_issue: target.github_issue, issue_closed: false } : {}),
       case_key: keyOf(target),
       due_at: [entry.due_at, target.due_at].sort()[0],
       handled_by: null,
@@ -432,8 +477,10 @@ function merge(state, ticket, decision, text, by) {
   return { action: "ticket.merge", object: `meldung:${tickets[0].code}`, reason: howMany(tickets, `zu ${target.code}`) };
 }
 
-/** Wer die Meldung geschickt hat. */
-export const contactOf = (state, code) => {
-  const { reporter_name: name, reply_email: email, owner } = state.tickets.find((entry) => entry.code === code) ?? {};
+/** Wer die Meldung geschickt hat. Wer selbst gemeldet ist, erfährt es hier nie. */
+export const contactOf = (state, code, by) => {
+  const ticket = state.tickets.find((entry) => entry.code === code);
+  if (isAbout(ticket, by)) throw new Refusal("not_allowed");
+  const { reporter_name: name, reply_email: email, owner } = ticket;
   return { name: name ?? null, email: email ?? null, account: owner ? { id: owner, name: state.profiles[owner]?.display_name ?? "" } : null };
 };

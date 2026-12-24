@@ -90,13 +90,13 @@ document.addEventListener("click", (event) => {
   else goTo(link.getAttribute("href"));
 });
 const readTexts = (name) => parse(readFileSync(new URL(`${name}.yaml`, TEXTS), "utf8"));
-let data = null; // weitere Dateien aus daten/, die der Bau schriebe
+let data = null; // weitere Dateien aus daten/, die der Bau schriebe. Ein Versprechen, das sich nie erfüllt, ist eine Datei, die nie ankommt
 globalThis.fetch = async (wanted) => {
   const name = /\/daten\/plattform\/texte-([a-z-]+)\.json$/.exec(String(wanted))?.[1];
   if (name) return Response.json(readTexts(name));
   assert.ok(data, `unerwartete Anfrage an ${wanted}`);
   const file = /\/daten\/(.+)\.json$/.exec(String(wanted))?.[1];
-  return file in data ? Response.json(data[file]) : new Response("", { status: 404 });
+  return file in data ? Response.json(await data[file]) : new Response("", { status: 404 });
 };
 
 const { HANDLERS, preview, Refusal } = await import(new URL("static/js/plattform/attrappe.js", web));

@@ -135,6 +135,49 @@ test("schreibt die Person in einem dringenden Fall wieder, meldet er sich wieder
   assert.equal(alarms(server).length, 2);
 });
 
+test("kommt in einen offenen Fall eine neue Drohung, weckt auch sie das Team, weitere Meldungen zur selben Störung nicht", async () => {
+  const server = await newServer({ stage: 1 });
+  await addMember("a", { role: "team" });
+  await threat(server, "vorschlag:K7M2QX/1");
+  await minutes(400);
+  const before = alarms(server).length;
+  assert.equal(before, 2, "nach fünf Minuten und nach sechs Stunden");
+  advanceClock({ days: 3 });
+  await threat(server, "vorschlag:K7M2QX/2");
+  await minutes(5);
+  assert.equal(alarms(server).length, before + 1);
+  for (let i = 0; i < 3; i += 1) await send(server, { kind: "broken", subject: "seite:rechner" });
+  await minutes(65);
+  const known = alarms(server).length;
+  for (let i = 0; i < 5; i += 1) await send(server, { kind: "broken", subject: "seite:rechner" });
+  await minutes(65);
+  assert.equal(alarms(server).length, known);
+});
+
+test("was alle fünf Minuten läuft und der Eingang lesen nie die ganze Tabelle", async (t) => {
+  const server = await newServer({ stage: 1 });
+  const team = await teamMember(server);
+  await threat(server, "vorschlag:K7M2QX/1");
+  const real = db.all;
+  const asked = [];
+  t.mock.method(db, "all", (sql, ...values) => {
+    asked.push([sql, values]);
+    return real.call(db, sql, ...values);
+  });
+  await run("5min");
+  await team.inbox();
+  const about = asked.filter(([sql]) => /\bFROM ticket\b/.test(sql));
+  assert.equal(about.length, 2);
+  for (const [sql, values] of about) {
+    const plan = await real.call(db, `EXPLAIN QUERY PLAN ${sql}`, ...values);
+    assert.deepEqual(
+      plan.map(({ detail }) => detail).filter((detail) => /^SCAN ticket\b/.test(detail)),
+      [],
+      sql,
+    );
+  }
+});
+
 test("drei gleiche Störungen an einem Tag wecken das Team, zwei nicht", async () => {
   const server = await newServer({ stage: 1 });
   await addMember("a", { role: "team" });
@@ -167,6 +210,19 @@ test("auf eine Frage kommt keine Antwort: Nach vierzehn Tagen schliesst sich der
   ]);
   await write(server, asked, "2035, entschuldigen Sie.");
   assert.equal((await read(server, asked)).state, "in_progress");
+});
+
+test("ein Einspruch ohne Antwort kommt zurück zum Team und hält keine Löschfrist auf", async () => {
+  const server = await newServer({ stage: 1 });
+  const team = await teamMember(server);
+  const old = await send(server, { reply_email: "a@beispiel.test" });
+  await team.decide(old.code, { do: "close", result: "explained", message: "So ist es gemeint." });
+  const appeal = await send(server, { kind: "rule", subject: "vorschlag:K7M2QX/1" });
+  await db.run("UPDATE ticket SET kind = 'appeal', not_by = 'system', state = 'waiting' WHERE code = ?", appeal.code);
+  advanceClock({ days: 31 });
+  await run("night");
+  assert.equal(await db.value("SELECT reply_email FROM ticket WHERE code = ?", old.code), null);
+  assert.equal((await read(server, appeal)).state, "in_progress");
 });
 
 test("die Adresse verschwindet nach dreissig Tagen, Text und Verlauf am Löschtag, die öffentliche Zeile bleibt", async () => {
@@ -259,6 +315,37 @@ test("ist ein Eintrag auf GitHub geschlossen, kommt der Fall zurück in den Eing
   const [{ url, headers }] = place.asked;
   assert.ok(url.startsWith("https://api.github.com/repos/beispiel/modell/issues?state=open"));
   assert.ok(!JSON.stringify(headers).toLowerCase().includes("authorization"), "ohne Schlüssel");
+});
+
+test("fragt das Team danach zurück, wartet der Fall auf die Person und schliesst sich nach vierzehn Tagen", async (t) => {
+  const server = await newServer({ stage: 1, files: SITE });
+  const team = await teamMember(server);
+  fakeGitHub(t, [12]);
+  const [still, done] = [
+    await atDevelopment(server, team, 12, { reply_email: "a@beispiel.test" }),
+    await atDevelopment(server, team, 13, { reply_email: "b@beispiel.test" }),
+  ];
+  await run("hour");
+  assert.equal((await read(server, done)).github_issue, null, "die Entwicklung ist fertig, der Fall liegt wieder beim Team");
+  await run("5min");
+  server.mail.box.length = 0;
+  await team.decide(done.code, { do: "ask", message: "Sehen Sie den Fehler noch?" });
+  await write(server, still, "Bei mir auch in Firefox.");
+  await team.decide(still.code, { do: "ask", message: "In welcher Version?" });
+  await run("5min");
+  assert.deepEqual(
+    server.mail.box.map(({ to, template }) => [to, template]),
+    [
+      ["b@beispiel.test", "ticket_question"],
+      ["a@beispiel.test", "ticket_answered"], // hier schliesst sich nichts von selbst, die Mail darf es nicht versprechen
+    ],
+  );
+  advanceClock({ hours: 25 });
+  await run("hour");
+  assert.equal((await read(server, done)).state, "waiting", "er springt nicht zurück in den Eingang");
+  advanceClock({ days: 14 });
+  await run("night");
+  assert.deepEqual([(await read(server, done)).state, (await read(server, still)).state], ["closed", "waiting"]);
 });
 
 test("der Server fragt höchstens einmal am Tag, und nach einem Fehler in der nächsten Stunde wieder", async (t) => {
