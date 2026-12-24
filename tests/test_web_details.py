@@ -290,6 +290,8 @@ def test_a_page_that_hangs_offers_to_load_again(
 
 def test_the_first_paragraph_names_one_year_for_the_reference() -> None:
     source = (PAGES / "index.md").read_text(encoding="utf-8")
-    [lead] = re.findall(r'<p class="vorspann">.*</p>', source)
-    assert "fund_used_up_first base" in lead and "fund_debt_interest_first" not in lead
+    leads = re.findall(r'<p class="vorspann">.*</p>', source)
+    assert len(leads) == 2  # one without the platform (@ohne) and one with it (@mit)
+    for lead in leads:
+        assert "fund_used_up_first base" in lead and "fund_debt_interest_first" not in lead
     assert "fund_debt_interest_first base" in source.split("## Die wichtigsten Zahlen")[1]
