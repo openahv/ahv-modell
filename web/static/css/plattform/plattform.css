@@ -56,6 +56,13 @@
 /* ---- Start und «Über uns» ---- */
 .p-tile-title { margin: 0 0 0.35rem; font: 700 1.08rem/1.3 var(--schrift); }
 #p-cards-place > ul { margin-top: 0; }
+/* Auf dem Handy stehen die drei Zahlen untereinander, sonst bricht jeder Satz nach zwei Wörtern um. */
+@media (max-width: 40rem) { [data-plattform] .auftakt-text ul.kennzahlen { grid-template-columns: minmax(0, 1fr); } }
+/* Mit der Plattform sind es vier oder fünf Wege statt drei. Nebeneinander bleibt der Anfang der Seite kurz. */
+@media (min-width: 64rem) {
+  [data-plattform] .auftakt-text .wege { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  [data-plattform] .weg:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
 
 /* ---- Angaben, zum Beispiel im Impressum ---- */
 .p-facts { max-width: 46rem; margin: 1rem 0 1.5rem; padding: 0.4rem 1.2rem; background: var(--karte); border: 1px solid var(--linie); border-radius: 6px; }

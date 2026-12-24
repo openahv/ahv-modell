@@ -16,8 +16,9 @@ The website shows numbers, it computes none. This script
 
 Usage::
 
-    uv run python web/build.py            # -> web/dist/
-    uv run python web/serve.py            # http://127.0.0.1:8137/
+    uv run python web/build.py                         # -> web/dist/, some minutes
+    uv run python web/build.py --seiten index ueber    # only these pages again, without the model
+    uv run python web/serve.py                         # http://127.0.0.1:8137/
 
 The result is self-contained: no file of the website is loaded from another server.
 """
@@ -1359,10 +1360,14 @@ def wordings(source: str, dist: Path) -> list[tuple[bool, Path]]:
     return [today, other] if PLATFORM_LINE.search(source) else [today]
 
 
-def build_pages(site: Site, dist: Path) -> None:
-    """Render every page of ``texts/<language>/pages/``."""
+def build_pages(site: Site, dist: Path, names: Iterable[str] = ()) -> None:
+    """Render the pages of ``texts/<language>/pages/``: every one, or only the ones named."""
     public = site.config["quellcode_oeffentlich"]
-    for source in sorted((TEXTS_DIR / site.language / "pages").glob("*.md")):
+    folder_of_texts = TEXTS_DIR / site.language / "pages"
+    sources = [folder_of_texts / f"{name}.md" for name in names]
+    if missing := [path.stem for path in sources if not path.is_file()]:
+        raise BuildError(f"Seiten, die es nicht gibt: {', '.join(missing)}")
+    for source in sources or sorted(folder_of_texts.glob("*.md")):
         fields, body = front_matter(source.read_text(encoding="utf-8"))
         for platform, folder in wordings(body, dist):
             content = page_content(
@@ -1517,7 +1522,9 @@ def build_catalog(site: Site, dist: Path, report: MethodReport | None = None) ->
         target = f"{CATALOG_FOLDER}/{catalog_target(source.name)}"
         for platform, folder in wordings(text, dist):
             chosen = PLATFORM_BLOCK.sub(r"\1" if platform else "", text)
-            content = catalog_page(site, source, chosen, topics, report, problems)
+            # The log counts the references of the catalog once, not once per wording.
+            links = replace(report, linked=Counter()) if report and platform else report
+            content = catalog_page(site, source, chosen, topics, links, problems)
             write_page(site, folder, target, content, fields, CATALOG_FOLDER)
     if problems:
         raise BuildError(
@@ -3036,10 +3043,7 @@ def build(
         raise BuildError(
             "Entscheide der Seite passen nicht zum Katalog:\n  " + "\n  ".join(problems)
         )
-    try:
-        state = plattform.read_state(config)
-    except plattform.PlatformError as error:
-        raise BuildError(str(error)) from error
+    state = read_state(config)
     for folder in (dist, plattform.store(dist)):
         if folder.exists():
             shutil.rmtree(folder)
@@ -3070,9 +3074,7 @@ def build(
     stand["changed_note"] = texts["fuss.geaendert"] if stand["changed"] else ""
     site = Site(data=data, texts=texts, config=config, stand=stand, language=language)
     texts.update(filled_texts(site))
-    shutil.copytree(
-        STATIC_DIR, dist, dirs_exist_ok=True, ignore=shutil.ignore_patterns(plattform.FOLDER)
-    )
+    copy_static(dist)
     bundle = write_model_bundle(dist)
     write_prepared(dist)
     runtime = copy_runtime(dist)
@@ -3094,6 +3096,69 @@ def build(
         "method": method_summary(report),
         "platform": added,
     }
+
+
+def copy_static(dist: Path) -> None:
+    """Scripts, style sheets and pictures, without those of the platform."""
+    without = shutil.ignore_patterns(plattform.FOLDER)
+    shutil.copytree(STATIC_DIR, dist, dirs_exist_ok=True, ignore=without)
+
+
+def site_of(dist: Path) -> Site:
+    """What a whole build rendered its pages from, read back from ``daten/``.
+
+    Enough to render pages again after a change of their text, without a run of the model (only
+    the prepared examples are computed again where a page shows them).
+    """
+
+    def read(name: str) -> dict[str, Any]:
+        content: dict[str, Any] = json.loads(
+            (dist / "daten" / f"{name}.json").read_text(encoding="utf-8")
+        )
+        return content
+
+    runs, config = read("laeufe"), read_yaml(SITE_FILE)
+    config["quellcode_oeffentlich"] = read("seite")["quellcode_oeffentlich"]
+    if not (dist / METHOD_FOLDER).is_dir():
+        config["navigation"] = [page for page in config["navigation"] if page != METHOD_FOLDER]
+    data = {
+        **runs,
+        **read("annahmen"),
+        "runs": {**runs["runs"], **read("szenariodateien")["runs"]},
+        "sliders_without_effect": read("regler")["without_effect"],
+    }
+    language = str(config["language"])
+    return Site(
+        data=data, texts=read("texte"), config=config, stand=read("stand"), language=language
+    )
+
+
+def rebuild_pages(names: list[str], dist: Path = DIST_DIR) -> list[str]:
+    """Write some pages again with the numbers of the last whole build, and copy the scripts.
+
+    For work on a page or a script: seconds instead of minutes. A change of ``ui.yaml``, of the
+    model or of a decision needs the whole build.
+
+    Raises
+    ------
+    BuildError
+        If there is no whole build in ``dist`` or no page of one of the names.
+    """
+    if not (dist / "daten" / "stand.json").is_file():
+        raise BuildError("Zuerst die ganze Seite bauen: uv run python web/build.py")
+    site = site_of(dist)
+    copy_static(dist)
+    if names:
+        build_pages(site, dist, names)
+    return add_platform(site, dist, read_state(site.config))
+
+
+def read_state(config: dict[str, Any]) -> Any:
+    """The switch ``plattform`` with its stage (``web/plattform.py``)."""
+    try:
+        return plattform.read_state(config)
+    except plattform.PlatformError as error:
+        raise BuildError(str(error)) from error
 
 
 def add_platform(site: Site, dist: Path, state: Any) -> list[str]:
@@ -3145,8 +3210,20 @@ def main() -> int:
         action="store_true",
         help="Fehlt eine Zahl oder Tabelle des Methodenberichts, nur markieren statt abbrechen",
     )
+    parser.add_argument(
+        "--seiten",
+        nargs="*",
+        metavar="NAME",
+        help="Nur diese Seiten aus texts/<sprache>/pages/ neu schreiben, mit den Zahlen des "
+        "letzten ganzen Baus, dazu Skripte und Stile. Ohne Namen nur Skripte und Stile",
+    )
     arguments = parser.parse_args()
     try:
+        if arguments.seiten is not None:
+            rebuild_pages(arguments.seiten, arguments.dist)
+            written = ", ".join([*arguments.seiten, "Skripte und Stile"])
+            print(f"Neu geschrieben: {written} -> {arguments.dist}")
+            return 0
         result = build(arguments.dist, draft=arguments.entwurf)
     except BuildError as error:
         print(f"Fehler: {error}", file=sys.stderr)
