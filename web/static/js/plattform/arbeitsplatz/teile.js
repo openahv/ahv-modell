@@ -68,7 +68,7 @@ export const nameOfEvidence = (t, { short, at }) => [short, at].filter(Boolean).
 export function assumptionWords(t, uncertain, ref) {
   if (ref === "szenario:bevoelkerung") return { name: t("annahme.szenario"), textOf: (name) => t(`szenario.${name}`) };
   if (ref === "regler:reference_age_pass_through_labour") return { name: t("annahme.weitergabe"), textOf: (name) => t(`weitergabe.${name}`) };
-  const known = uncertain?.assumptions.find(({ id }) => `annahme:${id}` === ref);
+  const known = uncertain?.assumptions?.find(({ id }) => `annahme:${id}` === ref);
   return {
     name: known?.title ?? t("anders.unbekannt"),
     textOf: (name) => known?.alternatives.find(({ id }) => id === name)?.text ?? "",

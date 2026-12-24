@@ -32,8 +32,8 @@ wann.minute: "in einer Minute"
 wann.minuten: "in {zahl} Minuten"
 wann.stunde: "in einer Stunde"
 wann.stunden: "in {zahl} Stunden"
-zeit.heute: "heute, {uhr}"
-zeit.gestern: "gestern, {uhr}"
+wann.heute: "heute, {uhr}"
+wann.gestern: "gestern, {uhr}"
 
 # --- Warten, leer, anmelden ---
 laden.laeuft: "Wird geladen"

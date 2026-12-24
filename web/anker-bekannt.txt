@@ -115,6 +115,8 @@ entscheid:D-2.5
 entscheid:D-2.6
 entscheid:D-3.1
 entscheid:D-3.2
+entscheid:D-3.3
+entscheid:D-3.4
 entscheid:D-4.1
 entscheid:D-4.2
 entscheid:D-4.3
@@ -299,12 +301,9 @@ quelle:bfs_ets_erwerbstaetige_vzae
 quelle:bfs_familien_schweiz_2021
 quelle:bfs_geburten_alter_vater
 quelle:bfs_geburten_geburtenziffer
-quelle:bfs_geburtenziffer_seit_1876
 quelle:bfs_grenzgaengerstatistik
 quelle:bfs_kohortensterbetafeln_2023
 quelle:bfs_lebenserwartung
-quelle:bfs_lebenserwartung_alter_frauen
-quelle:bfs_lebenserwartung_alter_maenner
 quelle:bfs_lik_indexierungstabellen
 quelle:bfs_lohnindex_basis_2010
 quelle:bfs_lohnindex_t39
@@ -345,7 +344,6 @@ quelle:bsv_ahv_statistik_2025
 quelle:bsv_altersrenten_uebersicht_2024
 quelle:bsv_basismodell_2025_code
 quelle:bsv_basismodell_2025_methodenbeschrieb
-quelle:bsv_beitragssaetze_seit_1948
 quelle:bsv_bericht_renteninitiative_2023
 quelle:bsv_chss_flexibler_rentenbezug_2026
 quelle:bsv_el_finanzperspektiven_2026

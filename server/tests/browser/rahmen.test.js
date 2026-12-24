@@ -214,7 +214,7 @@ test("abmelden, obwohl etwas noch nicht im Konto ist: Die Seite fragt zuerst nac
   const button = (name) => [...document.querySelectorAll("dialog button")].find((entry) => entry.textContent === name);
   byId("p-sign-out").click();
   await until(() => button("Abbrechen"));
-  assert.match(document.querySelector("dialog").textContent, /nicht in Ihrem Konto/);
+  assert.match(document.querySelector("dialog[open]").textContent, /nicht in Ihrem Konto/);
   button("Abbrechen").click();
   await pause(20);
   assert.ok(!asked.includes("DELETE /api/v1/session"));

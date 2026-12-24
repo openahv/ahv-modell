@@ -11,8 +11,8 @@ const MOST_LETTERS = 80; // so lang darf ein Name sein
 export function dayInWords(t, time, now = Date.now()) {
   const day = formatDay(time);
   const clock = formatMoment(time).slice(day.length + 2);
-  if (day === formatDay(new Date(now).toISOString())) return t("zeit.heute", { uhr: clock });
-  if (day === formatDay(new Date(now - DAY).toISOString())) return t("zeit.gestern", { uhr: clock });
+  if (day === formatDay(new Date(now).toISOString())) return t("wann.heute", { uhr: clock });
+  if (day === formatDay(new Date(now - DAY).toISOString())) return t("wann.gestern", { uhr: clock });
   return day;
 }
 

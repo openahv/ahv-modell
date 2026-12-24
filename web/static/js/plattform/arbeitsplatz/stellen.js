@@ -193,7 +193,7 @@ export function showLevers(host, { t, draft, setting, levers, notesAt, onNote, o
         "button",
         { type: "button", class: "w-row", dataset: { lever: `annahme:${id}` }, onclick: () => openAssumption(id) },
         el("span", {}, title),
-        el("span", { class: "p-hint" }, say("unsicher.eingeschaltet")),
+        el("span", { class: "p-hint" }, t("stellen.andere_annahme")),
       ),
     );
   const groupHead = (name) => headOf(name, () => el("h3", { class: "w-group" }, t(`gruppe.${name}`)));

@@ -62,8 +62,8 @@ export function openFinder({ t, groups, only = null }) {
     "aria-expanded": "true",
     "aria-controls": "f-hits",
     "aria-autocomplete": "list",
-    "aria-label": t("finden.feld"),
-    placeholder: t("finden.feld"),
+    "aria-label": t("finden.eingabe"),
+    placeholder: t("finden.eingabe"),
     autocomplete: "off",
     spellcheck: "false",
   });
