@@ -50,6 +50,11 @@ laws:
         title: Beiträge von Einkommen aus selbstständiger Erwerbstätigkeit
         text:
           - "Abs. 1: Vom Einkommen aus selbstständiger Erwerbstätigkeit wird ein Beitrag von 8,1 Prozent erhoben."
+      "9bis":
+        title: Anpassung der sinkenden Beitragsskala und des Mindestbeitrages
+        text:
+          - "Der Bundesrat kann die Grenzen der sinkenden Beitragsskala nach Artikel 8 sowie den Mindestbeitrag nach den
+            Artikeln 2, 8 und 10 dem Rentenindex nach Artikel 33ter anpassen."
       "10":
         title: Beiträge der nichterwerbstätigen Versicherten
         text:

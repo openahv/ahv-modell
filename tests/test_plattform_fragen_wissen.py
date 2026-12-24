@@ -96,13 +96,20 @@ def test_the_knowledge_base_has_the_state_of_the_website(
     assert result["answers"] > 130
 
 
-def test_every_answer_leads_somewhere(dist: Path, work: Any, result: dict[str, Any]) -> None:
-    """Every link of an answer works, and the calculator takes every setting."""
+def test_every_answer_leads_somewhere(
+    dist: Path, work: Any, result: dict[str, Any], known: dict[str, Any]
+) -> None:
+    """Every link of an answer works, and the calculator takes every setting.
+
+    Outside the website it may only lead to a law or an office named in ``aussen.yaml``.
+    """
     folder = dist / "daten" / "wissen" / result["commit"]
     answers = [read_json(path) for path in folder.glob("antwort.*.json")]
     links = [entry["link"] for answer in answers for entry in answer["read"]]
     assert len(links) > 250
-    assert [link for link in links if not work.alive(link)] == []
+    outside = {place.link for place in known.values() if place.kind in bauen.OUTSIDE_KINDS}
+    assert all(link.startswith("https://") and ".admin.ch/" in link for link in outside)
+    assert [link for link in links if link not in outside and not work.alive(link)] == []
     opened = [answer["calculator"] for answer in answers if "calculator" in answer]
     assert len(opened) > 15
     parameters = web_export.inputs().parameter_set

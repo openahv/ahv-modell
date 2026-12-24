@@ -116,6 +116,7 @@ answers:
       - Gibt es die AHV noch, wenn ich alt bin?
       - Ist meine Rente in zehn Jahren noch sicher?
       - Sind die Renten gesichert?
+      - Gibt es in vierzig Jahren noch eine AHV?
     text: >-
       Nein. Die AHV bezahlt die Renten zum grössten Teil aus den laufenden Einnahmen. Diese decken auch in dem Jahr,
       in dem das Geld im Fonds aufgebraucht ist, noch [[a gedeckt base]] der Ausgaben. Für den Rest braucht es mehr
@@ -957,13 +958,17 @@ answers:
       - Was zahlen Studierende an die AHV?
       - Muss ich AHV zahlen, wenn ich keinen Lohn habe?
       - Wie hoch ist der Mindestbeitrag der AHV?
+      - Wie viel zahlen Studentinnen und Studenten in Zukunft?
+      - Steigt der Mindestbeitrag der AHV?
+      - Mindestbeitrag
     text: >-
       Sie zahlen ab dem Jahr nach dem 20. Geburtstag bis zum Rentenalter Beiträge nach Ihrem Vermögen und Ihrem
       Renteneinkommen. Ab 2027 sind es mindestens 444 Franken im Jahr für die AHV und höchstens das Fünfzigfache.
       Dazu kommt ein Teil für IV und EO. Studierende zahlen bis zum Jahr, in dem sie 25 werden, nur den
-      Mindestbeitrag. Arbeitet Ihr Ehepartner und zahlt mindestens den doppelten Mindestbeitrag, zahlen Sie nichts.
-      Den genauen Betrag nennt Ihnen Ihre Ausgleichskasse.
-    read: [gesetz.ahvv-28, gesetz.ahvg-10, gesetz.ahvg-3, gesetz.anpassung-2027-2]
+      Mindestbeitrag. Der Bundesrat kann ihn mit den Renten erhöhen. Wie viel er in Zukunft beträgt, zeigt diese
+      Seite nicht. Arbeitet Ihr Ehepartner und zahlt mindestens den doppelten Mindestbeitrag, zahlen Sie nichts. Den
+      genauen Betrag nennt Ihnen Ihre Ausgleichskasse.
+    read: [gesetz.ahvv-28, gesetz.ahvg-10, gesetz.ahvg-3, gesetz.anpassung-2027-2, gesetz.ahvg-9bis]
 
   selbstaendig_satz:
     question: Wie viel AHV zahlen Selbständige?
@@ -1294,6 +1299,9 @@ answers:
       - Wann wurde über AHV 21 abgestimmt?
       - AHV 21
       - Was ist AHV 21?
+      - Ist das gleiche Rentenalter für Frauen und Männer schon eingerechnet?
+      - Gleiches Rentenalter für Frauen und Männer
+      - Ist Rentenalter 65 für Frauen eingerechnet?
     text: >-
       Sie bringt Frauen und Männern das gleiche Rentenalter. Jenes der Frauen steigt dafür in Schritten auf 65
       Jahre. Volk und Stände haben die Reform am 25. September 2022 angenommen. Sie soll die Finanzen der AHV für
@@ -2457,6 +2465,8 @@ answers:
       - MWST
       - Mehrwertsteuer erhöhen
       - Was bringt 1 Prozent mehr Mehrwertsteuer?
+      - Reicht es, die Mehrwertsteuer um zwei Prozent zu erhöhen?
+      - Reicht mehr Mehrwertsteuer allein?
     text: >-
       Ein Punkt mehr ab 2030 bringt den Fonds Ende 2040 auf [[q fund_ratio beispiel-mehrwertsteuer 2040]] der
       Ausgaben eines Jahres statt auf [[q fund_ratio base 2040]]. Das Geld geht dann bis 2130 nicht aus. Im Jahr 2040
@@ -2620,6 +2630,10 @@ answers:
       - Was bringt es, die Renten einzufrieren?
       - Was, wenn die Renten nicht mehr an die Teuerung angepasst werden?
       - Kein Teuerungsausgleich für Renten
+      - Was passiert, wenn man die Renten eine Zeit lang nicht erhöht?
+      - Kann man die Anpassung der Renten an die Teuerung aussetzen?
+      - Renten ein paar Jahre nicht anpassen
+      - Nullrunde bei den Renten
     text: >-
       Folgen die Renten ab 2030 nur noch den Preisen statt wie heute zur Hälfte auch den Löhnen, stehen Ende 2040
       [[q fund_ratio beispiel-nur_preise 2040]] der Ausgaben eines Jahres im Fonds statt [[q fund_ratio base 2040]].
@@ -2794,6 +2808,8 @@ answers:
       - AHV retten
       - AHV sichern
       - Wie kann man die AHV sichern?
+      - Wie viel mehr Lohnabzug braucht es, damit die Rechnung aufgeht?
+      - Was müsste passieren, damit die AHV nicht leer wird?
     text: >-
       OpenAHV empfiehlt keine Reform, zeigt aber, wie gross eine Änderung sein müsste. Damit der Fonds Ende 2050 so
       gross ist wie die Ausgaben eines Jahres, braucht es ab 2030 zum Beispiel [[need vat_points base 2050]] mehr
@@ -3356,6 +3372,7 @@ answers:
       - Kann ich den Zahlen vertrauen?
       - Stimmen die Zahlen?
       - Sind die Zahlen seriös?
+      - Kann ich Zahlen trauen, die nicht vom Bund kommen?
     text: >-
       Zum Teil. Bisher hat nur KI das Modell geprüft, eine Prüfung durch Fachleute steht aus. Einnahmen, Ausgaben
       und Bevölkerung sind mit den Zahlen des Bundes verglichen. Einige Ziele, die vorher festgelegt waren, verfehlt
