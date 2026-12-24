@@ -65,6 +65,19 @@ test("laden: Eine langsame alte Antwort überschreibt nie die neue", async () =>
   assert.equal(host.getAttribute("aria-busy"), null);
 });
 
+test("laden: Leeres in einer Liste fällt weg, statt als «null» dazustehen", async () => {
+  const host = place();
+  await parts.patiently(
+    host,
+    async () => "da",
+    (text) => [null, el("p", {}, text), undefined, false, [el("p", {}, "auch")]],
+  );
+  assert.deepEqual(
+    [...host.childNodes].map((node) => node.textContent),
+    ["da", "auch"],
+  );
+});
+
 test("laden: Fehler des Servers und Fehler im Code lassen niemanden ewig warten", async (context) => {
   const seen = context.mock.method(console, "error", () => {});
   const host = place();
@@ -100,6 +113,10 @@ test("ein Fehler steht beim Feld, das der Server nennt, sonst über den Knöpfen
   assert.equal(mail.getAttribute("aria-invalid"), "true");
   assert.ok(document.activeElement === mail, "der Fokus steht am falschen Ort");
   for (const id of mail.getAttribute("aria-describedby").split(" ")) assert.ok(document.getElementById(id), id);
+  const atField = form.querySelector("[data-field=email] .p-error");
+  assert.equal(atField.getAttribute("role"), null, "beim Sprung ins Feld liest es ihn mit dem Feld vor");
+  parts.showError(form, new ApiError("invalid", { field: "email" }));
+  assert.equal(atField.getAttribute("role"), "alert", "steht der Fokus schon dort, meldet er sich selbst");
   parts.showError(form, new ApiError("too_many", { retryAfter: 7000 }));
   assert.equal(mail.getAttribute("aria-invalid"), null);
   assert.match(form.querySelector(".p-form-error").textContent, /in 2 Stunden/);

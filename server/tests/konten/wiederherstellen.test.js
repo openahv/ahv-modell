@@ -101,6 +101,50 @@ test("was seither gelöscht, verborgen, zurückgezogen, gesperrt oder entzogen w
   assert.deepEqual(await editions(), visible);
 });
 
+test("verborgen und danach zurückgenommen: Auch nach dem Zurückspielen öffnet kein neuer geheimer Link, was verborgen war", async (t) => {
+  const { server, documents } = await start(t);
+  const neverOut = await db.value("SELECT id FROM document WHERE id NOT IN (SELECT document_id FROM edition)");
+  const [out, shownAgain] = [documents.R4TW8H, documents.T3JQ7M];
+  const decide = (id, from, to) =>
+    db.run(
+      "UPDATE edition SET state = ?, reason_code = 'R-1', decided_by = ?, decided_at = ? WHERE document_id = ? AND state = ?",
+      to,
+      TEAM.id,
+      clock.now(),
+      id,
+      from,
+    );
+  const takeBack = async (id) => {
+    const cookie = await signIn(await db.value("SELECT owner_id FROM document WHERE id = ?", id));
+    assert.equal((await server.call("DELETE", `/consents/publish?document=${id}`, null, { cookie })).status, 204);
+  };
+  // Schon vor der Kopie verborgen und wieder gezeigt. Der Eintrag blieb aus Versehen in der Liste
+  await decide(shownAgain, "public", "hidden");
+  await rememberGone(shownAgain, "hidden");
+  advanceClock({ hours: 1 });
+  await decide(shownAgain, "hidden", "public");
+  advanceClock({ hours: 1 });
+  const { folder } = await writeCopy();
+  advanceClock({ hours: 1 });
+  // Zur Zeit der Kopie war er öffentlich. Das Verbergen trug niemand in die Liste ein, erst der nächtliche Vergleich
+  await decide(out, "public", "hidden");
+  // Dieser hier erschien erst nach der Kopie, darum kennt sie keine Fassung davon
+  await rememberGone(neverOut, "hidden");
+  advanceClock({ hours: 1 });
+  await takeBack(out);
+  await rememberGone(neverOut, "editions_erased");
+  await takeBack(shownAgain);
+  await compareLists();
+
+  advanceClock({ hours: 1 });
+  await goBack(server, folder);
+  await applyList();
+  for (const id of [out, neverOut, shownAgain]) await db.run("UPDATE document SET share_token = ? WHERE id = ?", `neuer-link-${id}`, id);
+  const open = (await db.all("SELECT share_token FROM shared_draft")).map((row) => row.share_token);
+  assert.deepEqual(open, [`neuer-link-${shownAgain}`]);
+  await compareLists();
+});
+
 // Je Art ein Eintrag zu etwas, das in der Datenbank noch da ist. So sieht es nach dem Zurückspielen aus.
 const publicDocument = "SELECT id FROM document WHERE public_edition IS NOT NULL ORDER BY code LIMIT 1";
 const KINDS = {

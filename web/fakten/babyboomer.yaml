@@ -1,0 +1,73 @@
+group: wie-viele-sind-wir
+rank: 5
+content:
+  form: line
+  title: Wann gehen die Babyboomer in Rente?
+  statement: "Laut Szenario des Bundes steigt die Zahl der 65-Jährigen bis 2029 auf rund {alt@2029/1000|0}’000. Dann erreicht der geburtenstarke Jahrgang 1964 das Rentenalter. Ende 2025 waren es {alt@2025} Personen gegen {jung@2025} im Alter 20."
+  x: {from: 1948, to: 2055}
+  series: [alt, jung]
+  marks: [{x: 2025}, {x: 2029, of: alt}]
+series:
+  alt:
+    label: 65-Jährige
+    unit: Personen
+    decimals: 0
+    kind: federal
+    value: personen
+    from:
+      personen:
+        table: bevoelkerung
+        quantity: age_65
+        then: {table: bevoelkerung_szenarien, quantity: age_65, scenario: base}
+  jung:
+    label: 20-Jährige
+    unit: Personen
+    decimals: 0
+    kind: federal
+    value: personen
+    from:
+      personen:
+        table: bevoelkerung
+        quantity: age_20
+        then: {table: bevoelkerung_szenarien, quantity: age_20, scenario: base}
+typed:
+  "20": Alter
+  "65": Alter
+about:
+  measure: Personen im Alter 65 und im Alter 20, Schweiz, am Jahresende, gemessen bis 2025, danach Referenzszenario des BFS
+  reading: "65 ist das Rentenalter, für Frauen ab Jahrgang 1964. Wer 20 ist, muss spätestens ab dem nächsten Jahr Beiträge zahlen, auch ohne Lohn."
+  misreading: >-
+    Viele gehen vor oder nach 65 in Rente. Zugewanderte zahlen ein und bekommen später selbst Renten. Auch nach den Babyboomern werden im
+    Szenario wieder mehr Menschen 65: Nach 2040 steigt die Zahl, 2055 sind es rund {alt@2055/1000|0}’000.
+  breaks:
+    - {from: 2026, to: 2055, kind: changed, text: "Ab 2026 folgt das Referenzszenario des BFS von 2025. Es rechnet mit bestimmten Annahmen zu Geburten, Lebenserwartung und Zuwanderung."}
+    - {from: 1948, to: 1980, kind: estimated, text: "Bis 1980 sind es Schätzungen des BFS auf der Grundlage der Volkszählungen."}
+  sources: [bfs_staendige_wohnbevoelkerung_alter, bfs_szenarien_2025_einzelalter]
+  words: [
+    Babyboom, Boomer, geburtenstarke Jahrgänge, Pensionierungswelle, Pensionswelle, Rentenwelle, Pensionierung, Pensionierungen, Neurentner,
+    Berufseinsteiger, Arbeitsmarkt, Arbeitskräfte, Fachkräftemangel, nachrücken, Höhepunkt, Jahrgang 1964
+  ]
+  questions:
+    - Wann werden am meisten Leute pensioniert?
+    - Wie lange dauert die Pensionierungswelle?
+    - Kommen genug Junge nach?
+    - Wie viele Leute werden dieses Jahr 65?
+    - Wie viele gehen jedes Jahr in Rente?
+    - Wann ist der Höhepunkt der Pensionierungen?
+    - Gehen mehr Leute in Pension, als Junge anfangen zu arbeiten?
+    - Wann sind die geburtenstarken Jahrgänge pensioniert?
+    - Ist die Welle der Babyboomer irgendwann vorbei?
+    - Wie viele 20-Jährige gibt es in der Schweiz?
+  see_also: [kinder-je-frau, erwerbsalter-je-person-ab-65, zahlende-je-rente]
+holds:
+  - {above: alt, than: jung, from: 2020}
+  - {above: jung, than: alt, from: 1948, to: 2019}
+  - {highest: alt, in: 2029, to: 2045}
+  - {rises: alt, from: 2041, to: 2055}
+checks:
+  - {of: alt, year: 1960, value: 45344, within: 0.01, source: "Eurostat, demo_pjan"}
+  - {of: alt, year: 2000, value: 66259, within: 0.01, source: "Eurostat, demo_pjan"}
+  - {of: alt, year: 2024, value: 104645, within: 0.01, source: "Eurostat, demo_pjan"}
+  - {of: jung, year: 1960, value: 79228, within: 0.01, source: "Eurostat, demo_pjan"}
+  - {of: jung, year: 2000, value: 84544, within: 0.01, source: "Eurostat, demo_pjan"}
+  - {of: jung, year: 2024, value: 91006, within: 0.01, source: "Eurostat, demo_pjan"}

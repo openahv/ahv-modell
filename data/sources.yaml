@@ -1248,6 +1248,18 @@ sources:
     license: "OPEN-BY: «Freie Nutzung. Quellenangabe ist Pflicht» (Nutzungsbedingung des Datensatzes beim BFS). Statistische Daten des Bundes dürfen seit dem 15.7.2026 mit Quellenangabe frei genutzt und weiterverbreitet werden (Medienmitteilung des Bundesrates vom 5.6.2026, gelesen am 03.12.2026). Quelle: Bundesamt für Statistik (BFS)."
     notes: "Lebendgeburten nach Alter der Mutter und zusammengefasste Geburtenziffer, 1960–2025 (BEVNAT, STATPOP). Publiziert am 24.09.2026. BFS-Nummer je-d-01.04.01.01, Asset 36837554. Seite beim Herausgeber: https://statistik.admin.ch/de/asset/36837554"
 
+  bfs_geburtenziffer_seit_1876:
+    title: "Zusammengefasste Geburtenziffer und Ersatz der Elterngeneration, 1876-2025"
+    publisher: BFS
+    kind: dataset
+    url: https://dam-api.bfs.admin.ch/hub/api/dam/assets/36837690/master
+    table: "Eine Zeile je Jahr (1876 = Zeile 3, 2025 = Zeile 152); Spalte B durchschnittliche Kinderzahl je Frau, Spalte C Ersatz der Elterngeneration"
+    retrieved: 2026-12-24
+    file: data/raw/bfs_geburtenziffer_seit_1876/su-d-01.04.01.02.10.xlsx
+    sha256: 9228c41d5e329f930e96a24c964fd9682940e022e08d9a87802cd9891254963c
+    license: "OPEN-BY: «Freie Nutzung. Quellenangabe ist Pflicht» (Nutzungsbedingung des Datensatzes beim BFS). Statistische Daten des Bundes dürfen seit dem 15.7.2026 mit Quellenangabe frei genutzt und weiterverbreitet werden (Medienmitteilung des Bundesrates vom 5.6.2026, gelesen am 03.12.2026). Quelle: Bundesamt für Statistik (BFS)."
+    notes: "Lange Reihe für die Faktengrafiken (web/fakten), das Modell benutzt sie nicht. Fussnote 1: Daten 1876 bis 1970 aus «Deux siècles d'histoire démographique suisse», dann ESPOP und BEVNAT. Publiziert am 24.09.2026. BFS-Nummer su-d-01.04.01.02.10, Asset 36837690. Seite beim Herausgeber: https://statistik.admin.ch/de/asset/36837690"
+
   bfs_todesfaelle_alter_geschlecht:
     title: "Todesfälle nach Alter und Geschlecht, 1970-2025"
     publisher: BFS
@@ -1331,6 +1343,30 @@ sources:
     sha256: b9b2064ef4781c18c0f22542a4baeab8df4a711da28e46d7ed1944c30db7bc41
     license: "OPEN-BY: «Freie Nutzung. Quellenangabe ist Pflicht» (Nutzungsbedingung des Datensatzes beim BFS). Statistische Daten des Bundes dürfen seit dem 15.7.2026 mit Quellenangabe frei genutzt und weiterverbreitet werden (Medienmitteilung des Bundesrates vom 5.6.2026, gelesen am 03.12.2026). Quelle: Bundesamt für Statistik (BFS)."
     notes: "Lebenserwartung, 1981–2025 (jährlich ab 2014), auf eine Dezimale. Restlebenserwartung ab 65 nach Geschlecht, Ist-Werte. Publiziert am 24.09.2026. BFS-Nummer su-d-01.04.02.03.01, Asset 36837725. Seite beim Herausgeber: https://statistik.admin.ch/de/asset/36837725"
+
+  bfs_lebenserwartung_alter_maenner:
+    title: "Lebenserwartung nach Alter (Männer), 1981-2025"
+    publisher: BFS
+    kind: dataset
+    url: https://dam-api.bfs.admin.ch/hub/api/dam/assets/36837731/master
+    table: "Eine Spalte je Jahr (Zeile 2, 1981 = Spalte B, 2025 = Spalte AT), eine Zeile je Alter 0 bis 99 (Alter 65 = Zeile 68); weitere Lebensjahre auf eine Dezimale"
+    retrieved: 2026-12-24
+    file: data/raw/bfs_lebenserwartung_alter_maenner/su-d-01.04.02.03.02.xlsx
+    sha256: 6f26f5a6231bda479c64eaf86065529da5c2c0c75a2ed0829f7ebba5eca381ba
+    license: "OPEN-BY: «Freie Nutzung. Quellenangabe ist Pflicht» (Nutzungsbedingung des Datensatzes beim BFS). Statistische Daten des Bundes dürfen seit dem 15.7.2026 mit Quellenangabe frei genutzt und weiterverbreitet werden (Medienmitteilung des Bundesrates vom 5.6.2026, gelesen am 03.12.2026). Quelle: Bundesamt für Statistik (BFS)."
+    notes: "Jährliche Reihe für die Faktengrafiken (web/fakten), das Modell benutzt sie nicht. Ergänzt bfs_lebenserwartung, das vor 2014 nur jedes fünfte Jahr nennt. Quellen des BFS: BEVNAT, ESPOP, STATPOP. Publiziert am 24.09.2026. BFS-Nummer su-d-01.04.02.03.02, Asset 36837731. Seite beim Herausgeber: https://statistik.admin.ch/de/asset/36837731"
+
+  bfs_lebenserwartung_alter_frauen:
+    title: "Lebenserwartung nach Alter (Frauen), 1981-2025"
+    publisher: BFS
+    kind: dataset
+    url: https://dam-api.bfs.admin.ch/hub/api/dam/assets/36837732/master
+    table: "Eine Spalte je Jahr (Zeile 2, 1981 = Spalte B, 2025 = Spalte AT), eine Zeile je Alter 0 bis 99 (Alter 65 = Zeile 68); weitere Lebensjahre auf eine Dezimale"
+    retrieved: 2026-12-24
+    file: data/raw/bfs_lebenserwartung_alter_frauen/su-d-01.04.02.03.03.xlsx
+    sha256: 51eb9a1bcecb6a0c013b974000bd943a0214c6870e7e3a07b006af4454dc5927
+    license: "OPEN-BY: «Freie Nutzung. Quellenangabe ist Pflicht» (Nutzungsbedingung des Datensatzes beim BFS). Statistische Daten des Bundes dürfen seit dem 15.7.2026 mit Quellenangabe frei genutzt und weiterverbreitet werden (Medienmitteilung des Bundesrates vom 5.6.2026, gelesen am 03.12.2026). Quelle: Bundesamt für Statistik (BFS)."
+    notes: "Jährliche Reihe für die Faktengrafiken (web/fakten), das Modell benutzt sie nicht. Ergänzt bfs_lebenserwartung, das vor 2014 nur jedes fünfte Jahr nennt. Quellen des BFS: BEVNAT, ESPOP, STATPOP. Publiziert am 24.09.2026. BFS-Nummer su-d-01.04.02.03.03, Asset 36837732. Seite beim Herausgeber: https://statistik.admin.ch/de/asset/36837732"
 
   bfs_szenarien_2025_anhang:
     title: "Szenarien zur Bevölkerungsentwicklung der Schweiz und der Kantone 2025-2055: Anhang mit den Daten der Tabellen (BFS-Nummer 201-2500)"
@@ -1835,6 +1871,20 @@ sources:
     redistributable: false
     retrieval: "Adresse in «url» oder Seite https://www.bsv.admin.ch/de/svs. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_svs_2026_ahv_renten_entwicklung --apply» laden."
     notes: "Zeitreihe der Rentenbeträge zum Nachschlagen. Massgebend sind das Gesetz und die Verordnungen (Quellen ahvg_* und rentenanpassung_*). Noch ohne die Beträge ab 2027. Seite beim Herausgeber: https://www.bsv.admin.ch/de/svs"
+
+  bsv_beitragssaetze_seit_1948:
+    title: "Entwicklung der Beitragssätze (AHV, IV, EO, ALV) seit 1948, Ausgabe 2026"
+    publisher: BSV
+    kind: publication
+    url: https://www.bsv.admin.ch/dam/de/sd-web/p1k1Z4DTI902/Entwicklung_Beitragss%C3%A4tze_2026.pdf
+    table: "S. 1 und 2, Spalte «AHV U» (Unselbständige Erwerbende): 4,0 Prozent ab 1948, 5,2 ab 1969, 7,8 ab 1973, 8,4 ab Juli 1975, 8,7 ab 2020; Fussnote * zum Juli 1975"
+    retrieved: 2026-12-24
+    file: data/raw-local/bsv_beitragssaetze_seit_1948/Entwicklung-Beitragssaetze-2026.pdf
+    sha256: 6bcbe06cc3eafbeae5aff6213b2dbd978162861e5b1c0f48ac2bb924ea0cdf6c
+    license: "© BSV. Allgemein verlangt der Bund für Reproduktionen die schriftliche Zustimmung (https://www.admin.ch/de/rechtliches, gelesen am 03.12.2026). Darum keine Weitergabe der Originaldatei. Die Zahlen selbst sind frei nutzbar (Art. 10 Abs. 4 EMBAG)."
+    redistributable: false
+    retrieval: "Adresse in «url». Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_beitragssaetze_seit_1948 --apply» laden."
+    notes: "Nur für die Faktengrafik zum Beitragssatz (web/fakten), das Modell benutzt die Datei nicht. Sie nennt den Monat der Änderung von 1975, die Tabelle AHV 5.2 der Sozialversicherungsstatistik nicht."
 
   bsv_svs_2026_ahv_beitraege_entwicklung:
     title: "AHV 5.2: Entwicklung der Beiträge"

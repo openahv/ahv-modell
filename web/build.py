@@ -80,6 +80,7 @@ EXAMPLES_FILE = WEB_DIR / "examples.yaml"
 LINKS_FILE = WEB_DIR / "links.yaml"
 CONTINUATION_FILE = WEB_DIR / "weiterrechnen.yaml"
 PIN_FILE = WEB_DIR / "pyodide.json"
+CHART_SOURCES_FILE = WEB_DIR / "fakten" / "quellen.yaml"
 CATALOG_DIR = paths.REPO_ROOT / "docs" / "entscheidungen"
 
 CATALOG_FOLDER = "entscheide"
@@ -2693,6 +2694,16 @@ def swiss_date(iso: str) -> str:
     return f"{day}.{month}.{year}"
 
 
+def sources_of_charts_only() -> set[str]:
+    """Sources that only the charts of the platform use (``charts_only``).
+
+    The list on the website says what the model rests on, so they stay out of it. Every chart names
+    its own sources.
+    """
+    listed = read_yaml(CHART_SOURCES_FILE)["sources"]
+    return {name for name, entry in listed.items() if entry.get("charts_only")}
+
+
 def stand_of(data: dict[str, Any]) -> dict[str, Any]:
     """Version of the model, state of the code and newest retrieval date of the sources."""
     commit = git("rev-parse", "HEAD")
@@ -3148,6 +3159,8 @@ def build(
     data = web_export.site_data(runs)
     for code in platform_decisions():
         del data["decisions"][code]
+    for source in sources_of_charts_only():
+        del data["sources"][source]
     model = data["model"]
     horizons = {p["horizon"] for p in data["parameters"].values() if p["horizon"]}
     # The official horizons after the base year (BSV, BFS): the charts mark these zones.

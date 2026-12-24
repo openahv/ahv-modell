@@ -31,6 +31,15 @@ function showAccount(member) {
   account.querySelector(".p-initial").textContent = [...member.name][0]?.toUpperCase() ?? "";
   byId("p-account-name").textContent = member.name;
   for (const entry of account.querySelectorAll("[data-p-only]")) entry.hidden = !FITS[entry.dataset.pOnly](member);
+  // Hinweise der Sitzung stehen bei dem Eintrag im Menü, der zu ihnen führt. Fehlt dieser Eintrag noch, gibt es auch keinen Punkt beim Namen.
+  const news = new Set(member.notices.map(({ kind }) => kind));
+  let any = false;
+  for (const entry of account.querySelectorAll("[data-p-news]")) {
+    const isNew = entry.dataset.pNews.split(" ").some((kind) => news.has(kind));
+    entry.querySelector(".p-dot").hidden = !isNew;
+    any ||= isNew;
+  }
+  byId("p-news").hidden = !any;
   const profile = byId("p-profile");
   if (profile && member.handle) profile.href = `/person/${encodeURIComponent(member.handle)}`;
 }

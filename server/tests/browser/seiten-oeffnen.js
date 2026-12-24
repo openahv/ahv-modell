@@ -3,6 +3,9 @@
 //
 //   npm run test:seiten                  alle Seiten
 //   npm run test:seiten -- anmelden      nur diese, --text zeigt dazu, was darauf steht
+//   npm run test:seiten -- grafiken      nur, was unter dieser Adresse liegt
+//
+// Die Grafiken baut ein Baustein selbst. Sie öffnet es, wenn web/dist sie enthält.
 
 import { globSync, readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
@@ -13,11 +16,13 @@ import { Worker } from "node:worker_threads";
 import "../hilfe/speicherwacht.js";
 
 const { values: options, positionals } = parseArgs({ allowPositionals: true, options: { text: { type: "boolean", default: false } } });
-const folder = fileURLToPath(new URL("../../../web/texts/de/plattform/seiten/", import.meta.url));
-const PAGES = globSync("*.md", { cwd: folder })
+const web = fileURLToPath(new URL("../../../web/", import.meta.url));
+const folder = `${web}/texts/de/plattform/seiten`;
+const written = globSync("*.md", { cwd: folder })
   .filter((name) => /^script: /m.test(readFileSync(`${folder}/${name}`, "utf8")))
-  .map((name) => basename(name, ".md"))
-  .filter((name) => !positionals.length || positionals.includes(name));
+  .map((name) => basename(name, ".md"));
+const built = globSync("grafiken{,/*}.html", { cwd: `${web}/dist` }).map((name) => name.replaceAll("\\", "/").replace(/\.html$/, ""));
+const PAGES = [...written, ...built].filter((name) => !positionals.length || positionals.some((start) => `${name}/`.startsWith(`${start}/`)));
 const PEOPLE = { Besuch: "", "nicht bestätigt": "beispiel-i", bestätigt: "beispiel-g", Team: "beispiel-team", gesperrt: "beispiel-j" };
 const CASES = [
   ...Object.entries(PEOPLE).map(([name, who]) => [name, who, ""]),
@@ -37,7 +42,10 @@ const open = (workerData) =>
     worker.on("exit", () => resolve(result));
   });
 
-const waiting = PAGES.flatMap((page) => CASES.map(([name, who, trouble]) => ({ name, data: { page, who, trouble, stage: 3 } })));
+// Eine Grafik zeigt allen dasselbe. Drei Fälle genügen: ohne Konto, mit Konto und ohne Server
+const SHORT = new Set(["Besuch", "bestätigt", "Besuch, kein Server"]);
+const casesFor = (page) => (built.includes(page) ? CASES.filter(([name]) => SHORT.has(name)) : CASES);
+const waiting = PAGES.flatMap((page) => casesFor(page).map(([name, who, trouble]) => ({ name, data: { page, who, trouble, stage: 3 } })));
 const total = waiting.length;
 let failed = 0;
 await Promise.all(
