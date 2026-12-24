@@ -8,7 +8,7 @@ import { composeDeck, composeSlide, drawPage } from "./folienbau.js";
 import { toNode } from "./knoten.js";
 import { blockedBy, emptyChart, isRun, LENGTH, MOST, newPart, newSlide } from "./regeln.js";
 import { MissingSeries } from "./stand.js";
-import { saveDeck } from "./mitnehmen.js";
+import { saveDeck, siteAddress } from "./mitnehmen.js";
 import { present, printPages } from "./vorfuehren.js";
 import { pickFact, pickSeries } from "./wahl.js";
 import { loadFact } from "./zeichnen.js";
@@ -23,7 +23,7 @@ const isOwn = (chart) => chart !== null && typeof chart === "object";
  */
 export async function editDeck(host, { t, draft, member, isWritable, actions, offers }) {
   const words = await textsOf("grafiken");
-  const about = () => ({ author: member.name, address: `${location.host}/grafiken` });
+  const about = () => ({ author: member.name, address: siteAddress("/grafiken") });
   const slides = () => draft.content.slides;
   let chosen = slides()[0].id;
   let isTyping = false;

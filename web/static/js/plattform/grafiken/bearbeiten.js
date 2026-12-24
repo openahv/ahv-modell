@@ -35,7 +35,7 @@ export function editChart(host, { t, offers, author, address, isWritable, conten
   const picture = el("div", { class: "gw-picture" });
   const hints = el("div", { class: "gw-hints", role: "status" });
   const files = el("div", { class: "p-buttons" });
-  const busy = el("p", { class: "p-wait", hidden: true });
+  const busy = el("div", { role: "status" });
   clear(host).append(el("div", { class: "gw-desk" }, form, el("div", { class: "gw-view" }, busy, picture, hints, files)));
   let isTyping = false; // die Änderung kommt aus einem Feld, das gerade den Fokus hat. Dann bleibt das Formular stehen
   let round = 0;
@@ -75,11 +75,14 @@ export function editChart(host, { t, offers, author, address, isWritable, conten
   }
 
   const needsKernel = () => content().series.some((one) => isRun(one) && Object.keys(one.setting.values).length > 0);
-  const showBusy = () => {
+  let isBusy = false;
+  const showBusy = (now = isBusy) => {
+    isBusy = now;
     const { phase, share } = kernelState();
-    busy.textContent = phase === "laedt" ? t("bild.modell_laedt", { zahl: Math.round(share * 100) }) : t("bild.rechnet");
+    const text = phase === "laedt" ? t("bild.modell_laedt", { zahl: Math.round(share * 100) }) : t("bild.rechnet");
+    clear(busy).append(isBusy ? el("p", { class: "p-wait" }, text) : "");
   };
-  const stopKernel = onKernel(showBusy);
+  const stopKernel = onKernel(() => showBusy());
 
   async function draw() {
     round += 1;
@@ -87,12 +90,11 @@ export function editChart(host, { t, offers, author, address, isWritable, conten
     const now = structuredClone(content());
     const reason = blockedBy(now, offers);
     if (reason) {
-      busy.hidden = true;
+      showBusy(false);
       showBlock(reason);
       return;
     }
-    showBusy();
-    busy.hidden = !needsKernel();
+    showBusy(needsKernel());
     try {
       const resolved = await resolve(now);
       const around = await aroundOwn(now, resolved, { axis: axis(), author, address });
@@ -109,7 +111,7 @@ export function editChart(host, { t, offers, author, address, isWritable, conten
       const text = error instanceof MissingSeries ? t("bild.fehlt") : errorText(error);
       clear(picture).append(el("div", { class: "gw-empty" }, el("p", { role: "alert" }, text), button(t("bild.nochmals"), draw)));
     } finally {
-      if (mine === round) busy.hidden = true;
+      if (mine === round) showBusy(false);
     }
   }
   const later = () => {

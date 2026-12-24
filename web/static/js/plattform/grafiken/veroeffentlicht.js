@@ -10,7 +10,7 @@ import { toNode } from "./knoten.js";
 import { aroundOwn } from "./rand.js";
 import { axesOf, offersOf, withoutNotes } from "./regeln.js";
 import { loadOffer, present as presentChart } from "./stand.js";
-import { fileName, saveDeck } from "./mitnehmen.js";
+import { fileName, saveDeck, siteAddress } from "./mitnehmen.js";
 import { present, printPages } from "./vorfuehren.js";
 import { chartFile, drawChart, saveFile } from "./zeichnen.js";
 
@@ -107,7 +107,7 @@ export async function openPublished({ code, kind, edition }, { t, place }) {
     heading.textContent = isThere ? view.title : t("oeffentlich.nichts");
     if (!isThere) return el("p", {}, t(view.kind === kind ? `oeffentlich.${view.state}` : "oeffentlich.falsch"));
     const body = el("div", {});
-    showView(body, view, { t, address: `${location.host}${location.pathname}` }).catch((error) => {
+    showView(body, view, { t, address: siteAddress(location.pathname) }).catch((error) => {
       globalThis.reportError?.(error);
       clear(body).append(el("p", { class: "hinweis", role: "alert" }, t("oeffentlich.kaputt")));
     });

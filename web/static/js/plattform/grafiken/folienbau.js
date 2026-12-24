@@ -200,7 +200,7 @@ const chartBox = (chart, box) => ({ kind: "chart", ...box, content: chart.conten
 
 const LAYOUTS = {
   title(slide, { foot, author, t }) {
-    const title = fitted(slide.title || t("folie.ohne_titel"), { y: 0, height: 230, sizes: [60, 52, 44, 38], face: "title" });
+    const title = fitted(slide.title || t("folie.ohne_titel"), { y: 0, height: 230, sizes: [60, 52, 44, 38, 32, 26, 22], face: "title" });
     title.y = 300 - title.height;
     const text = fitted(slide.text ?? "", { y: 330, height: foot.top - 410, sizes: [28, 24, 20, 17], colour: INK.soft });
     return [title, text, fitted(author, { y: foot.top - 60, height: 40, sizes: [24, 18], face: "strong" })];

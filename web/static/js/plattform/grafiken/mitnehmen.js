@@ -3,6 +3,9 @@
 import { announce } from "../bausteine.js";
 import { saveFile } from "./zeichnen.js";
 
+/** Eine Adresse dieser Seite, wie sie in einem Bild steht: ohne «https://». */
+export const siteAddress = (path) => location.origin.replace(/^https?:\/\//, "") + path;
+
 /** Ein Dateiname aus einem Titel. */
 export const fileName = (title, fallback) =>
   title

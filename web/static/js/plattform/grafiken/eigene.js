@@ -3,6 +3,7 @@
 import { startPage } from "../bausteine.js";
 import { loadData } from "../daten.js";
 import { editChart } from "./bearbeiten.js";
+import { siteAddress } from "./mitnehmen.js";
 import { emptyChart, offersOf } from "./regeln.js";
 import { loadOffer } from "./stand.js";
 import { openPublished, publishedFrom } from "./veroeffentlicht.js";
@@ -23,7 +24,7 @@ else if (page) {
         t,
         offers,
         author: member.name,
-        address: `${location.host}/grafiken`,
+        address: siteAddress("/grafiken"),
         isWritable,
         content: () => draft.content,
         title: () => draft.title,

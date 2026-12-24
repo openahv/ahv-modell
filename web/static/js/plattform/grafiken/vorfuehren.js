@@ -225,5 +225,5 @@ export async function printPages(pages, words, title) {
   };
   addEventListener("afterprint", end, { once: true });
   await document.fonts?.ready;
-  print();
+  window.print();
 }
