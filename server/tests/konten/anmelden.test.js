@@ -237,6 +237,43 @@ for (const [index, first] of Object.keys(ASKS).entries()) {
   });
 }
 
+test("ein benutzter Code oder Link macht seinen Platz frei, sonst käme die Person nur einmal in der Stunde hinein", async () => {
+  const server = await newServer({ stage: 2 });
+  await newAccount(server, MAIL, { app: true });
+  advanceClock(HOUR);
+  const attack = async (i) => {
+    for (let k = 0; k < 3; k += 1) {
+      await askCode(elsewhere(server, 10 + 10 * i + k));
+      await ASKS["ein neues Passwort"]({ from: elsewhere(server, 100 + 10 * i + k) });
+    }
+  };
+  let password = PASSWORD;
+  for (let i = 1; i <= 3; i += 1) {
+    await attack(i);
+    const browser = elsewhere(server, 200 + i);
+    await askCode(browser);
+    const { code: mail_code } = lastMail(server, MAIL, "code").data;
+    assert.equal((await passwordSignIn(browser, MAIL, password, { mail_code })).body.stage, "first_step", `Code ${i}`);
+    await browser.call("POST", "/password/forgot", { email: MAIL });
+    const { token } = lastMail(server, MAIL, "password_reset").data;
+    password = `neues Passwort Nummer ${i}`;
+    assert.equal((await browser.call("POST", "/password/reset", { token, password })).status, 204, `Link ${i}`);
+  }
+});
+
+test("bestätigt der Mailserver zu spät, gilt der Code trotzdem, und es gehen nicht mehr Mails hinaus als sonst", async () => {
+  const server = await newServer({ stage: 2 });
+  await newAccount(server, MAIL, { app: true });
+  advanceClock(HOUR);
+  server.mail.box.length = 0;
+  const browser = elsewhere(server);
+  server.mail.fail = Object.assign(new Error("keine Antwort"), { onItsWay: true });
+  for (let i = 0; i < 6; i += 1) await askCode(browser).catch(() => {});
+  assert.equal(server.mail.box.length, 2);
+  const { code: mail_code } = lastMail(server, MAIL, "code").data;
+  assert.equal((await passwordSignIn(browser, MAIL, PASSWORD, { mail_code })).body.stage, "first_step");
+});
+
 test("sechzig fremde Bitten im selben Augenblick verdrängen die eine der echten Person nicht", async () => {
   const server = await newServer({ stage: 2 });
   await newAccount(server, MAIL, { app: true });

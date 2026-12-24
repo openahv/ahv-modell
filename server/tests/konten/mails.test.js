@@ -84,6 +84,23 @@ test("sagt der Mailserver Nein oder gar nichts, scheitert der Versand, und das K
   assert.equal(server.mails.length, 0);
 });
 
+test("bricht es nach dem Text ab, sagt der Fehler, dass die Mail trotzdem ankommen kann. Ein Nein ist ein Nein", async (t) => {
+  await newServer();
+  const failure = async (answers, close = false) => {
+    const server = await postfach(t, { answers });
+    const sending = smtpMail(async () => connectInNode, boxOf(server)).send({ to: MAIL, template: "no_password" });
+    if (close) setTimeout(() => server.cut(), 300);
+    const error = await sending.then(
+      () => assert.fail("ging hinaus"),
+      (reason) => reason,
+    );
+    return [error.onItsWay, server.mails.length];
+  };
+  assert.deepEqual(await failure({ TEXT: "" }, true), [true, 1], "angenommen, aber nie bestätigt");
+  assert.deepEqual(await failure({ TEXT: "452 4.3.1 full" }), [false, 1]);
+  assert.deepEqual(await failure({ RCPT: "550 5.1.1 unknown" }), [false, 0]);
+});
+
 test("eine Adresse mit Zeilenwechsel kommt nie bis zum Mailserver", async (t) => {
   await newServer();
   const server = await postfach(t);

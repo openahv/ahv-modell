@@ -145,9 +145,17 @@ test("Einrichten abgebrochen: Mit dem Code aus der Mail geht es weiter, solange 
   const answer = await recover(browser, await mailedCode(server, browser, "recovery"), "");
   assert.deepEqual([answer.status, answer.body.needs], [200, ["set_up_factor"]]);
   await addPasskey(browser);
-  advanceClock({ minutes: 61 }); // sonst käme auf die nächste Bitte keine Mail mehr
   const thief = elsewhere(server, 1);
   assert.equal(code(await recover(thief, await mailedCode(server, thief, "recovery"), "")), "code_wrong", "danach nicht mehr");
+});
+
+test("Einrichten zweimal abgebrochen: Auch der dritte Anlauf in derselben Stunde bekommt seinen Code", async () => {
+  const server = await newServer({ stage: 2 });
+  await confirmedAccount(server, MAIL);
+  for (let i = 0; i < 3; i += 1) {
+    const browser = elsewhere(server, 10 + i);
+    assert.equal((await recover(browser, await mailedCode(server, browser, "recovery"), "")).status, 200, `Anlauf ${i + 2}`);
+  }
 });
 
 test("alles verloren und vom Team neu erkannt: nach 72 Stunden genügt der Code aus der Mail, bis ein neuer Faktor da ist", async () => {

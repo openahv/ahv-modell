@@ -7,7 +7,6 @@ import { compareLists } from "../../src/kern/loeschliste.js";
 import { caseOf } from "../../src/konten/faelle.js";
 import { decidePerson } from "../../src/konten/personen.js";
 import { clock, db, random, secondDb } from "../../src/plattform/index.js";
-import { advanceClock } from "../../src/plattform/uhr.js";
 import { addMember, signIn } from "../hilfe/anmeldung.js";
 import { invitationTo, lastMail, newAccount } from "../hilfe/konto.js";
 import { newServer } from "../hilfe/server.js";
@@ -207,8 +206,7 @@ test("das Konto lässt sich danach neu eröffnen, und nichts von früher ist da"
   const { server, call } = await rich();
   await call("DELETE", "/account");
   await server.settle();
-  advanceClock({ minutes: 61 }); // rich() hat schon drei Mails an diese Adresse ausgelöst
-  const { browser } = await newAccount(server, MAIL);
+  const { browser } = await newAccount(server, MAIL); // rich() hat schon drei Mails an diese Adresse ausgelöst. Mit dem Löschen beginnt die Zählung neu
   const { body } = await browser.call("GET", "/profile");
   assert.deepEqual([body.display_name, body.about, body.handle], ["Neue Person", "", null]);
 });
