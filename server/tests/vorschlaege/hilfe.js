@@ -101,7 +101,11 @@ export async function propose(person, { content = contentOf(), title = "Ein Vors
       ...more,
     }),
     submit: async (more = {}) => person("POST", `/documents/${id}/editions`, await document.request(more)),
-    withdraw: (number) => person("POST", `/documents/${id}/editions/${number}/withdraw`),
+    /** what: was die Person vor sich hat. Fehlt es, hat sie eben neu geladen. */
+    async withdraw(number, what = null) {
+      const seen = what ?? ((await document.read()).editions.find((one) => one.number === number)?.published_at === null ? "waiting" : "published");
+      return person("POST", `/documents/${id}/editions/${number}/withdraw`, { what: seen });
+    },
     share: (body) => person("PUT", `/documents/${id}/share`, body),
   };
   return document;

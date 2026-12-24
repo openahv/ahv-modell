@@ -68,7 +68,8 @@ function publicView(document, edition) {
     result_now: null,
     same_with: edition.result?.model ?? null,
     card: edition.card ?? null,
-    corrected_at: null,
+    card_now: null,
+    corrected_at: edition.corrected_at ?? null,
     statement: document.statement ?? null,
     license: LICENSE,
     published_at: edition.published_at,
@@ -89,11 +90,13 @@ export const basisOf = (document, edition) =>
 
 const partOf = ({ number, title, summary, change_note, content }) => ({ number, title, summary, change_note, content });
 
-/** Fassungen, die auf das Team warten, Form Case. */
-export function editionCases(state) {
+const needsTeam = (edition) => edition.state === "waiting" || edition.unread;
+
+/** Fassungen, die auf das Team warten, Form Case. Mit `ref` genau diese eine, auch wenn sie längst erschienen ist. */
+export function editionCases(state, ref = null) {
   return state.documents.flatMap((document) =>
     document.editions
-      .filter((edition) => edition.state === "waiting" || edition.unread)
+      .filter((edition) => (ref === null ? needsTeam(edition) : ref === `${document.code}/${edition.number}`))
       .map((edition) => {
         const isNew = edition.state === "waiting";
         const last = document.editions.findLast((entry) => entry.published_at && entry.number < edition.number) ?? null;
@@ -213,10 +216,11 @@ export const handlers = {
     document.editions.push(edition);
     return editionView(edition);
   },
-  withdrawEdition({ state, member, path }) {
+  withdrawEdition({ state, member, path, body }) {
     const { editions } = ownDocument(state, member, path.id);
     const edition = editions.find((entry) => entry.number === Number(path.number));
     if (!edition) throw new Refusal("not_found");
+    if (Boolean(edition.published_at) !== (body.what === "published") || edition.state === "rejected") throw new Refusal("conflict");
     // Wer Erschienenes zurückzieht, zieht alles zurück, auch was noch wartet. Wer eine wartende Fassung zurücknimmt, nur diese.
     for (const entry of edition.published_at ? editions : [edition]) Object.assign(entry, { state: "withdrawn", ended_at: entry.ended_at ?? now() });
     return editionView(edition);
@@ -225,13 +229,13 @@ export const handlers = {
     const lot = Number(query.lot ?? 1 + Math.floor(Math.random() * 9999));
     const words = (query.search ?? "").toLowerCase().split(/\s+/).filter(Boolean);
     const speaks = { self: (author) => !author.speaks_for, organisation: (author) => Boolean(author.speaks_for) }[query.speaks_for] ?? (() => true);
-    const found = shown(state, query.kind).filter(({ edition }) => {
+    const found = shown(state, query.kind).filter(({ document, edition }) => {
       const text = `${edition.title} ${edition.summary} ${edition.author.name}`.toLowerCase();
       return (
         words.every((word) => text.includes(word)) &&
         (!query.lever || edition.card.measures.includes(query.lever)) &&
         (!query.path || edition.card.legal_path.includes(query.path)) &&
-        (!query.since || edition.published_at >= query.since) &&
+        (!query.since || document.editions.find((entry) => entry.published_at).published_at >= query.since) &&
         speaks(edition.author)
       );
     });

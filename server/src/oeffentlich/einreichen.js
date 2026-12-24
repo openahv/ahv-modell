@@ -122,18 +122,29 @@ export async function submit(id, body, member) {
   return editionOf(id, number);
 }
 
-/** Nimmt eine wartende Fassung zurück oder zieht alles Erschienene zurück. Das zweite trifft immer alle Fassungen, das tut die Datenbank. */
-export async function withdraw(id, number, member) {
+/**
+ * Nimmt eine wartende Fassung zurück oder zieht alles Erschienene zurück. Das zweite trifft immer alle Fassungen, das tut die Datenbank, und es lässt sich
+ * nicht rückgängig machen. Darum gilt es nur, wenn die Person genau das vor sich hatte.
+ * @param {"waiting" | "published"} what was die Person vor sich hat
+ */
+export async function withdraw(id, number, what, member) {
   await ownDraft(id, member);
-  const edition = await db.one("SELECT * FROM edition WHERE document_id = ? AND number = ?", id, number);
+  const find = () => db.one("SELECT state, published_at, withdrawn_at FROM edition WHERE document_id = ? AND number = ?", id, number);
+  const edition = await find();
   if (!edition) throw new ApiError("not_found");
-  if (edition.withdrawn_at === null) {
-    if (edition.state === "rejected") throw new ApiError("conflict"); // nie erschienen, da gibt es nichts zurückzunehmen
-    await db.run("UPDATE edition SET withdrawn_at = ? WHERE document_id = ? AND number = ? AND withdrawn_at IS NULL", clock.now(), id, number);
-  }
-  // Das Team kann die wartende Fassung in derselben Sekunde freigegeben haben. Darum zählt, was jetzt gilt.
-  const after = await db.one("SELECT published_at, withdrawn_at FROM edition WHERE document_id = ? AND number = ?", id, number);
+  // Ein altes Fenster zeigt «wartet», und das Team hat sie inzwischen freigegeben oder abgelehnt
+  if ((edition.published_at !== null) !== (what === "published") || edition.state === "rejected") throw new ApiError("conflict");
+  if (edition.withdrawn_at === null)
+    await db.run(
+      "UPDATE edition SET withdrawn_at = ? WHERE document_id = ? AND number = ? AND withdrawn_at IS NULL AND (published_at IS NOT NULL) = ?",
+      clock.now(),
+      id,
+      number,
+      what === "published",
+    );
+  const after = await find();
   if (!after) throw new ApiError("not_found");
+  if (after.withdrawn_at === null) throw new ApiError("conflict"); // in derselben Sekunde entschieden
   if (after.published_at !== null) await rememberGone(id, "withdrawn");
   return editionOf(id, number);
 }

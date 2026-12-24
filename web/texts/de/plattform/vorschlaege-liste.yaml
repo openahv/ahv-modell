@@ -2,6 +2,8 @@
 
 # --- Karte ---
 karte.von: "Vorschlag von"
+karte.nicht_von_uns: "Nicht von OpenAHV."
+karte.anderes_modell: "Noch mit dem Modell {alt} gerechnet. Heute gilt {neu}."
 karte.fonds: "Fonds: Geld für wie viele Monate?"
 karte.fonds_hinweis: "Ende Jahr. Minus heisst, es fehlt."
 karte.ende: "Ende {jahr}"
@@ -42,7 +44,7 @@ filter.spricht: "Wer spricht?"
 stimme.self: "für sich"
 stimme.organisation: "für eine Organisation"
 filter.alle: "Alle"
-filter.neu: "Nur in den letzten {tage} Tagen erschienen"
+filter.neu: "Nur in den letzten {tage} Tagen zum ersten Mal erschienen"
 auswahl.knopf: "Vergleichen"
 auswahl.eine: "1 ausgewählt. Wählen Sie noch mindestens einen."
 auswahl.viele: "{zahl} ausgewählt."
@@ -52,6 +54,7 @@ auswahl.leeren: "Auswahl leeren"
 
 # --- Profil ---
 profil.reiter: "{name}, Profil · OpenAHV"
+profil.nicht_von_uns: "{name} gehört nicht zu OpenAHV, und die Vorschläge sind nicht von OpenAHV."
 profil.taetigkeit: "Tätigkeit"
 profil.spricht: "Spricht"
 profil.bestaetigt: "Bestätigt"

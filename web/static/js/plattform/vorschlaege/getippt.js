@@ -17,16 +17,39 @@ export function typedNumbers(text) {
     .map(({ 0: found, index }) => [index, index + found.replace(/[.,]$/, "").length]);
 }
 
+// Was die Person nicht als Satz schreibt: Kennungen, Verweise, Einstellungen. Alles andere zählt, auch was der Inhalt erst später dazubekommt.
+const NO_WORDS = new Set(["id", "ref", "url", "at", "kind", "step", "levers", "settings", "written_for", "model", "tests", "format"]);
+
+/** Jeder Satz der Person in einer Fassung, ohne die Marken für Zahlen des Modells. */
+export function personTexts({ title, summary, change_note, content }) {
+  const found = [title, summary, change_note];
+  const collect = (value) => {
+    if (typeof value === "string") found.push(value);
+    else if (Array.isArray(value)) value.forEach(collect);
+    else if (value && typeof value === "object") for (const [key, inner] of Object.entries(value)) if (!NO_WORDS.has(key)) collect(inner);
+  };
+  collect(content);
+  return [...new Set(found.filter(Boolean).map((text) => squeeze(text.replace(/\[\[[^\]]*\]\]/g, "\u0000"))))].filter(Boolean);
+}
+const squeeze = (text) => text.replace(/\s+/g, " ").trim();
+
+/** Wie viele getippte Zahlen in diesen Sätzen stehen. */
+export const countTyped = (texts) => texts.reduce((sum, text) => sum + typedNumbers(text).length, 0);
+
 /**
- * Umrandet alle getippten Zahlen in einem Teil der Seite. Nochmals gerufen, ändert es nichts.
+ * Umrandet die getippten Zahlen in einem Teil der Seite. Unsere eigenen Sätze daneben bleiben, wie sie sind. Nochmals gerufen, ändert es nichts.
+ * @param {string[]} texts aus personTexts()
  * @param {string} title was die Umrandung heisst
  * @returns {number} wie viele es jetzt sind
  */
-export function markTyped(root, title) {
+export function markTyped(root, texts, title) {
   const walker = document.createTreeWalker(root, TEXT);
   const nodes = [];
-  while (walker.nextNode())
-    if (!walker.currentNode.parentElement.closest(".r-number, .v-typed, button, a, svg, [data-ours]")) nodes.push(walker.currentNode);
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    const said = squeeze(node.data);
+    if (/\d/.test(said) && !node.parentElement.closest(".r-number, .v-typed, svg") && texts.some((text) => text.includes(said))) nodes.push(node);
+  }
   for (const node of nodes) {
     let rest = node;
     let done = 0;

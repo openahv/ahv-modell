@@ -219,6 +219,19 @@ test("die Liste: Suche, Filter, Seiten und dieselbe Reihenfolge beim selben Los"
   assert.deepEqual((await read(server, "/documents?kind=chart")).body.items, []);
 });
 
+test("neu ist ein Vorschlag nur beim ersten Erscheinen, ein neues Komma macht ihn nicht wieder neu", async () => {
+  const { server, person, one } = await published();
+  const since = async () => (await read(server, `/documents?kind=proposal&lot=1&since=${clock.day()}`)).body.items.length;
+  assert.equal(await since(), 1);
+  advanceClock({ days: 40 });
+  await person.signIn();
+  await one.edit((now) => {
+    now.draft.turning_point = "Neu.";
+  });
+  assert.equal((await one.submit()).body.state, "public");
+  assert.equal(await since(), 0);
+});
+
 test("ein Platz je Person und je Organisation, und die andern stehen als Zeile daneben", async () => {
   const { server, person, team, one } = await published();
   const more = await propose(person, { title: "Noch einer" });

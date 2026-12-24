@@ -36,6 +36,7 @@ function show({ t, place }) {
   let items = [];
   let next = null;
   let words = (item) => item.summary;
+  let today = null; // Version des Modells, mit dem das geltende Recht darüber gerechnet ist
   let loadingMore = false;
   const chosen = new Set(storedChosen());
 
@@ -137,7 +138,7 @@ function show({ t, place }) {
     return el(
       "ul",
       { class: "v-liste" },
-      items.map((item) => cardOf(item, { t, scale, words, foot: choose(item) })),
+      items.map((item) => cardOf(item, { t, scale, words, today, foot: choose(item) })),
     );
   }
 
@@ -164,6 +165,7 @@ function show({ t, place }) {
         if (mine !== round) return answer;
         [items, next, words] = [answer.items, answer.next, say];
         lot = answer.lot;
+        today = answer.reference?.model.version ?? null;
         sessionStorage.setItem(LOT_KEY, lot);
         lotText.textContent = t("los.satz", { zahl: lot });
         paintReference(answer.reference);

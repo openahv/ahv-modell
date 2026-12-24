@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { openPage, refuse, until } from "../hilfe/seite.js";
 
-const { typedNumbers } = await import("../../../web/static/js/plattform/vorschlaege/getippt.js");
+const { countTyped, personTexts, typedNumbers } = await import("../../../web/static/js/plattform/vorschlaege/getippt.js");
 const { differences, wordChanges } = await import("../../../web/static/js/plattform/vorschlaege/unterschied.js");
 const { call, preview } = await import("../../../web/static/js/plattform/attrappe.js").then(async ({ preview: one }) => ({
   preview: one,
@@ -197,6 +197,62 @@ test("alle neu rechnen: Jeder Vorschlag wird abgelegt, und einer, der nicht geht
   assert.deepEqual(kept, ["AAAAAA", "CCCCCC"]);
   await first.page.see("es fehlen 20 Monate statt");
   await first.page.see("Es liegt an «Regler reference_age_men»");
+});
+
+test("getippte Zahlen sind überall umrandet, auch in Antworten und Belegen, und unsere eigenen Sätze nicht", async () => {
+  const { page, place } = await openCase({
+    change: (document) => {
+      moreVat(document);
+      const { draft } = document;
+      const objection = { id: "o901", step: null, text: "Zu teuer", evidence: [], answer: "Es bringt 12 Milliarden." };
+      draft.objections = [...draft.objections, objection];
+      if (draft.evidence.length) draft.evidence[0].because = "Die Studie zählt 340 Fälle.";
+    },
+  });
+  await page.see("umrandete Zahl");
+  const marked = [...place.querySelectorAll(".v-typed")].map((node) => node.textContent);
+  assert.ok(marked.includes("12 Milliarden"), marked.join(" | "));
+  assert.ok(
+    marked.some((text) => text.startsWith("340")),
+    marked.join(" | "),
+  );
+  page.hides("Alle Zahlen im Text stammen vom Modell");
+});
+
+test("steht ein Satz in der Anzeige nicht so da wie im Inhalt, zählt trotzdem der Inhalt", () => {
+  const content = { goal: { text: "Es braucht 5 Milliarden" }, steps: [{ id: "m1", levers: ["x2"], why: "[[q fund_ratio alles 2050]] Prozent" }] };
+  const texts = personTexts({ title: "Titel", summary: "", change_note: null, content });
+  assert.equal(countTyped(texts), 1);
+});
+
+test("berichtigen: gleiche Zahlen ändern nichts, andere ersetzt nur, wer den Grund sagt", async () => {
+  await openPage("verwaltung", { who: "beispiel-team", fresh: true, files: FILES });
+  const { showCorrection } = await import("../../../web/static/js/plattform/vorschlaege/freigabe.js");
+  const { code } = PROPOSALS[0];
+  const read = () => call("GET", `/public/documents/${code}`);
+  const { edition } = await read();
+  const open = async () => {
+    const place = globalThis.document.createElement("div");
+    globalThis.document.querySelector("main").replaceChildren(place);
+    await showCorrection(place, await call("GET", `/admin/editions/${code}/${edition}`));
+  };
+  const page = await openPage("verwaltung", { who: "beispiel-team", fresh: true, files: FILES });
+  await open();
+  await page.press("Nochmals rechnen");
+  await page.see("Es gibt nichts zu berichtigen");
+  answers = computed((card) => {
+    card.fund_months["2050"] = 3;
+  });
+  await open();
+  await page.press("Nochmals rechnen");
+  await page.see("Eines von beiden ist falsch");
+  await page.press("Berichtigen");
+  await page.see("Bitte schreiben Sie, warum");
+  assert.equal((await read()).corrected_at, null);
+  page.fill("Warum ist die abgelegte Zahl falsch?", "Rechenfehler im alten Browser");
+  await page.press("Berichtigen");
+  await page.see("Berichtigt. Auf der Seite steht jetzt das Datum dazu.");
+  assert.notEqual((await read()).corrected_at, null);
 });
 
 test("getippte Zahlen: Beträge ja, Jahre, Artikel und Seiten nein", () => {

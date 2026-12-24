@@ -106,7 +106,7 @@ function fits(row, { search = "", speaks_for = null, since = null, lever = null,
       .split(/\s+/)
       .every((word) => text.includes(word)) &&
     (speaks_for === null || (speaks_for === "organisation") === (row.author_speaks_for !== "")) &&
-    (since === null || row.published_at >= since) &&
+    (since === null || row.first_published_at >= since) &&
     (lever === null || JSON.parse(row.measures ?? "[]").includes(lever)) &&
     (path === null || JSON.parse(row.legal_path ?? "[]").includes(path))
   );
@@ -119,6 +119,9 @@ async function reference() {
   return { ...known.card, model };
 }
 
+// Zählte die neuste Fassung, bliebe mit einem neuen Komma im Monat jeder Vorschlag «neu»
+const FIRST_TIME = "(SELECT min(x.published_at) FROM visible_edition x WHERE x.code = v.code) AS first_published_at";
+
 export async function listPublished({ query }) {
   const { kind, cursor } = query;
   const start = cursor === undefined ? 0 : Number(/^\d{1,6}$/.exec(cursor)?.[0] ?? Number.NaN);
@@ -127,12 +130,12 @@ export async function listPublished({ query }) {
   // Zuerst nur, was es zum Ordnen und Suchen braucht. Die Zahlen kommen danach für eine Seite.
   const rows = await db.all(
     query.lever || query.path
-      ? `SELECT v.code, v.handle, v.author_name, v.author_speaks_for, v.title, v.summary, v.published_at, json_extract(r.card, '$.measures') AS measures,
+      ? `SELECT v.code, v.handle, v.author_name, v.author_speaks_for, v.title, v.summary, ${FIRST_TIME}, json_extract(r.card, '$.measures') AS measures,
            json_extract(r.card, '$.legal_path') AS legal_path
          FROM visible_edition v LEFT JOIN visible_result r ON r.code = v.code AND r.number = v.number AND r.model_commit = (
            SELECT x.model_commit FROM visible_result x WHERE x.code = v.code AND x.number = v.number ORDER BY x.computed_at DESC LIMIT 1)
          WHERE v.is_current = 1 AND v.kind = ? ORDER BY v.code`
-      : `SELECT code, handle, author_name, author_speaks_for, title, summary, published_at FROM visible_edition WHERE is_current = 1 AND kind = ? ORDER BY code`,
+      : `SELECT v.code, v.handle, v.author_name, v.author_speaks_for, v.title, v.summary, ${FIRST_TIME} FROM visible_edition v WHERE v.is_current = 1 AND v.kind = ? ORDER BY v.code`,
     kind,
   );
   const places = placesOf(rows);
@@ -203,6 +206,7 @@ async function resultsOf({ code, number, published_at }) {
     result_now: isOther ? today : null,
     same_with: result !== null && today !== null && !isOther ? model : null,
     card: JSON.parse(first?.card ?? "null"),
+    card_now: isOther ? JSON.parse(now.card ?? "null") : null,
     corrected_at: corrected.sort().at(-1) ?? null,
   };
 }
@@ -268,6 +272,7 @@ export async function getShared({ body }) {
     result_now: null,
     same_with: null,
     card: null,
+    card_now: null,
     corrected_at: null,
     statement: null,
     license: "CC-BY-4.0",

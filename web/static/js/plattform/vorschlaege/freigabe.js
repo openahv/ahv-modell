@@ -9,7 +9,7 @@ import { loadData } from "../daten.js";
 import { currentModel } from "../modell.js";
 import { textsOf } from "../texte.js";
 import { calibrate, computeResult, ResultError } from "./ergebnis.js";
-import { markTyped } from "./getippt.js";
+import { countTyped, markTyped, personTexts } from "./getippt.js";
 import { differences, wordChanges } from "./unterschied.js";
 import { leverName, leversKnown, settingWords } from "./worte.js";
 
@@ -161,10 +161,14 @@ export async function showApproval(host, item, { onDone = null } = {}) {
     ].filter(Boolean),
   );
   const isProposal = details.kind === "proposal";
+  // Gezählt wird im Inhalt selbst. Stünde ein Satz in der Anzeige einmal anders da, hiesse es sonst zu Unrecht «keine getippten Zahlen».
+  const texts = personTexts(details);
+  const all = countTyped(texts);
   const mark = () => {
-    let count = 0;
-    for (const part of host.querySelectorAll(".r-words")) count += markTyped(part, t("getippt.titel"));
-    typed.textContent = count ? t(count === 1 ? "getippt.eine" : "getippt.viele", { zahl: count }) : t("getippt.keine");
+    const shown = markTyped(host, texts, t("getippt.titel"));
+    if (!all) typed.textContent = t("getippt.keine");
+    else if (shown < all) typed.textContent = t("getippt.teils", { zahl: all, sichtbar: shown });
+    else typed.textContent = t(all === 1 ? "getippt.eine" : "getippt.viele", { zahl: all });
   };
   const view = isProposal
     ? await showReasoning(reading, details.content, null, { view: "text", choice: false, author: details.author.name, level: 4 })
@@ -240,6 +244,69 @@ export async function showApproval(host, item, { onDone = null } = {}) {
 
   if (isProposal) run();
   else place.append(el("p", { class: "p-empty" }, t("freigabe.grafik")));
+  return { stop: () => stop.abort() };
+}
+
+// ---- Eine Zahl berichtigen ----------------------------------------------------------------------------------------------------------------------------
+
+/**
+ * Rechnet eine erschienene Fassung nochmals, zum Beispiel weil jemand eine falsche Zahl meldet, und ersetzt das abgelegte Ergebnis, wenn es falsch ist.
+ * Die Verwaltung stellt es zur Meldung.
+ * @param {HTMLElement} host
+ * @param {object} item der Fall von GET /admin/editions/{code}/{number}, in jedem Zustand
+ * @param {{ onDone?: () => void }} [options] nach dem Berichtigen
+ * @returns {Promise<{ stop: () => void }>}
+ */
+export async function showCorrection(host, item, { onDone = null } = {}) {
+  const stop = begin(host);
+  const [t, known] = await Promise.all([textsOf("vorschlaege"), leversKnown()]);
+  if (stop.signal.aborted) return { stop: () => {} };
+  const { details } = item;
+  const path = `/admin/results/${item.ref}`;
+  const button = el("button", { type: "button", class: "knopf" }, t("berichtigung.rechnen"));
+  const place = el("div", { class: "v-computed" }, el("p", {}, t("berichtigung.wozu")), el("div", { class: "p-buttons" }, button));
+  clear(host).append(place);
+  const say = (text) => el("p", { role: "status" }, text);
+
+  const form = (body) => {
+    const reason = el("textarea", { maxlength: 400, rows: 2 });
+    const made = el(
+      "form",
+      {},
+      field(t("berichtigung.grund"), reason, { hint: t("berichtigung.hinweis"), name: "correction" }),
+      el("div", { class: "p-buttons" }, el("button", { type: "submit", class: "knopf" }, t("berichtigung.knopf"))),
+    );
+    onSubmit(made, async () => {
+      if (!reason.value.trim()) return showError(made, { field: "correction" }, t("berichtigung.grund_fehlt"));
+      await call("PUT", path, { ...body, correction: reason.value.trim() });
+      made.replaceWith(say(t("berichtigung.fertig")));
+      announce(t("berichtigung.fertig"));
+      onDone?.();
+    });
+    return made;
+  };
+
+  button.addEventListener("click", async () => {
+    const progress = progressBar(t);
+    clear(place).append(progress.node);
+    try {
+      const { calibration, card, result } = await compute(details.input, { signal: stop.signal, onProgress: progress.set });
+      const body = { commit: result.model.commit, basis: details.basis, calibration, card, result };
+      clear(place).append(numbers(t, card, details.card));
+      try {
+        // Ohne «correction» nimmt der Server nur dasselbe Ergebnis an, oder das erste mit diesem Modell. So merkt man, ob etwas falsch ist
+        await call("PUT", path, body);
+        place.append(say(t(details.card ? "berichtigung.gleich" : "berichtigung.erstes")));
+      } catch (error) {
+        if (error.code !== "conflict") throw error;
+        place.append(el("p", { role: "alert" }, t("berichtigung.anders")), form(body));
+      }
+    } catch (error) {
+      if (stop.signal.aborted) return;
+      progress.node.remove();
+      place.append(el("p", { class: "p-form-error", role: "alert" }, whyNot(t, error, known)), el("div", { class: "p-buttons" }, button));
+    }
+  });
   return { stop: () => stop.abort() };
 }
 

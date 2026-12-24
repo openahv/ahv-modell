@@ -261,6 +261,18 @@ test("wartende Fassung zurücknehmen, mit Rückfrage", async () => {
   assert.ok(!page.fieldOf(CONSENT).checked);
 });
 
+test("altes Fenster: Hat das Team inzwischen freigegeben, zieht «zurücknehmen» nichts zurück und sagt es", async (t) => {
+  const page = await changed(newTitle);
+  await fill(page);
+  await page.press("Einreichen");
+  await page.see("Fassung 2: Wartet auf das Team,");
+  refuse(t, "withdrawEdition", "conflict"); // so antwortet der Server dann
+  await page.press("Fassung 2 zurücknehmen");
+  await page.press("Zurücknehmen");
+  await page.see(WORDS["fassung.veraltet"]);
+  assert.ok((await editions()).every(({ state }) => state !== "withdrawn"));
+});
+
 test("Erschienenes zurückziehen: Die Rückfrage sagt, was es bedeutet", async () => {
   const page = await open();
   await page.press("Vorschlag zurückziehen");

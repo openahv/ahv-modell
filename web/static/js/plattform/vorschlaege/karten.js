@@ -84,6 +84,8 @@ export async function summaryWords(items) {
   };
 }
 
+const isOlder = (card, today) => Boolean(today && card?.model && card.model.version !== today);
+
 /** Der gemeinsame Massstab der Balken über alle Karten. */
 export function scaleOf(items) {
   const list = items.map((item) => item.card?.who_pays).filter(Boolean);
@@ -92,10 +94,11 @@ export function scaleOf(items) {
 
 /**
  * @param {object} item Form PublicCard
- * @param {{ t: Function, scale: [number, number], words?: (item: object) => unknown, heading?: string, foot?: unknown, full?: boolean }} more
+ * @param {{ t: Function, scale: [number, number], words?: (item: object) => unknown, heading?: string, foot?: unknown, full?: boolean, today?: string }} more
+ *   today: Version des heutigen Modells. Rechnete die Karte mit einer anderen, steht es darauf
  *   full: false lässt weg, wofür es die Sätze aus vorschlaege-liste.yaml braucht. So macht es die Startseite, die nur eine Anfrage stellt
  */
-export function cardOf(item, { t, scale, words = (one) => one.summary, heading = "h3", foot = null, full = true }) {
+export function cardOf(item, { t, scale, words = (one) => one.summary, heading = "h3", foot = null, full = true, today = null }) {
   const { author, card } = item;
   const name = author.handle ? el("a", { href: `/person/${author.handle}` }, author.name) : author.name;
   const speaks = () => (author.speaks_for ? t("absender.fuer", { name: author.speaks_for }) : t("absender.eigener_name"));
@@ -103,10 +106,13 @@ export function cardOf(item, { t, scale, words = (one) => one.summary, heading =
     "li",
     { class: "p-card v-karte", dataset: { code: item.code } },
     el(heading, {}, el("a", { href: `/vorschlag/${item.code}` }, item.title)),
-    full ? el("p", { class: "p-byline" }, t("karte.von"), " ", el("strong", {}, name), `, ${speaks()}`) : byline(author, { short: true }),
+    full
+      ? el("p", { class: "p-byline" }, t("karte.von"), " ", el("strong", {}, name), `, ${speaks()}. ${t("karte.nicht_von_uns")}`)
+      : byline(author, { short: true }),
     full && author.headline ? el("p", { class: "p-hint" }, t("absender.eigene_angabe", { taetigkeit: author.headline })) : null,
     el("p", { class: "v-summary" }, words(item)),
     full ? fundTable(t, card) : compactFund(t, card),
+    isOlder(card, today) ? el("p", { class: "p-hint v-andere" }, t("karte.anderes_modell", { alt: card.model.version, neu: today })) : null,
     card?.who_pays ? whoPays(card.who_pays, { scale }) : el("p", { class: "p-hint" }, t("karte.traeger_nicht")),
     full
       ? el(
@@ -147,22 +153,24 @@ export async function showCards(host, { count = 3, search = "", lot = null, pati
   const shared = await ready();
   const query = new URLSearchParams({ kind: "proposal", ...(search ? { search } : {}), ...(lot ? { lot } : {}) });
   let items = [];
+  let reference = null;
   try {
-    ({ items } = await call("GET", `/public/documents?${query}`, null, { patience }));
+    ({ items, reference = null } = await call("GET", `/public/documents?${query}`, null, { patience }));
   } catch (error) {
     if (error.name !== "ApiError") throw error;
   }
   const shown = items.slice(0, count);
   if (!shown.length) return 0;
   const incomplete = shown.some(({ card }) => YEARS.some((year) => !known(card?.fund_months?.[year])) || !card?.who_pays);
-  const t = incomplete ? await textsOf("vorschlaege-liste") : shared;
+  const today = reference?.model.version ?? null;
+  const t = incomplete || shown.some(({ card }) => isOlder(card, today)) ? await textsOf("vorschlaege-liste") : shared;
   const words = await summaryWords(shown);
   const scale = scaleOf(shown);
   clear(host).append(
     el(
       "ul",
       { class: "kacheln" },
-      shown.map((item) => cardOf(item, { t, scale, words, full: false })),
+      shown.map((item) => cardOf(item, { t, scale, words, full: false, today })),
     ),
   );
   return shown.length;

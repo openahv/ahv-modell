@@ -1246,6 +1246,19 @@ paths:
       parameters:
         - { $ref: "#/components/parameters/id" }
         - { $ref: "#/components/parameters/number" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [what]
+              properties:
+                what:
+                  type: string
+                  enum: [waiting, published]
+                  description: "Was die Person vor sich hat: eine wartende Fassung oder den erschienenen Vorschlag. Hat das Team inzwischen freigegeben, kommt 409 conflict, und nichts ändert sich. Sonst zöge ein altes Fenster alles zurück"
       responses:
         "200": { description: "Zurückgezogen", content: { application/json: { schema: { $ref: "#/components/schemas/Edition" } } } }
         "401": { $ref: "#/components/responses/Error" }
@@ -2952,6 +2965,7 @@ components:
         result_now:
           description: "dasselbe mit dem heutigen Modell, falls es sich geändert hat"
           anyOf: [{ $ref: "#/components/schemas/Result" }, { $ref: "#/components/schemas/ChartValues" }, { type: "null" }]
+        card_now: { anyOf: [{ $ref: "#/components/schemas/Card" }, { type: "null" }], description: "die Karte zu result_now" }
         corrected_at: { type: [string, "null"], description: "eine falsche Zahl wurde ersetzt am" }
         statement:
           type: [object, "null"]

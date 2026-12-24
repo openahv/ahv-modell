@@ -144,7 +144,7 @@ const TOUR = [
   ["getComputeQueue", { who: TEAM, keep: "queue" }],
   ["saveResult", { who: TEAM, at: { code: "Q5KB9T", number: 2 }, body: (kept) => ({ basis: kept.queue.items[0].basis, calibration: [1] }) }],
   ["decideEdition", { who: TEAM, at: { code: "Q5KB9T", number: 2 }, body: { decision: "approve" } }],
-  ["withdrawEdition", { who: G, at: { id: OWN, number: 2 } }],
+  ["withdrawEdition", { who: G, at: { id: OWN, number: 2 }, body: { what: "published" } }],
   ["withdrawConsent", { who: G, at: { purpose: "publish" } }],
   ["findPeople", { who: TEAM, query: { query: "Beispielperson" } }],
   ["getPersonCase", { who: TEAM, at: { id: "beispiel-a" } }],
@@ -238,7 +238,7 @@ test("zwei Geräte: Wer mit altem Stand speichert, bekommt den neuen und übersc
 
 test("was wartet, zurückgezogen oder fremd ist, sieht niemand", async () => {
   preview.be(G);
-  assert.equal((await answer("POST", `/documents/${OWN}/editions/1/withdraw`)).status, 200);
+  assert.equal((await answer("POST", `/documents/${OWN}/editions/1/withdraw`, { what: "published" })).status, 200);
   preview.be("");
   const { body } = await answer("GET", "/public/documents?kind=proposal&lot=7");
   assert.equal(body.items.length, 6);

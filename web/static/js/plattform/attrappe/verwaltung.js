@@ -183,7 +183,7 @@ export const handlers = {
     } else Object.assign(verification, { status: "rejected", next: null });
     record(state, { action: `account.${body.decision}`, object: `konto:${verification.member}` });
   },
-  getEditionCase: ({ state, path }) => found(editionCases(state).find(({ ref }) => ref === `${path.code}/${path.number}`)),
+  getEditionCase: ({ state, path }) => found(editionCases(state, `${path.code}/${path.number}`)[0]),
   decideEdition({ state, path, body }) {
     decideEdition(state, path, body);
     record(state, { action: `edition.${body.decision}`, object: `vorschlag:${path.code}/${path.number}`, reason: body.rule ?? "" });

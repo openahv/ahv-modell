@@ -138,6 +138,7 @@ fassung.nehmen_text: "Sie wartet dann nicht mehr auf das Team. Was schon öffent
 fassung.nehmen_platz: "Sie wartet dann nicht mehr auf das Team, und Sie verlieren Ihren Platz in der Reihe."
 fassung.nehmen_ja: "Zurücknehmen"
 fassung.genommen: "Zurückgenommen."
+fassung.veraltet: "Das Team hat inzwischen entschieden. Nichts ist zurückgezogen. Hier steht der neue Stand."
 ziehen.knopf: "Vorschlag zurückziehen"
 ziehen.frage: "Vorschlag zurückziehen?"
 ziehen.text: "Das trifft alle Fassungen, auch eine wartende. Der Text bleibt für Zitate mit einem Vermerk lesbar. Es lässt sich nicht rückgängig machen."

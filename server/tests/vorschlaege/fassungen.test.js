@@ -389,13 +389,29 @@ test("zurückziehen: Wartendes nur für sich, Erschienenes alles zusammen, und e
   await compareLists();
 });
 
+test("ein altes Fenster zieht nie den ganzen Vorschlag zurück", async () => {
+  const { server, team, one } = await published();
+  await one.edit((now) => {
+    now.title = "Zweiter Titel";
+  });
+  await one.submit();
+  await approve(server, team, one.code, 2); // das Fenster der Person zeigt noch «wartet»
+  assert.deepEqual(errorOf(await one.withdraw(2, "waiting")), [409, "conflict", null]);
+  assert.deepEqual(
+    (await one.read()).editions.map(({ state }) => state),
+    ["public", "public"],
+  );
+  assert.equal(await goneBefore(one.id, "withdrawn"), false);
+  assert.equal((await one.withdraw(2, "published")).body.state, "withdrawn");
+});
+
 test("zurückziehen geht nicht bei Fremdem, Abgelehntem und Unbekanntem", async () => {
   const server = await start();
   const [person, other] = [await server.member("p1"), await server.member("p2")];
   await server.team();
   const one = await propose(person);
   await one.submit();
-  assert.equal((await other("POST", `/documents/${one.id}/editions/1/withdraw`)).status, 404);
+  assert.equal((await other("POST", `/documents/${one.id}/editions/1/withdraw`, { what: "waiting" })).status, 404);
   assert.equal((await one.withdraw(7)).status, 404);
   await decideEdition(one.code, 1, { decision: "reject", rule: "respekt", reason: " Bitte ohne Beleidigung. " }, TEAM);
   assert.deepEqual(errorOf(await one.withdraw(1)), [409, "conflict", null]);
@@ -444,15 +460,16 @@ test("Entscheid und Rückzug zugleich: Es steht nie etwas im Protokoll, das nich
   const one = await propose(person);
   await one.submit();
   await team("PUT", `/admin/results/${one.code}/1`, await resultFor(server, one.code, 1));
-  const [decision] = await Promise.allSettled([decideEdition(one.code, 1, { decision: "approve" }, TEAM), one.withdraw(1)]);
+  const [decision] = await Promise.allSettled([decideEdition(one.code, 1, { decision: "approve" }, TEAM), one.withdraw(1, "waiting")]);
   const [edition] = await editionsOf(one.id);
-  assert.equal(edition.state, "withdrawn", "die Person hat das letzte Wort");
+  // Sie wollte eine wartende zurücknehmen. Ist sie inzwischen erschienen, geschieht nichts, und die Person erfährt es
   const isApproved = decision.status === "fulfilled";
+  assert.equal(edition.state, isApproved ? "public" : "withdrawn");
   assert.equal(await db.value("SELECT count(*) FROM audit_log"), isApproved ? 1 : 0);
   assert.equal(await db.value("SELECT count(*) FROM mail_queue"), isApproved ? 1 : 0);
   assert.equal(edition.published_at !== null, isApproved);
-  assert.equal(await goneBefore(one.id, "withdrawn"), isApproved);
-  assert.equal(await db.value("SELECT public_edition FROM document"), null);
+  assert.equal(await goneBefore(one.id, "withdrawn"), false);
+  assert.equal(await db.value("SELECT public_edition FROM document"), isApproved ? 1 : null);
 });
 
 test("zwei im Team entscheiden zugleich: Nur ein Entscheid gilt", async () => {

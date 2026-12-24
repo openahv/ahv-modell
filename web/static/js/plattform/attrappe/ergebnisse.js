@@ -25,6 +25,8 @@ export const handlers = {
     if (!edition) throw new Refusal("not_found");
     if (body.basis !== basisOf(document, edition) || !["waiting", "public"].includes(edition.state)) throw new Refusal("conflict");
     if (!body.calibration.length) throw new Refusal("invalid", { field: "calibration" });
-    Object.assign(edition, { card: body.card, result: body.result });
+    const differs = edition.card && JSON.stringify(edition.card.fund_months) !== JSON.stringify(body.card?.fund_months);
+    if (differs !== (body.correction !== undefined) && edition.card) throw new Refusal("conflict");
+    Object.assign(edition, { card: body.card, result: body.result, ...(differs ? { corrected_at: new Date().toISOString() } : {}) });
   },
 };

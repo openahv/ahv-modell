@@ -16,7 +16,7 @@ export { pages } from "./seiten.js";
 /** Aufrufe aus der Schnittstelle. Der Name ist die operationId, die Funktion bekommt { path, query, body, member, … }. */
 export const routes = {
   submitEdition: ({ path, body, member }) => submit(path.id, body, member),
-  withdrawEdition: ({ path, member }) => withdraw(path.id, path.number, member),
+  withdrawEdition: ({ path, body, member }) => withdraw(path.id, path.number, body.what, member),
   setShare: ({ path, body, member }) => share(path.id, body, member),
   listPublished,
   getPublished,

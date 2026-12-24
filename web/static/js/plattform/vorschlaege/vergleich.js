@@ -3,7 +3,7 @@
 
 import { formatSigned } from "../../format.js";
 import { call } from "../api.js";
-import { clear, el, monthsInWords, patiently, startPage } from "../bausteine.js";
+import { clear, el, monthsInWords, notOurs, patiently, startPage } from "../bausteine.js";
 import { formatMonths, monthsOf, OTHER_FROM, PAYERS, PERIODS } from "../zahlen.js";
 import { legalText, startsText } from "./karten.js";
 import { leverName, leversKnown } from "./worte.js";
@@ -43,7 +43,7 @@ async function loadDocument(code) {
     if (document.kind !== "proposal") return { code, problem: "vergleich.kein_vorschlag" };
     if (document.state === "hidden") return { code, problem: "vergleich.verborgen" };
     if (document.state !== "public") return { code, problem: "vergleich.zurueckgezogen" };
-    return { code, document, card: document.card, result: document.result_now ?? document.result };
+    return { code, document, card: document.result_now ? document.card_now : document.card, result: document.result_now ?? document.result };
   } catch (error) {
     if (error.code === "not_found" || error.code === "invalid") return { code, problem: "vergleich.unbekannt" };
     if (error.code === "gone") return { code, problem: "vergleich.geloescht" };
@@ -175,7 +175,7 @@ function show({ t, place }) {
           "th",
           { scope: "col" },
           el("a", { href: `/vorschlag/${entry.code}` }, title),
-          el("span", { class: "p-hint v-zeile" }, author.name),
+          el("span", { class: "p-hint v-zeile" }, notOurs(author.name)),
           marker(entry),
           el(
             "button",

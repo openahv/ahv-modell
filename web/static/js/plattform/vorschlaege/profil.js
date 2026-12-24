@@ -2,6 +2,7 @@
 
 import { call } from "../api.js";
 import { el, patiently, startPage } from "../bausteine.js";
+import { currentModel } from "../modell.js";
 import { interestInWords } from "../konten/interessen.js";
 import { textsOf } from "../texte.js";
 import { formatDay } from "../zahlen.js";
@@ -48,7 +49,7 @@ function show({ t, konten, place }) {
     );
   }
 
-  function person({ author, about, website, interests: bound, documents, words }) {
+  function person({ author, about, website, interests: bound, documents, words, today }) {
     heading.textContent = author.name;
     document.title = t("profil.reiter", { name: author.name });
     const proposals = documents.filter((one) => one.kind === "proposal");
@@ -64,6 +65,7 @@ function show({ t, konten, place }) {
     return el(
       "div",
       {},
+      el("p", { class: "p-hint" }, t("profil.nicht_von_uns", { name: author.name })),
       el(
         "dl",
         { class: "p-facts" },
@@ -83,7 +85,7 @@ function show({ t, konten, place }) {
         ? el(
             "ul",
             { class: "v-liste" },
-            proposals.map((item) => cardOf(item, { t, scale, words })),
+            proposals.map((item) => cardOf(item, { t, scale, words, today })),
           )
         : el("p", { class: "p-empty" }, t("profil.keine_vorschlaege")),
       el("p", {}, t("profil.stimmt_nicht"), " ", report),
@@ -100,7 +102,8 @@ function show({ t, konten, place }) {
       try {
         const answer = await call("GET", `/public/people/${encodeURIComponent(name)}`);
         if (answer.state === "hidden") return answer;
-        return { ...answer, words: await summaryWords(answer.documents) };
+        const [words, model] = await Promise.all([summaryWords(answer.documents), currentModel().catch(() => null)]);
+        return { ...answer, words, today: model?.version ?? null };
       } catch (error) {
         if (error.code === "not_found") return { state: "none" };
         throw error;

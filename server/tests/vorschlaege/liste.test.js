@@ -7,7 +7,7 @@ import { openPage, textsOf, until } from "../hilfe/seite.js";
 
 const attrappe = await import("../../../web/static/js/plattform/attrappe.js");
 const { HANDLERS } = attrappe;
-const { cardOf, summaryWords } = await import("../../../web/static/js/plattform/vorschlaege/karten.js");
+const { cardOf, showCards, summaryWords } = await import("../../../web/static/js/plattform/vorschlaege/karten.js");
 
 const t = (key, values = {}) => ({ ...textsOf("gemeinsam"), ...textsOf("vorschlaege-liste") })[key].replace(/\{(\w+)\}/g, (_, name) => values[name]);
 const LEVER = { measure: true, label: "Rentenalter (Jahre)", today: 65, unit: "Jahre", range: [60, 70] };
@@ -164,6 +164,23 @@ test("fehlende Werte heissen «nicht gerechnet», nie 0, und ein Beginn nach 207
   assert.ok([...nothing.querySelectorAll(".v-mitte")].every((cell) => cell.textContent === t("karte.nicht")));
 });
 
+test("rechnete eine Karte mit einer andern Fassung des Modells, steht es darauf, auch auf der Startseite", async (context) => {
+  const real = HANDLERS.listPublished;
+  context.mock.method(HANDLERS, "listPublished", (request) => {
+    const answer = real(request);
+    const [first] = answer.items;
+    first.card = { ...first.card, model: { ...first.card.model, version: "1.9.0" } };
+    return answer;
+  });
+  const page = await open("vorschlaege");
+  const said = t("karte.anderes_modell", { alt: "1.9.0", neu: "2.0.0" });
+  await page.see(said);
+  assert.equal(cards().filter((card) => card.textContent.includes(said)).length, 1);
+  const host = document.createElement("div");
+  assert.equal(await showCards(host), 3);
+  assert.ok(host.textContent.includes(said));
+});
+
 test("Profil mit Interessen", async () => {
   const page = await open("person", { hash: "/beispielperson-d" });
   await page.see("Beispielperson D");
@@ -197,6 +214,7 @@ test("Vergleich von zweien: geltendes Recht zuerst, gemeinsam und verschieden, e
   const page = await open("vergleich", { hash: "#K7M2QX,R4TW8H" });
   await until(() => headers().length === 4, "Die Tabelle fehlt");
   assert.match(headers()[1], /Geltendes Recht/);
+  assert.match(headers()[2], /Vorschlag von Beispielperson A, nicht von OpenAHV/);
   await page.see(t("vergleich.rente"));
   await page.see("Franken im Monat");
   await page.see(t("gemeinsam.einzelne"));

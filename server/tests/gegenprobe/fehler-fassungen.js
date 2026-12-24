@@ -53,6 +53,12 @@ export const EDITIONS = [
     "zurückziehen",
   ),
   submit("der alte geheime Link gilt nach dem Erneuern weiter", "(renew ? null : shareToken)", "shareToken", "geheime Link"),
+  submit(
+    "ein altes Fenster zieht alles zurück",
+    '(edition.published_at !== null) !== (what === "published") || edition.state === "rejected"',
+    'edition.state === "rejected"',
+    "altes Fenster",
+  ),
   // ---- Entscheiden
   decide("freigeben geht ohne Ergebnis", 'throw new ApiError("result_missing");', "null;", "erst mit Ergebnis|früheren Stand"),
   decide(
@@ -108,10 +114,10 @@ export const EDITIONS = [
   store("jemand legt für den eigenen Vorschlag ab", 'if (edition.owner_id === member.id) throw new ApiError("not_allowed");', "", "."),
   // ---- Öffentlich lesen
   read(
-    "die Liste liest aus der Tabelle statt aus der Sicht",
-    "FROM visible_edition WHERE is_current = 1 AND kind = ? ORDER BY code",
-    "FROM visible_edition WHERE kind = ? ORDER BY code",
-    "dieselbe Reihenfolge|ein Platz",
+    "die Liste zeigt auch alte Fassungen",
+    "FROM visible_edition v WHERE v.is_current = 1 AND v.kind = ? ORDER BY v.code`",
+    "FROM visible_edition v WHERE v.kind = ? ORDER BY v.code`",
+    "dieselbe Reihenfolge|neu ist ein Vorschlag",
   ),
   read("Verborgenes ist einfach weg", 'if (closed) return { state: "hidden", kind: closed.kind, rule: closed.rule };', "", "Lebenslauf"),
   read("Gelöschtes gibt es angeblich nie", '  return erased ? { state: "gone"', '  return false ? { state: "gone"', "Lebenslauf"),
@@ -146,7 +152,14 @@ export const EDITIONS = [
     'if (found.state === "hidden") return { ...CLOSED, title: "Beispielperson" };',
     "beim Teilen",
   ),
+  read("ein neues Komma macht einen Vorschlag wieder neu", "SELECT min(x.published_at)", "SELECT max(x.published_at)", "neu ist ein Vorschlag"),
   // ---- Im Browser
+  approval(
+    "eine getippte Zahl in einer Antwort fällt nicht auf",
+    "const shown = markTyped(host, texts",
+    'const shown = markTyped(host.querySelector(".r-words"), texts',
+    "überall umrandet",
+  ),
   compare("ein Unterschied fällt nicht auf", "if (!isClose(here, stored)) return", "if (false) return", "andere Zahl"),
   compare("ohne gemeinsame Reihe heisst es «gleich»", "if (!compared) throw", "if (false) throw", "ohne gemeinsame"),
   compare("er vergleicht verschobene Jahre", "own[index + shift]", "own[index]", "andern Jahr"),

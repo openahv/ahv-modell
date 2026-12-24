@@ -26,7 +26,7 @@ const newText = save((next) => {
 const newNumbers = save((next) => {
   next.draft.settings.values.vat_ahv_standard_rate_points.reform.value = 1.8;
 });
-const withdraw = (number) => ["POST", `${editions}/${number}/withdraw`];
+const withdraw = (number, what = "published") => ["POST", `${editions}/${number}/withdraw`, { what }];
 const share = (body) => ["PUT", "/documents/EIGEN/share", body];
 const read = (path) => ["GET", `/public${path}`];
 const mine = ["GET", "/documents/EIGEN"];
@@ -47,7 +47,8 @@ export const PUBLISHED = [
   ["Fassung: ohne Bestätigung", "beispiel-i", [], submit()],
   ["Zurückziehen", G, [], withdraw(1)],
   ["Zurückziehen: danach das Dokument", G, [withdraw(1)], mine],
-  ["Zurückziehen: nur die wartende", G, [newTitle, submit({ revision: 2 }), withdraw(2)], mine],
+  ["Zurückziehen: nur die wartende", G, [newTitle, submit({ revision: 2 }), withdraw(2, "waiting")], mine],
+  ["Zurückziehen mit einem alten Fenster", G, [newText, submit({ revision: 2 })], withdraw(2, "waiting")],
   ["Zurückziehen, was es nicht gibt", G, [], withdraw(9)],
   ["Link einschalten", G, [], share({ on: true })],
   ["Link ausschalten", G, [share({ on: true })], share({ on: false })],

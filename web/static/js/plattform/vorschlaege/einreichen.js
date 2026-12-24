@@ -71,10 +71,12 @@ function build(data, { item, onDone, onChange, level }) {
   async function withdraw(edition, { title, text, yes, done }) {
     if (!(await askYesNo(title, text, { yes, danger: true }))) return;
     try {
-      await call("POST", `${pathOf(item)}/editions/${edition.number}/withdraw`);
+      await call("POST", `${pathOf(item)}/editions/${edition.number}/withdraw`, { what: edition.published_at ? "published" : "waiting" });
       await refresh();
     } catch (error) {
-      showError(editions, error);
+      // Das Fenster war alt. Es zeigt jetzt den neuen Stand, und die Person entscheidet nochmals.
+      if (error.code === "conflict") await refresh().catch(() => {});
+      showError(editions, error, error.code === "conflict" ? t("fassung.veraltet") : undefined);
       return;
     }
     reset();
