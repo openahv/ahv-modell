@@ -1,0 +1,57 @@
+group: reicht-das-geld
+rank: 31
+content:
+  form: bar
+  title: Wie viel brachte die Geldanlage der AHV ein?
+  statement: "2025 brachte sie {ertrag@2025} Milliarden Franken. Seit 2000 gab es in {minusjahre} von {jahre} Jahren einen Verlust, die grössten 2008 mit {ertrag@2008|abs} und 2022 mit {ertrag@2022|abs} Milliarden."
+  x: {from: 2000, to: 2025}
+  series: [ertrag]
+  marks: [{x: 2008}, {x: 2022}, {x: 2025}]
+series:
+  ertrag:
+    label: Anlageergebnis des AHV-Fonds
+    short: Ergebnis
+    unit: Milliarden Franken
+    decimals: 1
+    value: anlage / 1000
+    from: {anlage: {table: ahv_finanzen, quantity: investment_result}}
+numbers:
+  minusjahre: {count: ertrag, below: 0, from: 2000}
+  jahre: {count: ertrag, from: 2000}
+about:
+  measure: Anlageergebnis der AHV, also Zinsen und andere Erträge samt Kursgewinnen und Kursverlusten, in Milliarden Franken, 2000 bis 2025
+  reading: "Balken nach oben: Die Anlage brachte Geld. Balken nach unten: Sie verlor an Wert, etwa weil die Kurse fielen. Ein Kursverlust heisst nicht, dass verkauft wurde."
+  misreading: >-
+    Ein einzelnes Jahr sagt wenig und nichts über die Zukunft. Die Balken zeigen Franken, nicht die Rendite in Prozent. Darin steckt auch der
+    Zins, den die IV der AHV für ihre Schuld zahlt.
+  breaks:
+    - {from: 2003, to: 2003, kind: changed, text: "Seit 2003 zählen die Kosten der Vermögensverwaltung zu den Verwaltungskosten und nicht mehr zum Ertrag."}
+    - {from: 2025, to: 2025, kind: changed, text: "Seit 2025 führt die AHV ihre Rechnung nach neuen Regeln. Die Kosten der Fondsverwaltung sind seither vom Ertrag abgezogen."}
+  sources: [bfs_ahv_finanzen]
+  words: [
+    Anlageergebnis, Kapitalertrag, Rendite, Börse, Aktien, Anlage, Geldanlage, Compenswiss, AHV-Fonds, Gewinn, Verlust, Kursgewinn, Kursverlust, Zinsen,
+    Finanzmärkte, Performance
+  ]
+  questions:
+    - Wie viel verdient der AHV-Fonds an der Börse?
+    - Hat die AHV an der Börse Geld verloren?
+    - Wie gut legt Compenswiss das Geld an?
+    - Wie hoch war der Verlust 2022?
+    - Was passierte mit dem AHV-Geld in der Finanzkrise?
+    - Bringt das Vermögen der AHV Zinsen?
+    - Wie viel trägt die Anlage zur AHV bei?
+    - Spekuliert die AHV mit unserem Geld?
+    - In welchen Jahren gab es ein Minus bei den Anlagen?
+    - Wie viel Ertrag bringt der Ausgleichsfonds?
+  see_also: [fonds-in-monaten, einnahmen-und-ausgaben, schuld-der-iv]
+holds:
+  - {lowest: ertrag, in: 2022}
+  - {below: ertrag, than: -4, from: 2008, to: 2008}
+  - {above: ertrag, than: -2, from: 2009, to: 2021}
+  - {above: ertrag, than: -2, from: 2000, to: 2007}
+  - {above: ertrag, than: -2, from: 2023}
+checks:
+  - {of: ertrag, year: 2025, value: 2.601, within: 0.1, source: "BSV, Finanzperspektiven der AHV gemäss geltender Ordnung, Referenzszenario, 2025"}
+  - {of: ertrag, year: 2008, value: -4.331, within: 0.1, source: "BSV, Sozialversicherungsstatistik 2026, Tabelle AHV 2.2, Kapitalertrag plus Kapitalwertänderung"}
+  - {of: ertrag, year: 2022, value: -4.337, within: 0.1, source: "BSV, Sozialversicherungsstatistik 2026, Tabelle AHV 2.2, Kapitalertrag plus Kapitalwertänderung"}
+  - {of: ertrag, year: 2002, value: -0.782, within: 0.1, source: "BSV, Sozialversicherungsstatistik 2026, Tabelle AHV 2.2, Kapitalertrag plus Kapitalwertänderung"}

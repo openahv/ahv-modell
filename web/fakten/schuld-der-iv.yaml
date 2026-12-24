@@ -1,0 +1,54 @@
+group: reicht-das-geld
+rank: 32
+content:
+  form: area
+  title: Wie viel schuldet die Invalidenversicherung der AHV?
+  statement: "Ende 2025 waren es {schuld@2025} Milliarden Franken. Am meisten waren es Ende 2010 mit {schuld@2010} Milliarden. Seit Ende 2017 steht der Betrag still."
+  x: {from: 1993, to: 2025}
+  series: [schuld]
+  marks: [{x: 2010}, {x: 2025}]
+series:
+  schuld:
+    label: Schuld der IV bei der AHV am Jahresende
+    short: Schuld der IV
+    unit: Milliarden Franken
+    decimals: 1
+    value: schuld / 1000
+    from: {schuld: {table: reference/iv_schuld_1993_2025, quantity: iv_debt}}
+about:
+  measure: Betrag, den die Invalidenversicherung (IV) dem AHV-Fonds am Jahresende schuldet, in Milliarden Franken, 1993 bis 2025
+  reading: "So viel Geld hat die AHV der IV geliehen und noch nicht zurückbekommen. Die IV zahlt der AHV dafür Zins."
+  misreading: >-
+    Der Betrag zählt zum Vermögen der AHV, liegt aber nicht in ihrer Kasse. Die Zahl sagt nicht, ob und wann die IV ihn zurückzahlt. Das Geld, das
+    die AHV der IV 2011 als Startkapital für einen eigenen Fonds gab, ist darin nicht enthalten.
+  breaks:
+    - {from: 2011, to: 2011, kind: event, text: "Seit 2011 hat die IV einen eigenen Fonds. Die AHV gab ihm 5 Milliarden Franken Startkapital."}
+    - {from: 2011, to: 2017, kind: event, text: "Von 2011 bis 2017 zahlte der Bund die Schuldzinsen, und die IV erhielt zusätzliche Mehrwertsteuer."}
+    - {from: 2025, to: 2025, kind: changed, text: "Seit 2025 führt die AHV ihre Rechnung nach neuen Regeln."}
+  sources: [bsv_svs_2026_iv_finanzen]
+  words: [
+    IV-Schuld, Invalidenversicherung, IV, Schulden, Darlehen, geliehen, Kredit, zurückzahlen, Rückzahlung, Schuldenabbau, Zins, Guthaben, Forderung,
+    IV-Fonds, Ausgleichsfonds, Defizit IV
+  ]
+  questions:
+    - Wie viel schuldet die IV der AHV?
+    - Zahlt die IV das Geld zurück?
+    - Warum hat die IV Schulden bei der AHV?
+    - Wie hoch war die IV-Schuld früher?
+    - Seit wann ist die IV verschuldet?
+    - Hat die AHV der IV Geld geliehen?
+    - Wie viel vom AHV-Vermögen steckt bei der IV?
+    - Wird die IV-Schuld abgebaut?
+    - Wie gross ist das Loch der IV bei der AHV?
+    - Fehlt der AHV das Geld, das die IV hat?
+  see_also: [fonds-in-monaten, ertrag-des-fonds, einnahmen-und-ausgaben]
+typed:
+  "5": "Milliarden Franken Startkapital an den IV-Fonds 2011, BSV, Sozialversicherungsstatistik 2026, S. 32"
+holds:
+  - {highest: schuld, in: 2010}
+  - {falls: schuld, from: 2011, to: 2017}
+  - {steady: schuld, from: 2017}
+checks:
+  - {of: schuld, year: 2010, value: 14.944, within: 0.1, source: "BSV, Sozialversicherungsstatistik 2026, S. 32, Text"}
+  - {of: schuld, year: 2017, value: 10.284, within: 0.1, source: "BSV, Sozialversicherungsstatistik 2026, S. 32, Text"}
+  - {of: schuld, year: 2025, value: 10.284, within: 0.1, source: "BSV, Finanzperspektiven der AHV gemäss geltender Ordnung 2025, Kapital minus Kapital ohne IV-Schuld"}

@@ -1,0 +1,85 @@
+group: reicht-das-geld
+rank: 34
+content:
+  form: line
+  title: Wie teuer ist die Verwaltung der AHV?
+  statement: "2025 zahlte die AHV {franken@2025} Millionen Franken für ihre Verwaltung, {kasse@2025} Prozent der Ausgaben. Mit den Kosten, die bei Betrieben und Selbstständigen anfallen, waren es 2024 {gesamt@2024} Prozent."
+  x: {from: 1948, to: 2025}
+  series: [kasse, gesamt]
+  marks: [{x: 2024, of: gesamt}, {x: 2025, of: kasse}]
+series:
+  kasse:
+    label: Aus dem AHV-Fonds bezahlt
+    short: AHV-Fonds
+    unit: Prozent
+    decimals: 1
+    value: 100 * verwaltung / ausgaben
+    from:
+      verwaltung: {table: ahv_ausgaben, quantity: administration}
+      ausgaben: {table: ahv_ausgaben, quantity: expenditure}
+  gesamt:
+    label: Mit den Kosten bei Betrieben und Selbstständigen
+    short: Zusammen
+    unit: Prozent
+    decimals: 1
+    value: 100 * (verwaltung + extern) / ausgaben
+    from:
+      verwaltung: {table: ahv_ausgaben, quantity: administration}
+      extern: {table: ahv_ausgaben, quantity: external_administration, last: 2024}
+      ausgaben: {table: ahv_ausgaben, quantity: expenditure}
+extra:
+  franken:
+    label: Verwaltungs- und Durchführungskosten der AHV
+    unit: Millionen Franken
+    decimals: 0
+    value: verwaltung
+    from: {verwaltung: {table: ahv_ausgaben, quantity: administration}}
+  extern:
+    label: Externe Verwaltungskosten
+    unit: Millionen Franken
+    decimals: 0
+    value: extern
+    from: {extern: {table: ahv_ausgaben, quantity: external_administration, last: 2024}}
+  neu:
+    label: Kosten 2024 nach den Regeln von 2025
+    unit: Millionen Franken
+    decimals: 0
+    value: neu
+    from: {neu: {table: ahv_ausgaben, quantity: administration_new_rules}}
+about:
+  measure: Verwaltungs- und Durchführungskosten der AHV in Prozent der Ausgaben, 1948 bis 2025, mit den externen Verwaltungskosten 2008 bis 2024
+  reading: "{gesamt@2024} Prozent heisst: Auf 100 Franken Ausgaben kommen rund {gesamt@2024|2} Franken Verwaltung. Dazu zählen auch die Beiträge, die Betriebe den Ausgleichskassen dafür zahlen."
+  misreading: >-
+    Wer allein die untere Linie nennt, lässt den grösseren Teil der Kosten weg. Der Rückgang 2025 kommt von den neuen Rechnungsregeln: Nach ihnen
+    gerechnet waren es 2024 {neu@2024} Millionen Franken, weniger als 2025.
+  breaks:
+    - {from: 2003, to: 2003, kind: changed, text: "Seit 2003 zählen die Kosten der Vermögensverwaltung zu den Verwaltungskosten."}
+    - {from: 1948, to: 2007, kind: missing, of: gesamt, text: "Die externen Kosten weist die Statistik erst ab 2008 aus."}
+    - {from: 2025, to: 2025, kind: missing, of: gesamt, text: "Für 2025 führt die Tabelle bei den externen Kosten genau die Zahl von 2024. Die Grafik lässt sie darum weg."}
+    - {from: 2025, to: 2025, kind: changed, text: "Seit 2025 führt die AHV ihre Rechnung nach neuen Regeln. Der Vergleich mit 2024 ist darum nur bedingt möglich."}
+  sources: [bsv_svs_2026_ahv_finanzen]
+  words: [
+    Verwaltungskosten, Durchführungskosten, Bürokratie, Verwaltung, Ausgleichskasse, Ausgleichskassen, Verwaltungsaufwand, Apparat, Beamte, Kosten,
+    Verwaltungskostenbeiträge, externe Kosten, effizient, teuer, Overhead, Vollzug
+  ]
+  questions:
+    - Wie viel kostet die Verwaltung der AHV?
+    - Ist die AHV ein Bürokratiemonster?
+    - Wie viel Prozent gehen für die Verwaltung drauf?
+    - Was kosten die Ausgleichskassen?
+    - Ist die AHV effizient?
+    - Wie teuer ist die AHV im Vergleich zur Pensionskasse?
+    - Wer bezahlt die Verwaltung der AHV?
+    - Sind die Verwaltungskosten gestiegen?
+    - Was zahlt der Betrieb an die Ausgleichskasse?
+    - Versickert viel Geld in der Verwaltung?
+  see_also: [wofuer-geht-das-geld, einnahmen-und-ausgaben, alle-lohnbeitraege]
+typed:
+  "100": Franken Ausgaben, als Bezugsgrösse
+holds:
+  - {below: kasse, than: gesamt, from: 2008, to: 2024}
+checks:
+  - {of: franken, year: 2025, value: 193, within: 0.3, source: "BSV, AHV-Statistik 2025, T1"}
+  - {of: kasse, year: 2025, value: 0.4, within: 12, why: "die AHV-Statistik rundet auf eine Stelle", source: "BSV, AHV-Statistik 2025, T1"}
+  - {of: franken, year: 2000, value: 94, within: 0.6, source: "BSV, Sozialversicherungsstatistik 2026, S. 27"}
+  - {of: extern, year: 2020, value: 351, within: 0.1, source: "BSV, Sozialversicherungsstatistik 2026, S. 27"}

@@ -117,6 +117,16 @@ sources:
     permission: bund
     charts_only: true
     shown: bsv.admin.ch
+  bsv_hintergrund_mwst_2026:
+    name: BSV, Mehrwertsteuer und Finanzierung der Sozialversicherungen (5.10.2026)
+    link: https://www.bsv.admin.ch/dam/de/sd-web/spCw2hFOQJ1x/HiGru%20Finanzierung%20durch%20MwSt_DE_BF_def.pdf
+    permission: bund
+    shown: bsv.admin.ch
+  bfs_ahv_rentensummen:
+    name: BFS, AHV-Rentensummen (T 13.04.01.02), Daten vom BSV
+    link: https://statistik.admin.ch/de/asset/36530143
+    permission: bfs
+    charts_only: true
   rentenanpassung_2027:
     name: Bundesrat, Verordnung über die Rentenanpassung ab 2027 (AS 2026 542)
     link: https://www.fedlex.admin.ch/eli/oc/2026/542/de
@@ -136,8 +146,8 @@ sources:
     permission: bfs
     charts_only: true
   bfs_sake_erwerbsquoten_vzae:
-    name: BFS, Erwerbsquoten in Vollzeitäquivalenten
-    link: https://dam-api.bfs.admin.ch/hub/api/dam/assets/36890533/master
+    name: BFS, Erwerbsquoten in Vollzeitäquivalenten (T 03.02.00.01.03)
+    link: https://www.bfs.admin.ch/asset/de/je-d-03.02.00.01.03
     permission: bfs
     charts_only: true
   bfs_bilanz_wohnbevoelkerung:

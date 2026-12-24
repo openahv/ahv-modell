@@ -1,0 +1,83 @@
+group: was-zahle-ich-ein
+rank: 26
+content:
+  form: line
+  title: Welchen Teil der AHV-Ausgaben zahlt der Bund?
+  statement: "2025 zahlte der Bund {bund@2025} Prozent der AHV-Ausgaben, {franken@2025/1000|1} Milliarden Franken. 1975 waren es {bund@1975} Prozent. Bis 2007 zahlten auch die Kantone mit."
+  x: {from: 1948, to: 2025}
+  series: [bund, kantone]
+  marks: [{x: 1975, of: bund}, {x: 2025, of: bund}]
+series:
+  bund:
+    label: Bund
+    unit: Prozent
+    decimals: 1
+    value: 100 * bund / ausgaben
+    from:
+      bund: {table: ahv_einnahmen, quantity: federal}
+      ausgaben: {table: ahv_ausgaben, quantity: expenditure}
+  kantone:
+    label: Kantone (bis 2007)
+    short: Kantone
+    unit: Prozent
+    decimals: 1
+    value: 100 * kantone / ausgaben
+    from:
+      kantone: {table: ahv_einnahmen, quantity: cantons}
+      ausgaben: {table: ahv_ausgaben, quantity: expenditure}
+extra:
+  franken:
+    label: Beitrag des Bundes
+    unit: Millionen Franken
+    decimals: 0
+    value: bund
+    from: {bund: {table: ahv_einnahmen, quantity: federal}}
+  franken_kantone:
+    label: Beitrag der Kantone
+    unit: Millionen Franken
+    decimals: 0
+    value: kantone
+    from: {kantone: {table: ahv_einnahmen, quantity: cantons}}
+typed:
+  "100": Franken Ausgaben, als Bezugsgrösse
+about:
+  measure: Beitrag des Bundes und der Kantone an die AHV, in Prozent der Ausgaben der AHV, 1948 bis 2025
+  reading: "{bund@2025} Prozent heisst: Von 100 Franken, welche die AHV ausgibt, kommen rund {bund@2025|0} vom Bund."
+  misreading: >-
+    Der Bund bezahlt das aus Steuern, darunter jene auf Tabak und Alkohol. Die Mehrwertsteuer, die direkt in die AHV fliesst, zählt hier nicht
+    dazu. Die hohen Prozente der ersten Jahre entstanden, weil der Bund einen festen Betrag zahlte und die AHV noch wenig ausgab.
+  breaks:
+    - {from: 1948, to: 1963, kind: odd, text: "Von 1948 bis 1963 zahlte der Bund jedes Jahr gleich viele Franken."}
+    - {from: 1999, to: 2019, kind: odd, text: "Von 1999 bis 2019 stammte ein kleiner Teil des Bundesbeitrags aus der Mehrwertsteuer."}
+    - {from: 2008, to: 2008, kind: event, text: "Seit 2008 zahlen die Kantone nichts mehr. Im gleichen Jahr stieg der Anteil des Bundes."}
+    - {from: 2008, to: 2008, kind: odd, text: "2008 ist beim Bund eine ausserordentliche Zahlung enthalten, weil er seine Rechnung umstellte."}
+    - {from: 2025, to: 2025, kind: changed, text: "Seit 2025 führt die AHV ihre Rechnung nach neuen Regeln. Der Vergleich mit 2024 ist darum nur bedingt möglich."}
+  sources: [bsv_svs_2026_ahv_finanzen]
+  words: [
+    Bundesbeitrag, Bund, Bundeskasse, Staatsbeitrag, Staat, Steuergeld, Steuerzahler, Kantone, Kantonsbeitrag, Tabaksteuer, Alkoholsteuer, öffentliche Hand,
+    Subvention, Anteil, Ausgaben, Finanzierung
+  ]
+  questions:
+    - Wie viel zahlt der Staat an die AHV?
+    - Welchen Anteil der Renten bezahlt der Bund?
+    - Zahlt der Bund heute mehr als früher?
+    - Wie viel Steuergeld fliesst in die AHV?
+    - Bezahlen die Kantone etwas an die AHV?
+    - Wie hoch ist der Bundesbeitrag an die AHV?
+    - Wie viel aus der Bundeskasse geht an die AHV?
+    - Geht die Tabaksteuer an die AHV?
+    - Wann haben die Kantone aufgehört zu zahlen?
+    - Ist der Bundesbeitrag im Gesetz festgelegt?
+  see_also: [wer-bezahlt-die-ahv, mehrwertsteuer-fuer-die-ahv, einnahmen-und-ausgaben]
+holds:
+  - {steady: bund, from: 2020}
+  - {steady: franken, from: 1948, to: 1963}
+  - {above: kantone, than: 0, from: 1948, to: 2007}
+  - {below: kantone, than: 0.01, from: 2008}
+  - {above: bund, than: 25, from: 1948, to: 1955}
+checks:
+  - {of: bund, year: 2025, value: 20.2, within: 0.3, source: "Art. 103 AHVG, Stand 2026"}
+  - {of: franken, year: 2025, value: 10774, within: 0.01, source: "BSV, Finanzperspektiven der AHV gemäss geltender Ordnung, Referenzszenario, 2025"}
+  - {of: bund, year: 2020, value: 20.2, within: 0.3, source: "BSV, Sozialversicherungsstatistik 2026, S. 26"}
+  - {of: franken, year: 2000, value: 4535, within: 0.02, source: "BSV, Sozialversicherungsstatistik 2026, S. 27"}
+  - {of: franken_kantone, year: 2000, value: 1009, within: 0.05, source: "BSV, Sozialversicherungsstatistik 2026, S. 27"}

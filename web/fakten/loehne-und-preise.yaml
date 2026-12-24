@@ -1,0 +1,70 @@
+group: was-zahle-ich-ein
+rank: 29
+content:
+  form: line
+  title: Wie viel mehr kann man mit dem Lohn kaufen als früher?
+  statement: "Nach Abzug der Teuerung war der Lohn 2025 im Schnitt {mal@2025}-mal so hoch wie 1948. Seit 1980 stieg er um {seit@2025} Prozent."
+  x: {from: 1948, to: 2025}
+  series: [real]
+  marks: [{x: 1948}, {x: 1980}, {x: 2025}]
+series:
+  real:
+    label: Löhne nach Abzug der Teuerung, 1980 = 100
+    short: Lohn nach Teuerung
+    unit: Punkte
+    decimals: 0
+    value: 100 * (loehne / loehne[1980]) / (preise / preise[1980])
+    from:
+      loehne: {table: loehne, quantity: nominal_wages}
+      preise: {table: preise, quantity: consumer_prices}
+extra:
+  mal:
+    label: Mal so hoch wie 1948
+    unit: Mal
+    decimals: 1
+    value: (loehne / loehne[1948]) / (preise / preise[1948])
+    from:
+      loehne: {table: loehne, quantity: nominal_wages}
+      preise: {table: preise, quantity: consumer_prices}
+  seit:
+    label: Anstieg seit 1980
+    unit: Prozent
+    decimals: 0
+    value: 100 * (loehne / loehne[1980]) / (preise / preise[1980]) - 100
+    from:
+      loehne: {table: loehne, quantity: nominal_wages}
+      preise: {table: preise, quantity: consumer_prices}
+typed:
+  "100": "Der Wert von 1980 im Index"
+about:
+  measure: Nominallohnindex geteilt durch den Landesindex der Konsumentenpreise, 1980 = 100, Schweiz, 1948 bis 2025
+  reading: "Die Linie zeigt, wie viel man mit dem Lohn kaufen kann. 100 ist der Stand von 1980. Steigt die Linie, sind die Löhne stärker gestiegen als die Preise."
+  misreading: >-
+    Gemessen wird der Lohn für vergleichbare Arbeit. Wer aufsteigt oder die Stelle wechselt, kann mehr dazugewinnen. Abzüge vom Lohn sind nicht
+    berücksichtigt, und die Krankenkassenprämien zählen bei der Teuerung nicht mit.
+  breaks:
+    - {from: 1948, to: 1993, kind: changed, text: "Bis 1993 stammen die Löhne aus der Lohnerhebung vom Oktober, ab 1994 aus der Unfallversicherung."}
+  sources: [bfs_lohnindex_t39, bfs_lik_indexierungstabellen]
+  words: [
+    Reallohn, Reallöhne, Kaufkraft, Teuerung, Inflation, Löhne, Preise, Lohnentwicklung, Lebenskosten, Wohlstand, Nominallohn, Lohnindex,
+    Konsumentenpreise, mehr leisten, früher, Realeinkommen
+  ]
+  questions:
+    - Kann man sich heute mehr leisten als früher?
+    - Wie stark sind die Reallöhne gestiegen?
+    - Fressen die Preise die Löhne auf?
+    - Haben wir mehr Kaufkraft als 1980?
+    - Sind die Löhne seit dem Krieg gestiegen?
+    - Was ist der Lohn nach Abzug der Inflation wert?
+    - Wie viel mehr verdient man heute real?
+    - Stagnieren die Reallöhne?
+    - Wie haben sich Löhne und Teuerung entwickelt?
+    - Sind die Löhne schneller gestiegen als die Preise?
+  see_also: [renten-loehne-preise, einkommen-mit-beitraegen, mindest-und-hoechstrente]
+holds:
+  - {above: real, than: 100, from: 2000}
+  - {above: mal, than: 2, from: 2025}
+checks:
+  - {of: real, year: 1960, value: 57.87, within: 0.5, source: "BFS, T 39, Index der Reallöhne, umgerechnet auf 1980 = 100"}
+  - {of: real, year: 2000, value: 109.84, within: 0.5, source: "BFS, T 39, Index der Reallöhne, umgerechnet auf 1980 = 100"}
+  - {of: real, year: 2025, value: 126.38, within: 0.5, source: "BFS, T 39, Index der Reallöhne, umgerechnet auf 1980 = 100"}

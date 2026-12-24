@@ -1051,8 +1051,245 @@ def jahre_ab_rentenalter(registry: SourceRegistry, root: Path) -> pd.DataFrame:
     return complete(rows, EVERY_YEAR, tables)
 
 
+# Change of a rate for employees: (key at the start of the line in the PDF, year, texts of the line,
+# the new rates). The rates hold until the next change; the fourth value of the texts is the total.
+SOCIAL_CHANGES: tuple[tuple[str, int, tuple[str, ...], dict[str, float]], ...] = (
+    ("1948", 1948, ("4,0 4,0",), {"ahv": 4.0, "iv": 0.0, "eo": 0.0, "alv": 0.0}),
+    ("1960", 1960, ("0,4 0,4", "4,8 4,8"), {"iv": 0.4, "eo": 0.4}),
+    ("1968", 1968, ("0,5 0,5", "4,9 4,9"), {"iv": 0.5}),
+    ("1969", 1969, ("5,2", "0,6 0,6", "6,2 5,6"), {"ahv": 5.2, "iv": 0.6}),
+    ("1973", 1973, ("7,8 6,8", "0,8 0,8", "9,0 8,0"), {"ahv": 7.8, "iv": 0.8}),
+    ("7.75*", 1975, ("8,4 7,3", "1,0 1,0", "0,6 0,6", "10,0 8,9"), {"ahv": 8.4, "iv": 1.0, "eo": 0.6}),
+    ("4.77**", 1977, ("0,8", "10,8"), {"alv": 0.8}),
+    ("1980", 1980, ("0,5", "10,5"), {"alv": 0.5}),
+    ("1982", 1982, ("0,3", "10,3"), {"alv": 0.3}),
+    ("1984", 1984, ("0,6", "10,6"), {"alv": 0.6}),
+    ("1988", 1988, ("1,2 1,2", "0,5 0,5", "10,1 9,5", "10,7"), {"iv": 1.2, "eo": 0.5}),
+    ("1990", 1990, ("0,4", "10,5"), {"alv": 0.4}),
+    ("1993", 1993, ("2,0", "12,1"), {"alv": 2.0}),
+    ("1995", 1995, ("1,4 1,4", "0,3 0,3", "3,0", "13,1"), {"iv": 1.4, "eo": 0.3, "alv": 3.0}),
+    ("2003", 2003, ("2,5", "12,6"), {"alv": 2.5}),
+    ("2004", 2004, ("2,0", "12,1"), {"alv": 2.0}),
+    ("2011", 2011, ("0,5 0,5", "10,3", "2,2", "12,5"), {"eo": 0.5, "alv": 2.2}),
+    ("2016", 2016, ("0,45 0,45", "10,25", "12,45"), {"eo": 0.45}),
+    ("2020", 2020, ("8,7 8,1", "10,55", "12,75"), {"ahv": 8.7}),
+    ("2021", 2021, ("0,5 0,5", "10,6", "12,8"), {"eo": 0.5}),
+)
+SOCIAL_NAMES = {"ahv": "AHV", "iv": "IV", "eo": "EO", "alv": "ALV"}
+
+
+def lohnbeitraege(registry: SourceRegistry, root: Path) -> pd.DataFrame:
+    """Rates of AHV, IV, EO and ALV for employees, both halves, at the end of each year."""
+    source = "bsv_beitragssaetze_seit_1948"
+    pages = pdf_pages(registry, root, source)
+    if "1975 war das Inkrafttreten im Juli" not in pages[0] or "148 200.–" not in pages[2]:
+        raise LayoutError(f"{source}: die Fussnote zu 1975 oder der Höchstlohn der ALV fehlt")
+    lines = {}
+    for number, text in enumerate(pages[:2], 1):
+        for line in text.splitlines():
+            words = line.split()
+            if words:
+                lines.setdefault(words[0], (number, " " + " ".join(words) + " "))
+    now: dict[str, float] = {}
+    place: dict[str, str] = {}
+    changes = {}
+    for key, year, texts, rates in SOCIAL_CHANGES:
+        page, line = lines.get(key, (0, ""))
+        if not all(f" {text} " in line for text in texts):
+            raise LayoutError(f"{source}: Zeile «{key}» lautet «{line.strip()}»")
+        now.update(rates)
+        for name in SOCIAL_NAMES:
+            if name in rates:
+                place[name] = f"S. {page}, Zeile «{key}», Spalte «{SOCIAL_NAMES[name]} U»"
+        total = float(texts[-1].split()[0].replace(",", "."))
+        if year > 1948 and abs(sum(now.values()) - total) > 1e-9:
+            raise LayoutError(f"{source}: Zeile «{key}»: die Teile ergeben nicht {total}")
+        changes[year] = (dict(now), dict(place))
+    rows: list[dict[str, object]] = []
+    for year in range(FIRST, LAST + 2):
+        if year in changes:
+            now, place = changes[year]
+        for name, label in SOCIAL_NAMES.items():
+            rows.append(
+                {
+                    "quantity": name,
+                    "label": f"Beitragssatz {label} für Angestellte, beide Hälften, am Jahresende",
+                    "scenario": "actual",
+                    "year": year,
+                    "value": now[name],
+                    "unit": "Prozent des Lohns",
+                    "source_id": source,
+                    "at": place.get(name, f"S. 1, Spalte «{label}»: noch kein Eintrag"),
+                }
+            )
+    return complete(rows, range(FIRST, LAST + 2), source)
+
+
+VAT_STEPS = (
+    ("standard_rate", 1995, 6.5, 2, "von 6,5 auf 7,5 Prozent"),
+    ("standard_rate", 1999, 7.5, 2, "von 6,5 auf 7,5 Prozent"),
+    ("standard_rate", 2001, 7.6, 2, "von 7,6 auf 8 Prozent"),
+    ("standard_rate", 2011, 8.0, 2, "von 7,6 auf 8 Prozent"),
+    ("standard_rate", 2018, 7.7, 2, "schliesslich auf 7,7 Prozent"),
+    ("standard_rate", 2024, 8.1, 3, "um 0,4 Prozentpunkte auf 8,1 Prozent erfolgt 2024"),
+    ("ahv_points", 1995, 0.0, 1, "in der Schweiz 1995 eingeführt"),
+    ("ahv_points", 1999, 0.83, 2, "83 Prozent des Demografieprozents"),
+    ("ahv_points", 2020, 1.0, 2, "ab 2020 das gesamte Demografieprozent direkt der AHV"),
+    ("ahv_points", 2024, 1.4, 3, "1,4 Prozentpunkte der MwSt in die AHV"),
+)
+"""Quantity, year, value, page and text of the document of the BSV that says so."""
+
+
+def mwst_saetze(registry: SourceRegistry, root: Path) -> pd.DataFrame:
+    """Standard rate of the VAT and the points that go straight to the AHV, from each change on."""
+    source = "bsv_hintergrund_mwst_2026"
+    pages = [" ".join(text.split()) for text in pdf_pages(registry, root, source)]
+    names = {
+        "standard_rate": "Mehrwertsteuer, Normalsatz",
+        "ahv_points": "Prozentpunkte des Normalsatzes direkt für die AHV",
+    }
+    rows: list[dict[str, object]] = []
+    for quantity, year, value, page, words in VAT_STEPS:
+        if words not in pages[page - 1]:
+            raise LayoutError(f"{source}, S. {page}: «{words}» erwartet")
+        rows.append(
+            {
+                "quantity": quantity,
+                "label": names[quantity],
+                "scenario": "actual",
+                "year": year,
+                "value": value,
+                "unit": "Prozent" if quantity == "standard_rate" else "Prozentpunkte",
+                "source_id": source,
+                "at": f"S. {page}, «{words}»",
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def ahv_ausgaben(registry: SourceRegistry, root: Path) -> pd.DataFrame:
+    """Expenditure of the AHV by kind, and the costs paid outside its account (table AHV 2.2)."""
+    lines = [
+        Line("ordinary_pensions", "Ordentliche Renten", 26, "Ordentliche Renten"),
+        Line("extraordinary_pensions", "Ausserordentliche Renten", 27, "Ausserordentliche Renten"),
+        Line("helplessness", "Hilflosenentschädigungen", 29, "Hilflosenentschädigungen"),
+        Line("refunds", "Rückerstattungsforderungen, netto", 31, "Rückerstattungsforderungen"),
+        Line("administration", "Verwaltungs- und Durchführungskosten", 44, "Verwaltungs"),
+        Line("expenditure", "Ausgaben", 47, "Ausgaben"),
+        Line("external_administration", "Externe Verwaltungskosten", 55, "Externe Verwaltungskosten"),
+    ]
+    source = "bsv_svs_2026_ahv_finanzen"
+    rows = bsv_rows(
+        registry, root, source, "AHV_AVS_2.2", lines, header=3, label_column="B", unit="Mio. CHF"
+    )
+    table = pd.DataFrame(rows)
+    complete(
+        [row for row in rows if row["quantity"] == "external_administration" and int(str(row["year"])) >= 2008],
+        range(2008, LAST + 1),
+        source,
+    )
+    # The column «1.1.2025» holds 2024 once more, counted by the rules of 2025.
+    for sheet, where in workbook_sheets(registry, root, source, ["AHV_AVS_2.2"]):
+        columns = [c.column_letter for c in sheet[3] if normalise_text(c.value) == "1.1.2025"]
+        if len(columns) != 1:
+            raise LayoutError(f"{where}: die Spalte «1.1.2025» fehlt")
+        cell = f"{columns[0]}44"
+        table.loc[len(table)] = {
+            "quantity": "administration_new_rules",
+            "label": "Verwaltungs- und Durchführungskosten nach den Regeln von 2025",
+            "scenario": "actual",
+            "year": 2024,
+            "value": float(sheet[cell].value),
+            "unit": "Mio. CHF",
+            "source_id": source,
+            "at": f"Blatt «{sheet.title}», Zelle {cell} (Spalte «1.1.2025»)",
+        }
+    return table
+
+
+def rentensummen(registry: SourceRegistry, root: Path) -> pd.DataFrame:
+    """Sum of the pensions of one month by kind, 1975 to 2025 (March, January or December)."""
+    source = "bfs_ahv_rentensummen"
+    sheets = (
+        ("1975-1989", range(1975, 1990)),
+        ("1990-1999", range(1990, 2000)),
+        ("2000-2009", range(2000, 2009)),
+        ("Dezember 2009-2019", range(2009, 2020)),
+        ("Dezember 2020-2025", range(2020, LAST + 1)),
+    )
+    wanted = (
+        ("all", "Renten, Total", "Renten, Total"),
+        ("old_age", "Alters- und Zusatzrenten", "Alters- und Zusatzrenten"),
+        ("survivors", "Hinterlassenenrenten", "Hinterlassenenrenten"),
+    )
+    rows: list[dict[str, object]] = []
+    for name, years in sheets:
+        for sheet, where in workbook_sheets(registry, root, source, [name]):
+            lines = []
+            for quantity, label, text in wanted:
+                number = next(
+                    (
+                        n
+                        for n in range(1, sheet.max_row + 1)
+                        if normalise_text(sheet[f"A{n}"].value).startswith(text)
+                    ),
+                    0,
+                )
+                lines.append(Line(quantity, label, number, text))
+            # The header reads «1975 1)»: the digit names the month the sum is from.
+            columns = {
+                int(found[1]): cell.column_letter
+                for cell in sheet[5]
+                if (found := re.match(r"(\d{4})", normalise_text(cell.value)))
+            }
+            for line in lines:
+                if not line.row:
+                    raise LayoutError(f"{where}: «{line.text}» fehlt")
+                for year in years:
+                    cell = f"{columns[year]}{line.row}"
+                    if not isinstance(value := sheet[cell].value, int | float):
+                        raise LayoutError(f"{where}, Zelle {cell}: «{value}» ist keine Zahl")
+                    rows.append(
+                        {
+                            "quantity": line.quantity,
+                            "label": line.label,
+                            "scenario": "actual",
+                            "year": year,
+                            "value": float(value),
+                            "unit": "Mio. CHF im Monat",
+                            "source_id": source,
+                            "at": f"Blatt «{sheet.title}», Zelle {cell}",
+                        }
+                    )
+    table = complete(rows, range(1975, LAST + 1), source)
+    wide = table.pivot(index="year", columns="quantity", values="value")
+    if (worst := (wide["old_age"] + wide["survivors"] - wide["all"]).abs().max()) > 0.2:
+        raise LayoutError(f"{source}: die Teile ergeben nicht das Ganze (Differenz {worst:.3f})")
+    return table
+
+
+def einkommen(registry: SourceRegistry, root: Path) -> pd.DataFrame:
+    """Income on which contributions to the AHV are paid (table VW 3), every year from 1960."""
+    source = "bsv_svs_2026_rahmendaten"
+    lines = [Line("ahv_income", "AHV-pflichtiges Einkommen", 11, "AHV-pflichtiges Einkommen")]
+    years = range(1960, LAST + 1)
+    rows = bsv_rows(
+        registry,
+        root,
+        source,
+        "VW_EC_3",
+        lines,
+        header=2,
+        label_column="C",
+        unit="Mio. CHF",
+        years=years,
+    )
+    return complete(rows, years, source)
+
+
 TABLES: dict[str, Callable[[SourceRegistry, Path], pd.DataFrame]] = {
     "ahv_einnahmen": ahv_einnahmen,
+    "ahv_ausgaben": ahv_ausgaben,
     "ahv_finanzen": ahv_finanzen,
     "altersrenten": altersrenten,
     "altersrenten_ausland": altersrenten_ausland,
@@ -1063,15 +1300,19 @@ TABLES: dict[str, Callable[[SourceRegistry, Path], pd.DataFrame]] = {
     "bevoelkerung_lang": bevoelkerung_lang,
     "bevoelkerung_szenarien": bevoelkerung_szenarien,
     "bip": bip,
+    "einkommen": einkommen,
     "erwerbsquoten": erwerbsquoten,
     "geburten_todesfaelle": geburten_todesfaelle,
     "geburtenziffer": geburtenziffer,
     "jahre_ab_rentenalter": jahre_ab_rentenalter,
     "lebenserwartung_65": lebenserwartung_65,
     "loehne": loehne,
+    "mwst_saetze": mwst_saetze,
+    "lohnbeitraege": lohnbeitraege,
     "preise": preise,
     "rentenalter": rentenalter,
     "rentenhoehe": rentenhoehe,
+    "rentensummen": rentensummen,
     "ueberlebende_65": ueberlebende_65,
     "wanderung": wanderung,
 }

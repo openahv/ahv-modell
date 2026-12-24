@@ -1,0 +1,89 @@
+group: was-zahle-ich-ein
+rank: 25
+content:
+  form: stacked
+  title: Wie viel vom Lohn geht an AHV, IV, EO und Arbeitslosenversicherung?
+  statement: "2026 sind es {total@2026|1} Prozent des Lohns, je zur Hälfte von Angestellten und Betrieb. 1948 waren es {total@1948|1} Prozent, allein für die AHV."
+  x: {from: 1948, to: 2026}
+  series: [ahv, iv, eo, alv]
+  marks: [{x: 2026}]
+series:
+  ahv:
+    label: AHV
+    unit: Prozent
+    decimals: 1
+    value: ahv
+    from: {ahv: {table: lohnbeitraege, quantity: ahv}}
+  iv:
+    label: Invalidenversicherung (IV)
+    short: IV
+    unit: Prozent
+    decimals: 1
+    value: iv
+    from: {iv: {table: lohnbeitraege, quantity: iv}}
+  eo:
+    label: Erwerbsersatz (EO)
+    short: EO
+    unit: Prozent
+    decimals: 2
+    value: eo
+    from: {eo: {table: lohnbeitraege, quantity: eo}}
+  alv:
+    label: Arbeitslosenversicherung (ALV)
+    short: ALV
+    unit: Prozent
+    decimals: 1
+    value: alv
+    from: {alv: {table: lohnbeitraege, quantity: alv}}
+extra:
+  total:
+    label: Zusammen
+    unit: Prozent
+    decimals: 2
+    value: ahv + iv + eo + alv
+    from:
+      ahv: {table: lohnbeitraege, quantity: ahv}
+      iv: {table: lohnbeitraege, quantity: iv}
+      eo: {table: lohnbeitraege, quantity: eo}
+      alv: {table: lohnbeitraege, quantity: alv}
+typed:
+  "148’200": "Höchstlohn der ALV in Franken pro Jahr, BSV, Entwicklung der Beitragssätze, S. 3, Zeile «2016», geprüft in scripts/fakten_werte.py"
+about:
+  measure: Beitragssätze für Angestellte, beide Hälften zusammen, in Prozent des Lohns, am Ende jedes Jahres, 1948 bis 2026
+  reading: "Jede Fläche ist eine Versicherung. Zusammen zeigen sie, wie viel Prozent des Lohns eingezahlt werden. Die Hälfte davon steht als Abzug auf der Lohnabrechnung."
+  misreading: >-
+    Das sind nicht alle Abzüge. Pensionskasse, Unfallversicherung, Krankentaggeld und Familienzulagen fehlen. An die ALV zahlt man nur auf Lohn
+    bis 148’200 Franken im Jahr. Für Selbständige gelten andere Sätze.
+  breaks:
+    - {from: 1975, to: 1977, kind: event, text: "Gezeigt ist der Satz am Jahresende. Die Änderungen von 1975 galten ab Juli, jene von 1977 ab April."}
+    - {from: 1948, to: 1976, kind: odd, of: alv, text: "Vor April 1977 nennt die Übersicht des BSV keinen Beitrag an die Arbeitslosenversicherung."}
+    - {from: 1996, to: 2022, kind: odd, of: alv, text: "Von 1996 bis 2022 gab es zeitweise einen zusätzlichen Solidaritätsbeitrag auf höheren Löhnen. Er ist hier nicht gezeigt."}
+  sources: [bsv_beitragssaetze_seit_1948]
+  words: [
+    Lohnabzug, Lohnabzüge, Sozialabzüge, Sozialabgaben, Lohnnebenkosten, Lohnprozente, Abzüge, Beitragssätze, AHV IV EO ALV, Arbeitslosenversicherung,
+    Invalidenversicherung, Erwerbsersatz, Lohnabrechnung, Nettolohn, Bruttolohn, Höchstlohn
+  ]
+  questions:
+    - Wie viel Prozent werden mir vom Lohn abgezogen?
+    - Was kostet mich AHV, IV, EO und ALV zusammen?
+    - Wie hoch sind die Sozialabzüge auf dem Lohn?
+    - Wie viel bezahlt der Arbeitgeber an die Sozialversicherungen?
+    - Sind die Lohnabzüge höher als früher?
+    - Was ist der Unterschied zwischen Brutto und Netto?
+    - Wie viel geht an die Arbeitslosenkasse?
+    - Wie viele Lohnprozente gibt es insgesamt?
+    - Bis zu welchem Lohn zahlt man ALV?
+    - Seit wann zahlt man so viel vom Lohn?
+  see_also: [beitragssatz, wer-bezahlt-die-ahv, bundesbeitrag]
+holds:
+  - {steady: total, from: 2021}
+  - {steady: alv, from: 1948, to: 1976}
+  - {above: ahv, than: 0, from: 1948}
+  - {below: total, than: 4.1, from: 1948, to: 1948}
+checks:
+  - {of: alv, year: 1977, value: 0.8, within: 0.01, source: "BSV, Sozialversicherungsstatistik 2026, Kapitel ALV, S. 72"}
+  - {of: alv, year: 2000, value: 3.0, within: 0.01, source: "BSV, Sozialversicherungsstatistik 2026, Kapitel ALV, S. 72"}
+  - {of: alv, year: 2025, value: 2.2, within: 0.01, source: "BSV, Sozialversicherungsstatistik 2026, Kapitel ALV, S. 72"}
+  - {of: ahv, year: 1969, value: 5.2, within: 0.01, source: "BSV, Sozialversicherungsstatistik 2026, Tabelle AHV 5.2"}
+  - {of: ahv, year: 2025, value: 8.7, within: 0.01, source: "Art. 5 Abs. 1 und Art. 13 AHVG, Stand 2026"}
+  - {of: iv, year: 2025, value: 1.4, within: 0.01, source: "BSV, Sozialversicherungsstatistik 2026, Kapitel IV, S. 36"}

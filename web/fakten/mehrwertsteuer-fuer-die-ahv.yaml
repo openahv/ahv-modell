@@ -1,0 +1,76 @@
+group: was-zahle-ich-ein
+rank: 27
+content:
+  form: step
+  title: Wie viel von der Mehrwertsteuer geht an die AHV?
+  statement: "Seit 2024 gehen vom Normalsatz von {satz@2024} Prozent {ahv@2024|1} Punkte direkt an die AHV. Von 1999 bis 2019 waren es {ahv@1999|2}. 2025 brachte die Mehrwertsteuer der AHV {betrag@2025/1000|1} Milliarden Franken."
+  x: {from: 1995, to: 2026}
+  series: [satz, ahv]
+  marks: [{x: 1999}, {x: 2020, of: ahv}, {x: 2024}]
+series:
+  satz:
+    label: Normalsatz der Mehrwertsteuer
+    short: Ganzer Satz
+    unit: Prozent
+    decimals: 1
+    value: satz
+    from: {satz: {table: mwst_saetze, quantity: standard_rate}}
+    until: 2026
+  ahv:
+    label: davon direkt für die AHV
+    short: Für die AHV
+    unit: Prozent
+    decimals: 2
+    value: ahv
+    from: {ahv: {table: mwst_saetze, quantity: ahv_points}}
+    until: 2026
+extra:
+  betrag:
+    label: Mehrwertsteuer für die AHV
+    unit: Millionen Franken
+    decimals: 0
+    value: betrag
+    from: {betrag: {table: ahv_einnahmen, quantity: vat}}
+typed:
+  "100": Franken Einkauf ohne Steuer, als Bezugsgrösse
+  "1": "Prozentpunkt Demografieprozent seit 1999, BSV, Hintergrunddokument, S. 2"
+  "83": "Prozent davon direkt an die AHV bis 2019, ebenda und SR 641.203"
+  "17": "Prozent an den Bund bis 2019, Art. 2 Abs. 2 SR 641.203, Stand 1999"
+  "0,4": "Prozentpunkte AHV 21, BSV, Hintergrunddokument, S. 3"
+  "21": Name der Reform AHV 21
+about:
+  measure: Normalsatz der Mehrwertsteuer und der Teil davon, der direkt an die AHV geht, in Prozent, 1995 bis 2026
+  reading: "{ahv@2024|1} Punkte heisst: Bei einem Einkauf für 100 Franken ohne Steuer, zum Normalsatz, gehen {ahv@2024|2} Franken an die AHV."
+  misreading: >-
+    Der grössere Teil der Mehrwertsteuer geht nicht an die AHV. Für Lebensmittel und andere Güter des täglichen Bedarfs und für Übernachtungen
+    gelten tiefere Sätze, dort ist auch der Teil für die AHV kleiner.
+  breaks:
+    - {from: 1999, to: 2019, kind: odd, of: ahv, text: "Von 1999 bis 2019 war der Satz um 1 Prozentpunkt für die AHV höher. Davon flossen 83 Prozent direkt in die AHV und 17 Prozent an den Bund für seinen Beitrag an die AHV."}
+    - {from: 2011, to: 2017, kind: event, of: satz, text: "Von 2011 bis 2017 war der Normalsatz für die Invalidenversicherung höher."}
+    - {from: 2024, to: 2024, kind: event, of: ahv, text: "2024 kam mit der Reform AHV 21 ein Zuschlag von 0,4 Prozentpunkten für die AHV dazu."}
+  sources: [bsv_hintergrund_mwst_2026, bsv_svs_2026_ahv_finanzen]
+  words: [
+    Mehrwertsteuer, MWST, MwSt, Demografieprozent, Mehrwertsteuerprozent, Normalsatz, Steuersatz, Konsum, Konsumsteuer, Einkaufen, AHV 21,
+    Steuererhöhung, Prozentpunkte, Anteil AHV, Steuern, Umsatzsteuer
+  ]
+  questions:
+    - Wie viel Mehrwertsteuer geht an die AHV?
+    - Was ist das Demografieprozent?
+    - Wie hoch war die Mehrwertsteuer früher?
+    - Seit wann fliesst die Mehrwertsteuer in die AHV?
+    - Wie viel der Mehrwertsteuer ist für die Renten bestimmt?
+    - Bezahle ich beim Einkaufen an die AHV?
+    - Wann wurde die Mehrwertsteuer erhöht?
+    - Wie viele Milliarden bringt die Mehrwertsteuer der AHV?
+    - Geht die ganze Mehrwertsteuer an die AHV?
+    - Um wie viel stieg der Satz mit der Reform AHV 21?
+  see_also: [wer-bezahlt-die-ahv, wie-viel-mehr-mehrwertsteuer, bundesbeitrag]
+holds:
+  - {steady: ahv, from: 2024}
+  - {steady: satz, from: 2024}
+  - {above: ahv, than: 0, from: 1999}
+checks:
+  - {of: satz, year: 2024, value: 8.1, within: 0.01, source: "Art. 25 Abs. 1 MWSTG, Stand 2025"}
+  - {of: ahv, year: 1999, value: 0.83, within: 0.01, source: "Bundesbeschluss SR 641.203, Stand 1999, Art. 1 und 2 (1 Punkt, davon 17 Prozent an den Bund)"}
+  - {of: ahv, year: 2020, value: 1.0, within: 0.01, source: "Bundesgesetz SR 641.203, Stand 2020, Art. 1 und 2"}
+  - {of: betrag, year: 2025, value: 4735, within: 0.02, source: "BSV, Finanzperspektiven der AHV gemäss geltender Ordnung, Referenzszenario, 2025"}
