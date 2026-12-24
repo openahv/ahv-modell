@@ -6,6 +6,7 @@
 
 import { decidePerson, findPeople } from "../konten/personen.js";
 import { decideTicket, linkIssue, showContact } from "../meldungen/entscheide.js";
+import { clock } from "../plattform/index.js";
 import { allCases, findCase } from "../rahmen/bausteine.js";
 import { ApiError } from "../rahmen/fehler.js";
 import "./aufgaben.js";
@@ -20,7 +21,8 @@ const AT_ONCE = 50; // wie maxItems in der Schnittstelle
 /** Alles, was wartet, nach Fristen. Die Zahl und die Minuten gelten für alle, auch wenn hier nur die ersten fünfzig stehen. */
 async function getInbox() {
   const all = await allCases();
-  return { items: all.slice(0, AT_ONCE), next: null, total: all.length, minutes: all.reduce((sum, { minutes }) => sum + minutes, 0) };
+  const minutes = all.reduce((sum, one) => sum + one.minutes, 0);
+  return { items: all.slice(0, AT_ONCE), next: null, now: clock.now(), total: all.length, minutes };
 }
 
 async function caseOr404(kind, ref) {

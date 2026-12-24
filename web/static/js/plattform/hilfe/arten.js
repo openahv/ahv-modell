@@ -62,6 +62,10 @@ export const urgencyOf = (name, today) => (name === "broken" && today >= ALARMIN
 /** Geschätzte Minuten. Jede weitere gleiche Meldung kostet kaum Zeit. */
 export const minutesOf = (name, count) => KINDS[name].minutes + Math.ceil((count - 1) / 10);
 
+const IN_LIST = 90; // Zeichen
+/** Der Anfang eines Textes, für eine Zeile im Eingang. */
+export const beginningOf = (text) => (text.length > IN_LIST ? `${text.slice(0, IN_LIST).trimEnd()}…` : text);
+
 /** So sieht ein kopierter Text gleich aus wie sein Vorbild. */
 const sameWords = (text) => text.toLowerCase().replace(/\s+/g, " ").trim();
 

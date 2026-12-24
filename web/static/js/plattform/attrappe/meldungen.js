@@ -3,7 +3,7 @@
 
 import { inDays, list, newCode, newId, now, Refusal } from "../attrappe.js";
 import { hasAhvNumber } from "../hilfe/angaben.js";
-import { ABOUT_CONTENT, caseOf, deleteOn, dueAt, FOR_ALL_TO_READ, LEGAL, minutesOf, URGENT, urgencyOf } from "../hilfe/arten.js";
+import { ABOUT_CONTENT, beginningOf, caseOf, deleteOn, dueAt, FOR_ALL_TO_READ, LEGAL, minutesOf, URGENT, urgencyOf } from "../hilfe/arten.js";
 import { secretOf, TICKETS } from "./beispiele-meldungen.js";
 
 const HELD = 15 / 1440; // so lange hält jemand im Team einen Fall, in Tagen
@@ -231,7 +231,7 @@ function caseBase(state, tickets) {
   return {
     kind: "ticket",
     ref: first.code,
-    title: (first.body ?? "").slice(0, 90),
+    title: beginningOf(first.body ?? ""),
     urgency: urgencyOf(first.kind, tickets.filter(({ created_at }) => created_at > ago(1)).length),
     due_at: shifted(state, { kind: first.kind, due_at }),
     minutes: minutesOf(first.kind, tickets.length),
@@ -254,7 +254,13 @@ export function ticketCases(state) {
     .sort((a, b) => soonest(a).localeCompare(soonest(b)))
     .map((tickets) => ({
       ...caseBase(state, tickets),
-      details: { kind: tickets[0].kind, subject: tickets[0].subject, reason: reasonOf(tickets[0]), changed_at: changedAt(tickets) },
+      details: {
+        kind: tickets[0].kind,
+        subject: tickets[0].subject,
+        reason: reasonOf(tickets[0]),
+        wants_reply: tickets.some((ticket) => ticket.wants_reply),
+        changed_at: changedAt(tickets),
+      },
     }));
 }
 

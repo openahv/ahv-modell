@@ -1783,6 +1783,7 @@ paths:
                 properties:
                   items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/Case" } }
                   next: { type: [string, "null"] }
+                  now: { type: string, description: "Zeit auf dem Server. So stimmt «noch 3 Stunden» auch auf einem Gerät, dessen Uhr falsch geht" }
                   total: { type: integer, description: "alle Fälle, auch wenn hier nur die fünfzig dringendsten stehen" }
                   minutes: { type: integer, description: "geschätzt, für alle zusammen" }
         "401": { $ref: "#/components/responses/Error" }
@@ -2240,7 +2241,7 @@ paths:
                         actor: { type: string, description: "Name der Person im Team. Leer heisst: von selbst" }
                         action: { type: string }
                         object: { type: string }
-                        about: { type: [string, "null"], description: "Name zum Konto in «object». Gespeichert ist er nicht, der Server liest ihn beim Anzeigen nach" }
+                        about: { type: [string, "null"], description: "Name zum Konto in «object», bei Dienst und Vertretung die eingetragene Person. Gespeichert ist er nicht, der Server liest ihn beim Anzeigen nach" }
                         reason: { type: string }
                   next: { type: [string, "null"] }
         "401": { $ref: "#/components/responses/Error" }

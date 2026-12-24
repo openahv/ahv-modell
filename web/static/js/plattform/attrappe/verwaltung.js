@@ -25,7 +25,7 @@ export function seed(state, { PROPOSALS }) {
       object: `vorschlag:${code}/${number}`,
       reason: "",
     })),
-  ).reverse();
+  ).sort((a, b) => b.at.localeCompare(a.at));
 }
 
 const nameOf = (state, id) => state.profiles[id]?.display_name ?? "";
@@ -78,8 +78,12 @@ const found = (one) => {
   if (!one) throw new Refusal("not_found");
   return one;
 };
+// In Stufe 1 bestätigt niemand eine Person, und niemand reicht eine Fassung ein
+const isLater = () => Number(globalThis.document?.body?.dataset.stufe ?? 3) >= 2;
 const inboxOf = (state) =>
-  [...verificationCases(state), ...editionCases(state), ...ticketCases(state)].sort((a, b) => a.due_at.localeCompare(b.due_at));
+  [...(isLater() ? [...verificationCases(state), ...editionCases(state)] : []), ...ticketCases(state)].sort((a, b) =>
+    a.due_at.localeCompare(b.due_at),
+  );
 
 // ---- Personen -----------------------------------------------------------------------------------------------------------------------------------
 
@@ -167,7 +171,7 @@ const statusOf = (state, member) => ({
 export const handlers = {
   getInbox({ state }) {
     const cases = inboxOf(state);
-    return list(cases.slice(0, 50), { total: cases.length, minutes: cases.reduce((sum, entry) => sum + entry.minutes, 0) });
+    return list(cases.slice(0, 50), { now: now(), total: cases.length, minutes: cases.reduce((sum, entry) => sum + entry.minutes, 0) });
   },
   getVerificationCase: ({ state, path }) => found(verificationCases(state).find(({ ref }) => ref === path.id)),
   decideVerification({ state, path, body }) {
@@ -255,7 +259,7 @@ export const handlers = {
   getAuditLog: ({ state }) =>
     list(
       state.log.map(({ actor, object, ...entry }) => {
-        const about = /^konto:(.+)$/.exec(object)?.[1];
+        const about = /^konto:(.+)$/.exec(object)?.[1] ?? (/^einstellung:(?:on_duty|deputy)$/.test(object) ? entry.reason : null);
         return { ...entry, object, actor: nameOf(state, actor), about: about ? nameOf(state, about) || "Konto gelöscht" : null };
       }),
     ),

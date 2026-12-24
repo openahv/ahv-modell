@@ -83,7 +83,7 @@ art.private_data: "Private Angaben"
 art.identity: "Falsche Identität"
 art.rule: "Gegen die Regeln"
 art.unlawful: "Gegen das Gesetz"
-art.data_request: "Eigene Daten"
+art.data_request: "Konto oder eigene Daten"
 art.security: "Sicherheit"
 art.appeal: "Einspruch"
 

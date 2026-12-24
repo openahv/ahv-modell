@@ -1,7 +1,7 @@
 // Meldungen als Fälle für den Eingang des Teams. Gleiche Meldungen sind ein Fall. Was auf die Person oder auf die Entwicklung wartet, steht nicht darin,
 // bis es weitergeht.
 
-import { FOR_ALL_TO_READ, minutesOf, URGENT, urgencyOf } from "../../../web/static/js/plattform/hilfe/arten.js";
+import { beginningOf, FOR_ALL_TO_READ, minutesOf, URGENT, urgencyOf } from "../../../web/static/js/plattform/hilfe/arten.js";
 import { displayNames } from "../konten/personen.js";
 import { clock, db } from "../plattform/index.js";
 import { shiftedByHolidays } from "../verwaltung/einstellungen.js";
@@ -11,33 +11,32 @@ import { messagesOf } from "./zugang.js";
 export const HELD = { minutes: 15 };
 const heldSince = () => clock.plus({ minutes: -HELD.minutes });
 const MOST = 50; // so viele Meldungen zeigt ein Fall auf einmal, die ältesten zuerst
-const WORDS = 90; // Zeichen in der Liste
 
 /** Alles, was auf das Team wartet, ein Eintrag je Fall. */
 export async function cases() {
   const rows = await db.all(
     `SELECT * FROM (
-       SELECT code, kind, subject, substr(coalesce(body, ''), 1, ?) AS words, handled_by, handled_at, github_issue, person_gone,
+       SELECT code, kind, subject, substr(coalesce(body, ''), 1, 200) AS words, handled_by, handled_at, github_issue, person_gone,
          count(*) OVER one AS count, min(due_at) OVER one AS due_at, sum(created_at > ?) OVER one AS today, max(updated_at) OVER one AS changed_at,
+         max(wants_reply) OVER one AS wants_reply,
          (SELECT author FROM ticket_message m WHERE m.ticket_id = ticket.id ORDER BY created_at DESC, rowid DESC LIMIT 1) AS last_author,
          row_number() OVER (PARTITION BY coalesce(case_key, id) ORDER BY created_at, id) AS place
        FROM ticket WHERE state IN ('new', 'in_progress') WINDOW one AS (PARTITION BY coalesce(case_key, id))
      ) WHERE place = 1 ORDER BY due_at`,
-    WORDS,
     clock.plus({ hours: -24 }),
   );
   const [shift, names] = await Promise.all([shiftedByHolidays(), displayNames(new Set(rows.map((row) => row.handled_by).filter(Boolean)))]);
   return rows.map((row) => ({
     kind: "ticket",
     ref: row.code,
-    title: row.words,
+    title: beginningOf(row.words),
     urgency: urgencyOf(row.kind, row.today),
     due_at: URGENT.has(row.kind) ? row.due_at : shift(row.due_at),
     minutes: minutesOf(row.kind, row.count),
     count: row.count,
     open_with: row.handled_at > heldSince() ? (names.get(row.handled_by) ?? null) : null,
     checks: [],
-    details: { kind: row.kind, subject: row.subject, reason: reasonOf(row), changed_at: row.changed_at },
+    details: { kind: row.kind, subject: row.subject, reason: reasonOf(row), wants_reply: row.wants_reply === 1, changed_at: row.changed_at },
   }));
 }
 
@@ -108,7 +107,7 @@ export async function caseOf(kind, ref) {
   return {
     kind: "ticket",
     ref: rows[0].code,
-    title: (rows[0].body ?? "").slice(0, WORDS),
+    title: beginningOf(rows[0].body ?? ""),
     urgency: urgencyOf(row.kind, today),
     due_at: URGENT.has(row.kind) ? due : shift(due),
     minutes: minutesOf(row.kind, count),

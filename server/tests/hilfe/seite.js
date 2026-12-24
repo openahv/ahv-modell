@@ -41,7 +41,12 @@ given("window", window);
 // Der nachgestellte Server wartet je Antwort 150 Millisekunden, damit beim Ansehen auffällt, wenn eine Seite das vergisst. Hier genügt eine
 const realTimeout = setTimeout;
 given("setTimeout", (run, time, ...more) => realTimeout(run, time === 150 ? 1 : time, ...more));
-given("addEventListener", window.addEventListener.bind(window));
+// Was eine Seite beim Wechsel hinter dem «#» tut, soll nach dem Öffnen der nächsten nicht mehr mitlaufen
+let onHash = [];
+given("addEventListener", (name, run, options) => {
+  if (name === "hashchange") onHash.push(run);
+  window.addEventListener(name, run, options);
+});
 given("removeEventListener", window.removeEventListener.bind(window));
 const goTo = (next) => done.push(new URL(next, address).href.replace(HOST, ""));
 given("location", {
@@ -50,7 +55,13 @@ given("location", {
   replace: goTo,
   reload: () => done.push("neu laden"),
 });
-for (const key of ["href", "origin", "pathname", "search", "hash"]) Object.defineProperty(globalThis.location, key, { get: () => address[key] });
+for (const key of ["href", "origin", "pathname", "search"]) Object.defineProperty(globalThis.location, key, { get: () => address[key] });
+/** Wechselt nur, was hinter dem «#» steht, wie ein Link auf dieselbe Seite. */
+function goInside(hash) {
+  address = new URL(hash, address);
+  window.dispatchEvent(new window.Event("hashchange"));
+}
+Object.defineProperty(globalThis.location, "hash", { get: () => address.hash, set: goInside });
 let kept = null; // was der Browser zu dieser Adresse behält, auch über ein Neuladen hinweg
 const changeAddress = (state, _title, next) => {
   kept = structuredClone(state);
@@ -74,7 +85,8 @@ document.addEventListener("click", (event) => {
   const link = event.target.closest?.("a[href]");
   if (!link) return;
   event.preventDefault();
-  if (link.hasAttribute("download")) done.push({ name: link.download, text: saved.get(link.getAttribute("href")).text() });
+  if (link.getAttribute("href").startsWith("#")) goInside(link.getAttribute("href"));
+  else if (link.hasAttribute("download")) done.push({ name: link.download, text: saved.get(link.getAttribute("href")).text() });
   else goTo(link.getAttribute("href"));
 });
 const readTexts = (name) => parse(readFileSync(new URL(`${name}.yaml`, TEXTS), "utf8"));
@@ -155,6 +167,8 @@ export async function openPage(name, { who = "", stage = 3, hash = "", keep = fa
     preview.be(who, { freshUntil: fresh ? "2999-01-01T00:00:00.000Z" : "" });
   }
   address = new URL(`/${name}${hash}`, HOST);
+  for (const run of onHash) window.removeEventListener("hashchange", run);
+  onHash = [];
   done = [];
   data = files;
   document.body.innerHTML = bodyWith(body.replace(/^# (.*)$/m, "<h1>$1</h1>"));

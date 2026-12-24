@@ -1,0 +1,602 @@
+// Die Verwaltung, so wie das Team sie benutzt: ein Fall nach dem andern, Personen, Protokoll, Schalter. Der Server ist nachgestellt, gleich.test.js hält
+// ihn dem echten gleich. Drei Dinge stehen im Mittelpunkt: Niemand sendet etwas Halbes, niemand entscheidet über Ungelesenes, und öffentlich wird nie ein
+// Satz aus einer Meldung.
+
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, test } from "node:test";
+import { openPage, preview, refuse, textsOf } from "../hilfe/seite.js";
+
+const FILES = {
+  "plattform/modell": { version: "2.0.0", commit: "a".repeat(40), data_as_of: "2025-12-31" },
+  texte: { "groesse.fund_ratio": "Stand des Fonds", "lauf.base": "mittlerer Verlauf" },
+  seite: { repo_url: "https://github.com/beispiel/modell", quellcode_oeffentlich: true },
+};
+const { answer, HANDLERS } = await import("../../../web/static/js/plattform/attrappe.js");
+const { closePanel } = await import("../../../web/static/js/plattform/bausteine.js");
+
+const WORDS = textsOf("verwaltung");
+let opened = [];
+let isWide = false;
+beforeEach(() => {
+  opened = [];
+  isWide = false;
+  globalThis.open = (address) => opened.push(address);
+  globalThis.matchMedia = () => ({ matches: isWide, addEventListener() {} });
+});
+afterEach(() => {
+  closePanel();
+  for (const dialog of document.querySelectorAll("dialog")) dialog.remove();
+});
+
+const TEAM = "beispiel-team";
+const OTHER = "beispiel-team-2";
+const admin = (hash = "", options = {}) => openPage("verwaltung", { who: TEAM, stage: 1, files: FILES, hash, ...options });
+
+/** Was der nachgestellte Server zu einem Aufruf bekam. */
+function received(t, id) {
+  const bodies = [];
+  const real = HANDLERS[id];
+  t.mock.method(HANDLERS, id, (request) => {
+    bodies.push(request.body);
+    return real(request);
+  });
+  return bodies.filter.bind(bodies, (body) => body?.do !== "take");
+}
+/** Jemand anderes tut dazwischen etwas, zum Beispiel die zweite Person im Team oder wer gemeldet hat. */
+async function meanwhile(who, method, path, body) {
+  const before = preview.who;
+  preview.be(who, { freshUntil: "2999-01-01T00:00:00.000Z" });
+  const { status, body: content } = await answer(method, path, body, 1);
+  assert.ok(status < 300, `${path}: ${status} ${JSON.stringify(content)}`);
+  preview.be(before);
+  return content;
+}
+/** Wartet, bis der Entscheid gemeldet ist und der nächste Fall dasteht. */
+async function done(page, said = "Erledigt") {
+  await page.says(said);
+  await page.see("");
+}
+const inList = () => [...document.querySelectorAll(".v-case strong")].map((node) => node.textContent);
+const buttons = () => [...document.querySelectorAll(".v-actions button")].map((node) => node.textContent);
+const lastLog = async () => (await meanwhile(TEAM, "GET", "/admin/log", null)).items[0];
+
+// ---- Eingang --------------------------------------------------------------------------------------------------------------------------------
+
+test("der Eingang nennt Zahl und Minuten, und Dringendes steht zuoberst", async () => {
+  const page = await admin();
+  await page.see("6 Fälle, etwa");
+  assert.deepEqual(inList(), [
+    "Konto oder eigene Daten",
+    "Zahl oder Aussage",
+    "Funktioniert nicht",
+    "Antwort der KI",
+    "Rückmeldungen zum Lesen",
+    "Rückmeldung",
+  ]);
+  await page.see("noch 11 Stunden");
+  await page.see("4 Min., 2 Meldungen, ein Fall");
+  assert.equal(document.querySelector(".v-nav a").textContent, "Eingang (6)");
+});
+
+test("nur das Team kommt hinein", async () => {
+  for (const who of ["", "beispiel-g"]) {
+    const page = await admin("", { who });
+    page.hides("Eingang");
+  }
+});
+
+test("auf dem Telefon steht zuerst die Liste da, am grossen Bildschirm gleich der erste freie Fall", async () => {
+  const phone = await admin();
+  await phone.see("6 Fälle");
+  assert.equal(phone.address(), "/verwaltung");
+  assert.equal(document.querySelector(".v-case-file") === null, true);
+  isWide = true;
+  const page = await admin();
+  await page.see("Bitte sagen Sie mir, was Sie über mich gespeichert haben, und löschen Sie es danach.");
+  assert.equal(page.address(), "/verwaltung#eingang/Z7RJ3X");
+  assert.deepEqual(buttons(), ["Antworten"], "Eigene Daten gehören nie ins öffentliche GitHub");
+});
+
+test("nach dem Senden öffnet sich der nächste Fall, und die Zahl stimmt", async (t) => {
+  const sent = received(t, "handleTicket");
+  const page = await admin("#eingang/F9TB4M");
+  await page.see("Die Regler lassen sich auf dem Handy nicht verschieben. Ich tippe darauf, und nichts geschieht.");
+  await page.see("Safari 26 auf iPhone");
+  assert.deepEqual(buttons(), ["Antworten", "An die Entwicklung", "Zu anderem Fall"], "höchstens drei Knöpfe");
+  await page.press("Antworten");
+  await page.fill("Vorlage", "welches_geraet");
+  assert.match(page.fieldOf("Antwort").value, /^Danke für die Meldung\. Wir sehen das Problem noch nicht\./);
+  assert.equal(page.fieldOf("Danach").value, "ask");
+  await page.press("Frage senden und weiter");
+  await done(page, "Erledigt: Funktioniert nicht");
+  assert.deepEqual(
+    sent().map(({ seen, ...rest }) => ({ ...rest, seen: typeof seen })),
+    [{ do: "ask", message: WORDS["vorlage.welches_geraet_text"], seen: "string" }],
+  );
+  await page.see("Die 13. Altersrente gibt es schon seit Dezember 2026");
+  assert.equal(page.address(), "/verwaltung#eingang/H5VQ2A");
+  assert.equal(page.focus(), "Antwort der KI", "die Überschrift des neuen Falls, dort liest ein Vorleseprogramm weiter");
+  assert.equal(document.querySelector(".v-nav a").textContent, "Eingang (5)");
+});
+
+test("eine offene Klammer geht nie hinaus, und die Lücke ist schon markiert", async (t) => {
+  const sent = received(t, "handleTicket");
+  const page = await admin("#eingang/T8WK3C");
+  await page.press("Antworten");
+  await page.fill("Vorlage", "stimmt");
+  const input = page.fieldOf("Antwort");
+  assert.equal(input.value.slice(input.selectionStart, input.selectionEnd), "[Grund]");
+  await page.press("An alle 2 senden und weiter");
+  await page.see("Bitte füllen Sie die eckigen Klammern aus.");
+  assert.equal(page.isWrong("Antwort"), true);
+  await page.fill("Antwort", input.value.replace("[Grund]", "Der Fonds wächst zuerst"));
+  await page.press("An alle 2 senden und weiter");
+  await page.see("Bitte füllen Sie die eckigen Klammern aus.");
+  assert.deepEqual(sent(), []);
+  await page.fill("Antwort", input.value.replace("[Link]", "https://openahv.ch/fragen"));
+  await page.press("An alle 2 senden und weiter");
+  await done(page);
+  assert.equal(sent().length, 1);
+  assert.equal(sent()[0].result, "explained");
+  assert.equal("codes" in sent()[0], false, "alle, auch jene, die hier keinen Platz hatten");
+});
+
+test("eine Vorlage löscht nie, was schon dasteht", async () => {
+  const page = await admin("#eingang/T8WK3C");
+  await page.press("Antworten");
+  await page.fill("Antwort", "Mein eigener Satz.");
+  await page.fill("Vorlage", "bewusst");
+  assert.match(page.fieldOf("Antwort").value, /^Mein eigener Satz\.\n\nDanke für den Hinweis\./);
+});
+
+test("wer den Haken wegnimmt, nimmt diese Meldung aus", async (t) => {
+  const sent = received(t, "handleTicket");
+  const page = await admin("#eingang/T8WK3C");
+  await page.see("2 Meldungen in einem Fall");
+  await page.fill("Meldung W2NC6J", false);
+  await page.press("Antworten");
+  await page.fill("Antwort", "Danke, das schauen wir an.");
+  await page.fill("Danach", "open");
+  await page.press("Senden und weiter");
+  await done(page);
+  assert.deepEqual(sent()[0].codes, ["T8WK3C"]);
+  assert.equal(sent()[0].do, "answer");
+});
+
+test("ohne Text und ohne Meldung geht nichts hinaus", async (t) => {
+  const sent = received(t, "handleTicket");
+  const page = await admin("#eingang/T8WK3C");
+  await page.press("Antworten");
+  await page.press("An alle 2 senden");
+  await page.see("Bitte schreiben Sie einen Satz an die Person.");
+  await page.fill("Antwort", "Ihre Nummer 756.1234.5678.97 brauchen wir nicht.");
+  await page.press("An alle 2 senden");
+  await page.see("Darin steht eine AHV-Nummer.");
+  await page.fill("Antwort", "Danke für Ihre Meldung.");
+  await page.fill("Meldung W2NC6J", false);
+  await page.fill("Meldung T8WK3C", false);
+  await page.press("Senden und weiter");
+  await page.see("Bitte wählen Sie mindestens eine Meldung.");
+  assert.deepEqual(sent(), []);
+});
+
+test("schreibt die Person dazwischen, steht das Neue da, und der Text bleibt", async (t) => {
+  const page = await admin("#eingang/F9TB4M");
+  await page.press("Antworten");
+  await page.fill("Antwort", "Danke, wir haben es behoben.");
+  await page.fill("Danach", "fixed");
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  await meanwhile("", "POST", "/tickets/F9TB4M/messages", { secret: "beispiel-F9TB4M", body: "Es geht wieder, danke." });
+  const sent = received(t, "handleTicket");
+  await page.press("Senden und weiter");
+  await page.see("Inzwischen hat sich etwas geändert. Bitte schauen Sie nochmals, Ihr Text ist noch da.");
+  await page.see("Es geht wieder, danke.");
+  assert.equal(page.fieldOf("Antwort").value, "Danke, wir haben es behoben.");
+  await page.press("Senden und weiter");
+  await done(page);
+  assert.equal(sent().length, 2);
+});
+
+test("hat jemand den Fall offen, sieht man wer, und entscheidet erst nach dem Übernehmen", async () => {
+  const page = await admin();
+  await meanwhile(OTHER, "POST", "/admin/tickets/F9TB4M", { do: "take" });
+  document.dispatchEvent(new Event("visibilitychange"));
+  location.hash = "#eingang/F9TB4M";
+  await page.see("Beispielperson U hat diesen Fall gerade offen.");
+  assert.deepEqual(buttons(), []);
+  await page.press("Trotzdem übernehmen");
+  await page.vanishes("hat diesen Fall gerade offen");
+  assert.equal(buttons().length, 3);
+});
+
+test("am grossen Bildschirm geht nie ein Fall auf, den jemand anderes offen hat", async () => {
+  isWide = true;
+  const real = HANDLERS.getInbox;
+  HANDLERS.getInbox = (request) => {
+    const inbox = structuredClone(real(request));
+    if (request.member.id === TEAM) inbox.items[0].open_with = "Beispielperson U";
+    return inbox;
+  };
+  try {
+    const page = await admin();
+    await page.see("offen bei Beispielperson U");
+    assert.equal(page.address(), "/verwaltung#eingang/T8WK3C");
+  } finally {
+    HANDLERS.getInbox = real;
+  }
+});
+
+test("was niemand beantwortet haben will, liest man zusammen und mit einem Klick", async (t) => {
+  const sent = received(t, "handleTicket");
+  const page = await admin("#eingang/J2XV8D");
+  await page.see("3 Meldungen in einem Fall");
+  await page.see("Die Schrift im Rechner ist mir zu klein.");
+  assert.deepEqual(buttons(), ["Alle gelesen", "An die Entwicklung"]);
+  await page.press("Alle gelesen");
+  await done(page, "Erledigt: Rückmeldungen zum Lesen");
+  assert.deepEqual(
+    sent().map(({ seen: _seen, ...rest }) => rest),
+    [{ do: "close", result: "no_action" }],
+  );
+});
+
+test("lehnt der Server ab, steht der Grund da, und nichts verschwindet", async (t) => {
+  const page = await admin("#eingang/F9TB4M");
+  await page.press("Antworten");
+  await page.fill("Antwort", "Danke für die Meldung.");
+  refuse(t, "handleTicket", "not_allowed");
+  await page.press("Senden und weiter");
+  await page.see("Über die eigene Meldung entscheidet eine andere Person im Team.");
+  refuse(t, "handleTicket", "offline");
+  await page.press("Senden und weiter");
+  await page.see("Der Server antwortet gerade nicht.");
+  assert.equal(page.fieldOf("Antwort").value, "Danke für die Meldung.");
+});
+
+test("ein begonnener Text überlebt den Blick in einen anderen Fall", async () => {
+  const page = await admin("#eingang/F9TB4M");
+  await page.press("Antworten");
+  await page.fill("Antwort", "Angefangen und noch nicht fertig");
+  location.hash = "#eingang/H5VQ2A";
+  await page.see("Die 13. Altersrente gibt es schon");
+  location.hash = "#eingang/F9TB4M";
+  await page.see("Die Regler lassen sich");
+  await page.press("Antworten");
+  assert.equal(page.fieldOf("Antwort").value, "Angefangen und noch nicht fertig");
+});
+
+test("die Antwort der KI steht ganz da, mit Belegen, Modell und Stand", async () => {
+  const page = await admin("#eingang/H5VQ2A");
+  for (const words of ["Die 13. Altersrente gibt es ab 2027.", "Annahmen, annahmen.html", "Beispielmodell, 95fcc7b"]) await page.see(words);
+});
+
+// ---- Öffentliches ---------------------------------------------------------------------------------------------------------------------------
+
+test("in «Was wurde daraus?» kommt nur ein eigener Satz", async (t) => {
+  const sent = received(t, "handleTicket");
+  const page = await admin("#eingang/F9TB4M");
+  await page.press("Antworten");
+  await page.fill("Antwort", "Danke, das ist behoben.");
+  await page.fill("Danach", "fixed");
+  await page.fill("Behoben in Version", "2.0.2");
+  await page.fill("Auch in «Was wurde daraus?» zeigen", true);
+  await page.press("Senden und weiter");
+  await page.see("Bitte schreiben Sie den Satz für alle.");
+  await page.fill("Satz für alle", "Die Regler lassen sich auf dem Handy nicht verschieben, jetzt geht es.");
+  await page.press("Senden und weiter");
+  await page.see("Diese Worte stehen auch in der Meldung: «Die Regler lassen sich auf».");
+  await page.fill("Satz für alle", "Fragen an person@beispiel.test");
+  await page.press("Senden und weiter");
+  await page.see("Darin steht eine Mail, eine Telefonnummer oder eine AHV-Nummer.");
+  assert.deepEqual(sent(), []);
+  await page.fill("Satz für alle", "Auf Telefonen lässt sich der Rechner wieder bedienen.");
+  await page.press("Senden und weiter");
+  await done(page);
+  const { seen: _seen, ...decision } = sent()[0];
+  assert.deepEqual(decision, {
+    do: "close",
+    result: "fixed",
+    message: "Danke, das ist behoben.",
+    fixed_version: "2.0.2",
+    outcome: "Auf Telefonen lässt sich der Rechner wieder bedienen.",
+    outcome_public: true,
+  });
+});
+
+test("GitHub öffnet sich erst mit eigenen Worten, und kein Wort der Meldung geht mit", async (t) => {
+  const sent = received(t, "linkIssue");
+  const page = await admin("#eingang/F9TB4M");
+  await page.press("An die Entwicklung");
+  await page.see("Gerät: Safari 26 auf iPhone, Fenster 375 mal 667");
+  await page.fill("Titel", "Regler auf dem Telefon");
+  await page.fill("Text", "Ich tippe darauf, und nichts geschieht. So steht es in der Meldung.");
+  await page.see("Diese Worte stehen auch in der Meldung: «Ich tippe darauf und nichts»");
+  await page.press("Auf GitHub öffnen");
+  assert.deepEqual(opened, []);
+  await page.fill("Text", "Auf schmalen Bildschirmen reagieren die Schieber nicht auf Berührung.");
+  await page.see("Kein Satz aus der Meldung");
+  await page.press("Auf GitHub öffnen");
+  assert.equal(opened.length, 1);
+  const address = new URL(opened[0]);
+  assert.equal(address.origin + address.pathname, "https://github.com/beispiel/modell/issues/new");
+  assert.equal(address.searchParams.get("title"), "Regler auf dem Telefon");
+  assert.equal(
+    address.searchParams.get("body"),
+    [
+      "Auf schmalen Bildschirmen reagieren die Schieber nicht auf Berührung.",
+      "",
+      "Stelle: Seite «rechner»",
+      "Modell: 2.0.0, 95fcc7b",
+      "Gerät: Safari 26 auf iPhone, Fenster 375 mal 667",
+      "Meldung F9TB4M",
+    ].join("\n"),
+  );
+  // Danach die Nummer. Eine ganze Adresse genügt
+  await page.press("Vermerken und weiter");
+  await page.see("Darin steht keine Nummer eines Eintrags.");
+  await page.fill("Nummer oder Adresse", "https://github.com/beispiel/modell/issues/57");
+  await page.press("Vermerken und weiter");
+  await done(page);
+  const { seen: _seen, ...decision } = sent()[0];
+  assert.deepEqual(decision, { number: 57, message: WORDS["github.satz_vorgabe"] });
+});
+
+test("was die Entwicklung schon hat, legt man mit zwei Klicks dazu", async (t) => {
+  await openPage("meldungen", { who: "", files: FILES });
+  const sent = received(t, "handleTicket");
+  const page = await admin();
+  await meanwhile("", "POST", "/tickets", {
+    client_key: "a".repeat(26),
+    kind: "wrong_number",
+    subject: "seite:szenarien",
+    body: "Man kann die Legende nicht lesen.",
+    context: {},
+  });
+  const { items } = await meanwhile(TEAM, "GET", "/admin/inbox", null);
+  const { ref } = items.find(({ title }) => title.startsWith("Man kann die Legende"));
+  location.hash = `#eingang/${ref}`;
+  await page.see("Dazu gibt es schon etwas");
+  await page.see("Auf schmalen Bildschirmen überdeckt der Hinweis die Legende.");
+  await page.press("Dazulegen");
+  assert.match(page.fieldOf("Satz an die Person").value, /^Danke, das ist schon bekannt/);
+  await page.press("Zusammenlegen");
+  await done(page);
+  assert.equal(sent()[0].do, "merge");
+  assert.equal(sent()[0].into, "Y6DM5E");
+});
+
+test("zu einem anderen offenen Fall legen", async (t) => {
+  const sent = received(t, "handleTicket");
+  const page = await admin("#eingang/F9TB4M");
+  await page.press("Zu anderem Fall");
+  await page.press("Zusammenlegen");
+  await page.see("Bitte wählen Sie einen Fall.");
+  page.fieldOf("Zahl oder Aussage").click();
+  await page.press("Zusammenlegen");
+  await done(page);
+  assert.equal(sent()[0].into, "T8WK3C");
+  assert.equal("message" in sent()[0], false);
+});
+
+// ---- Kontakt, Personen, Protokoll -----------------------------------------------------------------------------------------------------------
+
+test("den Kontakt gibt es nur mit einem Grund, und der steht im Protokoll", async () => {
+  const page = await admin("#eingang/Z7RJ3X");
+  page.hides("person@beispiel.test");
+  await page.press("Kontakt anzeigen");
+  await page.see("Das steht danach im Protokoll.");
+  page.hides("person@beispiel.test");
+  await page.press("Auskunft oder Löschen");
+  await page.see("person@beispiel.test");
+  const { action, object, reason } = await lastLog();
+  assert.deepEqual({ action, object, reason }, { action: "ticket.show_contact", object: "meldung:Z7RJ3X", reason: "Auskunft oder Löschen" });
+});
+
+test("jemanden sperren: suchen, Grund nennen, zweiter Faktor", async () => {
+  const page = await admin("#finden", { fresh: true });
+  await page.fill("Name einer Person oder Kennung", "beispielperson u");
+  await page.press("Suchen");
+  await page.press("Beispielperson U");
+  await page.see("Private Entwürfe und Notizen sieht das Team nie.");
+  await page.press("Konto sperren");
+  await page.press("Konto sperren");
+  await page.see("Bitte nennen Sie einen Grund.");
+  await page.fill("Grund, ohne Namen", "Laptop gestohlen");
+  await page.press("Konto sperren");
+  await page.says("Gemacht. Es steht im Protokoll.");
+  await page.see("gesperrt");
+  await page.see("Sperre aufheben");
+  page.hides("Überall abmelden");
+  const { action, object, reason } = await lastLog();
+  assert.deepEqual({ action, object, reason }, { action: "account.block", object: `konto:${OTHER}`, reason: "Laptop gestohlen" });
+});
+
+test("ohne frischen zweiten Faktor fragt die Seite danach und sperrt erst dann", async () => {
+  const page = await admin(`#finden/${OTHER}`);
+  await page.press("Konto sperren");
+  await page.fill("Grund, ohne Namen", "Laptop gestohlen");
+  await page.press("Konto sperren");
+  await page.see("Sind Sie es?");
+  assert.notEqual((await lastLog()).action, "account.block");
+  await page.press("Mit Fingerabdruck, Gesicht oder PIN");
+  await page.says("Gemacht. Es steht im Protokoll.");
+  assert.equal((await lastLog()).action, "account.block");
+});
+
+test("über sich selbst entscheidet niemand", async () => {
+  const page = await admin(`#finden/${TEAM}`);
+  await page.see("Das sind Sie. Über sich selbst entscheidet niemand.");
+  page.hides("Konto sperren");
+});
+
+test("sechs Zeichen sind eine Kennung oder ein Name", async () => {
+  const page = await admin("#finden");
+  await page.fill("Name einer Person", "meldung f9tb4m");
+  await page.press("Suchen");
+  await page.see("Die Regler lassen sich");
+  assert.equal(page.address(), "/verwaltung#eingang/F9TB4M");
+  const other = await admin("#finden");
+  await other.fill("Name einer Person", "KRAMER");
+  await other.press("Suchen");
+  await other.see("Dazu haben wir nichts gefunden.");
+});
+
+test("das Protokoll nennt Handlung, Person und Grund in Worten", async () => {
+  await admin("", { fresh: true });
+  await meanwhile(TEAM, "POST", `/admin/people/${OTHER}`, { decision: "end_sessions", reason: "Gerät verloren" });
+  await meanwhile(TEAM, "PUT", "/admin/settings/on_duty", { value: OTHER });
+  const page = await admin("#protokoll", { keep: true });
+  const rows = [...document.querySelectorAll("tbody tr")].map((row) => [...row.children].slice(1).map((cell) => cell.textContent));
+  assert.deepEqual(rows.slice(0, 2), [
+    ["Beispielperson T", "Einstellung geändert", "Dienst", "Beispielperson U"],
+    ["Beispielperson T", "überall abgemeldet", "Beispielperson U", "Gerät verloren"],
+  ]);
+  page.hides(OTHER);
+});
+
+// ---- Schalter, Stand, Einstellungen ---------------------------------------------------------------------------------------------------------
+
+/** Der Stand, wie ihn der Server gleich meldet, mit einer Änderung. */
+function statusWith(t, change) {
+  const real = HANDLERS.getStatus;
+  t.mock.method(HANDLERS, "getStatus", (request) => {
+    const state = structuredClone(real(request));
+    change(state);
+    return state;
+  });
+}
+const calm = (state) => {
+  for (const limit of state.limits) limit.used = 0;
+};
+
+test("läuft alles, steht das in einem Satz da", async (t) => {
+  statusWith(t, calm);
+  const page = await admin("#schalter");
+  await page.see("Ja, alles läuft. Die letzte Sicherung war");
+  page.hides("Nicht ganz");
+});
+
+test("Einzelheiten stehen nur dort, wo etwas nicht stimmt", async (t) => {
+  statusWith(t, (state) => {
+    calm(state);
+    Object.assign(state.limits[0], { name: "mail", used: 64, of: 80 });
+    Object.assign(state.jobs[1], { name: "mails", state: "failed", last_error_at: "2027-05-31T10:00:00.000Z", last_error: "SMTP 421" });
+    Object.assign(state.jobs[2], { name: "dringendes", state: "overdue", last_ok_at: "2027-05-30T10:00:00.000Z" });
+    state.switches.chat = false;
+  });
+  const page = await admin("#schalter");
+  await page.see("Nicht ganz. Das braucht Ihren Blick:");
+  await page.see("«Mails verschicken» ging zuletzt schief, 31.05.2027, 12.00 Uhr: SMTP 421");
+  await page.see("«Dringendes melden» lief zuletzt 30.05.2027, 12.00 Uhr und wäre längst wieder fällig.");
+  await page.see("Mails mit einem Code: 64 von 80 sind verbraucht. Danach bekommt bis morgen niemand mehr einen Code.");
+  await page.see("Ausgeschaltet: Fragen an die KI.");
+  assert.equal(document.querySelectorAll(".v-status > ul > li").length, 3, "sonst nichts");
+});
+
+test("lief gar nichts, stehen die Zeitpläne still, und nicht jede Aufgabe einzeln", async (t) => {
+  statusWith(t, (state) => {
+    calm(state);
+    for (const job of state.jobs) Object.assign(job, { state: "overdue", last_ok_at: "2027-05-28T08:00:00.000Z" });
+  });
+  const page = await admin("#schalter");
+  await page.see("Seit 28.05.2027, 10.00 Uhr lief nichts mehr von selbst: keine Mails, keine Fristen, keine Sicherung.");
+  assert.equal(document.querySelectorAll(".v-status > ul > li").length, 1);
+});
+
+test("ein Schalter verlangt einen Grund und wirkt sofort", async (t) => {
+  const sent = received(t, "setSwitch");
+  const page = await admin("#schalter", { fresh: true });
+  await page.press("Fragen an die KI: Ausschalten");
+  await page.see("Fragen an die KI ausschalten?");
+  await page.press("Ausschalten");
+  await page.see("Bitte nennen Sie einen Grund.");
+  await page.fill("Grund", "Falsche Antworten");
+  await page.press("Ausschalten");
+  await page.says("Umgelegt. Es wirkt sofort.");
+  await page.see("Ausgeschaltet: Fragen an die KI.");
+  assert.deepEqual(sent(), [{ on: false, reason: "Falsche Antworten" }]);
+});
+
+test("die Pause: alles aus, das Team kommt noch hinein und schaltet wieder ein", async () => {
+  const page = await admin("#schalter", { fresh: true });
+  await page.press("Jetzt pausieren");
+  await page.fill("Grund", "Notfall");
+  await page.press("Ausschalten");
+  await page.see("Die Plattform macht Pause");
+  await page.press("Wieder einschalten");
+  await page.fill("Grund", "Vorbei");
+  await page.press("Einschalten");
+  await page.vanishes("Die Plattform macht Pause");
+  await page.see("Jetzt pausieren");
+});
+
+test("wer die Anmeldung schliesst, liest, dass er selber draussen ist", async () => {
+  const page = await admin("#schalter", { fresh: true });
+  await page.press("Anmelden: Ausschalten");
+  await page.fill("Grund", "Lücke gemeldet");
+  await page.press("Ausschalten");
+  await page.see("Die Anmeldung ist zu, und Sie sind draussen.");
+});
+
+test("Dienst, Ferien und Mengen: gespeichert wird nur, was sich ändert", async (t) => {
+  const names = [];
+  const real = HANDLERS.setSetting;
+  t.mock.method(HANDLERS, "setSetting", (request) => {
+    names.push([request.path.name, request.body.value]);
+    return real(request);
+  });
+  const page = await admin("#schalter");
+  await page.fill("Vertretung", "");
+  await page.press("Speichern", 0);
+  await page.says("Gespeichert.");
+  await page.fill("Das ganze Team ist weg bis", "2027-08-08");
+  await page.press("Speichern", 1);
+  await page.see("Ferien löschen");
+  await page.fill("Antworten der KI am Tag", "500");
+  await page.press("Speichern", 2);
+  await page.see("Das geht nicht. Bitte prüfen Sie den Wert.");
+  assert.equal(page.isWrong("Antworten der KI am Tag"), true);
+  await page.press("Ferien löschen");
+  await page.vanishes("Ferien löschen");
+  assert.deepEqual(names, [
+    ["deputy", ""],
+    ["away_until", "2027-08-08"],
+    ["chat_per_day", "500"],
+    ["away_until", ""],
+  ]);
+});
+
+// ---- Wenn etwas nicht da ist ----------------------------------------------------------------------------------------------------------------
+
+test("ist alles erledigt, steht das da", async (t) => {
+  const real = HANDLERS.getInbox;
+  t.mock.method(HANDLERS, "getInbox", (request) => ({ ...real(request), items: [], total: 0, minutes: 0 }));
+  const page = await admin();
+  await page.see("Alles erledigt");
+  assert.equal(document.querySelector(".v-nav a").textContent, "Eingang");
+});
+
+test("macht die Plattform Pause, führt der Eingang zum Schalter", async (t) => {
+  refuse(t, "getInbox", "paused");
+  const page = await admin();
+  await page.see("Die Plattform macht Pause");
+  await page.press("Team und Schalter", 1);
+  await page.see("Läuft alles?");
+});
+
+test("fehlt der Server beim Öffnen, geht es danach weiter wie sonst", async (t) => {
+  isWide = true;
+  refuse(t, "getInbox", "offline");
+  const page = await admin();
+  await page.see("Der Server antwortet gerade nicht.");
+  await page.press("Nochmals versuchen");
+  await page.see("Bitte sagen Sie mir, was Sie über mich gespeichert haben");
+});
+
+test("eine erledigte Meldung lässt sich lesen, aber nicht nochmals entscheiden", async () => {
+  const page = await admin("#eingang/M4XR7N");
+  await page.see("abgeschlossen");
+  await page.see("Danke, das stimmt. Die Grafik sagt jetzt «von 100 Franken».");
+  assert.deepEqual(buttons(), []);
+  page.hides("Trotzdem übernehmen");
+});
