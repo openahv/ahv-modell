@@ -28,6 +28,24 @@ export const OPPOSITES = [
   ["vor", "nach"],
 ].map((pair) => pair.map(words));
 
+// Am selben Platz heissen auch diese das Gegenteil. Sonst stehen sie zu oft da, um etwas zu sagen.
+const SWAPS = [
+  ...OPPOSITES,
+  ...[
+    ["mit", "ohne"],
+    ["über|oberhalb", "unter|unterhalb"],
+    ["gilt|gelten|besteht|bestehen|bleibt|beginnt", "entfällt|entfallen|erlischt|erlöschen|endet|enden"],
+    ["immer|stets", "nie|niemals|selten"],
+    ["alle|jede[mnrs]?", "keine?[mnrs]?|niemand"],
+  ].map((pair) => pair.map(words)),
+];
+// «Nichterwerbstätige» und «Erwerbstätige», «unselbständig» und «selbständig»
+const isDenial = ({ word: one }, { word: two }) => {
+  const [short, long] = one.length < two.length ? [one, two] : [two, one];
+  const [, rest = ""] = /^(?:nicht|un)(\p{L}{5,})$/u.exec(long) ?? [];
+  return rest !== "" && short.length >= 5 && rest.slice(0, 5) === short.slice(0, 5);
+};
+
 const WORD = /\d[\d’.,]*\d|\d|\p{L}[\p{L}\d]*(?:[-_.][\p{L}\d]+)*/gu;
 const SPOT = 3; // so viele Wörter gelten als derselbe Platz
 const LONG = 8; // Wörter. In kurzen Sätzen sagt derselbe Platz noch nichts
@@ -35,10 +53,24 @@ const MOST = 160; // so viele Wörter hat kein Satz. Längere Tabellenzeilen ver
 const VERBATIM = 0.85; // ab hier ist es derselbe Satz. Dann stimmt auch jede Zahl an ihrem Platz
 const COVERED = 0.6; // so viele Wörter des Satzes müssen in derselben Reihenfolge an der Stelle stehen, damit er von dort stammt
 
+// Jeder Satz einer Antwort wird mit allen Sätzen der Stellen verglichen. Darum merkt sich dies die Wörter der Stellen.
+const known = new WeakMap();
+function wordsAt(passage, rules) {
+  if (!known.has(rules)) known.set(rules, new Map());
+  const cache = known.get(rules);
+  if (!cache.has(passage)) {
+    const other = tokensOf(passage, rules);
+    cache.set(passage, { other, keys: new Set(other.map(({ key }) => key)) });
+  }
+  return cache.get(passage);
+}
+
 function tokensOf(text, rules) {
-  const even = evenly(text).toLowerCase();
+  const written = evenly(text);
+  const even = written.toLowerCase();
   return [...even.matchAll(WORD)].map(({ 0: word, index }) => ({
     word,
+    isNoun: /\p{L}[^.:]*$/u.test(written.slice(0, index)) && /^\p{Lu}\p{Ll}/u.test(written.slice(index)),
     key: stem(word, rules),
     isNot: word.match(NOTS) !== null,
     says: wordsOf(word, rules).length > 0 && word.match(NOTS) === null, // «mit» und «die» sagen allein nichts
@@ -86,6 +118,14 @@ function losesNot(own, other, pairs) {
 
 const sideOf = (pair, { word }) => pair.findIndex((pattern) => word.match(pattern) !== null);
 
+// Ein «nicht» kam dazu, das an der Stelle nicht steht: «Steigt das Rentenalter auf 66» wird zu «Steigt das Rentenalter nicht». Dieselbe Frage, umgekehrt.
+const gainsNot = (own, other, pairs) =>
+  losesNot(
+    other,
+    own,
+    pairs.map(([i, j]) => [j, i]),
+  );
+
 // Am selben Platz steht das Gegenteil oder die Nummer eines anderen Artikels.
 function swapsWord(own, other, pairs) {
   const isAlmost = own.length >= LONG && pairs.length === own.length - 1; // Nur ein einziges Wort ist anders
@@ -98,13 +138,26 @@ function swapsWord(own, other, pairs) {
     if (["art", "abs"].some((kind) => both(({ ofLaw }) => ofLaw === kind)) || both(({ isCode }) => isCode)) return true;
     const isForeign = ({ isNumber, word }) => isNumber && !other.some((two) => two.word === word);
     if (isAlmost && here.some(isForeign) && there.some(({ isNumber }) => isNumber)) return true;
-    return OPPOSITES.some((pair) =>
+    if (here.some((one) => there.some((two) => isDenial(one, two)))) return true;
+    return SWAPS.some((pair) =>
       here.some((one) => {
         const side = sideOf(pair, one);
         return side >= 0 && there.some((two) => sideOf(pair, two) === 1 - side);
       }),
     );
   });
+}
+
+// Alles ist gleich, nur ein Hauptwort nicht: «Das entscheidet das Gesetz» statt «Das entscheidet die Politik». «Fonds» und «AHV-Fonds» sind dasselbe.
+function swapsNoun(own, other, pairs) {
+  if (pairs.length < Math.max(SPOT + 1, COVERED * own.length)) return false;
+  const [mine, theirs] = [new Set(pairs.map(([i]) => i)), new Set(pairs.map(([, j]) => j))];
+  const [here, there] = [own.filter((_, i) => !mine.has(i)), other.filter((_, j) => !theirs.has(j))];
+  if (here.length > 2 || there.length > 2) return false; // Der Artikel davor darf mitgehen: «das Gesetz», «die Politik»
+  const [noun, instead] = [here, there].map((list) => list.filter(({ isNoun }) => isNoun));
+  if (noun.length !== 1 || instead.length !== 1) return false;
+  const [one, two] = [noun[0].word, instead[0].word];
+  return !one.endsWith(two.slice(-5)) && !two.endsWith(one.slice(-5)) && one.slice(0, 5) !== two.slice(0, 5);
 }
 
 /**
@@ -118,8 +171,8 @@ export function misquotes(text, passages, rules) {
   let best = COVERED;
   let nearest = [];
   for (const passage of passages) {
-    const other = tokensOf(passage, rules);
-    if (other.length > MOST * 2) continue;
+    const { other, keys } = wordsAt(passage, rules);
+    if (other.length > MOST * 2 || own.filter(({ key }) => keys.has(key)).length < best * own.length) continue;
     const pairs = aligned(own, other);
     const covered = pairs.length / own.length;
     if (covered < best) continue;
@@ -127,7 +180,13 @@ export function misquotes(text, passages, rules) {
     best = covered;
     nearest.push({ other, pairs });
   }
-  return nearest.length > 0 && nearest.every(({ other, pairs }) => losesNot(own, other, pairs) || swapsWord(own, other, pairs));
+  return (
+    nearest.length > 0 &&
+    nearest.every(
+      ({ other, pairs }) =>
+        losesNot(own, other, pairs) || gainsNot(own, other, pairs) || swapsWord(own, other, pairs) || swapsNoun(own, other, pairs),
+    )
+  );
 }
 
 // «C-2.10», «T8.3»: Eine solche Kennung liest niemand als Zahl. Sie muss genau so an der Stelle stehen.

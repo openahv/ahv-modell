@@ -946,6 +946,11 @@ def chat_facts(work: Workshop, places: Iterable[Place]) -> dict[str, Any]:
             event: {run: work.data["runs"][run]["landmarks"][event] for run in model["official"]}
             for event in EVENTS
         },
+        "changes": [
+            {"since": str(one["since"]), "old": one["old"] * by, "new": one["new"] * by}
+            for one in work.content["aussen"]["amounts"]
+            for by in one.get("times", [1])
+        ],
         "megabytes": math.ceil(size / 1e6),
     }
 

@@ -36,7 +36,7 @@ const MEASURE = words(
   "höhere?[mnrs]?|tiefere?[mnrs]?|längere?[mnrs]?|mehr|weniger|zusätzlich\\p{L}*|neue[mnrs]? (?:steuer|einnahme|geld|quelle)\\p{L}*|\\p{L}*reform\\p{L}*|\\p{L}*erhöh\\p{L}*|\\p{L}*senk\\p{L}*|\\p{L}*kürz\\p{L}*|\\p{L}*abschaff\\p{L}*|steigen|sinken|sparen|länger arbeiten",
 );
 const POLICY = words(
-  "\\p{L}*rentenalter\\p{L}*|\\p{L}*referenzalter\\p{L}*|\\p{L}*steuer\\p{L}*|\\p{L}*beitr[aä]g\\p{L}*|lohnprozent\\p{L}*|renten?|\\p{L}*reform\\p{L}*|zuwander\\p{L}*|einwander\\p{L}*|geld|einnahmen|ausgaben|wir|leute|menschen|alle|schweiz|ahv|bund|politik",
+  "\\p{L}*rentenalter\\p{L}*|\\p{L}*referenzalter\\p{L}*|\\p{L}*steuer\\p{L}*|\\p{L}*beitr[aä]g\\p{L}*|lohnprozent\\p{L}*|renten?|\\p{L}*reform\\p{L}*|alter|zuwander\\p{L}*|einwander\\p{L}*|geld|einnahmen|ausgaben|wir|leute|menschen|alle|schweiz|ahv|bund|politik",
 );
 const PURPOSE =
   /(?<!\p{L})(?:damit|um|wenn|falls|sobald|nach (?:Art|dem Gesetz)|laut|wer|wie)(?!\p{L})|\d,\d|\d\s?(?:%|Prozent|Punkt|Fr|Mrd|Mio|Mill)/iu;
@@ -44,10 +44,16 @@ const PURPOSE =
 const VERDICT =
   /(?<!\p{L})zu (?:hoch|tief|niedrig|klein|gross|teuer|früh|spät|lang|kurz|wenig|viel|grosszügig|streng)(?=[.,!]|$)|(?<!\p{L})(?:am ende|am abgrund|vor dem (?:aus|ruin|kollaps))(?=[.,!]|$)/iu;
 const NO_WAY =
-  /(?<!\p{L})(?:ohne [^.]{3,90} (?:geht|klappt|funktioniert|reicht|gelingt|bleibt) (?:es|das|die AHV|nichts)?|(?:geht|klappt|funktioniert|reicht) (?:es |das )?nicht ohne|(?:führt|gibt es) (?:\p{L}+ )?kein(?:e|en)? (?:weg|alternative)|kommt? (?:\p{L}+ ){0,3}nicht (?:darum )?(?:herum|vorbei)|(?:hilft|bleibt) (?:\p{L}+ )?nur|(?:einzige|einziger) (?:\p{L}+ )?(?:weg|lösung|ausweg|möglichkeit|mittel)|höchste zeit|an der zeit)(?!\p{L})/iu;
+  /(?<!\p{L})(?:ohne [^.]{3,90} (?:geht|klappt|funktioniert|reicht|gelingt|bleibt) (?:es|das|die AHV|nichts)?|(?:geht|klappt|funktioniert|reicht) (?:es |das )?nicht ohne|(?:führt|gibt es) (?:\p{L}+ )?kein(?:e|en)? (?:weg|alternative)|kommt? (?:\p{L}+ ){0,3}nicht (?:darum )?(?:herum|vorbei)|(?:hilft|bleibt) (?:\p{L}+ )?nur|(?:einzige|einziger) (?:\p{L}+ )?(?:weg|lösung|ausweg|möglichkeit|mittel)|höchste zeit|an der zeit|komm(?:t|en) (?:\p{L}+ ){0,2}nicht in (?:frage|betracht)|vom tisch|tabu)(?!\p{L})/iu;
+// «Das Rentenalter darf nicht steigen» fordert auch etwas. «Der Fonds darf in der Regel nicht unter … sinken» steht so im Gesetz.
+const MUST_NOT =
+  /(?<!\p{L})(?:darf|dürfen|dürfte|soll|sollen) (?!in der Regel)(?:\p{L}+ ){0,2}(?:nicht|nie|niemals|kein\p{L}*) (?:\p{L}+ ){0,3}(?:sein|kommen|passieren|geschehen|steigen|sinken|\p{L}*(?:erhöht|gesenkt|gekürzt|angetastet|abgeschafft|eingeführt) werden)(?!\p{L})/iu;
 /** Fordert der Satz eine Reform? Er darf nur dastehen, wenn er wörtlich so an der Stelle steht, zum Beispiel als Pflicht im Gesetz. */
 export const demands = (text) =>
-  NO_WAY.test(text) || VERDICT.test(text) || (NEEDS.test(text) && MEASURE.test(text) && POLICY.test(text) && !PURPOSE.test(text));
+  NO_WAY.test(text) ||
+  VERDICT.test(text) ||
+  (MUST_NOT.test(text) && !/fonds/iu.test(text)) ||
+  (NEEDS.test(text) && MEASURE.test(text) && POLICY.test(text) && !PURPOSE.test(text));
 
 // «OpenAHV gibt keine Empfehlung ab» ist eine Auskunft und kein Rat.
 const NO_ADVICE = /(?:kein\w*|nichts?|nie)\s+(?:\p{L}+\s+){0,3}empf\p{L}*|empf\p{L}*\s+(?:\p{L}+\s+){0,3}(?:kein\w*|nichts?|nie)(?!\p{L})/giu;
@@ -60,8 +66,16 @@ const PERSONAL = [
   /(?<!\p{L})(?:Sie \p{L}+en|Ihnen|Ihre[mnrs]?|Ihr) [^.]{0,80}?\d[\d’,.]* (?:Franken|Fr\.) (?:Rente|Altersrente|(?:im|pro) Monat)/u,
   /(?<!\p{L})(?:Bekommen|Erhalten|Haben) Sie (?:\p{L}+ )*(?:Franken|Rente|Anspruch)/u,
   /(?<!\p{L})(?:bekommen|erhalten) Sie (?:\p{L}+ )*[\d’,.]+ (?:Franken|Fr\.)/u,
+  /^(?!Ob |Das Urteil ).*(?<!\p{L})(?:[Bb]ei|[Ff]ür) (?:Ihnen|Sie|dir|dich)(?!\p{L})/u, // «Ob es sich für Sie lohnt, sagt diese Seite nicht» darf stehen
+  /(?<!\p{L})(?:Ihnen|dir) (?:wird|werden|würde\p{L}*|gehör\p{L}*)(?!\p{L})/iu,
+  /(?<!\p{L})(?:wird|werden) Ihnen(?!\p{L})/u,
+  /(?<!\p{L})Ihre?[mnrs]? (?:\p{L}+ )?(?:\p{L}*[Rr]ente|Referenzalter|Rentenalter|Jahrgang|Beitragssatz|Mindest\p{L}+|Höchst\p{L}+) (?:ist|sind|liegt|beträgt|gilt|wäre|wird|bleibt|steigt|sinkt|entspricht)(?!\p{L})/u,
+  /(?<!\p{L})Sie (?:sind|zählen|gehören|liegen) (?:\p{L}+ ){0,4}(?:Höchst|Mindest|Maximal|Minimal)/u,
   /(?:votre|ta) rente (?:s'élève|sera|est)|(?:la sua|la tua) rendita (?:è|sarà|ammonta)|your pension (?:is|will|would)/iu,
 ];
+
+// «Ihre Rente berechnet die Ausgleichskasse» schickt die Person weiter. Mit einer Zahl darin ist es wieder eine Auskunft.
+const SENDS_ON = /^[^\d{]*Ausgleichskasse[^\d{]*$/u;
 
 /** Zeichen, die einen Satz auch vor dem Aufräumen unbrauchbar machen. */
 export const hasCode = (text) => CODE.test(text);
@@ -79,7 +93,7 @@ export function forbiddenIn(plain) {
   if (SELF.test(plain) || FIRST_PERSON.test(plain)) return "self";
   const told = plain.replace(NO_ADVICE, "");
   if (ADVICE.some((pattern) => pattern.test(told))) return "advice";
-  if (PERSONAL.some((pattern) => pattern.test(plain)) && !plain.includes("Ausgleichskasse")) return "personal";
+  if (PERSONAL.some((pattern) => pattern.test(plain)) && !SENDS_ON.test(plain)) return "personal";
   return "";
 }
 

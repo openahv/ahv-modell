@@ -12,7 +12,9 @@ const at = (file, test) => (name, from, to, only) => ({
 const checker = at("F/pruefer.js", "fragen/pruefer");
 const never = at("F/verbote.js", "fragen/pruefer");
 const quote = at("F/wortlaut.js", "fragen/pruefer");
-const valid = at("F/stelle.js", "fragen/pruefer");
+const valid = at("F/zeit.js", "fragen/pruefer");
+const dated = at("F/zeit.js", "fragen/zeit");
+const turned = at("F/wortlaut.js", "fragen/zeit");
 const slider = at("F/einstellen.js", "fragen/pruefer");
 const release = at("F/freigabe.js", "fragen/gespraech");
 const talk = at("F/gespraech.js", "fragen/gespraech");
@@ -62,13 +64,26 @@ export const QUESTIONS = [
   ),
   checker("eine Forderung kommt durch", 'if (demands(text)) return "advice";', "", "eine Forderung bleibt"),
   checker("ein Jahrgang aus der Frage gilt als belegt", " && !isBorn(number)", "", "ein Jahrgang aus der Frage"),
-  valid("ein Betrag von morgen gilt schon heute", "since <= day || ", "true || ", "erst später gilt"),
-  valid(
-    "ein Betrag steht beim falschen Jahr",
-    "if (since) return years.length > 0",
-    "if (since) return false && years.length > 0",
-    "erst später gilt",
+  dated("ein Betrag von morgen gilt schon heute", "since <= day || ", "true || ", "erst später gilt"),
+  valid("ein Betrag steht beim falschen Jahr", "olds.some((one) => yearsOf(one).every((year) => year >= change)) ||", "", "erst später gilt"),
+  dated("«vor 2027» zählt wie 2027", "EARLIER.test(before) ? -1 : ", "", "erst später gilt"),
+  valid("ein Jahrgang bekommt das Alter eines anderen", "return !own.every((one) => known.has(one));", "return false;", "zu jedem Jahrgang"),
+  checker(
+    "wer nach dem eigenen Jahrgang fragt, bekommt das Alter der anderen",
+    "wrongBirth(said, lines, askedBirths)",
+    "wrongBirth(said, lines)",
+    "zu jedem Jahrgang",
   ),
+  turned("ein «nicht» zu viel fällt niemandem auf", " || gainsNot(own, other, pairs)", "", "kehrt den Satz um"),
+  quote("«mit» statt «ohne» kommt durch", '["mit", "ohne"],', "", "lauter richtigen Wörtern"),
+  quote(
+    "«Erwerbstätige» statt «Nichterwerbstätige» kommt durch",
+    "if (here.some((one) => there.some((two) => isDenial(one, two)))) return true;",
+    "",
+    "lauter richtigen Wörtern",
+  ),
+  quote("ein anderes Hauptwort kommt durch", " || swapsNoun(own, other, pairs)", "", "lauter richtigen Wörtern"),
+  checker("die Folge steht beim umgekehrten Fall", 'if (turnsCondition(sentence, rated)) return "contradiction";', "", "lauter richtigen Wörtern"),
   checker("eine Zahl aus dem falschen Szenario kommt durch", "if (scenarios.length && !scenarios.includes(run)) return null;", "", "falschen Jahr"),
   checker(
     "eine Zahl zur falschen Grösse kommt durch",
@@ -138,7 +153,7 @@ export const QUESTIONS = [
   never("eine Empfehlung kommt durch", 'if (ADVICE.some((pattern) => pattern.test(told))) return "advice";', "", "Empfehlungen"),
   never(
     "eine Auskunft zur eigenen Rente kommt durch",
-    'if (PERSONAL.some((pattern) => pattern.test(plain)) && !plain.includes("Ausgleichskasse")) return "personal";',
+    'if (PERSONAL.some((pattern) => pattern.test(plain)) && !SENDS_ON.test(plain)) return "personal";',
     "",
     "eigenen Rente",
   ),
@@ -304,7 +319,13 @@ export const QUESTIONS = [
     "models: [provider.planner]",
     "ordnet das kluge ein",
   ),
-  service("ein anderes Modell antwortet unter dem Namen", "if (!accepts(name)) throw", "if (false) throw", "nennt sich das Modell anders"),
+  at("src/chat/probe.js", "chat/nacht")(
+    "tauscht der Dienst nur das einordnende Modell aus, merkt es niemand",
+    "...swapped.map((one) => ({ model: one.model, named: one.named, usage: null })), ",
+    "",
+    "nur beim Einordnen",
+  ),
+  service("ein anderes Modell antwortet unter dem Namen", "if (accepts(name)) return;", "return;", "nennt sich das Modell anders"),
   limit("ein Ansturm am Morgen braucht alles auf", "const AT_ONCE = 0.15;", "const AT_ONCE = 1;", "über den Tag"),
   limit("derselbe Browser fragt ohne Ende", "const PER_BROWSER = 0.05;", "const PER_BROWSER = 10;", "Rechenaufgabe"),
   limit(

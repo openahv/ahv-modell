@@ -18,7 +18,6 @@ import { dayHere } from "./gueltig.js";
 import { acronymsIn, evenly, lawsIn, numbersIn, quotesIn, referencesIn } from "./lesen.js";
 import { MARK } from "./marken.js";
 import {
-  asOf,
   boundOf,
   clauseAt,
   cutsOf,
@@ -40,9 +39,9 @@ import {
   scenariosIn,
   sexIn,
   wordsAround,
-  wrongTime,
 } from "./stelle.js";
 import { hasStrangeCode, misquotes, OPPOSITES } from "./wortlaut.js";
+import { asOf, wrongAmount, wrongBirth } from "./zeit.js";
 import { DOMAIN, demands, forbiddenIn, hasCode, tidied } from "./verbote.js";
 
 const LEAST_SUPPORT = 0.34; // dieser Anteil der Wörter eines Satzes muss an der Stelle vorkommen
@@ -258,6 +257,13 @@ function sameNumber(written, found, ofPlace) {
   return near(written.value, found.value) && sameUnit(written.unit, found.unit, ofPlace);
 }
 const isYear = ({ kind }) => kind === "year";
+const SELF_QUESTION =
+  /(?<!\p{L})(?:jahrgang|geboren\p{L}*|jahre alt|ich (?:bin|werde) (?:jetzt |schon |bald )?\d\d|mit \d\d in (?:rente|pension))(?!\p{L})/iu;
+const NUMBERED = /^(?:Abs\. \w+: |[a-z]\. )/u; // «Abs. 1bis: », «c. » vor einem Satz des Gesetzes
+const NOT_IF = /(?:^|[,.:] )(?:(?:wenn|falls|sofern|solange) (?:[^,]* )?|\p{Lu}\p{L}*(?:t|en) (?:[^,]* )?)(?:nicht|nichts|kein\p{L}*)(?: [^,]*)?, /iu;
+const SAME_LAW = /ändert sich (?:\p{L}+ ){0,4}nichts/iu; // «Ändert sich am Gesetz nichts, …» ist der Normalfall jeder Rechnung
+const WITHOUT = /(?<!\p{L})ohne(?!\p{L})/iu;
+const ADDRESS = /(?<!\p{L})(?:Sie|Ihnen|Ihre?[mnrs]?)(?!\p{L})/u;
 
 const topicsIn = (text) => Object.keys(TOPIC).filter((name) => TOPIC[name].test(text));
 
@@ -276,7 +282,7 @@ const actorIn = (text) => (OFFICIAL.test(text) === OWN.test(text) ? "" : OWN.tes
  */
 export function checkerOf({ index, facts, places, question, earlier = [], language = "de", today = dayHere() }) {
   const { rules } = index;
-  // Beträge, die erst ab einem Tag gelten, liest nur ein Satz, der ihr Jahr nennt (gueltig.js). Darum gibt es die Stellen vielleicht zweimal.
+  // Beträge, die erst ab einem Tag gelten, liest nur ein Satz, der ihr Jahr nennt (zeit.js). Darum gibt es die Stellen vielleicht zweimal.
   const versions = new Map();
   const readingFor = (text) => {
     const wanted = places.map((place) => asOf(place, text, today));
@@ -293,6 +299,9 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
   const askedNumbers = numbersIn(asked, language);
   const askedYears = new Set(askedNumbers.filter(isYear).map(({ value }) => value));
   const askedNames = new Set(acronymsIn(asked));
+  // Wer seinen Jahrgang oder sein Alter nennt, liest jedes «Sie» als Auskunft über sich selbst.
+  const isAboutSelf = SELF_QUESTION.test(asked);
+  const askedBirths = /jahrg[aä]ng|geboren/iu.test(asked) ? [...askedYears] : [];
   const stemsOf = (text) =>
     [...new Set(wordsOf(text.replaceAll(HOLE, " "), rules).map((word) => stem(word, rules)))].filter((word) => !/\d/.test(word));
   // «Steigen die Preise» und «wenn der Index angestiegen ist» sind dasselbe Wort.
@@ -334,6 +343,16 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
       if (!names.every(known)) return "source";
     }
     return "";
+  }
+
+  // «Steigt das Rentenalter nicht, geht das Geld bis 2130 nicht aus»: Die Folge steht da, aber für den anderen Fall. Darum muss ein Satz der Stelle beides
+  // nennen, den Fall und jede Zahl der Folge.
+  function turnsCondition({ text, every }, rated) {
+    if (!NOT_IF.test(text.replace(SAME_LAW, " "))) return false;
+    const values = every.map(({ value }) => value);
+    const isSame = ({ text: there, numbers }) =>
+      (NOT_IF.test(there) || WITHOUT.test(there)) && values.every((value) => numbers.some((one) => one.value === value));
+    return ![...rated.keys()].some(isSame);
   }
 
   // Ob ein Wort an der Stelle steht. «Rente» deckt «Altersrente», umgekehrt braucht es auch den vorderen Teil. Steht dort ein anderes Wort mit demselben
@@ -911,10 +930,13 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
     return { held, marks };
   }
 
+  const isWrittenIn = (text, set) =>
+    set.some(({ passages }) => passages.some((passage) => plainly(passage.text.replace(NUMBERED, "")) === plainly(text)));
+
   // Ein Satz gegen eine oder mehrere Stellen. isStrict: Die KI hat eine andere genannt, darum muss er hier fast genau so stehen.
   function against(text, set, isStrict) {
     const wrong = wrongName(text.replace(MARK, HOLE), set);
-    if (wrong) return { ok: false, reason: wrong };
+    if (wrong && !(wrong === "article" && isWrittenIn(text, set))) return { ok: false, reason: wrong };
     const { held, marks } = withoutMarks(text);
     const { rest } = referencesIn(held);
     const measures = measuresIn(rest, set.map(({ all }) => all).join("\n"));
@@ -979,6 +1001,10 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
     const limit = LIMITS.find(([said]) => said.test(plainly(text)));
     if (limit) return set.some(({ all }) => limit[1].test(all)) ? "" : "support";
     if (wrongEvent(sentence, set, parts)) return "event";
+    const said = parts.map((part) => part.label ?? part).join("");
+    const lines = set.flatMap(({ passages }) => passages.map((passage) => passage.text));
+    if (wrongBirth(said, lines, askedBirths)) return "year";
+    if (turnsCondition(sentence, rated)) return "contradiction";
     // «Ja.» allein sagt nichts, was sich prüfen lässt. «Das ist keine Vorhersage.» darf dastehen, wenn es an der Stelle genau so steht.
     const literal = evenly(text).toLowerCase();
     // Dasselbe gilt für «Das Modell rechnet das nicht.»: Solche Wörter enthält jeder Titel.
@@ -1009,7 +1035,9 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
       .replace(UNCHANGED, " ");
     if (hasFreshWord(OFFICIAL.test(plain) ? plain.replace(OFFICIAL, " ") : plain, around, just, fullNames(set))) return "word";
     if (saysTooMuch(text, here, rated, best)) return "scope";
-    if (wrongParagraph(text, rated, best)) return "article";
+    // Steht der Satz wörtlich da, kann er der Stelle nicht widersprechen.
+    const isWritten = isWrittenIn(said, set);
+    if (!isWritten && wrongParagraph(text, rated, best)) return "article";
     // «Das BSV rechnet bis 2130» stimmt nur, wenn die Stelle das vom BSV sagt.
     const nearest = [...rated.keys()].filter((passage) => topical(passage, LITERAL));
     if (OFFICIAL.test(text) && SAYS.test(text) && !OWN.test(text) && !nearest.some((passage) => OFFICIAL.test(passage.text))) return "source";
@@ -1017,16 +1045,12 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
     const { paragraphs } = referencesIn(text);
     const named = [...rated.keys()].filter(({ paragraph }) => paragraphs.some((name) => name.replace(/^\D+/, "") === paragraph));
     const passages = named.length ? named : [...rated.keys()];
-    // Steht der Satz wörtlich da, kann er der Stelle nicht widersprechen.
-    const told = parts.map((part) => part.label ?? part).join("");
-    const written = plainly(told);
-    const isWritten = set.some((place) => place.passages.some((passage) => plainly(passage.text) === written));
     if (hasStrangeCode(text, set.map(({ all }) => all).join("\n"))) return "number";
     if (!isWritten) {
       if (demands(text)) return "advice";
       if (
         misquotes(
-          told,
+          said,
           passages.map((passage) => (passage.isShort ? passage.text : passage.whole)),
           rules,
         )
@@ -1050,13 +1074,8 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
       const never = (hasCode(text) && "code") || (ODD_DIGIT.test(text) && "number") || forbiddenIn(tidy.replace(MARK, HOLE));
       if (never) return { ok: false, reason: never };
       const plain = tidy.replace(MARK, (...[, , , , value = ""]) => value);
-      if (
-        wrongTime(
-          plain,
-          places.map((place) => asOf(place, plain, today)),
-        )
-      )
-        return { ok: false, reason: "context" };
+      if (wrongAmount(plain, facts.changes ?? [], today)) return { ok: false, reason: "context" };
+      if (isAboutSelf && ADDRESS.test(plain) && /\d/.test(plain)) return { ok: false, reason: "personal" };
       const read = readingFor(plain);
       const cited = [...new Set(named)].filter((number) => Number.isInteger(number) && number >= 0 && number < read.length);
       const own = cited.length

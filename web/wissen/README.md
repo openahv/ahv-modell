@@ -61,6 +61,10 @@ Seiten der Ämter stehen dort in eigenen Worten, mit dem Tag, an dem sie jemand 
 
 Kommt ein neues Gesetz, zum Beispiel mit neuen Beträgen, zuerst die Datei und `data/sources.yaml` erneuern, dann hier `source`, `stand` und den Wortlaut.
 
+Ändert sich nur ein Betrag auf einen Tag, bleibt der Rest des Artikels stehen. Der Betrag kommt unter `dated`, mit `until: 2026-12-31` für den alten und `from: 2027-01-01` für den neuen. Hat der neue schon eine eigene Datei in `data/raw/`, steht sie dort bei `source`. Was erst später gilt, nennt die KI vorher nur zusammen mit dem Jahr. Was vorbei ist, fällt am Tag danach von selbst weg. Gilt der ganze Erlass erst später, steht `from` neben `stand`.
+
+Eine Ausnahme gehört dazu, sobald ein Satz ohne sie für jemanden falsch wäre, auch wenn sie in einem anderen Absatz oder in den Übergangsbestimmungen steht. Beispiel: Das Referenzalter ist 65, für Frauen der Jahrgänge 1961 bis 1963 liegt es tiefer.
+
 ## Wann der Bau abbricht
 
 Ein Link führt ins Leere. Eine Bedingung gilt nicht mehr. Eine getippte Zahl steht an keiner der genannten Stellen. Ein Anteil steht ohne Prozentzeichen da. Eine Reihe des Modells hat keine Karte. Der Rechner nimmt eine Einstellung nicht an. Die Seiten zeigen einen anderen Stand als der Export, oder das Modell rechnet heute anders als beim Bau der Seite.

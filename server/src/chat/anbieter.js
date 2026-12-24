@@ -92,7 +92,10 @@ export function providerOf(id) {
 export const modelNamed = (provider, model) => Object.values(MODELS).find((one) => one.provider === provider && one.model === model) ?? null;
 
 /** Ist es das Modell, das wir gemessen haben? named: wie es sich selbst nennt */
-export const isSameModel = (entry, named) => (entry.named ? named === entry.named : named.toLowerCase().includes(entry.family));
+export const isSameModel = (entry, named) => {
+  const name = named.toLowerCase();
+  return entry.named ? name === entry.named.toLowerCase() : name.includes(entry.family);
+};
 
 /** Was ein Aufruf kostet, in Neuronen. Aufgerundet, damit viele kleine nie als null zählen. */
 export const neurons = ({ price }, { input, output }) => Math.ceil((input * price.input + output * price.output) / 1_000_000);

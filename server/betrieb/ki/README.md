@@ -56,8 +56,8 @@ Die Messung läuft auf dem Laptop. Zur Tagesmenge der Seite zählt sie nicht, ko
    ```
 
 5. **Den Bericht lesen.** Er liegt in `server/.lokal/ki/`. Was «lesen» heisst, muss ein Mensch nachlesen, bevor es zählt. Dazu 50 weitere Antworten, jede gegen
-   ihre Stelle. Unten steht auch, wie sich das Modell selbst nennt. Diesen Namen in `anbieter.js` bei `named` eintragen, sonst merkt die Prüfung jede Nacht
-   nicht, wenn der Dienst das Modell austauscht.
+   ihre Stelle. Unten steht auch, wie sich das Modell selbst nennt. Diesen Namen in `anbieter.js` bei `named` eintragen. Solange er fehlt, fällt nur
+   auf, wenn ein Modell einer anderen Familie antwortet, zum Beispiel Llama statt Gemma. Von einem anderen Modell erscheint keine Antwort.
 6. **Das Token bei Cloudflare löschen.**
 
 Die geheimen Fragen der Abnahme haben dieselbe Form. Man füllt sie mit `--fragen <Datei>` und misst sie ebenso mit `--fragen <gefüllte Datei>`.

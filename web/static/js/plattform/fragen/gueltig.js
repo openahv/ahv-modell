@@ -2,7 +2,7 @@
 // (since) oder bis wann (until) es gilt, siehe «dated» in web/wissen/aussen.yaml.
 
 /** Der heutige Tag in der Schweiz, «2026-12-24». */
-export const dayHere = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Zurich" }).format(new Date());
+export const dayHere = (now = new Date()) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Zurich" }).format(now);
 
 /** Gilt etwas nicht mehr? */
 export const isOver = ({ until = "" }, day) => until !== "" && until < day;

@@ -524,12 +524,33 @@ def test_the_tables_of_the_laws_hold_their_values(
         if entry.get("table")
         for source, text in versions(law, entry)
     ]
-    assert len(tables) == 5  # the scale for the self-employed stands there twice, for 2026 and 2027
+    assert len(tables) == 6  # the scale for the self-employed has three parts, two of them dated
     for article, source, text in tables:
         numbers = re.findall(r"\d+,\d+|\d+ \d{3}", " ".join(text))
         assert len(numbers) >= 2, article
         gone = [n for n in numbers if f" {n.replace(',', ' ')} " not in written[source]]
         assert gone == [], article
+
+
+def test_the_amounts_that_change_stand_in_the_law(
+    laws: Any, dist: Path, result: dict[str, Any]
+) -> None:
+    """The old amount in the law of today, the new one in the law of tomorrow, and both reach the
+    checker."""
+    _, written = laws
+    amounts = read_yaml(LAWS)["amounts"]
+    assert len(amounts) >= 4
+    for one in amounts:
+        old, new = (
+            f" {n:,} ".replace(",", " ") if n > 9999 else f" {n} " for n in (one["old"], one["new"])
+        )
+        today = " ".join(written[source] for source in ("ahvg_2026", "ahvv_2026"))
+        later = " ".join(written[source] for source in ("rentenanpassung_2027", "ahvv_2027"))
+        assert old in today, one
+        assert new in later, one
+        assert one["since"].isoformat() == "2027-01-01"
+    facts = read_json(dist / "daten" / "wissen" / f"chat-{result['commit']}.json")
+    assert {"since": "2027-01-01", "old": 2520, "new": 2560} in facts["changes"]
 
 
 def test_an_amount_that_changes_on_a_day_says_so(laws: Any, known: dict[str, Any]) -> None:

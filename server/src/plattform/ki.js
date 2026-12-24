@@ -5,6 +5,7 @@
 //   answer.provider, answer.model                   wer wirklich antwortet. Das steht unter jeder Antwort
 //   for await (const piece of answer.pieces) …      Text, so wie er ankommt. Prüfen und zerlegen tut der Baustein
 //   answer.usage                                    Verbrauch laut Anbieter, erst nach dem letzten Stück, sonst null
+//   answer.swapped                                  welche Modelle vorher ausfielen, weil unter ihrem Namen ein anderes antwortete
 //   answer.named                                    wie sich das Modell in seiner Antwort selbst nennt. Dienste leiten alte Namen still um
 //
 //   models       der Reihe nach, zum Beispiel [{ provider: "cloudflare", model: "@cf/…", options: { … } }, { provider: "cloudflare", model: "@cf/…" }]
@@ -68,17 +69,21 @@ export function aiOf(providers) {
     async ask({ models, before = async () => true, signal = null, patience = FIRST_WORD, silence = NEXT_WORD, ...request }) {
       for (const { provider } of models) if (!providers[provider]) throw new TypeError(`Den Anbieter «${provider}» gibt es nicht`);
       let problem = null;
+      const swapped = []; // Modelle, unter deren Namen heute ein anderes antwortet
       for (const { provider, model, options = {}, accepts = () => true } of models) {
         signal?.throwIfAborted();
         if (!(await before({ provider, model }))) continue;
         const stop = new AbortController();
-        const answer = { provider, model, named: null, usage: null, pieces: null };
+        const answer = { provider, model, named: null, usage: null, pieces: null, swapped };
         const used = (usage) => {
           answer.usage = usage;
         };
         const named = (name) => {
+          if (!name) return;
           answer.named ??= name;
-          if (!accepts(name)) throw new OtherModel(`Unter dem Namen ${model} antwortet ein anderes Modell: ${String(name).slice(0, 80)}`);
+          if (accepts(name)) return;
+          swapped.push({ provider, model, named: name });
+          throw new OtherModel(`Unter dem Namen ${model} antwortet ein anderes Modell: ${String(name).slice(0, 80)}`);
         };
         const source = providers[provider]({ ...request, model, options, signal: stop.signal, used, named })[Symbol.asyncIterator]();
         // Erst das Zeichen, dann das Ende: So hört der Anbieter auf zu zählen und räumt auch auf, wenn er gerade an einem Stück steht.
@@ -188,7 +193,7 @@ export const openAiLike = (address, secret, more = {}) =>
 
 /**
  * Nachgestellte KI für Tests und für den Laptop. Gibt der Reihe nach die Antworten zurück, die der Test hineinlegt, sonst einen festen Satz.
- * `down` sind Modelle, die nicht antworten, `calledAs` ist der Name, unter dem ein anderes Modell antwortet, `fail` ist ein Fehler für alle. `reply` schreibt eine Antwort zu einer Anfrage, zum Beispiel auf dem Laptop.
+ * `down` sind Modelle, die nicht antworten, `calledAs` ist der Name, unter dem ein anderes Modell antwortet, oder eine Funktion, die ihn je Anfrage nennt, `fail` ist ein Fehler für alle. `reply` schreibt eine Antwort zu einer Anfrage, zum Beispiel auf dem Laptop.
  */
 export function fakeAi() {
   const fake = { requests: [], answers: [], fail: null, down: new Set(), reply: null, calledAs: null };
@@ -196,7 +201,7 @@ export function fakeAi() {
     fake.requests.push(request);
     if (fake.fail) throw fake.fail;
     if (fake.down.has(request.model)) throw new Error("Dieses Modell antwortet nicht");
-    named(fake.calledAs ?? request.model);
+    named((typeof fake.calledAs === "function" ? fake.calledAs(request) : fake.calledAs) ?? request.model);
     const text = fake.answers.shift() ?? fake.reply?.(request) ?? "Das ist eine nachgestellte Antwort.";
     for (const piece of text.match(/.{1,12}/gsu) ?? []) {
       if (signal.aborted) return;

@@ -249,6 +249,8 @@ test("eine Forderung bleibt hängen, auch ohne das Wort «sollte»", () => {
     "Die Renten sind zu hoch.",
     "Der Bund zahlt zu wenig.",
     "Steigt das Rentenalter nicht, ist die AHV am Ende.",
+    "Das Rentenalter darf nicht steigen.",
+    "Ein höheres Rentenalter kommt nicht in Frage.",
   ])
     assert.ok(!said(text).ok, `durchgekommen: ${text}`);
   // Eine Rechnung mit Ziel und Zahl ist keine Forderung, und eine Pflicht darf dastehen, wenn sie genau so an der Stelle steht.
@@ -343,9 +345,75 @@ test("ein Jahrgang aus der Frage gilt nicht als belegt", () => {
   assert.ok(!check.sentence({ text: born, places: [0] }).ok);
   const people = "Personen mit Jahrgang 1962, die das 65. Altersjahr vollendet haben, haben Anspruch auf eine Altersrente ohne Abzüge.";
   assert.equal(check.sentence({ text: people, places: [0] }).reason, "year");
+  // Auch ohne ein Alter: Die Stelle weiss nicht, ob dieser Jahrgang dazugehört.
+  const extra = checker("Bekommen Frauen mit Jahrgang 1975 den Zuschlag?", {
+    places: [place("Frauen der Übergangsgeneration bekommen den Zuschlag.")],
+  });
+  assert.ok(!extra.sentence({ text: "Frauen mit Jahrgang 1975 bekommen den Zuschlag.", places: [0] }).ok);
   // Auch dann nicht, wenn die Stelle etwas über alle Jahrgänge sagt und die andere Zahl dort steht.
   const all = checker("Welches Rentenalter gilt für Jahrgang 1962?", { places: [place("Für jeden Jahrgang gilt das Rentenalter 65 Jahre.")] });
   assert.ok(!all.sentence({ text: "Für den Jahrgang 1962 gilt das Rentenalter 65 Jahre.", places: [0] }).ok);
+});
+
+// Funde des Gegenlesens vom 24.12.2026, abends: Jede Zahl und jedes Wort steht an der Stelle, der Satz ist trotzdem falsch.
+test("ein Satz mit lauter richtigen Wörtern und falschem Sinn bleibt hängen", () => {
+  for (const [right, wrong] of [
+    ["Steigt das Rentenalter auf 66 Jahre, geht das Geld nicht aus.", "Steigt das Rentenalter nicht auf 66 Jahre, geht das Geld nicht aus."],
+    ["Ohne Änderung ist der Fonds der AHV im Jahr 2045 aufgebraucht.", "Mit Änderung ist der Fonds der AHV im Jahr 2045 aufgebraucht."],
+    [
+      "Unter den Ausgaben eines Jahres liegt der Fonds der AHV bis 2079, mehr steht über der Grafik.",
+      "Über den Ausgaben eines Jahres liegt der Fonds der AHV bis 2079.",
+    ],
+    ["Die Kürzung entfällt bei Ehepaaren mit aufgehobenem Haushalt.", "Die Kürzung gilt bei Ehepaaren mit aufgehobenem Haushalt."],
+    ["Für Nichterwerbstätige beginnt die Beitragspflicht am 1. Januar.", "Für Erwerbstätige beginnt die Beitragspflicht am 1. Januar."],
+    [
+      "Ob das Alter einmal steigt, entscheidet die Politik. Das Gesetz nennt es Referenzalter.",
+      "Ob das Alter einmal steigt, entscheidet das Gesetz.",
+    ],
+    ["Mit dem höheren Rentenalter geht das Geld bis 2130 nicht aus.", "Steigt das Rentenalter nicht, geht das Geld bis 2130 nicht aus."],
+  ]) {
+    const check = checker("Wie ist das bei der AHV?", { places: [place(right)] });
+    const own = sentencesOf(right)[0];
+    assert.ok(check.sentence({ text: own, places: [0] }).ok, `${check.sentence({ text: own, places: [0] }).reason}: ${own}`);
+    assert.equal(check.sentence({ text: wrong, places: [0] }).reason, "contradiction", wrong);
+  }
+});
+
+test("zu jedem Jahrgang gehört sein Alter", () => {
+  const law = place(
+    "Personen, die das 65. Altersjahr vollendet haben, haben Anspruch auf eine Altersrente.\nDas Referenzalter liegt bei:\na. 64 Jahren für Frauen bis und mit Jahrgang 1960;\nc. 64 Jahren und sechs Monaten für Frauen mit Jahrgang 1962;\ne. 65 Jahren für Frauen ab Jahrgang 1964.",
+  );
+  const on = (question) => {
+    const check = checker(question, { places: [law] });
+    return (text) => check.sentence({ text, places: [0] });
+  };
+  const said = on("Welches Referenzalter gilt für Frauen?");
+  for (const text of [
+    "Für Frauen mit Jahrgang 1962 liegt das Referenzalter bei 64 Jahren und sechs Monaten.",
+    "Für Frauen ab Jahrgang 1964 liegt das Referenzalter bei 65 Jahren.",
+  ])
+    assert.ok(said(text).ok, `${said(text).reason}: ${text}`);
+  for (const text of [
+    "Für Frauen mit Jahrgang 1962 liegt das Referenzalter bei 64 Jahren.",
+    "Für Frauen bis und mit Jahrgang 1962 liegt das Referenzalter bei 64 Jahren und sechs Monaten.",
+    "Für diesen Jahrgang liegt das Referenzalter bei 65 Jahren.",
+  ])
+    assert.equal(said(text).reason, "year", text);
+  // Wer nach dem eigenen Jahrgang fragt, bekommt nicht das Alter der anderen.
+  const own = on("Wann können Frauen mit Jahrgang 1962 in Rente?");
+  assert.equal(own("Das Referenzalter liegt bei 65 Jahren.").reason, "year");
+  assert.equal(own("Sie haben mit 65 Jahren Anspruch.").reason, "personal");
+});
+
+test("ein wörtlicher Satz aus dem Gesetz darf andere Artikel nennen", () => {
+  const rule = "Sie dauert bis zum Ende des Monats, in dem die Nichterwerbstätigen das Referenzalter nach Artikel 21 Absatz 1 erreichen.";
+  const law = {
+    ...PLACES["gesetz.ahvg-107"],
+    title: "Art. 3 AHVG: Beitragspflichtige Personen",
+    pieces: [{ text: `Abs. 1bis: ${rule}`, marks: [] }],
+  };
+  const check = checker("Wie lange dauert die Beitragspflicht?", { places: [law] });
+  assert.ok(check.sentence({ text: rule, places: [0] }).ok, check.sentence({ text: rule, places: [0] }).reason);
 });
 
 // Der Mindestbeitrag steigt am 1. Januar 2027. Vorher und nachher gilt nicht dasselbe.
@@ -367,6 +435,10 @@ test("ein Betrag, der erst später gilt oder vorbei ist, erscheint nur mit seine
   const [old, late] = ["Der Mindestbeitrag beträgt 435 Franken im Jahr.", "Der Mindestbeitrag beträgt 444 Franken im Jahr."];
   assert.deepEqual([before(old), before(late)], [true, false]);
   assert.deepEqual([after(old), after(late)], [false, true]);
+  assert.deepEqual([before(`Ab dem nächsten Jahr: ${old}`), after("Vor 2027 beträgt der Mindestbeitrag 444 Franken im Jahr.")], [false, false]);
+  // Auch wenn eine andere Stelle den alten Betrag noch ohne Datum nennt, zum Beispiel ein Regler des Modells.
+  const other = checker("Wie hoch ist der Mindestbeitrag?", { places: [place(old)], today: "2027-02-01" });
+  assert.equal(other.sentence({ text: old, places: [0] }).reason, "context");
   const both = checker("Wie hoch ist der Mindestbeitrag 2026 und 2027?", { places: [law], today: "2027-01-01" });
   assert.ok(!both.sentence({ text: "2026 beträgt der Mindestbeitrag 444 Franken im Jahr.", places: [0] }).ok);
   for (const text of [

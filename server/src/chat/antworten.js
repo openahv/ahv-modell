@@ -1,7 +1,8 @@
 // Die zwei Aufrufe an die KI, ohne Netz und ohne Grenzen je Person: einordnen und antworten. Aufrufe der Schnittstelle (index.js), die Prüfung jede Nacht
 // (nacht.js) und die Messung (server/betrieb/ki/) benutzen dieselben Funktionen. Jeder Aufruf bucht vorher ab, was er höchstens kostet.
 
-import { ai } from "../plattform/index.js";
+import { dayHere } from "../../../web/static/js/plattform/fragen/gueltig.js";
+import { ai, clock } from "../plattform/index.js";
 import { isSameModel, modelNamed } from "./anbieter.js";
 import { ANSWER, PLAN } from "./anweisung.js";
 import { reserve } from "./mengen.js";
@@ -80,12 +81,14 @@ export async function plan(asked, provider, signal = null, onAnswer = () => {}) 
 
 /** Alles, was die KI für eine Antwort bekommt. */
 export function promptFor({ asked, facts, places, settings = null }) {
+  const now = new Date(clock.now());
+  const today = new Intl.DateTimeFormat("de-CH", { dateStyle: "long", timeZone: "Europe/Zurich" }).format(now);
   const set = Object.keys(settings?.values ?? {}).filter((id) => Object.hasOwn(facts.sliders, id));
   return {
     instruction: `${ANSWER}\n\nDie Regler:\n${slidersText(facts)}`,
-    content: `Die Stellen:\n\n${placesText(places, [asked.question, ...(asked.previous_questions ?? [])].join(" "))}\n\n${
+    content: `Die Stellen:\n\n${placesText(places, [asked.question, ...(asked.previous_questions ?? [])].join(" "), dayHere(now))}\n\n${
       set.length ? `Im Rechner hat die Person schon verstellt: ${set.map((id) => facts.sliders[id].name).join(", ")}.\n\n` : ""
-    }${questionText(asked)}`,
+    }Heute ist der ${today}.\n\n${questionText(asked)}`,
   };
 }
 

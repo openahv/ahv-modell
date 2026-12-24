@@ -367,18 +367,19 @@ laws:
       "21":
         title: Sinkende Beitragsskala für Selbstständigerwerbende
         table: true
+        text:
+          - "Für kleinere Einkommen aus selbstständiger Erwerbstätigkeit gilt ein tieferer Beitragssatz: von 4,35 Prozent
+            für die kleinsten bis 7,55 Prozent für die grössten dieser Einkommen."
         dated:
           - until: 2026-12-31
             text:
-              - "Beträgt das Einkommen aus selbstständiger Erwerbstätigkeit mindestens 10 100 Franken, aber weniger als
-                60 500 Franken im Jahr, so gilt ein tieferer Beitragssatz: von 4,35 Prozent für die kleinsten bis 7,55
-                Prozent für die grössten dieser Einkommen."
+              - "Der tiefere Beitragssatz gilt für Einkommen von mindestens 10 100 Franken, aber weniger als 60 500 Franken im
+                Jahr."
           - from: 2027-01-01
             source: ahvv_2027
             text:
-              - "Beträgt das Einkommen aus selbstständiger Erwerbstätigkeit mindestens 10 300 Franken, aber weniger als
-                61 500 Franken im Jahr, so gilt ein tieferer Beitragssatz: von 4,35 Prozent für die kleinsten bis 7,55
-                Prozent für die grössten dieser Einkommen."
+              - "Der tiefere Beitragssatz gilt für Einkommen von mindestens 10 300 Franken, aber weniger als 61 500 Franken im
+                Jahr."
       "28":
         title: Bemessung der Beiträge der Nichterwerbstätigen
         text:
@@ -607,6 +608,15 @@ laws:
           - "Abs. 1: Die Ausgleichsfonds bilden innerhalb der Anstalt getrennte Vermögen."
           - "Abs. 6: Eine Querfinanzierung zwischen den Ausgleichsfonds ist untersagt; ausgenommen sind kurzfristige Geldflüsse in
             der Tresorerie."
+
+# Beträge, die sich auf einen Tag ändern. Nennt die KI einen davon, muss das Jahr dazu passen, egal, an welcher Stelle er steht. old steht in der Fassung
+# von AHVG oder AHVV, die bis zum Tag davor gilt, new in der neuen Verordnung. times: Auch diese Vielfachen kommen vor. Die höchste Rente ist das
+# Doppelte der kleinsten, zwei Renten eines Ehepaars zusammen sind höchstens das Dreifache, und im Jahr ist alles zwölfmal so viel
+amounts:
+  - {since: 2027-01-01, old: 435, new: 444}
+  - {since: 2027-01-01, old: 1260, new: 1280, times: [1, 2, 3, 12, 24, 36]}
+  - {since: 2027-01-01, old: 10100, new: 10300}
+  - {since: 2027-01-01, old: 60500, new: 61500}
 
 offices:
   abstimmungen-bisher:
