@@ -65,10 +65,10 @@ async function publish(owner, name, documentCode) {
       now,
     ],
     [
-      `INSERT INTO edition_result (document_id, number, model_commit, model_version, data_as_of, card, result, computed_by, computed_at)
+      `INSERT INTO edition_result (document_id, number, model_fingerprint, model_version, data_as_of, card, result, computed_by, computed_at)
        VALUES (?, 1, ?, '1.1.0', '2026-11-30', '{}', '{}', 'team', ?)`,
       id,
-      PDF,
+      "a".repeat(64),
       now,
     ],
     ["UPDATE edition SET state = 'public', decided_by = 'team', decided_at = ?, published_at = ? WHERE document_id = ?", now, now, id],

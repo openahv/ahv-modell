@@ -4,16 +4,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { answer, preview } from "../../../web/static/js/plattform/attrappe.js";
-import { PROPOSALS } from "../../../web/static/js/plattform/beispiele.js";
+import { MODEL, PROPOSALS } from "../../../web/static/js/plattform/beispiele.js";
 import { setOutside } from "../../src/plattform/abruf.js";
 import { db } from "../../src/plattform/index.js";
 import { advanceClock } from "../../src/plattform/uhr.js";
 import { seed } from "../../werkzeuge/beispiele.js";
 import { signIn } from "../hilfe/anmeldung.js";
 import { newServer } from "../hilfe/server.js";
+import { FILES } from "../vorschlaege/hilfe.js";
 import { DOCUMENTS } from "./gleich-dokumente.js";
 import { ACCOUNT } from "./gleich-konten.js";
 import { TICKETS } from "./gleich-meldungen.js";
+import { PUBLISHED } from "./gleich-vorschlaege.js";
 
 const G = "beispiel-g";
 const A = "beispiel-a";
@@ -108,10 +110,15 @@ const CASES = [
   ...DOCUMENTS,
   ...ACCOUNT,
   ...TICKETS,
+  ...PUBLISHED,
 ];
 
 async function realServer() {
-  const server = await newServer({ now: "2027-06-01T08:00:00.000Z", pause: false });
+  const server = await newServer({
+    now: "2027-06-01T08:00:00.000Z",
+    pause: false,
+    files: { ...FILES, "daten/plattform/modell.json": JSON.stringify(MODEL) },
+  });
   await seed();
   const idOf = (code) => db.value("SELECT id FROM document WHERE code = ?", code);
   const cookies = {};
@@ -153,8 +160,10 @@ const MOVING = {
   registration: always("KENNUNG"),
   codes: always("ERSATZCODE"),
   secret: always("SCHLÜSSEL"),
+  share_token: always("LINK"),
   uri: always("ADRESSE"),
   added_on: always("TAG"),
+  gone_on: always("TAG"), // setzt die Datenbank mit ihrer eigenen Uhr
   text: (value) => value.replace(/^https:.*\/person\/\w+$/, "LINK ZURÜCK"),
   seen: always("STAND"),
 };
@@ -166,7 +175,6 @@ function comparable(value, name = "") {
         .sort()
         .map((key) => [key, comparable(value[key], key)]),
     );
-  if (name === "answer_by") return "FRIST"; // kommt von 131. Steht nextEdition() in oeffentlich/fassungen.js, fällt diese Zeile weg
   if (typeof value === "string" && /^\d{4}-\d\d-\d\dT/.test(value)) return "ZEIT";
   return typeof value === "string" && MOVING[name] ? MOVING[name](value) : value;
 }
@@ -195,7 +203,7 @@ test("beide Server antworten auf dieselbe Anfrage gleich", async () => {
       for (const step of before) {
         const [person, what] = Array.isArray(step[1]) ? step : [who, step];
         const { body } = await server.send(person, fill(what));
-        last = body?.id ?? body?.registration ?? body?.passkeys?.[0]?.id ?? last;
+        last = body?.share_token ?? body?.id ?? body?.registration ?? body?.passkeys?.[0]?.id ?? last;
         made = body?.made_at ?? made;
         if (body?.secret && body.code) Object.assign(ticket, body);
         ticket.seen = body?.details?.seen ?? ticket.seen;

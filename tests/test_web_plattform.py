@@ -12,6 +12,7 @@ import json
 import re
 import shutil
 import sys
+import zipfile
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -100,7 +101,34 @@ def dist(tmp_path: Path) -> Path:
         "seite": {"quellcode_oeffentlich": True},
     }.items():
         (folder / "daten" / f"{name}.json").write_text(json.dumps(content), encoding="utf-8")
+    write_small_model(folder, MODEL_PARTS, RULES)
     return folder
+
+
+MODEL_PARTS = {
+    "parameters/base.yaml": "vat: 1.4\n",
+    "src/ahv_model/model.py": "def run(): ...\n",
+    "web_result.py": "def card(): ...\n",
+}
+"""A model small enough for a test, name of the file -> content."""
+
+RULES = {"wege": ["law"], "regler": {"vat": {"wege": [{"weg": "constitution"}]}}}
+
+
+def write_small_model(
+    folder: Path, parts: dict[str, str], rules: dict[str, Any], *, packed: int = zipfile.ZIP_STORED
+) -> None:
+    """What :func:`plattform.files_of_model` reads, where the build of the website puts it."""
+    (folder / "modell").mkdir(exist_ok=True)
+    (folder / "daten" / "recht").mkdir(exist_ok=True)
+    with zipfile.ZipFile(folder / "modell" / "ahv-modell.zip", "w", packed) as archive:
+        for name, content in parts.items():
+            if name != "web_result.py":
+                archive.writestr(name, content)
+    (folder / "daten" / "recht" / "web_result.py").write_text(
+        parts["web_result.py"], encoding="utf-8", newline="\n"
+    )
+    (folder / "daten" / "recht" / "huerden.json").write_text(json.dumps(rules), encoding="utf-8")
 
 
 @pytest.fixture
@@ -674,6 +702,30 @@ def catalogue() -> dict[str, dict[str, str]]:
     return {path.stem: read_yaml(path) for path in sorted(TEXTS.glob("*.yaml"))}
 
 
+<<<<<<< HEAD
+def test_a_page_names_the_scripts_it_always_needs(tmp_path: Path) -> None:
+    """Then the browser fetches them at once, and what loads later on purpose stays out."""
+    files = {
+        "plattform/a/seite.js": 'import { x } from "./b.js";\nimport "../../kern.js";\n'
+        'const late = () => import("./spaeter.js");\n',
+        "plattform/a/b.js": 'import {\n  one,\n  two,\n} from "../c.js";\nexport const x = 1;\n',
+        "plattform/c.js": 'export { one } from "./a/b.js"; // a ring does no harm\n',
+        "kern.js": 'const text = "import { no } from nowhere";\n',
+        "plattform/a/spaeter.js": "",
+    }
+    for name, source in files.items():
+        path = tmp_path / "js" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(source, encoding="utf-8")
+    page = plattform.with_preloads("<head>\n</head>\n", tmp_path, ("a/seite",))
+    assert re.findall(r'modulepreload" href="([^"]+)"', page) == [
+        "/js/plattform/a/b.js",
+        "/js/kern.js",
+        "/js/plattform/c.js",
+    ]
+
+
+=======
 def own_scripts() -> list[Path]:
     """Every script of the platform that we wrote."""
     return [
@@ -690,6 +742,7 @@ def test_a_library_from_others_is_named_and_unchanged() -> None:
         assert hashlib.sha256(path.read_bytes()).hexdigest() == FOREIGN.get(name), name
 
 
+>>>>>>> origin/claude/plattform
 def test_every_text_is_used_and_every_used_text_exists() -> None:
     """A missing sentence would break a page, an unused one would grow old unseen."""
     texts = {key for entries in catalogue().values() for key in entries}
@@ -815,7 +868,63 @@ def test_the_platform_knows_which_model_the_site_shows(dist: Path) -> None:
     """``modell.js`` and the server read ``daten/plattform/modell.json`` (form ``Model``)."""
     plattform.build(dist, State("an", 1))
     written = json.loads((dist / "daten/plattform/modell.json").read_text(encoding="utf-8"))
+    found = written.pop("fingerprint")
+    assert re.fullmatch("[0-9a-f]{64}", found)
     assert written == {**MODEL, "data_as_of": "2025-12-31"}
+
+
+def fingerprint_after(dist: Path, **stand: str) -> str:
+    """Build again and return the fingerprint of the model."""
+    if stand:
+        path = dist / "daten" / "stand.json"
+        path.write_text(json.dumps({**STAND, **stand}), encoding="utf-8")
+    plattform.write_model(dist)
+    return json.loads((dist / "daten/plattform/modell.json").read_text(encoding="utf-8"))[
+        "fingerprint"
+    ]
+
+
+def test_the_fingerprint_ignores_everything_but_the_model(dist: Path) -> None:
+    """A new commit, another packing or another order of the files is still the same model."""
+    before = fingerprint_after(dist)
+    assert fingerprint_after(dist, commit="f" * 40) == before
+    backwards = dict(reversed(MODEL_PARTS.items()))
+    write_small_model(dist, backwards, dict(reversed(RULES.items())), packed=zipfile.ZIP_DEFLATED)
+    assert fingerprint_after(dist) == before
+
+
+@pytest.mark.parametrize(
+    ("parts", "rules"),
+    [
+        ({"parameters/base.yaml": "vat: 1.5\n"}, {}),
+        ({"src/ahv_model/model.py": "def run(): return 1\n"}, {}),
+        ({"web_result.py": "def card(): return 1\n"}, {}),
+        ({"parameters/new.yaml": ""}, {}),
+        ({}, {"regler": {"vat": {"wege": [{"weg": "law"}]}}}),
+    ],
+    ids=["Parameter", "Rechnung", "Ergebnis", "neue Datei", "Hürde im Recht"],
+)
+def test_the_fingerprint_changes_with_the_model(
+    dist: Path, parts: dict[str, str], rules: dict[str, Any]
+) -> None:
+    """Then every proposal is computed again."""
+    before = fingerprint_after(dist)
+    write_small_model(dist, {**MODEL_PARTS, **parts}, {**RULES, **rules})
+    assert fingerprint_after(dist) != before
+
+
+def test_content_cannot_move_between_two_files_unnoticed() -> None:
+    """Name and content are kept apart, so two different models never look the same."""
+    one = plattform.fingerprint({"a": b"x", "b": b"y"})
+    assert one != plattform.fingerprint({"a": b"y", "b": b"x"})
+    assert one != plattform.fingerprint({"a": b"xb", "": b"y"})
+
+
+def test_without_the_model_the_build_stops_and_says_so(dist: Path) -> None:
+    """Otherwise every result would hang on the fingerprint of an empty model."""
+    (dist / "modell" / "ahv-modell.zip").unlink()
+    with pytest.raises(PlatformError, match=r"ahv-modell\.zip fehlt"):
+        plattform.build(dist, State("an", 1))
 
 
 def test_the_build_writes_texts_as_the_scripts_expect_them(dist: Path) -> None:

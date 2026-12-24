@@ -3,6 +3,7 @@
 import { emptyProposal, problemInProposal } from "../arbeitsplatz/inhalt.js";
 import { inDays, list, newCode, now, Refusal } from "../attrappe.js";
 import { problemInChart, problemInDeck } from "../grafiken/pruefen.js";
+import { withoutNotes } from "../grafiken/regeln.js";
 import { FORMS } from "./aufrufe.js";
 import { problemsOf } from "./formen.js";
 
@@ -91,6 +92,9 @@ function statusOf({ editions: all, share_token, deleted_at }) {
   return share_token ? "link" : "private";
 }
 
+/** Der Entwurf, wie ihn andere bekommen: Vorträge ohne die Notizen zu den Folien. */
+export const forOthers = ({ kind, draft }) => (kind === "deck" ? withoutNotes(draft) : draft);
+
 function cardOf(document) {
   const newest = document.editions.at(-1);
   return {
@@ -100,7 +104,7 @@ function cardOf(document) {
     title: document.title,
     status: statusOf(document),
     public_edition: publicEdition(document)?.number ?? null,
-    changed_since_edition: newest ? JSON.stringify([document.title, document.draft]) !== JSON.stringify([newest.title, newest.content]) : false,
+    changed_since_edition: newest ? JSON.stringify([document.title, forOthers(document)]) !== JSON.stringify([newest.title, newest.content]) : false,
     updated_at: document.updated_at,
     deleted_at: document.deleted_at,
   };
@@ -108,17 +112,20 @@ function cardOf(document) {
 
 /** Ein Dokument für die Person, der es gehört. */
 export function documentView(document) {
-  const first = document.editions.length === 0;
-  const waits = first || !sameNumbers(document) || publicEdition(document)?.title !== document.title;
-  const because = first
-    ? ["new"]
-    : [...(publicEdition(document)?.title === document.title ? [] : ["title"]), ...(sameNumbers(document) ? [] : ["numbers"])];
+  const isRefused = ({ state, published_at }) => state === "hidden" || state === "rejected" || (state === "withdrawn" && Boolean(published_at));
+  const last = publicEdition(document);
+  const because = [
+    ...(last && last.title !== document.title ? ["title"] : []),
+    ...(last && !sameNumbers(document) ? ["numbers"] : []),
+    ...(document.editions.some(isRefused) ? ["after_decision"] : last ? [] : ["new"]),
+  ];
+  const waits = because.length > 0;
   return {
     ...cardOf(document),
     draft: document.draft,
     revision: document.revision,
     share_token: document.share_token,
-    editions: document.editions.map(editionView),
+    editions: document.editions.map(editionView).reverse(),
     next_edition: { waits, because, answer_by: waits ? inDays(4) : null },
   };
 }

@@ -13,9 +13,11 @@ series end in 2070, so a person can read the file.
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import re
 import subprocess
+import sys
 from collections.abc import Mapping
 from importlib import metadata
 from pathlib import Path
@@ -110,8 +112,25 @@ def example(proposal: dict[str, Any], model: dict[str, str]) -> dict[str, Any]:
     }
 
 
-def model_state() -> dict[str, str]:
-    """Version and commit of the model: the last commit that touched it."""
+def fingerprint() -> str:
+    """The same fingerprint the build writes for these files (``write_model`` in ``plattform.py``).
+
+    ``web/`` is a folder of scripts and no package, so the build is loaded by its path.
+    """
+    spec = importlib.util.spec_from_file_location("web_build", WEB_DIR / "build.py")
+    assert spec is not None and spec.loader is not None
+    site = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = site
+    spec.loader.exec_module(site)
+    root, rules = paths.REPO_ROOT, site.web_script("recht/bauen").load_rules()
+    files = {path.relative_to(root).as_posix(): path.read_bytes() for path in site.model_files()}
+    files["web_result.py"] = Path(web_result.__file__).read_bytes()
+    files["huerden.json"] = site.plattform.sorted_json(json.dumps(rules).encode())
+    return site.plattform.fingerprint(files)
+
+
+def model_of_today() -> dict[str, str]:
+    """Version, commit and fingerprint of the model. The commit is the last one that touched it."""
     commit = subprocess.run(
         ["git", "log", "-1", "--format=%H", "--", "src/ahv_model", "parameters", "data"],
         cwd=paths.REPO_ROOT,
@@ -122,6 +141,7 @@ def model_state() -> dict[str, str]:
     return {
         "version": metadata.version("ahv-model"),
         "commit": commit,
+        "fingerprint": fingerprint(),
         "data_as_of": f"{web_result.kept_run('base', {}).years[0]}-12-31",
     }
 
@@ -180,7 +200,7 @@ def accounts(people: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def main() -> None:
     """Compute everything and write the file."""
     source = read_yaml(SOURCE)
-    model = model_state()
+    model = model_of_today()
     law = computed({"settings": {"scenario": "base", "values": {}}}, model)
     content = {
         "MODEL": model,

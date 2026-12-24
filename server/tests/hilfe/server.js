@@ -27,7 +27,7 @@ const SITE = {
   "person.html": FRAME,
   "grafik.html": FRAME,
   "folien.html": FRAME,
-  "daten/plattform/modell.json": JSON.stringify({ version: "2.0.0", commit: "a".repeat(40), data_as_of: "2025-12-31" }),
+  "daten/plattform/modell.json": JSON.stringify({ version: "2.0.0", commit: "a".repeat(40), fingerprint: "a".repeat(64), data_as_of: "2025-12-31" }),
 };
 
 // SQLite im Speicher antwortet sofort, D1 über das Netz. Ohne diese Pause käme nie eine andere Anfrage dazwischen, und zwei Geräte zur selben Zeit
