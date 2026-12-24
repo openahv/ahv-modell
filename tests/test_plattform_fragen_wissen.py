@@ -104,7 +104,8 @@ def test_the_knowledge_base_has_the_state_of_the_website(
     stand = read_json(dist / "daten" / "stand.json")
     commit = stand["commit_short"]
     assert work.problems == []
-    assert sorted(p.name for p in folder.iterdir()) == sorted([commit, f"index-{commit}.json"])
+    files = [commit, f"chat-{commit}.json", f"index-{commit}.json"]
+    assert sorted(path.name for path in folder.iterdir()) == sorted(files)
     index = read_json(folder / f"index-{commit}.json")
     assert index["commit"] == commit
     files = {path.stem for path in (folder / commit).iterdir()}
@@ -135,6 +136,42 @@ def test_every_answer_leads_somewhere(
         based_on, values = work.builder.settings_of(setting)
         assert page == "rechner.html" and values
         assert web_export.slider_problems(parameters, based_on, values) == []
+
+
+SAID = {"gut für die AHV"}
+"""What stands in «» in an answer and is no name."""
+
+
+def unknown_names(answers: Mapping[str, Any], known: Mapping[str, Any], texts: str) -> list[str]:
+    """Names in «» that stand neither on the website nor at a place the answer names."""
+
+    def flat(text: str) -> str:
+        return " ".join(text.split())
+
+    return [
+        f"{key}: «{name}»"
+        for key, entry in answers.items()
+        for name in re.findall("«([^»]+)»", flat(entry["text"]))
+        if name not in SAID
+        and name not in texts
+        and not any(
+            name in flat(" ".join([known[place].title, *(p.text for p in known[place].pieces)]))
+            for place in entry["read"]
+        )
+    ]
+
+
+def test_an_answer_names_only_buttons_and_pages_that_exist(
+    work: Any, known: dict[str, Any]
+) -> None:
+    """An answer about the calculator would send people to a button that got another name."""
+    folder = LAWS.parents[1] / "texts" / "de"
+    files = [path for path in folder.rglob("*.*") if path.is_file()]
+    texts = " ".join(" ".join(path.read_text(encoding="utf-8").split()) for path in files)
+    answers = work.content["antworten"]["answers"]
+    assert unknown_names(answers, known, texts) == []
+    wrong = {"probe": {"text": "Klicken Sie auf «Alles löschen, bitte».", "read": ["ueber"]}}
+    assert unknown_names(wrong, known, texts) == ["probe: «Alles löschen, bitte»"]
 
 
 def test_a_number_of_an_answer_shows_where_it_comes_from(
@@ -466,7 +503,7 @@ def test_the_tables_of_the_laws_hold_their_values(
         for article, entry in law["articles"].items()
         if entry.get("table")
     ]
-    assert len(tables) == 3
+    assert len(tables) == 4
     for key, article, entry in tables:
         numbers = re.findall(r"\d+,\d+", " ".join(entry["text"]))
         assert len(numbers) >= 2, article
@@ -847,11 +884,14 @@ def test_the_ai_gets_every_slider_with_its_limits(
     """``chat-<commit>.json``: what the server tells the AI and what the checker compares with."""
     facts = read_json(dist / "daten" / "wissen" / f"chat-{result['commit']}.json")
     groups = read_json(work.dist / "daten" / "regler.json")["groups"]
-    assert set(facts["sliders"]) == {name for group in groups for name in group["parameters"]}
+    assert set(facts["sliders"]) >= {name for group in groups for name in group["parameters"]}
     for name, slider in facts["sliders"].items():
         assert slider["min"] <= slider["now"] <= slider["max"], name
         assert slider["name"].strip(), name
-        assert slider["from"] or slider["until"], name
+        # a law starts in a year, a development is reached in one, a few hold for all years
+        assert not (slider["from"] and slider["until"]), name
+    assert facts["sliders"]["reference_age_men"]["from"]
+    assert facts["sliders"]["immigration"]["until"] == 2055
     for name, listed in facts["examples"].items():
         assert name in facts["sliders"]
         assert listed
