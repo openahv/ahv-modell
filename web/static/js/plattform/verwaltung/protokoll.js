@@ -19,7 +19,10 @@ export function log({ t }, host) {
     const [kind, name = ""] = object.split(/:(.*)/s);
     if (kind === "meldung") return el("a", { href: `#eingang/${name}` }, t("woran.meldung", { kennung: name }));
     if (kind === "konto") return about && el("a", { href: `#finden/${encodeURIComponent(name)}` }, about);
-    if (kind === "vorschlag") return t("woran.vorschlag", { kennung: name.replace("/", ", ") });
+    if (kind === "vorschlag") {
+      const [code, number] = name.split("/");
+      return number ? t("woran.fassung", { kennung: code, nummer: number }) : t("woran.vorschlag", { kennung: code });
+    }
     if (kind === "schalter") return wordOr(() => t(`schalter.${name}`), name);
     if (kind === "einstellung") return wordOr(() => t(`einstellung.${name}`), name);
     if (kind === "menge") return wordOr(() => t(`menge.${name}`), name);

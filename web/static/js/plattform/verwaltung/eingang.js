@@ -104,7 +104,8 @@ export function inbox(page, host) {
     current = key;
     draw();
     host.classList.toggle("v-open", key !== "");
-    if (!quiet && file.getBoundingClientRect().top < 0) host.scrollIntoView({ block: "start" });
+    // Auf dem Telefon beginnt der Fall oben, daneben nur, wenn sein Anfang nicht mehr zu sehen ist
+    if (!quiet && (!isWide() || file.getBoundingClientRect().top < 0)) host.scrollIntoView({ block: "start" });
     if (key && !key.includes("/")) return showTicket(page, file, key, { now, quiet, items: () => box.items, titleOf, finished });
     const item = key ? box.items.find((one) => keyOf(one) === key) : null;
     clear(file).append(

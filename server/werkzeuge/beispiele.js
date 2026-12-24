@@ -147,15 +147,16 @@ async function publish(proposal, author) {
         document,
         edition.number,
       ],
-      [
-        "INSERT INTO audit_log (at, actor_id, action, object) VALUES (?, 'beispiel-team', 'edition.approve', ?)",
-        at,
-        `vorschlag:${proposal.code}/${edition.number}`,
-      ],
     ]);
   }
   return document;
 }
+
+/** Das Protokoll zu allen Fassungen, in der Reihenfolge der Zeit, wie es entstanden wäre. */
+const approvals = () =>
+  PROPOSALS.flatMap(({ code, editions }) => editions.map(({ number, published_at: at }) => [moved(at), `vorschlag:${code}/${number}`]))
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map((row) => ["INSERT INTO audit_log (at, actor_id, action, object) VALUES (?, 'beispiel-team', 'edition.approve', ?)", ...row]);
 
 const note = (owner, document, minute, anchor, label, body) => [
   "INSERT INTO note (id, owner_id, document_id, anchor, anchor_label, body, model_version, model_commit, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -215,6 +216,7 @@ export async function seed() {
       STARTED,
       STARTED,
     ],
+    ...approvals(),
     ...(await ticketSteps()),
   ]);
   return documents;

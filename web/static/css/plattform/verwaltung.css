@@ -2,7 +2,7 @@
 
 [data-page="verwaltung"] main h1 { margin: 0 0 0.2rem; font-size: 1.6rem; }
 .v-nav { margin: 0 0 1.2rem; border-bottom: 1px solid var(--linie); }
-.v-nav ul { display: flex; gap: 0 1.4rem; margin: 0; padding: 0; overflow-x: auto; list-style: none; scrollbar-width: none; }
+.v-nav ul { display: flex; flex-wrap: wrap; gap: 0 1.4rem; margin: 0; padding: 0; list-style: none; }
 .v-nav li { margin: 0; }
 .v-nav a { display: inline-flex; align-items: center; min-height: 2.75rem; color: inherit; white-space: nowrap; text-decoration: none; border-bottom: 3px solid transparent; }
 .v-nav a:hover { border-bottom-color: var(--linie-stark); }
@@ -73,7 +73,8 @@
 .v-actions:empty { display: none; }
 .v-actions.v-step { position: static; padding-top: 1rem; }
 .v-actions .p-buttons { margin: 0.7rem 0; }
-.v-form .v-message { min-height: 10.5rem; }
+:is(.v-form, .v-public-text) .p-field textarea { min-height: 6rem; }
+.v-form .p-field .v-message { min-height: 10.5rem; }
 .v-links { margin: -0.4rem 0 1.1rem; font-size: 0.95rem; }
 .v-links ul { margin: 0; padding-left: 1.1rem; }
 .v-links .p-link { font-size: 0.9rem; }

@@ -22,6 +22,7 @@
 
 /* Formular */
 .h-form { max-width: 40rem; }
+.h-form .p-field textarea { min-height: 6rem; }
 .h-choices { margin: 0 0 1.1rem; padding: 0; border: 0; }
 .h-choices legend { padding: 0; }
 .h-choice { display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.4rem 0.6rem; line-height: 1.4; border: 1px solid transparent; border-radius: 5px; cursor: pointer; }
