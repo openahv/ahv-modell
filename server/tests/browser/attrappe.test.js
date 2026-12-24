@@ -6,6 +6,7 @@ import { answer, HANDLERS, preview, Refusal } from "../../../web/static/js/platt
 import { ACCOUNTS } from "../../../web/static/js/plattform/beispiele.js";
 import { CALLS } from "../../src/rahmen/aufrufe.js";
 import { problemsOf } from "../../src/rahmen/formen.js";
+import { proposal } from "../dokumente/vorschlag-beispiel.js";
 import { exampleOf, pathOf } from "../hilfe/beispielwerte.js";
 import { expected, ROLES } from "../hilfe/rechte.js";
 
@@ -93,12 +94,9 @@ const TOUR = [
   ["startVerification", { who: "beispiel-i", body: { method: "org_email", address: "person@beispiel-hochschule.ch" }, keep: "verification" }],
   ["completeVerification", { who: "beispiel-i", at: (kept) => ({ id: kept.verification.id }), body: { code: "123456" } }],
   ["listDocuments", { who: G }],
-  ["createDocument", { who: G, body: { id: "neues-dokument-beispiel-1", draft: { format: 1, settings: { scenario: "base", values: {} } } } }],
+  ["createDocument", { who: G, body: { id: "neues-dokument-beispiel-1", kind: "proposal", draft: proposal() } }],
   ["getDocument", { who: G, at: { id: OWN } }],
-  [
-    "saveDocument",
-    { who: G, at: { id: OWN }, body: { title: "Neuer Titel", draft: { format: 1, settings: { scenario: "low", values: {} } }, revision: 1 } },
-  ],
+  ["saveDocument", { who: G, at: { id: OWN }, body: { title: "Neuer Titel", draft: proposal(), revision: 1, aside: proposal({ summary: "" }) } }],
   ["listSnapshots", { who: G, at: { id: OWN } }],
   ["getSnapshot", { who: G, at: { id: OWN, revision: 1 } }],
   ["nameSnapshot", { who: G, at: { id: OWN, revision: 1 } }],
@@ -106,7 +104,7 @@ const TOUR = [
   ["restoreDocument", { who: G, at: { id: "neues-dokument-beispiel-1" } }],
   ["setShare", { who: G, at: { id: OWN }, keep: "share" }],
   ["getShared", { body: (kept) => ({ token: kept.share.share_token }) }],
-  ["submitEdition", { who: G, at: { id: OWN }, body: { revision: 2 } }],
+  ["submitEdition", { who: G, at: { id: OWN }, body: { revision: 3 } }],
   ["listNotes", { who: G }],
   ["saveNote", { who: G, at: { id: "neue-notiz-beispiel-eins" }, body: { revision: 0 } }],
   ["deleteNote", { who: G, at: { id: "neue-notiz-beispiel-eins" } }],
@@ -221,7 +219,7 @@ test("eine falsche Eingabe lehnt er ab wie der Server und nennt das Feld", async
 test("zwei Geräte: Wer mit altem Stand speichert, bekommt den neuen und überschreibt nichts", async () => {
   preview.be(G);
   const path = `/documents/${OWN}`;
-  const draft = { format: 1, settings: { scenario: "base", values: {} } };
+  const draft = proposal();
   assert.equal((await answer("PUT", path, { title: "Handy", draft, revision: 1 })).status, 200);
   const late = await answer("PUT", path, { title: "Laptop", draft, revision: 1 });
   assert.equal(late.status, 409);

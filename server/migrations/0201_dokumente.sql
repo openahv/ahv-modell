@@ -19,7 +19,7 @@ CREATE TABLE document (
 CREATE INDEX document_owner ON document (owner_id, kind, updated_at);
 CREATE INDEX document_public ON document (kind, public_edition) WHERE public_edition IS NOT NULL;
 
--- Verlauf der Arbeitsfassung, höchstens 40 je Dokument. Benannte bleiben, die ältesten unbenannten fallen zuerst weg.
+-- Verlauf der Arbeitsfassung, höchstens 40 je Dokument. Benannte bleiben. Von den anderen fällt zuerst weg, was am selben Tag noch einen jüngeren hat.
 CREATE TABLE document_snapshot (
   document_id        TEXT NOT NULL REFERENCES document (id) ON DELETE CASCADE,
   revision           INTEGER NOT NULL,
@@ -34,3 +34,18 @@ BEGIN SELECT RAISE(ABORT, 'document: beginnt privat'); END;
 -- Aus dem Papierkorb kommt etwas immer privat zurück. Darum entsteht dort auch kein Link (und keine Fassung, siehe edition_not_in_trash).
 CREATE TRIGGER document_in_trash BEFORE UPDATE OF share_token ON document WHEN NEW.share_token IS NOT NULL AND NEW.deleted_at IS NOT NULL
 BEGIN SELECT RAISE(ABORT, 'document: liegt im Papierkorb'); END;
+
+-- Ein eigenes Dokument mit seinem Stand, nur für die Person, der es gehört. Den Stand leitet einzig diese Sicht ab. Verborgen geht allem vor, denn solange
+-- zeigt auch der geheime Link nichts. Danach zählt die neuste Fassung, falls sie wartet oder abgelehnt ist. Was sonst öffentlich ist, sagt public_edition.
+-- Eine zurückgenommene Fassung, die nie erschien, hat niemand gesehen. Sie ändert am Stand nichts.
+CREATE VIEW own_document AS
+SELECT d.*,
+       CASE WHEN d.hidden_at IS NOT NULL THEN 'hidden'
+            WHEN n.withdrawn_at IS NULL AND n.state IN ('waiting', 'rejected') THEN n.state
+            WHEN d.public_edition IS NOT NULL THEN 'public'
+            WHEN EXISTS (SELECT 1 FROM edition e WHERE e.document_id = d.id AND e.published_at IS NOT NULL AND e.withdrawn_at IS NOT NULL) THEN 'withdrawn'
+            WHEN d.share_token IS NOT NULL THEN 'link'
+            ELSE 'private' END AS status,
+       coalesce(n.title <> d.title OR n.content <> d.draft, 0) AS changed_since_edition
+FROM document d
+LEFT JOIN edition n ON n.document_id = d.id AND n.number = (SELECT max(number) FROM edition WHERE document_id = d.id);

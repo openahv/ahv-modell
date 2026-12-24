@@ -971,3 +971,28 @@ works(
   [report("m1", "feedback", { about: null, doc: null, from: "p2" }), DELETED],
   [["SELECT body FROM ticket", "Text"]],
 );
+
+// Stand eines eigenen Dokuments (Sicht own_document)
+const STATE = "SELECT status FROM own_document";
+const CHANGED = "SELECT changed_since_edition FROM own_document";
+const same = (number) => ["UPDATE document SET title = 'Titel eins', draft = ? WHERE id = ?", `{"text": ${number}}`, DOC];
+works(
+  "Stand: privat",
+  [],
+  [
+    [STATE, "private"],
+    [CHANGED, 0],
+  ],
+); // prettier-ignore
+works("Stand: mit Link", [SHARE], [[STATE, "link"]]);
+works("Stand: wartet, auch neben einer öffentlichen Fassung", [...FIRST, submit(2)], [[STATE, "waiting"]]);
+works("Stand: abgelehnt", [submit(1), reject(1)], [[STATE, "rejected"]]);
+works("Stand: öffentlich, auch wenn es daneben einen Link gibt", [...FIRST, SHARE], [[STATE, "public"]]);
+works("Stand: verborgen geht allem vor", [...FIRST, SHARE, submit(2), hide(1)], [[STATE, "hidden"]]);
+works("Stand: zurückgezogen, auch wenn noch eine wartete", [...FIRST, submit(2), withdraw(1)], [[STATE, "withdrawn"]]);
+works("Stand: eine wartende zurückgenommen, die erste bleibt öffentlich", [...FIRST, submit(2), withdraw(2)], [[STATE, "public"]]);
+works("Stand: was nie erschien, ist zurückgenommen wieder privat", [submit(1), withdraw(1)], [[STATE, "private"]]);
+works("Stand: nach dem Papierkorb privat", [...FIRST, SHARE, TRASH, ["UPDATE document SET deleted_at = NULL"]], [[STATE, "private"]]);
+works("seit der neusten Fassung nichts geändert", [...FIRST, submit(2), same(2)], [[CHANGED, 0]]);
+works("seit der neusten Fassung den Text geändert", [...FIRST, submit(2), same(1)], [[CHANGED, 1]]);
+works("seit der neusten Fassung den Titel geändert", [submit(1), same(1), ["UPDATE document SET title = 'Neu'"]], [[CHANGED, 1]]);
