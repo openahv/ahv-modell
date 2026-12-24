@@ -237,6 +237,43 @@ for (const [index, first] of Object.keys(ASKS).entries()) {
   });
 }
 
+test("ein benutzter Code oder Link macht seinen Platz frei, sonst käme die Person nur einmal in der Stunde hinein", async () => {
+  const server = await newServer({ stage: 2 });
+  await newAccount(server, MAIL, { app: true });
+  advanceClock(HOUR);
+  const attack = async (i) => {
+    for (let k = 0; k < 3; k += 1) {
+      await askCode(elsewhere(server, 10 + 10 * i + k));
+      await ASKS["ein neues Passwort"]({ from: elsewhere(server, 100 + 10 * i + k) });
+    }
+  };
+  let password = PASSWORD;
+  for (let i = 1; i <= 3; i += 1) {
+    await attack(i);
+    const browser = elsewhere(server, 200 + i);
+    await askCode(browser);
+    const { code: mail_code } = lastMail(server, MAIL, "code").data;
+    assert.equal((await passwordSignIn(browser, MAIL, password, { mail_code })).body.stage, "first_step", `Code ${i}`);
+    await browser.call("POST", "/password/forgot", { email: MAIL });
+    const { token } = lastMail(server, MAIL, "password_reset").data;
+    password = `neues Passwort Nummer ${i}`;
+    assert.equal((await browser.call("POST", "/password/reset", { token, password })).status, 204, `Link ${i}`);
+  }
+});
+
+test("bestätigt der Mailserver zu spät, gilt der Code trotzdem, und es gehen nicht mehr Mails hinaus als sonst", async () => {
+  const server = await newServer({ stage: 2 });
+  await newAccount(server, MAIL, { app: true });
+  advanceClock(HOUR);
+  server.mail.box.length = 0;
+  const browser = elsewhere(server);
+  server.mail.fail = Object.assign(new Error("keine Antwort"), { onItsWay: true });
+  for (let i = 0; i < 6; i += 1) await askCode(browser).catch(() => {});
+  assert.equal(server.mail.box.length, 2);
+  const { code: mail_code } = lastMail(server, MAIL, "code").data;
+  assert.equal((await passwordSignIn(browser, MAIL, PASSWORD, { mail_code })).body.stage, "first_step");
+});
+
 test("sechzig fremde Bitten im selben Augenblick verdrängen die eine der echten Person nicht", async () => {
   const server = await newServer({ stage: 2 });
   await newAccount(server, MAIL, { app: true });
@@ -272,6 +309,22 @@ test("wer eine Adresse kennt, verbraucht damit nie alle Mails des Tages", async 
   }
   assert.equal((await elsewhere(server, 250).call("POST", "/session/code", { email: "andere@beispiel.test", purpose: "recovery" })).status, 202);
   assert.equal(server.mail.box.at(-1).to, "andere@beispiel.test");
+});
+
+test("ein einziger Anschluss verbraucht nie alle Mails des Tages, auch nicht mit vielen Adressen", async () => {
+  const server = await newServer({ stage: 2, now: "2027-03-01T12:00:00.000Z" });
+  const known = Array.from({ length: 5 }, (_, i) => `person${i}@beispiel.test`);
+  for (const email of [...known, MAIL]) await newAccount(server, email);
+  server.mail.box.length = 0;
+  const attacker = elsewhere(server, 1);
+  for (let hour = 0; hour < 23; hour += 1) {
+    advanceClock({ hours: 1, seconds: 1 });
+    for (let i = 0; i < 10; i += 1) await attacker.call("POST", "/session/code", { email: known[i % 5], purpose: "recovery" });
+  }
+  // Der Prüfwert des Anschlusses entsteht jeden Tag neu. Über Mitternacht hinweg sind es darum zweimal dreissig, und für die anderen bleiben zwanzig
+  assert.equal(server.mail.box.length, 60);
+  await askCode(elsewhere(server, 2), "recovery");
+  assert.equal(server.mail.box.at(-1).to, MAIL);
 });
 
 test("ging eine Mail nicht hinaus, zählt sie nicht, und der letzte Code, der ankam, gilt weiter", async () => {

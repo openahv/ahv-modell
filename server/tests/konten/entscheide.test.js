@@ -130,11 +130,20 @@ test("jede Mail über den Zugang nennt den Grund wörtlich und einen Weg, sich z
     assert.ok(decision === "unblock" || text.includes("https://openahv.test/meldung"), text);
     assert.equal((await lastLog()).reason, reason, "im Protokoll steht dasselbe");
   }
-  // Ein Name geht nie durchs Netz, und ein Zeilenwechsel sieht nie aus wie ein neuer Absatz von uns
+  // Ein Zeilenwechsel sieht nie aus wie ein neuer Absatz von uns. Was wie der Name klingt, fehlt nur im Protokoll
   assert.match(
     await mail("end_sessions", "Beispielperson hat angerufen.\n\nFreundliche Grüsse"),
-    /Der Grund: … hat angerufen\. Freundliche Grüsse\n/,
+    /Der Grund: Beispielperson hat angerufen\. Freundliche Grüsse\n/,
   );
+  assert.equal((await lastLog()).reason, "… hat angerufen. Freundliche Grüsse");
+});
+
+test("wer noch keinen Namen hat, heisst «Neue Person», und im Protokoll fehlt deswegen kein Wort", async () => {
+  const server = await start();
+  await db.run("UPDATE profile SET display_name = 'Neue Person' WHERE member_id = 'person'");
+  const reason = "Eine fremde Person war angemeldet. Bitte richten Sie eine neue App ein.";
+  assert.equal((await decide(server, "person", "end_sessions", { reason })).status, 204);
+  assert.equal((await lastLog()).reason, reason);
 });
 
 test("ein Grund passt immer in die Mail", async () => {

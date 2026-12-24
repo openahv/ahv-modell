@@ -9,7 +9,9 @@ import { Duplex } from "node:stream";
 export async function startMailServer({ account = "post@openahv.test", password = "nur-fuer-den-test", answers = {} } = {}) {
   const mails = [];
   const talks = [];
+  const sockets = new Set();
   const server = createServer((socket) => {
+    sockets.add(socket);
     const talk = [];
     talks.push(talk);
     let [buffer, data, mail] = ["", null, {}];
@@ -54,7 +56,10 @@ export async function startMailServer({ account = "post@openahv.test", password 
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const { port } = server.address();
-  return { port, mails, talks, account, password, close: () => new Promise((resolve) => server.close(resolve)) };
+  const cut = () => {
+    for (const socket of sockets) socket.destroy(); // mitten im Gespräch weg
+  };
+  return { port, mails, talks, account, password, cut, close: () => new Promise((resolve) => server.close(resolve)) };
 }
 
 /** Dieselbe Funktion wie `connect` aus cloudflare:sockets, für Node. */
