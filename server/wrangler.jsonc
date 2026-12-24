@@ -2,7 +2,8 @@
 //
 // Oben steht die echte Seite. «env.test» ist die geschützte Testumgebung, «previews» gilt für die Vorschau je Zweig. Alle drei haben eigene Datenbanken,
 // ein Test prüft das. Die Kennungen der Datenbanken trägt ein Mensch ein, sobald er sie angelegt hat (npx wrangler d1 create … --jurisdiction eu).
-// Stufe und Schalter stehen nicht hier, sondern in web/site.yaml. «npm run ausliefern» liest sie dort und gibt sie mit.
+// Stufe und Schalter stehen nicht hier, sondern in web/site.yaml. «npm run ausliefern» liest sie dort und gibt sie mit. Ein blankes «wrangler deploy»
+// lässt sie weg, dann bleibt der Server zu. In der Vorschau je Zweig ist die Plattform aus, wie auf der gebauten Seite. Zum Ausprobieren gibt es die Testumgebung.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "openahv",
@@ -44,7 +45,7 @@
   "observability": { "enabled": true, "redact_query_string": true, "logs": { "enabled": true, "invocation_logs": false } },
 
   "previews": {
-    "vars": { "OPENAHV_ADRESSEN": "*", "OPENAHV_PLATTFORM": "an", "OPENAHV_STUFE": "3" },
+    "vars": { "OPENAHV_ADRESSEN": "*", "OPENAHV_PLATTFORM": "aus", "OPENAHV_STUFE": "1" },
     "d1_databases": [
       {
         "binding": "DB",

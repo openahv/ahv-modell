@@ -9,6 +9,9 @@ import { parse } from "yaml";
 const window = new Window({ url: "https://openahv.test/" });
 for (const name of ["document", "location", "Node", "CSS", "HTMLElement", "KeyboardEvent"])
   Object.defineProperty(globalThis, name, { value: window[name], configurable: true });
+// Ein Bildschirm, der mal breit und mal schmal ist.
+const screen = { matches: false, addEventListener: (_, run) => (screen.turn = run) };
+globalThis.matchMedia = () => screen;
 Object.assign(document.body.dataset, { root: "/", plattform: "an", stufe: "2" });
 globalThis.fetch = async () => Response.json(parse(readFileSync(new URL("../../../web/texts/de/plattform/gemeinsam.yaml", import.meta.url), "utf8")));
 
@@ -18,6 +21,25 @@ const { PEOPLE, PROPOSALS } = await import("../../../web/static/js/plattform/bei
 const { el } = parts;
 await parts.ready();
 beforeEach(() => document.body.replaceChildren());
+
+test("die Meldezeile steht schon da, bevor es etwas zu melden gibt", async () => {
+  await parts.ready();
+  const place = document.querySelector("#p-toasts[role=status][aria-live=polite]");
+  assert.ok(place && place.childNodes.length === 0);
+  parts.announce("Gespeichert");
+  assert.ok(document.getElementById("p-toasts") === place);
+  assert.equal(place.textContent, "Gespeichert");
+});
+
+test("ist ein Fenster offen, steht die Meldung darin. Schliesst es, bleibt sie noch stehen", () => {
+  const dialog = parts.openDialog("Teilen", el("p", {}, "Link"));
+  parts.announce("Kopiert");
+  assert.equal(dialog.querySelector(".p-toasts").textContent, "Kopiert");
+  dialog.close();
+  assert.equal(document.getElementById("p-toasts").textContent, "Kopiert");
+  parts.announce("Gespeichert");
+  assert.equal(document.querySelectorAll(".p-toast").length, 1);
+});
 
 const later = (value, time) => new Promise((resolve) => setTimeout(() => resolve(value), time));
 const place = () => {
@@ -59,7 +81,9 @@ test("laden: Fehler des Servers und Fehler im Code lassen niemanden ewig warten"
   await parts.patiently(host, load, () => null);
   assert.match(host.textContent, /Pause/);
   assert.equal(seen.mock.callCount(), 0);
+  host.querySelector("button").focus();
   host.querySelector("button").click();
+  assert.ok(document.activeElement === host, "der Knopf ist weg, der Fokus bleibt an diesem Ort");
   await until(2);
   assert.match(host.textContent, /nicht geklappt/);
   assert.equal(seen.mock.callCount(), 1, "ein Fehler im Code steht in der Konsole");
@@ -74,7 +98,7 @@ test("ein Fehler steht beim Feld, das der Server nennt, sonst über den Knöpfen
   document.body.append(form);
   parts.showError(form, new ApiError("invalid", { field: "email" }));
   assert.equal(mail.getAttribute("aria-invalid"), "true");
-  assert.equal(document.activeElement, mail);
+  assert.ok(document.activeElement === mail, "der Fokus steht am falschen Ort");
   for (const id of mail.getAttribute("aria-describedby").split(" ")) assert.ok(document.getElementById(id), id);
   parts.showError(form, new ApiError("too_many", { retryAfter: 7000 }));
   assert.equal(mail.getAttribute("aria-invalid"), null);
@@ -82,6 +106,54 @@ test("ein Fehler steht beim Feld, das der Server nennt, sonst über den Knöpfen
   parts.clearErrors(form);
   assert.ok([...form.querySelectorAll(".p-error")].every((node) => node.hidden && !node.textContent));
   assert.throws(() => parts.errorText(new TypeError("x")), TypeError, "nur Fehler des Servers bekommen einen Satz");
+});
+
+test("abgelaufen, während jemand schrieb: Anmelden geht in einem neuen Fenster, und der Text bleibt", () => {
+  const text = el("textarea", {});
+  text.value = "Zwei Stunden Arbeit";
+  const form = el("form", {}, parts.field("Text", text, { name: "body" }), el("div", { class: "p-buttons" }));
+  document.body.append(form);
+  for (const code of ["not_signed_in", "factor_missing"]) {
+    parts.showError(form, new ApiError(code));
+    const link = form.querySelector(".p-form-error a");
+    assert.deepEqual([link.getAttribute("href"), link.getAttribute("target")], ["/anmelden", "_blank"]);
+  }
+  assert.equal(text.value, "Zwei Stunden Arbeit");
+  parts.showError(form, new ApiError("paused"));
+  assert.equal(form.querySelector(".p-form-error a"), null);
+});
+
+test("senden: nie zweimal zugleich, der Knopf behält den Fokus, und ein Fehler steht am richtigen Ort", async (context) => {
+  const save = el("button", { type: "submit" }, "Speichern");
+  const mail = el("input", {});
+  const form = el("form", {}, parts.field("Mail", mail, { name: "email" }), el("div", { class: "p-buttons" }, save));
+  document.body.append(form);
+  const answers = [Promise.withResolvers(), Promise.withResolvers(), Promise.withResolvers()];
+  let sent = 0;
+  parts.onSubmit(form, () => answers[sent++].promise);
+  const press = () => form.dispatchEvent(new window.Event("submit", { cancelable: true, bubbles: true }));
+  save.focus();
+  assert.equal(press(), false, "der Browser sendet nichts selbst");
+  press();
+  assert.equal(sent, 1);
+  assert.deepEqual([save.getAttribute("aria-disabled"), save.disabled], ["true", false]);
+  assert.ok(document.activeElement === save);
+  answers[0].reject(new ApiError("invalid", { field: "email" }));
+  await later(null, 5);
+  assert.equal(save.getAttribute("aria-disabled"), null);
+  assert.equal(mail.getAttribute("aria-invalid"), "true");
+  press();
+  assert.equal(sent, 2);
+  assert.equal(mail.getAttribute("aria-invalid"), null, "ein neuer Versuch räumt den alten Fehler weg");
+  const seen = context.mock.method(console, "error", () => {});
+  answers[1].reject(new TypeError("Fehler im Code"));
+  await later(null, 5);
+  assert.match(form.querySelector(".p-form-error").textContent, /nicht geklappt/);
+  assert.equal(seen.mock.callCount(), 1);
+  press();
+  answers[2].resolve();
+  await later(null, 5);
+  assert.ok([...form.querySelectorAll(".p-error")].every((node) => node.hidden));
 });
 
 test("Fenster rechts: Escape schliesst, und der Fokus kehrt zurück", () => {
@@ -94,7 +166,27 @@ test("Fenster rechts: Escape schliesst, und der Fokus kehrt zurück", () => {
   assert.equal(document.querySelectorAll(".p-panel").length, 1);
   panel.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
   assert.equal(document.querySelector(".p-panel"), null);
-  assert.equal(document.activeElement, button);
+  assert.ok(document.activeElement === button, "der Fokus steht am falschen Ort");
+});
+
+test("Fenster rechts auf dem Telefon: Dahinter ist alles zu, auf einem breiten Bildschirm nichts", () => {
+  const button = el("button", {}, "Hilfe");
+  const main = el("main", {}, button);
+  document.body.append(main);
+  parts.announce("Gespeichert");
+  const shut = () => [...document.body.children].filter((node) => node.inert).map((node) => node.localName);
+  button.focus();
+  parts.openPanel("Hilfe", el("p", {}, "eins"));
+  assert.deepEqual(shut(), []);
+  screen.matches = true; // das Telefon wird aufrecht gehalten
+  screen.turn();
+  assert.deepEqual(shut(), ["main"], "die Meldezeile und das Fenster selbst bleiben offen");
+  parts.openPanel("Melden", el("p", {}, "zwei"));
+  assert.deepEqual(shut(), ["main"]);
+  parts.closePanel();
+  assert.deepEqual(shut(), []);
+  assert.ok(document.activeElement === button, "der Fokus steht am falschen Ort");
+  screen.matches = false;
 });
 
 test("«Wer zahlt?»: fünf Gruppen, beide Zeiträume, «Übriges» nur wenn es auffällt", () => {
@@ -135,4 +227,35 @@ test("fremder Text bleibt Text, auch wenn er wie HTML aussieht", () => {
 
 test("die Stufe der Seite entscheidet, was es schon gibt", () => {
   assert.deepEqual([1, 2, 3].map(parts.fromStage), [true, true, false]);
+});
+
+test("eine Seite für Angemeldete lädt neu, sobald in einem anderen Fenster jemand anderes da ist", async (context) => {
+  const { rememberSignIn, forgetSignIn } = await import("../../../web/static/js/plattform/sitzung.js");
+  const other = await import("../../../web/static/js/plattform/sitzung.js?fenster=1");
+  const texts = globalThis.fetch;
+  let who = "p1";
+  const member = () => ({ id: who, name: "Beispielperson", role: "member", verified: true, can: [], notices: [], handle: null });
+  globalThis.fetch = async (address) =>
+    String(address).startsWith("/api/")
+      ? Response.json({ signed_in: true, stage: "full", needs: [], ends_at: null, member: member() })
+      : texts(address);
+  const reload = context.mock.method(window.location, "reload", () => {});
+  document.body.append(el("div", { dataset: { platz: "" } }));
+  try {
+    rememberSignIn(true);
+    assert.equal((await parts.startPage("gemeinsam", { needs: "member" })).member.id, "p1");
+    other.rememberSignIn(true); // dieselbe Person, zum Beispiel nach dem Ablauf
+    await later(null, 50);
+    assert.equal(reload.mock.callCount(), 0, "wer sich neu anmeldet, verliert hier keinen Text");
+    who = "p2";
+    other.rememberSignIn(true);
+    await later(null, 50);
+    assert.equal(reload.mock.callCount(), 1);
+    other.forgetSignIn({ signedOut: true });
+    await later(null, 50);
+    assert.equal(reload.mock.callCount(), 2);
+  } finally {
+    globalThis.fetch = texts;
+    forgetSignIn();
+  }
 });

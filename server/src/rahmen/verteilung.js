@@ -13,7 +13,7 @@
 
 import { count, isService, may, who } from "../kern/index.js";
 import { brake, setup } from "../plattform/index.js";
-import { withoutPersons } from "../plattform/aufgaben.js";
+import { reasonOf } from "../plattform/aufgaben.js";
 import { DbError } from "../plattform/db.js";
 import { isEvents, isReply } from "./antwort.js";
 import { CALLS, LIMITS } from "./aufrufe.js";
@@ -174,7 +174,7 @@ const json = (status, body, headers = {}) =>
     headers: { ...API_HEADERS, ...(body === null ? {} : { "Content-Type": "application/json; charset=utf-8" }), ...headers },
   });
 
-function eventStream(call, source) {
+function eventStream(call, source, leave) {
   const encoder = new TextEncoder();
   const iterator = source[Symbol.asyncIterator]();
   const stream = new ReadableStream({
@@ -188,17 +188,22 @@ function eventStream(call, source) {
         }
         controller.enqueue(encoder.encode(`data: ${JSON.stringify(value)}\n\n`));
       } catch (error) {
+        if (leave.signal.aborted) return; // die Person ist weg, das ist keine Störung
         report(call, error);
         controller.error(error);
       }
     },
-    cancel: () => iterator.return?.(),
+    // Zuerst das Zeichen, dann erst das Ende: Wartet der Baustein gerade auf ein Stück, erreicht ihn return() nicht.
+    cancel() {
+      leave.abort();
+      return iterator.return?.();
+    },
   });
   return new Response(stream, { status: 200, headers: { ...API_HEADERS, "Content-Type": "text/event-stream; charset=utf-8" } });
 }
 
-function toResponse(call, result) {
-  if (isEvents(result)) return eventStream(call, result.source);
+function toResponse(call, result, leave) {
+  if (isEvents(result)) return eventStream(call, result.source, leave);
   const answer = isReply(result)
     ? result
     : { status: result === undefined || result === null ? 204 : firstStatus(call), body: result ?? null, headers: {}, cookies: [] };
@@ -216,7 +221,7 @@ function report(call, error) {
       .replaceAll("\\", "/")
       .match(/(?:src|tests)\/[\w/.-]+:\d+/g) ?? [];
   const place = places.find((entry) => !entry.startsWith("src/plattform/")) ?? places[0] ?? null;
-  console.error(JSON.stringify({ what: "failed", call: call?.id ?? null, reason: withoutPersons(`${error?.name}: ${error?.message}`), place }));
+  console.error(JSON.stringify({ what: "failed", call: call?.id ?? null, reason: reasonOf(error), place }));
 }
 
 // Was die Datenbank ablehnt und der Baustein nicht selbst abgefangen hat.
@@ -251,6 +256,7 @@ export async function answerCall(request, { parts, connection, later }) {
   const url = new URL(request.url);
   const found = findCall(request.method, url.pathname.slice(PREFIX.length));
   const call = found?.call ?? null;
+  const leave = new AbortController();
   try {
     if (!(await brake(connection))) throw new ApiError("too_many", { retryAfter: 60 });
     if (!call) throw new ApiError("not_found");
@@ -269,12 +275,13 @@ export async function answerCall(request, { parts, connection, later }) {
       connection,
       origin: url.origin,
       header: (name) => request.headers.get(name),
+      signal: leave.signal,
       later,
     };
     await countLimit(call, context);
     const run = parts[call.part]?.routes?.[call.id];
     if (!run) throw new ApiError("unavailable", { headers: { "X-Kommt-Noch": call.id } });
-    return toResponse(call, await run(context));
+    return toResponse(call, await run(context), leave);
   } catch (error) {
     return errorResponse(call, error);
   }

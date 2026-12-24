@@ -16,6 +16,7 @@ import { LIMITS } from "./rahmen/aufrufe.js";
 import { useParts } from "./rahmen/bausteine.js";
 import { ApiError } from "./rahmen/fehler.js";
 import { API_HEADERS } from "./rahmen/kopfzeilen.js";
+import { isGateOpen } from "./rahmen/schalter.js";
 import { answerPage } from "./rahmen/seiten.js";
 import { answerCall, PREFIX } from "./rahmen/verteilung.js";
 import * as verwaltung from "./verwaltung/index.js";
@@ -58,9 +59,12 @@ export async function answer(request, { address, later, parts = PARTS }) {
   return answerPage(request, { parts, connection });
 }
 
-/** Führt aus, was zu einem Zeitplan aus aufgaben.js gehört. */
+/**
+ * Führt aus, was zu einem Zeitplan aus aufgaben.js gehört. Ist der Riegel zu, spielt gerade jemand eine Sicherung zurück. Dann ruht alles, sonst gingen
+ * die Mails von damals nochmals hinaus, und Aufgaben löschten, bevor die Löschliste gelaufen ist.
+ */
 export async function runSchedule(cron) {
   const [every] = Object.entries(SCHEDULE).find(([, plan]) => plan === cron) ?? [];
   if (!every) throw new TypeError(`Unbekannter Zeitplan ${cron}`);
-  return setup().platform === "on" ? runTasks(every) : [];
+  return setup().platform === "on" && (await isGateOpen()) ? runTasks(every) : [];
 }

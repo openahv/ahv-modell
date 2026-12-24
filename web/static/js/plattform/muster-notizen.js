@@ -2,7 +2,7 @@
 // server/src/notizen/, die Sätze in web/texts/de/plattform/muster-notizen.yaml.
 
 import { call, callAll, newId } from "./api.js";
-import { announce, askYesNo, clearErrors, el, errorText, field, patiently, showError, startPage } from "./bausteine.js";
+import { announce, askYesNo, el, errorText, field, onSubmit, patiently, startPage } from "./bausteine.js";
 import { currentModel } from "./modell.js";
 import { can } from "./sitzung.js";
 import { formatMoment } from "./zahlen.js";
@@ -48,37 +48,28 @@ function show({ t, place }) {
   }
 
   const text = el("textarea", { maxlength: 4000, required: true });
-  const save = el("button", { type: "submit", class: "knopf" }, t("notiz.speichern"));
-  let id = newId(); // bleibt gleich, bis die Notiz sicher angekommen ist
-  async function send(event) {
-    event.preventDefault();
-    clearErrors(form);
-    save.disabled = true;
-    try {
-      const { version, commit } = await currentModel();
-      await call("PUT", `/notes/${id}`, {
-        anchor: "seite:muster-notizen",
-        anchor_label: t("notiz.anker"),
-        body: text.value,
-        model: { version, commit },
-        revision: 0,
-      });
-      id = newId();
-      text.value = "";
-      announce(t("notiz.gespeichert"));
-      await refresh();
-    } catch (error) {
-      showError(form, error);
-    } finally {
-      save.disabled = false;
-    }
-  }
   const form = el(
     "form",
-    { onsubmit: send },
+    {},
     field(t("notiz.text"), text, { hint: t("notiz.text_hinweis"), name: "body" }),
-    el("div", { class: "p-buttons" }, save),
+    el("div", { class: "p-buttons" }, el("button", { type: "submit", class: "knopf" }, t("notiz.speichern"))),
   );
+  let id = newId(); // bleibt gleich, bis die Notiz sicher angekommen ist
+  onSubmit(form, async () => {
+    const { version, commit } = await currentModel();
+    const note = { anchor: "seite:muster-notizen", anchor_label: t("notiz.anker"), body: text.value, model: { version, commit }, revision: 0 };
+    try {
+      await call("PUT", `/notes/${id}`, note);
+    } catch (error) {
+      if (error.code !== "conflict") throw error;
+      // Beim letzten Versuch kam nur die Antwort nicht an, und seither hat sich der Text geändert. Niemand sonst kennt diese Kennung, also gilt er.
+      await call("PUT", `/notes/${id}`, { ...note, revision: error.current.revision });
+    }
+    id = newId();
+    text.value = "";
+    announce(t("notiz.gespeichert"));
+    await refresh();
+  });
 
   // Ein gesperrtes Konto darf nichts speichern. Es sieht darum kein Feld, und bei der Liste steht der Grund.
   if (can("save")) place.append(form);

@@ -1,4 +1,4 @@
-"""Korrekturen nach der Rückmeldung eines Fachmanns (Auftrag 104).
+"""Korrekturen nach der Rückmeldung einer Fachperson (Auftrag 104).
 
 1. Der eigene Weg einer Entwicklung beginnt beim letzten gemessenen Wert, und ein naher
    Stützpunkt formt den Verlauf bis zum Horizont (Entscheid Q-2.12).
@@ -105,7 +105,7 @@ def test_the_switch_off_alone_changes_nothing() -> None:
 
 
 def test_a_support_point_starts_at_the_measured_value_unless_the_switch_is_off() -> None:
-    """Der Stützpunkt 2055 setzt den Schalter von selbst an (Fall des Fachmanns); er lässt sich ausschalten."""
+    """Der Stützpunkt 2055 setzt den Schalter von selbst an; er lässt sich ausschalten."""
     on = web_export.calculate("base", {TFR: {"support": 1.1}})["cards"][TFR]["values"]
     explicit = web_export.calculate("base", {TFR: {"support": 1.1, "from_measured": True}})
     assert explicit["cards"][TFR]["values"] == on
@@ -255,7 +255,7 @@ def test_the_texts_say_what_100_percent_of_the_fund_means() -> None:
 
 
 def test_the_pension_index_does_not_jump_when_the_weight_changes() -> None:
-    """Der Fachmann sah einen Sprung zwischen 2027 und 2028: Der Index lag ohne Kettung tiefer."""
+    """Ohne Kettung sprang der Index zwischen 2027 und 2028: Er lag tiefer."""
     base = pension_index("base", {})
     for values in (
         {WEIGHT: 0.25},

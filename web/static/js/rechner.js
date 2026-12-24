@@ -27,18 +27,19 @@ import {
   sourceLine,
   zones,
 } from "./abbildungen.js";
-import { assumptionShort, describeSettings, idOfSetting, scenarioNumber, settingGroups, settingName, settingText, startsAtMeasured, startText } from "./beschreibung.js";
+import { assumptionShort, describeSettings, idOfSetting, isOfficial, scenarioNumber, settingGroups, settingName, settingText, startsAtMeasured, startText } from "./beschreibung.js";
 import { assumptionOf, hasValue, isAssumption, isTarget, readSettings, settingNumber, unfitting, writeSettings } from "./einstellung.js";
 import { formatNumber, formatQuantity } from "./format.js";
 import { bandNote, bandToggle, hasBand, withBand } from "./bandbreite.js";
 import { fanFacts, fanNote, fanToggle, hasFan, ownFanControl, withFan, withOwnFan } from "./faecher.js";
 import { figure, toggle } from "./grafik.js";
-import { createCards } from "./karten.js";
-import { clear, el, formatParameter, hundertProzent, laeufe, loadJson, numberButton, root, scrollToPart, stand, start, t, texts, valueAt } from "./kern.js";
+import { createCards, PARTNERS } from "./karten.js";
+import { clear, el, formatParameter, hundertProzent, laeufe, loadJson, numberButton, root, scrollToPart, stand, start, startInfo, t, texts, valueAt } from "./kern.js";
 import { createNeedBox } from "./bedarf.js";
 import { createRuns } from "./lauf.js";
 import { colourClass, createSolutions } from "./varianten.js";
 import { Rechenkern } from "./rechenkern.js";
+import { fold, matches } from "./suchlogik.js";
 import { createPots, paidByAhv, paidInYear, showPot } from "./toepfe.js";
 import { assumptionBehind, createUncertain, droppedTitles, overlapNotes } from "./unsicher.js";
 import { createPrepared } from "./vorab.js";
@@ -70,8 +71,8 @@ const scenarioValue = (id, scenario = state.scenario) => scenarioNumber(annahmen
 function readAddress() {
   const read = readSettings(annahmen, laeufe.model.official, location.hash);
   state.scenario = read.scenario;
-  // Eine Zahl, die der des Szenarios gleicht, ist keine Einstellung (sonst stünde da «66 % statt 66 %»).
-  state.values = Object.fromEntries(Object.entries(read.values).filter(([id, setting]) => setting !== scenarioValue(id)));
+  // Eine Zahl, mit der das Szenario in jedem Jahr rechnet, ist keine Einstellung (sonst stünde da «66 % statt 66 %»).
+  state.values = Object.fromEntries(Object.entries(read.values).filter(([id, setting]) => !isOfficial(annahmen, id, state.scenario, setting)));
   state.linkVersion = read.version;
   state.linkDropped = read.dropped;
 }
@@ -211,9 +212,16 @@ function allCardsGroup(featured) {
     fill();
     return document.getElementById(`r-${id}`);
   };
-  search.addEventListener("input", () => {
-    const wanted = search.value.trim().toLowerCase();
-    const found = (id) => `${annahmen.parameters[id].label} ${id}`.toLowerCase().includes(wanted);
+  // «Rentenalter» findet «Referenzalter»: dieselben Alltagswörter wie in der Suche der ganzen Seite, geladen, sobald jemand hier sucht.
+  let everyday = null;
+  search.addEventListener("focus", async () => {
+    everyday ??= (await loadJson("gruppen").catch(() => null))?.everyday_words ?? null;
+    if (search.value) filter();
+  });
+  search.addEventListener("input", () => filter());
+  function filter() {
+    const wanted = search.value.trim();
+    const found = (id) => matches(fold(`${annahmen.parameters[id].label} ${id}`), wanted, everyday ?? {});
     for (const id of others) {
       const node = document.getElementById(`r-${id}`);
       if (node) node.hidden = Boolean(wanted) && !found(id);
@@ -224,7 +232,7 @@ function allCardsGroup(featured) {
       ...(above.length ? [`${t("rechner.suche_oben")} `, ...above.flatMap((id, i) => [i ? ", " : "", el("button", { type: "button", class: "link-knopf", onclick: () => showCard(id) }, annahmen.parameters[id].label)])] : []),
       wanted && !above.length && !others.some(found) ? t("rechner.suche_nichts") : "",
     );
-  });
+  }
   nodes.showChangedSliders = () => {
     if (location.hash === "#alle" || others.some((id) => id in state.values)) {
       group.open = true;
@@ -277,7 +285,9 @@ function quantityTile(column, year) {
     return point.spec && point.value !== null ? numberButton(shown, point.spec, point.extra) : shown;
   };
   const { point, own } = quantityPoints(column, year);
-  const note = t((own ?? point).value < 0 ? "rechner.kachel_unter_null" : "rechner.kachel_einheit");
+  const { value } = own ?? point;
+  // Eine Jahresausgabe ist der Richtwert im Gesetz (Art. 107 Abs. 3 AHVG). Ohne ihn sagt eine Zahl wie 332 % nicht, ob das viel ist.
+  const note = t(value < 0 ? "rechner.kachel_unter_null" : value > 100 ? "rechner.kachel_ueber_richtwert" : "rechner.kachel_einheit");
   return tile(t(`kachel.${column}`, { jahr: year }), own ? show(own) : null, show(point), note);
 }
 
@@ -539,8 +549,41 @@ async function runEffects(token) {
 function effectsDone(effects) {
   state.effects = effects;
   state.effectsFailed = effects === null;
-  renderEffects();
-  for (const card of cards.values()) card.draw();
+  const place = lastCard?.getBoundingClientRect();
+  inPlace(
+    () => {
+      renderEffects();
+      for (const card of cards.values()) card.draw();
+    },
+    place && place.bottom > 0 && place.top < innerHeight ? lastCard : null,
+  );
+}
+
+// Unter den Kennzahlen: wie viel vom Start beim Messwert kommt (Entscheid Q-2.12, Punkt 6). Wer weniger Zuwanderung stellt und einen höheren Fonds
+// sieht, zieht sonst den falschen Schluss. Die Zahlen rechnet das Modell für die Wirkung je Einstellung ohnehin.
+const START_POINTS = 1; // Punkte einer Jahresausgabe, ab denen der Start allein erwähnt wird
+function startNotes() {
+  const { effects } = state;
+  if (effects?.quantity !== "fund_ratio") return [];
+  const year = laeufe.model.last_year_of_bsv_comparison;
+  const at = (one) => one?.level?.[effects.years.indexOf(year)] ?? null;
+  const plain = at(effects.reference);
+  const show = (value) => formatQuantity(value, laeufe.quantities.fund_ratio.unit, texts);
+  return effects.levers.flatMap((lever) => {
+    const info = startInfo(lever.id, annahmen, state.scenario);
+    const [own, begin] = [at(lever), at(effects.levers.find(({ id }) => id === `${lever.id}:measured_start`))];
+    if (!info || own === null || begin === null || Math.abs(begin - plain) < START_POINTS) return [];
+    const words = { jahr: year, name: info.name, wert: show(own), basisjahr: info.year, gemessen: info.measured, szenario: info.official, start: show(begin), ohne: show(plain) };
+    return [el("p", {}, t("rechner.start_anteil", words))];
+  });
+}
+
+// Solange die Wirkung nachgerechnet wird, bleibt der Satz blass stehen, damit nichts springt.
+function renderStartNotes() {
+  const both = Object.values(state.values).some((setting) => hasValue(setting) && startsAtMeasured(setting));
+  const waiting = both && !state.effects && !state.effectsFailed;
+  nodes.startNotes.classList.toggle("blass", waiting);
+  if (!waiting) clear(nodes.startNotes).append(...startNotes());
 }
 
 // Der Hebel «Start beim Messwert» einer Karte heisst «<Parameter>:measured_start» (web_export, effects).
@@ -552,6 +595,7 @@ function leverLabel(lever) {
 function renderEffects() {
   const box = nodes.effects;
   if (!box) return;
+  renderStartNotes();
   clear(box);
   box.hidden = !Object.keys(state.values).length;
   if (box.hidden) return;
@@ -616,10 +660,11 @@ async function showPrepared() {
 // Das Diagramm, an dem gerade gezogen wird, bleibt auf dem Bildschirm stehen. Oberhalb kommen Schilder und Sätze dazu oder fallen weg. Nicht
 // jeder Browser gleicht das aus: Das Diagramm rutschte sonst unter dem Finger weg, und der Wert spränge mit.
 let pulled = null;
-function inPlace(work) {
-  const before = pulled?.getBoundingClientRect().top;
+let lastCard = null; // die zuletzt verstellte Karte; auch sie bleibt an ihrem Ort, wenn darüber ein Satz dazukommt
+function inPlace(work, held = pulled) {
+  const before = held?.getBoundingClientRect().top;
   work();
-  const slipped = pulled ? pulled.getBoundingClientRect().top - before : 0;
+  const slipped = held ? held.getBoundingClientRect().top - before : 0;
   if (slipped) scrollBy({ top: slipped, behavior: "instant" });
 }
 
@@ -705,6 +750,7 @@ function settled(delay = 0) {
 // Setzt oder löscht die Einstellung eines Parameters: Anzeige sofort, Lauf des Modells kurz danach (unter 0,1 s).
 // live: Der Regler ist noch in Bewegung; dann läuft das Modell mit, und settle() rechnet beim Loslassen alles fertig.
 function change(id, setting, redraw = false, live = false) {
+  lastCard = cards.get(mergedInto(id))?.node ?? null;
   if (setting === null) delete state.values[id];
   else state.values[id] = setting;
   if (live) {
@@ -716,13 +762,13 @@ function change(id, setting, redraw = false, live = false) {
       clearTimeout(timer);
       // Solange das Modell lädt, geht noch nichts mit: Dann gehört das ganze Ergebnis zur vorigen Einstellung.
       fade(nodes.need.node, ...(state.ready ? [] : [nodes.column, nodes.deeper]));
-      for (const [key, card] of cards) if (key === id || key === mergedInto(id)) card.draw();
+      for (const [key, card] of cards) if (key === id || key === mergedInto(id) || key === PARTNERS[id]) card.draw();
       renderChips();
       if (state.effects) invalidateEffects();
     });
     return follow();
   }
-  apply((key) => redraw || key === id || key === mergedInto(id) || key === "unsicher", redraw);
+  apply((key) => redraw || key === id || key === mergedInto(id) || key === PARTNERS[id] || key === "unsicher", redraw);
 }
 
 // Alle anderen Annahmen auf einmal stellen (Entscheid L-3.6); die Regler bleiben, wie sie sind.
@@ -1019,6 +1065,7 @@ async function build() {
   nodes.heading = el("h2", { class: "ergebnis-titel" });
   nodes.chips = el("div", { class: "einstellungen", "aria-live": "polite" });
   nodes.tiles = el("ul", { class: "kacheln gross" });
+  nodes.startNotes = el("div", { class: "start-anteil", role: "status" });
   nodes.enough = el("div", { "aria-live": "polite" });
   nodes.gap = el("div", {});
   nodes.need = createNeedBox(() => {
@@ -1086,6 +1133,7 @@ async function build() {
     nodes.problem,
     nodes.versionNote,
     nodes.tiles,
+    nodes.startNotes,
     figureHost,
     nodes.pots.node, // die Töpfe direkt unter dem AHV-Fonds, wenn einer eingeschaltet ist
     nodes.enough,

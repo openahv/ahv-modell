@@ -283,7 +283,7 @@ Nicht veröffentlicht sind die Wirkung nach Geschlecht, ihre Verteilung, die Wir
 
 **Verworfene Alternativen:**
 
-- Die Gutschriften weiter nicht eigens ausweisen und nur den Wortlaut ändern: liesse die Frage des Fachmanns, wie stark sie wirken, unbeantwortet, obwohl der Bund eine Spanne nennt.
+- Die Gutschriften weiter nicht eigens ausweisen und nur den Wortlaut ändern: liesse offen, wie stark sie wirken, obwohl der Bund eine Spanne nennt.
 - Die Gutschriften je Person aus Beitragsgeschichten rechnen: verlangte die Verteilung der Gutschriftsjahre und der Einkommen, die nicht veröffentlicht ist ([Entscheid C-3.2](C-3-hoehe-der-altersrenten.md#c-3-2)).
 - Die Zahl von 81 und 99 Franken der Kommission für Frauenfragen als Wert nehmen: keine Quelle, kein Jahr; sie liegt in der Spanne des BSV und dient nur als Vergleich.
 - Die Zahl nach Geschlecht aufteilen (Frauen 99 Franken): Das Gewicht der Männer und Frauen in der Zahl 81 ist nicht veröffentlicht; eine Aufteilung wäre erfunden.

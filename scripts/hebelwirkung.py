@@ -1,7 +1,7 @@
 """Effect of the mixed index and growth of the expenditure (decisions L-3.5 and C-4.6).
 
-Runs the base scenario with the weight of wages in the mixed index set to 25 percent from 2029 (the
-setting a reader asked about), compares it with the reference scenario and with a hand calculation,
+Runs the base scenario with the weight of wages in the mixed index set to 25 percent from 2029,
+compares it with the reference scenario and with a hand calculation,
 and writes the tables to ``docs/hebelwirkung.md``: the saving per year in billion francs (current
 prices and prices of 2025), the hand calculation of the pension index, a second calculation from the
 published figures of the BSV alone, without the model, the cost of the adjustment of 2027 against the figure of the Federal Council, the split of the gain of the fund ratio into

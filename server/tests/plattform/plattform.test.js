@@ -4,8 +4,8 @@ import { test } from "node:test";
 import { runSchedule } from "../../src/app.js";
 import { count } from "../../src/kern/index.js";
 import { networkOf } from "../../src/plattform/anschluss.js";
-import { clearTasks, runTasks, SCHEDULE, task, taskNames, withoutPersons } from "../../src/plattform/aufgaben.js";
-import { clock, db, hash, keyedHash, queueMail, random, sameText, secret } from "../../src/plattform/index.js";
+import { clearTasks, reasonOf, runTasks, SCHEDULE, task, taskNames, withoutPersons } from "../../src/plattform/aufgaben.js";
+import { clock, db, hash, keyedHash, queueMail, random, sameText, secondDb, secret } from "../../src/plattform/index.js";
 import { advanceClock, setClock } from "../../src/plattform/uhr.js";
 import { sendQueued } from "../../src/plattform/warteliste.js";
 import { addMember } from "../hilfe/anmeldung.js";
@@ -91,6 +91,22 @@ test("Zähler: von einem Anschluss bleibt nach einem Tag nichts, die Einladungen
   await count("invite", { all: true });
 });
 
+test("Aufgaben: Ist der Riegel zu oder fehlt er, ruht alles, auch die Mails von damals", async () => {
+  const server = await newServer();
+  await addMember("p1");
+  await db.batch([queueMail("reminder", { member: "p1" })]);
+  for (const sql of ["UPDATE gate SET is_open = 0", "DELETE FROM gate", "DROP TABLE gate"]) {
+    await secondDb.run(sql);
+    for (const cron of Object.values(SCHEDULE)) assert.deepEqual(await runSchedule(cron), [], sql);
+    assert.deepEqual([server.mail.box.length, await db.value("SELECT count(*) FROM job_run")], [0, 0], sql);
+  }
+  const open = await newServer();
+  await addMember("p1");
+  await db.batch([queueMail("reminder", { member: "p1" })]);
+  assert.deepEqual(await runSchedule(SCHEDULE["5min"]), []);
+  assert.equal(open.mail.box.length, 1);
+});
+
 test("Aufgaben: eine scheitert, die anderen laufen, und beides steht in der Verwaltung", async () => {
   await newServer();
   for (const name of ["mails", "zaehler"]) assert.ok(taskNames().includes(name), `${name} gehört zum Rahmen`);
@@ -128,6 +144,11 @@ test("Störungen: kein Name, keine Adresse, kein Anschluss, kein Schlüssel im P
   const text = withoutPersons(`Mail an person.a@beispiel.test von 2001:db8:1:2:3:4:5:6 mit ${random.token()} und ${random.id()}`);
   assert.equal(text, "Mail an <Adresse> von <Anschluss> mit <Kennung> und <Kennung>");
   assert.ok(withoutPersons("x ".repeat(500)).length <= 200);
+  assert.equal(reasonOf(new TypeError("Text an person@beispiel.test")), "TypeError: Text an <Adresse>");
+  // Wer etwas nicht lesen kann, zitiert es in der Meldung.
+  const broken = "(Diagnose";
+  for (const read of [() => JSON.parse("Meine Diagnose"), () => new RegExp(broken)])
+    assert.throws(read, (error) => error.message.includes("Diagnose") && reasonOf(error) === "SyntaxError");
 });
 
 test("Warteliste: sendet, was fällig ist, genau einmal", async () => {
@@ -154,6 +175,18 @@ test("Warteliste: fällt der Maildienst aus, versucht sie es später wieder und 
   }
   assert.equal(tries, 8);
   assert.equal(server.mail.box.length, 0);
+});
+
+test("Warteliste: Bricht ein Lauf mitten im letzten Versuch ab, bleibt die Zeile nicht für immer liegen", async () => {
+  await newServer();
+  await addMember("p1");
+  await db.batch([queueMail("reminder", { member: "p1" })]);
+  await db.run("UPDATE mail_queue SET attempts = 8, next_try_at = ?", clock.plus({ minutes: 10 }));
+  await sendQueued(); // noch gehört sie dem anderen Lauf
+  assert.equal(await db.value("SELECT count(*) FROM mail_queue"), 1);
+  advanceClock({ minutes: 11 });
+  await assert.rejects(sendQueued(), /aufgegeben/, "die Verwaltung erfährt davon");
+  assert.equal(await db.value("SELECT count(*) FROM mail_queue"), 0);
 });
 
 test("Warteliste: nach dem Ausfall geht sie hinaus, und wer weg ist, bekommt nichts", async () => {

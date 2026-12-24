@@ -30,3 +30,6 @@ CREATE TABLE document_snapshot (
 
 CREATE TRIGGER document_starts_private BEFORE INSERT ON document WHEN NEW.public_edition IS NOT NULL OR NEW.share_token IS NOT NULL
 BEGIN SELECT RAISE(ABORT, 'document: beginnt privat'); END;
+-- Aus dem Papierkorb kommt etwas immer privat zurück. Darum entsteht dort auch kein Link (und keine Fassung, siehe edition_not_in_trash).
+CREATE TRIGGER document_in_trash BEFORE UPDATE OF share_token ON document WHEN NEW.share_token IS NOT NULL AND NEW.deleted_at IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'document: liegt im Papierkorb'); END;

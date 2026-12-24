@@ -119,19 +119,19 @@ export const handlers = {
   },
   getEditionCase: ({ state, path }) => caseOf(editionCases(state), `${path.code}/${path.number}`),
   decideEdition({ state, path, body }) {
-    const edition = state.documents.find((document) => document.code === path.code)?.editions.find((entry) => entry.number === Number(path.number));
+    const editions = state.documents.find((document) => document.code === path.code)?.editions ?? [];
+    const edition = editions.find((entry) => entry.number === Number(path.number));
     if (!edition) throw new Refusal("not_found");
     if (body.decision === "approve") {
       if (edition.result === null) throw new Refusal("result_missing");
       Object.assign(edition, { state: "public", published_at: now() });
     } else {
       if (!body.rule) throw new Refusal("invalid", { field: "rule" });
-      Object.assign(edition, {
-        state: body.decision === "hide" ? "hidden" : "rejected",
-        ended_at: now(),
-        reason_code: body.rule,
-        reason: body.reason ?? "",
-      });
+      const ended = { ended_at: now(), reason_code: body.rule, reason: body.reason ?? "" };
+      // Verbergen trifft alle öffentlichen Fassungen zusammen
+      if (body.decision === "hide")
+        for (const entry of editions.filter((one) => one.state === "public")) Object.assign(entry, ended, { state: "hidden" });
+      else Object.assign(edition, ended, { state: "rejected" });
     }
     record(state, `edition.${body.decision}`, `vorschlag:${path.code}/${path.number}`);
   },

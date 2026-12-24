@@ -674,7 +674,7 @@ def _with(parameters: ResolvedParameters, **changes: float) -> ResolvedParameter
 
 @pytest.mark.parametrize("scenario", ["base", "low", "high"])
 def test_a_higher_return_never_lowers_the_fund_in_any_year(scenario: str) -> None:
-    """The question of the feedback: 2.2 instead of 2 percent must not hurt in 2070 or 2100."""
+    """A little more return, 2.2 instead of 2 percent, must not hurt in 2070 or 2100."""
     parameters = load_inputs(scenario)
     funds = [run(_with(parameters, fund_real_return=rate)).yearly["fund"] for rate in RETURNS]
     for lower, higher in itertools.pairwise(funds):

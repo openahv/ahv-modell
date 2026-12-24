@@ -40,6 +40,8 @@ laden.nochmals: "Nochmals versuchen"
 laden.leer: "Hier steht noch nichts."
 anmelden.noetig: "Dafür braucht es ein Konto."
 anmelden.knopf: "Anmelden"
+anmelden.neues_fenster: "In einem neuen Fenster anmelden."
+anmelden.text_bleibt: "Was hier steht, bleibt."
 
 # --- Fenster und Meldungen ---
 fenster.schliessen: "Schliessen"

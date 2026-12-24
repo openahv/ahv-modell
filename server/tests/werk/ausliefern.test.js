@@ -11,6 +11,7 @@ const facts = (more = {}) => ({
   target: "echt",
   site: { plattform: "an", plattform_stufe: 1 },
   page: body("an", 1),
+  scripts: ["api.js", "rahmen.js"],
   stand: { commit: HEAD, changed: false },
   head: HEAD,
   changed: false,
@@ -30,7 +31,7 @@ test("passt alles, gehen Schalter und Stufe aus web/site.yaml an den Server", ()
     "--var",
     "OPENAHV_STUFE:1",
   ]);
-  assert.deepEqual(planOf(facts({ site: { plattform: "aus", plattform_stufe: 1 }, page: body("aus") })).problems, []);
+  assert.deepEqual(planOf(facts({ site: { plattform: "aus", plattform_stufe: 1 }, page: body("aus"), scripts: [] })).problems, []);
 });
 
 test("die Testumgebung ist immer an und kennt ihre eigene Stufe", () => {
@@ -47,6 +48,9 @@ for (const [name, more, sentence] of [
   ["die Seite fehlt", { page: null, stand: null }, /noch keine gebaute Seite/],
   ["die Seite ist älter als der Code", { stand: { commit: "b".repeat(40), changed: false } }, /älter als/],
   ["es gibt ungesicherte Änderungen", { changed: true }, /nicht festgehalten/],
+  ["die Plattform ist aus, aber es liegen noch Dateien davon da", { site: { plattform: "aus", plattform_stufe: 1 }, page: body("aus") }, /api\.js/],
+  ["der nachgestellte Server liegt noch da", { scripts: ["api.js", "attrappe.js"] }, /hingehört: attrappe\.js\./],
+  ["die erfundenen Personen liegen noch da", { scripts: ["api.js", "beispiele.js"] }, /hingehört: beispiele\.js\./],
   ["eine Stufe für die echte Seite", { stage: "3" }, /steht in web\/site\.yaml/],
   ["eine Stufe, die es nicht gibt", { target: "test", stage: "4", page: body("an", 4) }, /gibt es nicht/],
 ])
