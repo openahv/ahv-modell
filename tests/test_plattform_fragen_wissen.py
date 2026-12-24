@@ -564,7 +564,7 @@ def test_the_amounts_that_change_stand_in_the_law(
         assert new in later, one
 
 
-def test_an_amount_that_changes_needs_its_year(bauen: Any) -> None:
+def test_an_amount_that_changes_needs_its_year() -> None:
     """«Eine volle Rente: 1’260 Franken» would be wrong from one day to the next."""
     amounts = [{"since": date(2027, 1, 1), "old": [435, 70, 25], "new": [444, 71, 26]}]
     work = SimpleNamespace(content={"aussen": {"amounts": amounts}})
