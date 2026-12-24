@@ -15,6 +15,7 @@
 
 import { clear, el } from "../kern.js";
 import { formatSigned } from "../format.js";
+import { standFor } from "./api.js";
 import { onSessionChange, session } from "./sitzung.js";
 import { textsOf } from "./texte.js";
 import { formatDay, monthsPhrase, OTHER_FROM, PAYERS, PERIODS } from "./zahlen.js";
@@ -443,6 +444,7 @@ export async function startPage(part, { needs = null } = {}) {
   } catch (error) {
     problem = errorText(error);
   }
+  if (needs && member) standFor(member.id);
   // Meldet sich in einem anderen Fenster jemand ab oder jemand anderes an, stimmt nichts mehr, was hier für diese Person steht. Es verschwindet sofort und
   // nicht erst, wenn die neue Seite da ist.
   if (needs)

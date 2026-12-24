@@ -10,6 +10,8 @@ info:
     Regeln für alle Aufrufe
     - Gleiche Adresse wie die Seite, nur JSON. Die Sitzung ist ein Cookie, das erst beim Anmelden entsteht.
     - Jede ändernde Anfrage trägt «X-OpenAHV: 1» und die eigene Herkunft (Origin), sonst 403.
+    - Steht die Seite für eine bestimmte Person, trägt jede Anfrage deren Kennung in «X-Person». Ist inzwischen jemand anderes angemeldet, gibt es 403
+      not_allowed. So landet nie etwas im falschen Konto, wenn zwei Personen denselben Computer benutzen.
     - Unbekannte Felder geben 422, nie stilles Weglassen. Felder wie role, status oder confirmed gibt es in keiner Anfrage.
     - Antworten enthalten genau die Felder ihrer Form, keines mehr und keines weniger. Kann eines fehlen, nennt die Form
       unter «required» die anderen. Wo der Inhalt frei ist, steht «additionalProperties: true». In Tests und auf dem

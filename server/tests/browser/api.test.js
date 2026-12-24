@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { beforeEach, test } from "node:test";
 import { Browser } from "happy-dom";
-import { ApiError, call, stream } from "../../../web/static/js/plattform/api.js";
+import { ApiError, call, standFor, stream } from "../../../web/static/js/plattform/api.js";
 import { can, forgetSignIn, isRemembered, onSessionChange, rememberSignIn, session } from "../../../web/static/js/plattform/sitzung.js";
 
 const browser = new Browser().newPage();
@@ -59,6 +59,19 @@ test("eine Antwort kommt als gelesenes JSON, eine ohne Inhalt als null", async (
   assert.equal(requests[0].headers["X-OpenAHV"], undefined);
   assert.equal(requests[1].headers["X-OpenAHV"], "1");
   assert.ok(requests.every((request) => request.credentials === "same-origin" && request.cache === "no-store"));
+});
+
+test("steht die Seite für eine Person, trägt jede Anfrage deren Kennung", async () => {
+  answers = [json(200, {}), json(200, {}), json(200, {})];
+  standFor("p1");
+  await call("GET", "/documents");
+  await call("PUT", "/documents/x", {});
+  standFor(null);
+  await call("GET", "/public/outcomes");
+  assert.deepEqual(
+    requests.map(({ headers }) => headers["X-Person"]),
+    ["p1", "p1", undefined],
+  ); // prettier-ignore
 });
 
 test("fehlt der Server, schweigt er oder schickt er die Startseite, heisst es «offline»", async () => {

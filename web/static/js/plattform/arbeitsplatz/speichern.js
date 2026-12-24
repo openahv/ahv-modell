@@ -470,6 +470,14 @@ export async function openDraft(id, { device, ask = call, rules }) {
   return draft;
 }
 
+const attached = new Set();
+
+/** Schickt alles ins Konto, was in diesem Fenster offen ist. @returns {Promise<number>} wie viele Dokumente es nicht geschafft haben */
+export async function sendOpen() {
+  await Promise.all(Array.from(attached, (draft) => draft.send()));
+  return [...attached].filter((draft) => draft.state.place !== "account").length;
+}
+
 /**
  * Verbindet ein offenes Dokument mit der Seite: sichern, bevor sie zugeht, und weitermachen, sobald die Leitung oder die Person zurück ist.
  * @param {Draft} draft
@@ -498,7 +506,9 @@ export function attach(draft, member) {
     if (now?.id === member.id) draft.resume();
     else if (now || elsewhere) draft.close();
   });
+  attached.add(draft);
   return () => {
+    attached.delete(draft);
     document.removeEventListener("visibilitychange", seen);
     removeEventListener("pagehide", leaving);
     removeEventListener("online", back);

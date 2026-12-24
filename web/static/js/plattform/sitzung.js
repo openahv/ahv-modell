@@ -43,6 +43,14 @@ function listen() {
 /** Hat sich auf diesem Gerät jemand angemeldet? Fragt den Server nicht. */
 export const isRemembered = () => isPreview() || markNow() !== null;
 
+/**
+ * Hat die Person beim Anmelden gesagt, dass es ihr Gerät ist? Auf einem fremden bleibt nichts liegen (W-14). Die Vorschau spielt immer das eigene.
+ */
+export const isOwnDevice = () => isPreview() || (markNow()?.startsWith("eigen") ?? false);
+
+// Was dem Konto gehört und auf diesem Gerät liegt, zum Beispiel ein Entwurf, der noch nicht ankam (arbeitsplatz/geraet.js).
+const forgetDevice = () => globalThis.indexedDB?.deleteDatabase("openahv.konto");
+
 function tell(member, elsewhere = false) {
   const same = JSON.stringify(member) === JSON.stringify(known);
   known = member;
@@ -73,6 +81,7 @@ export function forgetSignIn({ signedOut = false } = {}) {
   writeMark("", 0);
   forgetAnswer();
   if (signedOut) {
+    if (!isPreview()) forgetDevice();
     listen();
     windows?.postMessage("abgemeldet");
   } else shown = null;

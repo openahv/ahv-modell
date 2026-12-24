@@ -2,7 +2,10 @@
 
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
+import { readFileSync } from "node:fs";
 import { Window } from "happy-dom";
+import { parse } from "yaml";
+import { fakeIndexedDb } from "../hilfe/browserdatenbank.js";
 import { bodyWith } from "./rahmen.js";
 
 const window = new Window({ url: "https://openahv.test/rechner" });
@@ -12,6 +15,7 @@ globalThis.addEventListener = window.addEventListener.bind(window);
 Object.assign(document.body.dataset, { page: "rechner", root: "/", plattform: "an", stufe: "3" });
 
 const { forgetSignIn, onSessionChange, rememberSignIn, session } = await import("../../../web/static/js/plattform/sitzung.js");
+const { openDevice } = await import("../../../web/static/js/plattform/arbeitsplatz/geraet.js");
 const byId = (id) => document.getElementById(id);
 const pause = (time) => new Promise((resolve) => setTimeout(resolve, time));
 // Wartet, bis es stimmt, höchstens fünf Sekunden. Auf einem ausgelasteten Gerät dauert alles länger.
@@ -166,9 +170,40 @@ test("abmelden, während der Server schweigt: Das Menü sagt es, und niemand hä
   answer = () => new Promise((resolve) => (finish = resolve));
   byId("p-sign-out").click();
   assert.equal(problem.hidden, true, "der zweite Versuch läuft, der alte Satz ist weg");
+  await until(() => finish);
   finish(new Response(null, { status: 204 }));
   await pause(20);
   assert.deepEqual([document.cookie, account.hidden], ["", true]);
+});
+
+test("abmelden, obwohl etwas noch nicht im Konto ist: Die Seite fragt zuerst nach", async () => {
+  globalThis.indexedDB = fakeIndexedDb();
+  const device = await openDevice("p1", { own: true });
+  await device.write("document", "a", { text: "Privat" });
+  rememberSignIn(true);
+  const texts = parse(readFileSync(new URL("../../../web/texts/de/plattform/arbeitsplatz.yaml", import.meta.url), "utf8"));
+  const shared = parse(readFileSync(new URL("../../../web/texts/de/plattform/gemeinsam.yaml", import.meta.url), "utf8"));
+  const pages = { "/daten/plattform/texte-arbeitsplatz.json": texts, "/daten/plattform/texte-gemeinsam.json": shared };
+  answer = async (path, options) => {
+    if (pages[path]) return Response.json(pages[path]);
+    return options.method === "DELETE" ? new Response(null, { status: 204 }) : signedIn(PERSON)();
+  };
+  await openPage();
+  const button = (name) => [...document.querySelectorAll("dialog button")].find((entry) => entry.textContent === name);
+  byId("p-sign-out").click();
+  await until(() => button("Abbrechen"));
+  assert.match(document.querySelector("dialog").textContent, /nicht in Ihrem Konto/);
+  button("Abbrechen").click();
+  await pause(20);
+  assert.ok(!asked.includes("DELETE /api/v1/session"));
+  assert.deepEqual(await device.list("document"), ["a"]);
+  byId("p-sign-out").click();
+  await until(() => button(texts["abmelden.trotzdem"]));
+  button(texts["abmelden.trotzdem"]).click();
+  await until(() => asked.includes("DELETE /api/v1/session") && document.cookie === "");
+  await pause(20);
+  assert.deepEqual(await indexedDB.databases(), [], "danach liegt nichts mehr auf dem Gerät");
+  delete globalThis.indexedDB;
 });
 
 // Ein zweites Fenster desselben Browsers: dasselbe Cookie, aber ein eigenes Gedächtnis.

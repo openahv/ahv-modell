@@ -35,10 +35,18 @@ function showAccount(member) {
   if (profile && member.handle) profile.href = `/person/${encodeURIComponent(member.handle)}`;
 }
 
+// Liegt noch etwas nur auf diesem Gerät, fragt der Arbeitsplatz nach. Lädt sein Skript nicht, fehlt die Leitung, und das Abmelden sagt es gleich selbst.
+const mayLeave = () =>
+  import("./arbeitsplatz/abmelden.js").then(
+    (part) => part.mayLeave(),
+    () => true,
+  );
+
 // Der Satz dazu steht schon auf der Seite. Ist die Verbindung weg, liesse sich auch kein Skript mehr laden, das ihn zeigt.
 async function signOut() {
   const problem = byId("p-sign-out-problem");
   problem.hidden = true;
+  if (!(await mayLeave())) return;
   try {
     await call("DELETE", "/session");
   } catch (error) {
