@@ -49,7 +49,7 @@ Brechen Sie das Eröffnen ab, löschen wir Ihre Adresse nach spätestens zwei St
 
 ## Cookies mit einem Konto
 
-Melden Sie sich an, setzt die Seite zwei Cookies. Das eine hält Sie angemeldet. Das andere sagt dem Browser nur, dass hier jemand angemeldet ist, nie wer. Auf Ihrem eigenen Gerät gelten sie höchstens 30 Tage, auf einem fremden höchstens 12 Stunden. Beim Abmelden verschwinden beide.
+Melden Sie sich an, setzt die Seite zwei Cookies. Das eine hält Sie angemeldet. Das andere sagt dem Browser nur, dass hier jemand angemeldet ist, nie wer. Darin stehen «eigen» oder «fremd» für das Gerät und eine Zufallszahl. Auf Ihrem eigenen Gerät gelten sie höchstens 30 Tage, auf einem fremden höchstens 12 Stunden. Beim Abmelden verschwinden beide.
 
 ## Wer es sehen kann
 

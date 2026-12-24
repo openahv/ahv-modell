@@ -156,6 +156,24 @@ export const DATA = [
     EACH,
   ),
   again(
+    "Liste: erst nach der Kopie Verborgenes geht mit einem neuen Link auf",
+    "UPDATE document SET hidden_at = ?1 WHERE id = ?2",
+    "UPDATE document SET hidden_at = ?1 WHERE 0 AND id = ?2",
+    "kein neuer geheimer Link",
+  ),
+  again(
+    "Liste: wieder Gezeigtes bleibt verborgen",
+    "of Object.entries(AGAIN)) {",
+    "of Object.entries({ editions_erased: null, ...AGAIN })) {",
+    "kein neuer geheimer Link",
+  ),
+  list(
+    "Liste: Verborgenes, das die Person danach zurücknahm, fehlt darin",
+    "UNION ALL SELECT id, hidden_at FROM document ",
+    "",
+    "kein neuer geheimer Link",
+  ),
+  again(
     "Liste: verborgene Profile sind wieder da",
     "hidden_rule = ? WHERE member_id = ? AND hidden_at IS NULL",
     "hidden_rule = ? WHERE member_id = ? AND 0",

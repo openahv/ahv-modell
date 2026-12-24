@@ -50,6 +50,18 @@ test("die Fristen auf der Datenschutzseite sind die im Code", () => {
   );
 });
 
+test("was im zweiten Cookie steht, steht auch auf der Datenschutzseite", () => {
+  const written = [...read("../web/static/js/plattform/sitzung.js").matchAll(/writeMark\(`(\w+)\.\$\{(\w+)\}`/g)];
+  assert.deepEqual(
+    written.map(([, device, more]) => [device, more]),
+    [
+      ["eigen", "number"],
+      ["fremd", "number"],
+    ],
+  );
+  assert.match(PRIVACY, /Darin stehen «eigen» oder «fremd» für das Gerät und eine Zufallszahl\./);
+});
+
 test("schon in Stufe 1 steht da, was wir zu einem Konto speichern, denn das Team hat dann eines", () => {
   const first = PRIVACY_PAGE.split("\n")
     .filter((line) => !/<!--ab [23]-->/.test(line))
