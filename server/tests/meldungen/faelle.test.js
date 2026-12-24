@@ -477,7 +477,11 @@ test("geht etwas Behobenes doch wieder an die Entwicklung, steht es öffentlich 
 test("zu einem Fall steht öffentlich höchstens eine Zeile, auch wenn eine Meldung keinen Haken hat", async () => {
   const server = await newServer({ stage: 1 });
   const team = await teamMember(server);
-  const [first, second] = [await send(server), await send(server)];
+  const later = async () => {
+    advanceClock({ minutes: 1 }); // die älteste steht vorn, gleich alte in zufälliger Reihe
+    return send(server);
+  };
+  const [first, second] = [await later(), await later()];
   const lines = async () => (await server.call("GET", "/public/outcomes")).body.items.map(({ code, outcome }) => [code, outcome]);
   await team.decide(first.code, { do: "answer", outcome: "Wir prüfen die Zahl.", outcome_public: true });
   assert.deepEqual(await lines(), [[first.code, "Wir prüfen die Zahl."]]);
@@ -486,7 +490,7 @@ test("zu einem Fall steht öffentlich höchstens eine Zeile, auch wenn eine Meld
   assert.deepEqual(await lines(), [[second.code, "Die Zahl stimmt."]]);
 
   // Wegnehmen gilt ebenso für den ganzen Fall, aber nie für einen früheren
-  const third = await send(server);
+  const third = await later();
   await team.decide(first.code, { do: "answer", outcome: "Nochmals offen.", outcome_public: true });
   assert.equal((await team.look(third.code)).details.outcome_public, true);
   await team.decide(first.code, { ...close, codes: [third.code], outcome_public: false });
