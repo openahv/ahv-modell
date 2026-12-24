@@ -130,6 +130,7 @@ export const routes = {
       await forgetGone(factor, "factor_removed");
       throw new ApiError("conflict");
     }
+    if (id === "app") await rememberGone(member.id, "password_gone");
     await db.batch([
       id === "app" && ["DELETE FROM auth_account WHERE userId = ?", member.id],
       endOtherSessions(member),

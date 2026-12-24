@@ -12,6 +12,7 @@ import { createOTP } from "@better-auth/utils/otp";
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { generateRandomString, symmetricDecrypt, symmetricEncrypt } from "better-auth/crypto";
+import { rememberGone } from "../kern/loeschliste.js";
 import { COOKIE, cookieIn, endOf, sessionSecret } from "../kern/sitzung.js";
 import { clock, db } from "../plattform/index.js";
 import { hashPassword, verifyPassword } from "../plattform/passwort.js";
@@ -174,9 +175,14 @@ export async function passwordSignIn(origin, { email, password, device, ownDevic
 export async function setPassword(origin, memberId, password) {
   const adapter = await adapterOf(origin);
   const hash = await hashPassword(password);
+  await rememberGone(memberId, "password_gone"); // Mit einer alten Sicherung käme sonst das alte wieder
   if (await adapter.findCredentialAccount(memberId)) await adapter.updatePassword(memberId, hash);
   else await adapter.createAccount({ userId: memberId, providerId: "credential", accountId: memberId, password: hash });
+  await stampPassword(memberId);
 }
+
+// Die Bibliothek führt die Zeit beim Ändern nicht nach. Daran erkennt die Löschliste, ob ein Passwort älter ist als die letzte Änderung.
+const stampPassword = (memberId) => db.run("UPDATE auth_account SET updatedAt = ? WHERE userId = ?", clock.now(), memberId);
 
 const resetName = (token) => `reset-password:${token}`; // so nennt ihn die Bibliothek, und sie löst ihn auch ein
 
@@ -210,10 +216,13 @@ export const renewResets = (memberId) =>
   );
 
 /** Setzt das Passwort und verbraucht den Link. Alle Sitzungen enden. Gibt false zurück, wenn der Link inzwischen nicht mehr gilt. */
-export async function resetWithToken(origin, token, password) {
+export async function resetWithToken(origin, memberId, token, password) {
   const auth = await library(origin);
   const body = { token, newPassword: password.normalize("NFKC") };
-  return (await auth.api.resetPassword({ body, headers: headersFor(origin) }).catch(refused)) !== null;
+  await rememberGone(memberId, "password_gone");
+  const done = (await auth.api.resetPassword({ body, headers: headersFor(origin) }).catch(refused)) !== null;
+  if (done) await stampPassword(memberId);
+  return done;
 }
 
 /** Räumt stündlich auf: Links zum Zurücksetzen und Aufgaben für Passkeys. */

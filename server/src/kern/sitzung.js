@@ -117,6 +117,7 @@ async function keepAlive(row) {
       row.session,
     ],
     // Nur der Tag. Daran merkt die nächtliche Aufgabe, dass ein Konto noch gebraucht wird.
-    row.factorAt !== null && row.last_seen_on !== today && ["UPDATE member SET last_seen_on = ? WHERE id = ?", today, row.id],
+    row.factorAt !== null &&
+      row.last_seen_on !== today && ["UPDATE member SET last_seen_on = ?, unused_mails = 0, unused_mailed_on = NULL WHERE id = ?", today, row.id],
   ]);
 }

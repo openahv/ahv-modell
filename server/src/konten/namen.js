@@ -59,6 +59,34 @@ export function slugOf(name) {
   return slug.length >= 3 ? slug : `person-${slug || "neu"}`;
 }
 
+// Wörter, an denen man eine Person erkennt, auch so, wie sie in einer Adresse stehen: «Müller» -> muller, mueller
+const tellingWords = (names) =>
+  [...new Set(names.flatMap((name) => [...wordsOf(name), ...slugOf(name).split("-")]))].filter((word) => word.length > 2);
+
+/**
+ * Ersetzt in einem Satz jeden dieser Namen und jede Mail-Adresse durch «…». Für das Protokoll, das drei Jahre bleibt: Löscht jemand das Konto, darf der
+ * Name auch dort nirgends stehen.
+ */
+export function withoutNames(text, names) {
+  const words = new Set(tellingWords(names));
+  return text.replace(/\S+@\S+/g, "…").replace(/[\p{L}\p{M}'’]+/gu, (word) => {
+    const plain = wordsOf(word).join("");
+    return words.has(plain) || words.has(plain.replace(/s$/, "")) ? "…" : word;
+  });
+}
+
+/** Steht einer dieser Namen in der Adresse, bleibt nur ihr vorderer Teil: «https://www.beispiel.ch/personen/anna-muster» -> «https://www.beispiel.ch/». */
+export function addressWithoutNames(url, names) {
+  let text = url.href;
+  try {
+    text = decodeURIComponent(text);
+  } catch {
+    // Kaputte Prozentzeichen, dann eben ohne
+  }
+  const words = wordsOf(text).join(" ");
+  return tellingWords(names).some((word) => words.includes(word)) ? `${url.origin}/` : url.href;
+}
+
 /** Eine freie Adresse für das Profil. Gibt es den Namen schon, bekommt der neue eine Nummer. */
 export async function freeHandle(name, memberId) {
   const slug = slugOf(name);

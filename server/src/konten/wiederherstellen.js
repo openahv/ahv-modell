@@ -1,0 +1,149 @@
+// Nach dem Zurückspielen einer Sicherung steht die Hauptdatenbank, wie sie einmal war. Was seither gelöscht, verborgen, gesperrt, entzogen, umbenannt oder
+// ausgewechselt wurde, wäre wieder da. Diese Datei nimmt es nochmals weg. Woran sie es erkennt, steht in der zweiten Datenbank, ohne Namen (W-42).
+//
+// Jeder Eintrag nennt den Zeitpunkt, an dem es geschah. Er betrifft nur, was älter ist. War die Sicherung jünger, ändert er darum nichts.
+
+import { audit } from "../kern/index.js";
+import { goneEntries } from "../kern/loeschliste.js";
+import { clock, db, queueMail } from "../plattform/index.js";
+import { eraseAccount } from "./eigenes.js";
+import { NEW_NAME } from "./eroeffnen.js";
+import { event } from "./ereignisse.js";
+import { RESET_WAIT } from "./entscheide.js";
+
+const RESTORED = "zurueckgespielt"; // steht als Regel, bis das Team neu entscheidet. Die richtige kennt die Liste nicht
+const RENAMED =
+  "Wir mussten eine ältere Kopie der Datenbank einspielen, und Ihr neuer Name fehlt darin. Tragen Sie ihn bitte nochmals ein und bestätigen Sie sich neu.";
+
+/** Was ein Eintrag bewirkt, je Art. Gibt die Schritte für das Bündel zurück. Die Reihenfolge zählt: zuerst löschen, dann alles andere. */
+const AGAIN = {
+  async erased(subject) {
+    if (await db.value("SELECT 1 FROM member WHERE id = ?", subject)) {
+      await eraseAccount(subject, "nach dem Zurückspielen");
+      return [];
+    }
+    return [
+      ["DELETE FROM document WHERE id = ?", subject],
+      ["DELETE FROM note WHERE id = ?", subject],
+      ["DELETE FROM ticket WHERE id = ?", subject],
+    ];
+  },
+  // Ob jemand die Einwilligung zurückzog oder den Vorschlag in den Papierkorb legte, sagt die Liste nicht. Im Zweifel braucht es ein neues Ja
+  editions_erased: (subject, at) => [
+    [
+      `UPDATE consent SET withdrawn_at = ?1 WHERE purpose = 'publish' AND object = ?2 AND given_at <= ?1 AND withdrawn_at IS NULL
+         AND NOT EXISTS (SELECT 1 FROM edition e WHERE e.document_id = ?2 AND e.submitted_at > ?1)`,
+      at,
+      subject,
+    ],
+    ["DELETE FROM edition WHERE document_id = ? AND submitted_at <= ?", subject, at],
+  ],
+  blocked: (subject) => [["UPDATE member SET status = 'blocked' WHERE id = ? AND status = 'active'", subject]],
+  team_ended: (subject) => [["UPDATE member SET role = 'member' WHERE id = ? AND role = 'team'", subject]],
+  hidden: (subject, at) => [
+    [
+      `UPDATE edition SET state = 'hidden', decided_by = 'system', decided_at = ?1, reason_code = ?2 WHERE document_id = ?3 AND state = 'public' AND published_at <= ?1`,
+      at,
+      RESTORED,
+      subject,
+    ],
+    ["UPDATE profile SET hidden_at = ?, hidden_by = 'system', hidden_rule = ? WHERE member_id = ? AND hidden_at IS NULL", at, RESTORED, subject],
+  ],
+  withdrawn: (subject, at) => [
+    ["UPDATE edition SET withdrawn_at = ?1 WHERE document_id = ?2 AND withdrawn_at IS NULL AND published_at <= ?1", at, subject],
+  ],
+  revoked: (subject, at) => [
+    [
+      `UPDATE verification SET status = 'revoked', decided_at = ?1, decided_by = 'system' WHERE member_id = ?2 AND status IN ('confirmed', 'expired') AND decided_at <= ?1`,
+      at,
+      subject,
+    ],
+  ],
+  /** Den neuen Namen kennt die Liste nicht. Der alte verschwindet überall, und alles bleibt zu, bis die Person den neuen nochmals bestätigt hat. */
+  async renamed(subject, at) {
+    // Das Protokoll in der Sicherung weiss, ob der neue Name schon drin ist. Es entsteht mit dem Entscheid, der Eintrag in der Liste kurz danach
+    const known = await db.value(
+      "SELECT 1 FROM audit_log WHERE action = 'account.rename' AND object = ? AND at >= ? LIMIT 1",
+      `konto:${subject}`,
+      clock.plus({ minutes: -5 }, at),
+    );
+    if (known) return [];
+    return [
+      ["DELETE FROM verification WHERE member_id = ? AND status NOT IN ('confirmed', 'pending')", subject],
+      ["UPDATE verification SET confirmed_name = ? WHERE member_id = ? AND status = 'confirmed'", NEW_NAME, subject], // zieht auch alte Fassungen nach
+      [
+        "UPDATE verification SET status = 'revoked', reason = ?, decided_at = ?, decided_by = 'system' WHERE member_id = ? AND status = 'confirmed'",
+        RENAMED,
+        clock.now(),
+        subject,
+      ],
+      ["UPDATE profile SET display_name = ?, handle = NULL, pending = NULL, pending_since = NULL WHERE member_id = ?", NEW_NAME, subject],
+      queueMail("person_revoked", { member: subject }, { rule: "" }),
+    ];
+  },
+  factor_removed: (subject, at) => [
+    ["DELETE FROM auth_passkey WHERE id = ?1 OR (userId = ?1 AND createdAt < ?2)", subject, at],
+    ["DELETE FROM auth_totp WHERE id = ?1 OR (userId = ?1 AND createdAt < ?2)", subject, at],
+  ],
+  password_gone: (subject, at) => [["DELETE FROM auth_account WHERE userId = ? AND updatedAt < ?", subject, at]],
+  codes_gone(subject, at) {
+    const [memberId, number] = subject.split("#");
+    return number
+      ? [
+          [
+            "UPDATE recovery_code SET used_at = ?1 WHERE member_id = ?2 AND number = ?3 AND created_at < ?1 AND used_at IS NULL",
+            at,
+            memberId,
+            Number(number),
+          ],
+        ]
+      : [["DELETE FROM recovery_code WHERE member_id = ? AND created_at < ?", memberId, at]];
+  },
+};
+
+/** Was nach jedem Zurückspielen endet, auch wenn die Liste leer ist: Alles davon wäre sonst wieder gültig oder ginge ein zweites Mal hinaus. */
+const ENDS = {
+  sessions: "DELETE FROM auth_session",
+  links_to_reset: "DELETE FROM auth_token",
+  mail_codes: "DELETE FROM mail_code",
+  waiting_mails: "DELETE FROM mail_queue",
+  counters: "DELETE FROM counter",
+  invitations: "DELETE FROM invitation WHERE used_at IS NULL",
+  secret_links: "UPDATE document SET share_token = NULL WHERE share_token IS NOT NULL",
+};
+
+/**
+ * Bringt eine zurückgespielte Hauptdatenbank auf den Stand, den die Menschen erwarten. Zweimal ausführen schadet nicht.
+ * @returns {Promise<Record<string, number>>} je Art, wie viele Einträge der Liste es gab
+ */
+export async function applyList() {
+  await db.batch(Object.values(ENDS).map((sql) => [sql]));
+  const found = {};
+  for (const [what, stepsFor] of Object.entries(AGAIN)) {
+    const entries = await goneEntries(what);
+    found[what] = entries.length;
+    for (const { subject, at } of entries) await db.batch(await stepsFor(subject, at));
+  }
+  await protectOpenAccounts();
+  await db.batch([
+    audit("system", "backup.restored", "sicherung", `${Object.values(found).reduce((sum, count) => sum + count, 0)} Einträge der Löschliste`),
+  ]);
+  return found;
+}
+
+// Wer nach alldem gar keinen Zugang mehr hat, käme allein mit dem Code aus der Mail wieder hinein. Darum gilt dieselbe Wartefrist wie nach dem
+// Zurücksetzen durch das Team, und die Person erfährt davon.
+async function protectOpenAccounts() {
+  const open = await db.all(
+    `SELECT id FROM member m WHERE last_seen_on IS NOT NULL AND reset_from IS NULL AND NOT EXISTS (SELECT 1 FROM auth_passkey p WHERE p.userId = m.id)
+       AND NOT EXISTS (SELECT 1 FROM auth_totp t WHERE t.userId = m.id AND t.verified = 1)`,
+  );
+  const from = clock.plus(RESET_WAIT);
+  for (const { id } of open)
+    await db.batch([
+      ["DELETE FROM auth_account WHERE userId = ?", id],
+      ["UPDATE member SET reset_from = ? WHERE id = ?", from, id],
+      event(id, "factor_removed", "Team OpenAHV"),
+      queueMail("factors_reset", { member: id }, { from }),
+    ]);
+}

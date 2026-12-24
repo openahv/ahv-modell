@@ -115,6 +115,9 @@ const SAMPLES = {
   account_blocked: [{ rule: "" }, { rule: "R-3" }],
   invitation: [{ token: "geheimer-teil", organisation: "Beispiel-Hochschule", days: 14 }],
   person_revoked: [{ rule: "" }, { rule: "R-3" }],
+  person_expires: [{ until: "2029-03-01T10:00:00.000Z" }],
+  account_unused: [{ days: 30 }, { days: 7 }],
+  backup_missing: [{ last: "2027-03-01T10:00:00.000Z" }],
   profile_hidden: [{ rule: "R-3" }],
   factors_reset: [{ from: "2027-03-04T10:00:00.000Z" }],
 };

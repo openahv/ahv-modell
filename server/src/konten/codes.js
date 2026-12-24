@@ -3,6 +3,7 @@
 // Ein Code aus der Mail beweist nur, dass jemand das Postfach lesen kann. Allein öffnet er nie ein Konto, das einmal einen Faktor hatte.
 
 import { count } from "../kern/index.js";
+import { rememberGone } from "../kern/loeschliste.js";
 import { withoutPersons } from "../plattform/aufgaben.js";
 import { clock, db, keyedHash, mail, random, sameText, setup } from "../plattform/index.js";
 import { hashPassword, verifyPassword } from "../plattform/passwort.js";
@@ -135,12 +136,19 @@ const HOW_MANY = 10;
  * @returns {Promise<{ codes: string[], steps: [string, ...unknown[]][] }>} steps ersetzt alle alten
  */
 export async function newRecoveryCodes(memberId) {
+  await rememberGone(memberId, "codes_gone"); // Mit einer alten Sicherung kämen sonst die alten wieder
   const codes = [];
   const steps = [["DELETE FROM recovery_code WHERE member_id = ?", memberId]];
   for (let number = 1; number <= HOW_MANY; number += 1) {
     const secret = Array.from({ length: 10 }, () => LETTERS[random.int(0, LETTERS.length - 1)]).join("");
     codes.push(`${number}-${secret.slice(0, 5)}-${secret.slice(5)}`);
-    steps.push(["INSERT INTO recovery_code (member_id, number, code_hash) VALUES (?, ?, ?)", memberId, number, await hashPassword(secret)]);
+    steps.push([
+      "INSERT INTO recovery_code (member_id, number, code_hash, created_at) VALUES (?, ?, ?, ?)",
+      memberId,
+      number,
+      await hashPassword(secret),
+      clock.now(),
+    ]);
   }
   return { codes, steps };
 }

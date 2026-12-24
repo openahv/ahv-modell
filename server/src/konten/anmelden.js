@@ -173,7 +173,12 @@ export const routes = {
     if (!unprotected && number === null) throw new ApiError("code_wrong", { field: "recovery_code" });
     if (person.status === "blocked") throw new ApiError("blocked"); // Ein gesperrtes Konto kann keinen neuen Zugang einrichten und verlöre so den letzten
     const device = deviceFrom(header);
-    for (const id of await factorIds(person.id)) await rememberGone(id, "factor_removed");
+    for (const [subject, what] of [
+      [person.id, "factor_removed"],
+      [person.id, "password_gone"],
+      ...(number === null ? [] : [[`${person.id}#${number}`, "codes_gone"]]),
+    ])
+      await rememberGone(subject, what);
     await db.batch([
       useCode(mailed),
       number !== null && ["UPDATE recovery_code SET used_at = ? WHERE member_id = ? AND number = ?", clock.now(), person.id, number],
@@ -214,16 +219,10 @@ export const routes = {
     const email = memberId && (await db.value("SELECT email FROM auth_user WHERE id = ?", memberId));
     if (!email) throw new ApiError("gone");
     await checkPassword(body.password, email); // vor dem Einlösen, damit der Link nach einem zu einfachen Passwort noch gilt
-    if (!(await library.resetWithToken(origin, body.token, body.password))) throw new ApiError("gone");
+    if (!(await library.resetWithToken(origin, memberId, body.token, body.password))) throw new ApiError("gone");
     await db.batch([event(memberId, "password_changed", deviceFrom(header)), queueMail("password_changed", { member: memberId })]);
   },
 };
-
-/** Kennungen aller Faktoren eines Kontos, für die Löschliste. */
-export const factorIds = async (memberId) =>
-  (await db.all("SELECT id FROM auth_passkey WHERE userId = ?1 UNION ALL SELECT id FROM auth_totp WHERE userId = ?1 AND verified = 1", memberId)).map(
-    (row) => row.id,
-  );
 
 /** Nimmt einem Konto jeden Zugang ausser den Ersatzcodes. */
 export const removeAccess = (memberId) => [

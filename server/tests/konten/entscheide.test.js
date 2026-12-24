@@ -76,7 +76,7 @@ test("Faktoren zurücksetzen lässt keinen einzigen Weg offen", async () => {
       now,
       now,
     ],
-    ["INSERT INTO recovery_code (member_id, number, code_hash) VALUES ('person', 1, '$argon2id$x')"],
+    ["INSERT INTO recovery_code (member_id, number, code_hash, created_at) VALUES ('person', 1, '$argon2id$x', '2027-01-01')"],
   ]);
   const cookie = await signIn("person");
   assert.equal((await decide(server, "person", "reset_factors")).status, 204);

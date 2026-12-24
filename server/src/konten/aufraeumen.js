@@ -1,0 +1,119 @@
+// Was Nacht für Nacht von selbst geschieht: Bestätigungen laufen ab, Belege und Ereignisse verschwinden nach ihrer Frist, unbenutzte Konten auch.
+// Dieselben Fristen stehen in der Datenschutzerklärung (/datenschutz), ein Test vergleicht sie.
+
+import { audit } from "../kern/index.js";
+import { clock, db, mail, queueMail, task } from "../plattform/index.js";
+import { eraseAccount } from "./eigenes.js";
+
+/** Fristen in Tagen. */
+export const KEEP = {
+  proof: 30, // Adresse der Organisation und angefangene Belege
+  refused: 365, // ein Nein mit Grund
+  event: 365, // Anmeldungen und Änderungen am Konto
+  invitation: 60, // die Adresse darin nur, solange die Einladung gilt
+  unfinished: 30, // Konto ohne Passkey und ohne App
+  unused: 730, // Konto ohne Besuch, wenn nichts davon öffentlich ist
+};
+/** So viele Tage vor dem Ablauf kommen die zwei Mails. */
+export const REMIND = [30, 7];
+const PER_NIGHT = 50; // Konten. Mehr macht die nächste Nacht
+
+const ago = (days) => clock.plus({ days: -days });
+const dayOf = (time) => time.slice(0, 10);
+
+// ---- Bestätigung ----------------------------------------------------------------------------------------------------------------------------
+
+/** Zwei Mails, dann läuft sie ab. Öffentliches bleibt danach stehen, Neues erscheint nicht mehr, und geheime Links gehen nicht mehr auf (W-46). */
+export async function expireConfirmations() {
+  // Die dringendere Mail zuerst. Fiel der Lauf lange aus, bekommt niemand zwei in derselben Nacht
+  for (const [index, days] of [...REMIND.entries()].reverse()) {
+    const due = await db.all(
+      `SELECT member_id AS id, min(expires_at) AS until FROM verification WHERE status = 'confirmed' AND expires_at > ? AND expires_at <= ? AND reminded <= ?
+       GROUP BY member_id`,
+      clock.now(),
+      clock.plus({ days }),
+      index,
+    );
+    for (const { id, until } of due)
+      await db.batch([
+        ["UPDATE verification SET reminded = ? WHERE member_id = ? AND status = 'confirmed'", index + 1, id],
+        queueMail("person_expires", { member: id }, { until }),
+      ]);
+  }
+  const over = await db.all("SELECT DISTINCT member_id AS id FROM verification WHERE status = 'confirmed' AND expires_at <= ?", clock.now());
+  for (const { id } of over)
+    await db.batch([
+      ["UPDATE verification SET status = 'expired' WHERE member_id = ? AND status = 'confirmed' AND expires_at <= ?", id, clock.now()],
+      audit("system", "account.expire", `konto:${id}`),
+      queueMail("person_expired", { member: id }),
+    ]);
+}
+
+// ---- Fristen --------------------------------------------------------------------------------------------------------------------------------
+
+export const forgetOldProofs = () =>
+  db.batch([
+    ["DELETE FROM verification WHERE status = 'pending' AND submitted_at IS NULL AND requested_at < ?", ago(KEEP.proof)],
+    // Vorgelegt und nach 30 Tagen noch nicht entschieden: Der Fall bleibt, die Adresse geht
+    ["UPDATE verification SET pending_email = NULL WHERE pending_email IS NOT NULL AND requested_at < ?", ago(KEEP.proof)],
+    [
+      "UPDATE verification SET proof_url = NULL, findings = '{}' WHERE status NOT IN ('pending', 'confirmed') AND (proof_url IS NOT NULL OR findings <> '{}')",
+    ],
+    ["DELETE FROM verification WHERE status = 'rejected' AND decided_at < ?", ago(KEEP.refused)],
+    ["DELETE FROM security_event WHERE at < ?", ago(KEEP.event)],
+    ["UPDATE invitation SET email = NULL WHERE email IS NOT NULL AND expires_at <= ?", clock.now()],
+    ["DELETE FROM invitation WHERE created_at < ? AND expires_at <= ?", ago(KEEP.invitation), clock.now()],
+  ]);
+
+// ---- Konten ---------------------------------------------------------------------------------------------------------------------------------
+
+const NOTHING_PUBLIC =
+  "NOT EXISTS (SELECT 1 FROM document d JOIN edition e ON e.document_id = d.id WHERE d.owner_id = m.id AND e.published_at IS NOT NULL)";
+// Der letzte Besuch, sonst der Tag des Eröffnens
+const SEEN = "coalesce(m.last_seen_on, substr(m.created_at, 1, 10))";
+
+/**
+ * Löscht, was niemand mehr braucht: Konten, die nie fertig wurden, und solche ohne Besuch seit 24 Monaten. Vorher kommen zwei Mails. Wer sich meldet,
+ * beginnt von vorn. Ist etwas öffentlich, bleibt das Konto, und Konten des Teams löscht nur ein Mensch (W-34).
+ */
+export async function eraseUnused() {
+  const unfinished = await db.all(
+    `SELECT m.id FROM member m WHERE m.created_at < ? AND m.last_seen_on IS NULL AND m.reset_from IS NULL
+       AND NOT EXISTS (SELECT 1 FROM auth_passkey p WHERE p.userId = m.id) AND NOT EXISTS (SELECT 1 FROM auth_totp t WHERE t.userId = m.id AND t.verified = 1) LIMIT ?`,
+    ago(KEEP.unfinished),
+    PER_NIGHT,
+  );
+  for (const { id } of unfinished) await eraseAccount(id, "nie fertig eingerichtet");
+
+  // Beide Mails nennen eine Frist, und die gilt. Darum zählt auch, wann die letzte Mail ging, falls ein Lauf ausfiel
+  const unused = (days, mails, sinceMail) =>
+    db.all(
+      [
+        "SELECT m.id FROM member m WHERE m.role = 'member' AND",
+        SEEN,
+        "<= ? AND m.unused_mails = ? AND coalesce(m.unused_mailed_on, '') <= ? AND",
+        NOTHING_PUBLIC,
+        "LIMIT ?",
+      ].join(" "),
+      dayOf(ago(days)),
+      mails,
+      dayOf(ago(sinceMail)),
+      PER_NIGHT,
+    );
+  const [first, second] = REMIND;
+  for (const { id } of await unused(KEEP.unused, 2, second)) {
+    const email = await eraseAccount(id, "24 Monate nicht benutzt");
+    await mail.send({ to: email, template: "account_deleted", data: {} }).catch(() => {});
+  }
+  const remind = (id, number, days) =>
+    db.batch([
+      ["UPDATE member SET unused_mails = ?, unused_mailed_on = ? WHERE id = ?", number, clock.day(), id],
+      queueMail("account_unused", { member: id }, { days }),
+    ]);
+  for (const { id } of await unused(KEEP.unused - second, 1, first - second)) await remind(id, 2, second);
+  for (const { id } of await unused(KEEP.unused - first, 0, 0)) await remind(id, 1, first);
+}
+
+task("bestaetigungen", "night", expireConfirmations);
+task("fristen", "night", forgetOldProofs);
+task("unbenutzte-konten", "night", eraseUnused);

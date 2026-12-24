@@ -17,7 +17,7 @@ const remember = (subject, what, at) => [
 
 /**
  * @param {string} subject Kennung des Kontos, Dokuments, Passkeys, der Notiz oder Meldung
- * @param {"erased" | "editions_erased" | "hidden" | "withdrawn" | "blocked" | "team_ended" | "revoked" | "renamed" | "factor_removed"} what
+ * @param {"erased" | "editions_erased" | "hidden" | "withdrawn" | "blocked" | "team_ended" | "revoked" | "renamed" | "factor_removed" | "password_gone" | "codes_gone"} what
  */
 export const rememberGone = (subject, what) => secondDb.run(...remember(subject, what, clock.now()));
 
@@ -59,12 +59,18 @@ const READABLE = {
 
 // Steht etwas auf der Liste und ist in der Hauptdatenbank trotzdem wieder da, wurde eine Sicherung zurückgespielt, ohne die Liste anzuwenden.
 const BACK_AGAIN = {
-  erased: `SELECT id FROM member WHERE id IN (SELECT value FROM json_each(?1)) UNION ALL SELECT id FROM document WHERE id IN (SELECT value FROM json_each(?1))
-           UNION ALL SELECT id FROM note WHERE deleted_at IS NULL AND id IN (SELECT value FROM json_each(?1))`,
-  blocked: "SELECT id FROM member WHERE status = 'active' AND id IN (SELECT value FROM json_each(?1))",
-  team_ended: "SELECT id FROM member WHERE role = 'team' AND id IN (SELECT value FROM json_each(?1))",
-  factor_removed: "SELECT id FROM auth_passkey WHERE id IN (SELECT value FROM json_each(?1))",
+  erased: `SELECT 1 FROM entry JOIN member m ON m.id = subject UNION ALL SELECT 1 FROM entry JOIN document d ON d.id = subject
+           UNION ALL SELECT 1 FROM entry JOIN note n ON n.id = subject AND n.deleted_at IS NULL`,
+  blocked: "SELECT 1 FROM entry JOIN member m ON m.id = subject AND m.status = 'active'",
+  team_ended: "SELECT 1 FROM entry JOIN member m ON m.id = subject AND m.role = 'team'",
+  factor_removed: `SELECT 1 FROM entry JOIN auth_passkey p ON p.id = subject OR (p.userId = subject AND p.createdAt < at)
+                   UNION ALL SELECT 1 FROM entry JOIN auth_totp t ON t.id = subject OR (t.userId = subject AND t.createdAt < at)`,
+  password_gone: "SELECT 1 FROM entry JOIN auth_account a ON a.userId = subject AND a.updatedAt < at",
 };
+const ENTRIES = "WITH entry AS (SELECT value ->> 'subject' AS subject, value ->> 'at' AS at FROM json_each(?))";
+
+/** Alle Einträge einer Art, der älteste zuerst. */
+export const goneEntries = (what) => secondDb.all("SELECT subject, at FROM stop_list WHERE what = ? ORDER BY at, subject", what);
 
 /**
  * Der nächtliche Vergleich: trägt nach, was in der Hauptdatenbank steht und hier fehlt, und streicht, was älter ist als jede Sicherung. Er nimmt nie
@@ -78,9 +84,9 @@ export async function compareLists() {
   }
   await secondDb.run("DELETE FROM stop_list WHERE at < ?", since);
   let back = 0;
-  for (const [what, sql] of Object.entries(BACK_AGAIN)) {
-    const subjects = (await secondDb.all("SELECT subject FROM stop_list WHERE what = ?", what)).map((row) => row.subject);
-    if (subjects.length) back += (await db.all(sql, JSON.stringify(subjects))).length;
+  for (const [what, found] of Object.entries(BACK_AGAIN)) {
+    const entries = await goneEntries(what);
+    if (entries.length) back += (await db.all([ENTRIES, found].join(" "), JSON.stringify(entries))).length;
   }
   if (back) throw new Error(`${back} Einträge der Löschliste sind in der Hauptdatenbank wieder da. Siehe server/betrieb/zurueckspielen.md`);
 }

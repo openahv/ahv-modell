@@ -9,7 +9,7 @@ import { publicUrl } from "./abruf.js";
 import { canBeStrong, sourceOf } from "./belege.js";
 import { knownOrganisation, rootOf } from "./domains.js";
 import { event } from "./ereignisse.js";
-import { freeHandle } from "./namen.js";
+import { addressWithoutNames, freeHandle, withoutNames } from "./namen.js";
 import { stampOf } from "./profil.js";
 
 /**
@@ -22,8 +22,14 @@ export const CONFIRMED_FOR = { days: 730 };
 
 const TEAM = "Team OpenAHV"; // steht statt eines Geräts bei Ereignissen, die das Team ausgelöst hat
 const endSessions = (id) => ["DELETE FROM auth_session WHERE userId = ?", id];
-const log = (by, action, id, decision) =>
-  audit(by, `account.${action}`, `konto:${id}`, [decision.rule, decision.reason?.trim()].filter(Boolean).join(": "));
+// Der Grund ist ein Satz an die Person, und darin kann ihr Name stehen. Ins Protokoll kommt er ohne.
+const log = (by, action, person, decision) =>
+  audit(
+    by,
+    `account.${action}`,
+    `konto:${person.id}`,
+    [decision.rule, withoutNames(decision.reason?.trim() ?? "", person.names)].filter(Boolean).join(": "),
+  );
 
 // ---- Der öffentliche Satz -------------------------------------------------------------------------------------------------------------------
 
@@ -53,14 +59,14 @@ const labelOf = (ways) => `Person bestätigt über ${ways.join(" und ")}, ${mont
  * eine selbst gebaute Webseite als «Seite der Organisation» durchgehen.
  * @returns {Promise<null | { name: string, audience: string, staff_page: string | null, domain: string, isNew?: boolean }>} null: braucht es hier nicht
  */
-async function organisationOf(proof, given) {
+async function organisationOf(proof, given, names) {
   const page = proof.method === "back_link";
   if (proof.method === "call" || (page && (proof.place !== "org_page" || proof.strength === "weak"))) return null;
   if (given?.name?.trim() && given.audience) {
     const staff = given.staff_page ? publicUrl(given.staff_page) : null;
     if (given.staff_page && !staff) throw new ApiError("invalid", { field: "organisation.staff_page" });
     const domain = page ? rootOf(proof.proof_domain) : proof.proof_domain;
-    return { name: given.name.trim(), audience: given.audience, staff_page: staff?.href ?? null, domain, isNew: true };
+    return { name: given.name.trim(), audience: given.audience, staff_page: staff && addressWithoutNames(staff, names), domain, isNew: true };
   }
   const known = await knownOrganisation(proof);
   if (!known) throw new ApiError("invalid", { field: "organisation" });
@@ -80,6 +86,13 @@ async function sufficientProofs(person, chosen = []) {
 }
 
 const profileOf = (id) => db.one("SELECT * FROM profile WHERE member_id = ?", id);
+
+/** Alle Namen, unter denen wir die Person kennen: der jetzige, ein neuer, der noch wartet, und die bestätigten. */
+async function namesOf(id) {
+  const { display_name, pending } = await profileOf(id);
+  const confirmed = await db.all("SELECT DISTINCT confirmed_name AS name FROM verification WHERE member_id = ? AND confirmed_name IS NOT NULL", id);
+  return [display_name, JSON.parse(pending ?? "{}").display_name, ...confirmed.map((row) => row.name)].filter(Boolean);
+}
 
 /** Das Profil, wie das Team es gesehen hat. Hat die Person seither etwas geändert, entscheidet niemand über etwas, das er nie gesehen hat. */
 async function seenProfile(person, decision) {
@@ -135,7 +148,7 @@ const DECISIONS = {
     const steps = [];
     const ways = [];
     for (const proof of proofs) {
-      const organisation = await organisationOf(proof, decision.organisation);
+      const organisation = await organisationOf(proof, decision.organisation, person.names);
       const invited = JSON.parse(proof.findings).invited === true;
       // Eine Adresse allein kann auch ein Praktikant haben. Stark ist sie erst mit dem Namen auf der Webseite der Organisation.
       if (proof.method === "org_email" && proof.strength === "strong" && !invited && !organisation.staff_page)
@@ -204,7 +217,7 @@ const DECISIONS = {
           by.id,
           person.id,
         ],
-        log(by, "reject", person.id, { rule: decision.rule }),
+        log(by, "reject", person, { rule: decision.rule }),
         queueMail("person_rejected", { member: person.id }),
       ]);
       return;
@@ -212,7 +225,7 @@ const DECISIONS = {
     const { fields, rest } = waitingFields(profile, decision.fields);
     await decideOn(profile, [
       savePending(person.id, rest, JSON.stringify({ fields, reason, at: clock.now() })),
-      log(by, "reject_changes", person.id, { rule: decision.rule, reason: fields.join(", ") }),
+      log(by, "reject_changes", person, { rule: decision.rule, reason: fields.join(", ") }),
       queueMail("profile_rejected", { member: person.id }),
     ]);
   },
@@ -238,7 +251,7 @@ const DECISIONS = {
       ],
       savePending(person.id, rest),
       name && audit(by, "account.rename", `konto:${person.id}`),
-      log(by, "approve_changes", person.id, { rule: fields.join(", "), reason: decision.reason }),
+      log(by, "approve_changes", person, { rule: fields.join(", "), reason: decision.reason }),
       queueMail("profile_approved", { member: person.id }),
     ]);
     if (name) await rememberGone(person.id, "renamed");
@@ -256,7 +269,7 @@ const DECISIONS = {
         by.id,
         person.id,
       ],
-      log(by, "revoke", person.id, decision),
+      log(by, "revoke", person, decision),
       queueMail("person_revoked", { member: person.id }, { rule: decision.rule ?? "" }),
     ]);
     await rememberGone(person.id, "revoked");
@@ -267,7 +280,7 @@ const DECISIONS = {
     if ((await profileOf(person.id)).hidden_at !== null) throw new ApiError("conflict");
     await db.batch([
       ["UPDATE profile SET hidden_at = ?, hidden_by = ?, hidden_rule = ? WHERE member_id = ?", clock.now(), by.id, decision.rule, person.id],
-      log(by, "hide", person.id, decision),
+      log(by, "hide", person, decision),
       queueMail("profile_hidden", { member: person.id }, { rule: decision.rule }),
     ]);
     await rememberGone(person.id, "hidden");
@@ -277,7 +290,7 @@ const DECISIONS = {
     if ((await profileOf(person.id)).hidden_at === null) throw new ApiError("conflict");
     await db.batch([
       ["UPDATE profile SET hidden_at = NULL, hidden_by = NULL, hidden_rule = NULL WHERE member_id = ?", person.id],
-      log(by, "show", person.id, decision),
+      log(by, "show", person, decision),
       queueMail("profile_shown", { member: person.id }),
     ]);
     await forgetGone(person.id, "hidden");
@@ -287,7 +300,7 @@ const DECISIONS = {
   async text_ok(person, decision, by) {
     const profile = await seenProfile(person, decision);
     if (profile.text_changed_at === null) throw new ApiError("conflict");
-    await decideOn(profile, [["UPDATE profile SET text_changed_at = NULL WHERE member_id = ?", person.id], log(by, "text_ok", person.id, decision)]);
+    await decideOn(profile, [["UPDATE profile SET text_changed_at = NULL WHERE member_id = ?", person.id], log(by, "text_ok", person, decision)]);
   },
 
   /** Sperren wirkt sofort: Alle Geräte sind abgemeldet, alles Öffentliche ist zu. Anmelden geht noch, aber nur zum Herausgeben und Löschen. */
@@ -297,7 +310,7 @@ const DECISIONS = {
       ["UPDATE member SET status = 'blocked' WHERE id = ?", person.id],
       endSessions(person.id),
       event(person.id, "sessions_ended", TEAM),
-      log(by, "block", person.id, decision),
+      log(by, "block", person, decision),
       queueMail("account_blocked", { member: person.id }, { rule: decision.rule ?? "" }),
     ]);
     await rememberGone(person.id, "blocked");
@@ -307,7 +320,7 @@ const DECISIONS = {
     if (person.status !== "blocked") throw new ApiError("conflict");
     await db.batch([
       ["UPDATE member SET status = 'active' WHERE id = ?", person.id],
-      log(by, "unblock", person.id, decision),
+      log(by, "unblock", person, decision),
       queueMail("account_unblocked", { member: person.id }),
     ]);
     await forgetGone(person.id, "blocked");
@@ -317,7 +330,7 @@ const DECISIONS = {
     await db.batch([
       endSessions(person.id),
       event(person.id, "sessions_ended", TEAM),
-      log(by, "end_sessions", person.id, decision),
+      log(by, "end_sessions", person, decision),
       queueMail("sessions_ended", { member: person.id }),
     ]);
   },
@@ -338,10 +351,10 @@ const DECISIONS = {
       ["UPDATE member SET reset_from = ? WHERE id = ?", from, person.id],
       event(person.id, "factor_removed", TEAM),
       event(person.id, "sessions_ended", TEAM),
-      log(by, "reset_factors", person.id, decision),
+      log(by, "reset_factors", person, decision),
       queueMail("factors_reset", { member: person.id }, { from }),
     ]);
-    await rememberGone(person.id, "factor_removed");
+    for (const what of ["factor_removed", "password_gone", "codes_gone"]) await rememberGone(person.id, what);
   },
 };
 
@@ -367,5 +380,6 @@ export async function decidePerson(id, decision, by) {
   if (!team) throw new ApiError("not_allowed");
   if (!Object.hasOwn(DECISIONS, decision.decision)) throw new ApiError("invalid", { field: "decision" });
   if (NEEDS_REASON.has(decision.decision) && !decision.reason?.trim() && !decision.rule) throw new ApiError("invalid", { field: "reason" });
+  person.names = await namesOf(id);
   await DECISIONS[decision.decision](person, decision, by);
 }

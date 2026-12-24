@@ -7,7 +7,9 @@ CREATE TABLE member (
   created_at         TEXT NOT NULL,
   notice_seen        TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(notice_seen)), -- welche Hinweise schon weggeklickt sind («Ihr Vorschlag ergibt neu …»). Setzt PUT /account/notices
   reset_from         TEXT,                                   -- das Team hat alle Faktoren entfernt. Ab dann genügt der Code aus der Mail, um neue einzurichten, vorher nichts. Leer, sobald wieder einer da ist
-  last_seen_on       TEXT                                    -- nur der Tag. Nach 24 Monaten ohne Besuch und nach zwei Mails löscht die nächtliche Aufgabe Konten, von denen nichts öffentlich ist
+  last_seen_on       TEXT,                                   -- nur der Tag. Nach 24 Monaten ohne Besuch und nach zwei Mails löscht die nächtliche Aufgabe Konten, von denen nichts öffentlich ist
+  unused_mails       INTEGER NOT NULL DEFAULT 0 CHECK (unused_mails BETWEEN 0 AND 2), -- wie viele dieser zwei Mails schon gingen. Der nächste Besuch stellt es auf 0
+  unused_mailed_on   TEXT
 ) STRICT;
 
 -- Öffentliche Angaben zur Person. Name, Tätigkeit und «spricht für» hat ein Mensch im Team angesehen, bevor sie jemand liest.
@@ -60,6 +62,7 @@ CREATE TABLE recovery_code (
   member_id          TEXT NOT NULL REFERENCES member (id) ON DELETE CASCADE,
   number             INTEGER NOT NULL CHECK (number BETWEEN 1 AND 10),
   code_hash          TEXT NOT NULL CHECK (code_hash LIKE '$argon2id$%'), -- geschützt wie ein Passwort, weil weniger als 112 Bit Zufall (ASVS 6.5.2)
+  created_at         TEXT NOT NULL,
   used_at            TEXT,
   PRIMARY KEY (member_id, number)
 ) STRICT;
@@ -114,6 +117,7 @@ CREATE TABLE verification (
   decided_at         TEXT,
   decided_by         TEXT,
   expires_at         TEXT,
+  reminded           INTEGER NOT NULL DEFAULT 0 CHECK (reminded BETWEEN 0 AND 2), -- wie viele Mails vor dem Ablauf schon gingen
   CHECK (method = 'back_link' OR place IS NULL),
   -- Nach dem Entscheid bleibt von der Mail nur die Domain
   CHECK (status = 'pending' OR (pending_email IS NULL AND code_hash IS NULL)),

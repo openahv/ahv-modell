@@ -104,8 +104,10 @@ test("bis Stufe 3 braucht es eine Einladung, und sie gilt nur für ihre Adresse,
     const foreign = await begin(browser, "andere@beispiel.test", { invitation });
     assert.deepEqual([code(foreign), foreign.body.error.field], ["invalid", "email"]);
     const old = await invitationTo("alt@beispiel.test");
-    advanceClock({ days: 14 });
-    assert.equal(code(await begin(browser, "alt@beispiel.test", { invitation: old })), "invitation_needed");
+    for (const days of [14, 1]) {
+      advanceClock({ days });
+      assert.equal(code(await begin(browser, "alt@beispiel.test", { invitation: old })), "invitation_needed");
+    }
   }
   const server = await newServer({ stage: 2 });
   const invitation = await invitationTo(MAIL);

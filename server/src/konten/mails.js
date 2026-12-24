@@ -14,6 +14,8 @@ const hour = new Intl.DateTimeFormat("de-CH", { timeZone: "Europe/Zurich", hour:
 /** «1. März 2027, 11:00 Uhr», in Schweizer Zeit. */
 export const moment = (time) => `${day.format(new Date(time))}, ${hour.format(new Date(time))} Uhr`;
 
+const dateOf = (time) => day.format(new Date(time));
+
 /** Setzt eine Mail aus Absätzen zusammen, mit Gruss und Absender. */
 export const letter = (subject, ...paragraphs) => ({
   subject,
@@ -139,6 +141,21 @@ export const mails = {
       "Die Bestätigung gilt zwei Jahre. Vorher schreiben wir Ihnen.",
     ),
 
+  person_expires: ({ until }) =>
+    letter(
+      "Ihre Bestätigung bei OpenAHV läuft bald ab",
+      `Vor zwei Jahren hat das Team bestätigt, dass Sie es wirklich sind. Das gilt noch bis am ${dateOf(until)}.`,
+      `Bestätigen Sie sich kurz neu, dann bleibt alles, wie es ist: ${pageUrl("/konto#person")}`,
+      "Tun Sie nichts, bleibt stehen, was öffentlich ist. Neues können Sie erst wieder veröffentlichen, wenn Sie neu bestätigt sind.",
+    ),
+
+  person_expired: () =>
+    letter(
+      "Ihre Bestätigung bei OpenAHV ist abgelaufen",
+      "Was von Ihnen öffentlich ist, bleibt stehen, mit dem Datum, bis zu dem die Bestätigung galt. Geheime Links sind aus. Speichern geht weiterhin.",
+      `Möchten Sie wieder teilen und veröffentlichen, bestätigen Sie sich neu: ${pageUrl("/konto#person")}`,
+    ),
+
   person_rejected: () =>
     letter(
       "Ihre Bestätigung bei OpenAHV hat noch nicht geklappt",
@@ -176,6 +193,36 @@ export const mails = {
 
   profile_shown: () =>
     letter("Ihr Profil bei OpenAHV ist wieder zu sehen", "Das Team hat noch einmal hingeschaut. Ihr öffentliches Profil ist wieder da."),
+
+  exported: () =>
+    letter(
+      "Ihre Daten bei OpenAHV wurden heruntergeladen",
+      "Jemand hat in Ihrem Konto den Knopf «Meine Daten herausgeben» gedrückt. Die Datei enthält alles, was wir zu Ihrem Konto gespeichert haben.",
+      NOT_YOU(),
+    ),
+
+  account_unused: ({ days }) =>
+    letter(
+      "Ihr Konto bei OpenAHV wird bald gelöscht",
+      `Sie haben sich seit fast zwei Jahren nicht mehr angemeldet. Von Ihnen ist nichts öffentlich. In ${days} Tagen löschen wir darum Ihr Konto mit allem, was darin ist.`,
+      `Möchten Sie es behalten? Dann melden Sie sich einmal an, das genügt: ${pageUrl("/anmelden")}`,
+      "Brauchen Sie es nicht mehr, müssen Sie nichts tun.",
+    ),
+
+  account_deleted: () =>
+    letter(
+      "Ihr Konto bei OpenAHV ist gelöscht",
+      "Ihr Konto und alles, was darin war, ist gelöscht. In verschlüsselten Sicherungen ist es noch höchstens 30 Tage, dann auch dort nicht mehr.",
+      `Waren Sie das nicht, schreiben Sie uns sofort: ${pageUrl("/meldung")}`,
+    ),
+
+  backup_missing: ({ last }) =>
+    letter(
+      "OpenAHV: Seit mehr als 36 Stunden gibt es keine neue Sicherung",
+      `Die letzte vollständige Kopie ist vom ${moment(last)}. Der Server versucht es jede Stunde wieder.`,
+      `Bitte in der Verwaltung unter «Zustand» nachsehen, was gescheitert ist: ${pageUrl("/verwaltung")}`,
+      "Was dann zu tun ist, steht im Repo unter server/betrieb/README.md. Diese Mail kommt jeden Tag einmal, bis es wieder eine Kopie gibt.",
+    ),
 
   account_unblocked: () =>
     letter(
