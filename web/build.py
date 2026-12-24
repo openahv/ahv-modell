@@ -3231,6 +3231,7 @@ def add_platform(site: Site, dist: Path, state: Any) -> list[str]:
         if state.mode != "aus" and (WEB_DIR / name / "bauen.py").is_file():
             web_script(f"{name}/bauen").build(dist, site.data)
 
+    plattform.remove_parts(dist)
     try:
         run("fakten")
         run("recht")
