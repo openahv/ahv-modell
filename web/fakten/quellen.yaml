@@ -167,7 +167,50 @@ sources:
     own: Rechenmodell der AHV-Finanzen. Alle Annahmen, Quellen und Formeln liegen offen
     charts_only: true
   bsv_svs_2026:
-    name: BSV, Sozialversicherungsstatistik 2026, Tabelle AHV 4.1
+    name: BSV, Sozialversicherungsstatistik 2026, Tabellen AHV 4.1 und GRSV 11
     link: https://www.bsv.admin.ch/de/svs
     permission: svs
+    charts_only: true
+  bsv_svs_2026_el_beziehende:
+    name: BSV, Sozialversicherungsstatistik 2026, Tabelle EL 3.3
+    link: https://www.bsv.admin.ch/de/svs
+    permission: svs
+  bfs_szenarien_2025_altersklassen:
+    name: BFS, Szenarien zur Bevölkerungsentwicklung 2025 bis 2055 nach Altersklassen (px-x-0104000000_101)
+    link: https://statistik.admin.ch/de/asset/34687210
+    permission: bfs
+  bsv_fp_2026_geltende_ordnung:
+    name: BSV, Finanzperspektiven der AHV bis 2040 (Juli 2026)
+    link: https://www.bsv.admin.ch/de/finanzen-ahv
+    permission: bund
+  bsv_fp_2026_finanzierung_13:
+    name: "BSV, Finanzperspektiven der AHV bis 2040, Variante 13. Altersrente (Juli 2026)"
+    link: https://www.bsv.admin.ch/de/finanzen-ahv
+    permission: bund
+    charts_only: true
+  bsv_fp_2016:
+    name: BSV, Finanzperspektiven der AHV 2016
+    link: https://www.bsv.admin.ch/de/finanzen-ahv
+    permission: bund
+  bsv_fp_2018:
+    name: BSV, Finanzperspektiven der AHV 2018
+    link: https://www.bsv.admin.ch/de/finanzen-ahv
+    permission: bund
+  bsv_fp_2020:
+    name: BSV, Finanzperspektiven der AHV 2020
+    link: https://www.bsv.admin.ch/de/finanzen-ahv
+    permission: bund
+  bsv_fp_2022:
+    name: BSV, Finanzperspektiven der AHV 2022
+    link: https://www.bsv.admin.ch/de/finanzen-ahv
+    permission: bund
+  bfs_szenarien_2015_einzelalter:
+    name: BFS, Szenarien zur Bevölkerungsentwicklung 2015 (px-x-0104000000_102)
+    link: https://statistik.admin.ch/de/asset/329270
+    permission: bfs
+    charts_only: true
+  bfs_szenarien_2020_einzelalter:
+    name: BFS, Szenarien zur Bevölkerungsentwicklung 2020 (px-x-0104000000_102)
+    link: https://statistik.admin.ch/de/asset/12947668
+    permission: bfs
     charts_only: true

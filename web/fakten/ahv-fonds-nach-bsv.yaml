@@ -1,0 +1,96 @@
+group: wie-geht-es-weiter
+rank: 43
+content:
+  form: line
+  title: Wie entwickelt sich der AHV-Fonds nach den Szenarien des BSV?
+  statement: "Ende 2025 reichte er ohne das Darlehen an die IV für {mitte@2025} Monate Ausgaben. Laut Referenzszenario des Bundes sind es 2040 {mitte@2040} Monate. «BSV tief»: 2036 leer. «BSV hoch» 2040: {hoch@2040}."
+  x: {from: 2000, to: 2040}
+  series: [mitte, {series: tief, role: range}, {series: hoch, role: range}]
+  marks: [{x: 2025, of: mitte}, {x: 2040, of: mitte}]
+series:
+  mitte:
+    label: BSV Referenz
+    unit: Monate
+    decimals: 1
+    kind: federal
+    value: 12 * (fonds - schuld) / ausgaben
+    from:
+      fonds: {table: ahv_finanzen, quantity: fund, then: {table: bsv_fonds, quantity: fund, scenario: base}}
+      schuld: {table: reference/iv_schuld_1993_2025, quantity: iv_debt, then: {table: bsv_fonds, quantity: iv_debt, scenario: base}}
+      ausgaben: {table: ahv_finanzen, quantity: expenditure, then: {table: bsv_fonds, quantity: expenditure, scenario: base}}
+  tief:
+    label: BSV tief
+    unit: Monate
+    decimals: 1
+    kind: federal
+    value: 12 * (fonds - schuld) / ausgaben
+    from:
+      fonds: {table: ahv_finanzen, quantity: fund, then: {table: bsv_fonds, quantity: fund, scenario: low}}
+      schuld: {table: reference/iv_schuld_1993_2025, quantity: iv_debt, then: {table: bsv_fonds, quantity: iv_debt, scenario: low}}
+      ausgaben: {table: ahv_finanzen, quantity: expenditure, then: {table: bsv_fonds, quantity: expenditure, scenario: low}}
+  hoch:
+    label: BSV hoch
+    unit: Monate
+    decimals: 1
+    kind: federal
+    value: 12 * (fonds - schuld) / ausgaben
+    from:
+      fonds: {table: ahv_finanzen, quantity: fund, then: {table: bsv_fonds, quantity: fund, scenario: high}}
+      schuld: {table: reference/iv_schuld_1993_2025, quantity: iv_debt, then: {table: bsv_fonds, quantity: iv_debt, scenario: high}}
+      ausgaben: {table: ahv_finanzen, quantity: expenditure, then: {table: bsv_fonds, quantity: expenditure, scenario: high}}
+extra:
+  mit:
+    label: Ganzer Fonds mit dem Darlehen an die IV, Referenz
+    unit: Monate
+    decimals: 1
+    kind: federal
+    value: 12 * fonds / ausgaben
+    from:
+      fonds: {table: ahv_finanzen, quantity: fund, then: {table: bsv_fonds, quantity: fund, scenario: base}}
+      ausgaben: {table: ahv_finanzen, quantity: expenditure, then: {table: bsv_fonds, quantity: expenditure, scenario: base}}
+  deckung:
+    label: Einnahmen ohne Anlageertrag in Prozent der Ausgaben, Referenz
+    unit: Prozent
+    decimals: 0
+    kind: federal
+    value: 100 * einnahmen / ausgaben
+    from:
+      einnahmen: {table: bsv_fonds, quantity: revenue_excl_capital_income, scenario: base}
+      ausgaben: {table: bsv_fonds, quantity: expenditure, scenario: base}
+typed:
+  "100": Millionen Franken, Rundung im Original ab 2036
+about:
+  measure: Geld im AHV-Fonds am Jahresende ohne das Darlehen an die IV, in Monaten Ausgaben, gemessen bis 2025, danach Finanzperspektiven des BSV
+  reading: "{mitte@2040} Monate heisst: Ende 2040 könnte die AHV aus dem Fonds noch {mitte@2040} Monate lang alles zahlen. Mit dem Darlehen an die IV gerechnet sind es {mit@2040} Monate."
+  misreading: >-
+    Ein leerer Fonds heisst nicht, dass es keine Renten mehr gibt: Im Referenzszenario decken die laufenden Einnahmen 2040 noch {deckung@2040}
+    Prozent der Ausgaben. Die Szenarien sind keine Vorhersage. Sie rechnen mit geltendem Recht, und Volk und Parlament können es ändern.
+  note: Unter null heisst Schulden. «Tief» und «hoch» sind Szenarien des BSV.
+  breaks:
+    - {from: 2026, to: 2040, kind: changed, text: "Ab 2026 sind es die Finanzperspektiven des BSV von Juli 2026, zu Preisen von 2025, ab 2036 auf 100 Millionen Franken gerundet. «BSV tief» und «BSV hoch» ändern mehr als die Bevölkerung: Auch Annahmen zu Erwerbsarbeit, Mehrwertsteuer und Löhnen sind anders. Das BSV nennt sie die unteren und oberen Grenzen."}
+    - {from: 2007, to: 2011, kind: event, text: "Der Sprung 2007 kommt vom Erlös aus dem Gold der Nationalbank, der Rückgang 2011 von einer Zahlung an die IV."}
+    - {from: 2025, to: 2025, kind: changed, text: "Seit 2025 führt die AHV ihre Rechnung nach neuen Regeln."}
+  sources: [bfs_ahv_finanzen, bsv_svs_2026_iv_finanzen, bsv_fp_2026_geltende_ordnung]
+  words: [
+    Fonds, AHV-Fonds, Finanzperspektiven, BSV, Bund, Szenario, Zukunft, Prognose, "2040", Reserve, Ausgleichsfonds, leer, IV-Darlehen, Finanzierung,
+    Entwicklung
+  ]
+  questions:
+    - Was sagt der Bund zur Zukunft des AHV-Fonds?
+    - Wie sehen die Finanzperspektiven der AHV aus?
+    - Wie viel Geld hat der AHV-Fonds 2040?
+    - Wann ist der Fonds nach dem BSV leer?
+    - Was rechnet das Bundesamt für Sozialversicherungen für die AHV?
+    - Wie schnell schrumpft der AHV-Fonds laut Bund?
+    - Wie weit liegen die Szenarien des BSV auseinander?
+  see_also: [fonds-in-monaten, wann-ist-das-geld-aufgebraucht, fruehere-prognosen-des-bsv]
+holds:
+  - {first: tief, below: 0, in: 2036}
+  - {above: hoch, than: mitte, from: 2026}
+  - {below: tief, than: mitte, from: 2026}
+  - {above: mitte, than: 0}
+checks:
+  - {of: mitte, year: 2030, value: 8.395, within: 0.1, source: "BSV, Finanzperspektiven der AHV (PDF vom 2.7.2026), Referenzszenario, Kapital ohne IV-Schuld und Ausgaben, mal zwölf"}
+  - {of: mitte, year: 2040, value: 1.349, within: 0.1, source: "BSV, Finanzperspektiven der AHV (PDF vom 2.7.2026), Referenzszenario, Kapital ohne IV-Schuld und Ausgaben, mal zwölf"}
+  - {of: tief, year: 2035, value: 1.232, within: 0.1, source: "BSV, Finanzperspektiven der AHV (PDF vom 2.7.2026), Szenario tief, Kapital ohne IV-Schuld und Ausgaben, mal zwölf"}
+  - {of: hoch, year: 2040, value: 9.024, within: 0.1, source: "BSV, Finanzperspektiven der AHV (PDF vom 2.7.2026), Szenario hoch, Kapital ohne IV-Schuld und Ausgaben, mal zwölf"}

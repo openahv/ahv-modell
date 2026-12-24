@@ -1,0 +1,73 @@
+group: wie-geht-es-weiter
+rank: 41
+content:
+  form: line
+  title: Wie viele Personen im Erwerbsalter kommen 2055 auf eine Person ab 65?
+  statement: "Laut Referenzszenario des Bundes kommen 2055 {mitte@2055} Personen von 20 bis 64 auf eine Person ab 65, Ende 2025 waren es {mitte@2025}. Im tiefen Szenario sind es {tief@2055}, im hohen {hoch@2055}."
+  x: {from: 1948, to: 2055}
+  series: [mitte, {series: tief, role: range}, {series: hoch, role: range}]
+  marks: [{x: 2025, of: mitte}, {x: 2055, of: mitte}]
+series:
+  mitte:
+    label: BFS Referenz
+    unit: Personen
+    decimals: 1
+    kind: federal
+    value: jung / alt
+    from:
+      jung: {table: bevoelkerung, quantity: from_20_to_64, then: {table: bevoelkerung_szenarien, quantity: from_20_to_64, scenario: base}}
+      alt: {table: bevoelkerung, quantity: from_65, then: {table: bevoelkerung_szenarien, quantity: from_65, scenario: base}}
+  tief:
+    label: BFS tief
+    unit: Personen
+    decimals: 1
+    kind: federal
+    value: jung / alt
+    from:
+      jung: {table: bevoelkerung, quantity: from_20_to_64, then: {table: bevoelkerung_szenarien, quantity: from_20_to_64, scenario: low}}
+      alt: {table: bevoelkerung, quantity: from_65, then: {table: bevoelkerung_szenarien, quantity: from_65, scenario: low}}
+  hoch:
+    label: BFS hoch
+    unit: Personen
+    decimals: 1
+    kind: federal
+    value: jung / alt
+    from:
+      jung: {table: bevoelkerung, quantity: from_20_to_64, then: {table: bevoelkerung_szenarien, quantity: from_20_to_64, scenario: high}}
+      alt: {table: bevoelkerung, quantity: from_65, then: {table: bevoelkerung_szenarien, quantity: from_65, scenario: high}}
+typed:
+  "20": Alter
+  "64": Alter
+  "65": Alter
+about:
+  measure: Wohnbevölkerung von 20 bis 64, geteilt durch jene ab 65, Schweiz, am Jahresende, gemessen bis 2025, danach Szenarien des BFS
+  reading: "{mitte@2055} heisst: Auf zehn Personen ab 65 kämen {mitte@2055*10|0} Personen von 20 bis 64."
+  misreading: >-
+    Die Szenarien sind keine Vorhersage. Dass die drei Linien nah beieinander liegen, macht sie nicht sicher: Zuwanderung verjüngt zuerst und
+    erhöht später auch die Zahl der Alten. Es ist auch nicht die Zahl der Beitragszahlenden je Rente.
+  breaks:
+    - {from: 2026, to: 2055, kind: changed, text: "Ab 2026 folgen die drei Szenarien des BFS von 2025. «Tief» und «hoch» meinen die Bevölkerung, nicht die Lage der AHV."}
+    - {from: 1948, to: 1980, kind: estimated, text: "Bis 1980 sind es Schätzungen des BFS auf der Grundlage der Volkszählungen."}
+    - {from: 2011, to: 2025, kind: changed, text: "Seit 2011 zählt das BFS mit einer neuen Statistik (STATPOP statt ESPOP)."}
+  sources: [bfs_staendige_wohnbevoelkerung_alter, bfs_szenarien_2025_einzelalter]
+  words: [
+    Zukunft, Demografie, Alterung, Altersquotient, Szenario, Bundesamt für Statistik, Erwerbstätige, Rentner, Verhältnis, Jung und Alt, Entwicklung,
+    Jahr 2055, "2050", Generationen, Prognose
+  ]
+  questions:
+    - Wie viele Junge kommen 2050 auf einen Rentner?
+    - Wie stark altert die Schweiz bis 2055?
+    - Wie viele Erwerbstätige kommen künftig auf eine Person ab 65?
+    - Wird es in Zukunft noch mehr Rentner je Arbeitende geben?
+    - Was sagen die Szenarien des Bundes zum Altersquotienten?
+    - Wie entwickelt sich das Verhältnis von Jung und Alt?
+    - Löst Zuwanderung das Problem der Alterung?
+  see_also: [erwerbsalter-je-person-ab-65, bevoelkerung-bis-2055, babyboomer]
+holds:
+  - {falls: mitte, from: 2025, to: 2055}
+checks:
+  - {of: mitte, year: 2040, value: 2.4447, within: 0.1, source: "BFS, Szenarien nach Altersklassen (px-x-0104000000_101), Referenzszenario"}
+  - {of: mitte, year: 2055, value: 2.2261, within: 0.1, source: "BFS, Szenarien nach Altersklassen (px-x-0104000000_101), Referenzszenario"}
+  - {of: tief, year: 2055, value: 2.2111, within: 0.1, source: "BFS, Szenarien nach Altersklassen (px-x-0104000000_101), tiefes Szenario"}
+  - {of: hoch, year: 2055, value: 2.2302, within: 0.1, source: "BFS, Szenarien nach Altersklassen (px-x-0104000000_101), hohes Szenario"}
+  - {of: mitte, year: 2024, value: 3.099, within: 0.05, source: "Eurostat, demo_pjan"}

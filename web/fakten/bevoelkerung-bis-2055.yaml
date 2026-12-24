@@ -1,0 +1,64 @@
+group: wie-geht-es-weiter
+rank: 42
+content:
+  form: line
+  title: Wie viele Menschen könnten 2055 in der Schweiz leben?
+  statement: "Laut Referenzszenario des Bundes {mitte@2055} Millionen, im tiefen Szenario {tief@2055} und im hohen {hoch@2055} Millionen. Ende 2025 waren es {mitte@2025} Millionen."
+  x: {from: 1948, to: 2055}
+  series: [mitte, {series: tief, role: range}, {series: hoch, role: range}]
+  marks: [{x: 2025, of: mitte}, {x: 2055, of: mitte}]
+series:
+  mitte:
+    label: BFS Referenz
+    unit: Millionen
+    decimals: 1
+    kind: federal
+    value: n / 1000000
+    from: {n: {table: bevoelkerung_lang, quantity: total, then: {table: reference/bfs_szenarien_2025, quantity: population_total, scenario: base}}}
+  tief:
+    label: BFS tief
+    unit: Millionen
+    decimals: 1
+    kind: federal
+    value: n / 1000000
+    from: {n: {table: bevoelkerung_lang, quantity: total, then: {table: reference/bfs_szenarien_2025, quantity: population_total, scenario: low}}}
+  hoch:
+    label: BFS hoch
+    unit: Millionen
+    decimals: 1
+    kind: federal
+    value: n / 1000000
+    from: {n: {table: bevoelkerung_lang, quantity: total, then: {table: reference/bfs_szenarien_2025, quantity: population_total, scenario: high}}}
+about:
+  measure: Ständige Wohnbevölkerung der Schweiz am Jahresende, gemessen bis 2025, danach Szenarien des BFS
+  reading: "Der Abstand zwischen der tiefen und der hohen Linie zeigt, wie stark das Ergebnis von den Annahmen abhängt."
+  misreading: >-
+    Das Referenzszenario ist eine Annahme und keine Vorhersage und auch kein Ziel. Gezählt ist die
+    ständige Wohnbevölkerung, Grenzgängerinnen und Grenzgänger sind nicht dabei.
+  breaks:
+    - {from: 2026, to: 2055, kind: changed, text: "Ab 2026 folgen die Szenarien des BFS von 2025 mit Annahmen zu Geburten, Lebenserwartung und Wanderung."}
+    - {from: 1948, to: 1980, kind: estimated, text: "Bis 1980 sind es Schätzungen des BFS auf der Grundlage der Volkszählungen."}
+    - {from: 2011, to: 2025, kind: changed, text: "Seit 2011 zählt das BFS mit einer neuen Statistik (STATPOP statt ESPOP)."}
+  sources: [bfs_staendige_wohnbevoelkerung_alter, bfs_szenarien_2025_altersklassen]
+  words: [
+    Bevölkerung, Einwohner, Wohnbevölkerung, Wachstum, Bevölkerungswachstum, 10 Millionen, zehn Millionen Schweiz, Szenario, Zukunft, "2050",
+    Demografie, Einwohnerzahl, Zuwanderung, Landesbevölkerung, Dichtestress
+  ]
+  questions:
+    - Wie viele Menschen leben 2050 in der Schweiz?
+    - Wann hat die Schweiz 10 Millionen Einwohner?
+    - Wie stark wächst die Bevölkerung noch?
+    - Was sagt das Bundesamt für Statistik zur Bevölkerung?
+    - Wie viele Einwohner hatte die Schweiz früher?
+    - Schrumpft die Schweiz, wenn weniger zuwandern?
+    - Wie gross ist die Schweizer Bevölkerung in dreissig Jahren?
+  see_also: [ein-und-auswanderung, geburten-und-todesfaelle, erwerbsalter-bis-2055]
+holds:
+  - {above: hoch, than: mitte, from: 2026}
+  - {below: tief, than: mitte, from: 2026}
+checks:
+  - {of: mitte, year: 2040, value: 9.970305, within: 0.01, source: "BFS, Szenarien nach Einzelalter (px-x-0104000000_102), Summe der Altersgruppen, Referenz"}
+  - {of: tief, year: 2055, value: 9.270689, within: 0.01, source: "BFS, Szenarien nach Einzelalter (px-x-0104000000_102), Summe der Altersgruppen, tief"}
+  - {of: hoch, year: 2055, value: 11.684103, within: 0.01, source: "BFS, Szenarien nach Einzelalter (px-x-0104000000_102), Summe der Altersgruppen, hoch"}
+  - {of: mitte, year: 2020, value: 8.6703, within: 0.01, source: "BFS, Demografische Bilanz nach Alter (px-x-0102020000_103)"}
+  - {of: mitte, year: 2025, value: 9.127125, within: 0.01, source: "BFS, Demografische Bilanz nach Alter (px-x-0102020000_103)"}

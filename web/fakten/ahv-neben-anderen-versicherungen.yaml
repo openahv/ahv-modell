@@ -1,0 +1,69 @@
+group: reicht-das-geld
+rank: 40
+content:
+  form: line
+  title: Wie gross ist die AHV neben anderen Sozialversicherungen?
+  statement: "2024 zahlte die berufliche Vorsorge {bv@2024} Milliarden Franken an Leistungen, die AHV {ahv@2024}, die Krankenversicherung {kv@2024} und die Invalidenversicherung {iv@2024} Milliarden."
+  x: {from: 1987, to: 2024}
+  series: [ahv, bv, kv, iv]
+  marks: [{x: 2024, of: ahv}]
+series:
+  ahv:
+    label: AHV
+    unit: Milliarden Franken
+    decimals: 1
+    value: v / 1000
+    from: {v: {table: sozialleistungen, quantity: ahv}}
+  bv:
+    label: Berufliche Vorsorge
+    short: Pensionskassen
+    unit: Milliarden Franken
+    decimals: 1
+    value: v / 1000
+    from: {v: {table: sozialleistungen, quantity: bv}}
+  kv:
+    label: Krankenversicherung
+    short: Krankenkassen
+    unit: Milliarden Franken
+    decimals: 1
+    value: v / 1000
+    from: {v: {table: sozialleistungen, quantity: kv}}
+  iv:
+    label: Invalidenversicherung
+    short: IV
+    unit: Milliarden Franken
+    decimals: 1
+    value: v / 1000
+    from: {v: {table: sozialleistungen, quantity: iv}}
+about:
+  measure: Sozialleistungen je Versicherung in Milliarden Franken des jeweiligen Jahres, einzelne Jahre von 1987 bis 2024
+  reading: "{ahv@2024} Milliarden heisst: So viel zahlte die AHV 2024 an Renten und anderen Leistungen aus, ohne ihre Verwaltungskosten."
+  misreading: >-
+    Die Versicherungen leisten Verschiedenes und sind verschieden finanziert. Bei der beruflichen Vorsorge zählt auch Kapital, das Versicherte auf
+    einmal beziehen. Gezeigt sind nur vier Versicherungen, nicht der ganze Sozialstaat.
+  note: Nur die Jahre, die der gedruckte Bericht nennt. Franken von damals.
+  breaks:
+    - {from: 1991, to: 1999, kind: missing, text: "Der gedruckte Bericht nennt nur 1987, 1990, 2000, 2010, 2020, 2023 und 2024. Dazwischen ist nichts eingezeichnet."}
+  sources: [bsv_svs_2026]
+  words: [
+    Sozialversicherungen, Sozialstaat, Vergleich, Pensionskasse, zweite Säule, berufliche Vorsorge, BVG, Krankenkasse, Invalidenversicherung, IV,
+    Sozialleistungen, Sozialwerke, Gesamtrechnung, Grössenvergleich, Auszahlungen
+  ]
+  questions:
+    - Ist die AHV die grösste Sozialversicherung?
+    - Wer zahlt mehr aus, die AHV oder die Pensionskassen?
+    - Wie viel kostet die AHV im Vergleich zur Krankenkasse?
+    - Was zahlen die Sozialversicherungen aus?
+    - Wie gross ist die AHV neben der zweiten Säule?
+    - Wie stark sind die Sozialleistungen gewachsen?
+    - Wie viel geht an die IV und wie viel an die AHV?
+  see_also: [ausgaben-und-wirtschaft, wofuer-geht-das-geld, ergaenzungsleistungen]
+holds:
+  - {above: ahv, than: bv, from: 1987, to: 2023}
+  - {above: bv, than: ahv, from: 2024}
+checks:
+  - {of: ahv, year: 1990, value: 18.269, within: 0.1, source: "BSV, Sozialversicherungsstatistik 2026, Tabelle AHV 2.2 (Excel), Zeile Sozialleistungen"}
+  - {of: ahv, year: 2000, value: 27.627, within: 0.1, source: "BSV, Sozialversicherungsstatistik 2026, Tabelle AHV 2.2 (Excel), Zeile Sozialleistungen"}
+  - {of: ahv, year: 2024, value: 50.712, within: 0.1, source: "BSV, Sozialversicherungsstatistik 2026, Tabelle AHV 2.2 (Excel), Zeile Sozialleistungen"}
+  - {of: bv, year: 2000, value: 20.236, within: 0.1, source: "BSV, Sozialversicherungsstatistik 2026, Tabelle BV 2.2 (S. 45), Sozialleistungen"}
+  - {of: bv, year: 2024, value: 52.627, within: 0.1, source: "BSV, Sozialversicherungsstatistik 2026, Tabelle BV 2.2 (S. 45), Sozialleistungen"}
