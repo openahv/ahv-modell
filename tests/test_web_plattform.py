@@ -634,9 +634,26 @@ def test_static_files_carry_the_headers_of_the_server(dist: Path) -> None:
     common = source.split("const COMMON = {", 1)[1].split("};", 1)[0]
     given = dict(re.findall(r'"([A-Za-z-]+)": "([^"]*)"', common))
     assert given and given.items() <= plattform.HEADERS.items()
+    [policy] = re.findall(r'PAGE_POLICY =\s+"([^"]*)"', source)
+    assert "script-src 'self'" in policy
+    assert plattform.HEADERS["Content-Security-Policy"] == f"{policy}; frame-ancestors 'none'"
     written = (dist / "_headers").read_text(encoding="utf-8")
     assert written.startswith("/*\n")
     assert all(f"  {name}: {value}\n" in written for name, value in plattform.HEADERS.items())
+
+
+def test_no_column_is_wider_than_a_small_screen() -> None:
+    """``minmax(19rem, 1fr)`` makes a page too wide at 320 pixels or with large letters."""
+    columns = re.compile(r"repeat\(auto-fi[tl]l?, minmax\((min\(100%, )?([\d.]+)rem\)?, 1fr\)\)")
+    folder = SCRIPTS.parents[1] / "css"
+    today = (folder / "site.css").read_text(encoding="utf-8")
+    fixed = {size for bounded, size in columns.findall(today) if not bounded}
+    files = sorted((folder / "plattform").glob("*.css"))
+    styles = "\n".join(path.read_text(encoding="utf-8") for path in files)
+    found = columns.findall(styles)
+    assert fixed
+    assert fixed <= {size for bounded, size in found if bounded}, "auch in plattform.css begrenzen"
+    assert [size for bounded, size in found if not bounded and float(size) > 8] == []
 
 
 # --- Texts ----------------------------------------------------------------------------------

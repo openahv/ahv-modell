@@ -14,6 +14,19 @@ help.addEventListener("click", async () => {
   openHelp();
 });
 
+// Breite Formeln der Methode lassen sich seitlich schieben. Mit der Tastatur geht das nur, wenn sie erreichbar sind. Die anderen bleiben aus dem Weg.
+const formulas = document.querySelectorAll(".gleichung math");
+const reachWide = () => {
+  for (const formula of formulas) {
+    if (formula.scrollWidth > formula.clientWidth) formula.setAttribute("tabindex", "0");
+    else formula.removeAttribute("tabindex");
+  }
+};
+if (formulas.length > 0) {
+  reachWide();
+  addEventListener("resize", reachWide);
+}
+
 const signIn = byId("p-sign-in");
 const account = byId("p-account");
 

@@ -144,6 +144,13 @@ while it loads."""
 DYNAMIC = {"vorschlag": 2, "person": 2, "grafik": 3, "folien": 3}
 """Pages with a code in the address (``/vorschlag/K7M2QX``) and the stage that opens them."""
 
+FRAME_FILE = WEB_DIR / "templates" / "frame.html"
+PAGE_POLICY = re.findall(
+    r'<meta http-equiv="Content-Security-Policy" content="([^"]*)">',
+    FRAME_FILE.read_text(encoding="utf-8"),
+)[0]
+"""What a page may load, as it stands in the head of each page."""
+
 HEADERS = {
     "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",
@@ -151,12 +158,13 @@ HEADERS = {
     "Cross-Origin-Opener-Policy": "same-origin",
     "Permissions-Policy": "camera=(), geolocation=(), microphone=(), payment=(), usb=()",
     "X-Frame-Options": "DENY",
-    "Content-Security-Policy": "frame-ancestors 'none'",
+    "Content-Security-Policy": f"{PAGE_POLICY}; frame-ancestors 'none'",
 }
 """Headers of every file, the same as in ``server/src/rahmen/kopfzeilen.js``.
 
-The rest of the content security policy stands in the head of each page (``frame.html``). A page
-cannot say there that nobody may show it inside a frame, only a header can.
+The policy also stands in the head of each page. As a header it holds before the first byte of the
+page is read, for scripts of the calculator as well, and only a header can say that nobody may show
+the page inside a frame.
 """
 
 

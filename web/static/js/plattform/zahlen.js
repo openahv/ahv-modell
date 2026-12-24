@@ -1,6 +1,6 @@
 // Zahlen, die mehrere Bausteine zeigen. Dieselbe Zahl sieht überall gleich aus, weil alle sie hier runden. Gerechnet wird hier nichts.
 
-import { formatDate, formatNumber, MINUS } from "../format.js";
+import { formatDate, formatNumber } from "../format.js";
 
 /** Die fünf Gruppen bei «Wer zahlt?», immer in dieser Reihenfolge, und die zwei Zeiträume. */
 export const PAYERS = ["employees", "employers", "federal", "consumption", "pensioners"];
@@ -10,23 +10,16 @@ export const PERIODS = ["2030_2050", "2051_2070"];
 export const OTHER_FROM = 0.05;
 
 /**
- * Monate im Fonds als Text. Unter zehn auf halbe gerundet, darüber auf ganze. Genauer ist die Rechnung nicht.
+ * Monate im Fonds als Text, mit einer Stelle nach dem Komma wie in den Grafiken: «13,6», «−1,8». Ganze Zahlen stehen ohne Komma da.
  * @param {number} value
  */
-export function formatMonths(value) {
-  const size = Math.abs(value);
-  const rounded = size < 9.75 ? Math.round(size * 2) / 2 : Math.round(size);
-  const whole = Math.trunc(rounded);
-  const half = rounded === whole ? "" : "½";
-  if (rounded === 0) return "0";
-  return `${value < 0 ? MINUS : ""}${whole === 0 ? "" : formatNumber(whole)}${half}`;
-}
+export const formatMonths = (value) => formatNumber(value, 1).replace(/,0$/, "");
 
 /** Schlüssel und Zahl für den Satz dazu: «reicht für 12 Monate», «es fehlen 13 Monate». Benutzt monthsInWords() in bausteine.js. */
 export function monthsPhrase(value) {
   const number = formatMonths(Math.abs(value));
   if (number === "0") return { key: "monate.leer", number };
-  const one = number === "1" || number === "½";
+  const one = number === "1";
   if (value < 0) return { key: one ? "monate.fehlt_einer" : "monate.fehlen", number };
   return { key: one ? "monate.reicht_einen" : "monate.reicht", number };
 }

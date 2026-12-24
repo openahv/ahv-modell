@@ -137,18 +137,30 @@ def test_one_sentence_says_who_pays(pages: dict[str, PageParser]) -> None:
     assert "wer-bezahlt-das" in pages["ueber"].ids  # the ready answer leads there
 
 
-def test_every_old_page_is_at_most_two_clicks_from_the_start(
-    pages: dict[str, PageParser],
-) -> None:
-    """The menu lost four entries, no page may be harder to find."""
+def clicks(pages: dict[str, PageParser]) -> dict[str, int]:
+    """How many clicks each page is away from the start."""
+    found, waiting = {"index": 0}, ["index"]
+    for name in waiting:
+        for tag, link in pages[name].references():
+            target = address(link, name)[0]
+            if tag == "a" and target in pages and target not in found:
+                found[target] = found[name] + 1
+                waiting.append(target)
+    return found
 
-    def targets(name: str) -> set[str]:
-        return {address(link, name)[0] for tag, link in pages[name].references() if tag == "a"}
 
-    first = targets("index")
-    second = {target for name in first & set(pages) for target in targets(name)}
-    missing = {name for name in OLD_PAGES if name in pages} - {"index"} - first - second
-    assert not missing
+def test_no_page_of_today_is_harder_to_find(dist: Path, pages: dict[str, PageParser]) -> None:
+    """The menu lost four entries. Two clicks lead everywhere, as without the platform."""
+    folder = plattform.store(dist) / "heute"
+    before = {
+        path.relative_to(folder).with_suffix("").as_posix(): PageParser(
+            path.read_text(encoding="utf-8")
+        )
+        for path in folder.rglob("*.html")
+    }
+    now = clicks(pages)
+    far = {name for name, steps in clicks(before).items() if now.get(name, 99) > max(2, steps)}
+    assert set(OLD_PAGES) <= set(before) and not far
 
 
 def test_the_start_page_says_the_same_in_months_and_in_percent(
@@ -169,7 +181,7 @@ def test_the_start_page_says_the_same_in_months_and_in_percent(
 
 def test_months_read_the_same_in_the_build_and_in_the_browser() -> None:
     """``format_months`` and ``formatMonths`` in ``zahlen.js`` write one number in one way."""
-    assert build.format_months(29.8) == "3½" and build.format_months(-108) == "−13"
+    assert build.format_months(29.8) == "3,6" and build.format_months(-108) == "−13"
     node = shutil.which("node")
     if node is None:
         pytest.skip("node is not installed")

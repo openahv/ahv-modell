@@ -206,6 +206,35 @@ test("Fenster rechts auf dem Telefon: Dahinter ist alles zu, auf einem breiten B
   screen.matches = false;
 });
 
+test("Fenster rechts auf dem Telefon: Die Zurück-Taste schliesst es und lässt die Seite stehen", () => {
+  const watchers = new Set();
+  globalThis.CloseWatcher = class extends EventTarget {
+    constructor() {
+      super();
+      watchers.add(this);
+    }
+    destroy() {
+      watchers.delete(this);
+    }
+  };
+  const back = () => [...watchers].at(-1).dispatchEvent(new Event("close"));
+  try {
+    parts.openPanel("Hilfe", el("p", {}, "eins"));
+    assert.equal(watchers.size, 0, "auf einem breiten Bildschirm gehört die Taste der Seite");
+    parts.closePanel();
+    screen.matches = true;
+    parts.openPanel("Hilfe", el("p", {}, "eins"));
+    parts.openPanel("Melden", el("p", {}, "zwei"));
+    assert.equal(watchers.size, 1, "ein ersetztes Fenster hört nicht mehr zu");
+    back();
+    assert.ok(document.querySelector(".p-panel") === null);
+    assert.equal(watchers.size, 0, "sonst frässe ein altes Fenster das nächste Zurück");
+  } finally {
+    screen.matches = false;
+    delete globalThis.CloseWatcher;
+  }
+});
+
 test("«Wer zahlt?»: fünf Gruppen, beide Zeiträume, «Übriges» nur wenn es auffällt", () => {
   const data = structuredClone(PROPOSALS[0].card.who_pays);
   const rows = (table) => [...table.querySelectorAll("tbody tr")].map((row) => row.textContent);

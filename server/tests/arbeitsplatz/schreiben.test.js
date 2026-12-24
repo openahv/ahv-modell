@@ -375,7 +375,7 @@ test("eine Zahl des Modells einfügen: dort, wo zuletzt geschrieben wurde", asyn
   type(node, "Das sind ");
   document.querySelector("[data-do=number]").click();
   const [what, run] = dialog().querySelectorAll("select");
-  assert.ok(dialog().textContent.includes("Heute steht dort: 13 Monate"), dialog().textContent);
+  assert.ok(dialog().textContent.includes("Heute steht dort: 13,3 Monate"), dialog().textContent);
   run.value = "ohne";
   run.dispatchEvent(new window.Event("input", { bubbles: true }));
   what.value = "leer";

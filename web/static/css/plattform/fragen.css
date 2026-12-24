@@ -1,7 +1,7 @@
 /* Fragen stellen und Antworten lesen: auf der Seite «Fragen», im Fenster «Hilfe» und in der Suche im Kopf. Die Trefferliste benutzt die Klassen der Suche aus site.css. */
 .q-view { max-width: 46rem; }
-.q-view .q-line { display: flex; gap: 0.5rem; }
-.q-view .q-line input { flex: 1; min-width: 0; }
+.q-view .q-line { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.q-view .q-line input { flex: 1 1 9rem; min-width: 0; } /* bei doppelter Schrift rückt der Knopf darunter */
 .q-view :is(.knopf, .knopf-leise) { display: inline-flex; align-items: center; gap: 0.45rem; text-decoration: none; }
 .q-view .p-field { margin: 0; }
 .q-samples { display: flex; flex-wrap: wrap; gap: 0.4rem; min-height: 2.25rem; margin: 0.7rem 0 0; padding: 0; list-style: none; } /* die Höhe steht fest, damit beim Laden nichts springt */
@@ -88,6 +88,6 @@
 .q-big { margin: 1.5rem 0 2.2rem; }
 .q-big .p-field > label { font-size: 1.15rem; }
 .q-big .q-line input { min-height: 3.1rem; font-size: 1.1rem; }
-.q-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.8rem; max-width: 58rem; margin: 0; padding: 0; list-style: none; }
+.q-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0.8rem; max-width: 58rem; margin: 0; padding: 0; list-style: none; }
 .q-ways li { margin: 0; padding: 0.8rem 1rem; background: var(--karte); border: 1px solid var(--linie); border-radius: 6px; }
 .q-ways p { margin: 0.1rem 0 0; font-size: 0.95rem; color: var(--tinte-2); }
