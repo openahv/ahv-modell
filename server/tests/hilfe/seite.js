@@ -24,8 +24,19 @@ const saved = new Map();
 const window = new Window({ url: HOST, width: 1280, height: 800 });
 const { document } = window;
 const given = (name, value) => Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
-for (const name of ["document", "sessionStorage", "localStorage", "Node", "HTMLElement", "Event", "CustomEvent", "KeyboardEvent", "CSS"])
-  given(name, window[name]);
+const NEEDED = [
+  "document",
+  "sessionStorage",
+  "localStorage",
+  "Node",
+  "HTMLElement",
+  "Event",
+  "CustomEvent",
+  "KeyboardEvent",
+  "CSS",
+  "ResizeObserver",
+];
+for (const name of NEEDED) given(name, window[name]);
 given("window", window);
 // Der nachgestellte Server wartet je Antwort 150 Millisekunden, damit beim Ansehen auffällt, wenn eine Seite das vergisst. Hier genügt eine
 const realTimeout = setTimeout;
@@ -82,14 +93,17 @@ export { preview };
  * @param {import("node:test").TestContext} t
  * @param {string} id Name des Aufrufs, zum Beispiel «confirmEmail»
  * @param {{ cookie?: boolean }} [more] cookie: Damit ging auch ein neues Cookie verloren, und das alte gilt nicht mehr
+ * @returns {() => number} wie oft die Seite ihn seither aufgerufen hat
  */
 export function loseAnswer(t, id, { cookie = false } = {}) {
   const real = HANDLERS[id];
-  t.mock.method(HANDLERS, id).mock.mockImplementationOnce((request) => {
+  const { mock } = t.mock.method(HANDLERS, id);
+  mock.mockImplementationOnce((request) => {
     real(request);
     if (cookie) preview.be("");
     throw new Refusal("offline");
   });
+  return () => mock.callCount();
 }
 /** Der Server lehnt den Aufruf beim nächsten Mal ab, ohne etwas zu tun. `after`: Zuerst antwortet er noch so viele Male richtig. */
 export const refuse = (t, id, code, { after = 0, ...more } = {}) =>

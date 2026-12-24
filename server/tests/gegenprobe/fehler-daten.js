@@ -14,6 +14,7 @@ const place = mistakesIn("src/plattform/ablage.js", "kern/sicherung");
 const command = (file, ...more) => mistakesIn(`betrieb/${file}.js`, "betrieb/befehle")(...more);
 const measuring = mistakesIn("betrieb/messen.js", "betrieb/messen");
 const queue = mistakesIn("src/plattform/warteliste.js", "konten/mails");
+const state = (file, ...more) => mistakesIn(`src/${file}.js`, "rahmen/stand")(...more);
 const EACH = "jede Art fällt";
 
 export const DATA = [
@@ -34,6 +35,23 @@ export const DATA = [
     "    } catch (error) {\n",
     "ging eine Nachricht nicht hinaus",
   ),
+  // ---- Stand für die Verwaltung
+  state(
+    "kern/grenzen",
+    "Stand: Mengen bleiben für immer voll",
+    '"SELECT coalesce(sum(value), 0) FROM counter WHERE name = ? AND period > ?"',
+    '"SELECT coalesce(sum(value), 0) FROM counter WHERE name = ? AND ? <> 0"',
+    "Mengen für alle",
+  ),
+  state("kern/grenzen", "Stand: zählt auch die Grenze je Adresse", '.filter(({ per }) => per === "all")', "", "Mengen für alle"),
+  state(
+    "rahmen/schalter",
+    "Notbremse: fehlt die Zeile, geschieht nichts",
+    "INSERT INTO switch (name, is_on, changed_at, changed_by) VALUES (?, ?, ?, ?)",
+    "INSERT INTO switch (name, is_on, changed_at, changed_by) SELECT name, ?2, ?3, ?4 FROM switch WHERE name = ?1",
+    "Notbremse",
+  ),
+  state("konten/personen", "Team: Gesperrte bekommen weiter Mails", " AND status = 'active' ORDER BY id", " ORDER BY id", "an das ganze Team"),
   // ---- Herausgeben, löschen, zurückziehen
   own("Löschen: kommt nicht in die Löschliste", '  if (!listed) await rememberGone(memberId, "erased");\n', "", "Löschliste still"),
   own("Löschen: Codes aus Mails bleiben", '    ["DELETE FROM mail_code WHERE email = ?", email],\n', "", "nach dem Löschen"),

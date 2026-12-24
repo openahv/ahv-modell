@@ -194,7 +194,11 @@ function show({ t, member, place }) {
 
   async function showConsents() {
     const host = el("div", {});
-    openDialog(t("daten.einwilligungen"), host);
+    const dialog = openDialog(t("daten.einwilligungen"), host);
+    const eraseInstead = () => {
+      dialog.close();
+      erase();
+    };
     const load = async () => {
       const [consents, documents] = await Promise.all([callAll("/consents"), fromStage(3) ? callAll("/documents").catch(() => []) : []]);
       return consents.map((entry) => ({ ...entry, title: documents.find((document) => document.id === entry.document)?.title }));
@@ -207,9 +211,9 @@ function show({ t, member, place }) {
             {},
             el("h3", {}, purpose === "account" ? t("daten.speichern") : t("daten.veroeffentlichen", { titel: title || t("daten.ein_vorschlag") })),
             el("p", { class: "p-hint" }, t("daten.seit", { datum: formatDay(given_at) })),
-            el("p", {}, `«${t(`einwilligung.${purpose}`)}»`),
+            el("p", {}, `«${t(`einwilligung.${purpose}`)} ${t(`einwilligung.${purpose}_mehr`)}»`),
             purpose === "account"
-              ? el("p", { class: "p-hint" }, t("daten.speichern_zurueck"))
+              ? [el("p", { class: "p-hint" }, t("daten.speichern_zurueck")), quietButton(t("daten.konto_loeschen"), eraseInstead)]
               : quietButton(
                   t("daten.zurueckziehen"),
                   doing(async () => {
@@ -241,8 +245,8 @@ function show({ t, member, place }) {
     );
     const dialog = openDialog(t("loeschen.titel"), [
       el("p", {}, t("loeschen.was")),
-      el("p", {}, t("loeschen.vorher")),
       el("p", { class: "p-hint" }, t("loeschen.ausnahme")),
+      el("p", {}, quietButton(t("loeschen.vorher"), download)),
       form,
     ]);
     onSubmit(form, async () => {
@@ -301,7 +305,18 @@ function show({ t, member, place }) {
     ),
   );
   // Wer mit «#person» kommt, zum Beispiel aus einer Mail, landet dort. Beim Laden gab es diese Karte noch nicht
-  if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  if (location.hash) stayAt(document.getElementById(location.hash.slice(1)));
+}
+
+/** Springt zu einer Karte und bleibt dort, während die Karten darüber noch laden und wachsen. Sobald die Person selbst etwas tut, hört das auf. */
+function stayAt(card) {
+  if (!card) return;
+  const jump = () => card.scrollIntoView();
+  jump();
+  const growing = new ResizeObserver(jump);
+  growing.observe(card.closest(".p-two"));
+  for (const what of ["pointerdown", "wheel", "touchmove", "keydown", "focusin", "click"])
+    document.addEventListener(what, () => growing.disconnect(), { once: true, passive: true });
 }
 
 const page = await startPage("konten", { needs: "member" });
