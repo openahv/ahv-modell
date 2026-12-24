@@ -116,6 +116,8 @@ test("ein erfundener Artikel, Absatz oder ein anderes Gesetz bleibt hängen", ()
   stops("antwort.fonds_leer", "Die Renten verschwinden damit nicht (Entscheid D-9.9).", "source");
 });
 
+const place = (text) => ({ ...PLACES["antwort.wie_weit"], pieces: [{ text, marks: [] }] });
+
 // Alle diese Sätze kamen am 24.12.2026 bei einem Leser durch, der den Prüfer überlisten sollte.
 test("ein vertauschtes, erfundenes oder zu starkes Wort hält den Satz auf, auch wenn jede Zahl stimmt", () => {
   const false_ = [
@@ -141,6 +143,11 @@ test("ein vertauschtes, erfundenes oder zu starkes Wort hält den Satz auf, auch
   stops("antwort.aufschub", "Nach einem Jahr sinkt die Rente um 5,2 Prozent.", undefined, "Sinkt die Rente nach einem Jahr Aufschub?");
   stops("antwort.aufschub", "Nach einem Vorbezug von einem Jahr ist die Rente um 5,2 Prozent höher.", undefined, "Was bringt ein Vorbezug?");
   stops("antwort.fonds_leer", "Die Renten werden gestrichen.", undefined, "Werden die Renten gestrichen?");
+  // «Gibt … aus» steht in zwei Teilen da und ist trotzdem das Gegenteil von «einnimmt».
+  const spends = place("Ab 2026 gibt die AHV mehr aus, als sie laufend einnimmt.");
+  const about = (text) => checker("Reicht das Geld der AHV?", { places: [spends] }).sentence({ text, places: [0] }).ok;
+  assert.equal(about("Ab 2026 gibt die AHV mehr aus, als sie einnimmt."), true);
+  assert.equal(about("Ab 2026 nimmt die AHV mehr ein, als sie ausgibt."), false);
   // Und so, wie sie an der Stelle stehen, kommen sie durch.
   for (const [id, text] of [
     ["antwort.lebenserwartung", "2030 sind es für Männer 83,51 Jahre und für Frauen 86,84 Jahre."],

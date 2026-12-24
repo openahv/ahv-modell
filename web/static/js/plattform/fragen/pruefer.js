@@ -178,7 +178,11 @@ const OPPOSITES = [
   ["länger", "kürzer"],
   ["stärker", "schwächer"],
   ["mindestens|wenigstens", "höchstens|maximal"],
-  ["\\p{L}*einnahmen|einnimmt|einnehmen|einnahm", "\\p{L}*ausgaben|ausgibt|ausgeben|ausgab"],
+  // «Sie gibt mehr aus, als sie einnimmt»: Das Verb steht oft in zwei Teilen da.
+  [
+    "\\p{L}*einnahmen|einnimmt|einnehmen|einnahm|nimmt(?=(?: [\\p{L}-]+){0,8} ein(?!\\p{L}))",
+    "\\p{L}*ausgaben|ausgibt|ausgeben|ausgab|gibt(?=(?: [\\p{L}-]+){0,8} aus(?!\\p{L}))",
+  ],
   ["zahl(?:en|t|te|ten)|bezahl\\p{L}*", "erh[aä]lt\\p{L}*|erhielt\\p{L}*|bekomm\\p{L}*|bekam\\p{L}*"],
   ["\\p{L}*aufschub|\\p{L}*aufschieb\\p{L}*|\\p{L}*aufgeschoben\\p{L}*", "\\p{L}*vorbezug\\p{L}*|\\p{L}*vorbezieh\\p{L}*|\\p{L}*vorbezogen\\p{L}*"],
   ["frauen|frau|witwen", "männer\\p{L}*|mann|witwer"],
@@ -442,7 +446,8 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
       const side = sideOf(pair, text);
       const others = new Set(candidates.map(([passage]) => sideOf(pair, passage.whole)).filter(Boolean));
       // Nennt der Satz der Stelle keines von beiden, sagt der Titel, worum es geht: «Wie viel mehr Rente gibt es nach einem Aufschub?»
-      if (!others.size) for (const [passage] of candidates) others.add(sideOf(pair, passage.heading));
+      // «Zahlen» und «bekommen» stehen in Titeln oft für etwas anderes.
+      if (!others.size && !countOf(pair[0], "zahlt")) for (const [passage] of candidates) others.add(sideOf(pair, passage.heading));
       others.delete("");
       return side && others.size > 0 && !others.has(side);
     });
