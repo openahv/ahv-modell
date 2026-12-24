@@ -1,14 +1,30 @@
-# Fragen stellen und Antworten lesen: auf der Seite «Fragen» und im Fenster «Hilfe».
+# Fragen stellen und Antworten lesen: auf der Seite «Fragen», im Fenster «Hilfe» und in der Suche im Kopf.
 fragen.frage: "Was möchten Sie wissen?"
 fragen.suchen: "Suchen"
 fragen.oft: "Oft gefragt"
+fragen.im_rechner: "Im Rechner ansehen"
 fragen.weiterlesen: "Zum Nachlesen"
 fragen.auch: "Passt vielleicht auch"
 fragen.treffer: "{zahl} Treffer"
 fragen.ein_treffer: "1 Treffer"
+fragen.frueher: "Früherer Stand, gilt nicht mehr"
+fragen.woher: "Woher kommt diese Zahl? Quelle und Entscheid anzeigen"
+fragen.stimmt_nicht: "Stimmt etwas nicht?"
 fragen.nichts: "Dazu haben wir nichts gefunden. Versuchen Sie es mit anderen Wörtern."
 fragen.nichts_schreiben: "Oder schreiben Sie uns, was Ihnen fehlt."
 fragen.schreiben: "Dem Team schreiben"
-fragen.stimmt_nicht: "Stimmt etwas nicht?"
-fragen.laedt_nicht: "Die Suche lädt gerade nicht. Bitte laden Sie die Seite neu."
-fragen.frueher: "Das gilt nicht mehr, es zeigt einen früheren Stand."
+fragen.laedt_nicht: "Das lädt gerade nicht. Prüfen Sie die Verbindung und versuchen Sie es nochmals."
+
+# Nur in der Suche im Kopf
+fragen.leer: "Fragen Sie in eigenen Worten oder suchen Sie ein Stichwort."
+fragen.in_vorschlaegen: "In den Vorschlägen nach «{wort}» suchen"
+
+# Nur auf der Seite «Fragen»
+fragen.haeufig: "Am häufigsten gefragt"
+fragen.team: "Dem Team schreiben"
+fragen.melden: "Etwas stimmt nicht"
+fragen.melden_satz: "Zahl, Anzeige oder Inhalt melden."
+fragen.rueckmeldung: "Rückmeldung geben"
+fragen.rueckmeldung_satz: "Idee, Lob oder Kritik."
+fragen.daraus: "Was wurde daraus?"
+fragen.daraus_satz: "Was andere gemeldet haben und was wir geändert haben."

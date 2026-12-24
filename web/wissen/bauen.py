@@ -64,6 +64,8 @@ GENERATED = {
 }
 """Page -> start of the anchors its script draws -> the part of the export that names them."""
 
+UNIT = re.compile(r"(\d) (%|Fr\.|Mio\.|Mrd\.|Franken|Prozent)")
+"""A number and what it counts, which a line must not tear apart."""
 TOKEN = re.compile(r"\[\[[^\]]*\]\]")
 NEED = re.compile(r"\[\[need (\w+) (\w+) (\d{4})\]\]")
 CARD = re.compile(r"\[\[c (\w+) (\w+) (\d{4})\]\]")
@@ -158,22 +160,15 @@ class Workshop:
         content = {name: read_yaml(WISSEN_DIR / f"{name}.yaml") for name in CONTENT}
         work = cls(dist, builder, data, stellen.read_pages(dist), site, content)
         work.calculate_runs()
+        if export is None:  # a website built at another time, maybe with another model
+            work.compare_model()
         return work
 
     def calculate_runs(self) -> None:
-        """Calculate the runs that ``antworten.yaml`` names, as the calculator does.
-
-        The model of this repository must say what the pages say, or an answer would mix two states
-        (acceptance 133.11). The base run tells.
-        """
+        """Calculate the runs that ``antworten.yaml`` names, as the calculator does."""
         for example in read_json(self.dist / "daten" / "regler.json")["examples"]:
-            _, self.settings[f"{EXAMPLE}{example['id']}"] = self.builder.settings_of(
-                example["address"]
-            )
-        shown = self.data["runs"][web_export.BASE]["yearly"]["fund_ratio"]
-        own = web_export.calculate(web_export.BASE, {})["yearly"]["fund_ratio"]
-        if any(abs(a - b) > 1e-6 for a, b in zip(shown, own, strict=True)):
-            self.problems.append("Das Modell rechnet heute anders als beim Bau der Seite")
+            _, values = self.builder.settings_of(example["address"])
+            self.settings[f"{EXAMPLE}{example['id']}"] = values
         for name, values in self.content["antworten"]["runs"].items():
             if not name.startswith(EXAMPLE):
                 raise KnowledgeError(f"antworten.yaml, runs: «{name}» beginnt nicht mit {EXAMPLE}")
@@ -182,6 +177,21 @@ class Workshop:
                 self.data["runs"][name] = web_export.calculate(web_export.BASE, values)
             except (ValueError, AssertionError) as error:
                 raise KnowledgeError(f"antworten.yaml, runs, {name}: {error}") from error
+
+    def compare_model(self) -> None:
+        """Check that the model calculates today what the pages show (acceptance 133.11).
+
+        Otherwise an answer would compare a run of the website with one of another state. All
+        examples count: a change of the model may leave the base run as it was.
+        """
+        own = self.content["antworten"]["runs"]
+        for name, values in {web_export.BASE: {}, **self.settings}.items():
+            if name in own:
+                continue
+            shown = self.data["runs"][name]["yearly"]["fund_ratio"]
+            now = web_export.calculate(web_export.BASE, values)["yearly"]["fund_ratio"]
+            if any(abs(a - b) > 1e-6 for a, b in zip(shown, now, strict=True)):
+                self.problems.append(f"Das Modell rechnet «{name}» anders, als die Seite es zeigt")
 
     def calculator(self, setting: str | Mapping[str, Any]) -> str:
         """The address that opens the calculator with the settings of a run or with others."""
@@ -562,6 +572,7 @@ def snippet(place: Place) -> str:
     text = place.pieces[0].text.replace("\n", " ")
     if place.kind == "decision":
         text = text.partition(" Entscheid: ")[2] or text
+    text = UNIT.sub("\\1\N{NO-BREAK SPACE}\\2", text)
     return text if len(text) <= SNIPPET else text[:SNIPPET].rsplit(" ", 1)[0] + " …"
 
 
@@ -656,7 +667,12 @@ def file_of(place: Place, known: Mapping[str, Place]) -> dict[str, Any]:
     if isinstance(place, Answer):
         content["parts"] = place.parts
         content["read"] = [
-            {"id": known[key].id, "title": known[key].title, "link": known[key].link}
+            {
+                "id": known[key].id,
+                "title": known[key].title,
+                "page": known[key].page,
+                "link": known[key].link,
+            }
             for key in place.read
         ]
         if place.calculator:
@@ -682,36 +698,10 @@ def gather(work: Workshop) -> list[Place]:
     return [*places, *answer_places(work, known, work.content["antworten"]["answers"])]
 
 
-def build(
-    dist: Path,
-    export: dict[str, Any] | None = None,
-    asked: Mapping[str, Mapping[str, Iterable[str]]] | None = None,
+def publish(
+    work: Workshop, asked: Mapping[str, Mapping[str, Iterable[str]]] | None = None
 ) -> dict[str, Any]:
-    """Build the knowledge base of a finished website into its folder ``daten/wissen/``.
-
-    Parameters
-    ----------
-    dist : Path
-        Folder of the built website.
-    export : dict[str, Any], optional
-        The data the pages were filled from (``Site.data`` of ``web/build.py``). Without it, the
-        files in ``daten/`` are read, which hold the same.
-    asked : Mapping, optional
-        Everyday questions and words of places another part of the build made, for the search:
-        ``{"grafiken.wer-bezahlt-die-ahv": {"questions": […], "words": […]}}``. The id is the
-        address of the page with full stops for the slashes (:func:`stellen.place_id`).
-
-    Returns
-    -------
-    dict[str, Any]
-        What was built, for the log: number of places, size of the index and warnings.
-
-    Raises
-    ------
-    KnowledgeError
-        If a link is dead, an answer contradicts the export or the pages are of another state.
-    """
-    work = Workshop.of(dist, export)
+    """Check everything and write the knowledge base; with a single problem, write nothing."""
     work.problems += state_problems(work)
     places = gather(work)
     known = {place.id: place for place in places}
@@ -719,7 +709,7 @@ def build(
     index = index_of(work, places, asked or {})
     if work.problems:
         raise KnowledgeError("Wissensbasis:\n  " + "\n  ".join(work.problems))
-    folder = dist / "daten" / "wissen"
+    folder = work.dist / "daten" / "wissen"
     if folder.exists():
         shutil.rmtree(folder)
     (folder / work.commit).mkdir(parents=True)
@@ -736,6 +726,39 @@ def build(
         "commit": work.commit,
         "warnings": work.warnings,
     }
+
+
+def build(
+    dist: Path,
+    export: dict[str, Any] | None = None,
+    asked: Mapping[str, Mapping[str, Iterable[str]]] | None = None,
+) -> dict[str, Any]:
+    """Build the knowledge base of a finished website into its folder ``daten/wissen/``.
+
+    Parameters
+    ----------
+    dist : Path
+        Folder of the built website.
+    export : dict[str, Any], optional
+        The data the pages were filled from (``Site.data`` of ``web/build.py``). Without it, the
+        files in ``daten/`` are read, which hold the same, and the model must calculate the
+        examples of the website once more with the same result.
+    asked : Mapping, optional
+        Everyday questions and words of places another part of the build made, for the search:
+        ``{"grafiken.wer-bezahlt-die-ahv": {"questions": […], "words": […]}}``. The id is the
+        address of the page with full stops for the slashes (:func:`stellen.place_id`).
+
+    Returns
+    -------
+    dict[str, Any]
+        What was built, for the log: number of places, size of the index and warnings.
+
+    Raises
+    ------
+    KnowledgeError
+        If a link is dead, an answer contradicts the export or the pages are of another state.
+    """
+    return publish(Workshop.of(dist, export), asked)
 
 
 def main() -> int:

@@ -18,6 +18,9 @@ runs:
   beispiel-rentenalter_67:
     reference_age_men: {reform: {value: 67, start: 2030, per_year: 0.25}}
     reference_age_women: {reform: {value: 67, start: 2030, per_year: 0.25}}
+  beispiel-rentenalter_70:
+    reference_age_men: {reform: {value: 70, start: 2030, per_year: 0.25}}
+    reference_age_women: {reform: {value: 70, start: 2030, per_year: 0.25}}
   beispiel-rentenalter_64:
     reference_age_men: {reform: {value: 64, start: 2030, per_year: 0.25}}
     reference_age_women: {reform: {value: 64, start: 2030, per_year: 0.25}}
@@ -220,11 +223,16 @@ answers:
       - Wann schreibt die AHV rote Zahlen?
       - Ab wann ist das Umlageergebnis negativ?
       - Die AHV hat doch immer Überschüsse gemacht, warum kippt das?
+      - Macht die AHV Gewinn oder Verlust?
+      - Die AHV macht doch Gewinn, stimmt das?
     text: >-
-      Nach dieser Rechnung ab [[m pay_as_you_go_negative_first base]]. Von da an kosten die Renten mehr, als aus
-      Beiträgen, vom Bund und aus der Mehrwertsteuer hereinkommt. Die Differenz kommt aus dem Fonds.
+      2025 nahm die AHV noch [[q pay_as_you_go_result base 2025]] mehr ein, als sie ausgab. Nach dieser Rechnung ist es ab
+      [[m pay_as_you_go_negative_first base]] umgekehrt. Von da an kosten die Renten mehr, als aus Beiträgen, vom Bund und aus
+      der Mehrwertsteuer hereinkommt. Die Differenz kommt aus dem Fonds.
     read: [index.einnahmen-und-ausgaben, d-3.1]
     holds:
+      - q pay_as_you_go_result base 2025 > 0
+      - m pay_as_you_go_negative_first base > 2025
       - q pay_as_you_go_result base 2030 < 0
 
   richtwert:
@@ -346,10 +354,11 @@ answers:
       - Welche Einnahmen hat die AHV?
       - Wer zahlt in die AHV ein?
       - Wie viel kommt aus Lohnbeiträgen, Bund und Steuern?
+      - Zahlen die Kantone und Gemeinden auch an die AHV?
     text: >-
       [[j base_year]] kamen [[q contributions base 2025]] aus Beiträgen der Versicherten und der Arbeitgebenden. Vom Bund
-      kamen [[q federal_contribution base 2025]], aus der Mehrwertsteuer [[q vat_revenue base 2025]]. Dazu kommt, was
-      das angelegte Geld im Fonds einbringt.
+      kamen [[q federal_contribution base 2025]], aus der Mehrwertsteuer [[q vat_revenue base 2025]]. Dazu kommt, was das
+      angelegte Geld im Fonds einbringt. Beiträge von Kantonen oder Gemeinden gibt es in dieser Rechnung nicht.
     read: [index.einnahmen-und-ausgaben, methode.einfach.was-das-modell-rechnet]
     holds:
       - q contributions base 2025 > q federal_contribution base 2025
@@ -364,6 +373,8 @@ answers:
       - Wo ist das Geld, das ich eingezahlt habe?
       - Was heisst Generationenvertrag?
       - Was passiert mit meinem Geld, wenn ich früh sterbe?
+      - Wird mein Geld für mich auf die Seite gelegt, bis ich alt bin?
+      - Habe ich ein eigenes AHV-Konto mit Geld darauf?
     text: >-
       Was heute einbezahlt wird, geht zum grössten Teil gleich als Rente an die Pensionierten von heute. Für die einzelne
       Person wird kein Geld angespart. Reichen die Einnahmen eines Jahres nicht, kommt der Rest aus dem AHV-Fonds.
@@ -583,10 +594,12 @@ answers:
       - Wie oft steigen die AHV-Renten?
       - Steigt die AHV mit der Inflation?
       - Nach welcher Regel werden die Renten angepasst?
+      - Warum steigt die AHV nur alle zwei Jahre?
     text: >-
-      In der Regel passt der Bundesrat die Renten alle zwei Jahre an, nach dem Mittel aus Löhnen und Preisen. Für 2027
-      und 2028 gilt eine Minimalrente von [[p minimum_pension base 2027 0]] Franken im Monat. Die nächste Erhöhung danach
-      rechnet das Modell für 2029.
+      In der Regel passt der Bundesrat die Renten alle zwei Jahre an, nach dem Mittel aus Löhnen und Preisen. So steht es im
+      Gesetz (Art. 33ter AHVG). Steigen die Preise in einem Jahr um mehr als 4 Prozent, geht es schneller. Für 2027 und 2028
+      gilt eine Minimalrente von [[p minimum_pension base 2027 0]] Franken im Monat. Die nächste Erhöhung danach rechnet das
+      Modell für 2029.
     read: [c-4.1, c-4.2, p.minimum_pension]
     holds:
       - q minimum_pension base 2027 > q minimum_pension base 2026
@@ -968,9 +981,10 @@ answers:
       - Wer bezahlt die EL?
       - Spart die AHV, wenn weniger Leute Ergänzungsleistungen brauchen?
       - Was passiert, wenn die Rente nicht zum Leben reicht?
+      - Sind die Ergänzungsleistungen hier mitgerechnet?
     text: >-
-      Nein. Ergänzungsleistungen bekommt, wem die Rente nicht zum Leben reicht. Bund und Kantone zahlen sie aus Steuern,
-      nicht die AHV. Den AHV-Fonds verändern sie nicht.
+      Nein. Ergänzungsleistungen bekommt, wem die Rente nicht zum Leben reicht. Bund und Kantone zahlen sie aus Steuern, nicht
+      die AHV. In der Rechnung der AHV stehen sie darum nicht, und den AHV-Fonds verändern sie nicht.
     read: [fragen.wer-zahlt-was-ahv-erganzungsleistungen-und-die-zwei-topfe, d-6.1]
 
   invalidenversicherung:
@@ -1011,7 +1025,6 @@ answers:
     question: Was bringt Rentenalter 67?
     also:
       - AHV Rentenalter 67
-      - Was, wenn wir bis 68 oder 70 arbeiten?
       - Rente mit 67
       - Kann ich Rentenalter 67 ausrechnen?
     text: >-
@@ -1024,6 +1037,23 @@ answers:
     holds:
       - m fund_used_up_first beispiel-rentenalter_67 > 2130
       - m fund_used_up_first beispiel-referenzalter_66 > 2130
+
+  rentenalter_70:
+    question: Was bringt Rentenalter 70?
+    also:
+      - Was, wenn wir bis 68 oder 70 arbeiten?
+      - Bis 70 arbeiten
+      - Rente erst mit 70
+      - Rentenalter 68 AHV
+    text: >-
+      Steigt es ab 2030 jedes Jahr um drei Monate, dauert es zwanzig Jahre, bis es bei 70 ist. Ende 2050 stehen dann
+      [[q fund_ratio beispiel-rentenalter_70 2050]] der Ausgaben eines Jahres im Fonds statt [[q fund_ratio base 2050]]. Mit
+      67 Jahren sind es [[q fund_ratio beispiel-rentenalter_67 2050]]. Ob so viele Menschen so lange arbeiten können, sagt das
+      Modell nicht. Es nimmt an, dass nur ein Teil wirklich länger arbeitet.
+    setting: beispiel-rentenalter_70
+    read: [c-1.4, c-1.1]
+    holds:
+      - q fund_ratio beispiel-rentenalter_70 2050 > q fund_ratio beispiel-rentenalter_67 2050
 
   ohne_hoeheres_rentenalter:
     question: Geht es auch ohne höheres Rentenalter?
@@ -1362,9 +1392,10 @@ answers:
       - Was, wenn mehr Leute Teilzeit arbeiten?
       - Schadet Teilzeit der AHV?
     text: >-
-      Ja. Das Modell rechnet die Arbeit in Vollzeitstellen um. Zwei halbe Stellen zählen also wie eine ganze. Wie viele
-      Menschen mit welchem Pensum arbeiten, übernimmt es aus den Szenarien des Bundesamts für Statistik. Einen eigenen Regler
-      dafür gibt es nicht.
+      Ja. Das Modell rechnet die Arbeit in Vollzeitstellen um. Zwei halbe Stellen zählen also wie eine ganze. Wer weniger
+      arbeitet, zahlt auch weniger Beiträge. Wie viele Menschen mit welchem Pensum arbeiten, übernimmt es aus den Szenarien
+      des Bundesamts für Statistik. Einen Regler dafür gibt es nicht. Wie stark mehr Teilzeit der AHV schadet, rechnet die
+      Seite darum nicht.
     read: [b-2.1, methode.b-erwerb.sec-erwerbspersonen]
 
   automatisierung:
@@ -1510,6 +1541,7 @@ answers:
       - Wie alt werden Männer und Frauen im Modell?
       - Wie entwickelt sich die Lebenserwartung?
       - Wie alt werden die Leute im Jahr 2100?
+      - Werden die Kinder von heute 100 Jahre alt?
     text: >-
       Für 2030 rechnet es bei der Geburt mit [[p life_expectancy_at_birth_men base 2030 1]] Jahren für Männer und
       [[p life_expectancy_at_birth_women base 2030 1]] für Frauen. 2055 sind es [[p life_expectancy_at_birth_men base 2055 1]]
@@ -1590,10 +1622,12 @@ answers:
       - Habt ihr den Fehler des Bundes übernommen?
       - Was war der Rechenfehler von 2024?
       - Waren die Prognosen des Bundes falsch?
+      - Um wie viele Milliarden hat sich der Bund bei der AHV verrechnet?
     text: >-
-      2024 hat der Bund seine Prognose der AHV-Ausgaben nach unten berichtigt. OpenAHV hat geprüft, was es mit dem Wissen von
-      damals gerechnet hätte. Das Ergebnis lag näher bei der berichtigten Fassung. OpenAHV rechnet auf einem eigenen Weg und
-      übernimmt den Code des Bundes nicht.
+      Ja. 2024 hat der Bund seine Prognose der AHV-Ausgaben nach unten berichtigt. Für 2040 sank sie von 82’650 auf 76’900
+      Millionen Franken, zu Preisen von 2023. OpenAHV hat geprüft, was es mit dem Wissen von damals gerechnet hätte. Das
+      Ergebnis lag näher bei der berichtigten Fassung. OpenAHV rechnet auf einem eigenen Weg und übernimmt den Code des Bundes
+      nicht.
     read: [v-4.1, g-3.7]
 
   welche_gesetze:
@@ -1620,10 +1654,12 @@ answers:
       - Welche AHV-Vorlagen stehen als Nächstes zur Abstimmung?
       - Was bringt die nächste AHV-Reform?
       - Vernehmlassung AHV 2030
+      - AHV2030 Vorschläge Bundesrat
+      - Welche Massnahmen schlägt der Bundesrat vor?
     text: >-
-      Im Mai 2026 hat er einen Vorentwurf vorgelegt. Darin schlägt er unter anderem etwas mehr Mehrwertsteuer vor. OpenAHV rechnet
-      nur, was heute Gesetz ist. Der Vorentwurf steckt darum nicht in der Rechnung. Was als Nächstes zur Abstimmung kommt, führt
-      diese Seite nicht.
+      Im Mai 2026 hat er einen Vorentwurf vorgelegt. Darin schlägt er zum Beispiel 0,7 Punkte mehr Mehrwertsteuer beim
+      Normalsatz vor. Auch die Erziehungsgutschriften will er anders anrechnen. Alle Vorschläge führt diese Seite nicht auf.
+      OpenAHV rechnet nur, was heute Gesetz ist. Der Vorentwurf steckt darum nicht in der Rechnung.
     read: [l-1.4, c-3.4, d-3.2]
 
   wie_weit:
@@ -1636,6 +1672,7 @@ answers:
       - Was gilt nach 2040?
       - Warum geht das bis 2130, da lebt doch keiner mehr von uns?
       - Bis 2130 kann doch niemand etwas voraussagen
+      - Wie könnt ihr heute wissen, was 2130 ist?
     text: >-
       Bis [[j last_year]]. Das ist keine Vorhersage. Es zeigt, wohin das heutige Gesetz führt, wenn die Annahmen stimmen. Bis
       2040 kommen sie von BFS und BSV. Danach rechnet das Modell mit eigenen Annahmen weiter, zuerst für Löhne, Preise und
@@ -1971,6 +2008,19 @@ answers:
       sind amtliche Zahlen, ihre Linie hat einen Punkt je Jahr. Die strichpunktierte Linie ist die Rechnung des BSV.
     read: [index.was-sie-uber-diese-zahlen-wissen-mussen, index.jede-zahl-lasst-sich-nachprufen]
 
+  schatten:
+    question: Was bedeutet die helle Fläche um die Linie?
+    also:
+      - Was ist der Schatten in der Grafik?
+      - Was zeigt der Fächer in der Grafik?
+      - Was heissen die Flächen um die Kurve?
+      - Unsicherheitsband in der Grafik
+    text: >-
+      Der helle Schatten zeigt, wie weit frühere Prognosen höchstens danebenlagen. Er reicht bis 2033 und ist keine
+      Wahrscheinlichkeit. Im Rechner können Sie dazu den Fächer «Unsicherheit (Monte-Carlo)» einschalten. Seine Flächen
+      zeigen, wo die Hälfte, 80 und 90 Prozent der Läufe mit Zufall liegen.
+    read: [fragen.wie-gut-waren-fruhere-prognosen, v-5.1, annahmen]
+
   einstellung_teilen:
     question: Wie speichere oder teile ich meine Einstellung?
     also:
@@ -2017,6 +2067,9 @@ answers:
       - Mit welchen Formeln rechnet ihr?
       - Erklär mir die Rechnung Schritt für Schritt
       - Wie kommt ihr auf den Stand des Fonds?
+      - Wie rechnet ihr das eigentlich aus?
+      - Wie kommt ihr auf diese Zahlen?
+      - Wie habt ihr das berechnet?
     text: >-
       Jedes Jahr läuft dieselbe Kette: zuerst die Bevölkerung, dann Erwerb und Löhne, dann die Renten, am Ende Einnahmen,
       Ausgaben und Fonds. Der neue Fonds ist der alte, plus Einnahmen, minus Ausgaben, plus der Ertrag des angelegten

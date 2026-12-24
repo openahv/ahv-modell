@@ -136,18 +136,20 @@ export function nearlySame(a, b) {
   return row[b.length] <= allowed;
 }
 
-// Welche Wörter der Seite ein getipptes Wort meint: Grundform -> Gewicht. Es selbst, die Teile eines zusammengesetzten Wortes
-// oder, wenn es nirgends steht, ähnliche Wörter.
+// Welche Wörter der Seite ein getipptes Wort meint: Grundform -> Gewicht. Es selbst oder, wenn es nirgends steht, ähnliche
+// Wörter, dazu die Teile eines zusammengesetzten Wortes.
 function meant(index, typed) {
   const { rules, terms } = index;
   const known = (word) => word in terms;
   const form = stem(typed, rules);
   const found = new Map(known(form) ? [[form, 1]] : []);
-  for (const part of partsOf(form, rules, known) ?? []) found.set(part, known(form) ? rules.part : 1);
-  if (found.size || form.length < rules.stem || /[0-9]/.test(form)) return found;
-  const near = Object.keys(terms).filter((one) => one[0] === form[0] && nearlySame(one, form));
-  // Je weniger ähnliche Wörter es gibt, desto sicherer ist eines davon gemeint.
-  for (const one of near) found.set(one, TYPO_WEIGHT / Math.sqrt(near.length));
+  if (!found.size && form.length >= rules.stem && !/[0-9]/.test(form)) {
+    const near = Object.keys(terms).filter((one) => one[0] === form[0] && nearlySame(one, form));
+    // Je weniger ähnliche Wörter es gibt, desto sicherer ist eines davon gemeint.
+    for (const one of near) found.set(one, TYPO_WEIGHT / Math.sqrt(near.length));
+  }
+  const weight = found.size ? rules.part : 1;
+  for (const part of partsOf(form, rules, known) ?? []) found.set(part, weight);
   return found;
 }
 
@@ -217,8 +219,9 @@ function bestPossible(index, text) {
 // Begriffe stehen alle auf derselben Seite, und zwei fertige Antworten können zur selben Stelle führen.
 const SHARED_LINK = ["term", "answer"];
 
-// Die Treffer für eine Frage, höchstens `count`: [{ id, kind, page, title, sentence, link }]. Jede andere Adresse kommt nur
-// einmal vor. Passt nichts, ist die Liste leer. kinds: nur diese Arten, zum Beispiel ["chart"].
+// Die Treffer für eine Frage, höchstens `count`: [{ id, kind, page, title, sentence, link, earlier }]. Jede andere Adresse
+// kommt nur einmal vor. Passt nichts, ist die Liste leer. earlier: Die Stelle zeigt, was früher galt. kinds: nur diese
+// Arten, zum Beispiel ["chart"].
 export function hitsFor(index, text, page = "", { count = 3, kinds = null } = {}) {
   const found = [];
   const seen = new Set();
@@ -228,7 +231,8 @@ export function hitsFor(index, text, page = "", { count = 3, kinds = null } = {}
     if (kinds && !kinds.includes(place.kind)) continue;
     if (seen.has(place.link) && !SHARED_LINK.includes(place.kind)) continue;
     seen.add(place.link);
-    found.push({ id: place.id, kind: place.kind, page: place.page, title: place.title, sentence: place.text, link: place.link });
+    const { id, kind, page: where, title, text: sentence, link, earlier = false } = place;
+    found.push({ id, kind, page: where, title, sentence, link, earlier });
     if (found.length === count) break;
   }
   return found;
