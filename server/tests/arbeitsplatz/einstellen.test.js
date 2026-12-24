@@ -457,6 +457,21 @@ test("quer über den amtlichen Wert: Dort ist nichts eingestellt, und trotzdem g
   assert.deepEqual(asked, [], "beim Ziehen fragt niemand das Modell");
 });
 
+test("ein Gesetz mit Verlauf: Eine Stufe auf dem amtlichen Wert ist nicht dasselbe wie keine, und keine erbt ihr Ergebnis", async (t) => {
+  const { setting, kernel } = open(t, { sliders: { vat_ahv_standard_rate_points: LAW } });
+  const { pass } = newClock(t, kernel, 100);
+  setting.use(kernel);
+  setting.change("immigration", 7);
+  setting.change("vat_ahv_standard_rate_points", reform(1)); // der amtliche Wert, und die Karte schreibt ihn trotzdem
+  await pass(1000);
+  setting.look("vat_ahv_standard_rate_points");
+  await pass(110);
+  setting.change("vat_ahv_standard_rate_points", null, true);
+  assert.equal(seen(setting), null, "noch hat das Modell das nicht gerechnet");
+  await pass(1000);
+  assert.deepEqual(seen(setting), { immigration: 7 });
+});
+
 test("kaum losgelassen, kommt die Antwort zur letzten Stellung: Sie steht sofort da, nicht erst nach dem vollen Lauf", async (t) => {
   const { setting, kernel } = open(t, { sliders: { immigration: { min: 0, max: 300, step: 1 } } });
   const { asked, pass } = newClock(t, kernel, 300);
@@ -516,6 +531,62 @@ test("zieht jemand etwas anderes in derselben Karte, zum Beispiel das Jahr, rech
   }
   assert.ok(asked.length > 0);
   assert.ok(asked.every(([kind]) => kind === "ahead"));
+});
+
+test("hundert zufällige Verläufe aus Ziehen, Loslassen, Jahr, anderem Regler, Zurück und Karte zu: Als fertig gilt nur, was genau zur Einstellung gehört", async (t) => {
+  const LEVER = "vat_ahv_standard_rate_points";
+  const law = (value, start) => (value === 1 ? null : { reform: { value, start, per_year: null } }); // auf 1 schreibt die Karte nichts
+  for (let round = 1; round <= 100; round += 1) {
+    let seed = round;
+    const dice = (count) => {
+      seed = (seed * 48271) % 2147483647;
+      return seed % count;
+    };
+    const { setting, kernel, draft } = open(t, { sliders: { [LEVER]: { min: 0, max: 20, step: 0.5, reform: true } } });
+    const { pass } = newClock(t, kernel, 20 + 40 * dice(8));
+    const told = [];
+    const check = () => {
+      if (setting.isCurrent) assert.deepEqual(setting.state.result?.of ?? {}, setting.state.values, `Verlauf ${round}: ${told.join(", ")}`);
+    };
+    let [value, start] = [2, 2030];
+    setting.use(kernel);
+    setting.change(LEVER, law(value, start));
+    setting.look(LEVER);
+    for (let step = 0; step < 25; step += 1) {
+      const before = structuredClone(draft.content);
+      const what = ["ziehen", "ziehen", "ziehen", "ziehen", "Jahr", "loslassen", "anderer Regler", "zurück", "Karte zu und auf"][dice(9)];
+      told.push(what);
+      if (what === "ziehen") value = Math.min(20, Math.max(0, value + (dice(7) - 3) * 0.5));
+      if (what === "Jahr") start = 2028 + dice(5);
+      if (what === "ziehen" || what === "Jahr") setting.change(LEVER, law(value, start), true);
+      if (what === "loslassen") setting.settle();
+      if (what === "anderer Regler") {
+        setting.settle();
+        setting.change("immigration", dice(4) + 2);
+      }
+      if (what === "zurück") {
+        setting.settle();
+        draft.content = before;
+        setting.sync();
+      }
+      if (what === "Karte zu und auf") {
+        setting.look(null);
+        setting.look(LEVER);
+      }
+      check();
+      for (let part = dice(6); part > 0; part -= 1) {
+        await pass(30);
+        check();
+      }
+    }
+    setting.settle();
+    await pass(4000);
+    check();
+    assert.ok(setting.isCurrent, `Verlauf ${round} kommt zur Ruhe`);
+    setting.stop();
+    t.mock.timers.reset();
+    t.mock.restoreAll();
+  }
 });
 
 test("ändert sich ein anderer Regler, gelten die Ergebnisse von vorher nicht mehr", async (t) => {

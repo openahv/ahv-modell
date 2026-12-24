@@ -96,6 +96,18 @@ export const DESK = [
     "sofort da, als fertiges",
   ),
   ahead("auf dem amtlichen Wert rechnet das Modell nochmals", "if (stages.length === 1 && value === official) return null;", "", "amtlichen Wert"),
+  setting(
+    "eine späte Antwort beim Ziehen gilt für die Stellung von jetzt",
+    "show(move, { ...answer, level: here });",
+    "show(move, { ...answer, id: idNow(), level: here });",
+    "hundert zufällige",
+  ),
+  ahead(
+    "ohne Einstellung gilt das Ergebnis einer Stufe auf dem amtlichen Wert",
+    "if (result !== null && here.key === levers.idOf(now()))",
+    "if (result !== null)",
+    "Gesetz mit Verlauf",
+  ),
   setting("beim Ziehen fragt jeder Schritt das Modell nochmals", " || ahead.leads(idNow())) return;", ") return;", "zielt der Lauf"),
   setting(
     "nach dem Loslassen bleibt die fertige Antwort liegen",
