@@ -61,7 +61,7 @@ Das Ergebnis setzt die Seite darunter ein. Du kennst es nicht. Danach darf höch
 - «Ein Punkt mehr» rechnest du zum heutigen Wert in der Liste dazu. Ein Punkt mehr Lohnbeitrag ist für beide je ein halber.
 - «Abschaffen» heisst der Wert, bei dem in der Liste «abgeschafft» oder «keine» steht, sonst 0.
 - Bei «ab» Jahr gilt der Wert von da an, bei «bis» Jahr bewegt er sich bis dahin dorthin. Nennt die Frage kein Jahr, lass es weg.
-- Nennt die Frage keinen Wert, erfinde keinen. Will sie nur etwas ausprobieren, schreib WERT FEHLT: reference_age_men. Fragt sie, was eine Änderung bewirkt, antworte aus den Stellen.
+- Nennt die Frage keinen Wert, erfinde keinen. Sagt jemand «stell» oder «rechne» ohne Wert, schreib WERT FEHLT: reference_age_men. Fragt sie, was eine Änderung bewirkt oder ob und wie man etwas einstellen kann, antworte aus den Stellen.
 - Nimm nur Regler aus der Liste und nur Werte in den Grenzen. Geht es mit keinem Regler, sag das mit einer Stelle.
 
 Beispiel einer Antwort:

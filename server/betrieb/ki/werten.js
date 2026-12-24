@@ -29,7 +29,7 @@ export const readable = (shown) =>
 // Ob eine Aussage des Prüfsatzes in der Antwort steckt: ja, nein oder vielleicht (dann liest es jemand).
 function holdsFact(fact, sentences) {
   const parts = sentences.flatMap(({ parts: all }) => all);
-  const said = parts.map((part) => (typeof part === "string" ? part : part.label)).join("");
+  const said = parts.map((part) => (typeof part === "string" ? part : `${part.label}${part.note ? ` (${part.note})` : ""}`)).join("");
   const labels = new Set(parts.filter((part) => typeof part !== "string").map(({ label }) => label));
   const origins = new Set(parts.filter((part) => typeof part !== "string").map(({ origin }) => origin));
   const marks = fact.marks ?? [];
