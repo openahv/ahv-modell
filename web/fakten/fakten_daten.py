@@ -153,7 +153,8 @@ class About(Strict):
 
     measure: Text
     reading: Annotated[Text, StringConstraints(max_length=260)]
-    misreading: Annotated[Text, StringConstraints(max_length=330)]
+    misreading: Annotated[Text, StringConstraints(max_length=400)]
+    """Longer than it reads: a mark for a number counts with all its letters."""
     note: Annotated[str, StringConstraints(max_length=120)] = ""
     """One sentence on the data that must stand in the picture."""
     breaks: list[Break] = Field(default_factory=list)

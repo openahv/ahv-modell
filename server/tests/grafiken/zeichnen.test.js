@@ -351,7 +351,25 @@ test("die Achse hat runde Werte, Monate zählen in Zwölfern", () => {
       for (const value of one.y)
         if (value !== null && content.form !== "stacked") assert.ok(scale.y(value) >= scale.top - 0.01, "ein Wert liegt über dem Bild");
   }
-  assert.deepEqual(yearsFor(1948, 2025, 700, 13.5), [1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020]);
+});
+
+test("an der Achse stehen runde Jahre und immer das letzte, und sie berühren sich nie", () => {
+  assert.deepEqual(yearsFor(1948, 2025, 700, 13.5), [1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020, 2025]);
+  assert.deepEqual(yearsFor(1948, 2025, 255, 12.5), [1960, 1980, 2000, 2025], "2020 weicht, sonst stiesse es an 2025");
+  assert.deepEqual(yearsFor(1950, 2020, 700, 13.5), [1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020]);
+  const roll = dice(11);
+  for (let round = 0; round < 500; round += 1) {
+    const from = 1900 + Math.floor(roll() * 100);
+    const to = from + 3 + Math.floor(roll() * 120);
+    const [width, size] = [180 + roll() * 1200, 11 + roll() * 11];
+    const years = yearsFor(from, to, width, size);
+    assert.equal(years.at(-1), to);
+    for (const [index, year] of years.slice(1).entries())
+      assert.ok(
+        ((year - years[index]) / (to - from)) * width > textWidth("2000", size),
+        `${from} bis ${to}, ${Math.round(width)}: ${years.join(" ")}`,
+      );
+  }
 });
 
 test("eine Vergleichslinie ist grau und dünner, und sie trägt ihren Namen und ihren Wert wie die anderen", () => {

@@ -23,9 +23,9 @@ about:
   measure: Ausgaben der AHV in Prozent des Bruttoinlandprodukts, Schweiz, 1948 bis 2025
   reading: "{anteil@2025} Prozent heisst: Auf 100 Franken Wirtschaftsleistung kommen {anteil@2025|0} Franken Ausgaben der AHV."
   misreading: >-
-    Der stabile Anteil seit 1995 sagt nichts über die Zukunft, denn die grössten Jahrgänge der Babyboomer gehen erst noch in Rente. Der
-    steile Anstieg bis 1975 kam vor allem von höheren Renten. Die Mindestrente stieg von 1969 bis 1975 von
-    {mindest-und-hoechstrente/minimum@1969} auf {mindest-und-hoechstrente/minimum@1975} Franken.
+    Seit 1995 lag der Anteil zwischen {anteil@2008} und {anteil@2020} Prozent. Das sagt nichts über die Zukunft, denn die grössten Jahrgänge
+    der Babyboomer gehen erst noch in Rente. Bis 1975 stieg er vor allem wegen höherer Renten. Die Mindestrente stieg von 1969 bis 1975 von
+    {mindest-und-hoechstrente/minimum@1969} auf {mindest-und-hoechstrente/minimum@1975} damalige Franken.
   note: 2024 und 2025 werden noch revidiert.
   breaks:
     - {from: 1948, to: 1994, kind: estimated, text: "Das Bruttoinlandprodukt vor 1995 hat das BFS zurückgerechnet."}
@@ -48,6 +48,9 @@ about:
     - Sind die Renten noch bezahlbar?
     - Wie viel kostete die AHV früher?
   see_also: [umlageergebnis, fonds-in-monaten, wer-bezahlt-die-ahv]
+holds:
+  - {lowest: anteil, in: 2008, from: 1995}
+  - {highest: anteil, in: 2020, from: 1995}
 checks:
   - {of: bip, year: 1960, value: 45737, within: 0.01, source: "EU-Kommission, AMECO, UVGD Switzerland"}
   - {of: bip, year: 2000, value: 476794, within: 0.01, source: "EU-Kommission, AMECO, UVGD Switzerland"}

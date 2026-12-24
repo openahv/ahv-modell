@@ -15,15 +15,15 @@ series:
     value: kinder
     from: {kinder: {table: geburtenziffer, quantity: births_per_woman}}
   ersatz:
-    label: So viele bräuchte es für gleich grosse Generationen
-    short: So viele bräuchte es
+    label: Kinder je Frau, die es für den Ersatz der Elterngeneration bräuchte
+    short: Ersatz der Eltern
     unit: Kinder
     decimals: 2
     value: kinder
     from: {kinder: {table: geburtenziffer, quantity: births_to_replace}}
 about:
   measure: Zusammengefasste Geburtenziffer, Kinder je Frau, Schweiz, 1900 bis 2025 (vorher waren es immer mehr als drei)
-  reading: "{ziffer@2025} heisst: So viele Kinder bekäme eine Frau in ihrem Leben, wenn die Geburten in jedem Alter so häufig blieben wie 2025. «So viele bräuchte es» heisst: damit jede Generation gleich gross ist wie die ihrer Eltern."
+  reading: "{ziffer@2025} heisst: So viele Kinder bekäme eine Frau in ihrem Leben, wenn die Geburten in jedem Alter so häufig blieben wie 2025. «Ersatz der Eltern» heisst: So viele bräuchte es, damit jede Generation gleich gross ist wie die vorige."
   misreading: >-
     Die Zahl eines Jahres ist auch dann tief, wenn Frauen ihre Kinder später bekommen. Wie viele Kinder ein Jahrgang am Ende hat, zeigt sich
     erst Jahre danach. Ob die Bevölkerung wächst, hängt auch von der Zuwanderung ab.

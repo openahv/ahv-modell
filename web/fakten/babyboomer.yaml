@@ -37,8 +37,8 @@ about:
   measure: Personen im Alter 65 und im Alter 20, Schweiz, am Jahresende, gemessen bis 2025, danach Referenzszenario des BFS
   reading: "65 ist das Rentenalter, für Frauen ab Jahrgang 1964. Wer 20 ist, muss spätestens ab dem nächsten Jahr Beiträge zahlen, auch ohne Lohn."
   misreading: >-
-    Viele gehen früher oder später in Rente. Zugewanderte zahlen ein und bekommen später selbst Renten. Nach 2040 steigt die Zahl der
-    65-Jährigen im Szenario wieder, 2055 sind es rund {alt@2055/1000|0}’000. Die Alterung hört also nicht mit den Babyboomern auf.
+    Viele gehen vor oder nach 65 in Rente. Zugewanderte zahlen ein und bekommen später selbst Renten. Auch nach den Babyboomern werden im
+    Szenario wieder mehr Menschen 65: Nach 2040 steigt die Zahl, 2055 sind es rund {alt@2055/1000|0}’000.
   breaks:
     - {from: 2026, to: 2055, kind: changed, text: "Ab 2026 folgt das Referenzszenario des BFS von 2025. Es rechnet mit bestimmten Annahmen zu Geburten, Lebenserwartung und Zuwanderung."}
     - {from: 1948, to: 1980, kind: estimated, text: "Bis 1980 sind es Schätzungen des BFS auf der Grundlage der Volkszählungen."}

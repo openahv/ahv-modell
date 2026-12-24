@@ -3,7 +3,7 @@ rank: 12
 content:
   form: line
   title: Wie lange könnte die AHV aus dem Fonds zahlen?
-  statement: "Ende 2025 besass der AHV-Fonds {fonds@2025/1000|1} Milliarden Franken, genug für {monate@2025} Monate. {schuld@2025/1000|1} Milliarden davon hat er der Invalidenversicherung (IV) geliehen. Ohne dieses Geld reicht er für {ohne_iv@2025} Monate."
+  statement: "Ende 2025 besass der AHV-Fonds {fonds@2025/1000|1} Milliarden Franken, so viel wie die Ausgaben von {monate@2025} Monaten. {schuld@2025/1000|1} Milliarden davon hat er der Invalidenversicherung (IV) geliehen. Mit dem Rest könnte er {ohne_iv@2025} Monate zahlen."
   x: {from: 1975, to: 2025}
   series: [monate, ohne_iv]
   marks: [{x: 2025}]
@@ -16,7 +16,7 @@ series:
     from:
       kapital: {table: ahv_finanzen, quantity: fund}
       ausgaben: {table: ahv_finanzen, quantity: expenditure}
-    guide: {y: 12, text: "Gesetz: in der Regel 12 Monate"}
+    guide: {y: 12, text: "Gesetz: 12 Monate"}
   ohne_iv:
     label: Ohne das Darlehen an die IV
     short: Ohne IV-Darlehen
@@ -41,18 +41,21 @@ extra:
     value: schuld
     from: {schuld: {table: reference/iv_schuld_1993_2025, quantity: iv_debt}}
 typed:
+  "3": Art. 107 Abs. 3 AHVG
+  "107": Art. 107 Abs. 3 AHVG
   "12": "Monate, Art. 107 Abs. 3 AHVG: in der Regel nicht unter dem Betrag einer Jahresausgabe"
   "7": "Milliarden Franken aus dem Gold der Nationalbank 2007, geprüft in tests/test_plattform_grafiken_fakten.py"
   "5": "Milliarden Franken an die IV 2011, geprüft in tests/test_plattform_grafiken_fakten.py"
 about:
   measure: Kapital des AHV-Fonds am Jahresende, in Monatsausgaben der AHV, 1975 bis 2025
-  reading: "{monate@2025} Monate heisst: So lange könnte die AHV alle Ausgaben zahlen, wenn gar kein Geld mehr hereinkäme."
+  reading: "{ohne_iv@2025} Monate heisst: So lange könnte die AHV alle Ausgaben aus dem Fonds zahlen, wenn gar kein Geld mehr hereinkäme."
   misreading: >-
-    Die AHV lebt nicht vom Fonds, sondern von den laufenden Einnahmen. In den ersten Jahren war der Fonds viel grösser, 1953 reichte er für
-    {monate@1953|0} Monate. Damals zahlten viele ein, und erst wenige bezogen eine Rente.
+    Die AHV lebt von den laufenden Einnahmen, nicht vom Fonds. 1953 reichte er für {monate@1953|0} Monate, denn viele zahlten ein, und erst
+    wenige bezogen eine Rente. Das Gesetz verlangt in der Regel mindestens 12 Monate. Das Bundesamt zählt das Darlehen an die IV dabei mit.
   breaks:
     - {from: 2007, to: 2007, kind: event, short: "2007: Erlös aus Nationalbankgold", text: "2007 kamen rund 7 Milliarden Franken aus dem Gold der Nationalbank dazu."}
     - {from: 2011, to: 2011, kind: event, text: "2011 gingen 5 Milliarden Franken an die Invalidenversicherung."}
+    - {from: 1993, to: 2025, kind: odd, text: "Vergleicht das Bundesamt den Fonds mit den Ausgaben, zählt es das Darlehen an die IV mit. Der Artikel im AHV-Gesetz (Art. 107 Abs. 3) sagt nichts dazu."}
     - {from: 1993, to: 2025, kind: changed, text: "Die IV schuldet der AHV seit 1993 Geld. Von 2012 bis 2017 zahlte sie einen Teil zurück, seither steht die Schuld still."}
     - {from: 2025, to: 2025, kind: changed, text: "Seit 2025 führt die AHV ihre Rechnung nach neuen Regeln. Der Vergleich mit 2024 ist darum nur bedingt möglich."}
   sources: [bfs_ahv_finanzen, bsv_svs_2026_iv_finanzen]

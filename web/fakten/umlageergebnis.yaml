@@ -3,7 +3,7 @@ rank: 11
 content:
   form: bar
   title: In welchen Jahren reichten Beiträge und Steuern nicht?
-  statement: "In {minusjahre} von {jahre} Jahren gab die AHV mehr aus, als sie aus Beiträgen und Steuern einnahm, zuletzt von 2014 bis 2019. 2025 blieben {betrag@2025/1000|1} Milliarden Franken übrig."
+  statement: "In {minusjahre} der {jahre} Jahre seit 1948 gab die AHV mehr aus, als sie aus Beiträgen und Steuern einnahm, zuletzt von 2014 bis 2019. 2025 blieben {betrag@2025/1000|1} Milliarden Franken übrig."
   x: {from: 1964, to: 2025}
   series: [ergebnis]
   marks: [{x: 1977}, {x: 1998}, {x: 2019}, {x: 2025}]

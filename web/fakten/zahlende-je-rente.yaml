@@ -21,7 +21,8 @@ about:
   reading: "{verhaeltnis@2025} heisst: Auf zehn Altersrenten kommen {verhaeltnis@2025*10|0} Personen, die Beiträge zahlen."
   misreading: >-
     Der Vergleich mit 1948 ({verhaeltnis@1948}) übertreibt. Die AHV war neu, und erst wenige hatten Anspruch. Die Zahl sagt auch nichts über
-    den Betrag: Die Löhne sind gestiegen, und 2025 waren {wer-bezahlt-die-ahv/ohne_beitraege@2025|0} Prozent der Einnahmen keine Beiträge.
+    den Betrag: Die Löhne sind gestiegen, und 2025 kamen {wer-bezahlt-die-ahv/ohne_beitraege@2025|0} Prozent der Einnahmen nicht aus Beiträgen
+    (ohne den Ertrag des Fonds gerechnet).
   note: Punkte ohne Linie sind einzelne Jahre.
   breaks:
     - {from: 1948, to: 1959, kind: missing, text: "Vor 1960 gibt es nur für 1948, 1950 und 1955 eine Zahl. Darum stehen dort einzelne Punkte."}

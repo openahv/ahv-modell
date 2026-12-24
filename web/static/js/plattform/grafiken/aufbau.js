@@ -49,12 +49,14 @@ export function ticksFor(low, high, wanted, unit = "") {
   return { step, values };
 }
 
-/** Jahre an der Achse: runde Jahre in gleichen Schritten, so viele, wie nebeneinander Platz haben. */
+/** Jahre an der Achse: runde Jahre in gleichen Schritten, so viele, wie nebeneinander Platz haben. Dazu immer das letzte, denn dort steht der neuste Wert. */
 export function yearsFor(from, to, width, size) {
-  const room = textWidth("2000", size) + size * 1.5;
-  const step = [1, 2, 5, 10, 20, 25, 50].find((one) => ((to - from) / one) * room <= width) ?? 100;
+  const word = textWidth("2000", size);
+  const step = [1, 2, 5, 10, 20, 25, 50].find((one) => ((to - from) / one) * (word + size * 1.5) <= width) ?? 100;
   const years = [];
   for (let year = Math.ceil(from / step) * step; year <= to; year += step) years.push(year);
+  if (years.at(-1) !== to && ((to - years.at(-1)) / (to - from)) * width < word + size * 0.7) years.pop();
+  if (years.at(-1) !== to) years.push(to);
   return years;
 }
 
@@ -400,7 +402,15 @@ export function buildPlot(content, values, { width, height, size, texts, notes =
     const at = scale.x(boundary);
     shapes.push(shape("rect", { x: at, y: top, width: scale.right - at, height: plot.bottom - top, fill: INK.later }));
   }
-  for (const guess of guesses) shapes.push(drawGuess(guess, scale, size));
+  for (const guess of guesses) {
+    shapes.push(drawGuess(guess, scale, size));
+    const { start, end } = guessBox(guess, scale, size); // keine Beschriftung soll halb im hellen Grund stehen
+    for (const at of [start, end])
+      board.track([
+        [at, top],
+        [at, plot.bottom],
+      ]);
+  }
   ticks.forEach((value, index) => {
     const y = scale.y(value);
     shapes.push(
