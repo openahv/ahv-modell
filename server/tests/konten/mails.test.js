@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { PARTS } from "../../src/app.js";
 import { count } from "../../src/kern/index.js";
-import { db, queueMail } from "../../src/plattform/index.js";
+import { clock, db, queueMail } from "../../src/plattform/index.js";
 import { smtpMail } from "../../src/plattform/mail.js";
 import { composeMail, encodedSubject, quotedPrintable, sendOverSmtp } from "../../src/plattform/smtp.js";
 import { advanceClock } from "../../src/plattform/uhr.js";
@@ -194,6 +194,28 @@ test("Nachrichten füllen das Postfach nie: zehn je Konto und fünfzig für alle
   }
   assert.equal(server.mail.box.length, 91, "am Schluss ist jede angekommen");
   assert.equal(await db.value("SELECT count(*) FROM mail_queue"), 0);
+});
+
+test("was ans Team geht, wartet nie auf die Menge aller, und mehr als zehn am Tag bekommt auch dort niemand", async () => {
+  const server = await newServer();
+  const to = (name) => server.mail.box.filter((mail) => mail.to === `${name}@beispiel.test`).length;
+  for (let person = 0; person < 5; person += 1) {
+    await addMember(`p${person}`);
+    await db.batch(Array.from({ length: 10 }, () => queueMail("factor_added", { member: `p${person}` })));
+  }
+  for (let i = 0; i < 3; i += 1) await sendQueued();
+  assert.equal(server.mail.box.length, 50);
+  await addMember("dienst", { role: "team" });
+  await addMember("spaet");
+  await db.batch([
+    queueMail("factor_added", { member: "spaet" }),
+    ...Array.from({ length: 12 }, () => queueMail("backup_missing", { member: "dienst" }, { last: clock.now() })),
+  ]);
+  await sendQueued();
+  assert.deepEqual([to("dienst"), to("spaet")], [10, 0]);
+  advanceClock({ hours: 25 });
+  await sendQueued();
+  assert.deepEqual([to("dienst"), to("spaet")], [12, 1]);
 });
 
 test("ging eine Nachricht nicht hinaus, zählt sie nicht", async () => {

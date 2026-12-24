@@ -1,7 +1,7 @@
 // Keine Vorschau und keine alte Fassung zeigt je echte Daten. Das hängt an ein paar Zeilen in wrangler.jsonc.
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { readConfig } from "./einstellungen.js";
 
@@ -54,6 +54,16 @@ test("jeder Wert, den es braucht, steht in der Anleitung für den Betrieb", () =
   for (const name of ["OPENAHV_MAILSERVER", "OPENAHV_POSTFACH"]) assert.equal(config.vars[name], config.env.test.vars[name], name);
   assert.equal(config.env.test.vars.OPENAHV_ABLAGE, "keine");
   assert.notEqual(config.vars.OPENAHV_ABLAGE, "keine", "auf der echten Seite soll der Alarm kommen, bis es eine Sicherung gibt");
+});
+
+test("was der Server liest, steht in beiden Umgebungen, sonst fiele es erst nachts auf", () => {
+  const root = new URL("../../src/", import.meta.url);
+  const files = readdirSync(root, { recursive: true }).filter((name) => name.endsWith(".js"));
+  const source = files.map((name) => readFileSync(new URL(name.replaceAll("\\", "/"), root), "utf8")).join("\n");
+  const used = [...new Set(source.match(/OPENAHV_[A-Z_]+/g))].sort();
+  const given = (place, ...more) => [...Object.keys(place.vars), ...place.secrets.required, "OPENAHV_PLATTFORM", "OPENAHV_STUFE", ...more].sort();
+  assert.deepEqual(used, given(config));
+  assert.deepEqual(used, given(config.env.test, "OPENAHV_ABLAGE_KENNUNG", "OPENAHV_ABLAGE_SCHLUESSEL"), "dort gibt es keine Kopie");
 });
 
 test("nur diese Wege starten den Server, und Cloudflare hält zu keiner Anfrage die Adresse fest", () => {

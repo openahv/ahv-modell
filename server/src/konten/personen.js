@@ -56,4 +56,7 @@ export async function contactOf(memberId) {
   return email?.endsWith(NO_MAIL) ? null : email;
 }
 
+/** Gehört dieses Konto zum Team? Nur für den Versand von Mails. Was jemand darf, sagt may(). */
+export const isTeam = async (memberId) => (await db.value("SELECT 1 FROM member WHERE id = ? AND role = 'team'", memberId)) === 1;
+
 export { decidePerson } from "./entscheide.js";

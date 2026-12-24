@@ -68,11 +68,14 @@ Datenbanken, Speicher und geheime Werte gibt es schon, siehe unten und oben. All
 anhängen und beim Ausliefern `npm run ausliefern -- test --stufe 3`.
 
 1. **Kennungen eintragen.** Die vier `database_id` aus `npx wrangler d1 create` kommen in `wrangler.jsonc`.
-2. **Angaben ansehen:** In `wrangler.jsonc` unter `vars` stehen Mailserver und Postfach schon. `OPENAHV_ABLAGE` und `OPENAHV_KOPIE_FUER` kommen aus dem
-   Abschnitt «Die Sicherung». Fehlt etwas, liefert der Befehl unten nicht aus und nennt es beim Namen.
+2. **Angaben ansehen:** In `wrangler.jsonc` unter `vars` stehen Mailserver
+   ([Angaben von Infomaniak](https://www.infomaniak.com/de/support/faq/468/service-mail-e-mail-ports-und-protokolle-imap-smtp-pop3-fur-einen-client-konfigurieren))
+   und Postfach schon. `OPENAHV_ABLAGE` und `OPENAHV_KOPIE_FUER` kommen aus dem Abschnitt «Die Sicherung». Fehlt etwas, liefert der Befehl unten nicht
+   aus und nennt es beim Namen. Danach kommt die Änderung wie jede andere als Pull Request nach `main`.
 3. **Geheime Werte eintragen,** siehe nächster Abschnitt. Beim ersten fragt es, ob es den Worker anlegen soll. Antwort: `y`.
-4. **Seite bauen,** im Hauptordner: `uv run python web/build.py`. Für die Testumgebung danach die Plattform einschalten. Unter Windows im Fenster `cmd`
-   nacheinander `set OPENAHV_PLATTFORM=an`, `set OPENAHV_STUFE=3` und `uv run python web/plattform.py`, dann dieses Fenster schliessen.
+4. **Seite bauen,** im Hauptordner: `uv run ahv build-docs`, dann `uv run python web/build.py`. Für die Testumgebung danach die Plattform einschalten.
+   Unter Windows im Fenster `cmd` nacheinander `set OPENAHV_PLATTFORM=an`, `set OPENAHV_STUFE=3` und `uv run python web/plattform.py`, dann dieses
+   Fenster schliessen.
 5. **Ausliefern:** `npm run ausliefern`. Der Befehl legt zuerst die Tabellen an oder ergänzt sie, dann kommt der Server.
 6. **Adresse verbinden:** bei Cloudflare «Workers & Pages», `openahv`, «Settings», «Domains & Routes», «Add», «Custom domain», `openahv.ch`. Für die
    Testumgebung `openahv-test` und `test.openahv.ch`.
@@ -103,7 +106,7 @@ Sie stehen bei Cloudflare unter «DNS». Ohne sie kommt keine Mail an, oder sie 
 
 Sie stehen an genau zwei Orten: beim Dienst und im Passwortspeicher der zwei Personen, unter dem Namen in der ersten Spalte. Nie im Repo, in einer Mail
 oder in einem Chat, auch nicht im Chat mit einer KI. Eintragen: `npx wrangler secret put NAME`, dann einfügen. Für die Testumgebung mit `--env test` und
-mit eigenen Werten.
+mit eigenen Werten. Sie macht keine Kopien und braucht darum nur die ersten zwei.
 
 Daneben hat jede der zwei Personen ihren eigenen Zugang zu Cloudflare, Infomaniak und GitHub, mit zweitem Faktor: «OpenAHV Cloudflare», «OpenAHV
 Infomaniak» und «OpenAHV GitHub». Diese Zugänge laufen auf eine Mail-Adresse ausserhalb von `openahv.ch`. Sonst kommt niemand mehr hinein, wenn die Domain
