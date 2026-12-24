@@ -12,10 +12,18 @@ export const LENGTH = { title: 160, statement: 240, label: 60, mark: 120, opinio
 const LETTER = { series: "r", marks: "p", slides: "f" };
 
 /**
- * Eine neue Kennung, zum Beispiel «r48213». Zufällig statt der Reihe nach: Zwei Geräte ohne Verbindung vergeben so nie dieselbe.
+ * Eine neue Kennung, zum Beispiel «r48213». Zufällig statt der Reihe nach: Zwei Geräte ohne Verbindung vergeben so nie dieselbe. Die einer Reihe ist kurz,
+ * denn sie steht in den Marken im Satz: {r48213@2040}. So zeigt eine Marke auch nach dem Umordnen auf dieselbe Reihe.
  * @param {"series" | "marks" | "slides"} list
+ * @param {{ id: string }[]} [taken] was es in dieser Liste schon gibt
  */
-export const newPart = (list) => `${LETTER[list]}${100_000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 899_999_999)}`;
+export function newPart(list, taken = []) {
+  const [first, span] = list === "series" ? [1000, 99_000] : [100_000, 899_900_000];
+  for (;;) {
+    const id = `${LETTER[list]}${first + (crypto.getRandomValues(new Uint32Array(1))[0] % span)}`;
+    if (!taken.some((one) => one.id === id)) return id;
+  }
+}
 
 export const emptyChart = () => ({ format: 1, form: "line", x: { from: 1990, to: 2025 }, series: [], marks: [] });
 
@@ -24,6 +32,10 @@ export function newSlide(layout) {
   const more = { chart: { chart: null }, two_charts: { charts: [null, null] }, text: { points: [""] }, title: { text: "" } }[layout];
   return { id: newPart("slides"), layout, title: "", notes: "", ...more };
 }
+const isOwn = (chart) => chart !== null && typeof chart === "object";
+/** Auf einer Folie steht nie eine Deutung unter der Grafik. Blieb in ihr eine liegen, geht sie nicht mit. */
+const withoutOpinion = (chart) => (isOwn(chart) ? (({ opinion: _opinion, ...rest }) => rest)(chart) : chart);
+
 /** Folien ohne Notizen. So geht ein Vortrag an andere. Was von einer früheren Vorlage liegen blieb, fehlt darin auch. */
 export function withoutNotes(content) {
   const FIELDS = {
@@ -34,10 +46,14 @@ export function withoutNotes(content) {
     text: ["text", "points"],
     sources: [],
   };
+  const shown = (slide, name) =>
+    name === "chart" ? withoutOpinion(slide.chart) : name === "charts" ? slide.charts.map(withoutOpinion) : slide[name];
   return {
     ...content,
     slides: content.slides.map((slide) =>
-      Object.fromEntries(["id", "layout", "title", ...FIELDS[slide.layout]].filter((name) => name in slide).map((name) => [name, slide[name]])),
+      Object.fromEntries(
+        ["id", "layout", "title", ...FIELDS[slide.layout]].filter((name) => name in slide).map((name) => [name, shown(slide, name)]),
+      ),
     ),
   };
 }

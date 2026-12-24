@@ -10,7 +10,7 @@ import { DECKS, deckOf, fact, LIBRARY, load, run, three } from "./vortraege.js";
 import { FILES, FUND } from "./zahlen.js";
 
 const J = "../../../web/static/js/plattform/grafiken/";
-const { composeDeck, composeSlide, drawPage, PAGE, scenarioOf, spokenText } = await import(`${J}folienbau.js`);
+const { composeDeck, composeSlide, drawPage, PAGE, scenarioOf, spokenText: spoken } = await import(`${J}folienbau.js`);
 const { toFile } = await import(`${J}knoten.js`);
 const { computeValues } = await import(`${J}stand.js`);
 const { textWidth } = await import(`${J}schrift.js`);
@@ -18,6 +18,7 @@ const { chartData, deckFile, patchChart, patchSheet } = await import(`${J}powerp
 const { textsOf } = await import("../../../web/static/js/plattform/texte.js");
 const { loadData } = await import("../../../web/static/js/plattform/daten.js");
 
+const spokenText = (page) => spoken(page, t);
 const ABOUT = { author: "Beispielperson A", address: "openahv.test/folien/K7M2QX" };
 let t;
 before(async () => {
@@ -84,6 +85,23 @@ test("Viele Quellen geben mehrere Folien", async (test_) => {
   for (const source of many) assert.ok(listed.includes(source));
 });
 
+test("Eine grosse Zahl sagt, ob sie gemessen ist, und ein Vorleseprogramm bekommt die Werte einer Grafik", async () => {
+  const numbers = [
+    [fact("aussicht/kommt"), 2020],
+    [fact("aussicht/kommt"), 2050],
+    [run("fund", "r1"), 2040],
+  ]; // prettier-ignore
+  const slides = numbers.map(([series, x]) => ({ layout: "number", title: "Zahl", number: { series, x } }));
+  const pages = await composeDeck(deckOf([...slides, { layout: "chart", chart: "fakt:menschen" }]), ABOUT);
+  const kinds = pages.slice(0, 3).map((page) => /(?:Fakt|Szenario des Bundes|Rechnung)(?=\. )/.exec(spokenText(page))?.[0]);
+  assert.deepEqual(kinds, ["Fakt", "Szenario des Bundes", "Rechnung"]);
+  assert.ok(toFile(drawPage(pages[1], t)).includes(">Szenario des Bundes</text>"));
+  assert.ok(
+    spokenText(pages[3]).includes("Menschen") === false &&
+      spokenText(pages[3]).includes("alt: 100,0\u00a0Millionen im Jahr 1950, 60,0\u00a0Millionen im Jahr 2020"),
+  ); // prettier-ignore
+});
+
 test("Szenario wechseln: nur wo das Modell rechnet, und nur auf dieser Folie", async () => {
   const content = deckOf([
     { layout: "chart", chart: FUND },
@@ -121,6 +139,11 @@ test("Ein veröffentlichter Vortrag zeigt die Zahlen von damals", async (test_) 
   assert.ok(!spokenText(pages[0]).includes("So steht es um kuchen."), "Ein Satz mit neuen Zahlen passt nicht mehr dazu");
   assert.ok(spokenText(pages[1]).includes("60,0\u00a0Millionen"));
   assert.match(spokenText(pages[2]), /Gerechnet am/);
+  assert.deepEqual(
+    pages.map(({ scenario }) => scenario),
+    [null, null, null],
+    "Von damals gibt es nur ein Szenario, darum lässt es sich nicht wechseln",
+  ); // prettier-ignore
 });
 
 test("Gibt es eine Grafik nicht mehr, bleibt der Rest des Vortrags", async () => {
@@ -164,6 +187,11 @@ test("PowerPoint: Stufen, Lücken und der Strich zwischen Gemessenem und Gerechn
       [2020, 2021, 2022, 2023, 2024, 2025],
       [2025, 2026, 2027, 2028, 2029, 2030],
     ],
+  ); // prettier-ignore
+  const bars = chartData(content("aussicht", { form: "bar", x: { from: 2024, to: 2027 } }), values("aussicht"), t);
+  assert.deepEqual(
+    [bars.series.length, bars.series[0].name, bars.series[0].isLater],
+    [1, "kommt, Szenario des Bundes ab 2026", [false, false, true, true]],
   ); // prettier-ignore
   const parts = chartData(content("kuchen"), values("kuchen"), t);
   assert.deepEqual([parts.type, parts.isStacked, parts.low, parts.high], ["bar", true, 0, 100]);
@@ -243,6 +271,12 @@ for (const [name, slides] of Object.entries(DECKS))
         ); // prettier-ignore
         assert.deepEqual(cells, expected, `${name}, Tabelle ${index + 1}, ${one.name}`);
         assert.equal(parts[place].includes('<a:prstDash val="dash"/>'), one.isDashed);
+        const hatched = [...parts[place].matchAll(/<c:dPt><c:idx val="(\d+)"\/>/g)].map(([, at]) => Number(at));
+        assert.deepEqual(
+          hatched,
+          (one.isLater ?? []).flatMap((is, at) => (is ? [at] : [])),
+          "Gerechnete Balken sind schraffiert",
+        );
       }
     }
     assert.equal(file.notes.includes("begrüssen"), false, "Notizen gehen nur auf Wunsch mit");

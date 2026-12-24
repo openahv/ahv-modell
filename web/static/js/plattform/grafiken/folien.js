@@ -6,7 +6,7 @@ import { textsOf } from "../texte.js";
 import { editChart } from "./bearbeiten.js";
 import { composeDeck, composeSlide, drawPage } from "./folienbau.js";
 import { toNode } from "./knoten.js";
-import { blockedBy, emptyChart, isRun, LENGTH, MOST, newPart, newSlide } from "./regeln.js";
+import { blockedBy, emptyChart, isRun, LENGTH, MOST, newPart, newSlide, typedNumbers } from "./regeln.js";
 import { MissingSeries } from "./stand.js";
 import { saveDeck, siteAddress } from "./mitnehmen.js";
 import { present, printPages } from "./vorfuehren.js";
@@ -29,6 +29,7 @@ export async function editDeck(host, { t, draft, member, isWritable, actions, of
   let isTyping = false;
   let stopped = false;
   let timer = null;
+  let showTyped = () => {}; // nennt die Zahlen, die jemand auf dieser Folie selbst getippt hat
   const known = new Map(); // Folie -> { key, pages }. So zeichnet eine Änderung nur ihre Folie neu
 
   const list = el("ol", { class: "gd-slides" });
@@ -68,15 +69,17 @@ export async function editDeck(host, { t, draft, member, isWritable, actions, of
   const fill = async (place, slide) => {
     const key = keyOf(slide);
     if (place.dataset.drawn === key) return;
+    // Wählt jemand inzwischen eine andere Folie, kommt diese zu spät. Sie stünde sonst neben den Feldern der anderen.
+    const isLate = () => stopped || (place === stage && slide.id !== chosen);
     try {
       const [page] = await pagesOf(slide);
-      if (stopped || keyOf(slides().find(({ id }) => id === slide.id) ?? slide) !== key) return;
+      if (isLate() || keyOf(slides().find(({ id }) => id === slide.id) ?? slide) !== key) return;
       clear(place).append(toNode(drawPage(page, words)));
       place.dataset.drawn = key;
     } catch (error) {
-      if (stopped) return;
+      if (isLate()) return;
       delete place.dataset.drawn;
-      const text = error instanceof MissingSeries ? t("bild.fehlt") : errorText(error);
+      const text = error instanceof MissingSeries ? t(`bild.fehlt_${error.reason}`) : errorText(error);
       clear(place).append(el("p", { class: "p-empty", role: "alert" }, text));
     }
   };
@@ -444,7 +447,14 @@ export async function editDeck(host, { t, draft, member, isWritable, actions, of
             ),
         }),
       );
-    const parts = [group(t("folie.inhalt"), fields)];
+    const typedHint = el("p", { class: "p-hint", role: "status" });
+    showTyped = () => {
+      const now = current();
+      const numbers = [...new Set([now.title, now.text, ...(now.points ?? [])].flatMap(typedNumbers))].slice(0, 5);
+      typedHint.textContent = numbers.length ? t("hinweis.getippt_folie", { zahlen: numbers.join(", ") }) : "";
+    };
+    showTyped();
+    const parts = [group(t("folie.inhalt"), fields, typedHint)];
     if (layout === "chart") parts.unshift(group(t("folie.grafik"), chartFields(null)));
     if (layout === "two_charts") parts.unshift(group(t("folie.grafiken"), chartFields(0), chartFields(1)));
     if (layout === "number") parts.unshift(group(t("folie.zahl"), numberFields()));
@@ -463,7 +473,7 @@ export async function editDeck(host, { t, draft, member, isWritable, actions, of
     try {
       return await composeDeck(draft.content, about());
     } catch (error) {
-      announce(error instanceof MissingSeries ? t("bild.fehlt") : errorText(error));
+      announce(error instanceof MissingSeries ? t(`bild.fehlt_${error.reason}`) : errorText(error));
       return null;
     }
   }
@@ -509,7 +519,7 @@ export async function editDeck(host, { t, draft, member, isWritable, actions, of
       if (!isTyping) {
         drawList();
         drawForm();
-      }
+      } else showTyped();
       later();
     },
     stop() {

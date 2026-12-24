@@ -52,11 +52,13 @@ export async function aroundOwn(content, resolved, { axis, author, address }) {
   if (plain.length) notes.push(t("eigen.geltendes_recht"));
   for (const { name, setting } of runs.filter((one) => !plain.includes(one)))
     notes.push(t("eigen.gerechnet_mit", { name, worte: await settingWords(t, setting) }));
+  if (Object.values(resolved.whole.series).some((one) => one.year_end)) notes.push(t("eigen.jahresende"));
   const last = (await loadData("laeufe")).model.last_year_of_bsv_comparison;
   if (runs.length && content.x.to > last) notes.push(t("eigen.nach_bsv", { jahr: last }));
   for (const index of turnedSeries(resolved.content, resolved.whole)) {
     const { x, y } = resolved.whole.series[`s${index + 1}`];
-    const values = { name: names[index], von: Math.max(content.x.from, Math.ceil(x[0])), seit: Math.ceil(x[0]) };
+    const end = Math.min(content.x.to, Math.floor(x.at(-1)));
+    const values = { name: names[index], von: Math.max(content.x.from, Math.ceil(x[0])), seit: Math.ceil(x[0]), bis: end };
     notes.push(t(isRising(x, y, content.x) ? "eigen.dreht_steigt" : "eigen.dreht_sinkt", values));
   }
   return { author, address, measure: measureOf(t, resolved, axis), note: notes.join(" ") };

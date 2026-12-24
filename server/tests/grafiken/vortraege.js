@@ -39,7 +39,7 @@ export const DECKS = {
     {
       layout: "chart",
       title: "",
-      chart: { ...three, marks: [{ id: "p1", x: 2040, text: "Hier beginnt etwas" }], statement: "2040 sind es {1@2040} Monate." },
+      chart: { ...three, marks: [{ id: "p1", x: 2040, text: "Hier beginnt etwas" }], statement: "2040 sind es {r1@2040} Monate." },
     },
     { layout: "chart", title: "Index", chart: { ...mixed, x: { from: 2000, to: 2026 } } },
     { layout: "chart", title: "Balken", chart: chart({ form: "bar", series: [fact("menschen/alt"), fact("menschen/jung", "r2")] }) },
@@ -48,6 +48,14 @@ export const DECKS = {
       title: "Teile",
       chart: chart({ form: "stacked", x: { from: 2005, to: 2020 }, series: [fact("kuchen/a"), fact("kuchen/b", "r2")] }),
     },
+  ],
+  balken: [
+    {
+      layout: "chart",
+      title: "Erst gemessen, dann nicht",
+      chart: chart({ form: "bar", x: { from: 2015, to: 2040 }, series: [fact("aussicht/kommt")] }),
+    },
+    { layout: "chart", title: "Zwei Szenarien", chart: { ...three, form: "bar", series: [run("fund", "r1", "low"), run("fund", "r2", "high")] } },
   ],
   zahlen: [
     { layout: "number", title: "Gemessen", number: { series: fact("menschen/alt"), x: 2020 }, text: "Ein Satz dazu." },

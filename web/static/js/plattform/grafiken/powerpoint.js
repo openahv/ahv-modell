@@ -3,12 +3,13 @@
 // Die Datei schreibt PptxGenJS (fremd/). Vier Dinge stimmen damit nicht von selbst, darum bessert patch() die fertige Datei nach:
 //   · Fehlende Jahre verbände es mit einer Geraden, und eine leere Zelle hielte PowerPoint für einen Fehler.
 //   · Eine Null stünde in der Tabelle als leere Zelle.
-//   · Gemessen und gerechnet hätten denselben Strich.
+//   · Gemessen und gerechnet hätten denselben Strich und dieselbe Fläche.
 //   · Ein einzelnes Jahr ohne Nachbarn bliebe unsichtbar.
 
 import { INK, ticksFor } from "./aufbau.js";
 import { PAGE, partsOf, spokenText } from "./folienbau.js";
 import { isGuessed, isMeasured, kindAfter, seriesOf } from "./reihen.js";
+import { drawBadges } from "./tafel.js";
 
 const INCH = 96; // Punkte der Folie je Zoll: 1280 sind 13,33 Zoll, das ist 16:9 in PowerPoint
 const POINT = 0.75; // eine Einheit der Folie in Punkten der Schrift
@@ -66,7 +67,7 @@ const isLonely = (values) =>
  * @param {object} values Form ChartValues
  * @param {(key: string, values?: object) => string} t Sätze aus grafiken.yaml
  * @returns {{ type: "line" | "bar", isStacked: boolean, years: number[], series: { name: string, values: (number | null)[], colour: string,
- *   isDashed: boolean, hasDots: boolean }[], low: number, high: number, step: number, unit: string }}
+ *   isDashed: boolean, hasDots: boolean, isLater: boolean[] | null }[], low: number, high: number, step: number, unit: string }}
  */
 export function chartData(content, values, t) {
   const { form, x } = content;
@@ -82,8 +83,9 @@ export function chartData(content, values, t) {
     ); // prettier-ignore
   const series = list.flatMap((one) => {
     const all = yearly(one, form, years);
+    const isLater = years.map((year, index) => all[index] !== null && !(isMeasured(one, year) && !isGuessed(one, year)));
     const { measured, later } = split(one, all, years);
-    const look = { colour: one.colour, hasDots: isLine && isLonely(all) };
+    const look = { colour: one.colour, hasDots: isLine && isLonely(all), isLater: isLine ? null : isLater };
     const name = one.short || one.label; // der ganze Name steht unter dem Titel
     // Ist jedes gemessene Jahr auch der Anfang einer gestrichelten Linie, bliebe von der durchgezogenen nur ein unsichtbarer Punkt.
     const isCovered = isLine && measured.every((value, index) => value === null || later[index] !== null);
@@ -237,13 +239,22 @@ function addChart(slide, box, t, name) {
 
 const columnName = (index) => (index < 26 ? "" : String.fromCharCode(64 + Math.floor(index / 26))) + String.fromCharCode(65 + (index % 26));
 
-/** Strich, Punkte und Lücken einer Grafik. */
+const hatched = (index, colour) =>
+  `<c:dPt><c:idx val="${index}"/><c:invertIfNegative val="0"/><c:bubble3D val="0"/><c:spPr><a:pattFill prst="wdUpDiag"><a:fgClr><a:srgbClr val="${plain(colour)}"/></a:fgClr>` +
+  `<a:bgClr><a:srgbClr val="FFFFFF"/></a:bgClr></a:pattFill><a:ln w="9525"><a:solidFill><a:srgbClr val="${plain(colour)}"/></a:solidFill></a:ln></c:spPr></c:dPt>`;
+
+/** Strich, Schraffur, Punkte und Lücken einer Grafik. */
 export function patchChart(xml, series) {
   let place = -1;
   return xml.replace(/<c:ser>.*?<\/c:ser>/gs, (part) => {
     place += 1;
-    const { isDashed, hasDots } = series[place];
+    const { isDashed, hasDots, isLater, colour } = series[place];
     let next = part.replace(/<c:pt idx="\d+"><c:v><\/c:v><\/c:pt>/g, "");
+    if (isLater) {
+      // Balken haben keinen Strich. Was nicht gemessen ist, ist schraffiert statt voll.
+      const later = isLater.flatMap((is, index) => (is ? [hatched(index, colour)] : [])).join("");
+      return next.replace('<c:invertIfNegative val="0"/>', `<c:invertIfNegative val="0"/>${later}`);
+    }
     if (isDashed) next = next.replace('<a:prstDash val="solid"/><a:round/></a:ln>', '<a:prstDash val="dash"/><a:round/></a:ln>');
     if (hasDots) next = next.replace('<c:symbol val="none"/>', '<c:symbol val="circle"/>');
     return next;
@@ -299,9 +310,10 @@ export async function deckFile(pages, { t, title, author, withNotes = false, loa
     slide.background = { color: plain(INK.ground) };
     for (const box of page.boxes) {
       if (box.kind === "text") addText(slide, box);
+      else if (box.kind === "badges") addBadges(slide, drawBadges(box.badges, box.x, box.y, box.size, box.width));
       else if (box.kind === "line")
         slide.addShape("line", { x: inch(box.x), y: inch(box.y), w: inch(box.width), h: 0, line: { color: plain(INK.grid), width: 1 } }); // prettier-ignore
-      else charts.push(addChart(slide, { ...box, alt: spokenText(page) }, t, `${t("folie.grafik")} ${index + 1}`));
+      else charts.push(addChart(slide, { ...box, alt: spokenText(page, t) }, t, `${t("folie.grafik")} ${index + 1}`));
     }
     if (withNotes && page.notes) slide.addNotes(page.notes);
   }

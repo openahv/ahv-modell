@@ -10,7 +10,11 @@ const SHOWN = {
   text: ["text", "points"],
   sources: [],
 };
-const pick = (from, names) => Object.fromEntries(names.filter((name) => name in from).map((name) => [name, from[name]]));
+// Auf einer Folie steht nie eine Deutung unter der Grafik. Blieb in ihr eine liegen, sieht sie auch niemand.
+const withoutOpinion = (chart) => (chart !== null && typeof chart === "object" ? (({ opinion: _opinion, ...rest }) => rest)(chart) : chart);
+const CLEANED = { chart: withoutOpinion, charts: (charts) => charts.map(withoutOpinion) };
+const pick = (from, names) =>
+  Object.fromEntries(names.filter((name) => name in from).map((name) => [name, CLEANED[name]?.(from[name]) ?? from[name]]));
 
 /**
  * Der Inhalt ohne alles Private. Notizen zu Folien sieht nie jemand anderes.

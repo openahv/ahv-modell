@@ -108,7 +108,7 @@ export function editChart(host, { t, offers, author, address, isWritable, conten
       shown = null;
       clear(hints);
       clear(files);
-      const text = error instanceof MissingSeries ? t("bild.fehlt") : errorText(error);
+      const text = error instanceof MissingSeries ? t(`bild.fehlt_${error.reason}`) : errorText(error);
       clear(picture).append(el("div", { class: "gw-empty" }, el("p", { role: "alert" }, text), button(t("bild.nochmals"), draw)));
     } finally {
       if (mine === round) showBusy(false);
@@ -128,7 +128,7 @@ export function editChart(host, { t, offers, author, address, isWritable, conten
     const flat = flatSeries(resolved.content, resolved.whole);
     if (flat.length) found.push(t("hinweis.flach", { namen: listed(flat) }));
     if (resolved.isIncomplete) found.push(t("hinweis.marke"));
-    const typed = [...new Set([title(), now.statement, now.opinion, ...now.marks.map(({ text }) => text)].flatMap(typedNumbers))];
+    const typed = [...new Set([title(), now.statement, setTitle ? "" : now.opinion, ...now.marks.map(({ text }) => text)].flatMap(typedNumbers))];
     if (typed.length) found.push(t("hinweis.getippt", { zahlen: typed.slice(0, 5).join(", ") }));
     clear(hints).append(
       found.length ? el("h3", {}, t("hinweis.titel")) : "",
@@ -168,7 +168,7 @@ export function editChart(host, { t, offers, author, address, isWritable, conten
       // Dieselbe Grösse nochmals zeigt gleich das nächste Szenario, sonst lägen zwei Linien aufeinander.
       const used = draft.series.filter((one) => one.ref === ref).map((one) => one.setting?.scenario);
       const setting = { scenario: ["base", "low", "high"].find((name) => !used.includes(name)) ?? "base", values: {} };
-      draft.series.push({ id: newPart("series"), ref, ...(isRun({ ref }) ? { setting } : {}) });
+      draft.series.push({ id: newPart("series", draft.series), ref, ...(isRun({ ref }) ? { setting } : {}) });
       if (draft.form === "stacked" && !canStack(draft, offers)) draft.form = "line";
       // Zeigte das Bild bisher an einem Ende alles, tut es das auch mit der neuen Reihe. Hat die Person ein Jahr gewählt, bleibt es.
       const span = spanOf(draft, offers);
@@ -337,7 +337,8 @@ export function editChart(host, { t, offers, author, address, isWritable, conten
   /** Setzt eine Marke in den Satz. Die Zahl kommt aus der Reihe, niemand tippt sie ab. */
   function numberTool(input) {
     const now = content();
-    const list = now.series.map((one, index) => [String(index + 1), one.label || offers.get(one.ref)?.name || one.ref]);
+    // Die Marke nennt die Kennung und nicht den Platz. So bleibt sie richtig, wenn jemand die Reihen umordnet oder eine entfernt.
+    const list = now.series.map((one) => [one.id, [offers.get(one.ref)?.name ?? one.ref, one.label].filter(Boolean).join(", ")]);
     const series = el(
       "select",
       { "aria-label": t("satz.reihe"), dataset: { key: "mark.series" } },
@@ -497,10 +498,10 @@ export function editChart(host, { t, offers, author, address, isWritable, conten
               )
             : null,
         ),
-        group(t("text.titel"), opinion),
+        setTitle ? null : group(t("text.titel"), opinion), // auf einer Folie stünde sie nirgends
       );
     }
-    clear(form).append(...parts);
+    clear(form).append(...parts.filter(Boolean));
     if (!isWritable()) for (const node of form.querySelectorAll("input, textarea, select, button")) node.disabled = true;
     if (active) form.querySelector(`[data-key="${CSS.escape(active)}"]`)?.focus();
   }

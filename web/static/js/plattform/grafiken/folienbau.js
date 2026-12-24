@@ -8,11 +8,11 @@ import { textsOf } from "../texte.js";
 import { buildPlot, INK, label } from "./aufbau.js";
 import { shape } from "./knoten.js";
 import { aroundOwn } from "./rand.js";
-import { axesOf, blockedBy, isRun, offersOf } from "./regeln.js";
-import { valueText, yearText } from "./reihen.js";
+import { axesOf, blockedBy, isRun } from "./regeln.js";
+import { isGuessed, isMeasured, kindAfter, seriesOf, valueText, yearText } from "./reihen.js";
 import { allDays, dateLine, originLine } from "./saetze.js";
 import { FONTS, textWidth, wrapText } from "./schrift.js";
-import { factNamed, loadOffer, MissingSeries, present, resolve, resolveNumber } from "./stand.js";
+import { factNamed, loadOffers, MissingSeries, present, resolve, resolveNumber } from "./stand.js";
 import { badgesOf, drawBadges, drawLegend, plotTexts } from "./tafel.js";
 import { aroundOf } from "./zeichnen.js";
 
@@ -45,7 +45,15 @@ const PLOT = 17; // Schriftgrösse in der Grafik
  * @property {object} content für den Zeichner, Sätze mit eingesetzten Zahlen
  * @property {object} values Form ChartValues
  * @property {string} author
- * @typedef {{ id: string, title: string, boxes: (TextBox | ChartBox)[], notes: string, hints: string[], scenario: string | null,
+ * @typedef {object} BadgeBox Etiketten ohne Grafik, zum Beispiel bei einer grossen Zahl
+ * @property {"badges"} kind
+ * @property {number} x
+ * @property {number} y
+ * @property {number} width
+ * @property {number} height
+ * @property {number} size
+ * @property {[string, string][]} badges
+ * @typedef {{ id: string, title: string, boxes: (TextBox | ChartBox | BadgeBox)[], notes: string, hints: string[], scenario: string | null,
  *   sources: string[] }} Page hints: Lesehilfe zu den Grafiken, für die Person, die spricht
  */
 
@@ -256,8 +264,18 @@ const LAYOUTS = {
       sizes: [26, 22, 18],
       colour: INK.soft,
     }); // prettier-ignore
-    const text = fitted(slide.text ?? "", { y: about.y + about.height + 14, height: 110, sizes: [22, 18, 16] });
-    return [title, words, about, text];
+    const kind = isMeasured(series, year) && !isGuessed(series, year) ? "fact" : kindAfter(series); // dieselben Wörter wie in einer Grafik
+    const badges = {
+      kind: "badges",
+      x: EDGE,
+      y: about.y + about.height + 10,
+      width: INNER,
+      height: 26,
+      size: 15,
+      badges: [[kind, t(`etikett.${kind}`)]],
+    };
+    const text = fitted(slide.text ?? "", { y: badges.y + badges.height + 16, height: 100, sizes: [22, 18, 16] });
+    return [title, words, about, badges, text];
   },
   text(slide, { foot, t }) {
     const title = fitted(slide.title || t("folie.ohne_titel"), { y: 60, height: 130, sizes: [40, 34, 28], face: "title" });
@@ -290,11 +308,11 @@ async function pageOf(slide, about) {
   const { t, author, address, scenario, stored, offers } = about;
   const wanted = chartsIn(slide);
   const places = (PLACES[slide.layout] ?? []).map((name) => `${slide.id}.${name === "chart" ? "" : `${name}.`}`);
-  let isGone = false;
+  let why = null; // warum hier nichts steht
   // Gibt es eine Reihe nicht mehr, fehlt nur diese Grafik und nicht der ganze Vortrag.
   const whenGone = (error) => {
     if (!(error instanceof MissingSeries)) throw error;
-    isGone = true;
+    why = error.reason;
     return null;
   };
   const charts = await Promise.all(
@@ -319,7 +337,7 @@ async function pageOf(slide, about) {
       ? originOf(there, t)
       : "";
   const foot = footOf(origin, { author, address, t });
-  const missing = t(isGone ? "folie.grafik_weg" : slide.layout === "number" ? "folie.zahl_fehlt" : "folie.grafik_fehlt");
+  const missing = t(why ? `folie.fehlt_${why}` : slide.layout === "number" ? "folie.zahl_fehlt" : "folie.grafik_fehlt");
   const boxes = LAYOUTS[slide.layout](slide, { charts, number, foot, author, missing, t }).filter((box) => box.kind !== "text" || box.lines.length);
   return {
     id: slide.id,
@@ -327,7 +345,7 @@ async function pageOf(slide, about) {
     boxes: [...boxes, ...foot.boxes],
     notes: slide.notes ?? "",
     hints: there.flatMap(({ around }) => [around.reading, around.misreading].filter(Boolean)),
-    scenario: scenarioOf(slide),
+    scenario: stored ? null : scenarioOf(slide), // in einer veröffentlichten Fassung gelten die Zahlen von damals, und die gibt es nur für ein Szenario
     sources: [...there.flatMap(sourcesIn), ...(number?.series.sources ?? [])],
   };
 }
@@ -369,8 +387,7 @@ function sourcePages(slide, sources, about) {
  * @returns {Promise<Page[]>}
  */
 export async function composeDeck(content, { author, address, stored = null, scenarios = {} }) {
-  const [t, offer] = await Promise.all([textsOf("grafiken"), loadOffer()]);
-  const offers = offersOf(offer, { from: 2025, to: 2130 });
+  const [t, offers] = await Promise.all([textsOf("grafiken"), loadOffers()]);
   const about = { t, author, address, offers, now: stored?.computed_at ?? new Date().toISOString() };
   const single = await Promise.all(
     content.slides.map((slide) =>
@@ -418,11 +435,25 @@ function drawChartBox(box, t) {
   return [badges.shapes, legend.shapes, shape("g", { transform: `translate(${box.x} ${top.toFixed(1)})` }, plot.shapes)];
 }
 
-/** Der Text einer Seite in einem Stück, für Vorleseprogramme. */
-export const spokenText = (page) =>
+/** Eine Grafik in Worten: je Reihe der erste und der letzte gezeigte Wert. */
+function chartInWords({ content, values }, t) {
+  return seriesOf(content, values).flatMap((one) => {
+    const [first, last] = [one.points[0], one.points.at(-1)];
+    if (!first) return [];
+    const words = ([year, value]) => [yearText(year), valueText(one, value, { words: true })];
+    const [[from, start], [to, end]] = [words(first), words(last)];
+    return [t(from === to ? "folie.werte_eines" : "folie.werte", { name: one.label, von: from, anfang: start, bis: to, ende: end })];
+  });
+}
+
+/** Alles, was auf einer Seite steht, in einem Stück, für Vorleseprogramme. */
+export const spokenText = (page, t) =>
   page.boxes
-    .filter(({ kind }) => kind === "text")
-    .map(({ lines }) => lines.join(" "))
+    .flatMap((box) => {
+      if (box.kind === "text") return [box.lines.join(" ")];
+      if (box.kind === "badges") return box.badges.map(([, text]) => text);
+      return box.kind === "chart" ? chartInWords(box, t) : [];
+    })
     .join(". ")
     .replace(/([.?!])\. /g, "$1 ");
 
@@ -430,10 +461,11 @@ export const spokenText = (page) =>
 export function drawPage(page, t) {
   return shape(
     "svg",
-    { viewBox: `0 0 ${PAGE.width} ${PAGE.height}`, role: "img", "aria-label": spokenText(page), lang: "de-CH", "font-family": FONTS.text },
+    { viewBox: `0 0 ${PAGE.width} ${PAGE.height}`, role: "img", "aria-label": spokenText(page, t), lang: "de-CH", "font-family": FONTS.text },
     shape("rect", { width: PAGE.width, height: PAGE.height, fill: INK.ground }),
     page.boxes.map((box) => {
       if (box.kind === "text") return drawText(box);
+      if (box.kind === "badges") return drawBadges(box.badges, box.x, box.y, box.size, box.width).shapes;
       if (box.kind === "line")
         return shape("line", { x1: box.x, x2: box.x + box.width, y1: box.y, y2: box.y, stroke: INK.grid, "stroke-width": 1.5 });
       return drawChartBox(box, t);

@@ -4,18 +4,26 @@
 import { loadData } from "../daten.js";
 import { currentModel } from "../modell.js";
 import { textsOf } from "../texte.js";
-import { isRun } from "./regeln.js";
+import { blockedBy, isRun, offersOf } from "./regeln.js";
 import { fillNumbers, lookupIn } from "./saetze.js";
 
-/** Eine Reihe oder ein Jahr, das es nicht (mehr) gibt. */
+/**
+ * So lässt sich nichts zeichnen. reason: «gone», diese Reihe gibt es nicht (mehr). «year», zu diesem Jahr gibt es keine Zahl. «base», im Jahr des Index
+ * ist die Reihe null oder kleiner. «blocked», diese Grafik darf es so nicht geben (blockedBy in regeln.js)
+ */
 export class MissingSeries extends Error {
-  constructor(ref) {
-    super(`Zu ${ref} gibt es keine Zahlen`);
-    this.ref = ref;
+  constructor(ref, reason = "gone") {
+    super(`Zu ${ref} gibt es keine Zahlen (${reason})`);
+    Object.assign(this, { ref, reason });
   }
 }
 
-export const loadOffer = () => loadData("fakten/reihen");
+const loadOffer = () => loadData("fakten/reihen");
+/** Alle Reihen, die jemand wählen kann. @returns {Promise<Map<string, import("./regeln.js").Offer>>} */
+export async function loadOffers() {
+  const [offer, { model }] = await Promise.all([loadOffer(), loadData("laeufe")]);
+  return offersOf(offer, { from: model.base_year, to: model.last_year });
+}
 const hasValues = ({ values }) => Object.keys(values).length > 0;
 
 // ---- Läufe des Modells --------------------------------------------------------------------------------------------------------------------------------
@@ -56,12 +64,13 @@ async function runSeries({ ref, label, setting }, { model }) {
   if (!size) throw new MissingSeries(ref);
   const [yearly, { model: about }, stand, t] = await Promise.all([runOf(setting), loadData("laeufe"), loadData("stand"), textsOf("grafiken")]);
   const values = yearly[size.column];
-  const name = t(hasValues(setting) ? "eigen.reihe_eigene" : `szenario.${setting.scenario}`);
+  // Der eigene Name kommt dazu und ersetzt nie, was die Linie misst. Sonst hiesse sie «Reform X», und niemand wüsste, ob das Ausgaben sind.
+  const name = label || t(hasValues(setting) ? "eigen.reihe_eigene" : `szenario.${setting.scenario}`);
   return {
     x: about.years,
     y: values.map((value) => (value === null ? null : value * size.times)),
-    label: label || `${size.alone}, ${name}`,
-    short: label || `${size.alone_short}, ${name}`,
+    label: `${size.alone}, ${name}`,
+    short: `${size.alone_short}, ${name}`,
     unit: size.unit,
     decimals: size.decimals,
     kind: "computed",
@@ -89,24 +98,30 @@ async function factSeries({ ref }) {
   return { ...series, label: own, short: short || own };
 }
 
-/** Eine Stufe gilt, bis die nächste kommt. Neben einer gewöhnlichen Reihe bekommt darum jedes Jahr seinen Wert, sonst zöge die Linie eine Schräge. */
+/**
+ * Eine Stufe gilt, bis die nächste kommt. Neben einer gewöhnlichen Reihe bekommt darum jedes Jahr seinen Wert, sonst zöge die Linie eine Schräge.
+ * Ändert sich etwas mitten im Jahr, zählt der Wert am Ende. So halten es auch die Grafik zu allen Lohnbeiträgen und die Datei für PowerPoint.
+ */
 function everyYear({ steps, until, ...series }) {
   if (!steps) return series;
   const last = until ?? series.x.at(-1);
   const x = Array.from({ length: Math.floor(last) - Math.ceil(series.x[0]) + 1 }, (_, index) => Math.ceil(series.x[0]) + index);
-  const y = x.map((year) => series.y[series.x.findLastIndex((start) => start <= year)]);
-  return { ...series, x, y };
+  const y = x.map((year) => series.y[series.x.findLastIndex((start) => start < year + 1)]);
+  return { ...series, x, y, ...(series.x.every(Number.isInteger) ? {} : { year_end: true }) };
 }
 
 function asIndex(series, year, ref) {
   const base = series.y[series.x.indexOf(year)];
-  if (typeof base !== "number" || base <= 0) throw new MissingSeries(`${ref}@${year}`);
+  if (typeof base !== "number") throw new MissingSeries(`${ref}@${year}`, "year");
+  if (base <= 0) throw new MissingSeries(`${ref}@${year}`, "base");
   return { ...series, y: series.y.map((value) => (value === null ? null : (100 * value) / base)), unit: "", decimals: 0, guide: undefined };
 }
 
 /** Alle Jahre jeder Reihe in der Form ChartValues. Das legt die Freigabe ab, und daraus zeichnet present(). */
 async function valuesOf(content) {
-  const [offer, model] = await Promise.all([loadOffer(), currentModel()]);
+  const [offer, offers, model] = await Promise.all([loadOffer(), loadOffers(), currentModel()]);
+  const reason = blockedBy(content, offers);
+  if (reason) throw new MissingSeries(reason, "blocked"); // auch bei der Freigabe: So kommt keine Grafik mit zwei Einheiten auf einer Achse heraus
   const loaded = await Promise.all(content.series.map((one) => (isRun(one) ? runSeries(one, offer) : factSeries(one))));
   // Haben alle Reihen Stufen, zeichnet das Bild Stufen. Das wählt niemand, es folgt aus den Daten.
   const isStepped = content.form === "line" && content.index_year === undefined && loaded.every(({ steps }) => steps);
@@ -149,7 +164,9 @@ export function present(content, values, place = "") {
   };
   let isIncomplete = false;
   try {
-    drawn.statement = fillNumbers(content.statement ?? "", lookupIn(drawn, whole));
+    const names = Object.fromEntries(content.series.map(({ id }, index) => [id, `s${index + 1}`]));
+    const lookup = lookupIn(drawn, whole, { names });
+    drawn.statement = fillNumbers(content.statement ?? "", (name, year) => (name in names ? lookup(name, year) : null));
   } catch {
     drawn.statement = "";
     isIncomplete = true;
@@ -159,7 +176,7 @@ export function present(content, values, place = "") {
 
 /**
  * Inhalt und Werte einer eigenen Grafik mit den Zahlen von heute.
- * @throws {MissingSeries} wenn es eine Reihe nicht mehr gibt. ApiError «offline», wenn etwas nicht lädt
+ * @throws {MissingSeries} wenn es so kein Bild gibt. ApiError «offline», wenn etwas nicht lädt
  */
 export const resolve = async (content) => present(content, await valuesOf(content));
 
@@ -168,7 +185,7 @@ export async function resolveNumber({ series: one, x }) {
   const offer = await loadOffer();
   const series = everyYear(await (isRun(one) ? runSeries(one, offer) : factSeries(one)));
   const value = series.y[series.x.indexOf(x)];
-  if (typeof value !== "number") throw new MissingSeries(`${one.ref}@${x}`);
+  if (typeof value !== "number") throw new MissingSeries(`${one.ref}@${x}`, "year");
   return { value, series };
 }
 
@@ -183,7 +200,7 @@ const placesOf = (slide) =>
 
 async function valuesOfChart(chart) {
   if (chart === null || chart === undefined) return {};
-  if (isOwn(chart)) return (await valuesOf(chart)).series;
+  if (isOwn(chart)) return blockedBy(chart, await loadOffers()) ? {} : (await valuesOf(chart)).series; // eine unfertige fehlt auch auf der Folie
   const fact = await factNamed(chart.slice("fakt:".length));
   return Object.fromEntries(Object.entries(fact.values.series).filter(([key]) => key.startsWith("s")));
 }

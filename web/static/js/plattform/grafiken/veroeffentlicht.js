@@ -8,11 +8,11 @@ import { formatDay } from "../zahlen.js";
 import { composeDeck, drawPage } from "./folienbau.js";
 import { toNode } from "./knoten.js";
 import { aroundOwn } from "./rand.js";
-import { axesOf, offersOf, withoutNotes } from "./regeln.js";
-import { loadOffer, present as presentChart } from "./stand.js";
+import { axesOf, blockedBy, withoutNotes } from "./regeln.js";
+import { loadOffers, MissingSeries, present as presentChart } from "./stand.js";
 import { fileName, saveDeck, siteAddress } from "./mitnehmen.js";
 import { present, printPages } from "./vorfuehren.js";
-import { chartFile, drawChart, saveFile } from "./zeichnen.js";
+import { chartFile, drawChart, saveFile, tableOf } from "./zeichnen.js";
 
 const WAY = /^\/(grafik|folien)\/([2-9A-HJKMNP-TV-Z]{6})(?:\/([1-9]\d{0,3}))?\/?$/i;
 
@@ -27,7 +27,8 @@ const button = (label, run, name, isMain = false) =>
 
 async function showChart(host, view, t, address) {
   const { content, result, title, author } = view;
-  const offers = offersOf(await loadOffer(), { from: 0, to: 0 });
+  const offers = await loadOffers();
+  if (blockedBy(content, offers)) throw new MissingSeries(view.code, "blocked"); // sonst stünden zwei Einheiten auf einer Achse
   const shown = presentChart(content, result);
   const around = await aroundOwn(content, shown, { axis: axesOf(content, offers)[0] ?? "", author: author.name, address });
   const drawn = { ...shown.content, title };
@@ -52,6 +53,14 @@ async function showChart(host, view, t, address) {
   await drawChart(picture, drawn, shown.values, { ...around, heading: 2 });
 }
 
+/** Alle Zahlen einer Grafik zum Aufklappen. Die Folie selbst ist ein Bild, und das liest kein Vorleseprogramm Zahl für Zahl. */
+function numbersOf({ content, values }, words) {
+  const name = content.title ? `${words("seite.tabelle")}: ${content.title}` : words("seite.tabelle");
+  const details = el("details", { class: "gf-numbers" }, el("summary", {}, name));
+  details.addEventListener("toggle", () => details.open && details.childElementCount === 1 && details.append(tableOf({ content, values }, words)));
+  return details;
+}
+
 async function showDeck(host, view, t, address) {
   const words = await textsOf("grafiken");
   const content = withoutNotes(view.content);
@@ -68,7 +77,14 @@ async function showDeck(host, view, t, address) {
     el(
       "ol",
       { class: "gd-pages" },
-      pages.map((page) => el("li", { class: "gd-stage" }, toNode(drawPage(page, words)))),
+      pages.map((page) =>
+        el(
+          "li",
+          {},
+          el("div", { class: "gd-stage" }, toNode(drawPage(page, words))),
+          page.boxes.filter(({ kind }) => kind === "chart").map((box) => numbersOf(box, words)),
+        ),
+      ),
     ),
   );
 }
@@ -108,7 +124,7 @@ export async function openPublished({ code, kind, edition }, { t, place }) {
     if (!isThere) return el("p", {}, t(view.kind === kind ? `oeffentlich.${view.state}` : "oeffentlich.falsch"));
     const body = el("div", {});
     showView(body, view, { t, address: siteAddress(location.pathname) }).catch((error) => {
-      globalThis.reportError?.(error);
+      if (!(error instanceof MissingSeries)) globalThis.reportError?.(error);
       clear(body).append(el("p", { class: "hinweis", role: "alert" }, t("oeffentlich.kaputt")));
     });
     return body;

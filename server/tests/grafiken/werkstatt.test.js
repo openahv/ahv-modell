@@ -58,16 +58,16 @@ test("Eine Grafik bauen: Reihe, Satz mit Zahl, Marke, Form", async (t) => {
   await drawn("Weniger und dann mehr");
 
   await page.fill("Von", "1985");
-  await drawn("Seit 1985 ist der Wert gestiegen, seit 1950 gesunken.");
+  await drawn("Von 1985 bis 2020 steigt der Wert, von 1950 bis 2020 sinkt er.");
   await page.see("in die andere Richtung");
   await page.press("Alle Jahre zeigen, 1950 bis 2020");
-  await until(() => !pictureText().includes("gesunken"), "Der Hinweis bleibt stehen");
+  await until(() => !pictureText().includes("sinkt"), "Der Hinweis bleibt stehen");
 
   await page.fill("Ein Satz unter dem Titel", "Heute sind es ");
   const field = page.fieldOf("Ein Satz unter dem Titel");
   field.setSelectionRange(field.value.length, field.value.length);
   await page.press("Zahl einsetzen");
-  assert.equal(field.value, "Heute sind es {1@2020}");
+  assert.match(field.value, /^Heute sind es \{r\d+@2020\}$/);
   await drawn("Heute sind es 60,0");
   await page.fill("Ein Satz unter dem Titel", "Heute sind es 61 Millionen");
   await page.see("Diese Zahlen haben Sie selbst getippt: 61.");
@@ -310,4 +310,55 @@ test("Ein gesperrtes Konto kann ansehen, aber nichts ändern", async () => {
   page.hides("Neue Grafik");
   await pause(0);
   assert.ok(preview.who !== WHO);
+});
+
+test("Kommt eine Folie zu spät, steht sie nie neben den Feldern einer anderen", async (t) => {
+  const slow = Promise.withResolvers();
+  t.after(() => slow.resolve(FILES["fakten/menschen"]));
+  const list = [...FILES["fakten/verzeichnis"].facts, { name: "langsam", title: "Wie langsam?", statement: "", measure: "", group: "thema" }];
+  const files = { ...FILES, "fakten/langsam": slow.promise };
+  const { loadData } = await import("../../../web/static/js/plattform/daten.js");
+  const known = await loadData("fakten/verzeichnis");
+  const before = known.facts;
+  known.facts = list;
+  t.after(() => {
+    known.facts = before;
+  });
+  const page = await open("folien", { hash: "#neu", files });
+  await page.press("Neue Folie");
+  await page.press("Eine Grafik");
+  await page.press("Faktengrafik");
+  await page.press("Wie langsam?");
+  await pause(300);
+  await page.press("1. Titelfolie");
+  await page.fill("Titel", "Schon fertig");
+  await onStage("Schon fertig");
+  slow.resolve(FILES["fakten/menschen"]);
+  await until(() => document.querySelectorAll(".gd-thumb svg").length === 2, "Die langsame Folie kommt nie in die Liste");
+  await pause(50);
+  assert.ok(stage().includes("Schon fertig"));
+});
+
+test("Selbst getippte Zahlen auf einer Folie nennt die Seite", async () => {
+  const page = await open("folien", { hash: "#neu" });
+  await page.fill("Titel", "Es fehlen 13 Milliarden bis 2040");
+  await page.see("Selbst getippt: 13. Diese Zahlen prüft die Seite nicht.");
+  await page.fill("Titel", "Es fehlt viel bis 2040");
+  await page.vanishes("Selbst getippt");
+});
+
+test("Eine veröffentlichte Grafik mit zwei Einheiten zeigt lieber nichts", async (t) => {
+  t.after(await publish("chart", FUND));
+  const real = HANDLERS.getPublished;
+  const two = {
+    ...FUND,
+    series: [
+      { id: "r1", ref: "fakt:menschen/alt" },
+      { id: "r2", ref: "fakt:satz/satz" },
+    ],
+  }; // prettier-ignore
+  HANDLERS.getPublished = (request) => ({ ...real(request), content: two });
+  const page = await openPage("grafik", { files: FILES, hash: "/K7M2QX" });
+  await page.see("Das lässt sich gerade nicht zeigen.");
+  assert.equal(document.querySelector(".gf-plot svg"), null);
 });

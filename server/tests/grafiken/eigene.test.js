@@ -31,7 +31,7 @@ test("Server: nimmt an, was die Werkstatt anlegt", () => {
   assert.equal(problemInDeck({ format: 1, slides: LAYOUTS.map(newSlide) }), null);
   assert.equal(problemInChart(FUND), null);
   assert.equal(
-    problemInChart(chart({ index_year: 2000, opinion: "Meine Sicht", statement: "2020 sind es {1@2020}.", marks: [{ id: "p1", x: 2000 }] })),
+    problemInChart(chart({ index_year: 2000, opinion: "Meine Sicht", statement: "2020 sind es {r1@2020}.", marks: [{ id: "p1", x: 2000 }] })),
     null,
   );
 });
@@ -151,12 +151,16 @@ test("Die Werte: Ausschnitt, Lücken, Stufen, Modell und Index", async () => {
   assert.equal(steps.content.form, "step", "Stufen bleiben Stufen");
   const beside = await resolve(chart({ x: { from: 1970, to: 2026 }, series: [fact("satz/satz"), fact("kuchen/a", "r2")] }));
   const { x, y } = beside.values.series.s1;
-  assert.deepEqual([y[x.indexOf(1975)], y[x.indexOf(1976)], y[x.indexOf(2019)], y[x.indexOf(2020)], x.at(-1)], [4, 8.4, 8.4, 8.7, 2026]);
+  assert.deepEqual(
+    [y[x.indexOf(1974)], y[x.indexOf(1975)], y[x.indexOf(1976)], y[x.indexOf(2019)], y[x.indexOf(2020)], x.at(-1)],
+    [4, 8.4, 8.4, 8.4, 8.7, 2026],
+  );
 
-  const fund = await resolve({ ...FUND, series: [run("fund"), run("fund", "r2", { setting: setting("low") }), run("money", "r3")] });
+  const fund = await resolve({ ...FUND, series: [run("fund"), run("fund", "r2", { setting: setting("low") })] });
+  const money = await resolve({ ...FUND, series: [run("money")] });
   assert.equal(fund.values.series.s1.y[5], (100 - 5 * 4) * 0.12);
   assert.equal(fund.values.series.s2.y[5], (100 - 5 * 8) * 0.12);
-  assert.equal(fund.values.series.s3.y[0], null, "Was das Modell nicht sagt, ist keine Null");
+  assert.equal(money.values.series.s1.y[0], null, "Was das Modell nicht sagt, ist keine Null");
   assert.deepEqual([fund.values.series.s1.short, fund.values.series.s2.short], ["Fonds, BFS Referenz", "Fonds, BFS tief"]);
   assert.equal(fund.values.series.s1.measured_to, 2025);
 
@@ -167,16 +171,28 @@ test("Die Werte: Ausschnitt, Lücken, Stufen, Modell und Index", async () => {
   }
   assert.equal(index.values.series.s1.y.at(-1), (100 * 60) / 50);
   // 1950 ist die zweite Reihe null, davon gibt es kein Vielfaches.
-  await assert.rejects(resolve(chart({ index_year: 1950, x: { from: 1950, to: 2020 }, series: [fact("menschen/jung")] })), MissingSeries);
+  const reason = async (content) => {
+    try {
+      await resolve(content);
+      return "geht";
+    } catch (error) {
+      assert.ok(error instanceof MissingSeries, String(error));
+      return error.reason;
+    }
+  };
+  assert.equal(await reason(chart({ index_year: 1950, x: { from: 1950, to: 2020 }, series: [fact("menschen/jung")] })), "base");
+  assert.equal(await reason(chart({ index_year: 1961 })), "year", "1961 gibt es in dieser Reihe nicht");
+  assert.equal(await reason(chart({ series: [fact("gibtesnicht/alt")] })), "gone");
+  assert.equal(await reason(chart({ series: [fact("menschen/alt"), fact("satz/satz", "r2")] })), "blocked");
   await assert.rejects(resolve(chart({ series: [fact("menschen/niemand")] })), MissingSeries);
   await assert.rejects(resolve(chart({ series: [fact("gibtesnicht/alt")] })), MissingSeries);
   await assert.rejects(resolve(chart({ series: [run("erfunden")] })), MissingSeries);
 });
 
 test("Zahlen im Satz kommen aus den Reihen, und eine falsche Marke lässt nur den Satz weg", async () => {
-  const good = await resolve(chart({ statement: "2020 sind es {1@2020} Millionen, 1950 waren es {1@1950}." }));
+  const good = await resolve(chart({ statement: "2020 sind es {r1@2020} Millionen, 1950 waren es {r1@1950}." }));
   assert.equal(good.content.statement, "2020 sind es 60,0\u00a0Millionen, 1950 waren es 100,0.");
-  const bad = await resolve(chart({ statement: "1961 waren es {1@1961}." }));
+  const bad = await resolve(chart({ statement: "1961 waren es {r1@1961}." }));
   assert.deepEqual([bad.content.statement, bad.isIncomplete, good.isIncomplete], ["", true, false]);
   assert.equal((await resolveNumber({ series: fact("menschen/alt"), x: 2020 })).value, 60);
   await assert.rejects(resolveNumber({ series: fact("menschen/alt"), x: 1961 }), MissingSeries);
@@ -196,7 +212,10 @@ test("Ein eigener Vorschlag rechnet mit dem Modell, je Einstellung einmal", asyn
   const drawn = await resolve({ ...FUND, series: [run("fund", "r1", own), run("fund", "r2", { setting: setting("low", { a: 2, b: 1 }) })] });
   assert.deepEqual(asked, [["low", { b: 1, a: 2 }]], "dieselbe Einstellung in anderer Reihenfolge rechnet nicht nochmals");
   assert.equal(drawn.values.series.s1.y[3], 6);
-  assert.deepEqual([drawn.values.series.s1.label, drawn.values.series.s2.short], ["mit meinem Vorschlag", "Fonds, eigene Einstellung"]);
+  assert.deepEqual(
+    [drawn.values.series.s1.label, drawn.values.series.s2.short],
+    ["Fonds in Monaten, mit meinem Vorschlag", "Fonds, eigene Einstellung"],
+  );
   await assert.rejects(runOf(setting("base", { kaputt: 1 })), MissingSeries);
   asked.length = 0;
   await assert.rejects(runOf(setting("base", { kaputt: 1 })), MissingSeries);
@@ -209,7 +228,7 @@ test("Ein Beginn, der die Richtung dreht, steht im Bild", async () => {
   const turned = await resolve(late);
   assert.deepEqual(turnedSeries(turned.content, turned.whole), [0]);
   const { note, measure } = await aroundOwn(late, turned, about);
-  assert.equal(note, "Menschen, alt: Seit 1985 ist der Wert gestiegen, seit 1950 gesunken.");
+  assert.equal(note, "Menschen, alt: Von 1985 bis 2020 steigt der Wert, von 1950 bis 2020 sinkt er.");
   assert.equal(measure, "Gezeigt: Menschen, alt. Einheit: Millionen, 1985 bis 2020. Auswahl. Zahlen gibt es von 1950 bis 2020.");
   const all = chart({ x: { from: 1950, to: 2020 } });
   const whole = await resolve(all);
@@ -224,7 +243,7 @@ test("Neben einer Rechnung steht, womit gerechnet ist", async () => {
   const around = await aroundOwn(content, await resolve(content), { axis: "Monate", author: "Beispielperson A", address: "x" });
   assert.equal(
     around.note,
-    "Das Modell rechnet mit dem heutigen Recht. Bester Fall: gerechnet mit BFS hoch. Für die Jahre nach 2040 gibt es keine amtliche Rechnung.",
+    "Das Modell rechnet mit dem heutigen Recht. Fonds in Monaten, Bester Fall: gerechnet mit BFS hoch. Für die Jahre nach 2040 gibt es keine amtliche Rechnung.",
   );
   const near = { ...FUND, x: { from: 2025, to: 2040 } };
   assert.ok(!(await aroundOwn(near, await resolve(near), { axis: "Monate", author: "A", address: "x" })).note.includes("2040"));
@@ -233,7 +252,7 @@ test("Neben einer Rechnung steht, womit gerechnet ist", async () => {
 test("Hinweise: kleine Reihen und selbst getippte Zahlen", async () => {
   const two = await resolve(chart({ series: [fact("menschen/alt"), fact("menschen/jung", "r2")] }));
   assert.deepEqual(flatSeries(two.content, two.whole), [1]);
-  assert.deepEqual(typedNumbers("Seit 1990 sind es 3,5 Millionen, also {1@2020} und 12’000 mehr als 2040."), ["3,5", "12’000"]);
+  assert.deepEqual(typedNumbers("Seit 1990 sind es 3,5 Millionen, also {r1@2020} und 12’000 mehr als 2040."), ["3,5", "12’000"]);
   assert.deepEqual(typedNumbers("Kein Wort zu viel {2@2040}"), []);
   assert.deepEqual(typedNumbers(undefined), []);
 });
@@ -276,7 +295,7 @@ test("Zwanzig Einstellungen: keine Achse lässt sich abschneiden", async () => {
 });
 
 test("Eine veröffentlichte Fassung behält ihre Zahlen", async (t) => {
-  const content = chart({ statement: "2020 sind es {1@2020}." });
+  const content = chart({ statement: "2020 sind es {r1@2020}." });
   const stored = structuredClone(await computeValues(content));
   assert.deepEqual(Object.keys(stored).sort(), ["computed_at", "model", "series"]);
   assert.equal(stored.series.s1.x[0], 1950, "Alle Jahre, sonst liesse sich später nicht sagen, ob der Beginn die Richtung dreht");
@@ -329,4 +348,42 @@ test("Notizen und liegen Gebliebenes sieht nie jemand anderes", () => {
   assert.equal(problemInDeck(shown), null);
   assert.equal(content.slides[0].notes, secret, "Der Entwurf bleibt, wie er ist");
   assert.equal(forOthers("chart", FUND), FUND);
+});
+
+test("Eine Marke im Satz bleibt bei ihrer Reihe, auch wenn jemand umordnet oder entfernt", async () => {
+  const [old, young] = [fact("menschen/alt", "r10"), fact("menschen/jung", "r20")];
+  const statement = "2020: {r10@2020}";
+  for (const series of [[old, young], [young, old], [old]]) // prettier-ignore
+    assert.equal((await resolve(chart({ statement, series }))).content.statement, "2020: 60,0");
+  const gone = await resolve(chart({ statement, series: [young] }));
+  assert.deepEqual([gone.content.statement, gone.isIncomplete], ["", true], "Lieber kein Satz als die Zahl einer anderen Reihe");
+  const byPlace = await resolve(chart({ statement: "2020: {1@2020}", series: [young] }));
+  assert.deepEqual([byPlace.content.statement, byPlace.isIncomplete], ["", true], "Eine Marke nach dem Platz gibt es nicht");
+});
+
+test("Eine Grafik, die es so nicht geben darf, lässt sich nicht freigeben", async () => {
+  const two = chart({ series: [fact("menschen/alt"), fact("satz/satz", "r2")] });
+  await assert.rejects(computeValues(two), ({ reason }) => reason === "blocked");
+  // In einem Vortrag fehlt nur diese Grafik.
+  const { series } = await computeValues(deck({ layout: "chart", chart: two }, { layout: "chart", chart: chart() }));
+  assert.deepEqual(Object.keys(series), ["f2.s1"]);
+});
+
+test("Ändert sich ein Satz mitten im Jahr, gilt der Wert am Jahresende, und die Seite sagt es", async () => {
+  assert.equal((await resolveNumber({ series: fact("satz/satz"), x: 1975 })).value, 8.4);
+  assert.equal((await resolveNumber({ series: fact("satz/satz"), x: 1974 })).value, 4);
+  const content = chart({ x: { from: 1970, to: 2020 }, series: [fact("satz/satz"), fact("kuchen/a", "r2")] });
+  const about = { axis: "Prozent", author: "A", address: "x" };
+  assert.match((await aroundOwn(content, await resolve(content), about)).note, /gilt der Wert am Jahresende/);
+  const alone = chart({ x: { from: 1970, to: 2020 }, series: [fact("satz/satz")] });
+  assert.ok(!(await aroundOwn(alone, await resolve(alone), about)).note.includes("Jahresende"), "Als Stufe steht der Juli selbst da");
+});
+
+test("Eine Deutung in einer Grafik auf einer Folie geht nicht an andere", () => {
+  const left = { ...FUND, opinion: "PRIVAT" };
+  const content = deck({ layout: "chart", chart: left }, { layout: "two_charts", charts: [left, "fakt:menschen"] }, { layout: "chart", chart: null });
+  const shown = forOthers("deck", content);
+  assert.ok(!JSON.stringify(shown).includes("PRIVAT"));
+  assert.deepEqual(shown, withoutNotes(content));
+  assert.deepEqual([shown.slides[1].charts[1], shown.slides[2].chart], ["fakt:menschen", null]);
 });
