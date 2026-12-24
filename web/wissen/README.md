@@ -5,6 +5,8 @@ Daraus antworten die Suche, die Seite «Fragen», das Fenster «Hilfe» und spä
 - `index-<Stand>.json`: der Index der Suche. Er lädt erst, wenn jemand sucht (rund 400 kB gepackt).
 - `<Stand>/<Kennung>.json`: je Stelle eine kleine Datei mit ihrem ganzen Text. Die Seite holt nur jene, die sie zeigt.
 
+Ist die Plattform eingeschaltet, baut `web/build.py` sie am Schluss selbst. Von Hand geht es so:
+
 ```bash
 uv run python web/build.py            # zuerst die ganze Seite
 uv run python web/wissen/bauen.py     # dann die Wissensbasis, unter einer Minute
@@ -17,7 +19,7 @@ uv run python web/wissen/bauen.py     # dann die Wissensbasis, unter einer Minut
 | `antworten.yaml` | fertige Antworten auf die häufigsten Fragen, die Rechnungen dafür und drei Beispielfragen je Seite |
 | `alltag.yaml` | wie Laien nach einer Stelle fragen. Nur für die Suche, die Seite zeigt es nicht |
 | `begriffe.yaml` | Begriffe, die im Verzeichnis des Entscheidkatalogs fehlen |
-| `zahlen.yaml` | je Gruppe von Reihen eine Karte mit Werten in Worten |
+| `zahlen.yaml` | je Gruppe von Reihen eine Karte. Sie kennt jedes Jahr, «AHV Defizit 2037» zeigt genau dieses |
 | `faelle.yaml` | feste Sätze, zum Beispiel wenn jemand eine Empfehlung will |
 | `../texts/de/suchwoerter.yaml` | Alltagswort und das Wort, unter dem die Seite die Sache führt |
 | `bauen.py`, `stellen.py`, `suchindex.py` | Bau, Zerlegung der Seiten in Stellen, Gewichte der Suche |
@@ -28,7 +30,7 @@ uv run python web/wissen/bauen.py     # dann die Wissensbasis, unter einer Minut
 Ein Eintrag in `antworten.yaml`, mehr braucht es nicht. Was die Felder heissen, steht oben in der Datei.
 
 1. **Zuerst die Stelle lesen,** die unter `read` steht. Was dort nicht steht, gehört nicht in die Antwort.
-2. **Nie ein Ergebnis des Modells tippen.** Es steht als Marke da, zum Beispiel `[[q fund_ratio base 2040]]`. Für eine andere Einstellung trägt man sie oben unter `runs` ein, und der Bau rechnet sie.
+2. **Nie ein Ergebnis des Modells tippen.** Es steht als Marke da, zum Beispiel `[[q fund_ratio base 2040]]`. Für eine andere Einstellung trägt man sie oben unter `runs` ein, und der Bau rechnet sie. Unterschiede rechnet er auch: `[[calc 0.001 1 q … - q …]]`.
 3. **Hängt ein Satz an einem Ergebnis,** zum Beispiel «Das Geld reicht bis 2130», kommt die Bedingung unter `holds`.
 4. **Kurze Sätze, einfache Wörter, kein Urteil** über eine Reform. Keine Gedankenstriche und keine Semikolons.
 5. **Unter `also`** ein paar andere Arten, dasselbe zu fragen. Das hilft der Suche mehr als alles andere.

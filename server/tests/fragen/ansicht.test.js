@@ -8,7 +8,7 @@ import { Window } from "happy-dom";
 import { parse } from "yaml";
 
 const window = new Window({ url: "https://openahv.test/methode/einfach.html" });
-for (const name of ["document", "location", "Node", "CSS", "HTMLElement", "KeyboardEvent", "Event"])
+for (const name of ["document", "location", "Node", "CSS", "HTMLElement", "KeyboardEvent", "Event", "addEventListener"])
   Object.defineProperty(globalThis, name, { value: window[name], configurable: true });
 Object.assign(document.body.dataset, { root: "../", page: "methode", plattform: "an", stufe: "2" });
 
@@ -250,4 +250,31 @@ test("die Suche im Kopf führt eine Antwort auf die Seite «Fragen» und nennt V
   await showHits(hits, status, "");
   assert.equal(hits.childElementCount, 0);
   assert.match(status.textContent, /in eigenen Worten/);
+});
+
+test("die Seite «Fragen»: das Feld steht über den häufigen Fragen, und eine Adresse öffnet genau ihren Treffer", async () => {
+  const [page, intro, often] = [
+    el("main", { id: "inhalt" }),
+    el("p", { class: "vorspann" }, "Kurze Antworten"),
+    el("h2", {}, "Wann ist der Fonds leer?"),
+  ];
+  page.append(intro, often);
+  document.body.append(page);
+  document.body.dataset.stufe = "1";
+  location.hash = "#frage=Fonds+Rente&stelle=antwort.rente";
+  await import("../../../web/static/js/plattform/fragen/seite.js");
+  const input = page.querySelector("input[type=search]");
+  assert.equal(input.value, "Fonds Rente");
+  assert.equal(page.querySelector(".q-answer h3").textContent, "Wie hoch ist die Rente?");
+  const order = [...page.querySelectorAll(".vorspann, input, h2")];
+  assert.deepEqual(
+    order.map((node) => node.tagName),
+    ["P", "INPUT", "H2", "H2", "H2"],
+  );
+  assert.ok(order[3] === often, "die häufigen Fragen folgen auf ihre Überschrift");
+  assert.equal(page.querySelectorAll(".q-ways li").length, 2, "«Was wurde daraus?» gibt es erst ab Stufe 2");
+  location.hash = "#frage=Fonds+Rente&stelle=antwort.leer";
+  window.dispatchEvent(new window.Event("hashchange"));
+  await until(() => page.querySelector(".q-answer h3").textContent === "Wann ist der Fonds leer?");
+  document.body.dataset.stufe = "2";
 });

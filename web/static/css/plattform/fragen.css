@@ -20,9 +20,9 @@
 .q-values dt { font-size: 0.85rem; color: var(--tinte-2); }
 .q-values dd { margin: 0; font-size: 1.15rem; font-weight: 600; }
 .q-answer ul { margin: 0; padding: 0; list-style: none; font-size: 0.95rem; }
-.q-answer li { margin: 0; }
+.q-answer li { margin: 0 0 0.35rem; }
 .q-answer li a { display: inline-block; min-height: 1.5rem; }
-.q-where { margin-left: 0.5rem; font-size: 0.85rem; color: var(--tinte-2); }
+.q-where { display: block; font-size: 0.85rem; line-height: 1.3; color: var(--tinte-2); }
 .q-answer .p-buttons { margin: 0.6rem 0 0; font-size: 0.95rem; }
 .q-found .suche-treffer { padding: 0; }
 .q-found .suche-treffer :is(a, button) { margin-inline: -0.6rem; }
