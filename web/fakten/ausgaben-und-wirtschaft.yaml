@@ -1,0 +1,48 @@
+group: reicht-das-geld
+rank: 10
+content:
+  form: area
+  title: Wie viel kostet die AHV im Verhältnis zur Wirtschaft?
+  statement: "Die AHV kostete 1975 {anteil@1975} Prozent der Wirtschaftsleistung. 1995 waren es {anteil@1995} Prozent und 2025 sind es {anteil@2025}."
+  x: {from: 1948, to: 2025}
+  series: [anteil]
+  marks: [{x: 1975}, {x: 1995}, {x: 2025}]
+series:
+  anteil:
+    label: Ausgaben der AHV
+    unit: Prozent
+    decimals: 1
+    value: 100 * ausgaben / bip
+    from:
+      ausgaben: {table: ahv_finanzen, quantity: expenditure}
+      bip: {table: bip, quantity: gdp}
+extra:
+  ausgaben_mio:
+    label: Ausgaben der AHV, Millionen Franken
+    unit: Millionen Franken
+    decimals: 0
+    value: ausgaben
+    from:
+      ausgaben: {table: ahv_finanzen, quantity: expenditure}
+about:
+  measure: Ausgaben der AHV in Prozent des Bruttoinlandprodukts, Schweiz, 1948 bis 2025
+  reading: "{anteil@2025} Prozent heisst: Von 100 Franken Wirtschaftsleistung gehen {anteil@2025|0} an Menschen im Rentenalter und an Hinterlassene."
+  misreading: >-
+    Der stabile Anteil seit 1995 sagt nichts über die Zukunft, denn die Babyboomer gehen erst jetzt in Rente. Der steile Anstieg bis 1975
+    war Aufbau und nicht Alterung.
+  note: 2024 und 2025 werden noch revidiert.
+  breaks:
+    - {from: 1948, to: 1994, kind: estimated, text: "Das Bruttoinlandprodukt vor 1995 hat das BFS zurückgerechnet."}
+    - {from: 2024, to: 2025, kind: preliminary, text: "Das Bruttoinlandprodukt für 2024 und 2025 wird noch revidiert. Mit dem Wert der EU-Kommission wären es 2025 6,1 statt {anteil@2025} Prozent."}
+  sources: [bfs_ahv_finanzen, bfs_bip_lange_serie]
+  words: [BIP, Bruttoinlandprodukt, Kosten, teuer, bezahlbar, Volkswirtschaft, Wirtschaftsleistung, Anteil]
+  questions:
+    - Wie teuer ist die AHV?
+    - Wie viel Prozent vom BIP kostet die AHV?
+    - Können wir uns die AHV noch leisten?
+  see_also: [umlageergebnis, fonds-in-monaten, wer-bezahlt-die-ahv]
+checks:
+  - {of: bip, year: 1960, value: 45737, within: 0.01, source: "EU-Kommission, AMECO, UVGD Switzerland"}
+  - {of: bip, year: 2000, value: 476794, within: 0.01, source: "EU-Kommission, AMECO, UVGD Switzerland"}
+  - {of: ausgaben, year: 1975, value: 8596.5, within: 0.2, source: "Historische Statistik der Schweiz, T 13.3.2.1"}
+  - {of: ausgaben, year: 2025, value: 53335, within: 0.01, source: "BSV, AHV-Statistik 2025, T1"}

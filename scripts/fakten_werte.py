@@ -1,0 +1,465 @@
+"""Write the official figures behind the charts of the platform as small tables.
+
+A chart of ``web/fakten/`` shows official figures or a simple ratio of them. This script reads the
+original files (``data/raw/``, for the BSV ``data/raw-local/``, decision Q-1.5) and writes
+one table per source into ``web/fakten/werte/``. The tables have the format of
+``validation/reference/`` (``src/ahv_model/reference.py``): every value names its source and the
+cell it stands in, so the build of the website needs no Excel file and every reader finds the
+original of a number.
+
+The script stops with a ``LayoutError`` instead of writing a wrong number: it looks up the years in
+the header, compares the text at the start of every row it reads and expects a value in every year
+unless the office marks it as missing («…»). The offices write «–» where there was nothing to pay;
+that is a zero and is written as one.
+
+Usage (exit code 0 = ok, 1 = error or a file differs from the result of the script)::
+
+    uv run python scripts/fakten_werte.py                   # write every table
+    uv run python scripts/fakten_werte.py bip preise        # only these
+    uv run python scripts/fakten_werte.py --check           # only compare
+"""
+
+from __future__ import annotations
+
+import argparse
+import io
+import re
+import sys
+from collections.abc import Callable, Iterable, Iterator
+from dataclasses import dataclass
+from pathlib import Path
+
+import pandas as pd
+from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.worksheet import Worksheet
+
+from ahv_model import paths
+from ahv_model.excel import get_sheet, normalise_text, open_workbook
+from ahv_model.px import PxTable, read_px
+from ahv_model.reference import LayoutError, raw_file, reference_csv
+from ahv_model.sources import SourceRegistry, load_sources
+
+TARGET = Path("web/fakten/werte")
+FIRST, LAST = 1948, 2025
+"""Years the charts show: from the start of the AHV to the last observed year."""
+
+NOTHING = {"–", "-", "—"}
+"""What the offices write where there was nothing: a value of exactly zero."""
+MISSING = {"…", "...", ""}
+"""What they write where a figure exists but is not known."""
+
+
+@dataclass(frozen=True)
+class Line:
+    """One row of a wide table (one column per year)."""
+
+    quantity: str
+    label: str
+    """Name in the table of this script."""
+    row: int
+    text: str
+    """Beginning of the text that must stand at the start of this row."""
+
+
+# --------------------------------------------------------------------------------------
+# Reading wide Excel tables
+# --------------------------------------------------------------------------------------
+
+
+def years_of(sheet: Worksheet, row: int, where: str) -> dict[int, str]:
+    """Year -> column letter. A digit after the year is the mark of a footnote («20259»)."""
+    found: dict[int, str] = {}
+    for cell in next(sheet.iter_rows(min_row=row, max_row=row)):
+        match = re.fullmatch(r"((?:19|20)\d\d)(?:\d|\*)?", normalise_text(cell.value))
+        if match and cell.column is not None:
+            year = int(match[1])
+            if year in found:
+                raise LayoutError(f"{where}: das Jahr {year} steht zweimal in Zeile {row}")
+            found[year] = get_column_letter(cell.column)
+    return found
+
+
+def read_wide(
+    sheet: Worksheet,
+    lines: Iterable[Line],
+    *,
+    where: str,
+    header: int,
+    label_column: str,
+    unit: str,
+    source: str,
+    years: range,
+    factor: float = 1.0,
+) -> Iterator[dict[str, object]]:
+    """The values of some rows of a sheet with one column per year."""
+    columns = years_of(sheet, header, where)
+    for line in lines:
+        text = normalise_text(sheet[f"{label_column}{line.row}"].value)
+        if not text.lower().startswith(line.text.lower()):
+            raise LayoutError(
+                f"{where}, Zeile {line.row}: «{line.text}» erwartet, gefunden «{text}»"
+            )
+        for year in years:
+            if year not in columns:
+                continue
+            cell = f"{columns[year]}{line.row}"
+            value = sheet[cell].value
+            note = ""
+            if isinstance(value, str) or value is None:
+                mark = normalise_text(value)
+                if mark in MISSING:
+                    continue
+                if mark not in NOTHING:
+                    raise LayoutError(f"{where}, Zelle {cell}: «{mark}» ist keine Zahl")
+                value, note = 0.0, " («–», also nichts)"
+            yield {
+                "quantity": line.quantity,
+                "label": line.label,
+                "scenario": "actual",
+                "year": year,
+                "value": float(value) * factor,
+                "unit": unit,
+                "source_id": source,
+                "at": f"Blatt «{sheet.title}», Zelle {cell}{note}",
+            }
+
+
+def workbook_sheets(
+    registry: SourceRegistry, root: Path, source: str, sheets: Iterable[str]
+) -> Iterator[tuple[Worksheet, str]]:
+    """The named sheets of the original file of a source, each with a text for messages."""
+    path = raw_file(registry, source, root)
+    workbook = open_workbook(path)
+    for name in sheets:
+        yield get_sheet(workbook, name, path), f"{path.name}, Blatt «{name}»"
+
+
+def complete(rows: Iterable[dict[str, object]], years: Iterable[int], where: str) -> pd.DataFrame:
+    """The rows as a table; every quantity must have a value in each of the years."""
+    frame = pd.DataFrame(rows)
+    wanted = set(years)
+    for quantity, group in frame.groupby("quantity"):
+        gone = sorted(wanted - set(group["year"]))
+        if gone:
+            raise LayoutError(f"{where}: «{quantity}» fehlt in den Jahren {gone}")
+    return frame
+
+
+# --------------------------------------------------------------------------------------
+# The tables, one function per source
+# --------------------------------------------------------------------------------------
+
+EVERY_YEAR = range(FIRST, LAST + 1)
+
+
+def ahv_finanzen(registry: SourceRegistry, root: Path) -> pd.DataFrame:
+    """Operating account of the AHV of the BFS, million francs at current prices."""
+    source = "bfs_ahv_finanzen"
+    lines = [
+        Line("expenditure", "Total Ausgaben", 16, "Total Ausgaben"),
+        Line("revenue_total", "Total Einnahmen", 8, "Total Einnahmen"),
+        Line("investment_result", "Anlageergebnis", 22, "Anlageergebnis"),
+        Line("pay_as_you_go_result", "Umlageergebnis", 25, "Umlageergebnis"),
+        Line("fund", "Kapital am Jahresende", 29, "Kapital"),
+    ]
+    sheets = ("1948-1979", "1980-1989", "1990-1999", "2000-2009", "2010-2019", "2020-2025")
+    rows = [
+        entry
+        for sheet, where in workbook_sheets(registry, root, source, sheets)
+        for entry in read_wide(
+            sheet,
+            lines,
+            where=where,
+            header=5,
+            label_column="A",
+            unit="Mio. CHF",
+            source=source,
+            years=EVERY_YEAR,
+        )
+    ]
+    return complete(rows, EVERY_YEAR, source)
+
+
+def bip(registry: SourceRegistry, root: Path) -> pd.DataFrame:
+    """Gross domestic product at current prices, million francs."""
+    source = "bfs_bip_lange_serie"
+    rows: list[dict[str, object]] = []
+    for sheet, where in workbook_sheets(registry, root, source, ["BIP, lange Serie"]):
+        heading = normalise_text(sheet["B4"].value)
+        if not heading.startswith("BIP zu laufenden Preisen, in Millionen Franken"):
+            raise LayoutError(f"{where}, Zelle B4: unerwarteter Titel «{heading}»")
+        for number, cells in enumerate(sheet.iter_rows(min_row=5, max_col=2, values_only=True), 5):
+            year, value = cells
+            if isinstance(year, int) and isinstance(value, int | float):
+                rows.append(
+                    {
+                        "quantity": "gdp",
+                        "label": "Bruttoinlandprodukt zu laufenden Preisen",
+                        "scenario": "actual",
+                        "year": year,
+                        "value": float(value),
+                        "unit": "Mio. CHF",
+                        "source_id": source,
+                        "at": f"Blatt «{sheet.title}», Zelle B{number}",
+                    }
+                )
+    return complete(rows, EVERY_YEAR, source)
+
+
+def bsv_rows(
+    registry: SourceRegistry,
+    root: Path,
+    source: str,
+    sheet_name: str,
+    lines: list[Line],
+    *,
+    header: int,
+    label_column: str,
+    unit: str,
+    years: range = EVERY_YEAR,
+    factor: float = 1.0,
+) -> list[dict[str, object]]:
+    """Rows of one sheet of the statistics of the BSV (originals only on this computer)."""
+    return [
+        entry
+        for sheet, where in workbook_sheets(registry, root, source, [sheet_name])
+        for entry in read_wide(
+            sheet,
+            lines,
+            where=where,
+            header=header,
+            label_column=label_column,
+            unit=unit,
+            source=source,
+            years=years,
+            factor=factor,
+        )
+    ]
+
+
+def ahv_einnahmen(registry: SourceRegistry, root: Path) -> pd.DataFrame:
+    """Where the revenue of the AHV comes from, without the result of the fund (table AHV 2.2)."""
+    lines = [
+        Line("contributions", "Beiträge der Versicherten und Arbeitgebenden", 4, "Beiträge Vers"),
+        Line("federal", "Bund", 6, "Bund"),
+        Line("vat", "Mehrwertsteuer", 11, "Mehrwertsteuer"),
+        Line("casinos", "Spielbankenabgabe", 12, "Spielbankenabgabe"),
+        Line("cantons", "Kantone", 13, "Kantone"),
+        Line("other", "Übrige Einnahmen", 14, "Übrige Einnahmen"),
+        Line("revenue", "Einnahmen ohne Anlageertrag", 19, "Einnahmen (Umlageergebnis)"),
+    ]
+    source = "bsv_svs_2026_ahv_finanzen"
+    rows = bsv_rows(
+        registry,
+        root,
+        source,
+        "AHV_AVS_2.2",
+        lines,
+        header=3,
+        label_column="B",
+        unit="Mio. CHF",
+    )
+    table = complete(rows, EVERY_YEAR, source)
+    wide = table.pivot(index="year", columns="quantity", values="value")
+    parts = wide[["contributions", "federal", "vat", "casinos", "cantons", "other"]].sum(axis=1)
+    if (worst := (parts - wide["revenue"]).abs().max()) > 0.01:
+        raise LayoutError(f"{source}: die Teile ergeben nicht das Ganze (Differenz {worst:.3f})")
+    return table
+
+
+def beitragszahlende(registry: SourceRegistry, root: Path) -> pd.DataFrame:
+    """People who pay contributions to the AHV (table VW 3), missing in some early years."""
+    lines = [Line("contributors", "AHV-Beitragszahlende", 9, "AHV-Beitragszahlende")]
+    rows = bsv_rows(
+        registry,
+        root,
+        "bsv_svs_2026_rahmendaten",
+        "VW_EC_3",
+        lines,
+        header=2,
+        label_column="C",
+        unit="Tausend Personen",
+    )
+    return pd.DataFrame(rows)
+
+
+def altersrenten(registry: SourceRegistry, root: Path) -> pd.DataFrame:
+    """People with an old-age pension in Switzerland and abroad (table AHV 3.3)."""
+    lines = [Line("pensioners", "Altersrenten, Beziehende", 6, "Altersrenten, Beziehende")]
+    rows = bsv_rows(
+        registry,
+        root,
+        "bsv_svs_2026_ahv_beziehende",
+        "AHV_AVS_3.3",
+        lines,
+        header=3,
+        label_column="B",
+        unit="Personen",
+    )
+    return pd.DataFrame(rows)
+
+
+def rentenhoehe(registry: SourceRegistry, root: Path) -> pd.DataFrame:
+    """Smallest and largest full old-age pension per month (table AHV 5.1)."""
+    lines = [
+        Line("minimum", "Altersrente, Minimum", 4, "Minimum"),
+        Line("maximum", "Altersrente, Maximum", 5, "Maximum"),
+    ]
+    years = range(FIRST, LAST + 2)
+    source = "bsv_svs_2026_ahv_renten_entwicklung"
+    rows = bsv_rows(
+        registry,
+        root,
+        source,
+        "AHV_AVS_5.1",
+        lines,
+        header=2,
+        label_column="B",
+        unit="Franken pro Monat",
+        years=years,
+    )
+    return complete(rows, years, source)
+
+
+def preise(registry: SourceRegistry, root: Path) -> pd.DataFrame:
+    """Consumer prices, mean of each year, June 1914 = 100."""
+    source = "bfs_lik_indexierungstabellen"
+    rows: list[dict[str, object]] = []
+    for sheet, where in workbook_sheets(registry, root, source, ["Index_y"]):
+        basis = sheet["B4"].value
+        if getattr(basis, "year", None) != 1914:
+            raise LayoutError(f"{where}, Zelle B4: Basis Juni 1914 erwartet, gefunden «{basis}»")
+        for number, cells in enumerate(sheet.iter_rows(min_row=5, max_col=2, values_only=True), 5):
+            year, value = cells
+            if isinstance(year, int) and year in EVERY_YEAR and isinstance(value, int | float):
+                rows.append(
+                    {
+                        "quantity": "consumer_prices",
+                        "label": "Landesindex der Konsumentenpreise, Jahresmittel",
+                        "scenario": "actual",
+                        "year": year,
+                        "value": float(value),
+                        "unit": "Index, Juni 1914 = 100",
+                        "source_id": source,
+                        "at": f"Blatt «{sheet.title}», Zelle B{number} (Jahr {year})",
+                    }
+                )
+    return complete(rows, EVERY_YEAR, source)
+
+
+AGES = {
+    "under_20": ("0 bis 19 Jahre", range(20)),
+    "from_20_to_64": ("20 bis 64 Jahre", range(20, 65)),
+    "from_65": ("65 Jahre und älter", range(65, 130)),
+    "age_20": ("20 Jahre", range(20, 21)),
+    "age_65": ("65 Jahre", range(65, 66)),
+}
+"""Groups of ages the charts show -> name and single ages. The last age means «and older»."""
+
+
+def age_of(name: str) -> int | None:
+    """The age a value of the dimension «Alter» stands for, ``None`` for totals and groups."""
+    match = re.fullmatch(r"(\d+) Jahre?(?: und mehr| oder mehr| und älter)?", name.strip())
+    return int(match[1]) if match else None
+
+
+def by_age(
+    table: PxTable, fixed: dict[str, str], dimension: str, where: str
+) -> dict[str, tuple[float, str]]:
+    """Sum of each group of :data:`AGES` for one choice of all other dimensions."""
+    names = table.dimensions[dimension]
+    ages = {age: place for place, name in enumerate(names) if (age := age_of(name)) is not None}
+    if sorted(ages) != list(range(len(ages))) or len(ages) < 99:
+        raise LayoutError(f"{where}: die Einzelalter sind nicht lückenlos")
+    values = table.select(fixed)
+    if isinstance(values, float):
+        raise LayoutError(f"{where}: die Auswahl trifft nur eine Zahl")
+    return {
+        key: (float(sum(values[ages[a]] for a in group if a in ages)), text)
+        for key, (text, group) in AGES.items()
+    }
+
+
+def bevoelkerung(registry: SourceRegistry, root: Path) -> pd.DataFrame:
+    """Permanent resident population on 31 December by groups of ages, 1948 to 2025."""
+    source = "bfs_staendige_wohnbevoelkerung_alter"
+    table = read_px(raw_file(registry, source, root))
+    years, sex, age = table.dimensions
+    total = table.dimensions[sex][0]
+    rows: list[dict[str, object]] = []
+    for year in EVERY_YEAR:
+        groups = by_age(table, {years: str(year), sex: total}, age, source)
+        for key, (value, text) in groups.items():
+            rows.append(
+                {
+                    "quantity": key,
+                    "label": f"Ständige Wohnbevölkerung am 31. Dezember, {text}",
+                    "scenario": "actual",
+                    "year": year,
+                    "value": value,
+                    "unit": "Personen",
+                    "source_id": source,
+                    "at": f"Würfel px-x-0102030000_101: Jahr «{year}», Geschlecht «{total}», "
+                    f"Summe der Einzelalter ({text})",
+                }
+            )
+    return complete(rows, EVERY_YEAR, source)
+
+
+TABLES: dict[str, Callable[[SourceRegistry, Path], pd.DataFrame]] = {
+    "ahv_finanzen": ahv_finanzen,
+    "ahv_einnahmen": ahv_einnahmen,
+    "altersrenten": altersrenten,
+    "beitragszahlende": beitragszahlende,
+    "bevoelkerung": bevoelkerung,
+    "bip": bip,
+    "preise": preise,
+    "rentenhoehe": rentenhoehe,
+}
+"""Name of the file (without ``.csv``) -> the function that builds it."""
+
+EXTRA_COLUMNS: dict[str, tuple[str, ...]] = {}
+"""Further columns of a table that belong to the key of a line."""
+
+
+def table_text(name: str, registry: SourceRegistry, root: Path) -> str:
+    """The text of one table, as it must stand in the repository."""
+    return reference_csv(TABLES[name](registry, root), EXTRA_COLUMNS.get(name, ()))
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Write the tables or compare them with the originals."""
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(encoding="utf-8")
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
+    parser.add_argument("names", nargs="*", help="nur diese Tabellen (Standard: alle)")
+    parser.add_argument("--check", action="store_true", help="nichts schreiben, nur vergleichen")
+    arguments = parser.parse_args(argv)
+    if unknown := set(arguments.names) - set(TABLES):
+        print(f"FEHLER  diese Tabellen gibt es nicht: {', '.join(sorted(unknown))}")
+        return 1
+    registry = load_sources(paths.SOURCES_FILE)
+    failed = False
+    for name in arguments.names or TABLES:
+        path = paths.REPO_ROOT / TARGET / f"{name}.csv"
+        try:
+            text = table_text(name, registry, paths.REPO_ROOT)
+        except ValueError as error:
+            print(f"FEHLER  {name}: {error}")
+            failed = True
+            continue
+        count = text.count("\n") - 1
+        if not arguments.check:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8", newline="\n")
+            print(f"geschrieben  {path.relative_to(paths.REPO_ROOT).as_posix()} ({count} Werte)")
+        elif path.is_file() and path.read_bytes().decode("utf-8") == text:
+            print(f"ok  {name} ist aktuell ({count} Werte)")
+        else:
+            print(f"FEHLER  {name} weicht vom Original ab. Neu schreiben ohne --check")
+            failed = True
+    return int(failed)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

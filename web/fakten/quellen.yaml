@@ -1,0 +1,38 @@
+# Wie eine Quelle im Bild und auf der Seite einer Grafik heisst. Alles andere (Datei, Prüfsumme, Abrufdatum) steht in data/sources.yaml.
+#
+#   name:        Herausgeber und Titel, kurz genug für ein Bild
+#   link:        Seite des Datensatzes beim Herausgeber. Im Bild steht sie ohne https://
+#   permission:  Schlüssel unter «permissions»
+#
+# Das BFS verlangt für jede Nutzung Autor, Titel und Link zum Datensatz. Darum steht alles drei auch im Bild.
+
+permissions:
+  bfs:
+    plain: Frei nutzbar, auch für Zeitungen und Firmen. Herausgeber, Titel und Link der Daten müssen dabeistehen.
+    wording: >-
+      Freie Nutzung. Quellenangabe ist Pflicht. Sie dürfen diesen Datensatz für nicht kommerzielle Zwecke nutzen. Sie dürfen diesen Datensatz
+      für kommerzielle Zwecke nutzen. Eine Quellenangabe ist Pflicht (Autor, Titel und Link zum Datensatz).
+    from: Nutzungsbedingungen auf opendata.swiss
+    link: https://opendata.swiss/de/terms-of-use
+  bund:
+    plain: Die Zahlen sind frei nutzbar, auch für Zeitungen und Firmen. Die Quelle gehört dazu. Die Datei des Bundesamts geben wir nicht weiter.
+    wording: >-
+      Die Daten werden unentgeltlich, zeitnah, in maschinenlesbarer Form und in einem offenen Format im Internet veröffentlicht. Sie können
+      uneingeschränkt weiterverwendet werden; vorbehalten bleiben spezialgesetzliche Pflichten zur Angabe der Datenquelle.
+    from: Art. 10 Abs. 4 EMBAG (SR 172.019)
+    link: https://www.fedlex.admin.ch/eli/cc/2023/682/de#art_10
+  erlass:
+    plain: Erlasse des Bundes sind frei nutzbar.
+    wording: Durch das Urheberrecht nicht geschützt sind Gesetze, Verordnungen, völkerrechtliche Verträge und andere amtliche Erlasse.
+    from: Art. 5 Abs. 1 Bst. a URG (SR 231.1)
+    link: https://www.fedlex.admin.ch/eli/cc/1993/1798_1798_1798/de#art_5
+
+sources:
+  bfs_ahv_finanzen:
+    name: BFS, Finanzen der AHV (T 13.04.01.01), Daten des BSV
+    link: https://statistik.admin.ch/de/asset/36530134
+    permission: bfs
+  bfs_bip_lange_serie:
+    name: BFS, Bruttoinlandprodukt, lange Serie (T 04.02.01.08)
+    link: https://statistik.admin.ch/de/asset/36813436
+    permission: bfs

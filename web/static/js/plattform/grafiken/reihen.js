@@ -1,0 +1,99 @@
+// Was eine Grafik zeigt, ohne Bild: Reihen, Einheiten, Lücken, gemessen oder gerechnet. Hier wird nichts geschätzt und nichts ergänzt.
+//
+//   content (Schnittstelle, Form Content, Art «chart»):
+//     { format: 1, form: "line", title, statement, x: { from: 1960, to: 2025 }, series: [{ ref: "fakt:zahlende-je-rente/ratio" }], marks: [{ x: 1960 }] }
+//   values (Schnittstelle, Form ChartValues): je Reihe «s1», «s2», … in der Reihenfolge von content.series
+//     { x, y, label, unit, decimals, kind, measured_to, guide, breaks, source }
+
+import { formatNumber, NBSP } from "../../format.js";
+
+/** Farben in fester Reihenfolge, geprüft auf Kontrast und für Farbenblinde. Eine Reihe behält ihre Farbe, auch wenn andere wegfallen. */
+export const COLOURS = ["#1b64be", "#c2410c", "#0a8f78", "#8a4fbf", "#b8860b", "#1d2430"];
+export const QUIET = "#6b7685";
+
+const isNumber = (value) => typeof value === "number" && Number.isFinite(value);
+
+/**
+ * Die Reihen einer Grafik mit allem, was der Zeichner braucht, nur im gezeigten Zeitraum.
+ * @param {object} content
+ * @param {object} values
+ */
+export function seriesOf(content, values) {
+  let slot = 0;
+  return content.series.map((entry, index) => {
+    const own = values.series[`s${index + 1}`];
+    if (!own) throw new Error(`Zur Reihe s${index + 1} fehlen die Werte`);
+    const role = entry.role ?? "main";
+    const points = own.x
+      .map((year, place) => [year, own.y[place]])
+      .filter(([year, value]) => isNumber(value) && year >= content.x.from && year <= content.x.to);
+    return {
+      ...own,
+      id: `s${index + 1}`,
+      role,
+      label: entry.label ?? own.label ?? "",
+      short: entry.short ?? own.short ?? entry.label ?? own.label ?? "",
+      colour: role === "main" ? COLOURS[slot++ % COLOURS.length] : QUIET,
+      points,
+      pieces: piecesOf(points, content.form),
+    };
+  });
+}
+
+/** Die Stücke einer Reihe ohne Lücke. Fehlt ein Jahr, beginnt ein neues Stück. Eine Stufe gilt, bis die nächste kommt, dort gibt es keine Lücken. */
+export function piecesOf(points, form) {
+  if (form === "step") return points.length ? [points] : [];
+  const pieces = [];
+  for (const point of points) {
+    const last = pieces.at(-1);
+    if (last && point[0] - last.at(-1)[0] <= 1) last.push(point);
+    else pieces.push([point]);
+  }
+  return pieces;
+}
+
+/** Der Wert einer Reihe in einem Jahr, sonst null. Bei Stufen gilt der letzte Wert davor. */
+export function valueAt(series, year, form = "line") {
+  const exact = series.points.find(([x]) => x === year);
+  if (exact) return exact[1];
+  if (form !== "step" || !series.points.length || year > lastYear(series)) return null;
+  return series.points.filter(([x]) => x <= year).at(-1)?.[1] ?? null;
+}
+const lastYear = (series) => series.until ?? series.points.at(-1)[0];
+
+/** Eine Zahl in der Schreibweise der Seite, mit Einheit. words: «13,6 Monate» statt nur «13,6». */
+export function valueText(series, value, { words = false, decimals = series.decimals ?? 0 } = {}) {
+  const number = formatNumber(value, decimals);
+  if (series.unit === "Prozent") return `${number}${NBSP}%`;
+  return words && series.unit ? `${number}${NBSP}${series.unit}` : number;
+}
+
+/** Eine Zahl an der Achse: so viele Stellen, wie die Schritte brauchen. */
+export function tickText(series, value, step) {
+  const decimals = Number.isInteger(step) ? 0 : Math.min(3, String(Number(step.toPrecision(6))).split(".")[1]?.length ?? 0);
+  return valueText({ unit: series.unit === "Prozent" ? "Prozent" : "" }, value, { decimals });
+}
+
+/**
+ * Was ist gemessen, was ist Szenario des Bundes, was ist gerechnet? Daraus entstehen die Etiketten im Bild. Niemand wählt sie.
+ * @returns {{ kind: "fact" | "federal" | "computed", from: number, to: number }[]}
+ */
+export function kindsOf(content, values) {
+  const found = new Map();
+  const note = (kind, year) => {
+    const span = found.get(kind) ?? { kind, from: year, to: year };
+    found.set(kind, { kind, from: Math.min(span.from, year), to: Math.max(span.to, year) });
+  };
+  for (const series of seriesOf(content, values))
+    for (const [year] of series.points) note(isMeasured(series, year) ? "fact" : (series.kind ?? "computed"), Math.floor(year));
+  return ["fact", "federal", "computed"].filter((kind) => found.has(kind)).map((kind) => found.get(kind));
+}
+
+/** Gemessen ist ein Wert nur, wenn die Reihe es sagt. Fehlt die Angabe, gilt er als gerechnet und wird gestrichelt. */
+export const isMeasured = (series, year) => isNumber(series.measured_to) && year <= series.measured_to;
+
+/** Das Jahr, bis zu dem alle gezeigten Reihen gemessen sind, wenn danach noch etwas kommt. Sonst null. */
+export function boundaryOf(series) {
+  const ends = series.filter((one) => one.points.length && isNumber(one.measured_to) && one.points.at(-1)[0] > one.measured_to);
+  return ends.length ? Math.max(...ends.map((one) => one.measured_to)) : null;
+}
