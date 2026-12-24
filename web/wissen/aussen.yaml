@@ -92,6 +92,9 @@ laws:
             Abweichung von Artikel 24 Absatz 1 ATSG endet die Verjährungsfrist für Beiträge nach den Artikeln 6 Absatz 1, 8
             Absatz 1 und 10 Absatz 1 erst ein Jahr nach Ablauf des Kalenderjahres, in welchem die massgebende
             Steuerveranlagung rechtskräftig wurde."
+          - "Abs. 3: Der Anspruch auf Rückerstattung zuviel bezahlter Beiträge erlischt mit Ablauf eines Jahres, nachdem der
+            Beitragspflichtige von seinen zu hohen Leistungen Kenntnis erhalten hat, spätestens aber fünf Jahre nach Ablauf
+            des Kalenderjahres, in dem die Beiträge bezahlt wurden."
       "18":
         title: Rentenberechtigung
         text:
@@ -462,6 +465,14 @@ laws:
             Schweiz aufhalten. Sie müssen sich zudem unmittelbar vor dem Zeitpunkt, ab dem die Ergänzungsleistung verlangt
             wird, während zehn Jahren ununterbrochen in der Schweiz aufgehalten haben (Karenzfrist)."
           - "Abs. 2: Für Flüchtlinge und staatenlose Personen beträgt die Karenzfrist fünf Jahre."
+          - "Abs. 3: Für Ausländerinnen und Ausländer, die gestützt auf ein Sozialversicherungsabkommen Anspruch auf
+            ausserordentliche Renten der AHV oder IV hätten, beträgt die Karenzfrist:"
+          - "c. fünf Jahre für Personen, die eine Altersrente der AHV beziehen oder das Referenzalter nach Artikel 21 Absatz 1
+            AHVG erreicht haben und deren Altersrente eine Hinterlassenenrente der AHV oder eine Rente der IV ablöst oder
+            ablösen würde;"
+          - "d. zehn Jahre für Personen, die eine Altersrente der AHV beziehen oder das Referenzalter nach Artikel 21 Absatz 1
+            AHVG erreicht haben und deren Altersrente keine Hinterlassenenrente der AHV oder Rente der IV ablöst oder ablösen
+            würde."
       "9":
         title: Berechnung und Höhe der jährlichen Ergänzungsleistung
         text:

@@ -792,6 +792,9 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
       putAlone();
       return { pieces };
     }
+    // Ein Jahr aus der Frage darf dastehen, ein Jahrgang nicht: Für manche Jahrgänge gilt ein anderes Recht, und die Stelle weiss davon nichts.
+    const isBorn = ({ at }) => /jahrg[aä]ng\p{L}*(?: \d{4}(?:,| und| oder| bis))* $/iu.test(sentence.text.slice(0, at));
+    const mayAsk = (number) => askedYears.has(number.value) && !isBorn(number);
     let rival = false;
     for (const place of set)
       for (const passage of place.passages) {
@@ -806,7 +809,7 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
         ].sort((a, b) => a.at - b.at);
         // Nennt der Satz der Stelle kein Jahr, steht es davor, danach, im Titel oder in der Frage.
         const isNear = ({ at, value }) =>
-          passage.nearYears.has(`${roleOf(sentence.text, at)}|${value}`) || place.titleYears.has(value) || askedYears.has(value);
+          passage.nearYears.has(`${roleOf(sentence.text, at)}|${value}`) || place.titleYears.has(value) || mayAsk({ at, value });
         if (!withYears && !open.every((number) => !isYear(number) || isNear(number))) continue;
         if (!needed.length || (others.length && !own.length)) continue;
         const taken = together(needed, passage, place, used, sentence.text);
@@ -847,9 +850,7 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
     // Die Person nennt eine falsche Zahl, und der Satz stellt sie richtig: «Nein, 500 Milliarden sind es nicht.»
     if (sentence.negated && open.every((number) => askedNumbers.some((one) => sameNumber(number, one, "")))) return { pieces };
     // Ein Jahr, nach dem die Person fragt, darf dastehen, solange die Stelle an diesem Platz kein anderes nennt.
-    // Ein Jahrgang gehört nicht dazu, denn für manche gilt ein anderes Recht.
-    const isBorn = ({ at }) => /jahrg[aä]ng\p{L}*(?: \d{4}(?:,| und| oder| bis))* $/iu.test(sentence.text.slice(0, at));
-    const isAsked = open.every((number) => isYear(number) && askedYears.has(number.value) && !isBorn(number));
+    const isAsked = open.every((number) => isYear(number) && mayAsk(number));
     if (isAsked && !set.some(({ passages }) => passages.some((passage) => passage.years.size && topical(passage)))) return { pieces };
     return { reason: seen || open.every(known) ? "context" : open.every(isYear) ? "year" : "number" };
   }

@@ -1,4 +1,5 @@
-// Prüft den Prüfer: Jeder Satz der fertigen Antworten muss durchkommen, jeder verfälschte hängen bleiben. Die Sätze stammen aus der gebauten
+// Prüft den Prüfer: Jeder Satz der fertigen Antworten muss durchkommen, jeder verfälschte hängen bleiben. Drei Fehler, die schwer auffallen, probiert er
+// mit jedem Satz der ganzen Wissensbasis, also auch mit Gesetzen, Entscheiden und Berichten. Die Sätze stammen aus der gebauten
 // Wissensbasis, also aus den Zahlen, die gerade gelten. tests/test_plattform_fragen_wissen.py ruft das bei jedem Bau auf.
 //
 //   cd server && node tests/fragen/proben.js ../web/dist
@@ -77,28 +78,33 @@ const CHANGES = {
   "erfundene Zahl dazu": (text) => [`${text.replace(/\.$/, "")}, das sind 4711 Franken pro Kopf.`],
 };
 
-/** Alle Sätze der fertigen Antworten, richtig und verfälscht. */
+const EVERYWHERE = ["nicht weggelassen", "kein und ein", "anderer Artikel"];
+
+/** Alle Sätze der fertigen Antworten, richtig und verfälscht, und die Sätze aller anderen Stellen mit den Fehlern aus EVERYWHERE. */
 export function probe(dist) {
   const read = (...path) => JSON.parse(readFileSync(join(dist, "daten", ...path), "utf8"));
   const commit = read("stand.json").commit_short;
   const [index, facts] = [read("wissen", `index-${commit}.json`), read("wissen", `chat-${commit}.json`)];
   const right = { all: 0, held: [] };
   const wrong = Object.fromEntries(Object.keys(CHANGES).map((name) => [name, { all: 0, through: [] }]));
-  for (const file of readdirSync(join(dist, "daten", "wissen", commit)).filter((name) => name.startsWith("antwort."))) {
+  for (const file of readdirSync(join(dist, "daten", "wissen", commit))) {
     const place = read("wissen", commit, file);
+    const isAnswer = place.kind === "answer";
+    const changes = Object.entries(CHANGES).filter(([name]) => isAnswer || EVERYWHERE.includes(name));
     const check = checkerOf({ index, facts, places: [place], question: "Wie ist das bei der AHV?" });
     for (const text of place.pieces.flatMap((piece) => sentencesOf(piece.text))) {
-      right.all += 1;
+      const falsified = changes.flatMap(([name, change]) => change(text).map((changed) => [name, changed]));
+      if (!isAnswer && !falsified.length) continue;
+      right.all += isAnswer;
       const { ok, reason } = check.sentence({ text, places: [0] });
       if (!ok) {
-        right.held.push(`${reason}: ${text} (${place.id})`);
+        if (isAnswer) right.held.push(`${reason}: ${text} (${place.id})`);
         continue;
       }
-      for (const [name, change] of Object.entries(CHANGES))
-        for (const changed of change(text)) {
-          wrong[name].all += 1;
-          if (check.sentence({ text: changed, places: [0] }).ok) wrong[name].through.push(`${changed} (${place.id})`);
-        }
+      for (const [name, changed] of falsified) {
+        wrong[name].all += 1;
+        if (check.sentence({ text: changed, places: [0] }).ok) wrong[name].through.push(`${changed} (${place.id})`);
+      }
     }
   }
   return { right, wrong };

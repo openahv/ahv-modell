@@ -944,6 +944,9 @@ NEVER = (
 )
 """Mistakes of which not a single one may pass. Of the others 3 in 100 may: words are harder."""
 
+RARE = ("nicht weggelassen", "kein und ein")
+"""Turns a sentence into its opposite. Of these 3 in 1000 may pass."""
+
 
 def misplaced_marks(places: list[dict[str, Any]]) -> list[str]:
     """Marks that do not stand where they say. JavaScript counts UTF-16 units, so this does too."""
@@ -1000,7 +1003,10 @@ def test_the_ai_gets_every_slider_with_its_limits(
 def test_the_checker_passes_true_sentences_and_stops_false_ones(
     dist: Path, result: dict[str, Any]
 ) -> None:
-    """Every sentence of the ready answers as it is, and changed in more than twenty ways."""
+    """Every sentence of the ready answers as it is, and changed in more than twenty ways.
+
+    Three mistakes that are hard to notice, such as a missing «nicht», run through all places.
+    """
     node = shutil.which("node")
     if node is None:
         pytest.skip("node is not installed")
@@ -1010,7 +1016,7 @@ def test_the_checker_passes_true_sentences_and_stops_false_ones(
         capture_output=True,
         text=True,
         encoding="utf-8",
-        timeout=300,
+        timeout=600,
         check=False,
     )
     assert done.returncode == 0, done.stderr
@@ -1019,7 +1025,8 @@ def test_the_checker_passes_true_sentences_and_stops_false_ones(
     assert right["all"] > 1000
     assert len(right["held"]) <= 0.03 * right["all"], right["held"]
     assert set(NEVER) <= set(found["wrong"])
+    assert found["wrong"]["nicht weggelassen"]["all"] > 1000
     for name, wrong in found["wrong"].items():
         assert wrong["all"], name
-        allowed = 0 if name in NEVER else 0.03 * wrong["all"]
+        allowed = 0 if name in NEVER else (0.003 if name in RARE else 0.03) * wrong["all"]
         assert len(wrong["through"]) <= allowed, (name, wrong["through"])

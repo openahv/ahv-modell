@@ -287,7 +287,7 @@ test("steht an der Stelle der ganze Name eines Amts, darf im Satz das Kürzel st
   stops("antwort.bund_anders", "Für Ende 2040 rechnet das BFS mit 23 % der Ausgaben eines Jahres.", "source");
 });
 
-// Funde der Abnahme vom 24.12.2026. Dieselbe Prüfung mit 21 000 Sätzen der echten Wissensbasis macht tests/test_plattform_fragen_wissen.py.
+// Funde der Abnahme vom 24.12.2026. Dieselbe Prüfung mit der ganzen Wissensbasis macht tests/test_plattform_fragen_wissen.py.
 test("ein Satz der Stelle mit einem einzigen anderen Wort bleibt hängen", () => {
   for (const [right, wrong] of [
     [
@@ -309,6 +309,11 @@ test("ein Satz der Stelle mit einem einzigen anderen Wort bleibt hängen", () =>
     ],
     ["Die Regel steht im Entscheid C-2.10, mehr dazu im Entscheid C-3.10.", "Die Regel steht im Entscheid C-3.10, mehr dazu im Entscheid C-3.10."],
     ["Die Regel steht im Entscheid C-2.10 des Modells.", "Die Regel steht im Entscheid C-9.10 des Modells."],
+    ["Die Tabelle T8.3 zeigt die Summen der Renten.", "Die Summen der Renten zeigt T9.3."],
+    [
+      "Zur Bemessung zählt der Verwitwetenzuschlag, nicht aber der Rentenzuschlag der Übergangsgeneration.",
+      "Zur Bemessung zählt der Verwitwetenzuschlag, aber der Rentenzuschlag der Übergangsgeneration.",
+    ],
     [
       "Der Anteil in Ausbildung sinkt von einem Altersjahr zum nächsten, ab 18 Jahren. Bis 20 Jahren steigt er.",
       "Der Anteil in Ausbildung sinkt von einem Altersjahr zum nächsten, ab 20 Jahren.",
@@ -336,6 +341,11 @@ test("ein Jahrgang aus der Frage gilt nicht als belegt", () => {
   const check = checker("Ab wann bekommen Frauen mit Jahrgang 1962 die Altersrente?", { places: [law] });
   const born = "Frauen mit Jahrgang 1962 haben mit vollendetem 65. Altersjahr Anspruch auf eine Altersrente ohne Abzüge.";
   assert.ok(!check.sentence({ text: born, places: [0] }).ok);
+  const people = "Personen mit Jahrgang 1962, die das 65. Altersjahr vollendet haben, haben Anspruch auf eine Altersrente ohne Abzüge.";
+  assert.equal(check.sentence({ text: people, places: [0] }).reason, "year");
+  // Auch dann nicht, wenn die Stelle etwas über alle Jahrgänge sagt und die andere Zahl dort steht.
+  const all = checker("Welches Rentenalter gilt für Jahrgang 1962?", { places: [place("Für jeden Jahrgang gilt das Rentenalter 65 Jahre.")] });
+  assert.ok(!all.sentence({ text: "Für den Jahrgang 1962 gilt das Rentenalter 65 Jahre.", places: [0] }).ok);
 });
 
 // Der Mindestbeitrag steigt am 1. Januar 2027. Vorher und nachher gilt nicht dasselbe.
@@ -357,6 +367,8 @@ test("ein Betrag, der erst später gilt oder vorbei ist, erscheint nur mit seine
   const [old, late] = ["Der Mindestbeitrag beträgt 435 Franken im Jahr.", "Der Mindestbeitrag beträgt 444 Franken im Jahr."];
   assert.deepEqual([before(old), before(late)], [true, false]);
   assert.deepEqual([after(old), after(late)], [false, true]);
+  const both = checker("Wie hoch ist der Mindestbeitrag 2026 und 2027?", { places: [law], today: "2027-01-01" });
+  assert.ok(!both.sentence({ text: "2026 beträgt der Mindestbeitrag 444 Franken im Jahr.", places: [0] }).ok);
   for (const text of [
     "Ab 2027 beträgt der Mindestbeitrag 444 Franken im Jahr.",
     "Der Mindestbeitrag beträgt 435 Franken im Jahr, ab 2027 sind es 444 Franken.",
