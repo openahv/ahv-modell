@@ -981,7 +981,7 @@ def rentenalter_steps(registry: SourceRegistry, root: Path) -> list[tuple[str, i
             raise LayoutError(f"{source}, S. {page}: «{piece}» erwartet")
     table = f"S. {page}, Tabelle AHV 4.1, «Ordentliches Referenzalter»"
     words = f"S. {page}, Text zum Referenzalter"
-    women = (
+    women: tuple[tuple[int, float, str], ...] = (
         (1948, 65, table),
         (1957, 63, words),
         (1964, 62, words),
@@ -992,8 +992,9 @@ def rentenalter_steps(registry: SourceRegistry, root: Path) -> list[tuple[str, i
         (2027, 64.75, table),
         (2028, 65, table),
     )
-    men = ((1948, 65, table), (2028, 65, table))
-    return [("men", *row) for row in men] + [("women", *row) for row in women]
+    men: tuple[tuple[int, float, str], ...] = ((1948, 65, table), (2028, 65, table))
+    by_sex = {"men": men, "women": women}
+    return [(sex, year, age, at) for sex, rows in by_sex.items() for year, age, at in rows]
 
 
 def rentenalter(registry: SourceRegistry, root: Path) -> pd.DataFrame:
@@ -1242,7 +1243,11 @@ def ahv_ausgaben(registry: SourceRegistry, root: Path) -> pd.DataFrame:
     )
     # The column «1.1.2025» holds 2024 once more, counted by the rules of 2025.
     for sheet, where in workbook_sheets(registry, root, source, ["AHV_AVS_2.2"]):
-        columns = [c.column_letter for c in sheet[3] if normalise_text(c.value) == "1.1.2025"]
+        columns = [
+            str(c.coordinate).rstrip("0123456789")
+            for c in sheet[3]
+            if normalise_text(c.value) == "1.1.2025"
+        ]
         if len(columns) != 1:
             raise LayoutError(f"{where}: die Spalte «1.1.2025» fehlt")
         cell = f"{columns[0]}44"
@@ -1290,7 +1295,7 @@ def rentensummen(registry: SourceRegistry, root: Path) -> pd.DataFrame:
                 lines.append(Line(quantity, label, number, text))
             # The header reads «1975 1)»: the digit names the month the sum is from.
             columns = {
-                int(found[1]): cell.column_letter
+                int(found[1]): str(cell.coordinate).rstrip("0123456789")
                 for cell in sheet[5]
                 if (found := re.match(r"(\d{4})", normalise_text(cell.value)))
             }
@@ -1411,10 +1416,10 @@ def witwenrenten(registry: SourceRegistry, root: Path) -> pd.DataFrame:
     counted = set(EVERY_YEAR) - set(range(1970, 1975))
     since = {"widowers": 1997, "widowers_abroad": 1997}  # there were no such pensions before
     rows = [row for row in rows if int(str(row["year"])) >= since.get(str(row["quantity"]), FIRST)]
-    parts = pd.DataFrame(rows).groupby("quantity", sort=False)
-    for quantity, part in parts:
-        first = since.get(str(quantity), FIRST)
-        complete(part.to_dict("records"), {year for year in counted if year >= first}, source)
+    for quantity in {str(row["quantity"]) for row in rows}:
+        first = since.get(quantity, FIRST)
+        part = [row for row in rows if row["quantity"] == quantity]
+        complete(part, {year for year in counted if year >= first}, source)
     return pd.DataFrame(rows)
 
 

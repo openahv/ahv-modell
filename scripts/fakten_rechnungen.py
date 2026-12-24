@@ -96,7 +96,7 @@ def fonds() -> Iterator[Row]:
         yearly = unchanged(scenario).loc[:LAST].iloc[1:]  # the first year is the last observed one
         for quantity, label in FUND.items():
             for year, value in yearly[quantity].items():
-                yield row(quantity, label, scenario, int(year), float(value), "Mio. CHF")
+                yield row(quantity, label, scenario, int(str(year)), float(value), "Mio. CHF")
 
 
 NEED = {
@@ -153,7 +153,7 @@ def massnahmen() -> Iterator[Row]:
         gain = yearly_of(web_export.BASE, values)[column] - before
         for year, value in gain.loc[web_export.REFORM_START : LAST].items():
             unit = "Mio. CHF, Preise 2025"
-            yield row(quantity, label, web_export.BASE, int(year), float(value), unit)
+            yield row(quantity, label, web_export.BASE, int(str(year)), float(value), unit)
 
 
 # --------------------------------------------------------------------------------------
