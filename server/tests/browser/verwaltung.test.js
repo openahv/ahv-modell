@@ -689,7 +689,7 @@ test("lief gar nichts, stehen die Zeitpläne still, und nicht jede Aufgabe einze
   assert.equal(document.querySelectorAll(".v-status > ul > li").length, 1);
 });
 
-test("steht ein Zeitplan still, ist es ein Satz mit allen Namen und keine lange Liste", async (t) => {
+test("steht ein Zeitplan still, ist es ein Satz und keine lange Liste", async (t) => {
   statusWith(t, (state) => {
     calm(state);
     for (const job of state.jobs) Object.assign(job, { state: "overdue", last_ok_at: null });

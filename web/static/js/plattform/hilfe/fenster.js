@@ -58,7 +58,7 @@ function start(t, spot) {
       wayTo("speech", t("hilfe.rueckmeldung"), t("hilfe.rueckmeldung_satz"), () => write(t, "feedback", spot)),
       known ? wayTo("inbox", t("hilfe.meine"), t("hilfe.meine_satz"), `${root()}meldung`, news) : null,
     ),
-    el("p", { class: "p-hint" }, t("hilfe.mensch")),
+    el("p", { class: "p-hint" }, `${t("hilfe.mensch")} `, el("a", { href: `${root()}meldungen` }, t("hilfe.daraus"))),
     el(
       "p",
       { class: "h-pension" },
@@ -96,7 +96,7 @@ export function receipt(t, sent) {
           step(t("gesendet.drei"), t("gesendet.drei_satz")),
         )
       : el("p", {}, t("gesendet.gelesen")),
-    el("h3", { class: "h-label" }, t("gesendet.link")),
+    el("h3", { class: "h-label" }, t(wants ? "gesendet.link" : "gesendet.link_ohne")),
     el(
       "div",
       { class: "h-link" },

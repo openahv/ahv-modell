@@ -126,7 +126,7 @@ async function showTicket({ t, place }, code, secret) {
   clear(place).append(host, back);
   const leave = () => {
     history.replaceState(null, "", "/meldung");
-    route();
+    move();
   };
   const draw = async (ticket) => {
     const wantsMore = ticket.body !== null;
@@ -244,8 +244,8 @@ async function showList({ t, member, place }) {
       { empty: [el("p", {}, t("meine.leer")), el("p", { class: "p-hint" }, t("meine.leer_link"))] },
     );
   clear(place).append(
-    el("section", {}, el("h2", {}, t("meine.schreiben")), el("p", {}, t("meine.schreiben_satz")), ways(t)),
     el("section", {}, el("h2", {}, t("meine.liste")), list),
+    el("section", {}, el("h2", {}, t("meine.schreiben")), el("p", {}, t("meine.schreiben_satz")), ways(t)),
   );
   await load();
 }
@@ -265,5 +265,13 @@ function route() {
   const [, code, secret = ""] = LINK.exec(location.hash) ?? [];
   return code ? showTicket(page, code, secret) : showList(page);
 }
-addEventListener("hashchange", route);
+/** Von einer Ansicht zur andern bleibt der Browser auf derselben Seite. Sie beginnt trotzdem oben, auch für ein Vorleseprogramm. */
+function move() {
+  const isShown = route(); // setzt zuerst den Titel
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+  document.documentElement.scrollTop = 0;
+  return isShown;
+}
+addEventListener("hashchange", move);
 await route();

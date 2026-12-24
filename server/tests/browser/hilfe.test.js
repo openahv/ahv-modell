@@ -42,12 +42,12 @@ async function help(t, what, spot, { more, ...options } = {}) {
 
 test("gesendet wird genau, was dasteht: ohne Konto, ohne Mail, mit jeder Angabe als eigener Zeile", async (t) => {
   const { page, received, rows, sent } = await help(t, "report", "wert:fund_ratio/base/2050");
-  await page.see("Das geht mit");
+  await page.see("Wird mitgeschickt");
   await page.see("Version 2.0.0");
   assert.deepEqual(rows(), {
     Stelle: "Stand des Fonds, mittlerer Verlauf, 2050",
     Seite: "Was wurde daraus?",
-    Modell: "Version 2.0.0, Stand aaaaaaa",
+    Modell: "Version 2.0.0, Kennung aaaaaaa",
   });
   await page.fill("Was stimmt nicht?", "  Das ist zu hoch.  ");
   await page.press("Senden");
@@ -68,7 +68,7 @@ test("jede Zeile lässt sich entfernen, und dann geht sie nicht mit", async (t) 
   const { page, rows, sent } = await help(t, "report", "wert:fund_ratio/base/2050");
   await page.see("Version 2.0.0");
   await page.press("Modell entfernen");
-  assert.equal(page.focus(), "Das geht mit", "der Fokus bleibt bei der Liste");
+  assert.equal(page.focus(), "Wird mitgeschickt", "der Fokus bleibt bei der Liste");
   await page.press("Stelle entfernen");
   await page.press("Seite entfernen");
   assert.deepEqual(rows(), {});
@@ -214,6 +214,25 @@ test("wer zwischendurch etwas anderes öffnet, verliert seinen Text nicht und fi
   await page.see("Grafik «fonds»");
 });
 
+test("wer auf einer anderen Seite weiterschreibt, meint immer noch die Seite, auf der der Text begann", async (t) => {
+  const { page, rows, sent } = await help(t, "report", "");
+  await page.fill("Was stimmt nicht?", "Hier fehlt etwas");
+  closePanel();
+  document.body.dataset.page = "fragen";
+  document.title = "Häufige Fragen · OpenAHV";
+  await openHelp();
+  await page.press("Weiterschreiben");
+  await page.see("Version 2.0.0");
+  assert.equal(rows().Seite, "Was wurde daraus?");
+  await page.press("Senden");
+  await page.see("Danke");
+  assert.equal(sent().subject, "seite:meldungen");
+  assert.equal(sent().context.page, "meldungen");
+  await openHelp("report", "");
+  await page.see("Version 2.0.0");
+  assert.equal(rows().Seite, "Häufige Fragen", "ein neuer Text gehört zur Seite, die offen ist");
+});
+
 test("eine Frage an die KI erbt nie den Text zu einer anderen", async (t) => {
   const about = (question) => ({ chat: { question, answer: "Ja.", citations: [], runs: [] } });
   const { page } = await help(t, "report", "ki:antwort", { more: about("Reicht das Geld?") });
@@ -252,7 +271,7 @@ test("wer schneller ist als die Leitung, sieht zuerst, was mitgeht, und sendet d
   panel().querySelector("[type=submit]").click();
   arrive({ commit_short: "abc" });
   assert.ok(isLoading);
-  await page.see("Jetzt steht unter «Das geht mit», was mitgeht.");
+  await page.see("Jetzt steht unter «Wird mitgeschickt», was mitgeht.");
   assert.equal(received.length, 0);
   assert.equal(rows().Stelle, "Antwort «fonds_leer»");
   await page.press("Senden");
@@ -318,6 +337,7 @@ test("eine Rückmeldung ohne Haken will keine Antwort und fragt nach keiner Adre
   await page.fill("Was möchten Sie uns sagen?", "Sehr verständlich.");
   await page.press("Senden");
   await page.see("Ein Mensch liest es.");
+  await page.see("Ihr Link zur Meldung");
   assert.deepEqual([sent().kind, sent().wants_reply], ["feedback", false]);
 
   await openHelp("feedback", "");
@@ -387,7 +407,7 @@ test("die Liste zeigt, was sich das Gerät gemerkt hat, auch was es nicht mehr g
   await page.see("Meldung M4XR7N");
   await page.see("neue Antwort");
   await page.see("Diese Meldung gibt es nicht mehr.");
-  await page.press("Meldung ZZZZZZ aus der Liste nehmen");
+  await page.press("Meldung ZZZZZZ nicht mehr merken");
   await page.vanishes("ZZZZZZ");
   assert.equal(JSON.parse(localStorage.getItem("openahv.meldungen")).length, 2);
 });
@@ -406,7 +426,7 @@ test("eine Meldung: Verlauf, Stand und Link zur Entwicklung, und «Team OpenAHV�
   await page.see("Eintrag 41 auf GitHub");
   assert.equal(document.querySelector("main h1").textContent, "Meldung Y6DM5E");
   assert.equal(document.querySelector(".h-remark a").getAttribute("href"), "https://github.com/beispiel/modell/issues/41");
-  await page.press("Dazu gesendet");
+  await page.press("Mitgeschickte Angaben");
   await page.see("Chrome 151 auf Android");
 });
 
@@ -437,16 +457,31 @@ test("Adressen in unserer Antwort sind Links, was von aussen kommt, bleibt reine
   );
 });
 
-test("wer eine Meldung aus der Liste nimmt, verliert den Weg zur Antwort, darum fragt die Seite nach", async () => {
+test("die eigenen Meldungen stehen zuoberst, und eine geöffnete beginnt oben mit ihrem Titel", async () => {
   keep("Y6DM5E");
   const page = await openPage("meldung", { files: FILES, stage: 1 });
   await page.see("Meldung Y6DM5E");
-  await page.press("Meldung Y6DM5E aus der Liste nehmen");
+  assert.deepEqual(
+    [...document.querySelectorAll("main h2")].map((title) => title.textContent),
+    ["Ihre Meldungen", "Dem Team schreiben"],
+  );
+  document.documentElement.scrollTop = 500;
+  location.hash = "#Y6DM5E.beispiel-Y6DM5E";
+  await page.see("Team OpenAHV");
+  assert.equal(page.focus(), "Meldung Y6DM5E");
+  assert.equal(document.documentElement.scrollTop, 0);
+});
+
+test("wer eine Meldung vergessen lässt, verliert den Weg zur Antwort, darum fragt die Seite nach", async () => {
+  keep("Y6DM5E");
+  const page = await openPage("meldung", { files: FILES, stage: 1 });
+  await page.see("Meldung Y6DM5E");
+  await page.press("Meldung Y6DM5E nicht mehr merken");
   await page.see("Ohne ihren Link kommen Sie danach nicht mehr zur Antwort.");
   await page.press("Abbrechen");
   assert.ok(localStorage.getItem("openahv.meldungen").includes("Y6DM5E"));
-  await page.press("Meldung Y6DM5E aus der Liste nehmen");
-  await page.press("Aus der Liste nehmen");
+  await page.press("Meldung Y6DM5E nicht mehr merken");
+  await page.press("Nicht mehr merken");
   await page.vanishes("Meldung Y6DM5E");
   assert.equal(localStorage.getItem("openahv.meldungen"), null);
 });
@@ -476,7 +511,7 @@ test("auf eine Frage des Teams antworten, und nach dem Abschluss nochmals schrei
   assert.equal(page.text().split("2035, mittlerer Verlauf").length, 2, "sie steht nur einmal da");
   page = await openTicket("M4XR7N");
   await page.see("behoben");
-  await page.see("Behoben in Version 2.0.1");
+  await page.see("Behoben in Version 2.0.0");
   await page.fill("Noch etwas dazu?", "Auf dem Handy steht noch das alte Wort.");
   await page.press("Senden");
   await page.see("in Arbeit");
@@ -513,11 +548,11 @@ test("die öffentliche Liste trennt Bekanntes von Erledigtem, filtert und zeigt 
   const page = await openPage("meldungen", { files: FILES, stage: 1 });
   await page.see("Bekannt, noch nicht behoben");
   await page.see("Auf schmalen Bildschirmen überdeckt der Hinweis die Legende.");
-  await page.see("Version 2.0.1, Meldung M4XR7N");
+  await page.see("Version 2.0.0, Meldung M4XR7N");
   page.hides("verwirrend"); // aus dem Text der Person
   await page.press("bewusst so");
   await page.vanishes("von 100 Franken");
-  await page.see("Entscheid C-1.4");
+  await page.see("mit den Ausgaben desselben Jahres");
   await page.press("alle");
   await page.see("von 100 Franken");
   await page.press("Etwas melden");

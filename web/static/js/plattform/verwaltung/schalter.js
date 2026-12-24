@@ -52,7 +52,7 @@ export function status({ t }, host) {
           if (job.state === "failed") return t("lage.gescheitert", { name, wann: formatMoment(job.last_error_at), grund: job.last_error });
           return job.last_ok_at ? t("lage.ueberfaellig", { name, wann: formatMoment(job.last_ok_at) }) : t("lage.nie_gelaufen", { name });
         });
-    if (isMany && !isSilent) sentences.push(t("lage.viele", { zahl: late.length, namen: late.map(({ name }) => jobName(name)).join(", ") }));
+    if (isMany && !isSilent) sentences.push(t("lage.viele", { zahl: late.length }));
     for (const { name, used, of } of limits) {
       if (used < NEARLY_FULL * of) continue;
       const after = wordOr(() => t(`menge.${amountKey(name)}_folge`), "");

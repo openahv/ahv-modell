@@ -64,10 +64,10 @@ export async function settingInWords({ scenario, values }) {
 
 // Im Rechner steht die Einstellung immer in der Adresse, hinter dem «#». Von anderen Seiten geht nie etwas aus der Adresse mit: Dort können Namen und
 // eigene Texte stehen («Vorstellen») oder ein geheimer Link.
-async function settingHere() {
-  if (document.body.dataset.page !== "rechner" || location.hash.length < 2) return null;
+async function settingFrom({ page, hash }) {
+  if (page !== "rechner" || hash.length < 2) return null;
   const [{ readSettings }, annahmen, laeufe] = await Promise.all([import("../../einstellung.js"), loadData("annahmen"), loadData("laeufe")]);
-  const { scenario, values } = readSettings(annahmen, laeufe.model.official, location.hash);
+  const { scenario, values } = readSettings(annahmen, laeufe.model.official, hash);
   return scenario === "base" && !Object.keys(values).length ? null : { scenario, values };
 }
 
@@ -105,23 +105,28 @@ const ABOUT_NUMBERS = new Set(["wrong_number", "wrong_answer", "broken"]);
 const PERSONAL = new Set(["data_request", "security"]);
 const OWN_PAGES = new Set(["meldung", "verwaltung"]); // Wer von hier schreibt, meint meist nicht diese Seite
 
+/** Die Seite, die gerade offen ist. Was hinter dem «#» steht, gehört nur beim Rechner dazu, sonst kann es geheim sein. */
+export function pageHere() {
+  const page = document.body.dataset.page ?? "";
+  return { page, title: document.title.split(" · ")[0], hash: page === "rechner" ? location.hash : "" };
+}
+
 // Wartet nie lange und scheitert nie: Fehlt eine Angabe, fehlt ihre Zeile.
 const orNothing = (promise) => Promise.race([promise.catch(() => null), new Promise((resolve) => setTimeout(resolve, PATIENCE, null))]);
 
 /**
  * Alle Angaben, die zu dieser Art von Meldung gehören.
  * @param {(key: string, values?: object) => string} t
- * @param {{ kind: string, spot: string, chat: object | null }} about
+ * @param {{ kind: string, spot: string, chat: object | null, from?: ReturnType<typeof pageHere> }} about from: wo die Person zu schreiben begann
  * @returns {Promise<{ id: string, name: string, value: string, more?: unknown, put: (ticket: object) => void }[]>} put trägt die Angabe in die Meldung ein
  */
-export async function attachmentsFor(t, { kind, spot, chat }) {
-  const page = document.body.dataset.page ?? "";
-  const title = document.title.split(" · ")[0];
+export async function attachmentsFor(t, { kind, spot, chat, from = pageHere() }) {
+  const { page, title } = from;
   const here = OWN_PAGES.has(page) || !page ? "" : `seite:${page}`;
   const subject = spot || here;
   const [place, setting, model, member] = await Promise.all([
     subject && subject !== here ? orNothing(placeOfSpot(subject)) : null,
-    PERSONAL.has(kind) || chat ? null : orNothing(settingHere()),
+    PERSONAL.has(kind) || chat ? null : orNothing(settingFrom(from)),
     ABOUT_NUMBERS.has(kind) ? orNothing(currentModel()) : null,
     orNothing(session()),
   ]);

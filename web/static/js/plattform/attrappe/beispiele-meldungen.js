@@ -16,7 +16,7 @@ export const TICKETS = [
     result: "fixed",
     outcome: "Die Grafik im Rechner sagt jetzt «von 100 Franken» statt «Prozent».",
     outcome_public: true,
-    fixed_version: "2.0.1",
+    fixed_version: "2.0.0",
     messages: [{ author: "team", body: "Danke, das stimmt. Die Grafik sagt jetzt «von 100 Franken».", at: 8 }],
   },
   {
@@ -41,7 +41,7 @@ export const TICKETS = [
     closed_at: 55,
     read: true,
     result: "as_intended",
-    outcome: "Bewusst so: Wir vergleichen den Stand am Ende des Jahres mit den Ausgaben desselben Jahres. Warum, steht im Entscheid C-1.4.",
+    outcome: "Bewusst so: Wir vergleichen den Stand am Ende des Jahres mit den Ausgaben desselben Jahres.",
     outcome_public: true,
     messages: [{ author: "team", body: "Beide Zahlen stimmen. Sie teilen durch die Ausgaben verschiedener Jahre.", at: 55 }],
   },

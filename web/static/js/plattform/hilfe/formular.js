@@ -7,7 +7,7 @@ import { ApiError, call, newId } from "../api.js";
 import { announce, clear, el, field, fromStage, onSubmit, showError } from "../bausteine.js";
 import { searchSite } from "../fragen/suchlogik.js";
 import { hasAhvNumber, withoutAhvNumbers } from "./angaben.js";
-import { attachmentRow, attachmentsFor } from "./anhang.js";
+import { attachmentRow, attachmentsFor, pageHere } from "./anhang.js";
 import { draftFor, keepDraft } from "./gemerkt.js";
 
 const LONGEST = 4000;
@@ -41,6 +41,9 @@ export function ticketForm(t, { what, spot = "", chat = null, text = "", onSent 
   const kinds = kindsFor(chat);
   const place = { what, spot, chat };
   const draft = draftFor(place);
+  // Wer anderswo weiterschreibt, meint immer noch die Seite, auf der der Text begann
+  const begunAt = draft?.from && draft.from.page !== pageHere().page ? draft.from : null;
+  const from = () => begunAt ?? pageHere();
   const removed = new Set(draft?.removed); // wer eine Zeile entfernt hat, findet sie beim nächsten Öffnen nicht wieder darin
   let key = draft?.key ?? newId();
   let kind = isFeedback ? "feedback" : (kinds.find((one) => one.kind === draft?.kind)?.kind ?? kinds[0].kind);
@@ -123,7 +126,7 @@ export function ticketForm(t, { what, spot = "", chat = null, text = "", onSent 
     kind = value;
     latest += 1;
     const mine = latest;
-    loading = attachmentsFor(t, { kind, spot, chat });
+    loading = attachmentsFor(t, { kind, spot, chat, from: from() });
     list.setAttribute("aria-busy", "true");
     showAll();
     const found = await loading;
@@ -133,7 +136,7 @@ export function ticketForm(t, { what, spot = "", chat = null, text = "", onSent 
     list.removeAttribute("aria-busy");
     showAll();
   }
-  const keep = () => keepDraft({ ...place, kind, key, wish: wish.checked, mail: mail.value, removed: [...removed], body: body.value });
+  const keep = () => keepDraft({ ...place, from: from(), kind, key, wish: wish.checked, mail: mail.value, removed: [...removed], body: body.value });
   const change = (value) => {
     choose(value);
     keep();
