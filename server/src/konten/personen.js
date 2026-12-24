@@ -1,5 +1,4 @@
-// VORLÄUFIG, gehört dem Baustein «konten». Namen und Bedeutung bleiben, der Inhalt wird vollständig.
-// Andere Bausteine greifen nie selbst in member, profile, verification oder consent. Dafür gibt es diese Funktionen.
+// Was andere Bausteine über Personen wissen oder tun dürfen. Sie greifen nie selbst in member, profile, verification oder consent.
 
 import { db, random } from "../plattform/index.js";
 import { checkWording, consentStep } from "./einwilligung.js";
@@ -42,7 +41,8 @@ export async function giveConsent(memberId, documentId, textVersion) {
 export async function findPeople(text) {
   const pattern = `%${text.replace(/[\\%_]/g, "\\$&")}%`;
   return db.all(
-    "SELECT m.id, p.display_name AS name, p.handle, m.status FROM member m JOIN profile p ON p.member_id = m.id WHERE p.display_name LIKE ? ESCAPE '\\' OR p.handle LIKE ? ESCAPE '\\' ORDER BY p.display_name LIMIT 50",
+    `SELECT m.id, p.display_name AS name, p.handle, m.status, (SELECT v.public_label FROM verification v WHERE v.member_id = m.id AND v.status = 'confirmed' LIMIT 1) AS verification
+     FROM member m JOIN profile p ON p.member_id = m.id WHERE p.display_name LIKE ? ESCAPE '\\' OR p.handle LIKE ? ESCAPE '\\' ORDER BY p.display_name LIMIT 50`,
     pattern,
     pattern,
   );

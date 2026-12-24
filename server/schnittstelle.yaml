@@ -78,7 +78,8 @@ x-limits:
     counted_by: part
     rules: [{ per: connection, max: 3, seconds: 3600, then: puzzle }, { per: all, max: 40, seconds: 86400 }]
   verify:
-    text: 5 begonnene Nachweise je Konto und Tag.
+    text: 5 begonnene Nachweise je Konto und Tag. Was schon an der Form scheitert, zählt nicht.
+    counted_by: part
     rules: [{ per: member, max: 5, seconds: 86400 }]
   submit:
     text: 10 Fassungen je Konto und Tag.
@@ -2355,7 +2356,7 @@ components:
         organisation: { type: string, maxLength: 120 }
         role: { type: string, maxLength: 120 }
         paid: { type: boolean }
-        until: { type: [string, "null"], description: "Jahr, falls beendet. Drei Jahre zurück" }
+        until: { type: [string, "null"], pattern: "^[0-9]{4}$", description: "Jahr, falls beendet. Drei Jahre zurück" }
     ProfileEdit:
       type: object
       additionalProperties: false
@@ -2380,12 +2381,20 @@ components:
         speaks_for: { type: string }
         pending:
           type: [object, "null"]
+          required: [since, answer_by]
           properties:
             display_name: { type: string }
             headline: { type: string }
             speaks_for: { type: string }
             since: { type: string }
             answer_by: { type: string }
+        answer:
+          type: [object, "null"]
+          description: "Was das Team zuletzt abgelehnt hat und warum. Weg, sobald die Person wieder etwas ändert"
+          properties:
+            fields: { type: array, items: { type: string, enum: [display_name, headline, speaks_for] } }
+            reason: { type: string }
+            at: { type: string }
         about: { type: string }
         website: { type: [string, "null"] }
         interests: { type: [array, "null"], items: { $ref: "#/components/schemas/Interest" } }
@@ -2403,8 +2412,11 @@ components:
         next:
           type: [object, "null"]
           description: "nächster Handgriff"
-          properties: { do: { type: string, enum: [enter_code, set_link, wait_for_call, wait_for_team] }, text: { type: string } }
+          properties:
+            do: { type: string, enum: [enter_name, enter_code, set_link, wait_for_call, wait_for_team], description: "enter_name: nur nach einer Einladung, die Adresse ist dann schon belegt" }
+            text: { type: string, description: "bei set_link die Adresse, die auf die Seite gehört" }
         expires_at: { type: [string, "null"] }
+        reason: { type: [string, "null"], description: "Grund bei einem Nein oder einem Entzug" }
 
     # --- Dokumente ----------------------------------------------------------------------------------
     Settings:
@@ -2841,11 +2853,24 @@ components:
         statement: { type: object, properties: { text: { type: string, maxLength: 600 }, by: { type: string, maxLength: 120 } } }
         organisation:
           type: object
-          description: "beim Bestätigen über die Mail einer Organisation"
+          description: "beim Bestätigen über das Postfach oder die Webseite einer Organisation, die das Team noch nie angesehen hat. Danach kennt die Seite sie"
           properties:
             name: { type: string, maxLength: 120 }
             audience: { type: string, enum: [staff, students, alumni, mixed] }
             staff_page: { type: string }
+        proofs:
+          type: array
+          maxItems: 5
+          description: "beim Bestätigen: welche Belege gelten und wie stark sie sind, nach der Prüfkarte. Es braucht einen starken oder zwei schwache aus verschiedenen Quellen"
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, strength]
+            properties: { id: { type: string }, strength: { type: string, enum: [strong, weak] } }
+        seen:
+          type: string
+          maxLength: 60
+          description: "Stand aus details.seen des Falls, Pflicht bei confirm, approve, reject und text_ok zu einer Person. Hat sie seither etwas geändert, kommt conflict. So bestätigt das Team nie etwas, das es nicht gesehen hat"
     TicketDecision:
       type: object
       additionalProperties: false

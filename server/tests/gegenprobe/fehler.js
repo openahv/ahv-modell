@@ -2,6 +2,7 @@
 // biome-ignore-all lint/suspicious/noTemplateCurlyInString: Hier stehen Ausschnitte aus dem Quelltext.
 
 import { SIGN_IN } from "./fehler-anmelden.js";
+import { PERSON } from "./fehler-person.js";
 
 const RIGHTS = ["tests/kern/vertrag.test.js"];
 const SESSION = ["tests/kern/sitzung.test.js"];
@@ -166,4 +167,5 @@ export const MISTAKES = [
     tests: LIST,
   },
   ...SIGN_IN,
+  ...PERSON,
 ];

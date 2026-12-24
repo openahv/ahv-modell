@@ -19,6 +19,7 @@ export function seed(state, { PEOPLE }) {
           interests: person?.interests ?? null,
           visible: verified,
           revision: 1,
+          answer: null,
         },
       ];
     }),
@@ -34,6 +35,7 @@ export function seed(state, { PEOPLE }) {
       public_label: person.verification,
       next: null,
       expires_at: "2029-03-01T09:00:00.000Z",
+      reason: "",
     })),
     {
       id: newId(),
@@ -45,6 +47,7 @@ export function seed(state, { PEOPLE }) {
       public_label: "",
       next: { do: "wait_for_call", text: "" },
       expires_at: null,
+      reason: "",
     },
   ];
   state.factors = Object.fromEntries(
@@ -165,6 +168,7 @@ export const handlers = {
         interests: null,
         visible: false,
         revision: 1,
+        answer: null,
       };
       state.factors[member.id] = { passkeys: [], app: false, recovery_codes_left: 0, password: false };
     }
@@ -279,6 +283,7 @@ export const handlers = {
       public_label: "",
       next,
       expires_at: null,
+      reason: "",
     };
     state.verifications.push(verification);
     return publicVerification(verification);

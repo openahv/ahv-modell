@@ -110,9 +110,12 @@ test("verschlüsselt wird immer, ausser zum Testen auf diesem Rechner", async ()
 // ---- Texte ----------------------------------------------------------------------------------------------------------------------------------
 
 const SAMPLES = {
-  code: ["signup", "unlock", "recovery", "change_email"].map((purpose) => ({ code: "123456", purpose, minutes: 10 })),
+  code: ["signup", "unlock", "recovery", "change_email", "organisation"].map((purpose) => ({ code: "123456", purpose, minutes: 10 })),
   password_reset: [{ token: "geheimer-teil", minutes: 10 }],
   account_blocked: [{ rule: "" }, { rule: "R-3" }],
+  invitation: [{ token: "geheimer-teil", organisation: "Beispiel-Hochschule", days: 14 }],
+  person_revoked: [{ rule: "" }, { rule: "R-3" }],
+  profile_hidden: [{ rule: "R-3" }],
   factors_reset: [{ from: "2027-03-04T10:00:00.000Z" }],
 };
 

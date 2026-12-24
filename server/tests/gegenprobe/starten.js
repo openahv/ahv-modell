@@ -1,7 +1,7 @@
 // Baut einen Fehler nach dem andern ein und schaut, ob ein Test ihn merkt. Eine Prüfung, die nie scheitert, beweist nichts.
 //
 //   npm run test:fehler                 alle
-//   npm run test:fehler -- cookie       nur die mit «cookie» im Namen
+//   npm run test:fehler -- cookie       nur die mit «cookie» im Namen, auch mehrere: "cookie|beleg"
 //
 // Die Dateien selbst bleiben, wie sie sind: laden.js ändert die Stelle erst beim Laden.
 
@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { MISTAKES } from "./fehler.js";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
-const wanted = process.argv[2]?.toLowerCase() ?? "";
+const wanted = new RegExp(process.argv[2] ?? "", "i");
 function run(tests, number, only = null) {
   const pattern = only === null ? [] : [`--test-name-pattern=${only}`];
   return spawnSync(
@@ -28,7 +28,7 @@ function run(tests, number, only = null) {
   );
 }
 
-const chosen = MISTAKES.map((mistake, number) => ({ ...mistake, number })).filter(({ name }) => name.toLowerCase().includes(wanted));
+const chosen = MISTAKES.map((mistake, number) => ({ ...mistake, number })).filter(({ name }) => wanted.test(name));
 const files = [...new Set(chosen.flatMap(({ tests }) => tests))];
 const healthy = run(files, -1);
 if (healthy.status !== 0) throw new Error(`Schon ohne Fehler scheitert ein Test:\n${healthy.stdout.slice(-2000)}`);

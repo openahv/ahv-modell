@@ -21,6 +21,7 @@ CREATE TABLE profile (
   speaks_for_confirmed_at TEXT,                              -- die Organisation hat bestätigt, dass diese Person für sie spricht. Das gilt für die Person, nicht für einen einzelnen Vorschlag
   pending               TEXT CHECK (pending IS NULL OR (json_valid(pending) AND length(pending) <= 1000)), -- neuer Name, neue Tätigkeit oder neues «spricht für», wartet auf das Team. Bis dahin gilt das alte
   pending_since         TEXT,
+  answer                TEXT CHECK (answer IS NULL OR (json_valid(answer) AND length(answer) <= 1500)), -- was das Team abgelehnt hat und warum. Sieht nur die Person, bis sie wieder etwas ändert
   about                 TEXT NOT NULL DEFAULT '' CHECK (length(about) <= 1200),       -- eigene Worte, erscheint sofort und wird nachher angeschaut
   website               TEXT CHECK (website IS NULL OR website LIKE 'https://%'),
   text_changed_at       TEXT,                                -- «about», «website» oder Interessen neu und noch nicht angeschaut. Jede Änderung wird so ein Fall
@@ -100,13 +101,16 @@ CREATE TABLE verification (
   status             TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'confirmed', 'rejected', 'expired', 'revoked')),
   confirmed_name     TEXT,                                   -- der bestätigte Name. Nur unter ihm erscheint etwas
   pending_email      TEXT,                                   -- Adresse der Organisation, nur bis zum Entscheid, höchstens 30 Tage (nächtliche Aufgabe)
-  code_hash          TEXT,                                   -- Prüfwert des Codes aus der Mail, 10 Minuten gültig, 5 Versuche
+  code_hash          TEXT,                                   -- Prüfwert des Codes aus der Mail, 10 Minuten gültig, 5 Versuche. Leer = die Adresse gehört der Person
   code_expires_at    TEXT,
   code_attempts      INTEGER NOT NULL DEFAULT 0 CHECK (code_attempts BETWEEN 0 AND 5),
   proof_domain       TEXT CHECK (proof_domain IS NULL OR length(proof_domain) <= 253),
   proof_url          TEXT CHECK (proof_url IS NULL OR (proof_url LIKE 'https://%' AND length(proof_url) <= 500)), -- die nächtliche Aufgabe leert sie, sobald die Bestätigung nicht mehr gilt
-  public_label       TEXT NOT NULL DEFAULT '' CHECK (length(public_label) <= 160), -- «Person bestätigt über …»
+  public_label       TEXT NOT NULL DEFAULT '' CHECK (length(public_label) <= 240), -- «Person bestätigt über …»
   requested_at       TEXT NOT NULL,
+  submitted_at       TEXT,                                   -- dem Team vorgelegt, von da an läuft die Frist. Leer = die Person ist noch dran
+  findings           TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(findings) AND length(findings) <= 1000), -- was die Seite selbst geprüft hat, zum Beispiel «Link gefunden». Nur für die Prüfkarte
+  reason             TEXT CHECK (reason IS NULL OR length(reason) <= 1000), -- Grund bei einem Nein oder einem Entzug. Sieht nur die Person
   decided_at         TEXT,
   decided_by         TEXT,
   expires_at         TEXT,
@@ -118,7 +122,7 @@ CREATE TABLE verification (
          AND confirmed_name IS NOT NULL AND public_label <> '' AND expires_at IS NOT NULL))
 ) STRICT;
 CREATE INDEX verification_member ON verification (member_id, status);
-CREATE INDEX verification_waiting ON verification (requested_at) WHERE status = 'pending';
+CREATE INDEX verification_waiting ON verification (submitted_at) WHERE status = 'pending';
 
 -- Einladung für die ersten Fachleute. Das Team schreibt an eine Adresse, die auf der Webseite der Organisation steht. Wer sie einlöst, hat den
 -- Beleg «Mail der Organisation» schon erbracht. Beim Einlösen kommt zusätzlich der sechsstellige Code an dieselbe Adresse, ein weitergeleiteter

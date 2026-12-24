@@ -7,6 +7,7 @@ import { reply } from "../rahmen/antwort.js";
 import { ApiError } from "../rahmen/fehler.js";
 import { mailWorks, openSession } from "./bibliothek.js";
 import { askForMail, checkCode, cleanMail, reuseLastCode, sendCode, useCode } from "./codes.js";
+import { proofFromInvitation } from "./belege.js";
 import { checkWording, consentStep } from "./einwilligung.js";
 import { deviceFrom, withSession } from "./stand.js";
 
@@ -15,11 +16,15 @@ export const NEW_NAME = "Neue Person";
 
 async function invitationFor(token, email) {
   const found = token
-    ? await db.one("SELECT id, email FROM invitation WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?", await hash(token), clock.now())
+    ? await db.one(
+        "SELECT id, email, org_domain, role FROM invitation WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?",
+        await hash(token),
+        clock.now(),
+      )
     : null;
   if (!found && setup().stage < 3) throw new ApiError("invitation_needed", { field: "invitation" });
   if (found && cleanMail(found.email) !== email) throw new ApiError("invalid", { field: "email" }); // Ein weitergeleiteter Link genügt nicht
-  return found?.id ?? null;
+  return found;
 }
 
 export const routes = {
@@ -32,7 +37,12 @@ export const routes = {
     // Eine Einladung lässt sich nicht erraten. Wer eine hat, soll nicht warten, weil andere gerade viele Konten eröffnen.
     if (!invitation) await count("signup", { connection, all: true }, { puzzle: body.task ?? null });
     const registration = random.token();
-    const data = { text_version: body.consent.text_version, given_at: clock.now(), invitation };
+    const data = {
+      text_version: body.consent.text_version,
+      given_at: clock.now(),
+      invitation: invitation?.id ?? null,
+      domain: invitation?.role === "member" ? invitation.org_domain : null, // Im Team braucht es keine öffentliche Bestätigung
+    };
     await askForMail(
       { purpose: "signup", email, connection, later },
       {
@@ -51,7 +61,7 @@ export const routes = {
   /** Erst hier entsteht das Konto, mit allem oder gar nicht. Danach fehlt noch der erste Faktor. */
   async confirmEmail({ body, connection, origin, header }) {
     const mailed = await checkCode({ purpose: "signup", id: body.registration, code: body.code, connection });
-    const { text_version, given_at, invitation } = mailed.data;
+    const { text_version, given_at, invitation, domain } = mailed.data;
     const [id, now] = [random.id(), clock.now()];
     try {
       await db.batch([
@@ -63,6 +73,7 @@ export const routes = {
         ["INSERT INTO profile (member_id, display_name, updated_at) VALUES (?, ?, ?)", id, NEW_NAME, now],
         consentStep({ memberId: id, purpose: "account", textVersion: text_version, givenAt: given_at }),
         invitation && audit("system", "account.accept_invitation", `konto:${id}`),
+        domain && proofFromInvitation({ memberId: id, domain }),
         invitation && ["UPDATE invitation SET used_at = ?, email = NULL WHERE id = ?", now, invitation],
         useCode(mailed),
       ]);

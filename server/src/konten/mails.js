@@ -22,6 +22,7 @@ export const letter = (subject, ...paragraphs) => ({
 
 const NOT_YOU = () =>
   `Waren Sie das nicht? Dann melden Sie sich sofort an und wählen Sie unter «Konto und Sicherheit» den Knopf «Überall abmelden»: ${pageUrl("/konto")}\nKommen Sie nicht mehr hinein, schreiben Sie uns: ${pageUrl("/meldung")}`;
+const RULE = (rule) => (rule ? ` Es geht um diese Regel: ${pageUrl(`/regeln#${rule}`)}` : "");
 const KEEP_SECRET = "Geben Sie den Code niemandem weiter. Auch das Team fragt nie danach.";
 
 const CODES = {
@@ -41,6 +42,12 @@ const CODES = {
   change_email: {
     use: "Damit bestätigen Sie, dass diese Adresse Ihnen gehört.",
     otherwise: "Haben Sie den Code nicht verlangt? Dann brauchen Sie nichts zu tun.",
+  },
+  organisation: {
+    use: "Damit zeigen Sie, dass Sie bei dieser Organisation ein Postfach haben. Geben Sie ihn auf der Seite «Person bestätigen» ein.",
+    otherwise:
+      "Haben Sie den Code nicht verlangt? Dann hat jemand Ihre Adresse bei OpenAHV eingegeben. Ohne den Code geschieht nichts. " +
+      "Geben Sie ihn niemandem weiter.",
   },
 };
 
@@ -110,10 +117,65 @@ export const mails = {
   account_blocked: ({ rule }) =>
     letter(
       "Ihr Konto bei OpenAHV ist gesperrt",
-      `Das Team hat Ihr Konto gesperrt. Was von Ihnen öffentlich war, ist nicht mehr zu sehen.${rule ? ` Es geht um diese Regel: ${pageUrl(`/regeln#${rule}`)}` : ""}`,
+      `Das Team hat Ihr Konto gesperrt. Was von Ihnen öffentlich war, ist nicht mehr zu sehen.${RULE(rule)}`,
       `Ihre Daten können Sie weiterhin herunterladen und löschen: ${pageUrl("/konto")}`,
       `Sind Sie nicht einverstanden? Schreiben Sie uns, dann sieht es sich eine zweite Person an: ${pageUrl("/meldung")}`,
     ),
+
+  invitation: ({ token, organisation, days }) =>
+    letter(
+      "Einladung zu OpenAHV",
+      "OpenAHV ist eine unabhängige Seite zur Zukunft der AHV. Fachleute veröffentlichen dort eigene Vorschläge, gerechnet mit einem offenen Modell.",
+      `Wir laden Sie ein, mitzumachen. Ihre Adresse haben wir auf der Webseite Ihrer Organisation gefunden (${organisation}).`,
+      `Hier eröffnen Sie Ihr Konto:\n${pageUrl(`/konto-erstellen#${token}`)}\nDer Link gilt ${days} Tage und nur für diese Adresse.`,
+      "Möchten Sie nicht, brauchen Sie nichts zu tun. Danach löschen wir Ihre Adresse von selbst.",
+    ),
+
+  person_confirmed: () =>
+    letter(
+      "Ihre Person ist bei OpenAHV bestätigt",
+      "Das Team hat Ihre Angaben angeschaut und bestätigt. Sie können Vorschläge jetzt teilen und veröffentlichen.",
+      `Zu Ihrem Arbeitsplatz: ${pageUrl("/arbeitsplatz")}`,
+      "Die Bestätigung gilt zwei Jahre. Vorher schreiben wir Ihnen.",
+    ),
+
+  person_rejected: () =>
+    letter(
+      "Ihre Bestätigung bei OpenAHV hat noch nicht geklappt",
+      `Den Grund und den nächsten Weg sehen Sie nach dem Anmelden: ${pageUrl("/konto#person")}`,
+      "Ihr Konto bleibt offen. Rechnen und Speichern gehen weiterhin.",
+    ),
+
+  person_revoked: ({ rule }) =>
+    letter(
+      "Ihre Bestätigung bei OpenAHV gilt nicht mehr",
+      `Das Team hat die Bestätigung Ihrer Person entzogen. Was von Ihnen öffentlich war, ist nicht mehr zu sehen.${RULE(rule)}`,
+      `Den Grund sehen Sie nach dem Anmelden: ${pageUrl("/konto#person")}`,
+      `Sind Sie nicht einverstanden? Schreiben Sie uns, dann sieht es sich eine zweite Person an: ${pageUrl("/meldung")}`,
+    ),
+
+  profile_approved: () =>
+    letter(
+      "Ihre neuen Angaben bei OpenAHV gelten",
+      "Das Team hat Ihre neuen Angaben angeschaut. Sie sind ab jetzt zu sehen.",
+      `Zu Ihrem Profil: ${pageUrl("/konto#person")}`,
+    ),
+
+  profile_rejected: () =>
+    letter(
+      "Ihre neuen Angaben bei OpenAHV gelten noch nicht",
+      `Das Team hat nicht alles übernommen. Bis dahin gelten die bisherigen Angaben. Den Grund sehen Sie nach dem Anmelden: ${pageUrl("/konto#person")}`,
+    ),
+
+  profile_hidden: ({ rule }) =>
+    letter(
+      "Ihr Profil bei OpenAHV ist verborgen",
+      `Ihr öffentliches Profil ist zurzeit nicht zu sehen.${RULE(rule)}`,
+      `Sind Sie nicht einverstanden? Schreiben Sie uns, dann sieht es sich eine zweite Person an: ${pageUrl("/meldung")}`,
+    ),
+
+  profile_shown: () =>
+    letter("Ihr Profil bei OpenAHV ist wieder zu sehen", "Das Team hat noch einmal hingeschaut. Ihr öffentliches Profil ist wieder da."),
 
   account_unblocked: () =>
     letter(

@@ -148,8 +148,9 @@ export async function seed() {
     ...ACCOUNTS.flatMap((entry) => account(entry)),
     ...PEOPLE.map(confirmed),
     [
-      "INSERT INTO verification (id, member_id, method, strength, status, confirmed_name, requested_at) VALUES (?, 'beispiel-h', 'call', 'strong', 'pending', 'Beispielperson H', ?)",
+      "INSERT INTO verification (id, member_id, method, strength, status, requested_at, submitted_at) VALUES (?, 'beispiel-h', 'call', 'strong', 'pending', ?, ?)",
       random.id(),
+      STARTED,
       STARTED,
     ],
   ]);
