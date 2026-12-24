@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import importlib
 import json
 import re
 import sys
@@ -22,10 +23,9 @@ WEB = paths.REPO_ROOT / "web"
 if str(WEB / "fakten") not in sys.path:
     sys.path.insert(0, str(WEB / "fakten"))
 
-import fakten_eigene as eigene  # noqa: E402
-from fakten_daten import Chart, load_facts  # noqa: E402
-
-CHARTS = load_facts()
+# ``web/fakten`` is a folder of scripts, no package.
+eigene: Any = importlib.import_module("fakten_eigene")
+CHARTS: dict[str, Any] = importlib.import_module("fakten_daten").load_facts()
 OWN = eigene.load_own()
 SHOWN = {(name, key) for name, chart in CHARTS.items() for key, _ in chart.shown()}
 
@@ -137,7 +137,7 @@ def test_the_list_for_the_workshop() -> None:
 
 
 def test_only_offered_series_carry_the_fields_the_workshop_reads() -> None:
-    chart: Chart = CHARTS[OWN.never[0]]
+    chart = CHARTS[OWN.never[0]]
     assert eigene.own_name(chart, chart.shown()[0][0]) == {}
     line = CHARTS["kinder-je-frau"]
     assert eigene.own_name(line, "ziffer") == {
