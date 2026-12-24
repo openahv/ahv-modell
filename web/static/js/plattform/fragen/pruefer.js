@@ -62,6 +62,17 @@ const PERSONAL = [
 
 // ---- Was an der Stelle stehen muss ----------------------------------------------------------------------------------------------------------------
 
+// Steht an der Stelle der ganze Name, darf im Satz das Kürzel stehen.
+const FULL_NAMES = {
+  AHVG: "bundesgesetz über die alters- und hinterlassenenversicherung",
+  BFS: "bundesamt für statistik",
+  BSV: "bundesamt für sozialversicherungen",
+  BV: "bundesverfassung",
+  EFV: "finanzverwaltung",
+  SECO: "staatssekretariat für wirtschaft",
+  SNB: "nationalbank",
+};
+
 // Kürzel und Namen, die jede Antwort benutzen darf.
 const KNOWN = new Set(["AHV", "IV", "EL", "KI", "MWST", "OpenAHV", "CSV", "CHF", "AVS", "AI", "TVA", "IVA", "AVS/AI", "OASI", "VAT", "ID"]);
 const COMMON = words(
@@ -162,6 +173,8 @@ const OPPOSITES = [
 ].map((pair) => pair.map((list) => words(list, "giu")));
 const countOf = (pattern, text) => (text.match(pattern) ?? []).length;
 const NOTS = words("nicht|nie|niemals|kein\\p{L}*|weder", "giu");
+const PLAIN_NO =
+  /^(?:nein|non|no|das (?:geht|stimmt|gilt|trifft) (?:so )?nicht(?: zu)?|das ist (?:so )?nicht (?:möglich|richtig))\s*[,:.]\s*(?:denn\s|weil\s|car\s|perché\s)?/iu;
 const PRICES = /preisen (?:von|des jahres) (\d{4})/i;
 
 const MARK = /\{([a-z0-9_]+)(?:@(\d{4}))?(?:\|([a-z0-9_-]+))?(?:\s*[:=][^{}]*)?\}/g;
@@ -179,17 +192,17 @@ const CUT = /[,.](?!\d)|[;:]|\s(?:und(?! (?:\p{L}+|\d+) monat)|oder|sowie|währe
 const cutsOf = (text) => [...text.matchAll(CUT)].map((match) => match.index);
 const partAt = (cuts, at) => cuts.filter((cut) => cut < at).length;
 
-// Wo die gekennzeichneten Zahlen einer Stelle in ihrem Text stehen, der Reihe nach.
-function placesOfMarks({ text, marks }) {
-  const spots = [];
-  let from = 0;
-  for (const [label, origin] of marks) {
-    const at = text.indexOf(label, from);
-    if (at < 0) continue;
-    from = at + label.length;
-    spots.push({ at, end: from, label, origin });
-  }
-  return spots;
+// Was ein Satz sagt und ob er es verneint.
+const claimOf = (told, rules) => {
+  const text = told.replace(PLAIN_NO, "") || told;
+  return { text, stems: new Set(wordsOf(told, rules).map((word) => stem(word, rules))), negated: NEGATION.test(text) };
+};
+
+// Der ganze Satz und seine Hälften: In «Wer früher will, muss sich vorher anmelden, denn rückwirkend geht es nicht» gilt das «nicht» nur für die zweite.
+const HALVES = /[,;]\s+(?=(?:denn|weil|aber|doch|sondern|obwohl|während|und|oder)\s)|[;:]\s|\s(?=(?:aber|sondern)\s)/iu;
+function halvesOf(sentence, rules) {
+  const halves = sentence.split(HALVES).filter((half) => /\p{L}/u.test(half));
+  return [sentence, ...(halves.length > 1 ? halves : [])].map((text) => claimOf(text, rules));
 }
 
 /** Eine Stelle, so aufbereitet, dass sich jeder Satz schnell mit ihr vergleichen lässt. */
@@ -199,7 +212,7 @@ function readPlace(place, index) {
   const labels = new Map(); // «q|fund_ratio|base|2040» -> «29,8 %»
   const passages = [];
   for (const piece of place.pieces) {
-    const spots = placesOfMarks(piece);
+    const spots = piece.marks.map(([label, origin, at]) => ({ at, end: at + label.length, label, origin }));
     for (const { label, origin } of spots) if (!labels.has(origin)) labels.set(origin, label);
     let from = 0;
     for (const sentence of sentencesOf(piece.text)) {
@@ -208,7 +221,7 @@ function readPlace(place, index) {
       const { rest } = referencesIn(sentence);
       const cuts = cutsOf(sentence);
       const inside = (at) => spots.find((spot) => at >= spot.at - start && at < spot.end - start);
-      const numbers = numbersIn(rest).map((number) => {
+      const numbers = withLaterUnit(numbersIn(rest), rest).map((number) => {
         const { label = "", origin = "" } = inside(number.at) ?? {};
         return { ...number, label, origin, clause: partAt(cuts, number.at) };
       });
@@ -217,8 +230,9 @@ function readPlace(place, index) {
         title,
         numbers,
         years: new Set(numbers.filter(({ kind }) => kind === "year").map(({ value }) => value)),
-        stems: new Set(wordsOf(sentence, rules).map((word) => stem(word, rules))),
-        negated: NEGATION.test(sentence),
+        // «Bis 2130.» sagt erst mit dem Titel «Wie weit rechnet das Modell?» etwas.
+        isShort: wordsOf(sentence, rules).length < 3,
+        halves: halvesOf(sentence, rules),
         scenarios: scenariosIn(sentence),
       });
     }
@@ -244,7 +258,7 @@ function readPlace(place, index) {
       ...passages.flatMap(({ years }) => [...years]),
       ...numbersIn(`${place.title}\n${place.page}`).flatMap(({ kind, value }) => (kind === "year" ? [value] : [])),
     ]),
-    stems: new Set([...title, ...passages.flatMap(({ stems }) => [...stems])]),
+    stems: new Set([...title, ...passages.flatMap(({ halves: [{ stems }] }) => [...stems])]),
     articles: new Set(articles),
     paragraphs: new Set(paragraphs),
     decisions: new Set([...decisions, place.id.toUpperCase()]),
@@ -263,6 +277,15 @@ const grouped = (list, keyOf) => {
 const near = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
 
 const STRICT = new Set(["%", "pp", "mrd", "mio", "fr"]); // Bei diesen Einheiten muss die Stelle dieselbe nennen.
+
+// «Nach 3 Jahren sind es 17,1, nach 4 Jahren 24,0 und nach 5 Jahren 31,5 Prozent»: Die Einheit steht nur beim letzten.
+function withLaterUnit(numbers, text) {
+  return numbers.map((number, i) => {
+    if (number.kind !== "number" || number.unit || !/^(?:,| und| oder| bis) /.test(text.slice(number.end))) return number;
+    const later = numbers.slice(i + 1).find(({ unit }) => STRICT.has(unit));
+    return later ? { ...number, unit: later.unit } : number;
+  });
+}
 const sameUnit = (written, found, ofPlace) =>
   written === found || (written === "" && found !== "") || (found === "" && (!STRICT.has(written) || written === ofPlace));
 
@@ -306,8 +329,10 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
     return false;
   };
   // Wie viel von einem Satz in einem Satz der Stelle steht. Ihr Titel zählt halb: «Wert: 65» sagt erst mit ihm etwas.
-  const rate = (stems, passage) =>
-    stems.length ? stems.reduce((sum, word) => sum + (covers(passage.stems, word) ? 1 : covers(passage.title, word) ? 0.5 : 0), 0) / stems.length : 1;
+  const rate = (stems, { title, isShort, halves: [whole] }) =>
+    stems.length
+      ? stems.reduce((sum, word) => sum + (covers(whole.stems, word) ? 1 : covers(title, word) ? (isShort ? 1 : 0.5) : 0), 0) / stems.length
+      : 1;
   const share = (list, stems) => (list.length ? list.filter((word) => covers(stems, word)).length / list.length : 1);
 
   // Alles, was sich ohne Stelle sagen lässt.
@@ -333,7 +358,8 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
     if (!paragraphs.every((name) => set.some((place) => place.paragraphs.has(name)))) return "article";
     if (articles.length && !lawsIn(text).every((name) => set.some((place) => place.laws.has(name)))) return "article";
     if (!decisions.every((name) => set.some((place) => place.decisions.has(name) || place.all.includes(name.toLowerCase())))) return "source";
-    if (!acronymsIn(text).every((name) => KNOWN.has(name) || askedNames.has(name) || set.some(({ names }) => names.has(name)))) return "source";
+    const isNamed = (name) => set.some(({ names, all }) => names.has(name) || (FULL_NAMES[name] && all.includes(FULL_NAMES[name])));
+    if (!acronymsIn(text).every((name) => KNOWN.has(name) || askedNames.has(name) || isNamed(name))) return "source";
     if (![...text.matchAll(PERSON), ...text.matchAll(PARTY)].every(([, name]) => says(name))) return "source";
     if (!(text.match(DOMAIN) ?? []).every(says)) return "address";
     if (!quotesIn(text).every((quote) => says(quote) || askedLow.includes(evenly(quote).toLowerCase()))) return "quote";
@@ -346,8 +372,15 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
   }
 
   // Sagt der Satz das Gegenteil dessen, was an der Stelle steht? Verglichen wird mit den ähnlichsten Sätzen.
-  function contradicts(text, stems, passages) {
-    const rated = passages.map((passage) => [passage, share(stems, passage.stems)]);
+  function contradicts(told, stems, passages) {
+    // «Nein, …» und «Das geht nicht, denn …» antworten auf die Frage. Verglichen wird, was danach kommt.
+    const text = told.replace(PLAIN_NO, "") || told;
+    const own = new Set(stems);
+    const rated = passages.map(({ halves }) => {
+      // Dem Satz am ähnlichsten ist, was ihn deckt und selbst kaum mehr sagt.
+      const likeness = halves.map((half) => share(stems, half.stems) * share([...half.stems], own));
+      return [halves[likeness.indexOf(Math.max(...likeness))], share(stems, halves[0].stems)];
+    });
     const best = Math.max(0, ...rated.map(([, score]) => score));
     if (best < SAME_TOPIC) return false;
     const negated = NEGATION.test(text);
@@ -540,7 +573,7 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
       if (!pattern.test(sentence.text)) continue;
       const told = new Set(parts.filter((part) => part.origin?.startsWith(`m|${name}|`)).map(({ label }) => Number(label)));
       for (const { value: year, at } of sentence.numbers.filter(({ kind, value }) => kind === "year" && !told.has(value))) {
-        const same = (passage) => passage.years.has(year) && pattern.test(passage.text) && passage.negated === sentence.negated;
+        const same = ({ years, text, halves: [{ negated }] }) => years.has(year) && pattern.test(text) && negated === sentence.negated;
         if (set.some((place) => place.passages.some(same))) continue;
         const first = facts.landmarks[name]?.[sentence.scenarios[0] ?? "base"];
         if (first === undefined || CONDITION.test(sentence.text)) return true;
@@ -696,7 +729,8 @@ export const tidied = (text) =>
 const REMOVE = words(
   "weg|weglassen|abschaff\\p{L}*|streich\\p{L}*|gestrichen|ohne|kein\\p{L}*|null|aufheb\\p{L}*|ganz ab|abstell\\p{L}*|ausschalt\\p{L}*|supprim\\p{L}*|sans|senza|elimin\\p{L}*|abolish\\p{L}*|remove|without",
 );
-const ONE = words("einen?|eins|un|une|uno|una|one|a");
+const ONE =
+  /(?<!\p{L})(?:ein(?:en?|em)?|une?|un[oa]?|one|a)\s+(?:(?:ganz\p{L}*|volle\p{L}*)\s+)?(?:jahr|\p{L}*prozent|\p{L}*punkt|promille|an(?:née)?|point|pour ?cent|anno|punto|per cento|year|percent)/iu;
 
 /**
  * Welche Werte eine Frage für einen Regler nennt: die Zahl selbst oder ein Mehr und Weniger gegenüber heute. Nennt sie keinen, ist die Menge leer.

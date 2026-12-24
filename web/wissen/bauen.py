@@ -800,11 +800,12 @@ EVENTS = ("fund_used_up_first", "pay_as_you_go_negative_first")
 """Landmarks whose year a sentence of the AI may claim, checked against the export."""
 
 
-def chat_facts(work: Workshop) -> dict[str, Any]:
+def chat_facts(work: Workshop, places: Iterable[Place]) -> dict[str, Any]:
     """What the server tells the AI about the calculator and what the checker knows of the model.
 
     Every slider of the main view with its limits, the value of today and how a change is given:
     ``from`` a year on (a law) or ``until`` a year (a development). A share is told in percent.
+    ``examples`` are the ready answers that set a slider, for questions that name no value.
     """
     model, parameters = work.data["model"], work.data["parameters"]
     groups = read_json(work.dist / "daten" / "regler.json")["groups"]
@@ -830,8 +831,15 @@ def chat_facts(work: Workshop) -> dict[str, Any]:
             "from": slider["reform"],
             "until": slider["support_year"],
         }
+    examples: dict[str, list[str]] = {name: [] for name in sliders}
+    for place in places:
+        if isinstance(place, Answer) and place.calculator:
+            for name in re.findall(r"[#&](\w+)=", place.calculator):
+                if name in examples:
+                    examples[name].append(place.id)
     return {
         "sliders": sliders,
+        "examples": {name: listed for name, listed in examples.items() if listed},
         "years": {
             "first": model["first_projection_year"],
             "last": model["last_year"],
@@ -908,7 +916,7 @@ def publish(
     known = {place.id: place for place in places}
     work.problems += place_problems(work, places)
     index = index_of(work, places, asked or {})
-    chat = chat_facts(work)
+    chat = chat_facts(work, places)
     if work.problems:
         raise KnowledgeError("Wissensbasis:\n  " + "\n  ".join(work.problems))
     folder = work.dist / "daten" / "wissen"

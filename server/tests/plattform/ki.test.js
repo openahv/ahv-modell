@@ -69,7 +69,7 @@ test("nach dem ersten Wort wechselt das Modell nie mehr", async () => {
       throw new Error("abgebrochen");
     },
   });
-  await assert.rejects(read(await ai.ask(question())), /abgebrochen/);
+  await assert.rejects(read(await ai.ask(question())), /antwortet nicht/);
   assert.deepEqual(asked, ["klug"]);
 });
 

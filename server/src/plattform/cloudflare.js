@@ -1,6 +1,6 @@
 // Die Umgebung bei Cloudflare. Namen wie env.DB stehen in wrangler.jsonc.
 
-import { aiOf } from "./ki.js";
+import { aiOf, openAiLike, workersAi } from "./ki.js";
 
 /** Der Motor für db.js auf D1. */
 export function d1Driver(binding) {
@@ -32,7 +32,13 @@ export function cloudflareEnvironment(env) {
     driver: d1Driver(env.DB),
     secondDriver: d1Driver(env.STOP_LIST),
     mail: noMail, // ersetzt der Baustein «konten» durch den echten Versand
-    ai: aiOf({}), // ersetzt der Baustein «chat» durch die echten Anbieter
+    ai: aiOf({
+      cloudflare: workersAi(env.AI),
+      infomaniak: openAiLike(
+        () => `https://api.infomaniak.com/2/ai/${env.INFOMANIAK_PRODUKT}/openai/v1/chat/completions`,
+        () => env.INFOMANIAK_TOKEN,
+      ),
+    }),
     files: {
       async text(path) {
         const answer = await env.FILES.fetch(new URL(path, "https://files.invalid/"));
