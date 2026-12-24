@@ -97,8 +97,6 @@ def test_every_link_leads_to_a_page_and_an_anchor(dist: Path, pages: dict[str, P
         for tag, link in page.references():
             if re.match(r"(?i)https?:|mailto:|data:", link):
                 continue
-            if (f"{name}.html", link) in today.PLACEHOLDER_LINKS:
-                continue
             target, anchor = address(link, name)
             if target not in pages:
                 if not (dist / target).is_file():
