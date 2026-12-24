@@ -1,13 +1,20 @@
 // Ein offener Vorschlag: Kopf, Lage, Ansicht, Verlauf und die Rechnung im Hintergrund. Hier läuft alles zusammen, gezeichnet und gerechnet wird anderswo.
 
 import { announce, clear, el, openDialog } from "../bausteine.js";
+import { quoteFrom } from "./anker.js";
+import * as edit from "./bearbeiten.js";
 import { showReasoning } from "./bild.js";
+import { groupOf } from "./finden.js";
 import { showHead } from "./kopf.js";
-import { showSituation, situationOf } from "./lage.js";
+import { downloadCopy, showSituation, situationOf } from "./lage.js";
+import { showReading } from "./lesen.js";
+import { offerNote } from "./markieren.js";
+import { nameOfPart } from "./namen.js";
 import { startNumbers } from "./rechnung.js";
 import { createColumn } from "./spalte.js";
 import { compareVersions } from "./streit.js";
-import { pastBand, showHistory } from "./verlauf.js";
+import { askName, pastBand, showHistory } from "./verlauf.js";
+import { evidenceFrom } from "./wahl.js";
 import { startNotes } from "./zettel.js";
 
 /** Wie die Ansichten in der Adresse heissen. */
@@ -21,7 +28,9 @@ const FAR = { account: 0, device: 1, window: 2 }; // wie weit etwas noch vom Kon
  *   onAddress: (view: string) => void, takeOver: () => void, openPlace: (note: object) => void, compute?: Function }} setup
  *   onAddress: Die Ansicht oder die Kennung ist neu. takeOver: hier weiterarbeiten, statt im anderen Fenster. openPlace: zum Ort einer Notiz, der nicht in
  *   diesem Vorschlag liegt
- * @returns {Promise<{ show: (view: string) => void, goTo: (spot: string) => void, focusTitle: () => void, leave: () => void }>}
+ * @returns {Promise<{ show: (view: string) => void, goTo: (spot: string) => void, read: (place: object) => void, notes: object, openNotes: () => void,
+ *   parts: () => object, commands: () => [string, string, () => void][], focusTitle: () => void, leave: () => void }>}
+ *   read: etwas in der Spalte nachlesen. parts und commands: was die Suche in diesem Vorschlag findet
  */
 export async function showWork({ t, member, place, draft, notebook, view, toList, onAddress, takeOver, openPlace, compute }) {
   const situation = el("div", { class: "a-situation", role: "status", hidden: true });
@@ -110,6 +119,10 @@ export async function showWork({ t, member, place, draft, notebook, view, toList
 
   /** Springt zu einem Teil. Wer gerade den Text oder die Fragen liest, landet im Bild, dort steht alles. */
   function goTo(spot) {
+    if (spot === "ganzes") {
+      head.focusTitle();
+      return;
+    }
     if (reasoning?.view !== "picture") show("bild");
     reasoning?.goTo(spot);
   }
@@ -140,6 +153,108 @@ export async function showWork({ t, member, place, draft, notebook, view, toList
     return FAR[others.place] > FAR[own.place] || (others.problem && !own.problem) ? { ...own, ...others } : own;
   }
   const resume = () => Promise.all([draft.resume(), notebook.resume()]);
+  /** Alle Notizen. Steht der Fokus gerade in einem Teil des Bildes, beginnt die neue dort. */
+  function openNotes() {
+    const spot = document.activeElement?.closest?.(".p-reason [data-spot]")?.dataset.spot;
+    notes.openAt(spot && nameOfPart(t, draft.content, spot) !== null ? spot : "ganzes");
+  }
+
+  // ---- Nachlesen, ohne wegzugehen ---------------------------------------------------------------------------------------------------------------
+
+  /** @param {{ anchor: string, title: string, address: string }} place */
+  function read(place) {
+    const { anchor, title: label } = place;
+    const here = { anchor, label, document: draft.id };
+    const host = el("div", {});
+    /** @param {Range | null} range ein markierter Satz, sonst gehört die Notiz zum Ganzen */
+    const write = (range = null) => {
+      papers.hidden = false;
+      own.choose(range ? { ...here, detail: quoteFrom(text, range) } : here);
+      own.write();
+    };
+    const { papers, text } = showReading(host, {
+      t,
+      place,
+      onEvidence: isWritable() ? () => takeEvidence(place) : null,
+      onNote: may("save") ? () => write() : null,
+    });
+    const own = notes.at(papers, here);
+    papers.hidden = notebook.at(anchor, draft.id).length === 0; // ein leeres Blatt steht erst da, wenn jemand schreiben will
+    const offer = may("save") ? offerNote({ label: t("lesen.notiz"), root: () => text, onPick: write }) : null;
+    column.open(label, host, {
+      onClose() {
+        own.stop();
+        offer?.stop();
+      },
+    });
+  }
+
+  /** «Als Beleg nehmen»: Die Person sagt, was er belegt. */
+  function takeEvidence({ anchor, title: label }) {
+    const { goal, steps, objections, side_effects: effects } = draft.content;
+    const owners = [
+      ["goal", t("stelle.ziel"), goal.evidence],
+      ...[...steps, ...objections, ...effects].map(({ id, evidence }) => [id, nameOfPart(t, draft.content, id), evidence]),
+    ];
+    const take = (owner) => {
+      dialog.close();
+      let id = null;
+      draft.change((now) => {
+        id = edit.add(now.draft, "evidence", evidenceFrom(anchor, label));
+        if (id && owner) edit.attachEvidence(now.draft, owner, id);
+      });
+      if (id === null) announce(t("schreiben.kein_platz"));
+      else {
+        column.uncover();
+        goTo(id);
+      }
+    };
+    const choice = (name, owner) => el("li", {}, el("button", { type: "button", onclick: () => take(owner) }, el("b", {}, name)));
+    const dialog = openDialog(t("lesen.als_beleg"), [
+      el("p", {}, t("lesen.wofuer")),
+      el(
+        "ul",
+        { class: "r-choices" },
+        owners.map(([id, name]) => choice(name, id)),
+        choice(t("lesen.noch_nichts"), null),
+      ),
+    ]);
+  }
+
+  // ---- Suchen -------------------------------------------------------------------------------------------------------------------------------------
+
+  /** Alle Wörter eines Teils, damit die Suche auch findet, was in einer Antwort oder in einem «Warum so?» steht. */
+  const wordsIn = (part) =>
+    Object.entries(part)
+      .filter(([name, value]) => typeof value === "string" && !["id", "ref", "kind", "step", "url"].includes(name))
+      .map(([, value]) => value)
+      .join(" ");
+  function parts() {
+    const { content } = draft;
+    const list = [
+      ["summary", content.summary],
+      ["goal", `${content.goal.text} ${content.goal.why}`],
+      ["turning_point", content.turning_point],
+      ...edit.idsOf(content).map((id) => [id, wordsIn(edit.find(content, id).part)]),
+    ];
+    return groupOf(
+      "begruendung",
+      list.filter(([, text]) => text.trim()),
+      ([id, text]) => ({ title: nameOfPart(t, content, id), text, run: () => goTo(id) }),
+      { isQuiet: true },
+    );
+  }
+  const commands = () =>
+    [
+      [t("kopf.notizen"), "N", openNotes],
+      [t("kopf.verlauf"), "", openHistory],
+      isWritable() && [t("verlauf.jetzigen_benennen"), "Strg S", () => askName({ t, draft })],
+      draft.canUndo && isWritable() && [t("finden.zurueck"), "Strg Z", () => turn("undo")],
+      ...Object.keys(VIEWS).map((name) => [t(`finden_ansicht.${name}`), name === "bild" ? "B" : "", () => show(name)]),
+      onShare && [t("kopf.wer_liest"), "", onShare],
+      onPublish && [t("kopf.veroeffentlichen"), "", onPublish],
+      [t("lage.kopie"), "", () => downloadCopy(draft)],
+    ].filter(Boolean);
 
   // ---- Verlauf ------------------------------------------------------------------------------------------------------------------------------
 
@@ -208,6 +323,8 @@ export async function showWork({ t, member, place, draft, notebook, view, toList
     await parts[name](host, item(), { onDone: () => dialog.close() });
   };
 
+  const onShare = may("share") ? inDialog(t("kopf.wer_liest"), "showShare") : null;
+  const onPublish = may("publish") ? inDialog(t("kopf.veroeffentlichen"), "showSubmit") : null;
   const head = showHead({
     t,
     draft,
@@ -226,10 +343,10 @@ export async function showWork({ t, member, place, draft, notebook, view, toList
       get canUndo() {
         return undoNote !== null;
       },
-      open: () => notes.open(),
+      open: openNotes,
     },
-    onShare: may("share") ? inDialog(t("kopf.wer_liest"), "showShare") : null,
-    onPublish: may("publish") ? inDialog(t("kopf.veroeffentlichen"), "showSubmit") : null,
+    onShare,
+    onPublish,
   });
 
   // ---- Was sich ändert ----------------------------------------------------------------------------------------------------------------------
@@ -279,6 +396,11 @@ export async function showWork({ t, member, place, draft, notebook, view, toList
   return {
     show,
     goTo,
+    read,
+    notes,
+    openNotes,
+    parts,
+    commands,
     focusTitle: head.focusTitle,
     leave() {
       closed = true;

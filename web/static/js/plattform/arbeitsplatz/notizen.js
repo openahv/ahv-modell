@@ -26,14 +26,16 @@ const NEW = "+"; // das leere Blatt
  *   place?: Place | null, places?: (() => Place[]) | null, news?: (note: object) => News | null, onGo: (note: object) => void, onUse?: ((note: object) => void) | null,
  *   onRemove?: (undo: () => void) => void }} setup groups: die Auswahl über der Liste, zum Beispiel «Dieser Vorschlag» und «Alle». Jeder Name steht bei den Sätzen
  *   places: Orte zum Auswählen. Dann steht statt des Namens eine Auswahl über dem leeren Blatt
- * @returns {{ choose: (place: Place | null) => void, write: () => void, draw: () => void, stop: () => void }} write: der Fokus geht ins leere Blatt
+ *   Ohne Auswahl (groups leer) stehen nur die Notizen zum gewählten Ort da
+ * @returns {{ choose: (place: Place | null) => void, write: () => void, goTo: (id: string) => void, draw: () => void, stop: () => void }} write: der Fokus
+ *   geht ins leere Blatt
  */
 export function showNotes(
   host,
   { t, notebook, model, mayWrite, groups, place = null, places = null, news = () => null, onGo, onUse = null, onRemove = () => {} },
 ) {
   let chosen = place;
-  let group = groups[0].name;
+  let group = groups[0]?.name;
   let most = AT_ONCE;
   let isTyping = false;
   let before = null; // die Notiz, wie sie war, bevor jemand hineinschrieb
@@ -140,8 +142,10 @@ export function showNotes(
     const here = all.filter(isAtPlace);
     const others = all.filter((note) => !here.includes(note));
     const changed = others.filter((note) => news(note) !== null);
-    const choices = [...groups.map(({ name, has }) => [name, others.filter(has)]), ...(changed.length ? [["geaendert", changed]] : [])];
-    const [name, list] = choices.find(([one]) => one === group) ?? choices[0];
+    const choices = groups.length
+      ? [...groups.map(({ name, has }) => [name, others.filter(has)]), ...(changed.length ? [["geaendert", changed]] : [])]
+      : [];
+    const [name = null, list = []] = choices.find(([one]) => one === group) ?? choices[0] ?? [];
     adaptKeepingFocus(
       frame,
       el(
@@ -151,7 +155,7 @@ export function showNotes(
           ? el(
               "section",
               { class: "n-here", dataset: { spot: "hier" } },
-              places ? placeChoice() : el("h3", {}, t("notizen.hier", { ort: chosen.label })),
+              places ? placeChoice() : el("h3", {}, groups.length ? t("notizen.hier", { ort: chosen.label }) : t("notizen.titel")),
               chosen.detail ? el("p", { class: "n-quote" }, `«${chosen.detail.quote}»`) : null,
               mayWrite
                 ? el(
@@ -170,29 +174,31 @@ export function showNotes(
               !here.length && !mayWrite ? el("p", { class: "p-empty" }, t("notizen.leer")) : null,
             )
           : null,
-        el(
-          "section",
-          { dataset: { spot: "liste" } },
-          chosen && others.length ? el("h3", {}, t("notizen.andere")) : null,
-          others.length
-            ? el(
-                "div",
-                { class: "n-groups", role: "group", "aria-label": t("notizen.auswahl") },
-                choices.map(([one, { length }]) =>
-                  button(`group ${one}`, t(`notizen.${one}`, { zahl: length }), { kind: "n-group", pressed: one === name }),
-                ),
-              )
-            : null,
-          list.length
-            ? el(
-                "ul",
-                { class: "n-list" },
-                list.slice(0, most).map((note) => paper(note)),
-              )
-            : null,
-          list.length > most ? button("more", t("notizen.mehr"), { kind: "knopf-leise p-small" }) : null,
-          !others.length && !chosen ? el("p", { class: "p-empty" }, t("notizen.leer")) : null,
-        ),
+        groups.length === 0
+          ? null
+          : el(
+              "section",
+              { dataset: { spot: "liste" } },
+              chosen && others.length ? el("h3", {}, t("notizen.andere")) : null,
+              others.length
+                ? el(
+                    "div",
+                    { class: "n-groups", role: "group", "aria-label": t("notizen.auswahl") },
+                    choices.map(([one, { length }]) =>
+                      button(`group ${one}`, t(`notizen.${one}`, { zahl: length }), { kind: "n-group", pressed: one === name }),
+                    ),
+                  )
+                : null,
+              list.length
+                ? el(
+                    "ul",
+                    { class: "n-list" },
+                    list.slice(0, most).map((note) => paper(note)),
+                  )
+                : null,
+              list.length > most ? button("more", t("notizen.mehr"), { kind: "knopf-leise p-small" }) : null,
+              !others.length && !chosen ? el("p", { class: "p-empty" }, t("notizen.leer")) : null,
+            ),
         el("p", { class: "p-hint" }, t("notizen.privat")),
       ),
     );
@@ -307,6 +313,13 @@ export function showNotes(
       draw();
     },
     write,
+    /** Der Fokus geht in diese Notiz. */
+    goTo(id) {
+      const node = fieldAt(id);
+      node?.focus();
+      if (node) caretToEnd(node);
+      node?.scrollIntoView?.({ block: "nearest" });
+    },
     draw,
     stop,
   };

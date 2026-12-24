@@ -42,7 +42,7 @@ const shortened = (text) => (text.length <= MOST ? text : `${text.slice(0, MOST 
 /** Wie ein Teil heisst: seine Art und seine ersten Wörter, zum Beispiel «Einwand: Wer körperlich arbeitet …». Null, wenn es ihn nicht gibt. */
 export function nameOfPart(t, content, id) {
   if (id === "goal") return t("stelle.ziel");
-  if (id === "summary" || id === "turning_point") return t(`stelle.${id}`);
+  if (["summary", "turning_point", "ganzes"].includes(id)) return t(`stelle.${id}`);
   const found = find(content, id);
   if (!found) return null;
   const { title, text, short } = found.part;

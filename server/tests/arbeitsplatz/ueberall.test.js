@@ -10,6 +10,7 @@ const { PACE } = await import(`${modules}arbeitsplatz/speichern.js`);
 const { call, callAll } = await import(`${modules}api.js`);
 const { closePanel } = await import(`${modules}bausteine.js`);
 const { session } = await import(`${modules}sitzung.js`);
+const { CALM } = await import(`${modules}arbeitsplatz/markieren.js`);
 const { pageName, placesHere, start } = await import(`${modules}arbeitsplatz/ueberall.js`);
 Object.assign(PACE, { device: 5, account: 20, foreign: 20 });
 const N = textsOf("notizen");
@@ -77,16 +78,18 @@ function write(text) {
   node.append(document.createTextNode(text));
   node.dispatchEvent(new Event("input", { bubbles: true }));
 }
-function select(text) {
-  const walker = document.createTreeWalker(main(), 4);
+/** Markiert ein paar Wörter. @returns {Promise<Element | null>} der Knopf daneben, sobald er da sein müsste */
+async function select(text, root = main()) {
+  const walker = document.createTreeWalker(root, 4);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const place = node.data.indexOf(text);
     if (place < 0) continue;
     getSelection().setBaseAndExtent(node, place, node, place + text.length);
     document.dispatchEvent(new Event("selectionchange"));
-    return;
+    await new Promise((resolve) => setTimeout(resolve, CALM)); // begann später und läuft gleich lang, also ist der Knopf vorher dran
+    return document.querySelector(".n-bubble");
   }
-  assert.fail(`«${text}» steht nicht da`);
+  return assert.fail(`«${text}» steht nicht da`);
 }
 
 test("was auf einer Seite einen Ort hat: Titel, Abschnitte, Quellen und Grafiken, aber nichts, das nur aufklappt", () => {
@@ -110,8 +113,8 @@ test("was auf einer Seite einen Ort hat: Titel, Abschnitte, Quellen und Grafiken
 
 test("einen Satz markieren und dazu etwas notieren: Die Notiz kennt den Wortlaut, und der Text der Seite bleibt, wie er ist", async () => {
   const before = main().textContent;
-  select("Das Geld ist 2045 aufgebraucht.");
-  await until(() => document.querySelector(".n-bubble"), "Der Knopf erscheint nicht");
+  assert.ok((await select("Abmelden", document.body)) === null, "neben Wörtern ausserhalb des Textes erscheint kein Knopf");
+  assert.ok(await select("Das Geld ist 2045 aufgebraucht."), "Der Knopf erscheint nicht");
   press(N["seite.markiert"]);
   assert.ok(panel().textContent.includes("«Das Geld ist 2045 aufgebraucht.»"));
   write("Gut erklärt");
@@ -181,6 +184,18 @@ test("Notizen zu anderen Orten führen dorthin: zum Vorschlag, zur Quelle auf ei
   assert.deepEqual(went, ["/annahmen.html#q-bsv_fp", "/arbeitsplatz#dokument-q5kb9t-beispiel", "/vorschlag/K7M2QX/2"]);
 });
 
+test("eine Notiz aus einem Vorschlag steht auch bei ihrer Quelle, auf jeder Seite, wo die Quelle steht", async () => {
+  here.notebook.write({
+    anchor: "quelle:bsv_fp",
+    anchor_label: "Finanzperspektiven",
+    body: "Aus dem Vorschlag",
+    document: "dokument-q5kb9t-beispiel",
+    model: { version: "2.0.0", commit: "0".repeat(40) },
+  });
+  assert.deepEqual(flags(), [N["blatt.eine"].replace("{ort}", "Finanzperspektiven")]);
+  await until(() => mine("Aus dem Vorschlag"), "Sie kommt nie an");
+});
+
 test("ein gesperrtes Konto liest seine Notizen, aber es gibt kein Feld zum Schreiben", async () => {
   closePanel();
   here = await start({ ...(await session()), can: [] });
@@ -189,4 +204,8 @@ test("ein gesperrtes Konto liest seine Notizen, aber es gibt kein Feld zum Schre
   press(N["notizen.alle"].slice(0, 4));
   assert.equal(panel().querySelectorAll(".n-paper").length, 3);
   assert.equal(panel().querySelectorAll("[contenteditable], [data-do^=remove]").length, 0);
+  closePanel();
+  document.body.innerHTML = `${MENU}<main>${PAGE}</main>`; // ohne die Seite der Person, die schreiben darf
+  here = await start({ ...(await session()), can: [] });
+  assert.ok((await select("Das Geld ist 2045 aufgebraucht.")) === null, "neben dem Satz erscheint kein Knopf");
 });

@@ -191,7 +191,9 @@ test("zu einem neuen Vorschlag wartet die Notiz, bis er im Konto steht, und weis
   isThere = true;
   await pass(PACE.account);
   assert.deepEqual([(await inAccount()).length, notebook.get(id).document, notebook.get(other).document], [2, draft.id, null]);
-  assert.equal(notebook.at("regler:reference_age_men", draft.id).length, 1);
+  const bodiesFor = (document) => notebook.at("regler:reference_age_men", document).map(({ body }) => body);
+  assert.equal(bodiesFor(draft.id).length, 2, "die zu diesem Vorschlag und die zu keinem");
+  assert.equal(bodiesFor("dokument-ganz-anderes").length, 1, "nur die zu keinem");
   const late = notebook.write(noteAt("Zu spät", { document: "gibtesnichtgibtesnicht" }));
   await pass(PACE.account);
   assert.deepEqual([notebook.get(late).document, notebook.state.problem, (await inAccount()).length], [null, null, 3]);

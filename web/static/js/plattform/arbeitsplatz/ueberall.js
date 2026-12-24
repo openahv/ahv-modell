@@ -7,6 +7,7 @@ import { closePanel, el, icon, openPanel, ready } from "../bausteine.js";
 import { currentModel } from "../modell.js";
 import { textsOf } from "../texte.js";
 import { anchorOfAddress, findQuote, lookUp, openDirectory, quoteFrom, readAnchor } from "./anker.js";
+import { offerNote } from "./markieren.js";
 import { startNotebook } from "./notizbuch.js";
 import { showNotes } from "./notizen.js";
 import { newsOfPlace, newsOfQuote } from "./zettel.js";
@@ -142,7 +143,7 @@ export async function start(member, { go = (address) => location.assign(address)
   }
 
   function open(place = placeNow()) {
-    bubble.remove();
+    bubble?.hide();
     if (panel) panel.choose(place);
     else {
       const host = el("div", {});
@@ -208,29 +209,9 @@ export async function start(member, { go = (address) => location.assign(address)
     entry.textContent = total ? t("seite.menue_zahl", { zahl: total }) : t("seite.menue");
   }
 
-  const bubble = el(
-    "button",
-    { type: "button", class: "n-bubble", dataset: { extra: "" }, onclick: () => open(placeOfSelection()) },
-    icon("note", 16),
-    t("seite.markiert"),
-  );
-  bubble.addEventListener("mousedown", (event) => event.preventDefault()); // der Satz bleibt markiert
-  let timer = null;
-  function onSelection() {
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      const selection = getSelection();
-      const isText = selection?.rangeCount && String(selection).trim().length > 2 && main.contains(selection.anchorNode);
-      if (!isText || panel !== null || selection.anchorNode.parentElement?.closest("input, textarea, [contenteditable]")) {
-        bubble.remove();
-        return;
-      }
-      const { bottom, left } = selection.getRangeAt(0).getBoundingClientRect();
-      document.body.append(bubble);
-      bubble.style.top = `${bottom + scrollY + 8}px`;
-      bubble.style.left = `${Math.max(8, Math.min(left, innerWidth - 150)) + scrollX}px`;
-    }, 250);
-  }
+  const bubble = mayWrite
+    ? offerNote({ label: t("seite.markiert"), root: () => main, isBusy: () => panel !== null, onPick: () => open(placeOfSelection()) })
+    : null;
 
   const entry = el("button", { type: "button", class: "p-link" });
   entry.addEventListener("click", () => {
@@ -238,7 +219,6 @@ export async function start(member, { go = (address) => location.assign(address)
     open();
   });
   document.querySelector("#p-account li")?.after(el("li", {}, entry));
-  if (mayWrite) document.addEventListener("selectionchange", onSelection);
   main.addEventListener("pointerdown", ({ target }) => {
     touched = target;
   });

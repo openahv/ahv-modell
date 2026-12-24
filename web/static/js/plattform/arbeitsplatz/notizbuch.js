@@ -58,9 +58,9 @@ class Notebook {
   get(id) {
     return this.#notes.get(this.#idOf(id)) ?? null;
   }
-  /** Die Notizen an einem Ort. @param {string | null} [document] nur zu diesem Vorschlag */
+  /** Die Notizen an einem Ort. @param {string | null} [document] die zu diesem Vorschlag und die zu keinem. Ohne Angabe alle */
   at(anchor, document = null) {
-    return this.all.filter((note) => note.anchor === anchor && (document === null || note.document === document));
+    return this.all.filter((note) => note.anchor === anchor && (document === null || note.document === null || note.document === document));
   }
   /** Wie viele Notizen hängen an jedem Ort? @param {string | null} document die zu diesem Vorschlag und die zu keinem */
   countAt(document) {

@@ -102,8 +102,12 @@ export function chooseGoal(write, content) {
 
 // ---- Ein Beleg -------------------------------------------------------------------------------------------------------------------------------------
 
-/** Ein Gesetz erkennt man an der Nummer der Systematischen Rechtssammlung. Ob eine Quelle amtlich ist, sagt die Suche nicht. */
-const kindOf = ({ a, t: title }) => (a === "entscheid" ? "model" : /\bSR \d/.test(title) ? "law" : "other"); // prettier-ignore
+/** Aus einer Quelle oder einem Entscheid von OpenAHV wird ein Beleg. Ein Gesetz erkennt man an der Nummer der Systematischen Rechtssammlung. */
+export const evidenceFrom = (anchor, title) => ({
+  ref: anchor,
+  short: title.slice(0, LENGTH.evidence.short),
+  kind: anchor.startsWith("entscheid:") ? "model" : /\bSR \d/.test(title) ? "law" : "other",
+});
 
 /**
  * Das Fenster «Beleg dazu»: einer, der im Vorschlag schon steht, eine Quelle oder ein Entscheid von OpenAHV, oder etwas Eigenes.
@@ -143,11 +147,7 @@ export async function chooseEvidence(write, say, content, owner) {
       .filter(({ a }) => a === "quelle" || a === "entscheid")
       .slice(0, 12); // prettier-ignore
     status.textContent = words.value.trim() ? (found.length ? "" : t("beleg.kein_treffer")) : t("beleg.suchen_hinweis");
-    clear(hits).append(
-      ...found.map((entry) =>
-        choice(entry.t, entry.s, () => take({ ref: anchorOfAddress(entry.u), short: entry.t.slice(0, LENGTH.evidence.short), kind: kindOf(entry) })),
-      ),
-    );
+    clear(hits).append(...found.map((entry) => choice(entry.t, entry.s, () => take(evidenceFrom(anchorOfAddress(entry.u), entry.t)))));
   });
 
   const link = el("input", { type: "url", inputmode: "url", placeholder: "https://", maxlength: LENGTH.evidence.url });

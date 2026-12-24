@@ -1,17 +1,22 @@
 // Der Arbeitsplatz. Eine Seite, zwei Ansichten: ohne Kennung die Liste der eigenen Vorschläge, mit «#kennung» ein offener Vorschlag und dahinter die Ansicht,
 // zum Beispiel «#kennung/fragen». «#neu» beginnt einen neuen. Die Kennung steht hinter dem «#», so landet sie in keinem Protokoll.
 
-import { isPreview, newId } from "../api.js";
-import { clear, el, patiently, startPage } from "../bausteine.js";
+import { callAll, isPreview, newId } from "../api.js";
+import { clear, el, fromStage, openPanel, patiently, startPage } from "../bausteine.js";
+import { loadData } from "../daten.js";
 import { currentModel } from "../modell.js";
-import { isOwnDevice } from "../sitzung.js";
+import { can, isOwnDevice } from "../sitzung.js";
+import { formatDay } from "../zahlen.js";
+import { anchorOfAddress, lookUp, openDirectory } from "./anker.js";
+import { groupOf, groupsOfSite, openFinder } from "./finden.js";
 import { claim, openDevice } from "./geraet.js";
 import { emptyProposal } from "./inhalt.js";
+import { showReading } from "./lesen.js";
 import { showList } from "./liste.js";
 import { startNotebook } from "./notizbuch.js";
-import { lookUp, openDirectory } from "./anker.js";
 import { showWork, VIEWS } from "./offen.js";
 import { attach, newDraft, openDraft } from "./speichern.js";
+import { listenToKeys, showKeys } from "./tasten.js";
 
 const WAY = /^#([\w-]{20,40})(?:\/([a-z]+))?$/;
 const FIRST_VIEW = Object.keys(VIEWS)[0];
@@ -130,9 +135,89 @@ export async function start({ t, member, place }) {
       return;
     }
     const places = await openDirectory().catch(() => null);
-    const address = places && lookUp(places, anchor).address;
-    if (address) window.open(`${document.body.dataset.root ?? "/"}${address}`, "_blank", "noopener");
+    const found = places && lookUp(places, anchor);
+    if (found?.address) read(found);
   }
+
+  /** Etwas nachlesen: neben dem offenen Vorschlag, sonst im Fenster rechts. */
+  function read({ anchor, title, address }) {
+    if (shown) return shown.read({ anchor, title, address });
+    const host = el("div", {});
+    openPanel(title, host);
+    showReading(host, { t, place: { anchor, title, address } });
+  }
+
+  // ---- Suchen und Kürzel, überall auf dieser Seite gleich ------------------------------------------------------------------------------------------
+
+  const keys = [
+    ["Strg K", t("tasten.suchen")],
+    ["Strg Z", t("tasten.zurueck")],
+    ["Strg Umschalt Z", t("tasten.vor")],
+    ["Strg S", t("tasten.stand")],
+    ["N", t("tasten.notiz")],
+    ["B", t("tasten.begruenden")],
+    ["?", t("tasten.liste")],
+  ];
+  let index = null; // das Verzeichnis der ganzen Seite, es lädt mit der ersten Suche
+  let cards = []; // die eigenen Vorschläge
+  const synonyms = () => index?.words ?? {};
+  function groupsNow() {
+    const commands = [
+      ...(shown?.commands() ?? []),
+      can("save") && [t("finden.neu"), "", () => location.assign("#neu")],
+      shown && [t("finden.liste"), "", () => location.assign("#")],
+      fromStage(3) && [t("finden.andere"), "", () => location.assign("/vorschlaege")],
+      [t("tasten.titel"), "?", () => showKeys(t, keys)],
+    ].filter(Boolean);
+    const others = cards.filter(({ id }) => id !== shown?.entry.draft.id);
+    const notes = groupOf(
+      "notiz",
+      notebook.all,
+      (note) => ({
+        title: note.body.split("\n", 1)[0].slice(0, 120),
+        hint: note.anchor_label,
+        text: `${note.body} ${note.anchor_label} ${note.anchor_detail?.quote ?? ""}`,
+        run: () => (shown ? shown.notes.openNote(note) : openPlace(note)),
+      }),
+      { synonyms, isQuiet: true },
+    );
+    return [
+      notes,
+      ...(shown ? [shown.parts()] : []),
+      groupOf(
+        "vorschlag",
+        others,
+        ({ id, title, updated_at }) => ({ title: title || t("liste.ohne_titel"), hint: formatDay(updated_at), run: () => location.assign(`#${id}`) }),
+        { synonyms },
+      ),
+      groupOf("befehl", commands, ([title, hint, run]) => ({ title, hint, run })),
+      ...(index ? groupsOfSite(index, ({ t: title, u: address }) => read({ anchor: anchorOfAddress(address), title, address })) : []),
+    ];
+  }
+  function find() {
+    const finder = openFinder({ t, groups: groupsNow() });
+    // Was noch lädt, kommt dazu. Ohne Leitung bleibt es beim Eigenen.
+    const more = async (loading, take) => {
+      const loaded = await loading.catch(() => null);
+      if (loaded === null) return;
+      take(loaded);
+      finder.refresh(groupsNow());
+    };
+    if (index === null) more(loadData("suche"), (loaded) => (index = loaded)); // prettier-ignore
+    more(callAll("/documents?kind=proposal"), (loaded) => (cards = loaded)); // prettier-ignore
+  }
+  listenToKeys({ "/": find, n: () => shown?.openNotes(), b: () => shown?.show(FIRST_VIEW), "?": () => showKeys(t, keys) }, { k: find });
+  // Der Knopf «Suchen» im Kopf öffnet hier dasselbe Feld. Am Fenster und früh, bevor die Suche der ganzen Seite ihn hört.
+  addEventListener(
+    "click",
+    (event) => {
+      if (!event.target.closest?.("#suche-auf")) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      find();
+    },
+    true,
+  );
   let wanted = null; // dieser Teil soll zu sehen sein, sobald der andere Vorschlag offen ist
 
   function leave() {

@@ -163,19 +163,14 @@ export async function startNotes({ t, draft, notebook, column, mayWrite, goTo, o
         },
       });
       panel = showNotes(host, {
-        t: words,
-        notebook,
-        model: { version, commit },
+        ...shared,
         mayWrite: mayWrite(),
         groups: [
           { name: "vorschlag", has: isHere },
           { name: "alle", has: () => true },
         ],
         place,
-        news: newsOf,
-        onGo: go,
         onUse: use,
-        onRemove,
       });
     }
     if (place) panel.write();
@@ -188,7 +183,15 @@ export async function startNotes({ t, draft, notebook, column, mayWrite, goTo, o
     if (!isSame) onChange();
   });
 
+  const shared = { t: words, notebook, model: { version, commit }, news: newsOf, onGo: go, onRemove };
   return {
+    /** Nur die Notizen zu einem Ort, in einem Platz, der jemand anderem gehört, zum Beispiel unter einer Quelle. */
+    at: (host, place) => showNotes(host, { ...shared, mayWrite: mayWrite(), groups: [], place }),
+    /** Zeigt eine bestimmte Notiz. */
+    openNote(note) {
+      open({ anchor: note.anchor, label: note.anchor_label || words("blatt.ohne_ort"), document: note.document });
+      panel.goTo(note.id);
+    },
     /** Wie viele Notizen hängen an dieser Stelle im Bild? */
     countOf: (spot) => counts.get(anchorOfSpot(spot)) ?? 0,
     get count() {

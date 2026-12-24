@@ -2,93 +2,20 @@
 // und sagt, was sich dort geändert hat.
 
 import assert from "node:assert/strict";
-import { afterEach, test } from "node:test";
-import { openPage, preview, textsOf } from "../hilfe/seite.js";
+import { test } from "node:test";
+import { call, callAll, column, FIRST, G, inHead, MODEL, N, open as openPage, pause, press, preview, screen, T, type, until } from "./werkbank.js";
 
-const modules = "../../../web/static/js/plattform/";
-const { PACE } = await import(`${modules}arbeitsplatz/speichern.js`);
-const { call, callAll } = await import(`${modules}api.js`);
-Object.assign(PACE, { device: 5, account: 30, foreign: 30, retry: [40, 40, 40, 40] });
-const T = textsOf("arbeitsplatz");
-const N = textsOf("notizen");
-
-// Auf einem breiten Bildschirm steht die Spalte neben der Arbeit, auf einem schmalen liegt sie darüber.
-let isWide = true;
-globalThis.matchMedia = (query) => ({ matches: query === "(min-width: 62rem)" && isWide, addEventListener: () => {} });
-
-let onHash = () => {};
-const goTo = (hash) => {
-  history.replaceState(null, "", hash === "#" ? location.pathname : hash);
-  onHash();
-};
-const listen = globalThis.addEventListener;
-globalThis.addEventListener = (name, run, ...more) => {
-  if (name === "hashchange") onHash = run;
-  else listen(name, run, ...more);
-};
-location.assign = goTo;
-globalThis.DOMParser ??= window.DOMParser;
-const opened = [];
-window.open = (address) => opened.push(address);
-
-const START = `<main><h1>Start</h1><h2 id="erster">Erster</h2><p>Ohne Reform ist das Geld im AHV-Fonds <b>2045</b> aufgebraucht. Danach fehlt es.</p>
-  <h2 id="zweiter">Zweiter</h2><p>Etwas ganz anderes.</p></main>`;
-const SEARCH = {
-  kinds: {},
-  words: {},
-  entries: [
-    { a: "seite", t: "Start: Erster", u: "index.html#erster", s: "", k: "" },
-    { a: "quelle", t: "Finanzperspektiven", u: "annahmen.html#q-bsv_fp", s: "", k: "" },
-    { a: "entscheid", t: "C-1.4 Wirkung", u: "entscheide/C-1-erwerb.html#c-1-4", s: "", k: "" },
-    { a: "annahme", t: "Referenzalter Männer", u: "annahmen.html#p-reference_age_men", s: "", k: "" },
-  ],
-};
-const MODEL = { version: "2.0.0", commit: "0".repeat(40), data_as_of: "2025-12-31" };
-const readTexts = globalThis.fetch;
-globalThis.fetch = async (address) => {
-  const path = String(address);
-  if (path.endsWith("/plattform/modell.json")) return Response.json(MODEL);
-  if (path.endsWith("/plattform/anker.json")) return Response.json({ "quelle:alt": "quelle:bsv_fp", "quelle:weg": null });
-  if (path.endsWith("/daten/suche.json")) return Response.json(SEARCH);
-  if (path.endsWith("/index.html")) return new Response(START, { headers: { "content-type": "text/html" } });
-  return readTexts(address);
-};
-
-const until = async (check, what) => {
-  for (let count = 0; count < 500; count += 1) {
-    const found = await check();
-    if (found) return found;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  return assert.fail(what);
-};
-const G = "dokument-q5kb9t-beispiel";
 let page = null;
-async function open() {
-  for (const key of Object.keys(sessionStorage)) if (key.startsWith("openahv.vorschau.geraet.")) sessionStorage.removeItem(key);
-  page = await openPage("arbeitsplatz", { who: "beispiel-g", hash: `#${G}` });
+async function open(options) {
+  page = await openPage(`#${G}`, options);
   await until(() => document.querySelector(".r-objection .r-note"), "Der Vorschlag öffnet sich nicht");
 }
-afterEach(async () => {
-  preview.break("");
-  isWide = true;
-  goTo("#");
-  await until(() => document.querySelector(".a-head") === null, "Der Vorschlag bleibt offen");
-});
 
-const column = () => document.querySelector(".a-column:not([hidden])") ?? document.querySelector(".p-panel");
 const papers = () => [...column().querySelectorAll(".n-list .n-text")].map((node) => node.textContent);
 const fresh = () => [...column().querySelectorAll("[data-key]")].find((node) => node.dataset.key === "+");
 const paperWith = (text) => [...column().querySelectorAll(".n-paper")].find((node) => node.textContent.includes(text));
-const press = (node, label) => [...node.querySelectorAll("button")].find((one) => one.textContent === label).click();
 const mark = (spot) => document.querySelector(`[data-do="note ${spot}"]`);
 const inAccount = () => callAll("/notes");
-function type(node, text) {
-  node.focus();
-  node.append(document.createTextNode(text));
-  node.dispatchEvent(new Event("input", { bubbles: true }));
-}
-const pause = () => new Promise((resolve) => setImmediate(resolve));
 
 test("eine Notiz zu einem Einwand: Sie entsteht beim Schreiben, die Marke wird gelb, und nach dem Neuladen ist sie noch da", async () => {
   await open();
@@ -172,9 +99,7 @@ test("der Ort fehlt oder heisst neu: Die Notiz bleibt und sagt es, und sie rutsc
   await note("text:index#erster", "Alter Satz", quote("Ohne Reform ist der AHV-Fonds 2049 leer."));
   await note("text:index#erster", "Gleicher Satz", quote("Ohne Reform ist das Geld im AHV-Fonds 2045 aufgebraucht."));
   await note("text:index#dritter", "Verschwundener Abschnitt", quote("Es war einmal."));
-  goTo("#");
-  await until(() => document.querySelector(".a-head") === null, "Der Vorschlag bleibt offen");
-  await openPageAgain();
+  await open({ keep: true });
   (await until(() => inHead("Notizen, 3 zu diesem Vorschlag"), "Die Zahl im Kopf stimmt nicht")).click();
   press(column(), N["notizen.alle"].replace("{zahl}", "10"));
   const says = (body) => paperWith(body).querySelector(".n-news")?.textContent ?? "";
@@ -189,11 +114,6 @@ test("der Ort fehlt oder heisst neu: Die Notiz bleibt und sagt es, und sie rutsc
   const saved = await until(async () => (await inAccount()).find(({ body, revision }) => body === "Alter Satz" && revision > 1), "Es kommt nicht an");
   assert.equal(saved.anchor_detail.quote, "Ohne Reform ist das Geld im AHV-Fonds 2045 aufgebraucht.");
 });
-async function openPageAgain() {
-  page = await openPage("arbeitsplatz", { who: "beispiel-g", hash: `#${G}`, keep: true });
-  await until(() => document.querySelector(".r-objection .r-note"), "Der Vorschlag öffnet sich nicht");
-}
-
 test("zum Ort springen: ein Teil dieses Vorschlags, ein anderer Vorschlag, eine Quelle", async () => {
   await open();
   mark("m1").click();
@@ -205,9 +125,35 @@ test("zum Ort springen: ein Teil dieses Vorschlags, ein anderer Vorschlag, eine 
   assert.equal(document.activeElement.dataset.key, "m1.title");
   press(column(), N["notizen.alle"].replace("{zahl}", "4"));
   paperWith("Warum der Satz bei der Kürzung").querySelector(".n-place").click();
-  assert.deepEqual(await until(() => opened.length && opened.splice(0), "Es öffnet sich nichts"), ["/entscheide/C-1-erwerb.html#c-1-4"]);
+  await until(() => column().textContent.includes("Beim Bezug kommt es ganz an."), "Der Entscheid geht nicht daneben auf");
 });
-const inHead = (label) => [...document.querySelectorAll(".a-head button")].find((node) => (node.getAttribute("aria-label") ?? "").startsWith(label));
+
+test("beim Ziel steht nur, was zu diesem Vorschlag gehört, nie die Notiz zum Ziel eines anderen Vorschlags", async () => {
+  await open();
+  const model = { version: MODEL.version, commit: MODEL.commit };
+  for (const [body, document] of [
+    ["Zum anderen Ziel", FIRST],
+    ["Zu diesem Ziel", G],
+  ])
+    await call("PUT", `/notes/${crypto.randomUUID()}`, { anchor: "baustein:goal", anchor_label: "Ziel", body, document, model, revision: 0 });
+  await open({ keep: true });
+  mark("goal").click();
+  const here = () => [...column().querySelectorAll(".n-here .n-list .n-text")].map((node) => node.textContent);
+  await until(() => here().length, "Die Notiz fehlt");
+  assert.deepEqual(here(), ["Zu diesem Ziel"]);
+  assert.equal(mark("goal").getAttribute("aria-label").includes("2"), false, "auch die Marke zählt nur die eigene");
+});
+
+test("ein volles Blatt nimmt nichts mehr an und sagt, wie viel Platz hat", async () => {
+  await open();
+  mark("goal").click();
+  type(fresh(), "x".repeat(4000));
+  await pause();
+  const more = new window.InputEvent("beforeinput", { inputType: "insertText", data: "y", bubbles: true, cancelable: true });
+  document.activeElement.dispatchEvent(more);
+  assert.equal(more.defaultPrevented, true);
+  await page.says(N["blatt.voll"].replace("{zahl}", "4000"));
+});
 
 test("in die Begründung: Aus einer Notiz wird ein Einwand oder ein Grund, und sie selbst bleibt privat", async () => {
   await open();
@@ -229,7 +175,7 @@ test("in die Begründung: Aus einer Notiz wird ein Einwand oder ein Grund, und s
 });
 
 test("auf dem Handy liegt die Liste über der Arbeit und macht Platz, sobald jemand zum Ort will", async () => {
-  isWide = false;
+  screen.isWide = false;
   await open();
   mark("m1").click();
   assert.ok(document.querySelector(".p-panel") && document.querySelector(".a-column").hidden);

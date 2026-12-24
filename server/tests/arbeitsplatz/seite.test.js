@@ -2,74 +2,35 @@
 // Leitung fehlt, die Sitzung abläuft oder ein anderes Fenster dasselbe öffnet.
 
 import assert from "node:assert/strict";
-import { afterEach, test } from "node:test";
-import { openPage, preview, textsOf } from "../hilfe/seite.js";
+import { test } from "node:test";
+import {
+  call,
+  column,
+  field,
+  FIRST,
+  G,
+  goTo,
+  head,
+  inHead,
+  isOpen as opened,
+  MODEL,
+  open as openPage,
+  preview,
+  T,
+  type as typeInto,
+  until,
+} from "./werkbank.js";
 
 const modules = "../../../web/static/js/plattform/";
-const { PACE } = await import(`${modules}arbeitsplatz/speichern.js`);
-const { call } = await import(`${modules}api.js`);
 const { claim } = await import(`${modules}arbeitsplatz/geraet.js`);
 const { emptyProposal } = await import(`${modules}arbeitsplatz/inhalt.js`);
-const T = textsOf("arbeitsplatz");
-Object.assign(PACE, { device: 5, account: 40, retry: [60, 60, 60, 60] });
 
-// Ein Link auf eine Stelle derselben Seite wechselt im Browser nur, was hinter dem «#» steht, und meldet es der Seite.
-let onHash = () => {};
-const goTo = (hash) => {
-  history.replaceState(null, "", hash === "#" ? location.pathname : hash);
-  onHash();
-};
-// Im Browser gibt es die Seite nur einmal. Hier öffnet sie jede Prüfung neu, und zuhören soll nur die letzte.
-const listen = globalThis.addEventListener;
-globalThis.addEventListener = (name, run, ...more) => {
-  if (name === "hashchange") onHash = run;
-  else listen(name, run, ...more);
-};
-const MODEL = { version: "2.0.0", commit: "0".repeat(40), data_as_of: "2025-12-31" };
-const readTexts = globalThis.fetch;
-globalThis.fetch = async (address) => (String(address).endsWith("/plattform/modell.json") ? Response.json(MODEL) : readTexts(address));
-document.addEventListener(
-  "click",
-  (event) => {
-    const link = event.target.closest?.('a[href^="#"]');
-    if (!link) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    goTo(link.getAttribute("href"));
-  },
-  true,
-);
-location.assign = goTo;
-
-const until = async (check, what) => {
-  for (let count = 0; count < 600; count += 1) {
-    const found = await check();
-    if (found) return found;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  return assert.fail(what);
-};
 let page = null;
-const open = async (hash = "", options = {}) => {
-  for (const key of Object.keys(sessionStorage)) if (key.startsWith("openahv.vorschau.geraet.")) sessionStorage.removeItem(key);
-  page = await openPage("arbeitsplatz", { who: "beispiel-g", hash, ...options });
-  return page;
+const open = async (...wanted) => {
+  page = await openPage(...wanted);
 };
-// Jede Prüfung hinterlässt die Liste. So ist nichts mehr besetzt, was die nächste braucht.
-afterEach(async () => {
-  preview.break("");
-  goTo("#");
-  await until(() => document.querySelector(".a-head") === null, "Der Vorschlag bleibt offen");
-});
-
-const G = "dokument-q5kb9t-beispiel";
-const FIRST = "dokument-m4xq8t-beispiel";
 const main = () => document.querySelector("main");
-const field = (place) => [...document.querySelectorAll("[data-key]")].find((node) => node.dataset.key === place) ?? null;
-const head = () => document.querySelector(".a-head");
 const saved = () => head()?.querySelector(".a-saved").textContent;
-const inHead = (label) =>
-  [...head().querySelectorAll("button, a")].find((node) => (node.getAttribute("aria-label") ?? node.textContent).startsWith(label));
 const situation = () =>
   [...document.querySelectorAll(".a-situation")]
     .map((node) => node.textContent)
@@ -79,11 +40,8 @@ const rows = () => [...document.querySelectorAll(".a-list li")].map((node) => no
 function type(place, text) {
   const node = field(place);
   assert.ok(node, `Kein Feld ${place}`);
-  node.focus();
-  node.append(document.createTextNode(text));
-  node.dispatchEvent(new window.InputEvent("input", { bubbles: true }));
+  typeInto(node, text);
 }
-const opened = () => until(() => document.querySelector(".p-reason"), "Der Vorschlag öffnet sich nicht");
 const isSaved = () => until(() => saved() === T["stand.gespeichert"], "Es wird nicht gespeichert");
 const inAccount = async (id) => (await call("GET", `/documents/${id}`)).draft;
 
@@ -335,7 +293,7 @@ test("der Verlauf: benennen, ansehen, holen, und auch das lässt sich zurückneh
   type("goal.text", "Früher.");
   await isSaved();
   inHead(T["kopf.verlauf"]).click();
-  const panel = await until(() => document.querySelector(".p-panel"), "Der Verlauf geht nicht auf");
+  const panel = await until(() => column(), "Der Verlauf geht nicht auf");
   const inPanel = (label) => [...panel.querySelectorAll("button")].find((node) => node.textContent.includes(label));
   await until(() => panel.querySelector(".a-states"), "Der Verlauf ist leer");
   inPanel(T["verlauf.jetzigen_benennen"]).click();
@@ -367,7 +325,7 @@ test("Strg S speichert nichts Neues, es öffnet den Verlauf und sagt, dass alles
   const key = new window.KeyboardEvent("keydown", { key: "s", ctrlKey: true, bubbles: true, cancelable: true });
   field("goal.text").dispatchEvent(key);
   assert.equal(key.defaultPrevented, true);
-  assert.ok(document.querySelector(".p-panel"));
+  assert.ok(column());
   await page.says(T["verlauf.immer_gespeichert"]);
 });
 

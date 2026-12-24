@@ -6,6 +6,7 @@ import { WORKPLACE } from "./fehler-begruendung.js";
 import { DATA } from "./fehler-daten.js";
 import { DOCUMENTS } from "./fehler-dokumente.js";
 import { CHARTS } from "./fehler-grafiken.js";
+import { NOTES } from "./fehler-notizen.js";
 import { PERSON } from "./fehler-person.js";
 import { PAGES } from "./fehler-seiten.js";
 import { SAVING } from "./fehler-speichern.js";
@@ -175,6 +176,7 @@ export const MISTAKES = [
   ...DOCUMENTS,
   ...SAVING,
   ...WORKPLACE,
+  ...NOTES,
   ...CHARTS,
   ...PAGES,
 ];
