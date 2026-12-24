@@ -26,6 +26,9 @@ Herausgeberin ist die Organisation OpenAHV auf GitHub: ein unabhängiges Projekt
 @offen Das Projekt nimmt <a href="[[u contact_url]]" rel="noopener">Fragen, Fehlermeldungen und Einwände über GitHub</a> entgegen. So ist jede Frage mit ihrer Antwort öffentlich nachlesbar. Der Code, die Parameter, die Daten und alle Entscheide liegen im Repo <a href="[[u repo_url]]" rel="noopener">[[u repo_url]]</a>.
 @zu Das Projekt nimmt Fragen, Fehlermeldungen und Einwände über GitHub entgegen, sobald das Repo öffentlich ist. So ist jede Frage mit ihrer Antwort öffentlich nachlesbar. Der Quellcode wird mit der Veröffentlichung des Repos offengelegt, ebenso die Parameter, die Daten und alle Entscheide.
 
+@mit ## Wer bezahlt das?
+@mit [[u finanzierung]]
+
 ## Was OpenAHV ist und was nicht
 
 - **Ein Rechenmodell der geltenden Ordnung.** Es rechnet Bevölkerung, Erwerb und Beiträge, Renten und den Fonds Jahr für Jahr, nach dem Recht der Finanzperspektiven des BSV vom 2.7.2026 ([[d L-1.2]]).

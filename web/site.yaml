@@ -41,6 +41,9 @@ impressum_adresse: noch offen
 impressum_kontakt: noch offen
 impressum_team: noch offen
 
+# Wer das Projekt bezahlt. Der Satz steht nur hier. «Über uns», das Impressum und die fertige Antwort dazu nehmen ihn von hier.
+finanzierung: Niemand bezahlt OpenAHV. Es ist ein privates Projekt.
+
 # Reihenfolge der Hauptnavigation ohne Plattform: Dateinamen der Seiten ohne Endung; «entscheide» ist der Katalog,
 # «methode» der Methodenbericht (fehlt, solange «uv run ahv build-docs» nicht gelaufen ist)
 navigation:
