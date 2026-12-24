@@ -391,6 +391,43 @@ def test_the_library_of_charts_asks_only_for_charts(tmp_path: Path, index: dict[
     assert first == all_kinds[:1]
 
 
+def test_a_chart_asked_for_nearly_word_for_word_is_among_the_first_three(
+    tmp_path: Path, index: dict[str, Any]
+) -> None:
+    """Many ready answers name the same words; by points alone the chart would come after them."""
+    question = "Wie viel Geld hat die AHV heute?"
+    answers = [
+        place(f"antwort.geld_{n}", "answer", "ueber.html", f"Wie viel Geld hat {n}?", "Geld, AHV.")
+        for n in ("der Bund", "die Kasse", "die Post", "der Kanton")
+    ]
+    places = [*PLACES, *answers]
+    crowded = {
+        **index,
+        "places": [
+            {
+                **{"id": p.id, "kind": p.kind, "link": p.link, "title": p.title},
+                **{"page": p.page, "text": bauen.snippet(p)},
+                **({"also": [question]} if p.kind == "chart" else {}),
+            }
+            for p in places
+        ],
+        "terms": suchindex.SearchIndex.of(places, ASKED).written(),
+    }
+    exact, near, other, only_answers, two = ask(
+        tmp_path,
+        crowded,
+        (question, "", {"count": 5}),
+        ("Wie viel Geld hat die AHV denn heute?", "", {"count": 5}),
+        ("Wie viel Geld hat die Post?", "", {"count": 5}),
+        (question, "", {"count": 5, "kinds": ["answer"]}),
+        (question, "", {"count": 2}),
+    )
+    assert exact[2] == near[2] == "grafiken.fonds"
+    assert exact.count("grafiken.fonds") == 1
+    assert len(exact) == 5
+    assert "grafiken.fonds" not in [*other, *only_answers, *two]
+
+
 def test_what_was_before_comes_after_what_is_now(tmp_path: Path, index: dict[str, Any]) -> None:
     assert ask(tmp_path, index, "Sterblichkeit") == [["neu", "alt"]]
 

@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import math
 import operator
 import re
 import shutil
@@ -51,7 +52,16 @@ from ahv_model import web_export  # noqa: E402
 from ahv_model.yaml_io import read_yaml  # noqa: E402
 
 BUILD_FILE = WEB_DIR / "build.py"
-CONTENT = ("antworten", "alltag", "aussen", "begriffe", "faelle", "suchwoerter", "zahlen")
+CONTENT = (
+    "antworten",
+    "alltag",
+    "aussen",
+    "begriffe",
+    "faelle",
+    "regler",
+    "suchwoerter",
+    "zahlen",
+)
 """The files with words next to this script, without their ending."""
 
 OUTSIDE_KINDS = ("law", "office")
@@ -597,6 +607,8 @@ class Answer(Place):
     read: list[str] = field(default_factory=list)
     calculator: str = ""
     """Address that opens the calculator with the setting the answer speaks of."""
+    chart: str = ""
+    """The id of the chart (``web/fakten/``) that shows the same."""
 
 
 def share_problems(work: Workshop, name: str, text: str) -> list[str]:
@@ -625,6 +637,11 @@ def answer_parts(filled: str) -> list[Any]:
     return [part for part in parts if part]
 
 
+def picture_of(chart: Place) -> str:
+    """The address of the whole picture of a chart, next to its page."""
+    return f"{chart.link.removesuffix('.html')}.svg"
+
+
 def answer_places(
     work: Workshop, known: Mapping[str, Place], listed: Mapping[str, Mapping[str, Any]]
 ) -> list[Answer]:
@@ -643,6 +660,10 @@ def answer_places(
             work.warnings.append(
                 f"{name}: galt nur bis {entry['until']:%d.%m.%Y}, bitte nachführen"
             )
+        chart = f"grafiken.{entry['chart']}" if "chart" in entry else ""
+        if chart and not (chart in known and (work.dist / picture_of(known[chart])).is_file()):
+            work.problems.append(f"{name}: die Grafik «{entry['chart']}» gibt es nicht")
+            continue
         named = set(re.findall(rf"{EXAMPLE}\w+", entry["text"]))
         runs = [values for run, values in work.settings.items() if run in named]
         work.problems += typed_problems(name, entry["text"], sources, runs)
@@ -669,6 +690,7 @@ def answer_places(
                 parts=answer_parts(filled),
                 read=[place.id for place in sources],
                 calculator=calculator,
+                chart=chart,
                 until=str(entry.get("until", "")),
             )
         )
@@ -807,7 +829,9 @@ def index_of(
         cases[key] = {"text": case["text"], "place": case["read"]}
     asked = asked_about(work, places, others)
     answers = work.content["antworten"]["answers"]
+    # Other ways to ask for a ready answer or a chart: who types one nearly word for word means it.
     also = {f"antwort.{key}": entry["also"] for key, entry in answers.items() if entry.get("also")}
+    also |= {key: list(entry["questions"]) for key, entry in others.items() if "questions" in entry}
     return {
         "commit": work.commit,
         "rules": suchindex.rules(
@@ -832,6 +856,67 @@ def index_of(
         ],
         "terms": suchindex.SearchIndex.of(places, asked).written(),
         "asking": suchindex.SearchIndex.of_asking(places, asked).written(),
+    }
+
+
+EVENTS = ("fund_used_up_first", "pay_as_you_go_negative_first")
+"""Landmarks whose year a sentence of the AI may claim, checked against the export."""
+
+
+def chat_facts(work: Workshop, places: Iterable[Place]) -> dict[str, Any]:
+    """What the server tells the AI about the calculator and what the checker knows of the model.
+
+    Every slider of the main view with its limits, the value of today and how a change is given:
+    ``from`` a year on (a law) or ``until`` a year (a development). A share is told in percent.
+    ``examples`` are the ready answers that set a slider, for questions that name no value,
+    ``megabytes`` is what a browser loads at most before it can calculate.
+    """
+    model, parameters = work.data["model"], work.data["parameters"]
+    groups = read_json(work.dist / "daten" / "regler.json")["groups"]
+    listed = work.content["regler"]["sliders"]
+    missing = {name for group in groups for name in group["parameters"]} - set(listed)
+    if missing:
+        work.problems.append(f"regler.yaml: es fehlen {', '.join(sorted(missing))}")
+    sliders = {}
+    for name, entry in listed.items():
+        slider = parameters.get(name, {}).get("slider") or {}
+        if not slider.get("offered"):
+            work.problems.append(f"regler.yaml: den Regler «{name}» gibt es nicht")
+            continue
+        values = parameters[name]["values"][web_export.BASE]
+        year = parameters[name]["horizon"] or model["last_year"]
+        now = values[work.site.year_index(year)] if isinstance(values, list) else values
+        sliders[name] = {
+            **entry,
+            "min": slider["min"],
+            "max": slider["max"],
+            "step": slider["step"],
+            "now": now,
+            "percent": parameters[name]["unit"].startswith("Anteil"),
+            "from": slider["reform"],
+            "until": slider["support_year"],
+        }
+    examples: dict[str, list[str]] = {name: [] for name in sliders}
+    for place in places:
+        if isinstance(place, Answer) and place.calculator:
+            for name in re.findall(r"[#&](\w+)=", place.calculator):
+                if name in examples:
+                    examples[name].append(place.id)
+    loaded = [path for name in ("pyodide", "modell") for path in (work.dist / name).rglob("*")]
+    size = sum(path.stat().st_size for path in loaded if path.is_file())
+    return {
+        "sliders": sliders,
+        "examples": {name: listed for name, listed in examples.items() if listed},
+        "years": {
+            "first": model["first_projection_year"],
+            "last": model["last_year"],
+            "start": model["reform_start"],
+        },
+        "landmarks": {
+            event: {run: work.data["runs"][run]["landmarks"][event] for run in model["official"]}
+            for event in EVENTS
+        },
+        "megabytes": math.ceil(size / 1e6),
     }
 
 
@@ -866,6 +951,13 @@ def file_of(place: Place, known: Mapping[str, Place]) -> dict[str, Any]:
         ]
         if place.calculator:
             content["calculator"] = place.calculator
+        if place.chart:
+            chart = known[place.chart]
+            content["chart"] = {
+                "title": chart.title,
+                "link": chart.link,
+                "picture": picture_of(chart),
+            }
     if isinstance(place, NumberCard):
         content["series"], content["years"] = place.series, place.years
     return content
@@ -899,6 +991,7 @@ def publish(
     known = {place.id: place for place in places}
     work.problems += place_problems(work, places)
     index = index_of(work, places, asked or {})
+    chat = chat_facts(work, places)
     if work.problems:
         raise KnowledgeError("Wissensbasis:\n  " + "\n  ".join(work.problems))
     folder = work.dist / "daten" / "wissen"
@@ -907,6 +1000,8 @@ def publish(
     (folder / work.commit).mkdir(parents=True)
     written = json.dumps(index, ensure_ascii=False, separators=(",", ":"))
     (folder / f"index-{work.commit}.json").write_text(written, encoding="utf-8", newline="\n")
+    told = json.dumps(chat, ensure_ascii=False, separators=(",", ":"))
+    (folder / f"chat-{work.commit}.json").write_text(told, encoding="utf-8", newline="\n")
     for place in places:
         content = json.dumps(file_of(place, known), ensure_ascii=False, separators=(",", ":"))
         path = folder / work.commit / f"{place.id}.json"
@@ -956,16 +1051,61 @@ def build(
         raise site_builder().BuildError(str(error)) from error
 
 
+def filled_questions(work: Workshop, content: Mapping[str, Any]) -> dict[str, Any]:
+    """The test questions of ``server/betrieb/ki/fragen.yaml`` with the numbers of the export.
+
+    ``server/betrieb/ki/messen.js`` compares the answers of an AI with them. Each question gets its
+    group and its case, each fact its numbers with their origin, as in the files of the places.
+    """
+    letters = dict(zip("SRUHA", content["groups"], strict=True))
+    questions = []
+    for entry in content["questions"]:
+        group = letters.get(entry["id"][0], entry.get("group", ""))
+        facts = [
+            {"text": piece.text, "marks": piece.marks}
+            for fact in entry.get("facts", ())
+            for piece in stellen.pieces_of(work.filled(fact))
+        ]
+        questions.append(
+            {
+                "case": content["groups"].get(group, {}).get("case", "question"),
+                **entry,
+                "group": group,
+                "facts": facts,
+            }
+        )
+    return {"commit": work.commit, "questions": questions}
+
+
 def main() -> int:
     """Build the knowledge base of a website that is built already, and say what was built."""
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument(
         "--dist", type=Path, default=WEB_DIR / "dist", help="Ordner der gebauten Seite"
     )
+    parser.add_argument(
+        "--pruefsatz",
+        type=Path,
+        metavar="DATEI",
+        help="Nichts bauen, nur die Prüffragen der KI mit den Zahlen dieser Seite schreiben",
+    )
+    parser.add_argument(
+        "--fragen",
+        type=Path,
+        default=WEB_DIR.parent / "server" / "betrieb" / "ki" / "fragen.yaml",
+        help="Die Prüffragen dazu",
+    )
     arguments = parser.parse_args()
     if not (arguments.dist / "daten" / "stand.json").is_file():
         print(f"Fehler: in {arguments.dist} liegt keine gebaute Seite", file=sys.stderr)
         return 1
+    if arguments.pruefsatz:
+        filled = filled_questions(Workshop.of(arguments.dist, None), read_yaml(arguments.fragen))
+        arguments.pruefsatz.parent.mkdir(parents=True, exist_ok=True)
+        text = json.dumps(filled, ensure_ascii=False, indent=1)
+        arguments.pruefsatz.write_text(text, encoding="utf-8", newline="\n")
+        print(f"{len(filled['questions'])} Prüffragen -> {arguments.pruefsatz}")
+        return 0
     try:
         result = build(arguments.dist)
     except site_builder().BuildError as error:

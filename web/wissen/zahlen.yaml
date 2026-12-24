@@ -33,6 +33,9 @@ cards:
     words: [Fonds, Fondsstand, Stand des Fonds, Reserve, Topf, Vermögen, Milliarden, Kapital, compenswiss, Ausgleichsfonds, Guthaben]
     questions:
       - Wie viele Milliarden sind im AHV-Fonds?
+      - Wie viel Geld ist im AHV-Fonds?
+      - Wie viel Geld hat der Fonds noch?
+      - Wie gross ist der AHV-Fonds?
       - Wie viel Vermögen hat die AHV?
       - Wie viel Geld hat die AHV auf der hohen Kante?
     chart: index#franken
@@ -50,7 +53,7 @@ cards:
     read: d-2.1
   fonds_angelegt:
     series: [fund_invested_2025_prices, fund_invested]
-    title: Angelegtes Geld des AHV-Fonds
+    title: Anlagen der AHV
     text: >-
       Der Teil des Fonds, der wirklich angelegt ist. Nicht dabei sind das Darlehen an die Invalidenversicherung und das
       Geld, das im laufenden Betrieb steckt.
@@ -143,7 +146,7 @@ cards:
     read: d-1.2
   anlageergebnis:
     series: [investment_result_2025_prices, investment_result]
-    title: Anlageergebnis des Fonds
+    title: Anlageergebnis der AHV
     text: >-
       Was das angelegte Geld in einem Jahr einbringt, samt dem Zins der Invalidenversicherung und abzüglich der Kosten. Ist
       kein Geld mehr angelegt, wird daraus ein Schuldzins, und die Zahl ist negativ.

@@ -1,15 +1,20 @@
-// VORLÄUFIG (133): die Suche mit fertigen Antworten, noch ohne KI. Sie bleibt auch danach der Weg, wenn die KI fehlt oder die Tagesmenge aufgebraucht ist.
+// Fragen stellen und Antworten lesen, auf der Seite «Fragen» und im Fenster «Hilfe».
 //
-// Treffer erscheinen schon beim Tippen. Ist der beste eine fertige Antwort, steht sie offen da. Alles läuft im Browser, keine Frage geht hinaus.
+// Treffer erscheinen schon beim Tippen. Ist der beste eine fertige Antwort, steht sie offen da. Das läuft im Browser, keine Frage geht hinaus. Die KI
+// bekommt eine Frage erst, wenn jemand sie abschickt und vorher einmal zugestimmt hat. Fehlt sie oder macht sie Pause, bleibt die Suche.
 
-import { laeufe, openWoher, start } from "../../kern.js";
-import { announce, clear, el, field, icon, ready } from "../bausteine.js";
-import { loadData } from "../daten.js";
+import { isTarget } from "../../einstellung.js";
+import { clear, closePanel, el, field, icon, onSubmit, ready } from "../bausteine.js";
 import { textsOf } from "../texte.js";
-import { entryOf, knowledge, LONGEST, linkTo, placeOf, searchSite, yearsOf } from "./suchlogik.js";
+import { askAndShow, clock, SERVICES } from "./antwort.js";
+import { chatStatus } from "./gespraech.js";
+import { number } from "./modell.js";
+import { personalIn } from "./persoenlich.js";
+import { entryOf, knowledge, LONGEST, linkTo, opensHere, placeOf, readyAnswer, searchSite, yearsOf } from "./suchlogik.js";
 
 const PAUSE = 250; // Millisekunden ohne Taste, bis die Suche läuft
 const SHORTEST = 3; // ab so vielen Zeichen sucht sie beim Tippen
+const PATIENCE = 400; // Millisekunden, so lange wartet das Feld auf den Stand der KI
 const HITS = 5;
 const WEAK_HITS = 3; // so viele entfernte Treffer, wenn nichts genau passt
 
@@ -19,7 +24,33 @@ const root = () => document.body.dataset.root ?? "";
 document.head.append(el("link", { rel: "stylesheet", href: `${root()}css/plattform/fragen.css` }));
 
 // Die Hilfe öffnet auch die Fragen. Darum lädt sie erst auf Klick, sonst brauchten sich die beiden Dateien gegenseitig.
-const help = async (what, spot) => (await import("../hilfe/fenster.js")).openHelp(what, spot);
+const help = async (what, spot, more) => (await import("../hilfe/fenster.js")).openHelp(what, spot, more);
+
+let views = 0; // für Kennungen, die es auf der Seite nur einmal geben darf
+
+// Wer einmal zustimmt, muss es in diesem Fenster nicht nochmals tun. Es gilt nur für den Dienst, der dabei genannt war.
+const CONSENT = "openahv.ki";
+let consent = "";
+try {
+  consent = sessionStorage.getItem(CONSENT) ?? "";
+} catch {
+  // Der Browser speichert nichts. Dann gilt das Ja, bis die Seite schliesst.
+}
+function rememberConsent(provider) {
+  consent = provider;
+  try {
+    sessionStorage.setItem(CONSENT, provider);
+  } catch {
+    // wie oben
+  }
+}
+
+// Was im Rechner gerade verstellt ist, wenn jemand dort fragt. Die KI erfährt davon nur die Namen der Regler (promptFor() in server/src/chat/antworten.js).
+function settingsHere(page) {
+  if (page.replace(/\.html$/, "") !== "rechner" || isTarget(location.hash)) return null;
+  const { s: scenario, ...values } = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+  return { scenario: ["low", "high"].includes(scenario) ? scenario : "base", values };
+}
 
 /** Was in der Liste zu einem Treffer steht: Seite, Titel, erster Satz und, wenn es nur noch Geschichte ist, ein Vermerk. */
 export function hitContent(t, hit) {
@@ -72,23 +103,6 @@ export function summary(t, { hits, exact }) {
   return hits.length === 1 ? t("fragen.ein_treffer") : t("fragen.treffer", { zahl: hits.length });
 }
 
-// Eine Zahl aus dem Modell. Ein Klick zeigt, woher sie stammt. Das macht kern.js, sobald die Seite die Läufe des Modells geladen hat. Die Seiten der Plattform laden sie erst hier.
-function number(t, [label, origin]) {
-  const show = async () => {
-    if (laeufe) return;
-    try {
-      // Ohne Netz merkt sich kern.js den Fehler. Darum holt loadData() die Dateien zuerst, dort hilft ein zweiter Klick.
-      await Promise.all(["texte", "laeufe", "stand", "annahmen"].map(loadData));
-      await start();
-      await openWoher(origin);
-    } catch (error) {
-      console.error(error);
-      announce(t("fragen.laedt_nicht"));
-    }
-  };
-  return el("button", { type: "button", class: "zahl", title: t("fragen.woher"), dataset: { woher: origin }, onclick: show }, label);
-}
-
 // Der Weg, einen Fehler in genau dieser Antwort zu melden.
 const reportButton = (t, place) =>
   el(
@@ -97,6 +111,20 @@ const reportButton = (t, place) =>
     el("button", { type: "button", class: "p-link", onclick: () => help("report", place.id.replace(".", ":")) }, t("fragen.stimmt_nicht")),
   );
 
+// Die Grafik, die dasselbe zeigt wie die Antwort, klein und mit dem Weg zu ihrer Seite. Der Link nennt sie, das Bild selbst braucht keinen Namen mehr.
+const chartLink = (t, { title, link, picture }) =>
+  el(
+    "a",
+    { class: "q-chart", href: linkTo(link) },
+    el("img", { src: linkTo(picture), alt: "", width: 1600, height: 900, loading: "lazy" }),
+    el("span", {}, t("fragen.grafik", { titel: title })),
+  );
+
+// Im Rechner lädt der Link keine neue Seite. Auf dem Telefon läge das Fenster «Hilfe» sonst weiter darüber.
+function showCalculator() {
+  if (location.pathname.includes("rechner") && globalThis.matchMedia?.("(max-width: 48rem)").matches) closePanel();
+}
+
 function answerCard(t, place) {
   const text = place.parts.map((part) => (typeof part === "string" ? part : number(t, part)));
   return el(
@@ -104,8 +132,18 @@ function answerCard(t, place) {
     { class: "p-card q-answer" },
     el("h3", { tabindex: -1 }, place.title),
     el("p", {}, text),
+    place.chart ? chartLink(t, place.chart) : null,
     place.calculator
-      ? el("p", {}, el("a", { class: "knopf-leise p-small", href: root() + place.calculator }, icon("sliders"), t("fragen.im_rechner")))
+      ? el(
+          "p",
+          {},
+          el(
+            "a",
+            { class: "knopf-leise p-small", href: root() + place.calculator, onclick: showCalculator },
+            icon("sliders"),
+            t("fragen.im_rechner"),
+          ),
+        )
       : null,
     el("p", { class: "q-label" }, t("fragen.weiterlesen")),
     el(
@@ -160,9 +198,6 @@ function numberCard(t, place, asked) {
   return card;
 }
 
-/** Ob ein Treffer hier aufgeht. Alles andere führt auf seine Seite. */
-export const opensHere = (hit) => ["answer", "number"].includes(hit.kind);
-
 // Die Karte einer Stelle. Steht in der Frage ein Jahr, zeigt eine Karte mit Zahlen dieses.
 async function cardOf(t, id, question) {
   const [place, { rules }] = await Promise.all([placeOf(id), knowledge()]);
@@ -172,16 +207,25 @@ async function cardOf(t, id, question) {
 /**
  * Fragen stellen und Antworten lesen.
  * @param {HTMLElement} host Platz auf der Seite, wird geleert
- * @param {{ page?: string, spot?: string, question?: string, place?: string }} [options] page: wo die Person gerade ist, zum Beispiel «rechner».
+ * @param {{ page?: string, question?: string, place?: string }} [options] page: wo die Person gerade ist, zum Beispiel «rechner».
  *   question: gleich suchen. place: Kennung des Treffers, der offen dasteht, sonst der beste
  * @returns {Promise<{ ask: (question: string, place?: string) => Promise<void> }>}
  */
 export async function showQuestions(host, { page = "", question = "", place = "" } = {}) {
-  const [t] = await Promise.all([textsOf("fragen"), ready()]);
-  const input = el("input", { type: "search", maxlength: LONGEST, autocomplete: "off", enterkeyhint: "search" });
+  // Der Stand der KI kommt meist mit den Sätzen zusammen an. Dann steht der Hinweis von Anfang an da, und beim Laden springt nichts.
+  const standing = chatStatus();
+  const [t] = await Promise.all([textsOf("fragen"), ready(), Promise.race([standing, new Promise((resolve) => setTimeout(resolve, PATIENCE))])]);
+  const input = el("input", { type: "search", maxlength: LONGEST, autocomplete: "off" });
+  const submit = el("button", { type: "submit", class: "knopf" });
   const samples = el("ul", { class: "q-samples", "aria-label": t("fragen.oft") });
+  const about = el("div", { class: "q-about" }); // wer antwortet und wohin die Frage geht
+  const talk = el("div", { class: "q-talk" });
   const count = el("p", { class: "q-count", role: "status" });
   const found = el("div", {});
+
+  // ---- Suchen --------------------------------------------------------------------------------------------------------------------------------------
+
+  let sought = ""; // die Frage, zu der die Treffer gehören
   let latest = 0; // die Nummer der letzten Suche: Eine langsame ältere überschreibt nie eine neuere
   let timer = 0;
 
@@ -190,12 +234,13 @@ export async function showQuestions(host, { page = "", question = "", place = ""
     clear(found).append(...content);
   };
   const alarm = () => el("p", { class: "hinweis", role: "alert" }, t("fragen.laedt_nicht"));
+  const button = (label, run, more = {}) => el("button", { type: "button", class: "p-link", ...more, onclick: run }, label);
   const line = (hit) =>
     el(
       "li",
       {},
       opensHere(hit)
-        ? el("button", { type: "button", onclick: () => search(hit.id) }, hitContent(t, hit))
+        ? el("button", { type: "button", onclick: () => search(sought, { chosen: hit.id }) }, hitContent(t, hit))
         : el("a", { href: hit.link }, hitContent(t, hit)),
     );
   const nothing = () =>
@@ -203,15 +248,16 @@ export async function showQuestions(host, { page = "", question = "", place = ""
       "p",
       {},
       `${t("fragen.nichts_schreiben")} `,
-      el("button", { type: "button", class: "p-link", onclick: () => help("feedback", "suche") }, t("fragen.schreiben")),
+      button(t("fragen.schreiben"), () => help("feedback", "suche")),
     );
 
-  // chosen: Kennung des Treffers, den jemand angeklickt hat. Er geht auf, die übrigen bleiben darunter stehen.
-  const search = async (chosen = "") => {
+  // chosen: Kennung des Treffers, den jemand angeklickt hat. Er geht auf, die übrigen bleiben darunter stehen. under: Die Treffer stehen unter einer Antwort
+  // der KI. Dann sind sie nur eine Liste. before: was über den Treffern steht
+  const search = async (text, { chosen = "", under = false, before = null } = {}) => {
     clearTimeout(timer);
     latest += 1;
     const mine = latest;
-    const text = input.value.trim();
+    sought = text;
     if (!text) return show("");
     try {
       await knowledge();
@@ -222,45 +268,176 @@ export async function showQuestions(host, { page = "", question = "", place = ""
     const [entry, result] = await Promise.all([chosen ? entryOf(chosen) : null, findHits(text, page, HITS)]);
     const { hits, exact } = result;
     const picked = entry && opensHere(entry) ? chosen : ""; // sonst nennt ein alter Link etwas, das es hier nicht mehr gibt
-    const open = picked || (exact && opensHere(hits[0]) ? hits[0].id : "");
+    const open = picked || (exact && !under && opensHere(hits[0]) ? hits[0].id : "");
     const card = open ? await cardOf(t, open, text).catch(() => null) : null;
     if (mine !== latest) return;
     const rest = card ? hits.filter((hit) => hit.id !== open) : hits;
     show(
-      summary(t, result),
+      under ? t(hits.length ? "ki.sofort" : "fragen.nichts") : summary(t, result),
+      ...(before ? [before] : []),
       ...(card ? [card] : []),
       ...(picked && !card ? [alarm()] : []),
       ...(card && rest.length ? [el("h3", {}, t("fragen.auch"))] : []),
       ...(rest.length ? [el("div", { class: "suche-treffer" }, el("ul", {}, rest.map(line)))] : []),
-      ...(exact ? [] : [nothing()]),
+      ...(exact || under ? [] : [nothing()]),
     );
     if (picked) card?.querySelector("h3").focus();
   };
   const ask = (text, id = "") => {
     input.value = text.slice(0, LONGEST);
-    return search(id);
+    return search(input.value.trim(), { chosen: id });
   };
+
+  // ---- Die KI fragen -------------------------------------------------------------------------------------------------------------------------------
+
+  // Was der Server über die KI sagt (ChatStatus). Null, solange er schweigt oder wenn es ihn nicht gibt
+  let status = await Promise.race([standing, null]);
+  let asked = []; // die Fragen dieses Gesprächs. Die letzten gehen mit, damit «Und mit 67?» einen Sinn hat
+  let current = null; // die Antwort, die gerade zuoberst steht
+  const past = el("div", {});
+  const older = el("details", { class: "q-past", hidden: true }, el("summary", {}, t("ki.frueher")), past);
+
+  const mayAsk = () => status?.available === true && consent === status.provider;
+  const service = () => SERVICES[status.provider] ?? status.provider;
+
+  function drawAbout() {
+    const hadFocus = about.contains(document.activeElement);
+    drawService();
+    if (hadFocus) (about.querySelector("button") ?? input).focus({ preventScroll: true });
+  }
+  function drawService() {
+    clear(submit).append(...(mayAsk() ? [icon("ai"), t("ki.fragen")] : [icon("search"), t("fragen.suchen")]));
+    input.enterKeyHint = mayAsk() ? "send" : "search";
+    clear(about);
+    if (!status || status.provider === "none") return;
+    if (!status.available) {
+      if (status.resets_at) about.append(el("p", { class: "klein" }, t("ki.pause", { zeit: clock(new Date(status.resets_at)) })));
+      return;
+    }
+    if (mayAsk()) {
+      const others = asked.length ? [" ", t("ki.gehen_mit"), " ", button(t("ki.neu"), startAnew), "."] : [];
+      about.append(el("p", { class: "klein" }, t("ki.dienst", { dienst: service() }), " ", button(t("ki.nur_suchen"), withdraw), ".", others));
+      return;
+    }
+    views += 1;
+    const id = `q-about-${views}`;
+    about.append(
+      el(
+        "p",
+        { id },
+        el("strong", {}, t("ki.hinweis")),
+        ` ${t(`ki_wohin.${status.provider}`)} `,
+        el("a", { href: `${root()}datenschutz` }, t("ki.datenschutz")),
+      ),
+      el("button", { type: "button", class: "knopf-leise p-small", "aria-describedby": id, onclick: agree }, icon("ai"), t("ki.einverstanden")),
+    );
+  }
+  function agree() {
+    rememberConsent(status.provider);
+    drawAbout();
+    const text = input.value.trim() || sought;
+    if (text) askAi(text, true);
+    else input.focus();
+  }
+  function withdraw() {
+    rememberConsent("");
+    drawAbout();
+    input.focus();
+  }
+  function startAnew() {
+    asked = [];
+    drawAbout();
+    input.focus();
+  }
+
+  // Die neuste Antwort steht zuoberst, die früheren sind darunter zugeklappt.
+  function putAway() {
+    if (!current) return;
+    current.stop();
+    past.prepend(el("details", {}, el("summary", {}, current.question), current.node));
+    older.hidden = false;
+    current = null;
+    clear(talk).append(older);
+  }
+  // byButton: Jemand hat einen Knopf gedrückt, der gleich verschwindet. Dann geht der Fokus zur Antwort
+  async function askAi(text, byButton = false) {
+    // Ein alter Knopf steht noch da, aber das Ja ist zurückgenommen, der Dienst ein anderer oder die Pause da: Dann sucht die Seite nur.
+    if (!mayAsk()) {
+      input.value = text;
+      await search(text);
+      return (about.querySelector("button") ?? input).focus();
+    }
+    if (current?.question === text && !current.isDone) return; // Ein zweiter Klick auf dieselbe Frage kostete sonst eine zweite Antwort
+    putAway();
+    const earlier = asked.slice(-3);
+    // Schon die nächste Frage darf sich auf diese beziehen, auch wenn die Antwort noch kommt. Nach «Neu beginnen» gehört sie zum alten Gespräch.
+    const mine = asked;
+    if (!personalIn(text)) mine.push(text);
+    const talked = askAndShow(t, {
+      question: text,
+      earlier,
+      page,
+      settings: settingsHere(page),
+      status,
+      onOpen: (id) => search(text, { chosen: id }),
+      onAgain: () => askAi(text, true),
+      onReport: (what, chat) => help(what, "ki:antwort", { chat }),
+    });
+    current = { ...talked, question: text };
+    clear(talk).append(talked.node, older);
+    if (byButton) talked.node.querySelector("h3").focus({ preventScroll: true });
+    input.value = "";
+    search(text, { under: true });
+    // Auf dem Telefon stünde die Antwort sonst unter dem Rand.
+    if (talked.node.getBoundingClientRect().top > document.documentElement.clientHeight / 3) talked.node.scrollIntoView?.({ block: "start" });
+    const shown = current;
+    const { wentOut, error } = await talked.finished;
+    shown.isDone = true;
+    if (error && mine.includes(text)) mine.splice(mine.lastIndexOf(text), 1);
+    if (!wentOut) input.value = text; // die Person nimmt die Nummer heraus und fragt nochmals
+    if (error?.code === "too_many" || error?.code === "unavailable") status = await chatStatus();
+    drawAbout();
+  }
+
+  // Auf die Antwort wartet das Formular nicht: Wer inzwischen etwas anderes fragt, bekommt das.
+  const send = async () => {
+    const text = input.value.trim();
+    if (!text) return input.focus();
+    if (!status?.available) return search(text);
+    // Steht genau diese Frage schon beantwortet da, braucht es keine KI. Die Zahlen der fertigen Antwort prüft der Bau, und sie kostet nichts.
+    const known = await readyAnswer(text).catch(() => "");
+    const instead = mayAsk() ? button(t("ki.trotzdem"), () => askAi(text, true)) : null;
+    if (known) putAway();
+    if (known) return search(text, { chosen: known, before: el("p", { class: "klein" }, t("ki.schon_da"), instead ? [" ", instead] : null) });
+    if (mayAsk()) return void askAi(text);
+    await search(text);
+    about.querySelector("button")?.focus();
+  };
+
+  // ---- Aufbau --------------------------------------------------------------------------------------------------------------------------------------
 
   input.addEventListener("input", () => {
     clearTimeout(timer);
-    const typed = input.value.trim().length;
-    if (!typed || typed >= SHORTEST) timer = setTimeout(() => search(), PAUSE);
+    const typed = input.value.trim();
+    if (!typed || typed.length >= SHORTEST) timer = setTimeout(() => search(input.value.trim()), PAUSE);
   });
   const box = field(t("fragen.frage"), input);
-  const row = el("div", { class: "q-line" }, el("button", { type: "submit", class: "knopf" }, icon("search"), t("fragen.suchen")));
+  const row = el("div", { class: "q-line" }, submit);
   input.replaceWith(row);
   row.prepend(input);
-  const send = (event) => {
-    event.preventDefault();
-    search();
-  };
-  clear(host).append(
-    el("div", { class: "q-view" }, el("form", { role: "search", onsubmit: send }, box, samples), el("div", { class: "q-found" }, count, found)),
-  );
+  drawAbout();
+  const form = el("form", { role: "search" }, box, about, samples);
+  onSubmit(form, send);
+  clear(host).append(el("div", { class: "q-view" }, form, talk, el("div", { class: "q-found" }, count, found)));
+  if (!status)
+    standing.then((answer) => {
+      status = answer;
+      drawAbout();
+    });
 
   try {
     const index = await knowledge();
-    const titles = new Map(index.places.map((place) => [place.id, place.title]));
+    const titles = new Map(index.places.map((one) => [one.id, one.title]));
     const listed = index.samples[page.replace(/\.html$/, "")] ?? index.samples.default;
     samples.append(...listed.map((id) => el("li", {}, el("button", { type: "button", onclick: () => ask(titles.get(id)) }, titles.get(id)))));
   } catch {
