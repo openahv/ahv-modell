@@ -175,16 +175,18 @@ test("üben auf dem Laptop: Kopie, etwas geschieht, zurückspielen, und «npm ru
   const { server, folder, enter } = await laptop(t);
   assert.match((await enter("ueben-einrichten")).text, /Bereit/);
   assert.match((await enter("kopien")).text, /Konten, \d+ Dokumente/);
-  const before = await db.value("SELECT count(*) FROM member");
   await server.call("DELETE", "/account", null, { cookie: await signIn("beispiel-a") });
+  assert.equal((await enter("konto-sperren beispiel-c@beispiel.test Übung")).status, 0);
   await db.run("UPDATE document SET title = 'kaputt'");
   assert.match((await enter("zurueckspielen", { answers: ["nein"] })).text, /Nichts geändert/);
   assert.equal(await db.value("SELECT count(*) FROM document WHERE title <> 'kaputt'"), 0);
   const { status, text } = await enter("zurueckspielen", { answers: ["ja"] });
   assert.equal(status, 0, text);
-  assert.match(text, /neuer als die Kopie und gilt|zweite Datenbank ist leer/);
+  assert.match(text, /neuer als die Kopie und gilt/);
   assert.equal(await db.value("SELECT count(*) FROM document WHERE title = 'kaputt'"), 0);
-  assert.ok(before > 1);
+  // Beides geschah erst nach der Kopie und gilt trotzdem. Das ist der Sinn der Übung
+  assert.equal(await db.value("SELECT count(*) FROM member WHERE id = 'beispiel-a'"), 0, "gelöscht bleibt gelöscht");
+  assert.equal(await db.value("SELECT status FROM member WHERE id = 'beispiel-c'"), "blocked", "gesperrt bleibt gesperrt");
   assert.ok(
     readdirSync(folder).some((name) => name.startsWith("alt-")),
     "die alten Dateien bleiben",

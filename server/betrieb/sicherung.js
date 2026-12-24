@@ -71,30 +71,32 @@ async function cleanUp({ say }) {
 
 // ---- Zurückspielen --------------------------------------------------------------------------------------------------------------------------
 
-/** Auf dem Laptop kommen die alten Dateien zur Seite, und zwei leere entstehen. */
-function freshLocalFiles(environment, folder) {
+/** Auf dem Laptop kommt die alte Hauptdatenbank zur Seite, und eine leere entsteht. Die zweite bleibt stehen, genau wie im Ernstfall. */
+function freshLocalFile(environment, folder) {
+  const name = "openahv.sqlite";
   const old = join(folder, `alt-${clock.now().slice(0, 19).replace(/:/g, "-")}`);
   environment.driver.raw.close();
-  environment.secondDriver.raw.close();
   mkdirSync(old, { recursive: true });
-  for (const name of ["openahv.sqlite", "loeschliste.sqlite"])
-    for (const end of ["", "-wal", "-shm"])
-      if (existsSync(join(folder, name + end))) {
-        try {
-          renameSync(join(folder, name + end), join(old, name + end));
-        } catch {
-          throw new Refused("Die Datenbank ist noch in Gebrauch. Beenden Sie zuerst «npm run dev».");
-        }
+  for (const end of ["", "-wal", "-shm"])
+    if (existsSync(join(folder, name + end))) {
+      try {
+        renameSync(join(folder, name + end), join(old, name + end));
+      } catch {
+        throw new Refused("Die Datenbank ist noch in Gebrauch. Beenden Sie zuerst «npm run dev».");
       }
-  const open = (name) => {
-    const raw = new DatabaseSync(join(folder, name));
-    raw.exec("PRAGMA foreign_keys = ON");
-    return raw;
+    }
+  const raw = new DatabaseSync(join(folder, name));
+  raw.exec("PRAGMA foreign_keys = ON");
+  environment.driver = sqliteDriver(raw);
+  return {
+    old,
+    /** Daran erkennt «npm run dev» die Fassung der Tabellen. */
+    keepVersion() {
+      const before = new DatabaseSync(join(old, name), { readOnly: true });
+      raw.exec(`PRAGMA user_version = ${before.prepare("PRAGMA user_version").get().user_version}`);
+      before.close();
+    },
   };
-  const [main, second] = [open("openahv.sqlite"), open("loeschliste.sqlite")];
-  environment.driver = sqliteDriver(main);
-  environment.secondDriver = sqliteDriver(second);
-  return { main, second, old };
 }
 
 const isEmpty = async (target) =>
@@ -122,7 +124,7 @@ async function restore({ args: [wanted], ask, askSecret, say, where, environment
   if (where !== "lokal" && !(await isEmpty(db)))
     throw new Refused("Die Hauptdatenbank ist nicht leer. Eine Kopie kommt immer in eine neue, siehe zurueckspielen.md, Weg B.");
   if ((await ask(`Jetzt einspielen, Ort: ${where}? (ja/nein) `)).trim() !== "ja") throw new Refused("Nichts geändert.");
-  const local = where === "lokal" ? freshLocalFiles(environment, folder) : null;
+  const local = where === "lokal" ? freshLocalFile(environment, folder) : null;
 
   // Die zweite Datenbank zuerst: Gibt es sie noch, ist sie neuer als jede Kopie und bleibt. Dann der Riegel, erst danach die Hauptdatenbank
   if (await isEmpty(secondDb)) {
@@ -133,15 +135,8 @@ async function restore({ args: [wanted], ask, askSecret, say, where, environment
   const { rows: loaded, loose } = await loadInto(db, content.main);
   say(`${loaded} Zeilen eingespielt.${loose ? ` ${loose} gehörten zu etwas, das während der Kopie gelöscht wurde, und fehlen darum.` : ""}`);
   if (local) {
-    for (const [raw, name] of [
-      [local.main, "openahv.sqlite"],
-      [local.second, "loeschliste.sqlite"],
-    ]) {
-      const before = new DatabaseSync(join(local.old, name), { readOnly: true });
-      raw.exec(`PRAGMA user_version = ${before.prepare("PRAGMA user_version").get().user_version}`); // daran erkennt «npm run dev» die Fassung der Tabellen
-      before.close();
-    }
-    say(`Die bisherigen Dateien liegen in ${local.old}`);
+    local.keepVersion();
+    say(`Die bisherige Datenbank liegt in ${local.old}`);
   }
   await cleanUp({ say });
 }

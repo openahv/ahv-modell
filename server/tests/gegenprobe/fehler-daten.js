@@ -167,7 +167,7 @@ export const DATA = [
   list("Vergleich: Zurückgezogenes fällt nicht auf", "e.withdrawn_at IS NULL AND e.published_at <= gone_at", "0", EACH),
   list("Vergleich: ein gesperrtes Konto fällt nicht auf", "ON m.id = gone_id AND m.status = 'active'", "ON 0", EACH),
   list("Vergleich: ein Teamkonto fällt nicht auf", "ON m.id = gone_id AND m.role = 'team'", "ON 0", EACH),
-  list("Vergleich: ein alter Name fällt nicht auf", "a.action = 'account.rename'", "a.action <> ''", "ein neuer Name"),
+  list("Vergleich: ein alter Name fällt nicht auf", "a.action = 'account.rename'", "a.action <> ''", EACH),
   list("Vergleich: ein altes Passwort fällt nicht auf", "a.userId = gone_id AND a.updatedAt < gone_at", "0", EACH),
   list("Vergleich: alte Ersatzcodes fallen nicht auf", "r.member_id = gone_id OR", "0 OR", EACH),
   {
@@ -268,6 +268,13 @@ export const DATA = [
     "üben auf dem Laptop",
   ),
   command("sicherung", "Befehl: überschreibt die neuere Löschliste", "  if (await isEmpty(secondDb)) {", "  if (true) {", "mit der alten Löschliste"),
+  command(
+    "sicherung",
+    "Befehl: übt ohne die Löschliste",
+    "  await cleanUp({ say });\n}",
+    "  if (!local) await cleanUp({ say });\n}",
+    "üben auf dem Laptop",
+  ),
   command("sicherung", "Befehl: spielt in eine volle Datenbank", 'if (where !== "lokal" && !(await isEmpty(db)))', "if (false)", "Weg B: Das Konto"),
   command("ablage", "Befehl: ein Speicher ohne Sperre gilt als gut", "if ((await attempt()).ok) throw", "if (false) throw", "der Speicher"),
   {
