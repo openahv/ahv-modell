@@ -101,7 +101,9 @@ export function fakeS3({
       const found = versions.filter((entry) => entry.key.startsWith(query.get("prefix") ?? ""));
       if (!settings.oldestFirst) found.reverse(); // S3 nennt die neuste Fassung zuerst, verlassen darf sich darauf niemand
       const list = query.has("delimiter")
-        ? [...new Set(found.map((entry) => entry.key.split("/")[0]))].map((folder) => `<CommonPrefixes><Prefix>${folder}/</Prefix></CommonPrefixes>`)
+        ? [...new Set(found.map((entry) => entry.key.slice(0, entry.key.indexOf("/", (query.get("prefix") ?? "").length) + 1)))].map(
+            (folder) => `<CommonPrefixes><Prefix>${folder}</Prefix></CommonPrefixes>`,
+          )
         : found.map(({ key: found, id: version, at, marker }) =>
             marker
               ? `<DeleteMarker><Key>${found}</Key><VersionId>${version}</VersionId></DeleteMarker>`

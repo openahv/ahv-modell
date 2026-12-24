@@ -7,16 +7,21 @@
 //   Fehlt es, ist die Kopie unvollständig und zählt nicht.
 //
 // Was nach dem Zurückspielen ohnehin endet (Sitzungen, Codes, wartende Mails, Zähler), kommt gar nicht erst hinein.
+//
+// Die zweite Datenbank mit der Löschliste liegt zusätzlich allein im Ordner «liste/», nach jeder Änderung neu. Gehen beide Datenbanken zugleich verloren,
+// weiss sie auch noch, was erst nach der letzten Nacht gelöscht wurde.
 
 import { GeneralEncrypt, generalDecrypt } from "jose";
 import { storage } from "../plattform/ablage.js";
 import { clock, db, hash, keyedHash, sameText, secondDb, secret } from "../plattform/index.js";
+import { pack } from "../plattform/packen.js";
 
 /** So lange kann eine Kopie niemand löschen. Danach löscht sie der Speicher, spätestens am 30. Tag. Er rundet zweimal auf ganze Tage (betrieb/ablage.js). */
 export const LOCKED_DAYS = 26;
 const WITHOUT_ROWS = new Set(["auth_session", "auth_token", "mail_code", "mail_queue", "counter"]);
 const PIECE = 4_000_000; // Zeichen je Stück. Der Server hat 128 MB Speicher, und ein Stück liegt darin mehrmals: als Zeilen, als Text, gepackt, verschlüsselt
 const CONTENTS = "inhalt.json";
+const LISTS = "liste/";
 
 // ---- Lesen ----------------------------------------------------------------------------------------------------------------------------------
 
@@ -72,7 +77,6 @@ async function* piecesOf(database, { name, columns }) {
 
 // ---- Packen und verschlüsseln ---------------------------------------------------------------------------------------------------------------
 
-const through = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
 const encoder = new TextEncoder();
 
 // Zwei Schlüssel gehören zusammen: der öffentliche steht in den Einstellungen des Servers, der geheime im Passwortspeicher einer Person. Beide sind eine
@@ -109,8 +113,7 @@ async function readers() {
 }
 
 async function seal(content, people) {
-  const packed = await through(encoder.encode(JSON.stringify(content)), new CompressionStream("gzip"));
-  let jwe = new GeneralEncrypt(packed).setProtectedHeader({ enc: "A256GCM", cty: "application/gzip" });
+  let jwe = new GeneralEncrypt(pack(encoder.encode(JSON.stringify(content)))).setProtectedHeader({ enc: "A256GCM", cty: "application/gzip" });
   for (const { kid, key } of people) jwe = jwe.addRecipient(key).setUnprotectedHeader({ alg: "ECDH-ES+A256KW", kid });
   return JSON.stringify(await jwe.encrypt());
 }
@@ -118,20 +121,21 @@ async function seal(content, people) {
 /** Öffnet ein Stück mit dem geheimen Schlüssel einer der Personen. */
 async function open(text, key) {
   const { plaintext } = await generalDecrypt(JSON.parse(text), key);
-  return JSON.parse(new TextDecoder().decode(await through(plaintext, new DecompressionStream("gzip"))));
+  return new Response(new Blob([plaintext]).stream().pipeThrough(new DecompressionStream("gzip"))).json();
 }
 
 const signature = (contents) => keyedHash("sicherung", JSON.stringify(contents));
 
 /**
- * Legt eine Kopie beider Datenbanken ab.
+ * Legt eine Kopie beider Datenbanken ab, oder nur die Löschliste.
+ * @param {{ listOnly?: boolean }} [what]
  * @returns {Promise<{ folder: string, rows: Record<string, number> }>}
  */
-export async function writeCopy() {
+export async function writeCopy({ listOnly = false } = {}) {
   const place = storage();
   const people = await readers();
   const started_at = clock.now();
-  const folder = started_at.slice(0, 19).replace(/:/g, "-");
+  const folder = (listOnly ? LISTS : "") + started_at.slice(0, 19).replace(/:/g, "-");
   const lockedUntil = clock.plus({ days: LOCKED_DAYS });
   const pieces = [];
   const rows = {};
@@ -141,7 +145,7 @@ export async function writeCopy() {
     await place.put(name, encoder.encode(text), { lockedUntil });
     pieces.push({ name, sha256: await hash(text), database: content.database, table: content.table ?? null, rows: count });
   }
-  for (const [name, database] of Object.entries({ main: db, second: secondDb })) {
+  for (const [name, database] of Object.entries(listOnly ? { second: secondDb } : { main: db, second: secondDb })) {
     const schema = await schemaOf(database);
     const tables = await tablesOf(database, schema);
     await put({ database: name, schema, tables });
@@ -168,6 +172,7 @@ export async function listCopies() {
   const place = storage();
   const found = [];
   for (const folder of (await place.folders()).reverse()) {
+    if (`${folder}/` === LISTS) continue;
     const text = await place.get(`${folder}/${CONTENTS}`);
     if (text) found.push({ folder, ...JSON.parse(new TextDecoder().decode(text)) });
   }
@@ -184,7 +189,9 @@ export async function readCopy(folder, key) {
   const text = await place.get(`${folder}/${CONTENTS}`);
   if (!text) throw new Error(`Die Kopie ${folder} gibt es nicht, oder sie ist unvollständig`);
   const { signature: given, ...contents } = JSON.parse(new TextDecoder().decode(text));
-  if (!sameText(given, await signature(contents))) throw new Error("Diese Kopie hat nicht unser Server gemacht, oder jemand hat sie verändert");
+  // Auch ein echtes Verzeichnis in einem anderen Ordner zählt nicht. Sonst sähe eine alte Kopie aus wie die neuste
+  if (!sameText(given, await signature(contents)) || contents.pieces.some((piece) => !piece.name.startsWith(`${folder}/`)))
+    throw new Error("Diese Kopie hat nicht unser Server gemacht, oder jemand hat sie verändert");
   const copy = { finished_at: contents.finished_at };
   for (const piece of contents.pieces) {
     const bytes = await place.get(piece.name);
@@ -195,6 +202,18 @@ export async function readCopy(folder, key) {
     else copy[database].tables.find((entry) => entry.name === table).rows.push(...rows);
   }
   return copy;
+}
+
+/**
+ * Die neuste Löschliste, die für sich allein im Speicher liegt. Halbe, veränderte und untergeschobene zählen nicht.
+ * @param {CryptoKey} key @returns {Promise<{ finished_at: string, second: Loaded } | null>}
+ */
+export async function newestList(key) {
+  for (const folder of (await storage().folders(LISTS)).reverse()) {
+    const copy = await readCopy(folder, key).catch(() => null);
+    if (copy) return copy;
+  }
+  return null;
 }
 
 const BATCH = 50;

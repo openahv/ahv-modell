@@ -4,6 +4,7 @@
 //   await place.put("2027-03-01/0001.jwe", bytes, { lockedUntil });     ablegen, bis dahin kann es niemand löschen oder ersetzen
 //   await place.get("2027-03-01/0001.jwe")                              Bytes, oder null
 //   await place.folders()                                               ["2027-03-01", …]
+//   await place.folders("liste/")                                       ["liste/2027-03-01", …]
 //
 // Löschen kann diese Datei absichtlich nicht. Das macht der Speicher selbst, sobald die Sperre um ist. Beginnt die Adresse mit «file:», ist es ein Ordner
 // auf diesem Gerät, zum Üben und für Tests.
@@ -111,9 +112,9 @@ export function s3Storage({ address, id, key }) {
       if (!first) return null;
       return new Uint8Array(await (await send("GET", `/${name}?versionId=${escaped(field(first, "VersionId"))}`)).arrayBuffer());
     },
-    async folders() {
+    async folders(within = "") {
       const found = new Set();
-      for await (const text of pages("&delimiter=%2F"))
+      for await (const text of pages(`&delimiter=%2F${within && `&prefix=${escaped(within)}`}`))
         for (const [, name] of text.matchAll(/<CommonPrefixes>\s*<Prefix>([\w.:/-]+)\/<\/Prefix>/g)) found.add(name);
       return [...found].sort();
     },
@@ -137,12 +138,12 @@ export function folderStorage(address) {
         () => null,
       );
     },
-    async folders() {
+    async folders(within = "") {
       const { readdir } = await files;
-      const entries = await readdir(at("."), { withFileTypes: true }).catch(() => []);
+      const entries = await readdir(at(within || "."), { withFileTypes: true }).catch(() => []);
       return entries
         .filter((entry) => entry.isDirectory())
-        .map((entry) => entry.name)
+        .map((entry) => within + entry.name)
         .sort();
     },
   };

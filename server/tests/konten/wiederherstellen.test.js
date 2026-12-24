@@ -6,10 +6,11 @@ import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { compareLists, rememberGone } from "../../src/kern/loeschliste.js";
 import { listCopies, loadInto, newKeyPair, readCopy, secretKey, writeCopy } from "../../src/kern/sicherung.js";
-import { copyIfDue, warnIfMissing } from "../../src/konten/nachtkopie.js";
+import { copyIfDue, copyListIfChanged, warnIfMissing } from "../../src/konten/nachtkopie.js";
 import { decidePerson } from "../../src/konten/personen.js";
 import { applyList } from "../../src/konten/wiederherstellen.js";
 import { setOutside } from "../../src/plattform/abruf.js";
+import { runTasks } from "../../src/plattform/aufgaben.js";
 import { clock, db, secondDb } from "../../src/plattform/index.js";
 import { sqliteDriver } from "../../src/plattform/sqlite.js";
 import { advanceClock } from "../../src/plattform/uhr.js";
@@ -304,6 +305,37 @@ test("einmal am Tag eine Kopie, nach einem Fehler jede Stunde ein neuer Versuch"
   assert.equal((await listCopies()).length, 3, "fünf Stunden später, sobald der Speicher wieder antwortet");
 });
 
+test("was auf die Löschliste kommt, liegt fünf Minuten später auch im Speicher, und ohne Änderung geschieht nichts", async (t) => {
+  const { place } = await start(t);
+  const lists = () => new Set(place.versions.map((entry) => entry.key).filter((key) => key.startsWith("liste/") && key.endsWith("inhalt.json"))).size;
+  const run = async (minutes) => {
+    for (let i = 0; i < minutes; i += 5) {
+      assert.deepEqual(await runTasks("5min"), []);
+      advanceClock({ minutes: 5 });
+    }
+  };
+  await run(60);
+  const before = lists();
+  await run(60);
+  assert.equal(lists(), before, "ohne Änderung keine neue");
+  await rememberGone("jemand", "erased");
+  await run(5);
+  assert.equal(lists(), before + 1);
+  await run(60);
+  assert.ok(lists() <= before + 2, "höchstens eine zu viel");
+  // Scheitert es, versucht es der nächste Lauf wieder
+  const settled = lists();
+  await rememberGone("noch jemand", "erased");
+  setOutside(async () => new Response("", { status: 503 }));
+  for (let i = 0; i < 6; i += 1) {
+    assert.deepEqual(await runTasks("5min"), ["loeschliste-kopie"]);
+    advanceClock({ minutes: 5 });
+  }
+  setOutside(place.answer);
+  await run(5);
+  assert.equal(lists(), settled + 1);
+});
+
 test("fehlt sie 36 Stunden, bekommt das Team jeden Tag eine Mail", async (t) => {
   await start(t);
   await copyIfDue();
@@ -342,6 +374,7 @@ test("ohne Speicher, zum Beispiel in der Vorschau, geschieht nichts", async () =
   await addMember("team", { role: "team" });
   advanceClock({ days: 3 });
   await copyIfDue();
+  await copyListIfChanged();
   await warnIfMissing();
   assert.equal(await db.value("SELECT count(*) FROM mail_queue"), 0);
   assert.equal(await secondDb.value("SELECT count(*) FROM stop_list"), 0);

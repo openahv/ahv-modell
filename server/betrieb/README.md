@@ -25,15 +25,17 @@ steht nachher im Protokoll der Verwaltung, mit «befehl» statt eines Namens.
 | Ein Konto im Team ist in fremden Händen | `konto-sperren anna@beispiel.ch Verdacht auf Diebstahl`, später `konto-entsperren …`. Nur abmelden: `konto-abmelden …` |
 | **Eine Lücke in der Anmeldung** ist bekannt, und die Aktualisierung fehlt noch | `anmeldung-schliessen`. Lesen und Rechnen gehen weiter. Nach der Aktualisierung `anmeldung-oeffnen` |
 | Alles soll sofort zu sein | `riegel-zu Grund`, danach `riegel-auf` |
-| Mail «Seit mehr als 36 Stunden gibt es keine neue Sicherung» | `stand` zeigt, was scheitert. Meistens ist der Schlüssel für den Speicher abgelaufen. Danach `kopie-machen` |
+| Mail «Seit mehr als 36 Stunden gibt es keine neue Sicherung» | `stand` zeigt, was scheitert. Meistens ist der Schlüssel für den Speicher abgelaufen. Zeigt `stand` nichts, reicht wohl die Rechenzeit nicht mehr, weil die Datenbank gross geworden ist: in `wrangler.jsonc` den Wert `cpu_ms` verdoppeln und ausliefern. Danach `kopie-machen` |
 | Welche Kopien gibt es? | `kopien` |
+| Wie schnell ist das System, und verrät es etwas über fremde Konten? | `messen --wo test`, nach jedem grossen Umbau. Legt ein Konto an und räumt es wieder weg, darum nie auf der echten Seite |
 | Zurückspielen | [zurueckspielen.md](zurueckspielen.md), mit `nach-ruecksprung` und `zurueckspielen` |
 
 Zum Einrichten gibt es dazu `schluessel`, `ablage-einrichten` und `ueben-einrichten`.
 
 ## Die Sicherung
 
-Jede Nacht macht der Server eine Kopie beider Datenbanken und legt sie bei einem zweiten Anbieter in der Schweiz ab.
+Jede Nacht macht der Server eine Kopie beider Datenbanken und legt sie bei einem zweiten Anbieter in der Schweiz ab. Die Löschliste geht zusätzlich nach
+jeder Änderung hinaus, spätestens fünf Minuten später. So kommt auch dann nichts Gelöschtes zurück, wenn beide Datenbanken zugleich verschwinden.
 
 - **Lesen kann sie nur, wer einen der zwei geheimen Schlüssel hat.** Sie liegen bei zwei Personen im Passwortspeicher. Gehen beide verloren, sind alle
   Kopien wertlos.
@@ -56,17 +58,58 @@ Das macht die Person, die für die Technik verantwortlich ist, zusammen mit eine
 5. **Die geheimen Werte dem Server geben,** siehe unten.
 6. **Nach dem ersten Ausliefern** `npm run befehl -- kopie-machen --wo echt`, eine Stunde warten, dann `npm run befehl -- kopien --wo echt`.
 
+## Zum ersten Mal ausliefern, 45 Minuten
+
+Datenbanken, Speicher und geheime Werte gibt es schon, siehe unten und oben. Alles im Ordner `server`. Zuerst die Testumgebung: überall `--env test`
+anhängen und beim Ausliefern `npm run ausliefern -- test --stufe 3`.
+
+1. **Kennungen eintragen.** Die vier `database_id` aus `npx wrangler d1 create` kommen in `wrangler.jsonc`.
+2. **Tabellen anlegen:** `npx wrangler d1 migrations apply DB --remote`, dann `npx wrangler d1 migrations apply STOP_LIST --remote`. Beide Male mit `y`
+   bestätigen. Dasselbe vor jedem späteren Ausliefern, das neue Dateien in `migrations/` mitbringt.
+3. **Geheime Werte eintragen,** siehe nächster Abschnitt. Beim ersten fragt es, ob es den Worker anlegen soll. Antwort: `y`.
+4. **Seite bauen,** im Hauptordner: `uv run python web/build.py`. Für die Testumgebung danach die Plattform einschalten, unter Windows mit
+   `$env:OPENAHV_PLATTFORM="an"; $env:OPENAHV_STUFE="3"; uv run python web/plattform.py`.
+5. **Ausliefern:** `npm run ausliefern`.
+6. **Adresse verbinden:** bei Cloudflare «Workers & Pages», `openahv`, «Settings», «Domains & Routes», «Add», «Custom domain», `openahv.ch`. Für die
+   Testumgebung `openahv-test` und `test.openahv.ch`.
+7. **Prüfen:** `npm run befehl -- stand --wo echt`. Du siehst: «Riegel: offen», «Daten: 0 Konten» und «Löschliste: stimmt mit der Datenbank überein».
+
+### Bremsen gegen eine hohe Rechnung
+
+Jede steht vor der nächsten, und keine ist für sich allein perfekt. Alle vier bei Cloudflare, in einem neuen Konto wieder einschalten.
+
+1. **Regel gegen Massen:** Domain öffnen, «Security rules», «Create rule», «Rate limiting rules». Wenn «URI Path» mit `/api/` beginnt, je IP höchstens
+   50 Anfragen in 10 Sekunden, sonst «Block» für 10 Sekunden.
+2. **Ausgabengrenze:** «Billing», «Spend Management», Zeile «Workers», 5 Dollar. Darüber hält der Server an, lesen und rechnen gehen weiter.
+3. **Mail bei 3 Dollar:** «Billing», «Billable Usage», «Create budget alert».
+4. **Karte mit eigener Monatsgrenze** hinterlegen.
+
+### Einträge der Domain
+
+Sie stehen bei Cloudflare unter «DNS». Ohne sie kommt keine Mail an, oder sie landet im Spam.
+
+| Art | Name | Wert |
+|---|---|---|
+| MX | `openahv.ch` | `mta-gw.infomaniak.ch`, Priorität 10 |
+| TXT, SPF | `openahv.ch` | `v=spf1 include:spf.infomaniak.ch -all` |
+| TXT, DKIM | steht bei Infomaniak unter «Mail», «DKIM» | steht am selben Ort |
+| TXT, DMARC | `_dmarc.openahv.ch` | `v=DMARC1; p=none; rua=mailto:konto@openahv.ch`, nach zwei ruhigen Wochen `p=reject` |
+
 ## Geheime Werte
 
-Sie stehen an genau zwei Orten: beim Dienst und im Passwortspeicher der zwei Personen. Nie im Repo, in einer Mail oder in einem Chat, auch nicht im Chat
-mit einer KI. Eintragen: `npx wrangler secret put NAME`, dann einfügen. Für die Testumgebung mit `--env test` und mit eigenen Werten.
+Sie stehen an genau zwei Orten: beim Dienst und im Passwortspeicher der zwei Personen, unter dem Namen in der ersten Spalte. Nie im Repo, in einer Mail
+oder in einem Chat, auch nicht im Chat mit einer KI. Eintragen: `npx wrangler secret put NAME`, dann einfügen. Für die Testumgebung mit `--env test` und
+mit eigenen Werten.
 
-| Name | Was es ist | Wenn es jemand Fremdes hat |
-|---|---|---|
-| `OPENAHV_GEHEIMNIS` | Zufall, mindestens 64 Zeichen. Erzeugen: `node -e "console.log(crypto.randomUUID() + crypto.randomUUID())"` | Neu setzen. Danach sind alle abgemeldet. Wer sich mit Passwort und App anmeldet, braucht einmal «Ich komme nicht mehr hinein» mit einem Ersatzcode. Passkeys gehen weiter. Das alte noch 30 Tage im Passwortspeicher behalten, die Kopien von vorher sind damit unterschrieben |
-| `OPENAHV_POSTFACH_KENNWORT` | Kennwort des Postfachs, von dem die Codes kommen | Bei Infomaniak ein neues erzeugen und eintragen |
-| `OPENAHV_ABLAGE_KENNUNG`, `OPENAHV_ABLAGE_SCHLUESSEL` | Zugang zum Speicher der Kopien | Bei Infomaniak löschen und neu erzeugen. Lesen oder löschen konnte damit niemand etwas |
-| Geheimer Schlüssel für die Kopien | Eine Zeile je Person, nur im Passwortspeicher. Der Server kennt sie nicht | Neues Paar machen, die öffentliche Zeile ersetzen. Frühere Kopien bleiben für die fremde Person lesbar, bis sie nach 30 Tagen verschwinden, falls sie an den Speicher kommt. Darum auch den Zugang zum Speicher wechseln |
+Daneben hat jede der zwei Personen ihren eigenen Zugang zu Cloudflare, Infomaniak und GitHub, mit zweitem Faktor: «OpenAHV Cloudflare», «OpenAHV
+Infomaniak» und «OpenAHV GitHub». Unter «OpenAHV Notfall» liegt das Blatt mit den Namen und Nummern.
+
+| Im Passwortspeicher | Name beim Dienst | Was es ist | Wenn es jemand Fremdes hat |
+|---|---|---|---|
+| «OpenAHV Geheimnis» | `OPENAHV_GEHEIMNIS` | Zufall, mindestens 64 Zeichen. Erzeugen: `node -e "console.log(crypto.randomUUID() + crypto.randomUUID())"` | Neu setzen. Danach sind alle abgemeldet. Wer sich mit Passwort und App anmeldet, braucht einmal «Ich komme nicht mehr hinein» mit einem Ersatzcode. Passkeys gehen weiter. Das alte noch 30 Tage im Passwortspeicher behalten, die Kopien von vorher sind damit unterschrieben |
+| «OpenAHV Postfach» | `OPENAHV_POSTFACH_KENNWORT` | Kennwort des Postfachs, von dem die Codes kommen | Bei Infomaniak ein neues erzeugen und eintragen |
+| «OpenAHV Speicher» | `OPENAHV_ABLAGE_KENNUNG`, `OPENAHV_ABLAGE_SCHLUESSEL` | Zugang zum Speicher der Kopien | Bei Infomaniak löschen und neu erzeugen. Lesen oder löschen konnte damit niemand etwas |
+| «OpenAHV Sicherung» | keiner, der Server kennt ihn nicht | Geheimer Schlüssel für die Kopien. Eine Zeile je Person, nur im Passwortspeicher | Neues Paar machen, die öffentliche Zeile ersetzen. Frühere Kopien bleiben für die fremde Person lesbar, bis sie nach 30 Tagen verschwinden, falls sie an den Speicher kommt. Darum auch den Zugang zum Speicher wechseln |
 
 **Beim Zurückspielen braucht es dasselbe `OPENAHV_GEHEIMNIS` wie vorher.** Mit einem anderen erkennt niemand mehr, ob die Kopie echt ist, und die Codes
 aus den Apps gelten nicht mehr.
@@ -75,7 +118,7 @@ aus den Apps gelten nicht mehr.
 
 | Wann | Was | Scheitert es |
 |---|---|---|
-| alle 5 Minuten | wartende Mails | versucht es bis zu acht Mal in zwei Tagen |
+| alle 5 Minuten | wartende Mails. Kopie der Löschliste, falls sie sich geändert hat | Mails bis zu acht Mal in zwei Tagen, die Liste beim nächsten Lauf |
 | jede Stunde | Sicherung, falls die letzte älter ist als ein Tag. Abgelaufene Sitzungen, Codes und Zähler löschen | nächste Stunde wieder, nach 36 Stunden Mail ans Team |
 | jede Nacht | Bestätigungen laufen ab, vorher zwei Mails. Belege, Ereignisse und Adressen nach ihrer Frist löschen. Unbenutzte Konten nach zwei Mails löschen. Löschliste vergleichen | nächste Nacht wieder, `stand` und die Verwaltung zeigen es |
 

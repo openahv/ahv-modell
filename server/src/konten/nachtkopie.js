@@ -1,8 +1,10 @@
 // Wann die Kopie entsteht und was geschieht, wenn sie ausbleibt. Wie sie entsteht, steht in ../kern/sicherung.js.
 //
 // Einmal am Tag. Scheitert ein Lauf, versucht es der Server jede Stunde wieder. Fehlt die Kopie 36 Stunden, bekommt das ganze Team jeden Tag eine Mail.
+// Die Löschliste ist klein und geht nach jeder Änderung hinaus, spätestens fünf Minuten später.
 
 import { audit } from "../kern/index.js";
+import { changedSince } from "../kern/loeschliste.js";
 import { writeCopy } from "../kern/sicherung.js";
 import { clock, db, queueMail, secret, task } from "../plattform/index.js";
 
@@ -21,13 +23,18 @@ function hasStorage() {
 /** Wann die letzte vollständige Kopie fertig war, oder null. */
 export const lastCopy = () => db.value("SELECT last_ok_at FROM job_run WHERE name = 'sicherung'");
 
-export async function copyIfDue() {
-  if (!hasStorage() || (await lastCopy()) > clock.plus(EVERY)) return;
-  await writeCopy();
+/** Macht jetzt eine Kopie und merkt sich, wann. */
+export async function copyNow() {
+  const copy = await writeCopy();
   await db.run(
     "INSERT INTO job_run (name, last_ok_at) VALUES ('sicherung', ?) ON CONFLICT (name) DO UPDATE SET last_ok_at = excluded.last_ok_at",
     clock.now(),
   );
+  return copy;
+}
+
+export async function copyIfDue() {
+  if (hasStorage() && !((await lastCopy()) > clock.plus(EVERY))) await copyNow();
 }
 
 export async function warnIfMissing() {
@@ -40,5 +47,15 @@ export async function warnIfMissing() {
   await db.batch([audit("system", "backup.missing", "sicherung"), ...team.map(({ id }) => queueMail("backup_missing", { member: id }, { last }))]);
 }
 
+const LIST_TASK = "loeschliste-kopie";
+export async function copyListIfChanged() {
+  if (!hasStorage()) return;
+  const last = await db.value("SELECT last_ok_at FROM job_run WHERE name = ?", LIST_TASK);
+  // Ein Eintrag kann entstanden sein, während der letzte Lauf schon las. Darum zählen fünf Minuten davor mit, lieber eine Kopie zu viel
+  if (last && !(await changedSince(clock.plus({ minutes: -5 }, last)))) return;
+  await writeCopy({ listOnly: true });
+}
+
+task(LIST_TASK, "5min", copyListIfChanged);
 task("sicherung-lauf", "hour", copyIfDue);
 task("sicherung-wache", "hour", warnIfMissing);

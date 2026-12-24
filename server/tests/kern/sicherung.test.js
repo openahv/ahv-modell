@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
-import { LOCKED_DAYS, listCopies, loadInto, newKeyPair, readCopy, secretKey, writeCopy } from "../../src/kern/sicherung.js";
+import { LOCKED_DAYS, listCopies, loadInto, newestList, newKeyPair, readCopy, secretKey, writeCopy } from "../../src/kern/sicherung.js";
 import { setOutside } from "../../src/plattform/abruf.js";
 import { database } from "../../src/plattform/db.js";
 import { clock, db, secondDb } from "../../src/plattform/index.js";
@@ -174,6 +174,28 @@ test("eine untergeschobene, veränderte oder halbe Kopie fällt auf", async (t) 
     [folder],
   );
   assert.ok(server);
+});
+
+test("die Löschliste liegt auch allein im Speicher, und es zählt die neuste echte", async (t) => {
+  const { place } = await start(t);
+  assert.equal(await newestList(anna), null);
+  const subjects = async () => (await newestList(anna)).second.tables.find((table) => table.name === "stop_list").rows.map((row) => row[0]);
+  const add = async (subject) => {
+    await secondDb.run("INSERT INTO stop_list (subject, what, at) VALUES (?, 'erased', ?)", subject, clock.now());
+    advanceClock({ minutes: 5 });
+    return writeCopy({ listOnly: true });
+  };
+  const { folder, rows } = await add("eins");
+  assert.ok(Object.keys(rows).includes("second.stop_list") && !Object.keys(rows).some((name) => name.startsWith("main.")));
+  await add("zwei");
+  assert.deepEqual(await subjects(), ["eins", "zwei"]);
+  assert.deepEqual(await listCopies(), [], "als ganze Kopie zählt sie nicht");
+  // Wer den Schlüssel des Speichers hat, legt die alte Liste unter ein neues Datum, damit Gelöschtes wiederkommt
+  const old = place.versions.find((entry) => entry.key === `${folder}/inhalt.json`);
+  place.versions.push({ ...old, key: "liste/2029-01-01T00-00-00/inhalt.json" });
+  await assert.rejects(readCopy("liste/2029-01-01T00-00-00", anna), /nicht unser Server/);
+  place.versions.push({ ...old, key: "liste/2029-01-02T00-00-00/inhalt.json", body: Buffer.from("{}") });
+  assert.deepEqual(await subjects(), ["eins", "zwei"]);
 });
 
 test("ein kurzer Aussetzer des Speichers stört nicht", async (t) => {

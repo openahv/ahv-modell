@@ -87,6 +87,9 @@ const BACK_AGAIN = {
 };
 const ENTRIES = "WITH entry AS (SELECT value ->> 'subject' AS gone_id, value ->> 'at' AS gone_at FROM json_each(?))";
 
+/** Kam seit diesem Zeitpunkt etwas auf die Liste? */
+export const changedSince = async (at) => (await secondDb.value("SELECT 1 FROM stop_list WHERE at > ? LIMIT 1", at)) !== null;
+
 /** Alle Einträge einer Art, der älteste zuerst. */
 export const goneEntries = (what) => secondDb.all("SELECT subject, at FROM stop_list WHERE what = ? ORDER BY at, subject", what);
 

@@ -6,13 +6,14 @@ import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
 import { audit } from "../src/kern/index.js";
 import { compareLists, goneEntries } from "../src/kern/loeschliste.js";
-import { listCopies, loadInto, newKeyPair, readCopy, secretKey, writeCopy } from "../src/kern/sicherung.js";
+import { listCopies, loadInto, newestList, newKeyPair, readCopy, secretKey } from "../src/kern/sicherung.js";
 import { OPERATOR } from "../src/konten/entscheide.js";
+import { copyNow } from "../src/konten/nachtkopie.js";
 import { applyList } from "../src/konten/wiederherstellen.js";
 import { clock, db, secondDb } from "../src/plattform/index.js";
 import { sqliteDriver } from "../src/plattform/sqlite.js";
 import { Refused } from "./abbruch.js";
-import { inWords } from "./konten.js";
+import { inNumbers, inWords } from "./konten.js";
 
 const STORAGE = ["OPENAHV_ABLAGE", "OPENAHV_ABLAGE_KENNUNG", "OPENAHV_ABLAGE_SCHLUESSEL"];
 const practiceKey = (folder) => join(folder, "schluessel-zum-ueben.txt");
@@ -61,10 +62,7 @@ async function cleanUp({ say }) {
   const renamed = (await goneEntries("renamed")).length;
   if (renamed) say(`Neuer Name: ${renamed} Personen. War er noch nicht in der Kopie, bekommen sie eine Mail und bestätigen sich neu.`);
   const sample = await db.all("SELECT code, title FROM document WHERE public_edition IS NOT NULL ORDER BY updated_at DESC LIMIT 3");
-  const counts = await db.one(
-    "SELECT (SELECT count(*) FROM member) AS members, (SELECT count(*) FROM document WHERE deleted_at IS NULL) AS documents, (SELECT count(*) FROM visible_edition) AS editions",
-  );
-  say(`\nStichprobe. Stimmt das ungefähr?\n  ${counts.members} Konten, ${counts.documents} Dokumente, ${counts.editions} öffentliche Fassungen`);
+  say(`\nStichprobe. Stimmt das ungefähr?\n  ${await inNumbers()}`);
   for (const { code, title } of sample) say(`  ${code}  ${title}`);
   say("\nWenn ja: npm run befehl -- riegel-auf (mit demselben --wo)");
 }
@@ -109,11 +107,12 @@ async function restore({ args: [wanted], ask, askSecret, say, where, environment
   if (!copies.length) throw new Refused("Im Speicher liegt keine vollständige Kopie.");
   const copy = wanted ? copies.find((entry) => entry.folder === wanted) : copies[0];
   if (!copy) throw new Refused(`Diese Kopie gibt es nicht. Welche es gibt, zeigt: npm run befehl -- kopien`);
-  const rows = Object.values(copy.rows).reduce((sum, count) => sum + count, 0);
+  const rows = Object.entries(copy.rows).reduce((sum, [name, count]) => sum + (name.startsWith("main.") ? count : 0), 0);
   say(`Kopie vom ${inWords(copy.finished_at)}, ${rows} Zeilen. Alles, was danach geschah, ist verloren.`);
   const practice = where === "lokal" && existsSync(practiceKey(folder));
-  const line = practice ? readFileSync(practiceKey(folder), "utf8") : await askSecret("Geheimer Schlüssel aus dem Passwortspeicher: ");
-  const key = await secretKey(line).catch(() => {
+  if (practice) say(`Zum Üben steht der geheime Schlüssel in ${practiceKey(folder)}. Die ganze Zeile kopieren und hier einfügen.`);
+  const line = await askSecret("Geheimer Schlüssel für die Kopien, beginnt mit «openahv-kopie-»: ");
+  const key = await secretKey(line || !practice ? line : readFileSync(practiceKey(folder), "utf8")).catch(() => {
     throw new Refused("Das ist kein geheimer Schlüssel für die Sicherung.");
   });
   const content = await readCopy(copy.folder, key).catch((error) => {
@@ -128,8 +127,10 @@ async function restore({ args: [wanted], ask, askSecret, say, where, environment
 
   // Die zweite Datenbank zuerst: Gibt es sie noch, ist sie neuer als jede Kopie und bleibt. Dann der Riegel, erst danach die Hauptdatenbank
   if (await isEmpty(secondDb)) {
-    await loadInto(secondDb, content.second);
-    say("Auch die Löschliste kommt aus der Kopie, denn die zweite Datenbank ist leer.");
+    const list = await newestList(key);
+    const newer = list !== null && list.finished_at > copy.finished_at;
+    await loadInto(secondDb, newer ? list.second : content.second);
+    say(`Die zweite Datenbank ist leer. Auch die Löschliste kommt aus dem Speicher, vom ${inWords((newer ? list : copy).finished_at)}.`);
   } else say("Die zweite Datenbank gibt es noch. Ihre Löschliste ist neuer als die Kopie und gilt.");
   await setGate(false, "Zurückspielen");
   const { rows: loaded, loose } = await loadInto(db, content.main);
@@ -191,7 +192,7 @@ export const commands = {
         await db.run("UPDATE job_run SET last_ok_at = NULL WHERE name = 'sicherung'");
         return say("Bestellt. Der Server macht sie beim nächsten Lauf, immer sieben Minuten nach der vollen Stunde.");
       }
-      const { folder } = await writeCopy();
+      const { folder } = await copyNow();
       say(`Fertig: ${folder}`);
     },
   },
@@ -232,7 +233,7 @@ export const commands = {
         writeFileSync(path, JSON.stringify(secrets), { mode: 0o600 });
       }
       Object.assign(environment.secrets, secrets);
-      const copy = await writeCopy();
+      const copy = await copyNow();
       say(`Bereit. Die erste Kopie heisst ${copy.folder} und liegt in ${join(folder, "ablage")}.`);
       say("Weiter geht es in betrieb/zurueckspielen.md unter «Üben».");
     },

@@ -10,9 +10,11 @@ import { settingsOf } from "../../betrieb/verbinden.js";
 import { rememberGone } from "../../src/kern/loeschliste.js";
 import { newKeyPair, secretKey, writeCopy } from "../../src/kern/sicherung.js";
 import { decidePerson, OPERATOR } from "../../src/konten/entscheide.js";
+import { copyListIfChanged } from "../../src/konten/nachtkopie.js";
 import { setOutside } from "../../src/plattform/abruf.js";
 import { clock, db, secondDb } from "../../src/plattform/index.js";
 import { openSqlite, sqliteDriver } from "../../src/plattform/sqlite.js";
+import { advanceClock } from "../../src/plattform/uhr.js";
 import { seed } from "../../werkzeuge/beispiele.js";
 import { addMember, signIn } from "../hilfe/anmeldung.js";
 import { begin, lastMail } from "../hilfe/konto.js";
@@ -144,7 +146,7 @@ test("«stand» nennt, was zu tun ist", async () => {
   for (const line of [
     "Riegel: offen",
     "chat AUS",
-    "Konten: 1, davon 1 im Team",
+    "Daten: 1 Konten, 0 Dokumente, 0 öffentliche Fassungen. Im Team: 1",
     "Letzte Sicherung: noch nie",
     "Gescheitert: sicherung-lauf",
     "stimmt mit der Datenbank",
@@ -233,7 +235,7 @@ test("Weg B: Das Konto bei Cloudflare ist weg. Aus der Kopie entsteht alles neu,
   assert.match((await enter("zurueckspielen", { secrets: [(await newKeyPair("fremd")).secret] })).text, /öffnet die Kopie nicht/);
   const { status, text } = await enter("zurueckspielen", { secrets: [people[1].secret], answers: ["ja"] });
   assert.equal(status, 0, text);
-  assert.match(text, /auch die Löschliste kommt aus der Kopie/i);
+  assert.match(text, /auch die Löschliste kommt aus dem Speicher/i);
   assert.equal(await db.value("SELECT count(*) FROM member"), members);
   assert.equal((await enter("riegel-auf")).status, 0);
   assert.equal((await server.call("GET", "/session")).status, 200);
@@ -246,6 +248,21 @@ test("Weg B mit der alten Löschliste: Was seit der Kopie gelöscht wurde, bleib
   const { text } = await enter("zurueckspielen", { secrets: [people[0].secret], answers: ["ja"] });
   assert.match(text, /neuer als die Kopie und gilt[\s\S]*gelöscht 1/);
   assert.equal(await db.value("SELECT count(*) FROM member WHERE id = 'beispiel-a'"), 0);
+});
+
+test("Weg B, beide Datenbanken sind weg: Was seit der Kopie gelöscht und gesperrt wurde, bleibt es trotzdem", async (t) => {
+  const { server, people, enter } = await realSite(t);
+  advanceClock({ hours: 9 });
+  await server.call("DELETE", "/account", null, { cookie: await signIn("beispiel-a") });
+  await decidePerson("beispiel-c", { decision: "block", reason: "Übung" }, OPERATOR);
+  await copyListIfChanged();
+  await emptyPair(server);
+  const { status, text } = await enter("zurueckspielen", { secrets: [people[0].secret], answers: ["ja"] });
+  assert.equal(status, 0, text);
+  assert.match(text, /auch die Löschliste kommt aus dem Speicher[\s\S]*gelöscht 1, gesperrt 1/i);
+  assert.equal(await db.value("SELECT count(*) FROM member WHERE id = 'beispiel-a'"), 0);
+  assert.equal(await db.value("SELECT status FROM member WHERE id = 'beispiel-c'"), "blocked");
+  assert.equal(await secondDb.value("SELECT is_open FROM gate"), 0, "der Riegel bleibt zu");
 });
 
 test("auf der echten Seite bestellt «kopie-machen» nur, denn der Laptop hat keinen Zugang zum Speicher", async (t) => {

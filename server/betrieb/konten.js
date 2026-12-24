@@ -16,6 +16,14 @@ import { Refused } from "./abbruch.js";
 const time = new Intl.DateTimeFormat("de-CH", { timeZone: "Europe/Zurich", dateStyle: "long", timeStyle: "short" });
 export const inWords = (text) => (text ? time.format(new Date(text)) : "noch nie");
 
+/** Zahlen zum Vergleichen, vor und nach dem Zurückspielen. */
+export async function inNumbers() {
+  const { members, documents, editions } = await db.one(
+    "SELECT (SELECT count(*) FROM member) AS members, (SELECT count(*) FROM document WHERE deleted_at IS NULL) AS documents, (SELECT count(*) FROM visible_edition) AS editions",
+  );
+  return `${members} Konten, ${documents} Dokumente, ${editions} öffentliche Fassungen`;
+}
+
 async function accountOf(address) {
   const row = await db.one(
     "SELECT m.id, m.role, m.status, u.email FROM member m JOIN auth_user u ON u.id = m.id WHERE u.email = ?",
@@ -47,17 +55,17 @@ async function setSwitch(on, { say }) {
 
 export const commands = {
   stand: {
-    what: "zeigt, ob alles läuft: Riegel, Notbremsen, Konten, letzte Sicherung",
+    what: "zeigt, ob alles läuft: Riegel, Notbremsen, Zahlen, letzte Sicherung",
     async run({ say }) {
       const gate = await secondDb.one("SELECT is_open, reason, changed_at FROM gate WHERE id = 1");
       const switches = await db.all("SELECT name, is_on FROM switch ORDER BY name");
-      const people = await db.one("SELECT count(*) AS n, coalesce(sum(role = 'team' AND status = 'active'), 0) AS team FROM member");
+      const team = await db.value("SELECT count(*) FROM member WHERE role = 'team' AND status = 'active'");
       const failed = await db.all(
         "SELECT name, last_error, last_error_at FROM job_run WHERE last_error_at IS NOT NULL AND last_error_at > coalesce(last_ok_at, '') ORDER BY name",
       );
       say(`Riegel: ${gate?.is_open === 1 ? "offen" : `zu seit ${inWords(gate?.changed_at)}, ${gate?.reason || "ohne Grund"}`}`);
       say(`Notbremsen: ${switches.map((entry) => `${entry.name} ${entry.is_on ? "an" : "AUS"}`).join(", ")}`);
-      say(`Konten: ${people.n}, davon ${people.team} im Team`);
+      say(`Daten: ${await inNumbers()}. Im Team: ${team}`);
       say(`Letzte Sicherung: ${inWords(await lastCopy())}`);
       for (const { name, last_error, last_error_at } of failed) say(`Gescheitert: ${name}, ${inWords(last_error_at)}, ${last_error}`);
       await compareLists().then(

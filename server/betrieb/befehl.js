@@ -6,6 +6,7 @@
 //
 // Ohne «--wo» gilt alles nur für diesen Laptop. Was wann hilft, steht in README.md in diesem Ordner.
 
+import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
@@ -13,10 +14,11 @@ import { useEnvironment } from "../src/plattform/index.js";
 import { commands as storage } from "./ablage.js";
 import { Refused } from "./abbruch.js";
 import { commands as accounts } from "./konten.js";
+import { commands as measuring } from "./messen.js";
 import { commands as backup } from "./sicherung.js";
 import { connect, settingsOf } from "./verbinden.js";
 
-export const COMMANDS = { ...accounts, ...backup, ...storage };
+export const COMMANDS = { ...accounts, ...backup, ...storage, ...measuring };
 const PLACES = ["lokal", "test", "echt"];
 const LABELS = {
   OPENAHV_ABLAGE: "Adresse des Speichers",
@@ -25,8 +27,18 @@ const LABELS = {
   OPENAHV_GEHEIMNIS: "Geheimnis des Servers",
 };
 
-/** Fragt im Fenster. Geheimes erscheint beim Einfügen nicht. */
+let lines = null;
+/** Fragt im Fenster. Geheimes erscheint beim Einfügen nicht. Kommt die Eingabe nicht von einer Tastatur, gilt je Frage eine Zeile. */
 function question(text, { hidden = false } = {}) {
+  if (!process.stdin.isTTY) {
+    try {
+      lines ??= readFileSync(0, "utf8").split(/\r?\n/);
+    } catch {
+      lines = []; // keine Eingabe
+    }
+    process.stdout.write(`${text}\n`);
+    return Promise.resolve(lines.shift() ?? "");
+  }
   return new Promise((resolve) => {
     const line = createInterface({ input: process.stdin, output: process.stdout, terminal: true });
     line.question(text, (answer) => {

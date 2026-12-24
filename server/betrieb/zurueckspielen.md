@@ -1,24 +1,39 @@
 # Eine Kopie zurückspielen
 
-Diese Anleitung braucht kein Vorwissen, nur Ruhe. Lies zuerst den Abschnitt «Welcher Weg?». Danach folgst du einem einzigen Weg, von oben nach unten.
-Nach jedem Schritt steht, was du sehen solltest. Siehst du etwas anderes, halt an und schau unten bei «Wenn etwas anders aussieht».
+Diese Anleitung braucht kein Vorwissen, nur Ruhe. Lies zuerst «Welcher Weg?». Danach folgst du einem einzigen Weg, von oben nach unten. Nach jedem
+Schritt steht, was du sehen solltest. Siehst du etwas anderes, halt an und schau unten bei «Wenn etwas anders aussieht».
 
-Was gelöscht, verborgen, zurückgezogen, gesperrt oder entzogen wurde, bleibt es auch danach. Darum kümmert sich eine Liste in einer zweiten Datenbank.
-**Diese zweite Datenbank (`openahv-loeschliste`) spielst du nie zurück.**
+| Wort | Was es ist |
+|---|---|
+| Hauptdatenbank | Konten, Vorschläge, Notizen. Bei Cloudflare heisst sie `openahv`, in den Einstellungen `DB` |
+| Zweite Datenbank | Sie weiss, was gelöscht, verborgen, zurückgezogen, gesperrt oder entzogen wurde, ohne Namen. Sie heisst `openahv-loeschliste`. Dank ihr kommt nichts davon wieder. **Darum setzt du sie nie zurück** |
+| Riegel | Ein Schalter in der zweiten Datenbank. Ist er zu, geht nur noch lesen und rechnen. Solange er zu ist, wird nichts schlimmer, und es eilt nicht |
+| Kopie | Beide Datenbanken, jede Nacht, verschlüsselt, bei Infomaniak in der Schweiz. Die Löschliste liegt dort zusätzlich nach jeder Änderung |
+| Verwaltung | Die Seite `/verwaltung`, auf der das Team Vorschläge und Personen freigibt |
 
 ## Welcher Weg?
 
 | Was ist passiert? | Weg | Dauer |
 |---|---|---|
 | Du willst es zuerst üben | [Üben](#üben-auf-dem-laptop) | 15 Minuten |
-| Ein Fehler oder ein Versehen hat Daten zerstört. Bei Cloudflare kommst du noch hinein | [Weg A](#weg-a-zurück-auf-eine-minute) | 20 Minuten |
+| Ein Fehler oder ein Versehen hat Daten zerstört. Bei Cloudflare kommst du noch hinein, und die Datenbank gibt es noch | [Weg A](#weg-a-zurück-auf-eine-minute) | 20 Minuten |
 | Die Datenbank ist gelöscht, oder das ganze Konto bei Cloudflare ist weg | [Weg B](#weg-b-aus-der-kopie-in-der-schweiz) | 1 bis 2 Stunden |
 
 ## Vorher, bei jedem Weg
 
-1. Öffne ein Fenster für Befehle im Ordner `server` des Repos.
-2. Führ aus: `npm ci`. Das dauert eine Minute.
-3. Schreib auf, wie spät es ist. Am Schluss notierst du unten, wie lange es gedauert hat.
+1. **Schreib auf, wie spät es ist.** Am Schluss trägst du die Dauer in die Tabelle ganz unten ein.
+2. **Ruf die zweite Person an,** ausser beim Üben. Ihre Nummer steht auf dem Blatt für den Notfall. Es liegt ausgedruckt bei euch beiden und im
+   Passwortspeicher unter «OpenAHV Notfall».
+3. **Öffne ein Fenster für Befehle** im Ordner `server` des Repos und führ `npm ci` aus. Das dauert eine Minute.
+
+**Auf einem neuen Gerät** zuerst die Programme holen. Unter Windows: `winget install Git.Git OpenJS.NodeJS.LTS astral-sh.uv`, auf dem Mac:
+`brew install git node uv`. Dann ein neues Fenster öffnen:
+
+```bash
+git clone https://github.com/openahv/ahv-modell
+cd ahv-modell/server
+npm ci
+```
 
 ---
 
@@ -26,21 +41,34 @@ Was gelöscht, verborgen, zurückgezogen, gesperrt oder entzogen wurde, bleibt e
 
 Hier kannst du nichts kaputt machen. Alles liegt im Ordner `server/.lokal` und besteht aus erfundenen Personen.
 
-1. **Seite starten:** `npm run dev`. Fehlt die gebaute Seite, sagt der Befehl, wie du sie baust.
-   Du siehst: `http://localhost:8140/`. Öffne `http://localhost:8140/lokal`, dort steht eine Liste mit Personen.
-2. **Seite wieder beenden** mit Ctrl+C.
-3. **Speicher und erste Kopie einrichten:** `npm run befehl -- ueben-einrichten`
+1. **Seite einmal starten:** `npm run dev`. Fehlt die gebaute Seite, sagt der Befehl, wie du sie baust.
+   Du siehst: `http://localhost:8140/`. Öffne `http://localhost:8140/lokal`, dort steht eine Liste mit Personen. Dann die Seite mit Ctrl+C beenden.
+2. **Speicher und erste Kopie einrichten:** `npm run befehl -- ueben-einrichten`
    Du siehst: «Bereit. Die erste Kopie heisst …».
-4. **Etwas zerstören:** `npm run befehl -- konto-sperren beispiel-c@beispiel.test Übung`
-   Diese Person wird erst nach der Kopie gesperrt. In der Kopie ist sie es also noch nicht.
-5. **Kopien ansehen:** `npm run befehl -- kopien`
+3. **Zahlen aufschreiben:** `npm run befehl -- stand`
+   Schreib die Zeile «Daten» auf.
+4. **Nach der Kopie geschieht noch etwas:** `npm run befehl -- konto-sperren beispiel-c@beispiel.test Übung`
+   Du siehst: «Gesperrt.» In der Kopie ist diese Person noch nicht gesperrt.
+5. **Jetzt das Unglück.** Lösch die Datei `openahv.sqlite` im Ordner `server/.lokal`. Das ist die Hauptdatenbank.
+6. **Nachsehen:** `npm run befehl -- stand`
+   Du siehst: «Daten: 0 Konten, 0 Dokumente, 0 öffentliche Fassungen». Alles ist weg.
+7. **Kopien ansehen:** `npm run befehl -- kopien`
    Du siehst eine Zeile mit Datum und Zahl der Konten.
-6. **Zurückspielen:** `npm run befehl -- zurueckspielen`, dann `ja`.
-   Du siehst: «Die Kopie ist echt, vollständig und lesbar», danach «Löschliste angewendet: gesperrt …» und eine Stichprobe.
-7. **Stichprobe:** Stimmen die Zahlen ungefähr mit der Zeile aus Schritt 5 überein? Dann weiter.
-8. **Riegel öffnen:** `npm run befehl -- riegel-auf`
-9. **Prüfen:** `npm run befehl -- konto-sperren beispiel-c@beispiel.test Übung`
-   Du siehst: «Das ist schon so.» Die Person ist also gesperrt geblieben, obwohl die Kopie älter war. Genau das ist der Sinn der Liste.
+8. **Zurückspielen:** `npm run befehl -- zurueckspielen`
+   Der Befehl nennt eine Datei mit dem geheimen Schlüssel zum Üben. Öffne sie, kopier die ganze Zeile, füg sie ein und drück Enter. Beim Einfügen siehst
+   du nichts, das ist richtig so. Danach `ja`.
+   Du siehst: «Die Kopie ist echt, vollständig und lesbar», später «Löschliste angewendet: gesperrt …» und eine Stichprobe.
+9. **Vergleichen** mit Schritt 3. Konten und Dokumente sind gleich viele. Öffentliche Fassungen sind es eine weniger, denn von einer gesperrten Person
+   ist nichts öffentlich.
+10. **Riegel öffnen:** `npm run befehl -- riegel-auf`
+    Du siehst: «Der Riegel ist offen.»
+11. **Ist die Person noch gesperrt?** `npm run befehl -- konto-sperren beispiel-c@beispiel.test Übung`
+    Du siehst: «Das ist schon so.» Sie ist also gesperrt geblieben, obwohl die Kopie älter war. Genau das ist der Sinn der Löschliste. Dass der Befehl
+    dabei mit einem Fehler endet, ist richtig.
+12. **Aufräumen:** Lösch den Ordner `server/.lokal`. Beim nächsten `npm run dev` entsteht er neu, und du kannst nochmals üben.
+
+Weg A und das Einspielen von Weg B übst du auch in der Testumgebung: dieselben Schritte mit `--wo test` statt `--wo echt`, und bei Befehlen mit
+`wrangler` am Ende `--env test`.
 
 ---
 
@@ -48,54 +76,78 @@ Hier kannst du nichts kaputt machen. Alles liegt im Ordner `server/.lokal` und b
 
 Cloudflare kann die Hauptdatenbank auf jede Minute der letzten 30 Tage zurücksetzen.
 
-1. **Zeitpunkt festlegen.** Wann war zum letzten Mal alles gut? Nimm die Minute davor, zum Beispiel `2027-03-01T14:35:00+01:00`. Im Sommer endet die
-   Zeit auf `+02:00`.
-2. **Anmelden:** `npx wrangler login`. Im Browser bestätigen.
-3. **Riegel schliessen:** `npm run befehl -- riegel-zu Zurückspielen --wo echt`
-   Du siehst: «Der Riegel ist zu.» Lesen und Rechnen gehen auf der Seite weiter, alles andere wartet.
-4. **Zurücksetzen,** mit deinem Zeitpunkt. Es fragt nach, antworte mit `y`:
-   `npx wrangler d1 time-travel restore openahv --timestamp=2027-03-01T14:35:00+01:00`
-   Du siehst: «Database openahv restored». Darüber steht ein «bookmark» für den Stand von vorher. Schreib ihn auf. Damit kommst du zurück, falls der
-   Zeitpunkt falsch war.
-5. **Aufräumen:** `npm run befehl -- nach-ruecksprung --wo echt`
+1. **Anmelden:** `npx wrangler login`. Im Browser mit deinem eigenen Zugang bestätigen («OpenAHV Cloudflare» im Passwortspeicher).
+2. **Riegel schliessen,** damit nichts dazukommt: `npm run befehl -- riegel-zu Zurückspielen --wo echt`
+   Du siehst: «Der Riegel ist zu.» Er bleibt zu, bis du ihn in Schritt 8 öffnest, auch nach dem Zurücksetzen.
+3. **Zahlen aufschreiben:** `npm run befehl -- stand --wo echt`, die Zeile «Daten». Damit vergleichst du in Schritt 7.
+4. **Zeitpunkt festlegen.** Wann war zum letzten Mal alles gut? Hilfe geben die Meldungen der Leute, das Protokoll in der Verwaltung und bei GitHub die
+   letzten Änderungen unter «Commits». Nimm die Minute davor, im Zweifel lieber früher. Du kannst es nachher mit einem anderen Zeitpunkt nochmals tun.
+   Schreibweise: `2027-03-01T14:35:00+01:00`. Im Sommer endet die Zeit auf `+02:00`.
+5. **Zurücksetzen,** mit deinem Zeitpunkt. Bei «OK to proceed» antwortest du mit `y`:
+   `npx wrangler d1 time-travel restore DB --timestamp=2027-03-01T14:35:00+01:00`
+   Du siehst: «Database DB restored back to bookmark». Darunter steht nach «To undo this operation» eine lange Kennung. **Kopier sie in eine Datei.**
+   War der Zeitpunkt falsch, kommst du damit zurück: `npx wrangler d1 time-travel restore DB --bookmark=KENNUNG`, und danach nochmals ab Schritt 5.
+6. **Aufräumen:** `npm run befehl -- nach-ruecksprung --wo echt`
    Du siehst: «Löschliste angewendet» und eine Stichprobe mit den Zahlen und den drei neusten Vorschlägen.
-6. **Stichprobe:** Passt das zu dem, was du erwartest? Wenn nicht, geh zu Schritt 4 mit einem anderen Zeitpunkt.
-7. **Riegel öffnen:** `npm run befehl -- riegel-auf --wo echt`
-8. **Selbst anmelden** auf der Seite und einen Vorschlag öffnen.
-9. **Weitersagen.** Alle müssen sich neu anmelden. Was zwischen deinem Zeitpunkt und dem Riegel gespeichert wurde, ist weg. Das Team entscheidet, wem es
-   das schreibt. Stehen in der Stichprobe Kennungen unter «Wieder verborgen», schaut das Team sie in der Verwaltung nochmals an.
+7. **Vergleichen** mit Schritt 3. Sind es viel weniger, als du erwartest, war der Zeitpunkt zu früh. Fehlt noch immer etwas, war er zu spät. Dann nochmals
+   ab Schritt 5.
+8. **Riegel öffnen:** `npm run befehl -- riegel-auf --wo echt`
+9. **Selbst anmelden** auf der Seite und einen Vorschlag öffnen.
+10. **Weitersagen.** Alle müssen sich neu anmelden. Was zwischen deinem Zeitpunkt und dem Riegel gespeichert wurde, ist weg. Besprecht zu zweit, wem ihr
+    das schreibt. Stand in Schritt 6 «Wieder verborgen» mit Kennungen wie `Q5KB9T`, schaut das Team diese Vorschläge in der Verwaltung nochmals an.
 
 ---
 
 ## Weg B: aus der Kopie in der Schweiz
 
-Du brauchst aus dem Passwortspeicher: den geheimen Schlüssel für die Kopien (eine Zeile, beginnt mit `openahv-kopie-`), Kennung und Schlüssel des
-Speichers, das Geheimnis des Servers und das Kennwort des Postfachs.
+**Das brauchst du aus dem Passwortspeicher:** «OpenAHV Speicher» (Kennung und Schlüssel), «OpenAHV Geheimnis» und «OpenAHV Sicherung» (eine Zeile, beginnt
+mit `openahv-kopie-`, jede der zwei Personen hat ihre eigene). In einem neuen Konto dazu «OpenAHV Postfach» und «OpenAHV Infomaniak».
 
-1. **Anmelden:** `npx wrangler login`, mit dem Konto, in dem die neue Datenbank liegen soll. Gibt es das alte Konto nicht mehr, zuerst bei Cloudflare ein
-   neues eröffnen.
+Schritte mit **(neues Konto)** gelten nur, wenn das ganze Konto bei Cloudflare weg ist. Den Riegel musst du hier nicht schliessen, das macht Schritt 5.
+
+1. **Anmelden:** `npx wrangler login`. Gibt es das alte Konto nicht mehr, zuerst bei Cloudflare ein neues eröffnen und den bezahlten Plan wählen
+   («Workers Paid», 5 Dollar im Monat).
 2. **Neue Hauptdatenbank anlegen.** Der Ort lässt sich nachher nie mehr ändern:
    `npx wrangler d1 create openahv --jurisdiction eu`
-   Du siehst eine `database_id`. Trag sie in `server/wrangler.jsonc` ein, ganz oben bei `"binding": "DB"`.
-   Heisst es «already exists», gibt es die alte noch. Dann nimm den Namen `openahv-neu` und trag auch ihn ein.
-3. **Gibt es die zweite Datenbank noch?** Schau nach mit `npx wrangler d1 list`.
-   - Steht `openahv-loeschliste` da: nichts tun. Sie ist neuer als jede Kopie.
-   - Steht sie nicht da: `npx wrangler d1 create openahv-loeschliste --jurisdiction eu` und die Kennung bei `"binding": "STOP_LIST"` eintragen.
+   Du siehst: «Successfully created DB» und eine `database_id`. Fragt der Befehl, ob er sie selbst eintragen soll («add it on your behalf»), antworte mit `n`.
+   Öffne die Datei `server/wrangler.jsonc` mit einem Texteditor. Beim ersten `"binding": "DB"` ersetzt du die alte `database_id` durch die neue.
+   Heisst es «already exists», nimm im Befehl den Namen `openahv-neu` und ersetz in der Datei auch den `database_name`.
+3. **Gibt es die zweite Datenbank noch?** `npx wrangler d1 list`
+   - Steht `openahv-loeschliste` in der Liste, ist nichts zu tun.
+   - Fehlt sie: `npx wrangler d1 create openahv-loeschliste --jurisdiction eu`, wieder mit `n` antworten und die Kennung in derselben Datei beim ersten
+     `"binding": "STOP_LIST"` eintragen. Ihr Inhalt kommt in Schritt 5 aus dem Speicher und ist höchstens fünf Minuten alt.
 4. **Kopien ansehen:** `npm run befehl -- kopien --wo echt`
-   Es fragt nach Kennung und Schlüssel des Speichers. Beim Einfügen siehst du nichts, das ist richtig so.
+   Es fragt nach «Kennung für den Speicher» und «Schlüssel für den Speicher». Beim Einfügen siehst du nichts, das ist richtig so.
    Du siehst eine Liste, die neuste zuoberst.
-5. **Einspielen:** `npm run befehl -- zurueckspielen --wo echt`, dann die geheimen Werte einfügen und mit `ja` bestätigen.
-   Ohne weitere Angabe ist es die neuste Kopie. Eine andere nimmst du mit ihrem Namen aus Schritt 4 am Ende der Zeile.
-   Du siehst: «Die Kopie ist echt, vollständig und lesbar», danach die Zahl der Zeilen, die Löschliste und eine Stichprobe.
-6. **Geheime Werte eintragen,** nur in einem neuen Konto. Einzeln, jeder fragt nach dem Wert:
+5. **Einspielen:** `npm run befehl -- zurueckspielen --wo echt`
+   Es fragt der Reihe nach: Kennung und Schlüssel des Speichers, «Geheimnis des Servers», «Geheimer Schlüssel für die Kopien». Zuletzt mit `ja` bestätigen.
+   Ohne weitere Angabe ist es die neuste Kopie. Für eine andere schreibst du ihren Namen aus Schritt 4 hinter `zurueckspielen`.
+   Du siehst: «Die Kopie ist echt, vollständig und lesbar», danach die Zahl der Zeilen, die Löschliste und eine Stichprobe. Passen die Zahlen?
+6. **Geheime Werte eintragen (neues Konto).** Einzeln, jeder fragt nach dem Wert:
    `npx wrangler secret put OPENAHV_GEHEIMNIS`, dann dasselbe mit `OPENAHV_POSTFACH_KENNWORT`, `OPENAHV_ABLAGE_KENNUNG` und `OPENAHV_ABLAGE_SCHLUESSEL`.
+   Beim ersten fragt es, ob es den Worker «openahv» anlegen soll. Antworte mit `y`.
    **Es muss dasselbe Geheimnis sein wie vorher.** Mit einem neuen gelten die Codes aus den Apps nicht mehr.
-7. **Ausliefern:** die geänderte `wrangler.jsonc` festhalten (committen), dann `npm run ausliefern`.
-8. **Adresse umziehen,** nur in einem neuen Konto: die Domain bei Cloudflare hinzufügen und bei Infomaniak die zwei neuen Namensserver eintragen. Das kann
-   bis zu einem Tag dauern und liegt nicht in unserer Hand.
-9. **Riegel öffnen:** `npm run befehl -- riegel-auf --wo echt`
+7. **Ausliefern,** damit der Server die neue Datenbank kennt. Der dritte Befehl baut die Seite und dauert ein paar Minuten:
+
+   ```bash
+   git switch -c neue-datenbank
+   git commit -am "Neue Datenbank nach dem Zurückspielen"
+   cd .. && uv run python web/build.py
+   cd server && npm run ausliefern
+   ```
+
+8. **Adresse umziehen (neues Konto).** Das kann bis zu einem Tag dauern und liegt nicht in unserer Hand. So lange ist die Seite nicht erreichbar.
+   1. Bei Infomaniak («OpenAHV Infomaniak») die Domain öffnen und DNSSEC ausschalten.
+   2. Bei Cloudflare «Add a domain», `openahv.ch`, Gratisplan. Vergleich die Einträge, die Cloudflare findet, mit der Tabelle «Einträge der Domain» in
+      [README.md](README.md). Fehlt dort einer, trag ihn ein. Sonst kommt keine Mail mehr an.
+   3. Cloudflare nennt zwei Namensserver. Trag sie bei Infomaniak ein.
+   4. Sobald Cloudflare «Active» meldet: «Workers & Pages», `openahv`, «Settings», «Domains & Routes», «Add», «Custom domain», `openahv.ch`.
+   5. Bei Cloudflare unter «DNS», «Settings» DNSSEC wieder einschalten und den Eintrag, den es zeigt, bei Infomaniak eintragen.
+9. **Riegel öffnen,** sobald die Seite im Browser wieder erscheint: `npm run befehl -- riegel-auf --wo echt`
 10. **Selbst anmelden** und einen Vorschlag öffnen. Danach `npm run befehl -- kopie-machen --wo echt`, damit es bald wieder eine Kopie gibt.
-11. **Weitersagen** wie bei Weg A. Verloren ist höchstens, was seit der letzten Kopie geschah, also ein Tag.
+11. **Die neue Kennung auf GitHub bringen,** sonst zeigt das nächste Ausliefern wieder auf die alte Datenbank: `git push -u origin neue-datenbank`, dann auf
+    GitHub einen Pull Request eröffnen. Bei einem neuen Konto auch die Bremsen gegen eine hohe Rechnung wieder einschalten, siehe [README.md](README.md).
+12. **Weitersagen** wie bei Weg A. Verloren ist höchstens, was seit der letzten Kopie geschah, also ein Tag. Gelöschtes bleibt gelöscht.
 
 ---
 
@@ -103,19 +155,26 @@ Speichers, das Geheimnis des Servers und das Kennwort des Postfachs.
 
 | Meldung | Was sie heisst |
 |---|---|
-| «Zuerst den Riegel schliessen» | Schritt 3 bei Weg A fehlt noch |
+| «Zuerst den Riegel schliessen» | Schritt 2 bei Weg A fehlt noch |
 | «… Einträge der Löschliste sind in der Hauptdatenbank wieder da» | Das Aufräumen fehlt noch: `nach-ruecksprung`. Vorher lässt sich der Riegel nicht öffnen |
 | «Die Hauptdatenbank ist nicht leer» | Du bist auf Weg B, aber in `wrangler.jsonc` steht noch die alte Datenbank. Entweder Weg A nehmen oder Schritt 2 bei Weg B |
-| «Dieser Schlüssel öffnet die Kopie nicht» | Es gibt zwei Schlüssel, für jede Person einen. Einer der beiden genügt, aber er muss zu dieser Kopie gehören. Frag die andere Person |
+| «Dieser Schlüssel öffnet die Kopie nicht» | Es gibt zwei Schlüssel, für jede Person einen. Einer der beiden genügt, aber er muss zu dieser Kopie gehören. Frag die zweite Person nach ihrem |
 | «Diese Kopie hat nicht unser Server gemacht, oder jemand hat sie verändert» | Meistens ist das Geheimnis des Servers falsch eingefügt. Stimmt es, dann benutz diese Kopie nicht und nimm die davor |
 | «Das Stück … fehlt oder ist beschädigt» | Nimm die Kopie davor |
+| «Der Speicher sagt Nein: … 403» | Kennung oder Schlüssel des Speichers stimmen nicht. Nochmals einfügen, ohne Leerzeichen |
 | «In wrangler.jsonc fehlen noch die Kennungen der Datenbanken» | Schritt 2 bei Weg B |
 | «Die Datenbank ist noch in Gebrauch» | Beim Üben läuft noch `npm run dev`. Beenden mit Ctrl+C |
-| Etwas anderes | Der Riegel bleibt zu, bis du ihn öffnest. Es eilt also nicht. Schreib die Meldung ab und hol dir Hilfe |
+| «Multiple environments are defined» | In Ordnung. Ohne Zusatz ist die echte Seite gemeint |
+| «Please tell me who you are» | Git kennt dich auf diesem Gerät noch nicht. Es zeigt zwei Befehle. Führ sie mit deinem Namen und deiner Adresse aus |
+| «Nicht ausgeliefert: …» | Der Satz danach sagt, was fehlt. Meistens muss die Seite neu gebaut werden |
+| `riegel-zu` scheitert | Dann ist auch die zweite Datenbank weg oder Cloudflare gestört. Schau auf [cloudflarestatus.com](https://www.cloudflarestatus.com). Ist sie weg, nimm Weg B |
+| Etwas anderes | Der Riegel bleibt zu, bis du ihn öffnest. Es eilt also nicht. Schreib die Meldung ab und besprich sie mit der zweiten Person |
 
 ## Wie oft und wie lange?
 
-Alle drei Monate einmal üben. Ziel: höchstens vier Stunden, und höchstens ein Tag ist verloren.
+Alle drei Monate einmal üben. Ziel: höchstens vier Stunden, und höchstens ein Tag ist verloren. Trag jede Übung hier ein und bring die Zeile wie jede
+Änderung über einen Pull Request ins Repo.
 
 | Datum | Wer | Weg | Dauer | Was hakte |
 |---|---|---|---|---|
+| 24.12.2026 | Claude Sonnet 5.6, ohne Kenntnis des Projekts | Üben | 3 Minuten | Nichts. Die Wege A und B waren an fünfzehn Stellen unklar und sind seither neu geschrieben |
