@@ -32,6 +32,7 @@ const PLOT = 17; // Schriftgrösse in der Grafik
  * @property {number} height
  * @property {number} size
  * @property {string[]} lines
+ * @property {string} [text] derselbe Text ohne Umbrüche der Seite, für PowerPoint
  * @property {"text" | "strong" | "title"} face
  * @property {string} colour
  * @property {boolean} [isPoint] ein Punkt einer Aufzählung
@@ -73,7 +74,7 @@ function fitted(text, { x = EDGE, y, width = INNER, height, sizes, face = "text"
   for (const size of sizes) {
     const lines = linesOf(text, width, size, face);
     const tall = lines.length * size * ROW;
-    if (tall <= height || size === sizes.at(-1)) return { kind: "text", x, y, width, height: tall, size, lines, face, colour };
+    if (tall <= height || size === sizes.at(-1)) return { kind: "text", x, y, width, height: tall, size, lines, face, colour, text: String(text) };
   }
   throw new TypeError("Ohne Schriftgrössen geht es nicht");
 }

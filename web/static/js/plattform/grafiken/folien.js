@@ -8,6 +8,7 @@ import { composeDeck, composeSlide, drawPage } from "./folienbau.js";
 import { toNode } from "./knoten.js";
 import { blockedBy, emptyChart, isRun, LENGTH, MOST, newPart, newSlide } from "./regeln.js";
 import { MissingSeries } from "./stand.js";
+import { saveDeck } from "./mitnehmen.js";
 import { present, printPages } from "./vorfuehren.js";
 import { pickFact, pickSeries } from "./wahl.js";
 import { loadFact } from "./zeichnen.js";
@@ -476,7 +477,25 @@ export async function editDeck(host, { t, draft, member, isWritable, actions, of
     const pages = await wholeDeck();
     if (pages) await printPages(pages, words, draft.title);
   };
+  /** Die Datei für PowerPoint. Notizen gehen nur mit, wenn die Person das ankreuzt, denn wer die Datei bekommt, kann sie lesen. */
+  function takeFile() {
+    const hasNotes = slides().some((slide) => slide.notes);
+    const check = el("input", { type: "checkbox" });
+    const go = el("button", { type: "button", class: "knopf" }, t("datei_pp.holen"));
+    go.addEventListener("click", async () => {
+      go.disabled = true;
+      const pages = await wholeDeck();
+      if (pages) await saveDeck(pages, { t, words, title: draft.title, author: member.name, withNotes: check.checked });
+      dialog.close();
+    });
+    const dialog = openDialog(t("datei_pp.titel"), [
+      el("p", {}, t("datei_pp.text")),
+      hasNotes ? el("label", { class: "p-check" }, check, el("span", {}, t("datei_pp.notizen"))) : null,
+      el("div", { class: "p-buttons" }, go),
+    ]);
+  }
   clear(actions).append(
+    button(t("folie.powerpoint"), takeFile, "download"),
     button(t("folie.pdf"), print, "download"),
     el("button", { type: "button", class: "knopf p-small", onclick: () => show(false) }, icon("slides", 18), t("folie.vorfuehren")),
   );

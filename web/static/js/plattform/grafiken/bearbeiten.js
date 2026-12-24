@@ -6,6 +6,7 @@
 import { ApiError, callAll, call } from "../api.js";
 import { announce, clear, el, errorText, field, icon, switcher } from "../bausteine.js";
 import { kernelState, onKernel } from "../arbeitsplatz/rechenwerk.js";
+import { fileName } from "./mitnehmen.js";
 import { aroundOwn } from "./rand.js";
 import { axesOf, blockedBy, canStack, flatSeries, isRun, LENGTH, MOST, newPart, spanOf, turnedSeries, typedNumbers } from "./regeln.js";
 import { COLOURS } from "./reihen.js";
@@ -15,15 +16,6 @@ import { chartFile, drawChart, saveFile } from "./zeichnen.js";
 
 const LATER = 2060; // so weit zeigt eine neue Reihe des Modells zuerst
 const PAUSE = 180; // Millisekunden zwischen dem letzten Tastendruck und dem neuen Bild
-
-/** Ein Dateiname aus einem Titel. */
-export const fileName = (title, fallback) =>
-  title
-    .toLowerCase()
-    .replace(/[äöüéèàç]/g, (sign) => ({ ä: "ae", ö: "oe", ü: "ue", é: "e", è: "e", à: "a", ç: "c" })[sign])
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 60) || fallback;
 
 /** Alle eigenen Vorschläge mit ihrer Einstellung, für die Reihen des Modells. Ohne Verbindung keine. */
 async function loadProposals() {

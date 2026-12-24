@@ -3,6 +3,12 @@
 
 ohne_titel: "Ohne Titel"
 datei: "openahv-grafik"
+datei_vortrag: "openahv-vortrag"
+datei_pp.titel: "Vortrag für PowerPoint"
+datei_pp.text: "In PowerPoint können Sie Texte und Grafiken weiter bearbeiten. Prüfen Sie danach, ob Quelle und Absender noch dastehen."
+datei_pp.notizen: "Meine Notizen mitnehmen. Wer die Datei bekommt, kann sie lesen."
+datei_pp.holen: "Datei speichern"
+datei_pp.laeuft: "Die Datei entsteht. Das dauert einen Moment."
 
 # --- Listen ---
 chart.liste.vorspann: "Stellen Sie aus unseren geprüften Zahlen eine eigene Grafik zusammen. Quelle, Jahre und Achse schreibt die Seite dazu. Nur Sie sehen Ihre Grafiken, bis Sie es ändern."
@@ -161,6 +167,7 @@ folie.eigene_unfertig: "Diese Grafik ist noch nicht fertig und fehlt auf der Fol
 folie.quellen_hinweis: "Hier stehen alle Quellen des Vortrags. Die Seite trägt sie selbst ein. Haben sie nicht Platz, werden es zwei Folien."
 folie.vorfuehren: "Vorführen"
 folie.pdf: "Als PDF drucken"
+folie.powerpoint: "Für PowerPoint"
 vorlage.title: "Titelfolie"
 vorlage.chart: "Eine Grafik"
 vorlage.two_charts: "Zwei Grafiken"

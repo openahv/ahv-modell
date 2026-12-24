@@ -5,12 +5,12 @@ import { call } from "../api.js";
 import { announce, badge, byline, clear, el, icon, patiently } from "../bausteine.js";
 import { textsOf } from "../texte.js";
 import { formatDay } from "../zahlen.js";
-import { fileName } from "./bearbeiten.js";
 import { composeDeck, drawPage } from "./folienbau.js";
 import { toNode } from "./knoten.js";
 import { aroundOwn } from "./rand.js";
 import { axesOf, offersOf, withoutNotes } from "./regeln.js";
 import { loadOffer, present as presentChart } from "./stand.js";
+import { fileName, saveDeck } from "./mitnehmen.js";
 import { present, printPages } from "./vorfuehren.js";
 import { chartFile, drawChart, saveFile } from "./zeichnen.js";
 
@@ -62,6 +62,7 @@ async function showDeck(host, view, t, address) {
       "div",
       { class: "p-buttons gw-actions" },
       button(t("folie.vorfuehren"), () => present({ t, words, content, pages, about }), "slides", true),
+      button(t("folie.powerpoint"), () => saveDeck(pages, { t, words, title: view.title, author: view.author.name }), "download"),
       button(t("folie.pdf"), () => printPages(pages, words, view.title), "download"),
     ),
     el(
