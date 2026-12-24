@@ -71,10 +71,34 @@ test("zwei schnelle Änderungen, fünfzigmal: Als fertig gilt nur die Zahl zum j
   }
 });
 
+test("ein überholter Lauf wird erst nach dem neuen fertig: Er verdrängt nichts, und wer weiterschreibt, stört den Lauf nicht", async () => {
+  const waiting = [];
+  const compute = (content) =>
+    new Promise((resolve) => {
+      waiting.push(() => resolve(answer(content)));
+    });
+  const numbers = startNumbers({ compute, pause: 0, onChange: () => {} });
+  numbers.want(withValue());
+  await until(() => waiting.length === 1);
+  const content = withValue();
+  numbers.want(content);
+  await until(() => waiting.length === 2);
+  numbers.want({ ...content, summary: "Während gerechnet wird, schreibt jemand weiter." });
+  await wait(10);
+  assert.equal(waiting.length, 2, "dafür beginnt niemand von vorn");
+  waiting[1]();
+  await until(() => numbers.state.isCurrent);
+  waiting[0]();
+  await wait(5);
+  assert.equal(numbers.state.isCurrent, true);
+  assert.equal(numbers.state.result.of, content.settings.values.probe);
+});
+
 test("nur ein Satz ist neu, oder die Reihenfolge: Dafür rechnet niemand", async () => {
   const model = slowModel(() => 0);
   const numbers = startNumbers({ compute: model.compute, pause: 0, onChange: () => {} });
   const content = withValue();
+  content.steps.push({ ...structuredClone(content.steps[0]), id: "m2", levers: [], alternatives: [] });
   numbers.want(content);
   await until(() => numbers.state.isCurrent);
   const next = structuredClone(content);

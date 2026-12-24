@@ -186,6 +186,31 @@ test("ohne Verbindung: weiterschreiben geht, die Seite sagt, wo es liegt, und na
   assert.equal((await inAccount(FIRST)).goal.text, "Ohne Netz geschrieben. Und noch etwas.");
 });
 
+test("ohne Verbindung und ohne Platz auf dem Gerät: Zurück in der Liste ist es noch da, bis es im Konto ist", async () => {
+  const shelf = globalThis.sessionStorage;
+  const full = (name, value) => {
+    if (name.startsWith("openahv.vorschau.geraet.")) throw new Error("Kein Platz");
+    shelf.setItem(name, value);
+  };
+  const get = (_, name) => (name === "setItem" ? full : typeof shelf[name] === "function" ? shelf[name].bind(shelf) : shelf[name]);
+  Object.defineProperty(globalThis, "sessionStorage", { configurable: true, value: new Proxy(shelf, { get }) });
+  try {
+    await open(`#${FIRST}`);
+    await opened();
+    preview.break("offline");
+    type("goal.text", "Nur in diesem Fenster.");
+    await until(() => situation().includes(T["lage.offline"]), "Die Seite sagt nichts");
+    assert.equal(saved(), T["stand.nur_fenster"]);
+    goTo("#");
+    await until(() => rows().length === 1 && rows()[0].includes(T["liste.nur_hier"]), "In der Liste fehlt, was nur im Fenster liegt");
+    preview.break("");
+    window.dispatchEvent(new Event("online"));
+    await until(async () => (await inAccount(FIRST)).goal.text.includes("Nur in diesem Fenster."), "Es kam nie im Konto an");
+  } finally {
+    Object.defineProperty(globalThis, "sessionStorage", { configurable: true, value: shelf });
+  }
+});
+
 test("ein anderes Gerät schreibt an derselben Stelle: beide Fassungen stehen da, die Person wählt", async () => {
   await open(`#${FIRST}`);
   await opened();
