@@ -7,7 +7,6 @@
 //   · Fehlt ein Jahr, bleibt eine Lücke. Ein einzelnes Jahr ist ein offener Punkt.
 //   · Gemessenes ist durchgezogen, alles andere gestrichelt.
 
-import { formatNumber } from "../../format.js";
 import { around, boardFor, spread } from "./platz.js";
 import { boundaryOf, isMeasured, kindsOf, seriesOf, tickText, valueAt, valueText } from "./reihen.js";
 import { FONTS, textWidth, wrapText } from "./schrift.js";
@@ -34,14 +33,14 @@ export function label(x, y, text, size, { strong = false, colour = INK.soft, anc
 // ---- Achsen -----------------------------------------------------------------------------------------------------------------------------------------
 
 const DECIMAL_STEPS = [1, 2, 2.5, 5, 10];
-const MONTH_STEPS = [1, 2, 3, 6, 12, 24, 48, 96, 192];
+const MONTH_STEPS = [1, 2, 3, 6, 12];
+const monthStep = (raw) => MONTH_STEPS.find((one) => one >= raw) ?? 12 * 2 ** Math.ceil(Math.log2(raw / 12)); // 24, 48, 96, …
 
 /** Runde Werte an der Achse, die den ganzen Bereich abdecken. Monate zählen in Zwölfern. */
 export function ticksFor(low, high, wanted, unit = "") {
   const raw = (high - low || 1) / wanted;
   const power = 10 ** Math.floor(Math.log10(raw));
-  const step =
-    unit === "Monate" ? (MONTH_STEPS.find((one) => one >= raw) ?? 384) : DECIMAL_STEPS.map((one) => one * power).find((one) => one >= raw - 1e-12);
+  const step = unit === "Monate" ? monthStep(raw) : DECIMAL_STEPS.map((one) => one * power).find((one) => one >= raw - 1e-12);
   const values = [];
   for (let count = Math.floor(low / step + 1e-9); count * step < high + step * (1 - 1e-9); count += 1)
     values.push(Number((count * step).toPrecision(12)));
@@ -208,6 +207,7 @@ function block(lines, size) {
 /** Punkte mit Jahr und Wert, die im Satz der Grafik vorkommen, dazu auf Wunsch eine Erklärung. */
 function drawMarks(content, series, scale, size, board, { notes, named }) {
   const marks = [];
+  const said = new Set(); // liegen zwei Reihen in einem Punkt aufeinander, steht ihr Wert nur einmal da
   for (const mark of content.marks ?? [])
     for (const one of series.filter((entry) => entry.role === "main")) {
       const value = valueAt(one, mark.x, content.form);
@@ -217,7 +217,11 @@ function drawMarks(content, series, scale, size, board, { notes, named }) {
         marks.push(shape("circle", { cx: spot[0], cy: spot[1], r: size * 0.36, fill: one.colour, stroke: INK.ground, "stroke-width": size * 0.13 }));
       board.block({ x: spot[0] - size * 0.4, y: spot[1] - size * 0.4, w: size * 0.8, h: size * 0.8 });
       if (named.has(one.id) && mark.x === one.points.at(-1)[0]) continue; // steht schon am Ende der Linie
-      const lines = [[`${mark.x}: ${valueText(one, value)}`, true]];
+      const head = `${mark.x}: ${valueText(one, value)}`;
+      const key = `${head} ${Math.round(spot[1])}`;
+      if (said.has(key)) continue;
+      said.add(key);
+      const lines = [[head, true]];
       if (notes && mark.text) lines.push(...wrapText(mark.text, Math.min(size * 19, scale.area.w * 0.36), size * 0.9).map((text) => [text, false]));
       const text = block(lines, size);
       const place = board.place(around(spot, text.w, text.h, size * 0.62, scale.area));
@@ -309,13 +313,14 @@ export function buildPlot(content, values, { width, height, size, texts, notes =
     return form === "stacked" || lastMarked(one) ? `${name} ${valueText(one, value, form === "stacked" ? { decimals: 0 } : {})}` : name;
   };
   const ending = several ? main.filter((one) => one.points.at(-1)[0] >= to - (to - from) * 0.02) : [];
-  const room = (names) => Math.max(0, ...names.map((text) => textWidth(text, size, "strong"))) + size * 1.1;
+  // Neben gestapelten Flächen steht vor jedem Namen noch ein Farbfeld.
+  const room = (names) => Math.max(0, ...names.map((text) => textWidth(text, size, "strong"))) + size * (form === "stacked" ? 1.7 : 1.1);
   const options = [ending.map((one) => endText(one, one.label)), ending.map((one) => endText(one, one.short)), ending.map((one) => one.short)];
   const names = options.find((list) => room(list) <= width * 0.27) ?? null;
   let right = size * 0.8;
   if (several && names) right = room(names);
   else if (!several && form !== "bar" && main.length && lastMarked(main[0]) && width >= size * 38)
-    right = textWidth(`${main[0].points.at(-1)[0]}: ${valueText(main[0], main[0].points.at(-1)[1])}`, size, "strong") + size * 1.1;
+    right = textWidth(`${main[0].points.at(-1)[0]}: ${valueText(main[0], main[0].points.at(-1)[1])}`, size, "strong") / 2 + size * 0.5;
 
   const band = form === "bar" ? (width - left - right) / (to - from + 1) : 0;
   const plot = { left: left + band / 2, right: width - right - band / 2, top, bottom: height - bottom };
@@ -486,6 +491,3 @@ export const describe = (content, measure = "") =>
     .filter(Boolean)
     .join(" ")
     .replace(/\?\s*\./g, "?");
-
-/** Schönere Lesart einer Jahreszahl mit Nachkommastelle: 1975,5 ist «Juli 1975». */
-export const yearText = (year) => (Number.isInteger(year) ? String(year) : formatNumber(year, 1).replace("’", ""));

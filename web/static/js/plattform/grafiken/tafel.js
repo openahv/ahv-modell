@@ -153,7 +153,7 @@ export function buildPicture(card, t, form = "wide") {
   y += (statement.length - 1) * look.statement * ROW + look.text * 1.85;
   const measure = wrapText(card.measure ?? "", inner, look.text);
   shapes.push(lines(measure, margin, y, look.text));
-  y += (measure.length - 1) * look.text * ROW + look.text * 0.7;
+  y += (measure.length - 1) * look.text * ROW + look.text * 1.15;
 
   // Fuss, von unten nach oben
   let foot = height - margin * 0.5;
@@ -234,4 +234,4 @@ export function buildPicture(card, t, form = "wide") {
 }
 
 /** Die Worte links und rechts der Grenze zwischen Gemessenem und allem danach. */
-export const boundaryTexts = (year, kind, t) => [t("grafik.gemessen_bis", { jahr: year }), t(`grafik.danach_${kind}`)];
+export const boundaryTexts = (year, kind, t) => [t("grafik.gemessen_bis", { jahr: year }), t(`danach.${kind}`)];

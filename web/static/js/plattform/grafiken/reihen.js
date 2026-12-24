@@ -24,9 +24,10 @@ export function seriesOf(content, values) {
     const own = values.series[`s${index + 1}`];
     if (!own) throw new Error(`Zur Reihe s${index + 1} fehlen die Werte`);
     const role = entry.role ?? "main";
-    const points = own.x
-      .map((year, place) => [year, own.y[place]])
-      .filter(([year, value]) => isNumber(value) && year >= content.x.from && year <= content.x.to);
+    const points = shownOf(
+      own.x.map((year, place) => [year, own.y[place]]).filter(([, value]) => isNumber(value)),
+      content,
+    );
     return {
       ...own,
       id: `s${index + 1}`,
@@ -38,6 +39,13 @@ export function seriesOf(content, values) {
       pieces: piecesOf(points, content.form),
     };
   });
+}
+
+/** Die Punkte im gezeigten Zeitraum. Beginnt das Bild mitten in einer Stufe, gilt an seinem Rand der Wert, der schon vorher galt. */
+function shownOf(points, { form, x: { from, to } }) {
+  const shown = points.filter(([year]) => year >= from && year <= to);
+  const before = form === "step" ? points.filter(([year]) => year < from).at(-1) : null;
+  return before && shown[0]?.[0] !== from ? [[from, before[1]], ...shown] : shown;
 }
 
 /** Die Stücke einer Reihe ohne Lücke. Fehlt ein Jahr, beginnt ein neues Stück. Eine Stufe gilt, bis die nächste kommt, dort gibt es keine Lücken. */

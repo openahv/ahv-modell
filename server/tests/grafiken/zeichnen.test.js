@@ -1,0 +1,410 @@
+// Der Zeichner der Grafiken: Regeln gegen Täuschung, Platz für Beschriftungen, Bild, Tabelle und Zahlen in Sätzen. Läuft ohne Browser, denn die Zeichnung
+// ist eine Liste von Formen. Mit erfundenen Reihen, die echten prüft tests/test_plattform_grafiken.py im Hauptordner.
+
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { parse } from "yaml";
+import { buildMini, buildPlot, ticksFor, yearsFor } from "../../../web/static/js/plattform/grafiken/aufbau.js";
+import { toFile, toMarkup } from "../../../web/static/js/plattform/grafiken/knoten.js";
+import { COLOURS, kindsOf, piecesOf, seriesOf, valueAt, valueText } from "../../../web/static/js/plattform/grafiken/reihen.js";
+import { fillNumbers, lookupIn } from "../../../web/static/js/plattform/grafiken/saetze.js";
+import { textWidth, wrapText } from "../../../web/static/js/plattform/grafiken/schrift.js";
+import { headingsOf, rowsOf, tableFile, yearText } from "../../../web/static/js/plattform/grafiken/tabelle.js";
+import { badgesOf, boundaryTexts, buildPicture, SHAPES } from "../../../web/static/js/plattform/grafiken/tafel.js";
+import { fill } from "../../../web/static/js/plattform/texte.js";
+
+const web = new URL("../../../web/", import.meta.url);
+const texts = Object.assign(
+  {},
+  ...["gemeinsam", "grafiken"].map((name) => parse(readFileSync(new URL(`texts/de/plattform/${name}.yaml`, web), "utf8"))),
+);
+const t = (key, values) => {
+  assert.ok(key in texts, `Der Text ${key} fehlt`);
+  return fill(texts[key], values);
+};
+
+// ---- Erfundene Grafiken --------------------------------------------------------------------------------------------------------------------------------
+
+/** Zufall, der bei jedem Lauf gleich ist. */
+function dice(seed) {
+  let state = seed;
+  return () => {
+    state = (state * 1_103_515_245 + 12_345) % 2_147_483_648;
+    return state / 2_147_483_648;
+  };
+}
+const span = (from, to) => Array.from({ length: to - from + 1 }, (_, index) => from + index);
+const invented = (x, y, more = {}) => ({
+  x,
+  y,
+  label: "Beispielreihe",
+  unit: "Beispiele",
+  decimals: 1,
+  kind: "computed",
+  measured_to: x.at(-1),
+  sources: ["Beispielamt, Beispieltabelle, beispiel.test/1."],
+  as_of: "3.12.2026",
+  ...more,
+});
+const chart = (form, from, to, series, more = {}) => ({
+  content: {
+    format: 1,
+    form,
+    title: "Wie viele Beispiele gibt es?",
+    statement: "Es gibt Beispiele.",
+    x: { from, to },
+    series: series.map((one) => ({ ref: "fakt:beispiel/reihe", ...one.entry })),
+    marks: [],
+    ...more,
+  },
+  values: { series: Object.fromEntries(series.map(({ entry: _, ...one }, index) => [`s${index + 1}`, one])) },
+});
+const box = { width: 760, height: 400, size: 13.5, texts: { boundary: (year, kind) => boundaryTexts(year, kind, t) } };
+const cardOf = ({ content, values }, more = {}) => ({
+  content,
+  values,
+  measure: "Beispiele, Schweiz, 1950 bis 2025",
+  reading: "Zwei heisst: Es gibt zwei Beispiele.",
+  misreading: "Mehr Beispiele sind nicht besser.",
+  sources: ["Beispielamt, Beispieltabelle, beispiel.test/1."],
+  as_of: "3.12.2026",
+  address: "openahv.test/grafiken/beispiel",
+  ...more,
+});
+
+/** Alle Formen eines Baums, auch die verschachtelten. */
+const flat = (items) => items.flatMap((item) => (typeof item === "object" ? [item, ...flat(item.children)] : []));
+const all = (items, tag) => flat(items).filter((item) => item.tag === tag);
+const lines = (plot) => all(plot.shapes, "path").filter((path) => path.attributes.fill === "none");
+const points = (d) => [...d.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map(([, x, y]) => [Number(x), Number(y)]);
+
+/** Kasten eines Textes, so breit, wie ihn der Zeichner rechnet. */
+function boxOf(text) {
+  const { x, y, "font-size": size, "font-weight": weight, "font-family": family, "text-anchor": anchor } = text.attributes;
+  const w = textWidth(text.children.join(""), size, family ? "title" : weight ? "strong" : "text");
+  return { x: anchor === "middle" ? x - w / 2 : anchor === "end" ? x - w : x, y: y - size * 0.75, w, h: size * 0.95, text: text.children.join("") };
+}
+const shownTexts = (shapes) => all(shapes, "text").filter((text) => !text.attributes["aria-hidden"]);
+const hits = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+function overlaps(shapes) {
+  const boxes = shownTexts(shapes).map(boxOf);
+  return boxes.flatMap((a, index) =>
+    boxes
+      .slice(index + 1)
+      .filter((b) => hits(a, b))
+      .map((b) => `«${a.text}» und «${b.text}»`),
+  );
+}
+
+/** Zufällige Grafiken in jeder Form, mit Lücken, Minuswerten und Szenarien. */
+function* random(count, seed = 7) {
+  const roll = dice(seed);
+  const pick = (list) => list[Math.floor(roll() * list.length)];
+  for (let round = 0; round < count; round += 1) {
+    const form = pick(["line", "line", "area", "bar", "step", "stacked", "range"]);
+    const from = 1948 + Math.floor(roll() * 60);
+    const to = from + 6 + Math.floor(roll() * 80);
+    const size = 10 ** Math.floor(roll() * 7 - 1);
+    const unit = pick(["Prozent", "Franken", "Monate", "Personen"]);
+    const negative = !["stacked", "area"].includes(form) && roll() < 0.4;
+    const count_ = form === "stacked" ? 2 + Math.floor(roll() * 4) : form === "range" ? 3 : form === "bar" ? 1 : 1 + Math.floor(roll() * 4);
+    const boundary = roll() < 0.4 ? from + Math.floor((to - from) / 2) : to;
+    const series = Array.from({ length: count_ }, (_, index) => {
+      let level = size * (0.5 + roll() * 4);
+      const y = span(from, to).map(() => {
+        level += size * (roll() - 0.5) * 0.7;
+        const value = negative ? level - size * 2 : Math.abs(level);
+        return form !== "stacked" && form !== "range" && roll() < 0.05 ? null : value;
+      });
+      return invented(span(from, to), y, {
+        label: `Beispielreihe ${"ABCDEF"[index]}`,
+        short: "ABCDEF"[index],
+        unit,
+        measured_to: boundary,
+        kind: pick(["federal", "computed"]),
+        entry: form === "range" ? { role: index ? "range" : "main" } : {},
+        ...(form === "step" ? { steps: true, until: to } : {}),
+      });
+    });
+    const marks = [from, Math.round((from + to) / 2), to].slice(0, 1 + Math.floor(roll() * 3)).map((x) => ({ x }));
+    yield { form, ...chart(form, from, to, series, { marks }) };
+  }
+}
+
+// ---- Regeln gegen Täuschung ------------------------------------------------------------------------------------------------------------------------------
+
+test("jede Achse enthält die Null, auch wenn alle Werte weit darüber liegen", () => {
+  for (const { content, values, form } of random(300)) {
+    const { scale } = buildPlot(content, values, box);
+    const zero = scale.y(0);
+    assert.ok(zero <= scale.bottom + 0.01 && zero >= scale.top - 0.01, `${form}: die Null liegt nicht im Bild`);
+    const least = Math.min(...Object.values(values.series).flatMap((one) => one.y.filter((value) => value !== null)));
+    if (least >= 0) assert.ok(Math.abs(zero - scale.bottom) < 0.01, `${form}: ohne Minuswerte liegt die Null unten`);
+  }
+  const high = chart("line", 2000, 2010, [invented(span(2000, 2010), span(990, 1000))]);
+  assert.ok(Math.abs(buildPlot(high.content, high.values, box).scale.y(0) - (400 - 13.5 * 2.1)) < 0.01);
+});
+
+test("Balken und Flächen beginnen bei null", () => {
+  for (const { content, values, form } of random(200, 11)) {
+    const plot = buildPlot(content, values, box);
+    const zero = plot.scale.y(0);
+    if (form === "bar")
+      for (const bar of all(plot.shapes, "rect").filter((rect) => rect.attributes.fill !== "#f6f7f9")) {
+        const { y, height } = bar.attributes;
+        assert.ok(Math.min(Math.abs(y - zero), Math.abs(y + height - zero)) < 0.7, "ein Balken schwebt");
+      }
+    if (form === "area")
+      for (const path of all(plot.shapes, "path").filter((item) => item.attributes.opacity)) {
+        const ends = points(path.attributes.d).slice(-2);
+        for (const [, y] of ends) assert.ok(Math.abs(y - zero) < 0.11, "eine Fläche beginnt nicht bei null");
+      }
+  }
+});
+
+test("Jahre haben gleiche Abstände, und es gibt nur eine Achse", () => {
+  for (const { content, values } of random(100, 3)) {
+    const { scale } = buildPlot(content, values, box);
+    const step = scale.x(content.x.from + 1) - scale.x(content.x.from);
+    for (let year = content.x.from; year < content.x.to; year += 1) assert.ok(Math.abs(scale.x(year + 1) - scale.x(year) - step) < 1e-6);
+  }
+});
+
+test("fehlt ein Jahr, bleibt eine Lücke, und ein einzelnes Jahr ist ein offener Punkt", () => {
+  const x = [1948, 1950, 1955, 1960, 1961, 1962, 1975, 1976];
+  const { content, values } = chart("line", 1948, 1976, [invented(x, [9, 8, 6, 4, 5, 4, 3, 3])]);
+  const plot = buildPlot(content, values, box);
+  assert.deepEqual(
+    lines(plot).map((path) => points(path.attributes.d).length),
+    [3, 2],
+    "zwei Stücke: 1960 bis 1962 und 1975 bis 1976",
+  );
+  const open = all(plot.shapes, "circle").filter((circle) => circle.attributes.fill === "#ffffff");
+  assert.equal(open.length, 3, "1948, 1950 und 1955 stehen allein");
+  const year = plot.scale.x(1949) - plot.scale.x(1948);
+  for (const path of lines(plot)) {
+    const at = points(path.attributes.d).map(([left]) => left);
+    at.slice(1).forEach((right, index) => {
+      assert.ok(right - at[index] < year * 1.05, "eine Linie überspringt ein Jahr");
+    });
+  }
+  const gone = chart("line", 2000, 2004, [invented([2000, 2001, 2002, 2003, 2004], [1, 2, null, 3, 4])]);
+  assert.equal(lines(buildPlot(gone.content, gone.values, box)).length, 2, "null ist eine Lücke");
+});
+
+test("Gemessenes ist durchgezogen, alles andere gestrichelt", () => {
+  const years = span(2020, 2030);
+  const mixed = chart("line", 2020, 2030, [
+    invented(
+      years,
+      years.map((year) => year - 2000),
+      { measured_to: 2025, kind: "federal" },
+    ),
+  ]);
+  const [measured, later] = lines(buildPlot(mixed.content, mixed.values, box));
+  assert.equal(measured.attributes["stroke-dasharray"], undefined);
+  assert.ok(later.attributes["stroke-dasharray"]);
+  assert.deepEqual(points(measured.attributes.d).at(-1), points(later.attributes.d)[0], "am letzten gemessenen Jahr schliessen sie an");
+  // Fehlt die Angabe, gilt nichts als gemessen. Lieber einmal zu viel gestrichelt als eine Rechnung, die wie eine Messung aussieht.
+  const unknown = chart("line", 2020, 2030, [invented(years, years, { measured_to: undefined, kind: undefined })]);
+  assert.ok(lines(buildPlot(unknown.content, unknown.values, box)).every((path) => path.attributes["stroke-dasharray"]));
+  assert.deepEqual(
+    kindsOf(unknown.content, unknown.values).map(({ kind }) => kind),
+    ["computed"],
+  );
+});
+
+test("das Etikett entsteht aus den Daten und sagt, ab wann etwas Szenario oder Rechnung ist", () => {
+  const years = span(2020, 2030);
+  const both = chart("line", 2020, 2030, [invented(years, years, { measured_to: 2025, kind: "federal" })]);
+  assert.deepEqual(badgesOf(both.content, both.values, t), [
+    ["fact", "Fakt bis 2025"],
+    ["federal", "Szenario des Bundes ab 2026"],
+  ]);
+  const past = chart("line", 2020, 2025, [invented(years, years, { measured_to: 2025, kind: "federal" })]);
+  assert.deepEqual(badgesOf(past.content, past.values, t), [["fact", "Fakt"]], "gezeigt wird nur Gemessenes");
+  assert.deepEqual(badgesOf(past.content, past.values, t, "Beispielperson A")[0], ["opinion", "Deutung von Beispielperson A"]);
+});
+
+// ---- Achsen, Farben, Platz ---------------------------------------------------------------------------------------------------------------------------------
+
+test("die Achse hat runde Werte, Monate zählen in Zwölfern", () => {
+  assert.deepEqual(ticksFor(0, 6.05, 4).values, [0, 2, 4, 6, 8]);
+  assert.deepEqual(ticksFor(0, 100, 5).values, [0, 20, 40, 60, 80, 100]);
+  assert.deepEqual(ticksFor(-8.8, 5, 5).values, [-10, -5, 0, 5]);
+  assert.deepEqual(ticksFor(0, 92, 5, "Monate").values, [0, 24, 48, 72, 96]);
+  assert.deepEqual(ticksFor(0, 0.7, 4).values, [0, 0.2, 0.4, 0.6, 0.8]);
+  for (const { content, values } of random(200, 5)) {
+    const { scale } = buildPlot(content, values, box);
+    for (const one of Object.values(values.series))
+      for (const value of one.y)
+        if (value !== null && content.form !== "stacked") assert.ok(scale.y(value) >= scale.top - 0.01, "ein Wert liegt über dem Bild");
+  }
+  assert.deepEqual(yearsFor(1948, 2025, 700, 13.5), [1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020]);
+});
+
+test("eine Reihe behält ihre Farbe, wenn eine andere wegfällt", () => {
+  const { content, values } = chart("line", 2000, 2010, [
+    invented(span(2000, 2010), span(0, 10)),
+    invented([1990], [1]),
+    invented(span(2000, 2010), span(5, 15)),
+  ]);
+  assert.deepEqual(
+    seriesOf(content, values).map((one) => one.colour),
+    COLOURS.slice(0, 3),
+  );
+});
+
+test("Beschriftungen überdecken sich nicht und laufen nicht hinaus, in keiner Form und keiner Breite", () => {
+  for (const width of [300, 420, 760, 1100])
+    for (const { content, values, form } of random(120, width)) {
+      const size = width < 520 ? 12.5 : 13.5;
+      const plot = buildPlot(content, values, { ...box, width, height: Math.max(230, width / 2), size, notes: width >= 520 });
+      const name = `${form}, ${width} Pixel, ${content.x.from} bis ${content.x.to}`;
+      assert.deepEqual(overlaps(plot.shapes), [], name);
+      for (const one of shownTexts(plot.shapes).map(boxOf)) assert.ok(one.x > -1 && one.x + one.w < width + 1, `${name}: «${one.text}» läuft hinaus`);
+    }
+});
+
+test("ein Text wird nie breiter als gerechnet, und der Umbruch hält sich daran", () => {
+  assert.ok(textWidth("mmm", 10) > textWidth("iii", 10));
+  const text = "Der stabile Anteil seit 1995 sagt nichts über die Zukunft, denn die Babyboomer gehen erst jetzt in Rente.";
+  const list = wrapText(text, 300, 16);
+  assert.ok(list.length > 1 && list.every((line) => textWidth(line, 16) <= 300));
+  assert.equal(list.join(" "), text);
+  assert.equal(wrapText("1,8\u00a0Milliarden", 10, 16).length, 1, "ein geschützter Abstand trennt nicht");
+});
+
+// ---- Bild -------------------------------------------------------------------------------------------------------------------------------------------------
+
+test("in jedem Bild stehen Etikett, Titel, Satz, Lesehilfe, Quelle, Stand, Erlaubnis und Adresse", () => {
+  for (const form of Object.keys(SHAPES))
+    for (const invention of random(60, 21)) {
+      const { svg, width, height } = buildPicture(cardOf(invention), t, form);
+      const found = shownTexts(svg.children).map((item) => item.children.join(""));
+      const text = found.join(" ");
+      for (const part of [
+        "Wie viele Beispiele gibt es?",
+        "Es gibt Beispiele.",
+        "Zwei heisst",
+        "nicht besser",
+        "beispiel.test/1",
+        "3.12.2026",
+        "CC BY 4.0",
+        "openahv.test/grafiken/beispiel",
+      ])
+        assert.ok(text.includes(part), `${form}: «${part}» fehlt im Bild`);
+      assert.ok(
+        badgesOf(invention.content, invention.values, t).every(([, name]) => found.includes(name)),
+        `${form}: das Etikett fehlt`,
+      );
+      const plot = all(svg.children, "g").at(-1);
+      assert.deepEqual(overlaps(svg.children.filter((item) => item !== plot)), [], form);
+      for (const one of shownTexts(svg.children.filter((item) => item !== plot)).map(boxOf))
+        assert.ok(one.x >= 0 && one.x + one.w <= width && one.y >= 0 && one.y + one.h <= height, `${form}: «${one.text}» läuft hinaus`);
+    }
+});
+
+test("eine Grafik von jemand anderem sagt das im Bild und trägt das Zeichen von OpenAHV nicht", () => {
+  const [invention] = random(1);
+  const markup = toMarkup(buildPicture(cardOf(invention, { author: "Beispielperson A" }), t).svg);
+  assert.ok(markup.includes("Auswahl und Titel stammen von Beispielperson A, nicht von OpenAHV"));
+  assert.ok(markup.includes("Deutung von Beispielperson A"));
+  const shown = shownTexts(buildPicture(cardOf(invention, { author: "Beispielperson A" }), t).svg.children).map((item) => item.children.join(""));
+  assert.ok(!shown.includes("OpenAHV"), "das Zeichen steht sonst oben rechts");
+});
+
+test("fremder Text bleibt Text, auch in der Datei", () => {
+  const [invention] = random(1);
+  const evil = "<script>alert(1)</script> \"&'";
+  const file = toFile(buildPicture(cardOf({ content: { ...invention.content, title: evil }, values: invention.values }, { author: evil }), t).svg);
+  assert.ok(!file.includes("<script"));
+  assert.ok(file.includes("&lt;script&gt;"));
+  assert.ok(!/ (?:style|on\w+|href)=/.test(file), "keine Attribute, die die Seite sperrt oder die etwas laden");
+  assert.match(file, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+});
+
+test("die kleine Fassung hat keine Zahlen und ragt nicht hinaus", () => {
+  for (const { content, values } of random(80, 9)) {
+    const { shapes, width, height } = buildMini(content, values);
+    assert.equal(all(shapes, "text").length, 0);
+    for (const path of all(shapes, "path"))
+      for (const [x, y] of points(path.attributes.d)) assert.ok(x >= -0.1 && x <= width + 0.1 && y >= -0.1 && y <= height + 0.1);
+  }
+});
+
+// ---- Zahlen in Sätzen und Tabelle ----------------------------------------------------------------------------------------------------------------------------
+
+test("Marken in Sätzen werden zu Zahlen, und eine unbekannte ist ein Fehler", () => {
+  const { content, values } = chart("line", 1948, 2025, [
+    invented([1948, 2025], [9.6998, 2.339]),
+    invented([1998, 2025], [-8.8, 107593.4], { decimals: 0 }),
+  ]);
+  const lookup = lookupIn(content, values, { names: { zahlende: "s1", ergebnis: "s2" }, numbers: { jahre: 26 } });
+  assert.equal(fillNumbers("{zahlende@1948} und {1@2025}", lookup), "9,7 und 2,3");
+  assert.equal(fillNumbers("Auf zehn kommen {zahlende@2025*10|0}.", lookup), "Auf zehn kommen 23.");
+  assert.equal(fillNumbers("{ergebnis@1998|1|abs}, {ergebnis@2025}, {ergebnis@2025/1000|1}", lookup), "8,8, 107’593, 107,6");
+  assert.equal(fillNumbers("{ergebnis@1998|1}", lookup), "−8,8", "ein echtes Minuszeichen");
+  assert.equal(fillNumbers("In {jahre} Jahren", lookup), "In 26 Jahren");
+  for (const wrong of ["{zahlende@1949}", "{unbekannt@2025}", "{3@2025}", "{wort}"])
+    assert.throws(() => fillNumbers(wrong, lookup), /keine Zahl/, wrong);
+});
+
+test("bei Stufen gilt ein Wert, bis der nächste kommt", () => {
+  const { content, values } = chart("step", 1948, 2026, [invented([1948, 1969, 1975.5, 2020], [4, 5.2, 8.4, 8.7], { steps: true, until: 2026 })]);
+  const [series] = seriesOf(content, values);
+  assert.deepEqual(
+    [1968, 1969, 1975, 1976, 2026].map((year) => valueAt(series, year, "step")),
+    [4, 5.2, 5.2, 8.4, 8.7],
+  );
+  const [path] = lines(buildPlot(content, values, box));
+  const corners = points(path.attributes.d);
+  corners.slice(1).forEach(([x, y], index) => {
+    assert.ok(Math.abs(x - corners[index][0]) < 0.11 || Math.abs(y - corners[index][1]) < 0.11, "eine Stufe ist nie schräg");
+  });
+  // Beginnt das Bild mitten in einer Stufe, steht ihr Wert schon am linken Rand.
+  const late = chart("step", 2000, 2026, [invented([1948, 1975.5, 2020], [4, 8.4, 8.7], { steps: true, until: 2026 })]);
+  const plot = buildPlot(late.content, late.values, box);
+  assert.ok(Math.abs(points(lines(plot)[0].attributes.d)[0][0] - plot.scale.x(2000)) < 0.11);
+  assert.equal(yearText(1975.5), "Juli 1975");
+  assert.deepEqual(piecesOf([], "step"), []);
+});
+
+test("die Tabelle öffnet in Excel richtig: Zeichen für Umlaute, Strichpunkte, Dezimalpunkte, keine Formeln", () => {
+  const { content, values } = chart(
+    "line",
+    1950,
+    1952,
+    [invented([1950, 1952], [1.23456789012345, -2], { label: "Müller; «Übriges»", unit: "Franken" })],
+    {
+      title: "=1+1",
+    },
+  );
+  const file = tableFile(cardOf({ content, values }), t, { inputs: [{ label: "Eingabe (Personen)", x: [1950, 1951], y: [1000000, 0.1 + 0.2] }] });
+  assert.equal(file.charCodeAt(0), 0xfeff, "ohne dieses Zeichen liest Excel die Umlaute falsch");
+  const rows = file.slice(1).split("\r\n");
+  assert.equal(rows[0], 'Jahr;"Müller; «Übriges» (Franken)";Eingabe (Personen)');
+  assert.deepEqual(rows.slice(1, 5), ["1950;1.23456789;1000000", "1951;;0.3", "1952;-2;", ""]);
+  assert.ok(!/(?:^|;)"?[=+@]/m.test(file), "nichts beginnt wie eine Formel");
+  assert.ok(file.includes("Quelle;Beispielamt") && file.includes("Adresse;https://openahv.test/grafiken/beispiel"));
+  assert.deepEqual(rowsOf(content, values), [
+    ["1952", "−2,0"],
+    ["1950", "1,2"],
+  ]);
+  assert.deepEqual(headingsOf(content, values, t), ["Jahr", "Müller; «Übriges» (Franken)"]);
+  assert.equal(valueText({ unit: "Prozent", decimals: 1 }, 6.05, { words: true }), "6,0\u00a0%");
+});
+
+test("liegen zwei Reihen in einem Punkt aufeinander, steht ihr Wert nur einmal da", () => {
+  const same = chart("line", 2000, 2010, [invented(span(2000, 2010), span(0, 10)), invented([2010], [10], { label: "Andere" })], {
+    marks: [{ x: 2010 }],
+  });
+  const other = chart("line", 2000, 2010, [invented(span(2000, 2010), span(0, 10)), invented([2010], [4], { label: "Andere" })], {
+    marks: [{ x: 2010 }],
+  });
+  const count = ({ content, values }) =>
+    shownTexts(buildPlot(content, values, { ...box, width: 320 }).shapes).filter((text) => text.children.join("").startsWith("2010:")).length;
+  assert.equal(count(same) <= 1, true);
+  assert.ok(count(other) >= count(same));
+});

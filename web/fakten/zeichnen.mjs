@@ -4,8 +4,8 @@
 import { readFileSync } from "node:fs";
 import { cardPlot, pagePlot } from "../static/js/plattform/grafiken/flaeche.js";
 import { toFile, toMarkup } from "../static/js/plattform/grafiken/knoten.js";
-import { seriesOf, valueAt, valueText } from "../static/js/plattform/grafiken/reihen.js";
 import { fillNumbers, lookupIn } from "../static/js/plattform/grafiken/saetze.js";
+import { headingsOf, rowsOf, tableFile } from "../static/js/plattform/grafiken/tabelle.js";
 import { badgesOf, buildPicture } from "../static/js/plattform/grafiken/tafel.js";
 import { fill } from "../static/js/plattform/texte.js";
 
@@ -33,16 +33,6 @@ function filled(part, lookup) {
   return part;
 }
 
-/** Die Zeilen der Tabelle, das neuste Jahr zuerst. */
-function rowsOf(content, values, columns) {
-  const series = seriesOf({ ...content, series: columns.map(() => ({})) }, { series: Object.fromEntries(columns.map((key, index) => [`s${index + 1}`, values.series[key]])) });
-  const years = [...new Set(series.flatMap((one) => one.points.map(([year]) => year)))].sort((a, b) => b - a);
-  return years.map((year) => [year, ...series.map((one) => {
-    const value = one.points.find(([x]) => x === year)?.[1] ?? valueAt(one, year, one.steps ? "step" : "line");
-    return value === null || value === undefined ? null : valueText({ ...one, unit: one.unit === "Prozent" ? "Prozent" : "" }, value);
-  })]);
-}
-
 function draw(fact) {
   const lookup = lookupFor(fact);
   const { content, about } = filled({ content: fact.content, about: fact.about }, lookup);
@@ -67,7 +57,9 @@ function draw(fact) {
     pictures,
     plots,
     card: toMarkup(cardPlot(content, fact.values)),
+    headings: headingsOf(content, fact.values, t, fact.columns),
     rows: rowsOf(content, fact.values, fact.columns),
+    table: tableFile(card, t, { columns: fact.columns, inputs: fact.inputs }),
   };
 }
 

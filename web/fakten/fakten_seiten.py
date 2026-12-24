@@ -1,9 +1,9 @@
 """The pages of the charts as HTML, their tables and the library. Only words and markup, no numbers.
 
-Every sentence of the interface stands in ``web/texts/<language>/plattform/grafiken.yaml``, every
-sentence about one chart in ``web/fakten/<name>.yaml``. A page works without JavaScript: the picture
-stands in it, tables and files are plain links. The script of the page only adds what needs a
-browser: reading off a year, pictures as PNG and copying.
+Every sentence of the interface stands in ``web/texts/<language>/plattform/`` (``grafiken.yaml``,
+``bau/grafiken.yaml``), every sentence about one chart in ``web/fakten/<name>.yaml``. A page works
+without JavaScript: the picture stands in it, tables and files are plain links. The script of the
+page only adds what needs a browser: reading off a year, pictures as PNG and copying.
 """
 
 from __future__ import annotations
@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import date
 from html import escape
 from typing import Any
 
@@ -50,9 +51,19 @@ def fill(sentence: str, values: Mapping[str, object]) -> str:
     return re.sub(r"\.\.(?!\.)", ".", filled)
 
 
+def day(value: date) -> str:
+    """``2026-12-03`` as «3.12.2026»."""
+    return f"{value.day}.{value.month}.{value.year}"
+
+
 def bare(link: str) -> str:
     """An address as it stands in a picture, without ``https://``."""
     return link.removeprefix("https://").removeprefix("www.").rstrip("/")
+
+
+def kept(name: str) -> str:
+    """The name of a source with the number of its table in one piece: «T 13.04.01.01»."""
+    return re.sub(r"\b(T|AHV|VW|IV) (?=\d)", "\\1\u00a0", name)
 
 
 def label_of(origin: Origin) -> str:
@@ -134,51 +145,16 @@ class View:
 
     # ---- table ---------------------------------------------------------------------------
 
-    def headings(self) -> list[str]:
-        """Names of the columns of the table, with their unit."""
-        columns = [self.task["values"]["series"][key] for key in self.task["columns"]]
-        year = self.t("tabelle.ab" if self.chart.steps else "tabelle.jahr")
-        return [year, *(f"{entry['label']} ({entry['unit']})" for entry in columns)]
-
-    def table_file(self, inputs: list[tuple[str, dict[float, float]]]) -> str:
-        """The numbers as CSV for Excel in Switzerland: semicolons, decimal points, then the source.
-
-        The first line holds the names and every following one a year, so other programs read it as
-        well. What belongs to the picture stands below, after an empty line.
-        """
-        columns = [self.task["values"]["series"][key] for key in self.task["columns"]]
-        data = [dict(zip(entry["x"], entry["y"], strict=True)) for entry in columns]
-        data += [values for _, values in inputs]
-        years = sorted({year for entry in data for year in entry})
-        rows = [[*self.headings(), *(label for label, _ in inputs)]]
-        for year in years:
-            cells = [f"{entry[year]:.10g}" if year in entry else "" for entry in data]
-            rows.append([year_text(year), *cells])
-        about, content = self.drawn["about"], self.drawn["content"]
-        kinds = ", ".join(text for _, text in self.drawn["badges"])
-        rows += [[]]
-        rows += [
-            [self.t("tabelle.frage"), content["title"]],
-            [self.t("tabelle.gezeigt"), about["measure"]],
-            [self.t("tabelle.art"), kinds],
-            *([self.t("tabelle.quelle"), text] for text in self.task["source_texts"]),
-            [self.t("tabelle.stand"), self.task["as_of"]],
-            *([self.t("tabelle.hinweis"), entry["text"]] for entry in about["breaks"]),
-            [self.t("tabelle.erlaubnis"), self.t("bild.erlaubnis_lang")],
-            [self.t("tabelle.adresse"), f"https://{self.task['address']}"],
-        ]
-        return "".join(";".join(cell_text(cell) for cell in row) + "\r\n" for row in rows)
-
     def table(self) -> str:
         """The same numbers on the page, the newest year first."""
-        head = "".join(f'<th scope="col">{escape(text)}</th>' for text in self.headings())
+        head = "".join(f'<th scope="col">{escape(text)}</th>' for text in self.drawn["headings"])
         rows = []
         for year, *cells in self.drawn["rows"]:
             shown = "".join(
                 f"<td>{self.t('tabelle.keine_zahl') if cell is None else escape(cell)}</td>"
                 for cell in cells
             )
-            rows.append(f'<tr><th scope="row">{year_text(year)}</th>{shown}</tr>')
+            rows.append(f'<tr><th scope="row">{escape(year)}</th>{shown}</tr>')
         label = self.t("tabelle.name", frage=self.title)
         return (
             f'<div class="gf-scroll" role="region" tabindex="0" aria-label="{label}">'
@@ -206,7 +182,7 @@ class View:
         """The sources under the picture, each with its link."""
         named = [self.sources.texts[key] for key in self.chart.fact.about.sources]
         links = ". ".join(
-            f'<a href="{escape(one.link)}" rel="noopener">{escape(one.name, quote=False)}</a>'
+            f'<a href="{escape(one.link)}" rel="noopener">{escape(kept(one.name), quote=False)}</a>'
             for one in named
         )
         key = "bild.quellen" if len(named) > 1 else "bild.quelle"
@@ -254,27 +230,40 @@ class View:
                 label = label_of(series.text.inputs[key])
                 year = max(own)
                 found[(label, source)] = self.t(
-                    "herkunft.stelle", was=label, jahr=year_text(year), ort=column.places[year][1]
+                    "herkunft.stelle", was=label, jahr=f"{int(year)}", ort=column.places[year][1]
                 )
         return list(found.values())
 
+    def permission(self) -> str:
+        """What a reader may do with the numbers, each permission once and in its own words."""
+        named: dict[str, list[str]] = {}
+        for key in self.chart.fact.about.sources:
+            text = self.sources.texts[key]
+            named.setdefault(text.permission, []).append(kept(text.name))
+        parts = []
+        for key, names in named.items():
+            one = self.sources.permissions[key]
+            which = self.t("herkunft.gilt_fuer", quellen="; ".join(names))
+            parts.append(
+                f"<p>{f'{which} ' if len(named) > 1 else ''}{escape(one.plain, quote=False)}</p>"
+                f"<blockquote><p>«{escape(one.wording, quote=False)}»</p>"
+                f'<p><a href="{escape(one.link)}" rel="noopener">'
+                f"{escape(one.origin, quote=False)}</a></p></blockquote>"
+            )
+        return "".join(parts)
+
     def origin(self) -> str:
-        """Sources with file, place and the permission in its own words."""
+        """Sources with file and place, the permission and the second sources."""
         items = []
         for key in self.chart.fact.about.sources:
             text, entry = self.sources.texts[key], self.sources.registry[key]
-            permission = self.sources.permissions[text.permission]
             places = "".join(f"<li>{place}</li>" for place in self.places(key))
-            day = entry.retrieved.strftime("%d.%m.%Y") if entry.retrieved else ""
+            read = self.t("herkunft.geholt", datum=day(entry.retrieved)) if entry.retrieved else ""
             items.append(
                 f'<li><h3><a href="{escape(text.link)}" rel="noopener">'
                 f"{escape(text.name, quote=False)}</a></h3>"
-                f"<p>{escape(entry.title, quote=False)}. {self.t('herkunft.geholt', datum=day)}</p>"
-                f"<ul>{places}</ul>"
-                f"<p>{escape(permission.plain, quote=False)}</p>"
-                f"<blockquote><p>«{escape(permission.wording, quote=False)}»</p>"
-                f'<p><a href="{escape(permission.link)}" rel="noopener">'
-                f"{escape(permission.origin, quote=False)}</a></p></blockquote></li>"
+                f"<p>{escape(entry.title, quote=False)}. {read}</p>"
+                f"<ul>{places}</ul></li>"
             )
         second = sorted({check.source for check in self.chart.fact.checks})
         listed = "".join(f"<li>{escape(name, quote=False)}</li>" for name in second)
@@ -293,6 +282,7 @@ class View:
         return (
             f"{self.calculation()}"
             f'<ul class="gf-sources">{"".join(items)}</ul>'
+            f"<h3>{self.t('herkunft.erlaubnis')}</h3>{self.permission()}"
             f"<h3>{self.t('herkunft.zweite')}</h3>"
             f"<p>{self.t('herkunft.verglichen', anzahl=count)}</p><ul>{listed}</ul>"
             f"<p>{self.t('herkunft.jede_zahl')} {files}</p>"
@@ -365,27 +355,6 @@ class View:
             f"<p>{escape(answer, quote=False)}</p>"
             f'<div class="gf-card-foot">{self.badges()}</div></li>'
         )
-
-
-def year_text(year: float) -> str:
-    """A year as it stands in a table; a step within a year gets its month."""
-    whole = int(year)
-    if year == whole:
-        return str(whole)
-    months = (
-        *("Januar", "Februar", "März", "April", "Mai", "Juni"),
-        *("Juli", "August", "September", "Oktober", "November", "Dezember"),
-    )
-    return f"{months[round((year - whole) * 12)]} {whole}"
-
-
-def cell_text(cell: str) -> str:
-    """One cell of a CSV file; what Excel could take for a formula loses its first sign."""
-    cell = cell.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
-    if re.fullmatch(r"-?\d+(\.\d+)?", cell):
-        return cell
-    cell = cell.lstrip("=+@\t\r")
-    return '"' + cell.replace('"', '""') + '"' if re.search(r'[;"\n]', cell) else cell
 
 
 def library(views: list[View], t: Texts) -> str:
