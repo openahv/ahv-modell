@@ -78,12 +78,12 @@ export const PAGES = [
     "schon angemeldet",
   ),
   page("nach dem Ersatzcode geht es nicht weiter", "anmelden", 'progress.keep({ step: "zugang", email, lost });', "", "Gerät verloren"),
-  page(
-    "das Zeichen für das neue Passwort bleibt in der Adresse",
+  lost(
+    "das Zeichen für das neue Passwort bleibt nach dem Speichern im Fenster",
     "passwort",
-    'history.replaceState(null, "", location.pathname);',
+    '    history.replaceState(null, "", location.pathname);\n',
     "",
-    "neues Passwort mit dem Link",
+    "verschwindet sofort",
   ),
   page(
     "ein alter Link sagt nur «Fehler»",
@@ -93,6 +93,14 @@ export const PAGES = [
     "neues Passwort mit dem Link",
   ),
   // ---- Konto
+  page(
+    "der Sprung zur Karte hält nicht, bis alles da ist",
+    "konto",
+    "  const growing = new ResizeObserver(jump);\n",
+    "  const growing = new ResizeObserver(() => {});\n",
+    "während die oberen",
+  ),
+  page("die Seite springt weg, während jemand liest", "konto", "() => growing.disconnect()", "() => {}", "während die oberen"),
   page("löschen ohne das Wort", "konto", 'word.value.trim().toLowerCase() === t("loeschen.wort")', "true", "löschen braucht"),
   page(
     "nach dem Löschen gilt man als angemeldet",

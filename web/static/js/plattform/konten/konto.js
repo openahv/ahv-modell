@@ -301,7 +301,18 @@ function show({ t, member, place }) {
     ),
   );
   // Wer mit «#person» kommt, zum Beispiel aus einer Mail, landet dort. Beim Laden gab es diese Karte noch nicht
-  if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  if (location.hash) stayAt(document.getElementById(location.hash.slice(1)));
+}
+
+/** Springt zu einer Karte und bleibt dort, während die Karten darüber noch laden und wachsen. Sobald die Person selbst etwas tut, hört das auf. */
+function stayAt(card) {
+  if (!card) return;
+  const jump = () => card.scrollIntoView();
+  jump();
+  const growing = new ResizeObserver(jump);
+  growing.observe(card.closest(".p-two"));
+  for (const what of ["pointerdown", "wheel", "touchmove", "keydown", "focusin", "click"])
+    document.addEventListener(what, () => growing.disconnect(), { once: true, passive: true });
 }
 
 const page = await startPage("konten", { needs: "member" });

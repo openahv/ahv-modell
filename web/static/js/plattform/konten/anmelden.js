@@ -2,7 +2,7 @@
 // vergessen, Gerät verloren. Ob es zu einer Adresse ein Konto gibt, sagt die Seite nie.
 
 import { call } from "../api.js";
-import { announce, el, errorText, field, showError, startPage } from "../bausteine.js";
+import { announce, el, errorText, field, fromStage, showError, startPage } from "../bausteine.js";
 import { forgetSignIn, session } from "../sitzung.js";
 import { canPasskey, showPasskey } from "./passkey.js";
 import {
@@ -56,15 +56,21 @@ function show({ t, member, place }) {
       place,
       t("anmelden.titel"),
       typeof notice === "string" ? el("p", { class: "hinweis", role: "status" }, notice) : null,
-      el("label", { class: "p-check" }, mine, el("span", {}, t("anmelden.mein_geraet"), el("small", {}, t("anmelden.mein_geraet_text")))),
+      // In Stufe 1 hat nur das Team ein Konto, und dort gelten kürzere Zeiten
+      el(
+        "label",
+        { class: "p-check" },
+        mine,
+        el("span", {}, t("anmelden.mein_geraet"), el("small", {}, t(fromStage(2) ? "anmelden.mein_geraet_text" : "anmelden.mein_geraet_team"))),
+      ),
       device,
       device ? el("p", { class: "p-or" }, t("anmelden.oder")) : null,
       passwordPart(),
       el(
         "ul",
         { class: "p-links" },
-        el("li", {}, linkButton(t("vergessen.link"), forgotten)),
-        el("li", {}, linkButton(t("verloren.link"), lost)),
+        el("li", {}, linkButton(t("vergessen.link"), forgotten), el("small", {}, t("vergessen.link_text"))),
+        el("li", {}, linkButton(t("verloren.link"), lost), el("small", {}, t("verloren.link_text"))),
         el("li", {}, el("a", { href: "/konto-erstellen" }, t("anmelden.noch_kein_konto"))),
       ),
     );

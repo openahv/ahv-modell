@@ -34,7 +34,7 @@ Dafür braucht es kein Konto. Wir speichern Ihren Text und die Angaben, die Sie 
 <div><dt>Mail-Adresse</dt><dd>Zum Anmelden und für wichtige Nachrichten. Sie erscheint nirgends auf der Seite. <strong>Bis Sie das Konto löschen</strong></dd></div>
 <div><dt>Zugang</dt><dd>Fingerabdruck, Gesicht und PIN bleiben auf Ihrem Gerät. Ein Passwort steht bei uns nur als Prüfwert, nie im Wortlaut. Ob es in einem bekannten Datenleck vorkommt, fragen wir beim Dienst Have I Been Pwned. Dorthin gehen nur fünf Zeichen eines Prüfwerts, nie das Passwort und nie Ihre Adresse. <strong>Bis Sie den Zugang entfernen</strong></dd></div>
 <div><dt>Vorschläge, Notizen, Folien</dt><dd>Ihre Arbeit. Privat, bis Sie sie teilen oder veröffentlichen. <strong>Bis Sie sie löschen.</strong> Danach liegen Entwürfe und Notizen noch 30 Tage im Papierkorb, nur für Sie</dd></div> <!--ab 2-->
-<div><dt>Name, Tätigkeit, Interessen</dt><dd>Ihr Profil. Andere sehen es nur, solange ein Vorschlag von Ihnen öffentlich ist. <strong>Bis Sie das Konto löschen</strong></dd></div> <!--ab 2-->
+<div><dt>Name, Tätigkeit, Interessenbindungen</dt><dd>Ihr Profil. Andere sehen es nur, solange ein Vorschlag von Ihnen öffentlich ist. <strong>Bis Sie das Konto löschen</strong></dd></div> <!--ab 2-->
 <div><dt>Adresse bei Ihrer Organisation</dt><dd>Zeigt, dass Sie es sind. Einen Ausweis brauchen wir nie. <strong>Bis zum Entscheid, höchstens 30 Tage</strong></dd></div> <!--ab 2-->
 <div><dt>Adresse Ihrer Webseite</dt><dd>Unser Server schaut dort nach, ob der Link zu Ihrem Profil steht. <strong>Solange die Bestätigung gilt, höchstens 24 Monate</strong></dd></div> <!--ab 2-->
 <div><dt>Ein Nein zu Ihrer Bestätigung</dt><dd>Mit dem Grund, damit Sie ihn nachlesen können. <strong>12 Monate</strong></dd></div> <!--ab 2-->
@@ -81,12 +81,12 @@ Vorschläge zur AHV können politische Ansichten zeigen. Solche Daten schützt d
 
 **Beim Eröffnen des Kontos**
 
-> Ich bin einverstanden, dass OpenAHV meine Vorschläge und Notizen speichert. Sie können zeigen, was ich politisch denke. Solche Daten schützt das Gesetz besonders. Auf der Plattform sieht sie niemand ausser mir, bis ich sie teile oder veröffentliche. Die zwei Personen, die den Server betreiben, könnten sie technisch lesen und tun das nur, wenn es für den Betrieb nötig ist. Ich kann mein Konto jederzeit löschen.
+> Ich bin einverstanden, dass OpenAHV meine Vorschläge, Notizen und Folien speichert. Darin kann stehen, was ich politisch denke. Solche Daten schützt das Gesetz besonders. Auf der Plattform sieht sie niemand ausser mir, bis ich sie teile oder veröffentliche. Die zwei Personen, die den Server betreiben, könnten sie technisch lesen und tun das nur, wenn es für den Betrieb nötig ist. Ich kann mein Konto jederzeit löschen.
 
 Ziehen Sie dieses Ja zurück, löschen Sie damit Ihr Konto.
 
 **Vor jedem Veröffentlichen** <!--ab 2-->
 
-> Alle dürfen diesen Vorschlag mit meinem Namen, meiner Tätigkeit und meinen Interessen lesen. Ziehe ich ihn zurück, bleibt er mit einem Vermerk lesbar, damit Zitate stimmen. Lösche ich ihn, ist er weg. Was andere bis dahin kopiert haben, kann OpenAHV nicht zurückholen. <!--ab 2-->
+> Alle dürfen diesen Vorschlag mit meinem Namen, meiner Tätigkeit und meinen Interessenbindungen lesen. Ziehe ich ihn zurück, bleibt er mit einem Vermerk lesbar, damit Zitate stimmen. Lösche ich ihn, ist er weg. Was andere bis dahin kopiert haben, kann OpenAHV nicht zurückholen. <!--ab 2-->
 
 Ziehen Sie dieses Ja zurück, verschwindet der Vorschlag mit allen Fassungen von der Seite. <!--ab 2-->
