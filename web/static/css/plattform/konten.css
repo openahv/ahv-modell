@@ -19,7 +19,7 @@
 .knopf[aria-disabled="true"]::after { content: " …"; }
 
 /* ---- Schritte beim Eröffnen ---- */
-.p-steps { display: flex; gap: 0.4rem; margin: 0 0 1.6rem; padding: 0; list-style: none; font-size: 0.92rem; color: var(--tinte-2); }
+.p-steps { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 1.6rem; padding: 0; list-style: none; font-size: 0.92rem; color: var(--tinte-2); }
 .p-steps li { flex: 1; margin: 0; padding-top: 0.4rem; border-top: 4px solid var(--linie); }
 .p-steps .p-done { border-top-color: var(--p-good); }
 .p-steps [aria-current] { font-weight: 700; color: var(--tinte); border-top-color: var(--akzent); }

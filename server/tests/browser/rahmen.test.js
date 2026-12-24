@@ -282,3 +282,32 @@ test("mit «Zurück» aus dem Speicher geholt: Die Seite schaut nochmals nach", 
   stop();
   assert.deepEqual(asked, [], "ohne Konto fragt niemand den Server");
 });
+
+test("eine Formel, die breiter ist als ihr Platz, ist mit der Tastatur erreichbar, die anderen nicht", async () => {
+  document.body.innerHTML = bodyWith(
+    '<h1>Methode</h1><p><span class="gleichung"><math></math></span><span class="gleichung"><math></math></span></p>',
+  );
+  const [wide, narrow] = document.querySelectorAll(".gleichung math");
+  let width = 900;
+  for (const [node, needs] of [
+    [wide, 700],
+    [narrow, 200],
+  ]) {
+    Object.defineProperty(node, "scrollWidth", { get: () => Math.max(needs, width) });
+    Object.defineProperty(node, "clientWidth", { get: () => width });
+  }
+  await openPage();
+  assert.deepEqual(
+    [wide, narrow].map((node) => node.getAttribute("tabindex")),
+    [null, null],
+  );
+  width = 320; // das Fenster wird schmal
+  window.dispatchEvent(new window.Event("resize"));
+  assert.deepEqual(
+    [wide, narrow].map((node) => node.getAttribute("tabindex")),
+    ["0", null],
+  );
+  width = 900;
+  window.dispatchEvent(new window.Event("resize"));
+  assert.equal(wide.getAttribute("tabindex"), null);
+});

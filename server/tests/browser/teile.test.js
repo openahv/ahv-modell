@@ -18,34 +18,32 @@ test("der Browser löst jede Rechenaufgabe des Servers, und jede Lösung gilt nu
   }
 });
 
-test("Monate: unter zehn auf halbe gerundet, darüber auf ganze", () => {
+test("Monate stehen mit einer Stelle da, wie in den Grafiken", () => {
   const expected = {
     0: "0",
-    0.2: "0",
-    0.3: "½",
-    1.2: "1",
-    1.3: "1½",
-    9.7: "9½",
-    9.75: "10",
-    13.6: "14",
-    113.4: "113",
+    0.04: "0",
+    0.3: "0,3",
+    1.02: "1",
+    13.63: "13,6",
+    9.96: "10",
     1234: "1’234",
-    "-0.2": "0",
-    "-0.5": "−½",
-    "-13.4": "−13",
+    "-0.04": "0",
+    "-0.5": "−0,5",
+    "-13.42": "−13,4",
+    "-13.01": "−13",
   };
   for (const [value, text] of Object.entries(expected)) assert.equal(formatMonths(Number(value)), text, value);
 });
 
 test("der Satz zu den Monaten passt zur gerundeten Zahl", () => {
   const cases = [
-    [15.8, "monate.reicht", "16"],
-    [1.1, "monate.reicht_einen", "1"],
-    [0.4, "monate.reicht_einen", "½"],
-    [0.1, "monate.leer", "0"],
-    [-0.1, "monate.leer", "0"],
-    [-0.9, "monate.fehlt_einer", "1"],
-    [-13.42, "monate.fehlen", "13"],
+    [15.8, "monate.reicht", "15,8"],
+    [1.04, "monate.reicht_einen", "1"],
+    [0.4, "monate.reicht", "0,4"],
+    [0.04, "monate.leer", "0"],
+    [-0.04, "monate.leer", "0"],
+    [-0.96, "monate.fehlt_einer", "1"],
+    [-13.42, "monate.fehlen", "13,4"],
   ];
   for (const [value, key, number] of cases) assert.deepEqual(monthsPhrase(value), { key, number }, String(value));
   assert.equal(monthsOf(100), 12);
