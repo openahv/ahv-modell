@@ -1,0 +1,115 @@
+// Eine veröffentlichte Grafik (/grafik/K7M2QX) oder ein Vortrag (/folien/K7M2QX), auch mit der Nummer einer Fassung dahinter. Es gelten die Zahlen vom Tag
+// der Freigabe. Auf der Seite steht immer, von wem es stammt und dass es nicht von OpenAHV ist.
+
+import { call } from "../api.js";
+import { announce, badge, byline, clear, el, icon, patiently } from "../bausteine.js";
+import { textsOf } from "../texte.js";
+import { formatDay } from "../zahlen.js";
+import { fileName } from "./bearbeiten.js";
+import { composeDeck, drawPage } from "./folienbau.js";
+import { toNode } from "./knoten.js";
+import { aroundOwn } from "./rand.js";
+import { axesOf, offersOf, withoutNotes } from "./regeln.js";
+import { loadOffer, present as presentChart } from "./stand.js";
+import { present, printPages } from "./vorfuehren.js";
+import { chartFile, drawChart, saveFile } from "./zeichnen.js";
+
+const WAY = /^\/(grafik|folien)\/([2-9A-HJKMNP-TV-Z]{6})(?:\/([1-9]\d{0,3}))?\/?$/i;
+
+/** Was die Adresse meint. null: Hier steht kein Code, also die eigene Werkstatt. */
+export function publishedFrom(path) {
+  const [, kind, code, edition = null] = WAY.exec(path) ?? [];
+  return code ? { kind: kind.toLowerCase() === "grafik" ? "chart" : "deck", code: code.toUpperCase(), edition } : null;
+}
+
+const button = (label, run, name, isMain = false) =>
+  el("button", { type: "button", class: isMain ? "knopf p-small" : "knopf-leise p-small", onclick: run }, icon(name, 18), label);
+
+async function showChart(host, view, t, address) {
+  const { content, result, title, author } = view;
+  const offers = offersOf(await loadOffer(), { from: 0, to: 0 });
+  const shown = presentChart(content, result);
+  const around = await aroundOwn(content, shown, { axis: axesOf(content, offers)[0] ?? "", author: author.name, address });
+  const drawn = { ...shown.content, title };
+  const picture = el("div", {});
+  const save = async (type) => {
+    try {
+      saveFile(await chartFile(drawn, shown.values, type, around), `${fileName(title, t("datei"))}.${type}`);
+      announce(t("nehmen.fertig"));
+    } catch {
+      announce(t("nehmen.ging_nicht"));
+    }
+  };
+  clear(host).append(
+    picture,
+    el(
+      "div",
+      { class: "p-buttons gw-actions" },
+      ["png", "svg", "csv"].map((type) => button(t(`nehmen.${type}`), () => save(type), type === "csv" ? "download" : "image")),
+    ),
+    content.opinion ? el("section", { class: "p-voice" }, badge("opinion", author.name), el("p", { class: "gd-words" }, content.opinion)) : "",
+  );
+  await drawChart(picture, drawn, shown.values, { ...around, heading: 2 });
+}
+
+async function showDeck(host, view, t, address) {
+  const words = await textsOf("grafiken");
+  const content = withoutNotes(view.content);
+  const about = { author: view.author.name, address, stored: view.result };
+  const pages = await composeDeck(content, about);
+  clear(host).append(
+    el(
+      "div",
+      { class: "p-buttons gw-actions" },
+      button(t("folie.vorfuehren"), () => present({ t, words, content, pages, about }), "slides", true),
+      button(t("folie.pdf"), () => printPages(pages, words, view.title), "download"),
+    ),
+    el(
+      "ol",
+      { class: "gd-pages" },
+      pages.map((page) => el("li", { class: "gd-stage" }, toNode(drawPage(page, words)))),
+    ),
+  );
+}
+
+/**
+ * Zeigt, was andere sehen: auf der öffentlichen Seite und hinter einem geheimen Link.
+ * @param {HTMLElement} host
+ * @param {object} view Form PublicDocument, kind «chart» oder «deck»
+ * @param {{ t: (key: string, values?: object) => string, address: string }} setup t aus wordsFor(view.kind)
+ */
+export async function showView(host, view, { t, address }) {
+  const body = el("div", {});
+  clear(host).append(
+    el(
+      "div",
+      { class: "gd-from" },
+      el("p", { class: "gf-foreign" }, t("oeffentlich.von", { name: view.author.name })),
+      byline(view.author),
+      view.published_at ? el("p", { class: "p-hint" }, t("oeffentlich.stand", { tag: formatDay(view.published_at), nummer: view.edition })) : null,
+      view.newest ? el("a", { href: `/${view.kind === "chart" ? "grafik" : "folien"}/${view.code}` }, t("oeffentlich.neuer")) : null,
+      view.summary ? el("p", {}, view.summary) : null,
+    ),
+    body,
+  );
+  await (view.kind === "chart" ? showChart : showDeck)(body, view, t, address);
+}
+
+/** Die ganze Seite zu einem Code. */
+export async function openPublished({ code, kind, edition }, { t, place }) {
+  const heading = document.querySelector("main h1");
+  const host = el("div", {});
+  clear(place).append(host);
+  const load = () => call("GET", `/public/documents/${code}${edition ? `?edition=${edition}` : ""}`);
+  await patiently(host, load, (view) => {
+    const isThere = view.kind === kind && view.content;
+    heading.textContent = isThere ? view.title : t("oeffentlich.nichts");
+    if (!isThere) return el("p", {}, t(view.kind === kind ? `oeffentlich.${view.state}` : "oeffentlich.falsch"));
+    const body = el("div", {});
+    showView(body, view, { t, address: `${location.host}${location.pathname}` }).catch((error) => {
+      globalThis.reportError?.(error);
+      clear(body).append(el("p", { class: "hinweis", role: "alert" }, t("oeffentlich.kaputt")));
+    });
+    return body;
+  });
+}

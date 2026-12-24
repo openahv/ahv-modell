@@ -12,9 +12,9 @@ import { axesOf, blockedBy, isRun, offersOf } from "./regeln.js";
 import { valueText, yearText } from "./reihen.js";
 import { allDays, dateLine, originLine } from "./saetze.js";
 import { FONTS, textWidth, wrapText } from "./schrift.js";
-import { loadOffer, present, resolve, resolveNumber } from "./stand.js";
+import { factNamed, loadOffer, MissingSeries, present, resolve, resolveNumber } from "./stand.js";
 import { badgesOf, drawBadges, drawLegend, plotTexts } from "./tafel.js";
-import { aroundOf, loadFact } from "./zeichnen.js";
+import { aroundOf } from "./zeichnen.js";
 
 export const PAGE = { width: 1280, height: 720 };
 const EDGE = 64;
@@ -86,19 +86,30 @@ const isOwn = (chart) => chart !== null && typeof chart === "object";
 async function chartOf(chart, place, { author, address, scenario, stored, offers }) {
   if (!chart) return null;
   if (!isOwn(chart)) {
-    const fact = await loadFact(chart.slice("fakt:".length));
-    return {
-      content: fact.content,
-      values: stored ? { ...stored, series: seriesAt(stored, place) } : fact.values,
-      around: aroundOf(fact),
-      author: "",
-    };
+    const fact = await factNamed(chart.slice("fakt:".length));
+    return stored
+      ? asStored(fact, seriesAt(stored, place), stored)
+      : { content: fact.content, values: fact.values, around: aroundOf(fact), author: "" };
   }
   if (blockedBy(chart, offers)) return null;
   const content = scenario ? { ...chart, series: chart.series.map((one) => withScenario(one, scenario)) } : chart;
   const resolved = stored ? present(content, stored, place) : await resolve(content);
   const around = await aroundOwn(content, resolved, { axis: axesOf(content, offers)[0], author, address });
   return { content: { ...resolved.content, title: content.title ?? "" }, values: resolved.values, around, author };
+}
+/**
+ * Eine Faktengrafik in einer veröffentlichten Fassung. Haben sich ihre Zahlen seither geändert, gelten die alten. Sätze mit neuen Zahlen fehlen dann, denn
+ * sie passten nicht mehr dazu.
+ */
+function asStored(fact, series, stored) {
+  const isSame = Object.entries(series).every(([key, { x, y }]) => {
+    const now = fact.values.series[key];
+    return now && JSON.stringify([now.x, now.y]) === JSON.stringify([x, y]);
+  });
+  const values = { ...stored, series };
+  if (isSame) return { content: fact.content, values, around: aroundOf(fact), author: "" };
+  const content = { ...fact.content, statement: "" };
+  return { content, values, around: { measure: fact.about.measure, sources: null, as_of: null, computed: null }, author: "" };
 }
 const seriesAt = ({ series }, place) =>
   Object.fromEntries(Object.entries(series).flatMap(([key, one]) => (key.startsWith(place) ? [[key.slice(place.length), one]] : [])));
@@ -193,8 +204,8 @@ const LAYOUTS = {
     const text = fitted(slide.text ?? "", { y: 330, height: foot.top - 410, sizes: [28, 24, 20, 17], colour: INK.soft });
     return [title, text, fitted(author, { y: foot.top - 60, height: 40, sizes: [24, 18], face: "strong" })];
   },
-  chart(slide, { charts: [chart], foot, t }) {
-    if (!chart) return empty(slide, t);
+  chart(slide, { charts: [chart], foot, missing, t }) {
+    if (!chart) return empty(slide, missing, t);
     const title = fitted(slide.title || chart.content.title || t("folie.ohne_titel"), { y: 34, height: 92, sizes: [36, 32, 28, 24], face: "title" });
     let y = title.y + title.height + 4;
     const parts = [title];
@@ -207,7 +218,7 @@ const LAYOUTS = {
     y += parts.at(-1).height + 8;
     return [...parts, chartBox(chart, { x: EDGE, y, width: INNER, height: foot.top - y })];
   },
-  two_charts(slide, { charts, foot, t }) {
+  two_charts(slide, { charts, foot, missing, t }) {
     const title = fitted(slide.title || t("folie.ohne_titel"), { y: 34, height: 84, sizes: [34, 30, 26, 22], face: "title" });
     const top = title.y + title.height + 10;
     const width = (INNER - 48) / 2;
@@ -215,7 +226,7 @@ const LAYOUTS = {
     for (const [index, chart] of charts.entries()) {
       const x = EDGE + index * (width + 48);
       if (!chart) {
-        parts.push(fitted(t("folie.grafik_fehlt"), { x, y: top + 120, width, height: 60, sizes: [20], colour: INK.soft }));
+        parts.push(fitted(missing, { x, y: top + 120, width, height: 60, sizes: [20], colour: INK.soft }));
         continue;
       }
       const name = fitted(chart.content.title || t("folie.ohne_titel"), { x, y: top, width, height: 56, sizes: [21, 18, 16], face: "strong" });
@@ -232,9 +243,9 @@ const LAYOUTS = {
     }
     return parts;
   },
-  number(slide, { number, t }) {
+  number(slide, { number, missing, t }) {
     const title = fitted(slide.title || t("folie.ohne_titel"), { y: 60, height: 130, sizes: [40, 34, 28], face: "title" });
-    if (!number) return [title, fitted(t("folie.zahl_fehlt"), { y: 320, height: 60, sizes: [24], colour: INK.soft })];
+    if (!number) return [title, fitted(missing, { y: 320, height: 60, sizes: [24], colour: INK.soft })];
     const { series, value, year } = number;
     const words = fitted(valueText(series, value, { words: true }), { y: 0, height: 150, sizes: [130, 104, 84, 64], face: "title" });
     words.y = 220;
@@ -267,9 +278,9 @@ const LAYOUTS = {
     return [title];
   },
 };
-const empty = (slide, t) => [
+const empty = (slide, missing, t) => [
   fitted(slide.title || t("folie.ohne_titel"), { y: 34, height: 92, sizes: [36, 32, 28, 24], face: "title" }),
-  fitted(t("folie.grafik_fehlt"), { y: 320, height: 60, sizes: [24], colour: INK.soft }),
+  fitted(missing, { y: 320, height: 60, sizes: [24], colour: INK.soft }),
 ];
 
 const PLACES = { chart: ["chart"], two_charts: ["a", "b"] };
@@ -278,13 +289,22 @@ async function pageOf(slide, about) {
   const { t, author, address, scenario, stored, offers } = about;
   const wanted = chartsIn(slide);
   const places = (PLACES[slide.layout] ?? []).map((name) => `${slide.id}.${name === "chart" ? "" : `${name}.`}`);
-  const charts = await Promise.all(wanted.map((chart, index) => chartOf(chart, places[index], { author, address, scenario, stored, offers })));
+  let isGone = false;
+  // Gibt es eine Reihe nicht mehr, fehlt nur diese Grafik und nicht der ganze Vortrag.
+  const whenGone = (error) => {
+    if (!(error instanceof MissingSeries)) throw error;
+    isGone = true;
+    return null;
+  };
+  const charts = await Promise.all(
+    wanted.map((chart, index) => chartOf(chart, places[index], { author, address, scenario, stored, offers }).catch(whenGone)),
+  );
   let number = null;
   if (slide.layout === "number" && slide.number) {
     const asked = { ...slide.number, series: scenario ? withScenario(slide.number.series, scenario) : slide.number.series };
     const known = stored?.series[`${slide.id}.s1`];
-    number = known ? { series: known, value: known.y[0] } : await resolveNumber(asked);
-    number.year = slide.number.x;
+    number = known ? { series: known, value: known.y[0] } : await resolveNumber(asked).catch(whenGone);
+    if (number) number.year = slide.number.x;
   }
   const there = charts.filter(Boolean);
   const origin = number
@@ -298,7 +318,8 @@ async function pageOf(slide, about) {
       ? originOf(there, t)
       : "";
   const foot = footOf(origin, { author, address, t });
-  const boxes = LAYOUTS[slide.layout](slide, { charts, number, foot, author, t }).filter((box) => box.kind !== "text" || box.lines.length);
+  const missing = t(isGone ? "folie.grafik_weg" : slide.layout === "number" ? "folie.zahl_fehlt" : "folie.grafik_fehlt");
+  const boxes = LAYOUTS[slide.layout](slide, { charts, number, foot, author, missing, t }).filter((box) => box.kind !== "text" || box.lines.length);
   return {
     id: slide.id,
     title: slide.title || there[0]?.content.title || "",

@@ -129,3 +129,10 @@ body:has(> .gd-show) { overflow: hidden; }
   .gd-print section:last-child { break-after: auto; }
   .gd-print svg { display: block; width: 1280px; height: 720px; }
 }
+
+/* ---- Veröffentlicht ---- */
+.gd-from { max-width: 46rem; margin: 0 0 1.2rem; }
+.gd-from p { margin: 0 0 0.3rem; }
+.gd-pages { display: grid; gap: 1.2rem; max-width: 62rem; margin: 0; padding: 0; list-style: none; }
+.gd-pages li { margin: 0; }
+.p-voice .gd-words { white-space: pre-line; overflow-wrap: anywhere; }

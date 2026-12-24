@@ -71,11 +71,18 @@ async function runSeries({ ref, label, setting }, { model }) {
   };
 }
 
+/** Eine Faktengrafik. Gibt es sie nicht mehr, ist das keine fehlende Leitung. */
+export async function factNamed(name) {
+  try {
+    return await loadData(`fakten/${name}`);
+  } catch (error) {
+    throw error?.status === 404 ? new MissingSeries(`fakt:${name}`) : error;
+  }
+}
+
 async function factSeries({ ref }) {
   const [name, id] = ref.slice("fakt:".length).split("/");
-  const fact = await loadData(`fakten/${name}`).catch((error) => {
-    throw error?.code === "not_found" ? new MissingSeries(ref) : error;
-  });
+  const fact = await factNamed(name);
   const found = Object.values(fact.values.series).find((one) => one.id === id && one.alone);
   if (!found) throw new MissingSeries(ref);
   const { id: _id, alone: own, alone_short: short, axis: _axis, ...series } = found;
@@ -177,7 +184,7 @@ const placesOf = (slide) =>
 async function valuesOfChart(chart) {
   if (chart === null || chart === undefined) return {};
   if (isOwn(chart)) return (await valuesOf(chart)).series;
-  const fact = await loadData(`fakten/${chart.slice("fakt:".length)}`);
+  const fact = await factNamed(chart.slice("fakt:".length));
   return Object.fromEntries(Object.entries(fact.values.series).filter(([key]) => key.startsWith("s")));
 }
 
