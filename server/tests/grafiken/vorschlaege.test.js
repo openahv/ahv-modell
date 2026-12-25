@@ -75,7 +75,7 @@ test("Drehbuch: zwei Vorschläge vergleichen, fünf Folien bauen, mitnehmen", as
   assert.ok(places[0] >= 0 && places[0] < places[1] && places[1] < places[2], `In der Reihenfolge des Vergleichs: ${places}\n${words}`);
   assert.match(
     words,
-    /Beispielperson A, Vorschlag K7M2QX, Fassung 2, nicht von OpenAHV, gerechnet am \d+\.\d+\.\d{4} mit OpenAHV [\d.]+, Stand \w+\./,
+    /Beispielperson A, Vorschlag K7M2QX, Fassung 2, nicht von OpenAHV, gerechnet am \d+\.\d+\.\d{4} mit OpenAHV [\d.]+, Stand \w+\. openahv\.test\/vorschlag\/K7M2QX\/2/,
   );
   assert.match(words, /Beispielperson B, Vorschlag R4TW8H, Fassung 1, nicht von OpenAHV/);
   assert.ok(!words.includes("Zahlen im Text ohne Quelle"));
@@ -281,6 +281,51 @@ test("Ein Vortrag zeigt die Zahlen, die der Vorschlag bei seiner Freigabe hatte"
   assert.equal(value, 12, "Im Entwurf gelten die Zahlen von heute, wie im Vergleich");
 });
 
+test("Ist ein Vorschlag mit einem anderen Stand des Modells gerechnet als die Linie daneben, steht es auf der Folie", async (t) => {
+  let same = null;
+  answers(t, (view) => ({ ...view, same_with: same }));
+  await open("folien");
+  const words = await textsOf("grafiken");
+  const content = deckWith(await slideFor(FIRST));
+  const law = (await computeValues(content)).series;
+  const said = async (stored = null) => {
+    forgetProposals();
+    return spokenText((await composeDeck(content, { ...ABOUT, stored }))[0], words).includes(
+      "K7M2QX ist mit einem anderen Stand des Modells gerechnet.",
+    );
+  };
+  assert.equal(await said(), true);
+  same = FILES["plattform/modell"]; // Das heutige Modell ergibt dieselben Zahlen
+  assert.equal(await said(), false);
+  const today = { model: FILES["plattform/modell-grafiken"], series: law, computed_at: "2027-06-01T00:00:00.000Z" };
+  assert.equal(await said(today), false);
+  same = null;
+  assert.equal(await said(today), true);
+  assert.equal(await said({ ...today, model: { ...today.model, fingerprint: "d".repeat(64), commit: "d".repeat(40) } }), true);
+});
+
+test("Fünf Vorschläge mit den längsten Titeln haben Platz, nichts liegt übereinander", async (t) => {
+  answers(t, (view) => ({ ...view, title: `${"Ein sehr langer Titel ".repeat(8)}${view.code}`.slice(-160), state: "withdrawn", newest: 9 }));
+  await open("folien");
+  const wanted = [FIRST, SECOND, "N9CF3P/1", "H6XV2D/1", "T3JQ7M/1"];
+  const [page] = await composeDeck(deckWith(await slideFor(...wanted)), ABOUT);
+  const box = chartIn(page);
+  assert.ok(box.height > 250, `Für die Grafik bleiben ${box.height}`);
+  assert.equal(Object.keys(box.values.series).length, 6);
+  assert.equal(new Set(Object.values(box.values.series).map(({ short }) => short)).size, 6, "Auch gekürzt heissen alle verschieden");
+  const lined = page.boxes.filter(({ isRight }) => !isRight).sort((a, b) => a.y - b.y);
+  for (const [index, one] of lined.entries())
+    assert.ok(one.y + (one.height ?? 0) <= (lined[index + 1]?.y ?? 720) + 1, `${index}: ${one.kind} ${one.y} ${one.height}`);
+});
+
+test("Ohne Leitung gilt kein Vorschlag als verborgen", async (t) => {
+  answers(t, () => {
+    throw new Refusal("offline");
+  });
+  await open("folien");
+  await assert.rejects(composeDeck(deckWith(await slideFor(FIRST)), ABOUT), { code: "offline" });
+});
+
 test("In einen vorhandenen Vortrag: Die Folie kommt ans Ende, und beim Neuladen kommt keine zweite", async () => {
   await open("folien");
   const id = "a".repeat(30);
@@ -345,7 +390,7 @@ test("Ohne Konto steht da, was es braucht, ohne bestätigte Person auch", async 
     return answer;
   });
   const fresh = await open("folien");
-  await fresh.see("Zum Teilen und Veröffentlichen muss Ihre Person bestätigt sein.");
+  await fresh.see("Für einen geheimen Link und zum Veröffentlichen muss Ihre Person bestätigt sein.");
   await fresh.see("Neuer Vortrag");
 });
 

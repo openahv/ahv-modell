@@ -94,11 +94,14 @@ function shortened(title) {
 
 /** @param {object | null} stored die Werte einer veröffentlichten Fassung, neben denen diese Reihe steht (Form ChartValues) */
 async function proposalSeries({ ref, scenario = "base" }, fund, stored) {
-  const [view, today, t] = await Promise.all([proposalAt(ref), currentModel(), textsOf("grafiken")]);
+  const [view, today, charts, t] = await Promise.all([proposalAt(ref), currentModel(), currentModel("chart"), textsOf("grafiken")]);
   // Hat der Vorschlag inzwischen neuere Zahlen als der Vortrag, stehen dort die von damals
   const isLater = view.result_now && (stored === null || view.result_now.computed_at <= stored.computed_at);
   const { runs, model, computed_at: time } = isLater ? view.result_now : view.result;
   const same = (!isLater && view.same_with) || model;
+  // Neben dieser Reihe steht das geltende Recht, im Entwurf mit dem Modell von heute, sonst mit jenem von der Freigabe. Ist auch das noch jenes von heute,
+  // entscheidet der Prüfwert des Modells. Sonst weiss niemand, ob es dasselbe war, und es zählt der genannte Stand
+  const isToday = stored === null || stored.model.fingerprint === charts.fingerprint;
   const { years, yearly } = runs[scenario];
   const { code: kennung, edition: nummer } = proposalOf({ ref });
   const { name } = view.author;
@@ -112,13 +115,23 @@ async function proposalSeries({ ref, scenario = "base" }, fund, stored) {
     decimals: fund.decimals,
     kind: "computed",
     measured_to: years.from,
-    sources: [t("vorschlag.quelle", { name, kennung, nummer, tag: shownDay(time), version: model.version, stand: model.commit.slice(0, 10) })],
+    sources: [
+      t("vorschlag.quelle", {
+        name,
+        kennung,
+        nummer,
+        tag: shownDay(time),
+        version: model.version,
+        stand: model.commit.slice(0, 10),
+        adresse: `${location.origin.replace(/^https?:\/\//, "")}/vorschlag/${kennung}/${nummer}`,
+      }),
+    ],
     proposal: {
       kennung,
       withdrawn: view.state === "withdrawn" ? view.state_since : null,
       newest: view.newest,
       corrected: view.corrected_at,
-      isOther: stored ? model.version !== stored.model.version : same.fingerprint !== today.fingerprint,
+      isOther: isToday ? same.fingerprint !== today.fingerprint : model.commit !== stored.model.commit,
     },
   };
 }

@@ -503,7 +503,7 @@ export const CHARTS = [
     ["G/stand.js", "heissen auf der Folie verschieden", "Zwei Vorschläge heissen gleich", "name === undefined || same.length === 1", "true"],
     ["G/stand.js", "bei seiner Freigabe", "Ein alter Vortrag zeigt neue Zahlen", "view.result_now.computed_at <= stored.computed_at", "true"],
     ["G/stand.js", "in Monaten", "Ein Vorschlag steht in Prozent statt in Monaten", "value === null ? null : value * fund.times", "value"],
-    ["G/stand.js", "Drehbuch", "Unter einem Vorschlag steht keine Quelle", 'sources: [t("vorschlag.quelle", {', 'sources: [t("vorschlag.reihe", {'],
+    ["G/stand.js", "Drehbuch", "Unter einem Vorschlag steht keine Quelle", 't("vorschlag.quelle", {', 't("vorschlag.reihe", {'],
     [
       "G/folienbau.js",
       "Szenario für alle Linien",
@@ -520,6 +520,13 @@ export const CHARTS = [
       "Der Server nimmt den Vortrag nicht mehr an, und niemand sagt es",
       "[...draft.content.slides, slide] }) > MOST.runs",
       "[] }) > MOST.runs",
+    ],
+    [
+      "G/stand.js",
+      "einem anderen Stand",
+      "Zwei Stände des Modells liegen ohne ein Wort nebeneinander",
+      "same.fingerprint !== today.fingerprint",
+      "false",
     ],
     ["G/rand.js", "Zurückgezogen", "Dass ein Vorschlag zurückgezogen ist, steht nirgends", 'withdrawn && t("eigen', 'false && t("eigen'],
     [
