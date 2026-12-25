@@ -72,6 +72,7 @@ globalThis.fetch = async (address) => {
   const example = WORKSHOPS.includes(page) && FILES[/^\/daten\/([\w/-]+)\.json$/.exec(path)?.[1]];
   if (example) return Response.json(example);
   if (/^\/daten\/[\w-]+\.json$/.test(path)) return Response.json({});
+  if (path === "/daten/recht/regler.json") return Response.json({ levers: {} }); // die Namen der Regler, die Begründung kommt auch ohne aus
   if (path.startsWith("/daten/wissen/index-")) return Response.json({ places: [] }); // der Index der Suche, leer
   note(`unerwartete Anfrage an ${path}`);
   return new Response("", { status: 404 });
