@@ -944,8 +944,8 @@ def test_no_more_everyday_questions_miss_their_answer_than_before(
       answer(data.asked.map((q) => ids(q)));
     """
     missed = []
-    for start in range(0, len(asked), 1000):
-        part = asked[start : start + 1000]
+    for start in range(0, len(asked), 200):  # in parts, so that a busy computer has time enough
+        part = asked[start : start + 200]
         data = {"index": full_index, "asked": [q for q, _ in part], "only": only}
         hits = run_node(tmp_path, script, data)
         missed += [q for (q, key), ids in zip(part, hits, strict=True) if key not in ids[:3]]
