@@ -1,6 +1,6 @@
 // Fassungen, die auf das Team warten: neue zum Freigeben und solche, in denen nur Text neu war und die schon erschienen sind.
 
-import { IS_TODAY, sameNumbers, siteModel, todaysFingerprints } from "../ergebnisse/staende.js";
+import { sameNumbers, siteModel, todaysFingerprints } from "../ergebnisse/staende.js";
 import { clock, db } from "../plattform/index.js";
 import { shiftedByHolidays } from "../verwaltung/einstellungen.js";
 import { editionAt } from "./entscheide.js";
@@ -10,7 +10,7 @@ import { placesOfNew } from "./reihe.js";
 
 const LOOK_AGAIN = { days: 7 };
 const OPEN = `SELECT e.number, e.title, e.state, e.submitted_at, e.published_at, d.code, d.kind, d.owner_id,
-    EXISTS (SELECT 1 FROM edition_result r WHERE r.document_id = e.document_id AND r.number = e.number AND ${IS_TODAY}) AS is_computed
+    EXISTS (SELECT 1 FROM edition_result r WHERE r.document_id = e.document_id AND r.number = e.number AND r.model_fingerprint = CASE d.kind WHEN 'proposal' THEN ? ELSE ? END) AS is_computed
   FROM edition e JOIN document d ON d.id = e.document_id JOIN member m ON m.id = d.owner_id AND m.status = 'active'
   WHERE e.withdrawn_at IS NULL AND (e.state = 'waiting' OR (e.state = 'public' AND e.decided_by IS NULL AND e.reviewed_at IS NULL))`;
 

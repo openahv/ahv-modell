@@ -15,8 +15,10 @@ export async function siteModel(kind = "proposal") {
   return model;
 }
 
-/** SQL: Ist die Zeile `r` aus edition_result mit dem Stand von heute gerechnet? `d` ist das Dokument. Dazu gehören die zwei Werte aus todaysFingerprints(). */
-export const IS_TODAY = "r.model_fingerprint = CASE d.kind WHEN 'proposal' THEN ? ELSE ? END";
+/**
+ * Beide Prüfwerte von heute: jener für Vorschläge und jener für Grafiken und Vorträge. Fragt eine Abfrage nach allen Arten, steht darin
+ * «CASE d.kind WHEN 'proposal' THEN ? ELSE ? END», und die zwei gehören in dieser Reihenfolge dazu.
+ */
 export const todaysFingerprints = async () => (await Promise.all([siteModel(), siteModel("chart")])).map(({ fingerprint }) => fingerprint);
 
 /** SQL: die Zeile aus edition_result, mit der die Fassung `e` erschienen ist. Eine Berichtigung behält den Tag, an dem zuerst gerechnet wurde. */

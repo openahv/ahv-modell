@@ -263,7 +263,7 @@ test("Nach einem neuen Modell rechnet das Team auch Grafiken und Vorträge neu",
     assert.deepEqual([body.model_fingerprint, body.result.model.fingerprint], [CHARTS_MODEL.fingerprint, CHARTS_MODEL.fingerprint]);
   });
   await showRecompute(shown());
-  await page.see("3 Fassungen sind mit dem heutigen Modell noch nicht gerechnet.");
+  await page.see("3 Fassungen sind mit dem heutigen Stand noch nicht gerechnet.");
   await page.press("Jetzt rechnen");
   await page.see("2 gerechnet und abgelegt. 1 gingen nicht.");
   assert.deepEqual(kept, [

@@ -3,7 +3,7 @@
 
 import { forOthers } from "../grafiken/oeffentlich.js";
 import { authorDetails } from "../konten/personen.js";
-import { IS_TODAY, sameNumbers, siteModel, todaysFingerprints } from "../ergebnisse/staende.js";
+import { sameNumbers, siteModel, todaysFingerprints } from "../ergebnisse/staende.js";
 import { urgentOpen } from "../meldungen/offen.js";
 import { clock, db } from "../plattform/index.js";
 import { shiftedByHolidays } from "../verwaltung/einstellungen.js";
@@ -135,7 +135,7 @@ export async function changedDecks(ids) {
 export async function waitingResults() {
   return db.value(
     `SELECT count(*) FROM edition e JOIN document d ON d.id = e.document_id WHERE e.state = 'public' AND e.withdrawn_at IS NULL
-       AND NOT EXISTS (SELECT 1 FROM edition_result r WHERE r.document_id = e.document_id AND r.number = e.number AND ${IS_TODAY})`,
+       AND NOT EXISTS (SELECT 1 FROM edition_result r WHERE r.document_id = e.document_id AND r.number = e.number AND r.model_fingerprint = CASE d.kind WHEN 'proposal' THEN ? ELSE ? END)`,
     ...(await todaysFingerprints()),
   );
 }

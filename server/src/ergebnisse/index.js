@@ -7,7 +7,7 @@ import { inputOf } from "../oeffentlich/grundlage.js";
 import { clock, db } from "../plattform/index.js";
 import { ApiError } from "../rahmen/fehler.js";
 import { isCalibrated } from "./eichung.js";
-import { IS_TODAY, sameNumbers, siteModel, todaysFingerprints } from "./staende.js";
+import { sameNumbers, siteModel, todaysFingerprints } from "./staende.js";
 
 const PAGE = 20; // Ein Eintrag trägt eine ganze Einstellung. Der Browser rechnet ohnehin einen nach dem andern
 
@@ -113,7 +113,7 @@ async function getComputeQueue({ query }) {
        SELECT d.code, d.kind, e.*, row_number() OVER (PARTITION BY e.document_id, e.basis ORDER BY e.number DESC) AS place
        FROM edition e JOIN document d ON d.id = e.document_id JOIN member m ON m.id = d.owner_id AND m.status = 'active'
        WHERE e.withdrawn_at IS NULL AND e.state IN ('waiting', 'public')
-         AND NOT EXISTS (SELECT 1 FROM edition_result r WHERE r.document_id = e.document_id AND r.number = e.number AND ${IS_TODAY})
+         AND NOT EXISTS (SELECT 1 FROM edition_result r WHERE r.document_id = e.document_id AND r.number = e.number AND r.model_fingerprint = CASE d.kind WHEN 'proposal' THEN ? ELSE ? END)
      ) q WHERE place = 1 ORDER BY state = 'waiting' DESC, submitted_at, document_id, number LIMIT ? OFFSET ?`,
     ...fingerprints,
     PAGE + 1,
