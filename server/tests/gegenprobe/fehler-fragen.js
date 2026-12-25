@@ -20,6 +20,7 @@ const release = at("F/freigabe.js", "fragen/gespraech");
 const vetted = at("F/geprueft.js", "fragen/geprueft");
 const pick = at("F/pruefer.js", "fragen/geprueft");
 const day = at("F/gueltig.js", "fragen/zeit");
+const charts = at("F/suchlogik.js", "fragen/grafiken");
 const talk = at("F/gespraech.js", "fragen/gespraech");
 const view = at("F/ansicht.js", "fragen/ki");
 const answer = at("F/antwort.js", "fragen/ki");
@@ -34,6 +35,12 @@ const measure = at("betrieb/ki/messen.js", "chat/messen");
 const grade = at("betrieb/ki/werten.js", "chat/messen");
 
 export const QUESTIONS = [
+  // ---- Die Suche nach Grafiken
+  charts("eine Grafik steht da, die nur ein Wortstück gemeinsam hat", "    .filter(([place]) => isSmall || charts.has(place))\n", ""),
+  charts("eine Frage aus kleinen Wörtern findet keine Grafik", "isSmall || charts.has(place)", "charts.has(place)"),
+  charts("kleine Wörter ordnen die Grafiken nicht", "  for (const word of askingWordsOf(text, rules)) add(stem(word, rules), SMALL_WEIGHT);\n", ""),
+  charts("Wortstücke ordnen die Grafiken nicht", "    for (const piece of piecesOf(stem(word, rules))) add(piece, PIECE_WEIGHT);\n", ""),
+  charts("die passende Antwort hilft der Grafiksuche nicht", "for (const word of said) if", "for (const word of []) if"),
   // ---- Der Prüfer: Zahlen
   checker(
     "eine erfundene Zahl kommt durch",

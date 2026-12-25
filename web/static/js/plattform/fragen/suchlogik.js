@@ -249,7 +249,8 @@ function shares(scores) {
 }
 
 // Die Grafiken zu einer Frage, die beste zuerst: [{ place, score }]. Für die Bibliothek der Grafiken. Die Suche der ganzen Seite stimmt mit, denn die beiden
-// irren sich an verschiedenen Stellen.
+// irren sich an verschiedenen Stellen. Da steht nur, was auch sie findet, das Verfahren hier ordnet es. Sonst brächte «Fussballmeisterschaft» wegen der Wortstücke
+// alles, worin «Wirtschaft» vorkommt. Ausgenommen sind Fragen nur aus kleinen Wörtern («Wie viele kommen und wie viele gehen?»), denn die übergeht sie ganz.
 export function rankedCharts(index, question) {
   const text = question.slice(0, LONGEST);
   const onSite = ranked(index, text);
@@ -265,7 +266,11 @@ export function rankedCharts(index, question) {
   const scores = shares(own);
   const charts = new Map(onSite.filter(({ place }) => place.kind === "chart").map(({ place, score }) => [place, score]));
   for (const [place, share] of shares(charts)) scores.set(place, (scores.get(place) ?? 0) + SITE_WEIGHT * share);
-  return [...scores].map(([place, score]) => ({ place, score })).sort((a, b) => b.score - a.score);
+  const isSmall = !wordsOf(text, index.rules).length;
+  return [...scores]
+    .filter(([place]) => isSmall || charts.has(place))
+    .map(([place, score]) => ({ place, score }))
+    .sort((a, b) => b.score - a.score);
 }
 
 // ---- Auf der ganzen Seite ----------------------------------------------------------------------------------------------------------------------------------
