@@ -50,6 +50,12 @@ export function formatTenths(share, texts) {
   return texts["faecher.zehntel_zwischen"].replace("{von}", Math.floor(exact)).replace("{bis}", Math.floor(exact) + 1);
 }
 
+// Der freie Rand über und unter den Linien. Ist alles null, reicht die Achse bis 1 in der Anzeigeeinheit, also bis 1 Mrd. und
+// nicht bis 1 Mio. Franken.
+export function axisPad(min, max, unit) {
+  return (max - min) * 0.04 || 1 / UNIT_FORMATS[unit][0];
+}
+
 // Die Zahlen neben den Strichen einer Achse, in der Anzeigeeinheit. Alle haben gleich viele Nachkommastellen, nämlich so
 // viele, wie der genaueste Strich braucht. Sonst stünde bei 12,5 «13».
 export function axisLabels(ticks, unit) {

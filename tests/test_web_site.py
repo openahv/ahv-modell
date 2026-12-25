@@ -721,7 +721,7 @@ def number_cases() -> list[tuple[float, int]]:
 
 AXIS_SCRIPT = """
 const [formatUrl, chartUrl] = process.argv.slice(2);
-const { UNIT_FORMATS, axisLabels } = await import(formatUrl);
+const { UNIT_FORMATS, axisLabels, axisPad } = await import(formatUrl);
 const { ticksFor } = await import(chartUrl);
 const read = (text) => Number(text.replaceAll("’", "").replace(",", ".").replace("−", "-"));
 const problems = [];
@@ -748,6 +748,8 @@ console.log(JSON.stringify({
   labels, quarters, problems: problems.slice(0, 5),
   example: axisLabels(ticksFor(0, 12000, 5), "chf_million"),
   small: axisLabels(ticksFor(0, 1, 4), "percent_of_expenditure"),
+  zeros: Object.keys(UNIT_FORMATS).flatMap((unit) =>
+    [4, 5].map((wanted) => axisLabels(ticksFor(0, axisPad(0, 0, unit), wanted), unit))),
 }));
 """
 
@@ -761,6 +763,7 @@ def test_every_label_at_an_axis_says_the_value_of_its_line(tmp_path: Path) -> No
     ticks = re.search(r"^export function ticksFor\(.*?^}$", source, re.M | re.S)
     assert ticks, "grafik.js: ticksFor is gone"
     assert "axisLabels(ticks, config.unit)" in source, "the chart must use the tested labels"
+    assert "axisPad(min, max, config.unit)" in source
     chart = tmp_path / "ticks.mjs"
     chart.write_text(ticks.group(), encoding="utf-8")
     module = tmp_path / "format.mjs"
@@ -782,6 +785,9 @@ def test_every_label_at_an_axis_says_the_value_of_its_line(tmp_path: Path) -> No
     assert answer["quarters"] > 1_000
     assert answer["example"] == ["0,0", "2,5", "5,0", "7,5", "10,0", "12,5"]
     assert answer["small"] == ["0,00", "0,25", "0,50", "0,75", "1,00"]
+    # A series of nothing but zeros gets an axis up to 1 in the unit shown, not «0,00025».
+    fifths = ["0,0", "0,2", "0,4", "0,6", "0,8", "1,0"]
+    assert answer["zeros"] == [answer["small"], fifths] * (len(answer["zeros"]) // 2)
 
 
 def test_the_notation_of_the_build_and_of_the_browser_are_the_same(tmp_path: Path) -> None:

@@ -3,7 +3,7 @@
 // Bedienung: Maus, Finger und Tastatur (Pfeiltasten wählen das Jahr); jede Grafik gibt es als Tabelle.
 
 import { saveImage } from "./bild.js";
-import { CSV_MARK, axisLabels, formatDate, formatNumber, formatQuantity, today } from "./format.js";
+import { CSV_MARK, axisLabels, axisPad, formatDate, formatNumber, formatQuantity, today } from "./format.js";
 import { zoneOf } from "./herkunft.js";
 import { clear, el, stand, t, texts } from "./kern.js";
 import { csvOf, shownSeries, valueOf, yearsOf } from "./zeitreihen.js";
@@ -120,7 +120,7 @@ export function lineChart(container, getConfig) {
     for (const mark of config.marks ?? []) all.push(mark.value);
     let min = Math.min(0, ...all);
     let max = Math.max(0, ...all);
-    const pad = (max - min) * 0.04 || 1;
+    const pad = axisPad(min, max, config.unit);
     min -= min < 0 ? pad : 0;
     max += pad;
     const ticks = ticksFor(min, max, height < 300 ? 4 : 5);
