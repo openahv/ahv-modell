@@ -1,5 +1,5 @@
-// «Konto und Sicherheit»: Bestätigung und Profil, Zugang, angemeldete Geräte, eigene Daten. Ein gesperrtes Konto sieht nur noch die eigenen Daten, denn
-// herunterladen und löschen geht immer.
+// «Konto und Sicherheit»: Bestätigung und Profil, Zugang, angemeldete Geräte, eigene Daten. Ein gesperrtes Konto sieht nur noch die eigenen Daten und den
+// Weg zum Einspruch, denn herunterladen, löschen und sich wehren geht immer.
 
 import { call, callAll } from "../api.js";
 import { mayLeave } from "../arbeitsplatz/abmelden.js";
@@ -7,7 +7,7 @@ import { announce, askYesNo, el, errorText, field, fromStage, onSubmit, openDial
 import { can, forgetSignIn } from "../sitzung.js";
 import { formatDay, formatMoment } from "../zahlen.js";
 import { canPasskey } from "./passkey.js";
-import { personCards } from "./person.js";
+import { objection, personCards } from "./person.js";
 import { codeField, formOf, mailInput, quietButton, saveFile, signOut, toCard, turnTo } from "./teile.js";
 import { appForm, askIfKept, passkeyForm, passwordForm, recoveryCodes } from "./zugang.js";
 
@@ -288,7 +288,14 @@ function show({ t, member, place }) {
     ),
   );
   if (isBlocked) {
-    place.append(el("p", { class: "hinweis wichtig" }, t("fehler.blocked")), data, el("div", { class: "p-card" }, eventList));
+    const why = el(
+      "div",
+      { class: "hinweis wichtig" },
+      el("p", {}, t("fehler.blocked")),
+      el("p", {}, t("sperre.grund")),
+      objection(t, t("sperre.einspruch"), "konto"),
+    );
+    place.append(why, data, el("div", { class: "p-card" }, eventList));
     return;
   }
   loadAccess();
