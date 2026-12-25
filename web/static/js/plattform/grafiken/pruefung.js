@@ -294,7 +294,7 @@ export function numberTable(t, { kind, content }, before, after, previous = null
   };
   return el(
     "div",
-    { class: "v-numbers", role: "region", tabindex: 0, "aria-label": t("pruefen.zahlen_anders") },
+    { class: "v-numbers" },
     el(
       "table",
       {},

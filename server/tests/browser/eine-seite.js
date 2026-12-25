@@ -48,6 +48,7 @@ for (const name of [
   "CustomEvent",
   "KeyboardEvent",
   "MutationObserver",
+  "ResizeObserver",
   "DOMParser",
   "CSS",
 ]) {

@@ -35,6 +35,7 @@ const NEEDED = [
   "KeyboardEvent",
   "CSS",
   "ResizeObserver",
+  "MutationObserver",
 ];
 for (const name of NEEDED) given(name, window[name]);
 given("window", window);

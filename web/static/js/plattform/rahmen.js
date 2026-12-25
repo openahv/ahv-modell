@@ -3,6 +3,7 @@
 // Wer kein Konto hat, löst hier keine einzige Anfrage aus. Schweigt der Server, wartet nichts anderes auf ihn.
 
 import { ApiError, call } from "./api.js";
+import { watchWide } from "./breit.js";
 import { forgetSignIn, isRemembered, onSessionChange, session } from "./sitzung.js";
 
 const byId = (id) => document.getElementById(id);
@@ -18,18 +19,7 @@ help.addEventListener("click", async () => {
   openHelp();
 });
 
-// Breite Formeln und Tabellen lassen sich seitlich schieben. Mit der Tastatur geht das nur, wenn sie erreichbar sind. Die anderen bleiben aus dem Weg.
-const slidable = document.querySelectorAll(".gleichung math, .tabellenrahmen");
-const reachWide = () => {
-  for (const node of slidable) {
-    if (node.scrollWidth > node.clientWidth) node.setAttribute("tabindex", "0");
-    else node.removeAttribute("tabindex");
-  }
-};
-if (slidable.length > 0) {
-  reachWide();
-  addEventListener("resize", reachWide);
-}
+watchWide(document.body);
 
 const signIn = byId("p-sign-in");
 const account = byId("p-account");
