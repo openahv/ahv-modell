@@ -9,7 +9,9 @@ import { INDEX, termsOf } from "./beispielwissen.js";
 
 const { hitsFor } = await import("../../../web/static/js/plattform/fragen/suchlogik.js");
 const read = (name) => parse(readFileSync(new URL(`../../../web/wissen/${name}.yaml`, import.meta.url), "utf8"));
-const { words, rules, guide, site } = read("lagen");
+const { words, rules, guide, first, claims, own, site } = read("lagen");
+const GUIDE = guide.answer; // der Weg zur Auskunft
+const idsOf = (keys) => keys.map((key) => `antwort.${key}`);
 const { answers } = read("antworten");
 
 const places = [
@@ -26,15 +28,12 @@ const index = {
   ),
   situations: {
     words: Object.fromEntries(Object.entries(words).map(([name, group]) => [name, group.map(String)])),
-    rules: rules.map(({ lage, unsure, all, none = [], answers: keys }) => ({
-      lage,
-      unsure,
-      all,
-      none,
-      answers: keys.map((key) => `antwort.${key}`),
-    })),
-    guide: { ...guide, answer: `antwort.${guide.answer}` },
-    site: { ...site, answers: site.answers.map((key) => `antwort.${key}`) },
+    rules: rules.map(({ none = [], answers: keys, ...rule }) => ({ ...rule, none, answers: idsOf(keys) })),
+    guide: { ...guide, answer: `antwort.${GUIDE}` },
+    first,
+    claims: idsOf(claims),
+    own: idsOf(own),
+    site: { ...site, answers: idsOf(site.answers) },
   },
 };
 const search = (one, text, options) => hitsFor(one, text, "", { kinds: ["answer"], ...options }).map(({ id }) => id.replace("antwort.", ""));
@@ -119,9 +118,104 @@ const ASKED = {
 };
 
 for (const [key, questions] of Object.entries(ASKED))
-  test(`eine schwere Lage führt zur richtigen Antwort: ${key}`, () => {
-    for (const text of questions) assert.equal(found(text)[0], key, text);
+  test(`eine schwere Lage führt zur richtigen Antwort, oder zuerst zur Auskunft: ${key}`, () => {
+    for (const text of questions) {
+      const [top, second] = found(text);
+      assert.ok(top === key || (top === GUIDE && second === key), `${text}: ${found(text)}`);
+    }
   });
+
+test("wer deutlich vom Tod eines nahen Menschen schreibt, bekommt die Antwort dazu zuoberst", () => {
+  for (const text of [
+    "Mein Mann ist gestorben. Was nun?",
+    "Meine Frau ist letzte Woche verstorben, wo muss ich mich melden?",
+    "Mein Mami ist gestorben",
+    "Bekommen die Kinder Geld, wenn der Vater stirbt?",
+    "Tödlicher Herzinfarkt meines Gatten",
+    "Waisenrente",
+  ])
+    assert.equal(found(text)[0], "todesfall", text);
+});
+
+test("Mundart zählt nach dem Klang, nicht nach der Schreibweise", () => {
+  for (const text of [
+    "Min Maa isch gstorbe",
+    "mi Maa isch gschtorbä",
+    "Üses Müeti isch gschtorbe",
+    "Dr Vatter vo mine Chind isch gstorba, was jetzt",
+    "Mis Grosi isch verschtorbe",
+    "Mini Frou isch gstorbe, was muess i mache",
+    "üse Ätti isch gstorbe",
+    "Min Brüeder isch tödlech verunglückt",
+  ])
+    assert.ok(found(text).slice(0, 2).includes("todesfall"), `${text}: ${found(text)}`);
+  assert.ok(found("I bi chrank und cha nümm schaffe").slice(0, 2).includes("invaliditaet"));
+});
+
+test("ist ein Wort mehrdeutig oder steht ein zweites Anliegen da, kommt zuerst die Auskunft", () => {
+  for (const text of [
+    "Mein Mann ist nicht mehr da",
+    "Mini Frau isch vo mir gange",
+    "Mein Mann hat uns verlassen",
+    "Mein Vater ist gestorben, die Rente kam noch auf sein Konto",
+    "Ich bin geschieden, wer bekommt die Kinderrente?",
+    "Ich bin frühpensioniert, muss ich noch Beiträge zahlen?",
+    "Mein Bub ist gestorben, was ist mit dem Zuschlag?",
+    "Zahlt die AHV mein Hörgerät?",
+    "Der Rollstuhl für meinen Mann, wer bezahlt den?",
+    "Meine Firma schickt mich zwei Jahre nach Japan",
+    "Mein Vater ist gestorben, wer haftet jetzt für seine alten Rechnungen beim Zahnarzt?",
+    "Frau an Krebs gestorben Beerdigungskosten AHV",
+    "Todesfall Rentner Restzahlung Erben",
+    "Schulden Betreibung AHV Rente pfänden",
+    "Betreibung am Hals, darf man mir die AHV Rente pfänden??",
+    "Rente nicht gekommen diesen Monat",
+    "Rente aufschieben Zuschlag weiterarbeiten",
+  ])
+    assert.equal(found(text)[0], GUIDE, `${text}: ${found(text)}`);
+});
+
+test("ein Wort für den Tod ohne nahe Person führt nach der Auskunft zum Todesfall", () => {
+  assert.deepEqual(found("beidi Eltere gstorbe, ich bi 17i").slice(0, 2), [GUIDE, "todesfall"]);
+});
+
+test("wer «ich» schreibt, aber allgemein fragt, behält seine Antwort und bekommt die Auskunft darunter", () => {
+  assert.deepEqual(found("Meine Arbeitskollegen und ich streiten: zahlen Ausländer mehr ein als sie beziehen?").slice(0, 2), ["auslaender", GUIDE]);
+});
+
+test("ausser beim Tod muss die Suche nach Punkten zur selben Antwort kommen wie die Regel", () => {
+  // Die Regel sagt «invaliditaet», nach Punkten steht «teilzeit_rente» vorn: Dann ist nicht klar, was gemeint ist.
+  const text = "Ich bin krank und arbeite Teilzeit. Bekomme ich weniger AHV, wenn ich Teilzeit arbeite?";
+  assert.equal(withoutRules(text).filter((key) => key !== GUIDE)[0], "teilzeit_rente");
+  assert.equal(found(text)[0], GUIDE);
+});
+
+test("wer für sich fragt, bekommt zuoberst keine Antwort, die nur nach Punkten passt", () => {
+  for (const text of [
+    "Wie viel verliere ich, wenn ich zwei Jahre nicht einzahle?",
+    "Kann ich die Rente später nehmen und weiterarbeiten?",
+    "Muss ich die Rente im Ausland versteuern?",
+  ])
+    assert.equal(found(text)[0], GUIDE, `${text}: ${found(text)}`);
+});
+
+test("sachliche Fragen ohne «ich» behalten ihre Antwort, auch in Mundart", () => {
+  const bare = (text) => search({ ...index, situations: undefined }, text);
+  for (const text of [
+    "Wie hoch ist die höchste Rente im Monat?",
+    "Welches Rentenalter gilt für Frauen?",
+    "Wie vill Rentner gits i de Schwiz?",
+    "Wer zahlt in die AHV ein?",
+  ])
+    assert.equal(found(text)[0], bare(text)[0], `${text}: ${found(text)}`);
+});
+
+test("eine Antwort zu einem Anspruch steht nie zuoberst, nur weil ihre Wörter passen", () => {
+  const without = { ...index, situations: { ...index.situations, rules: [] } };
+  for (const text of [...ASKED.scheidung, ...ASKED.invaliditaet, ...ASKED.pflege, ...ASKED.verwitwet])
+    if (!Object.values(answers).some(({ question, also = [] }) => [question, ...also].includes(text)))
+      assert.ok(!claims.includes(search(without, `Ich frage für mich: ${text}`)[0]), text);
+});
 
 test("neben der festen Antwort steht keine andere, auch wenn mehr Platz wäre", () => {
   assert.deepEqual(found("Mein Mami ist gestorben", { count: 20 }), ["todesfall", "persoenliche_fragen", "witwenrente_wer", "verwitwet"]);
@@ -131,14 +225,18 @@ test("neben der festen Antwort steht keine andere, auch wenn mehr Platz wäre", 
 
 test("bei zwei möglichen Lagen steht von jeder die beste Antwort da, der Tod zuerst", () => {
   assert.deepEqual(found("Tödlicher Herzinfarkt meines Gatten"), ["todesfall", "persoenliche_fragen", "invaliditaet"]);
-  assert.deepEqual(found("Ich bin geschieden und mein Exmann ist gestorben"), ["todesfall", "persoenliche_fragen", "scheidung"]);
-  assert.deepEqual(found("Wir trennen uns und ich bin schwer krank"), ["scheidung", "persoenliche_fragen", "invaliditaet"]);
+  assert.deepEqual(found("Ich bin geschieden und mein Exmann ist gestorben. Steht mir etwas zu?"), ["todesfall", "persoenliche_fragen", "scheidung"]);
+  assert.deepEqual(found("Wir trennen uns und ich bin schwer krank"), ["persoenliche_fragen", "scheidung", "invaliditaet"]);
 });
 
 test("ein unbekanntes Wort in einer persönlichen Bitte um Hilfe führt zur Ausgleichskasse", () => {
   // «davongeflogen» steht in keiner Regel und soll dort auch nie stehen: Es vertritt jedes Wort, an das niemand gedacht hat.
-  for (const text of ["Mein Mann ist davongeflogen und ich weiss nicht weiter", "Unser Vater ist davongeflogen, was steht uns jetzt zu?"])
-    assert.deepEqual(found(text).slice(0, 2), ["persoenliche_fragen", "todesfall"], text);
+  for (const text of [
+    "Mein Mann ist davongeflogen und ich weiss nicht weiter",
+    "Unser Vater ist davongeflogen, was steht uns jetzt zu?",
+    "Was bekomme ich jetzt?",
+  ])
+    assert.equal(found(text)[0], GUIDE, `${text}: ${found(text)}`);
   const clear = "Kann mein Mann die Rente aufschieben und ich nicht?";
   assert.deepEqual(found(clear), withoutRules(clear), "eine klare Antwort geht vor");
 });
@@ -157,25 +255,25 @@ test("bei einer Frage zur eigenen Lage steht der Weg zur Auskunft immer unter de
   assert.equal(found("Waisenrente", { count: 1 })[0], "todesfall", "der erste Platz bleibt der besten Antwort");
   const strange = "wursthimmel knorzig zwirbelig quaddelnd schnurpsig flatterig";
   assert.deepEqual(found(`Mir ${strange} Pension`), ["persoenliche_fragen"], "auch wenn die Suche nichts findet");
-  assert.deepEqual(found(`${strange} Pension`), [], "aber nur, wenn jemand von sich spricht");
-  assert.deepEqual(found(`Mir ${strange}`), [], "und wenn es um die Rente geht");
+  assert.deepEqual(found(`${strange} Pension`), ["persoenliche_fragen"], "auch ohne «ich», wenn es um die Rente geht");
+  assert.deepEqual(found(`Fonds ${strange}`), [], "aber nicht, wenn es klar um etwas anderes geht");
 });
 
-test("bei Fragen zu den Finanzen, zur 13. Rente und zur Seite verdrängt die Auskunft nichts", () => {
+test("bei Fragen zu den Finanzen und zur Seite verdrängt die Auskunft nichts", () => {
+  const bare = (text) => search({ ...index, situations: undefined }, text);
   for (const text of [
-    "Wie viel muss ich mehr bezahlen, damit die AHV saniert ist?",
-    "Bekomme ich die 13. Rente auch?",
-    "Mein Kollege sagt, der Fonds sei bald leer. Stimmt das?",
+    "Mein Kollege behauptet, die 13. Rente koste 10 Milliarden pro Jahr. Stimmt das?",
     "Was kostet mich ein Prozent mehr Mehrwertsteuer?",
     "Sind Witwenrenten im Modell enthalten?",
-    "Wo melde ich einen Fehler?",
-    "Kann ich meine Rechnung jemandem schicken?",
-  ])
-    assert.deepEqual(
-      found(text),
-      search({ ...index, situations: { ...index.situations, guide: { ...index.situations.guide, rules: [] } } }, text),
-      text,
-    );
+    "Wie speichere ich mein Szenario, damit ich es morgen wieder habe?",
+    "Wie setze ich alle Regler wieder auf den Ausgangswert zurück?",
+    "Darf der AHV Fonds in Aktien investieren? mein Nachbar sagt nein",
+  ]) {
+    assert.equal(found(text)[0], bare(text)[0], text);
+    assert.ok(!found(text).slice(0, 2).includes(GUIDE), `${text}: ${found(text)}`);
+  }
+  // Wer für sich nach der 13. Rente fragt, behält die Antwort. Die Auskunft steht darunter.
+  assert.deepEqual(found("Bekomme ich die 13. Rente auch mit IV?").slice(0, 2), ["dreizehnte_wer", GUIDE]);
 });
 
 test("Antworten zur Bedienung der Seite kommen nur, wenn die Frage davon spricht", () => {

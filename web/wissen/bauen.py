@@ -901,22 +901,33 @@ def situations(work: Workshop, known: Iterable[str]) -> dict[str, Any]:
     guide, site = content["guide"], content["site"]
     rules = []
     for rule in content["rules"]:
-        answers = [f"antwort.{key}" for key in rule["answers"]]
-        unsure = {"unsure": True} if rule.get("unsure") else {}
+        marks = {mark: rule[mark] for mark in ("unsure", "weak", "asks") if rule.get(mark)}
         rules.append(
-            {"lage": rule["lage"], "all": rule["all"], "none": rule.get("none", []), **unsure}
-            | {"answers": answers}
+            {"lage": rule["lage"], "all": rule["all"], "none": rule.get("none", []), **marks}
+            | {"answers": [f"antwort.{key}" for key in rule["answers"]]}
         )
     named = [f"antwort.{key}" for key in (guide["answer"], *site["answers"])]
-    all_rules = (*rules, *guide["rules"], *guide["empty"])
-    groups = {group for rule in all_rules for group in rule["all"] + rule["none"]}
-    used = {answer for rule in rules for answer in rule["answers"]} | {*named}
-    for gone in sorted({*groups, site["named"]} - {*words}) + sorted(used - {*known}):
+    own, claims = ([f"antwort.{key}" for key in content[name]] for name in ("own", "claims"))
+    groups = {group for rule in rules for group in rule["all"] + rule["none"]}
+    groups |= {rule["asks"] for rule in rules if "asks" in rule}
+    groups |= {
+        group
+        for part in ("self", "need", "hard", "other", "general", "factual")
+        for group in guide[part]
+    }
+    used = {answer for rule in rules for answer in rule["answers"]} | {*named, *own, *claims}
+    groups |= {site["named"], content["first"], guide["many"], *guide["aside"]}
+    for gone in sorted(groups - {*words}):
+        work.problems.append(f"lagen.yaml: «{gone}» gibt es nicht")
+    for gone in sorted(used - {*known}):
         work.problems.append(f"lagen.yaml: «{gone}» gibt es nicht")
     return {
         "words": words,
         "rules": rules,
         "guide": {**guide, "answer": named[0]},
+        "first": content["first"],
+        "own": own,
+        "claims": claims,
         "site": {**site, "answers": named[1:]},
     }
 

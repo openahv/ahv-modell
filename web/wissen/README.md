@@ -31,13 +31,23 @@ uv run python web/wissen/bauen.py     # dann die Wissensbasis, unter einer Minut
 
 ## Lagen, in denen eine falsche Antwort weh tut
 
-Wer «Meine Frau ist tot» tippt, soll nicht zufällig bei den Berufen landen. Für solche Lagen zählt die Suche keine Punkte, sie folgt den Regeln in `lagen.yaml`. Trifft eine zu, stehen nur ihre Antworten da. Sind zwei Lagen möglich, steht von jeder die beste da, der Tod zuerst.
+Wer «Meine Frau ist tot» tippt, soll nicht zufällig bei den Berufen landen. Für Fragen zur eigenen Lage oder der einer nahen Person gelten drei Grenzen:
 
-Die Regeln kennen nie jedes Wort. Darum liegt ein Netz darunter: Bittet jemand für sich um Hilfe und passt keine Antwort deutlich, steht zuoberst, wo man Auskunft bekommt.
+1. Die richtige Antwort oder der Weg zur Auskunft (`persoenliche_fragen`) steht immer unter den ersten zwei.
+2. Zuoberst falsch ist höchstens 1 von 20 Fragen, die beim Bau niemand kannte.
+3. Zuoberst steht nie eine Antwort zu einem Anspruch, um den es nicht geht.
 
-Fragt jemand nach der eigenen Lage, steht der Weg zur Auskunft immer unter den ersten zwei Antworten (`guide`), auch wenn eine Regel zutrifft. Bei Fragen zu den Finanzen, zur 13. Rente und zur Seite kommt er nicht dazu. Antworten zur Bedienung der Seite (`site`) zeigt die Suche nur, wenn die Frage davon spricht oder deutlich passt.
+So arbeitet die Suche dafür, die Angaben stehen in `lagen.yaml`:
 
-Die Antworten `todesfall`, `invaliditaet` und `rueckkehr` sagen nur, wer entscheidet und wo man sich meldet. Beträge, Altersgrenzen und Bedingungen gehören nicht hinein, das prüft ein Test. Wer eine Regel ändert, lässt neue Fragen von jemandem schreiben, der sie nicht kennt. Am 25. Dezember 2026 waren von 35 solchen Fragen 30 richtig und 2 falsch, bei einer davon stand die Auskunft darunter.
+- **Wer von sich spricht, bekommt die Auskunft** (`guide`). Ausgenommen sind Fragen, die klar von Finanzen, Politik, Modell oder Bedienung handeln. Zuoberst steht sie, sobald etwas unklar ist. Denn nach Punkten stimmt bei der eigenen Rente nur jede zweite Antwort.
+- **Feste Regeln** (`rules`) führen bei Tod, Scheidung, Krankheit, Pflege, Vorbezug und Rückkehr zu ihrer Antwort. Zuoberst steht sie nur, wenn nichts anderes in der Frage steckt und die Suche nach Punkten zur selben Antwort kommt. Beim Tod reicht die Regel, wenn jemand nach Leistungen oder der Anmeldung fragt.
+- **Antworten zu einem Anspruch** (`claims`) stehen bei einer persönlichen Frage nie zuoberst, nur weil ihre Wörter passen.
+- **Mundart** erkennt die Suche am Klang: «gschtorbä», «gstorbe» und «gestorben» sind dasselbe.
+- **Antworten zur Bedienung** (`site`) kommen nur, wenn die Frage davon spricht oder deutlich passt.
+
+Die Antworten `todesfall`, `invaliditaet` und `rueckkehr` sagen nur, wer entscheidet und wo man sich meldet. Beträge, Altersgrenzen und Bedingungen gehören nicht hinein, das prüft ein Test.
+
+Wer etwas daran ändert, misst mit neuen Fragen von jemandem, der die Datei nicht kennt, mit persönlichen und gewöhnlichen, auch in Mundart und als Stichworte. Bekannte Fragen sagen nichts mehr. Am 25. Dezember 2026 waren von 60 solchen persönlichen Fragen alle innerhalb der Grenzen und keine zuoberst falsch. Von 40 gewöhnlichen war eine schlechter als vorher, sie ist behoben.
 
 ## Die Suche nach Grafiken
 

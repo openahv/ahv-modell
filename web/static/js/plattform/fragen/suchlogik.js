@@ -27,6 +27,9 @@ const ASKED_YEAR = 1.8; // Nennt die Frage ein Jahr, passt eine Karte mit den Za
 const LEAST_MATCH = 0.33;
 const WEAK_MATCH = 0.1; // darunter hat eine Stelle mit der Frage gar nichts zu tun
 const SURE_TYPO = 6; // ab so vielen Buchstaben darf auch ein Wort einer solchen Lage einen Tippfehler haben
+const CLEAR = 0.7; // ab diesem Anteil steht auch bei einer persönlichen Frage eine Antwort zuoberst, die nicht von der eigenen Rente handelt
+const SHORT_ASKED = 5; // «Mein Mami ist gestorben» sagt mit so wenigen Wörtern alles
+const OTHER_MATTER = 0.4; // ab diesem Anteil spricht eine Antwort zu etwas anderem dafür, dass es nicht nur um den Todesfall geht
 const UNSURE = 0.5; // unter diesem Anteil der möglichen Punkte ist die beste Antwort auf eine persönliche Frage nur geraten
 const LEAST_ASKING = 20; // so viele Punkte braucht eine Stelle für «Wie viel bekomme ich?», eine Frage ohne Wort zum Thema
 
@@ -302,24 +305,53 @@ export function ranked(index, text, page = "") {
 
 // ---- Lagen, in denen eine falsche Antwort weh tut (web/wissen/lagen.yaml) ------------------------------------------------------------------------------------
 
+// Wie ein Wort klingt, damit Mundart ohne lange Listen auskommt: «gschtorbä», «gstorbe» und «gestorben» klingen gleich, «Chrankheit» und «Krankheit», «Mueter» und
+// «Mutter». Kurze Wörter bleiben, wie sie sind, sonst wäre «Mann» dasselbe wie «man».
+const SAME_SOUND = [
+  [/^ch|ck/g, "k"],
+  [/sch/g, "s"],
+  [/ph|v/g, "f"],
+  [/dt/g, "t"],
+  [/y|ie/g, "i"],
+  [/u[eoa](?=[a-z])/g, "u"],
+  [/ou/g, "au"],
+  [/([a-z])\1/g, "$1"],
+  [/ge(?=[bcdfghklmnpqrstwz])/g, "g"],
+  [/rant(?=[ea])/g, "rent"], // «Ränte»
+];
+const SHORT_WORD = 4;
+const sounds = new Map();
+function soundOf(word, isStart = false) {
+  if (word.length <= SHORT_WORD) return word;
+  const key = `${word}${isStart ? "*" : ""}`;
+  if (!sounds.has(key)) {
+    const sound = SAME_SOUND.reduce((so, [from, to]) => so.replace(from, to), word);
+    sounds.set(key, isStart ? sound : sound.replace(/en$|a$/, "e"));
+  }
+  return sounds.get(key);
+}
+const phraseSound = (entry) =>
+  entry
+    .split(" ")
+    .map((word) => soundOf(word))
+    .join(" ");
+
 // Ob eine Frage eines dieser Wörter enthält. «waise*» trifft jedes Wort, das so beginnt, «*unfall» jedes, das so endet. odd: die Wörter der Frage, die auf der
 // Seite nirgends stehen. Nur sie können Tippfehler sein: «behandelt» ist kein falsch geschriebenes «behindert».
-function hasOne(entries, typed, odd) {
-  const spaced = ` ${typed.join(" ")} `;
-  const isSure = (word) => word.length >= SURE_TYPO && !word.includes(" ");
+function hasOne(entries, { typed, spoken, odd }) {
+  const written = ` ${typed.join(" ")} `;
+  const heard = ` ${spoken.join(" ")} `;
+  const isTypo = (part, whole) => whole.length >= SURE_TYPO && !whole.includes(" ") && part[0] === whole[0] && nearlySame(part, whole);
   return entries.some((entry) => {
-    if (entry.endsWith("*")) {
-      const start = entry.slice(0, -1);
-      return (
-        spaced.includes(` ${start}`) ||
-        (start.length > SURE_TYPO &&
-          !start.includes(" ") &&
-          odd.some((word) => word[0] === start[0] && nearlySame(word.slice(0, start.length), start)))
-      );
+    if (entry.startsWith("*")) return written.includes(`${entry.slice(1)} `);
+    if (!entry.endsWith("*")) {
+      return written.includes(` ${entry} `) || heard.includes(` ${phraseSound(entry)} `) || odd.some((word) => isTypo(word, entry));
     }
-    if (entry.startsWith("*")) return spaced.includes(`${entry.slice(1)} `);
-    if (spaced.includes(` ${entry} `)) return true;
-    return isSure(entry) && odd.some((word) => word[0] === entry[0] && nearlySame(word, entry));
+    const start = entry.slice(0, -1);
+    if (written.includes(` ${start}`)) return true;
+    if (start.includes(" ")) return false;
+    if (start.length > SHORT_WORD && typed.some((word) => soundOf(word, true).startsWith(soundOf(start, true)))) return true;
+    return start.length > SURE_TYPO && odd.some((word) => isTypo(word.slice(0, start.length), start));
   });
 }
 
@@ -329,13 +361,51 @@ function isUnsure(index, text) {
   return !top || top.subject < UNSURE * bestPossible(index, text);
 }
 
-// Liest eine Frage mit den Wortgruppen der Lagen: ob ein Wort einer Gruppe dasteht (says) und ob eine Regel zutrifft (fits).
+// Liest eine Frage mit den Wortgruppen der Lagen. has: ob ein Wort der Gruppe dasteht, says: ob es ohne Tippfehler dasteht, fits: ob eine Regel zutrifft.
 function readerOf({ situations, rules, terms }, text) {
+  const { words, guide } = situations;
   const typed = allWords(text);
+  const spoken = typed.map((word) => soundOf(word));
   const odd = typed.filter((word) => !Object.hasOwn(terms, stem(word, rules)));
-  const has = (group) => hasOne(situations.words[group], typed, odd);
-  const says = (group) => hasOne(situations.words[group], typed, []); // Was eine Regel ausschliesst, muss genau dastehen
-  return { says, fits: ({ all, none }) => all.every(has) && !none.some(says) };
+  const has = (group) => hasOne(words[group], { typed, spoken, odd });
+  const says = (group) => hasOne(words[group], { typed, spoken, odd: [] }); // Was eine Regel ausschliesst, darf kein Tippfehler sein
+  const isHard = guide.hard.some(has); // ein Wort für eine schwere Lage
+  const names = guide.other.some(says); // ein Wort für Finanzen, Politik, Modell oder Bedienung
+  const isBroad = !isHard && guide.general.some(says);
+  const isInNeed = guide.need.some(says);
+  const isFactual = names || isBroad || guide.factual.some(says);
+  // «Schulden, Betreibung, AHV pfänden» meint sich selbst, «Wer bekommt eine Kinderrente?» nicht. «Können wir uns das leisten?» meint alle.
+  const isSelf = guide.self.some(says) || (isInNeed && !isFactual);
+  const isMe = guide.self.some((group) => group !== guide.many && says(group));
+  return {
+    has,
+    says,
+    fits: ({ all, none }) => all.every(has) && !none.some(says),
+    isPersonal: isHard ? isSelf || !names : isSelf && !names, // fragt für sich oder eine nahe Person
+    isMe,
+    isInNeed,
+    isOther: names && !isHard, // handelt klar von etwas anderem
+    isGeneral: names || isBroad || !(isHard || isInNeed || isMe), // klingt eher allgemein, auch wenn «mein» darin steht
+    isBroad,
+    isPlain: !isSelf && isFactual, // niemand spricht von sich, und die Frage ist sachlich
+  };
+}
+
+// An welcher Stelle der Weg zur Auskunft steht, wenn keine Regel gilt: 1, 2 oder 0 für gar nicht. top: der erste Treffer, isNamed: die Frage steht genau so bei ihm,
+// share: sein Anteil der möglichen Punkte, about: die Frage hat ein Wort zum Thema, isTitle: die Frage ist der Titel irgendeiner Stelle.
+function guideRank({ claims, own, site }, reads, { top, isNamed, share, about, isTitle }) {
+  const { isPersonal, isMe, isInNeed, isOther, isGeneral, isBroad, isPlain } = reads;
+  // «ausgesteuert mit 61, wie weiter»: besser die Auskunft als ein leeres Feld
+  if (!top) return isMe || (isPersonal && !isPlain) || (about && !isOther && !isBroad) ? 1 : 0;
+  if (isNamed) return isPersonal ? 2 : 0;
+  // Nach Punkten stimmt bei der eigenen Rente nur jede zweite Antwort, auch wenn sie gut zu passen scheint. Darum steht dann die Auskunft zuoberst, auch ohne «ich»:
+  // «Rente nicht gekommen diesen Monat».
+  const isOwn = own.includes(top.id);
+  if (!isPersonal && isOwn && !isOther && !isBroad && !isPlain && !isTitle) return 1;
+  // «die Schrift auf dem Handy» fragt nach der Seite, nicht nach der Rente
+  const isGuessed = !site.answers.includes(top.id) && ((isOwn && (isMe || !isGeneral)) || (!isGeneral && (isInNeed || share < CLEAR)));
+  if (isPersonal && !isPlain && (isGuessed || claims.includes(top.id))) return 1;
+  return isPersonal || (isMe && isOwn) ? 2 : 0; // «13. Rente, bekomm ich die auch mit IV?» handelt von beidem
 }
 
 // Stellt den Weg zur Auskunft unter die ersten zwei. Ist die erste Antwort falsch, bleibt so niemand ohne Hilfe.
@@ -343,23 +413,37 @@ const withGuide = (list, guide) => (list[0] === guide ? list : [...list.slice(0,
 
 // Die Antworten, die für eine solche Frage feststehen, die beste zuerst. Leer, wenn keine Regel zutrifft. Steht die Frage genau so bei einer Antwort, kommt diese
 // zuerst. Ist sie der Titel einer anderen Stelle («Witwerrenten nach dem Urteil des EGMR»), sucht jemand diese, und es gilt keine Regel.
-function settledAnswers(index, text, { fits }) {
+function settledAnswers(index, text, { fits, has, says, isPlain }) {
   const { situations, places, rules } = index;
   const fitting = situations.rules.filter(fits);
-  // Das Netz darunter: Für «heimgegangen» und jedes andere Wort, das in keiner Regel steht, gilt eine Regel mit unsure. Sie zählt nur, wenn sonst geraten würde.
-  const clear = fitting.filter(({ unsure }) => !unsure);
   const asked = formsOf(text, false, rules);
   const exact = places.filter((place) => place.kind !== "term" && likeness(place, asked, rules) === 1);
+  const answer = exact.filter(({ kind }) => kind === "answer").slice(0, 1);
+  if (exact.length && !answer.length) return [];
+  // Das Netz darunter: Für jedes Wort, das in keiner Regel steht, gilt eine Regel mit unsure. Sie zählt nur, wenn sonst geraten würde.
+  const clear = fitting.filter(({ unsure }) => !unsure);
   const found = clear.length || !fitting.length || exact.length || !isUnsure(index, text) ? clear : fitting;
   // Von jeder Lage gilt die erste Regel. Sind mehrere Lagen möglich («tödlicher Herzinfarkt»), steht von jeder zuerst die beste Antwort da.
   const each = found.filter(({ lage }, at) => found.findIndex((one) => one.lage === lage) === at);
   if (!each.length) return [];
-  const answer = exact.filter(({ kind }) => kind === "answer").slice(0, 1);
-  if (exact.length && !answer.length) return [];
-  const ids = [...new Set([...answer.map(({ id }) => id), ...each.map(({ answers: [best] }) => best), ...each.flatMap(({ answers }) => answers)])];
-  const { answer: guide, without } = situations.guide;
-  const helped = each.every(({ lage }) => without.includes(lage)) ? ids : withGuide(ids, guide);
-  return helped.map((id) => places.find((place) => place.id === id));
+  const { first, guide } = situations;
+  const best = each.map(({ answers }) => answers[0]);
+  const ids = [...new Set([...answer.map(({ id }) => id), ...best, ...each.flatMap(({ answers }) => answers)])];
+  const toAnswers = (list) => list.map((id) => places.find((place) => place.id === id));
+  if (each.every(({ lage }) => guide.without.includes(lage))) return toAnswers(ids);
+  // Zuoberst steht eine Antwort nur, wenn der Beleg stark ist, nur eine Lage in Frage kommt und kein zweites Anliegen dasteht. Sonst zuerst die Auskunft. Die Suche
+  // nach Punkten gibt eine zweite Meinung: Wo sich beide einig waren, war keine von 150 Antworten falsch. Beim Tod reicht die Regel, ausser eine Antwort zu etwas
+  // anderem passt gut. Wer vom Tod schreibt, bekommt zuoberst nie eine andere Lage.
+  const [{ lage, weak, asks }, second] = each;
+  const isWeak = weak || (asks && !says(asks) && allWords(text).length > SHORT_ASKED);
+  const agreed = () => {
+    const top = ranked(index, text).find(({ place }) => place.kind === "answer");
+    if (lage !== first) return !second && !has(first) && top?.place.id === best[0];
+    const known = situations.rules.filter((rule) => rule.lage === first).flatMap(({ answers }) => answers);
+    return !top || known.includes(top.place.id) || top.subject < OTHER_MATTER * bestPossible(index, text);
+  };
+  const isSure = answer.length > 0 || (!isWeak && !guide.aside.some(says) && ((isPlain && !second) || agreed()));
+  return toAnswers(isSure ? withGuide(ids, guide.answer) : [guide.answer, ...ids.filter((id) => id !== guide.answer)]);
 }
 
 // Wie viele Punkte ein Treffer hätte, der jedes Wort der Frage so gut trifft wie die beste Stelle. Ein Wort, das die Seite
@@ -417,14 +501,12 @@ export function hitsFor(index, question, page = "", { count = 3, kinds = null, w
   const { situations } = index;
   const reads = situations && (!kinds || kinds.includes("answer")) ? readerOf(index, text) : null;
   const settled = reads ? settledAnswers(index, text, reads).filter(isValid) : [];
-  const personal = reads !== null && situations.guide.rules.some(reads.fits);
+  const personal = reads?.isPersonal ?? false;
   // «Vom Gerüst gefallen, was bekommt er?» hat nichts mit «Einstellung teilen» zu tun. Solche Antworten braucht nur, wer die Seite oder den Rechner nennt.
+  const isExact = (place) => likeness(place, formsOf(text, false, index.rules), index.rules) === 1;
   const isAside = (place, share) =>
-    reads &&
-    situations.site.answers.includes(place.id) &&
-    (personal || share < UNSURE) &&
-    !reads.says(situations.site.named) &&
-    likeness(place, formsOf(text, false, index.rules), index.rules) < 1;
+    reads && situations.site.answers.includes(place.id) && (personal || share < UNSURE) && !reads.says(situations.site.named) && !isExact(place);
+  let first = { isNamed: false, share: 0 }; // ob die Frage genau so beim ersten Treffer steht, und sonst sein Anteil der möglichen Punkte
   found.push(...settled.slice(0, count).map(hitOf));
   for (const { place, score, subject } of ranked(index, text, page)) {
     if (found.length >= count) break;
@@ -436,17 +518,18 @@ export function hitsFor(index, question, page = "", { count = 3, kinds = null, w
     if (!isValid(place)) continue;
     if (seen.has(place.link) && !SHARED_LINK.includes(place.kind)) continue;
     seen.add(place.link);
+    if (!found.length) first = { isNamed: isExact(place), share: subject / best };
     // Eine fertige Antwort tritt an den Platz der Stelle, aus der sie stammt. Sie sagt dasselbe kürzer und führt dorthin.
     const origin = place.kind === "answer" ? found.findIndex((hit) => hit.link === place.link && !SHARED_LINK.includes(hit.kind)) : -1;
     found.splice(origin < 0 ? found.length : origin, 1, hitOf(place));
   }
   if (settled.length) return found;
-  const guide =
-    (personal || (!found.length && reads && situations.guide.empty.some(reads.fits))) &&
-    index.places.find(({ id }) => id === situations.guide.answer);
-  if (guide && isValid(guide)) {
+  const guide = reads && index.places.find(({ id }) => id === situations.guide.answer);
+  if (guide && isValid(guide) && found[0]?.id !== guide.id) {
+    const rank = guideRank(situations, reads, { top: found[0], ...first, about, isTitle: index.places.some(isExact) });
     const others = found.filter(({ id }) => id !== guide.id);
-    if (found[0]?.id !== guide.id) found.splice(0, found.length, ...withGuide(others, hitOf(guide)).slice(0, count));
+    if (rank) found.splice(0, found.length, ...others.slice(0, rank - 1), hitOf(guide), ...others.slice(rank - 1));
+    found.splice(count);
   }
   const chart = !kinds || kinds.includes("chart") ? chartAsked(index, text) : null;
   if (!chart || found.slice(0, CHART_WITHIN).some(({ id }) => id === chart.id)) return found;
