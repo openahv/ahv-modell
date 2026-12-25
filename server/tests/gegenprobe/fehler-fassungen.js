@@ -179,8 +179,8 @@ export const EDITIONS = [
   // ---- Im Browser
   approval(
     "eine getippte Zahl in einer Antwort fällt nicht auf",
-    "markTyped(host, texts",
-    'markTyped(host.querySelector(".r-words"), texts',
+    "partsToMark(host)) markTyped",
+    'partsToMark(host.querySelector(".r-words"))) markTyped',
     "überall umrandet",
   ),
   compare("ein Unterschied fällt nicht auf", "if (!isClose(here, stored)) return", "if (false) return", "andere Zahl"),

@@ -206,22 +206,57 @@ export function changeList(t, kind, before, after, wording) {
 
 // ---- Der Vergleich der Zahlen ----------------------------------------------------------------------------------------------------------------------------
 
+// Die Reihenfolge der Felder ändert nichts am Inhalt, dieselbe Regel hat der Server (sorted in server/src/oeffentlich/grundlage.js).
+const sorted = (value) => {
+  if (Array.isArray(value)) return value.map(sorted);
+  if (value === null || typeof value !== "object") return value;
+  return Object.fromEntries(
+    Object.keys(value)
+      .sort()
+      .map((key) => [key, sorted(value[key])]),
+  );
+};
+/** Ist das derselbe Inhalt? Dann gehört dasselbe Ergebnis dazu, auch bei einer anderen Fassung. */
+export const isSameContent = (one, other) => same(sorted(one), sorted(other));
+
 const TOLERANCE = 1e-9; // dieselbe Schwelle hat der Server (server/src/ergebnisse/eichung.js)
 const isNear = (one, other) =>
   one === other || (typeof one === "number" && typeof other === "number" && Math.abs(one - other) <= TOLERANCE * Math.max(1, Math.abs(other)));
+
+/** Was hinter jedem Namen in ChartValues steckt: «f2.a.s1» -> Quelle, Einstellung und Jahr des Index. Der Name, den die Person gibt, gehört nicht dazu. */
+function originsOf(kind, content) {
+  const found = new Map();
+  const add = (place, chart) => {
+    if (typeof chart === "string")
+      found.set(place, chart); // eine Faktengrafik, alle ihre Reihen
+    else if (chart)
+      for (const [index, { ref, setting }] of chart.series.entries())
+        found.set(`${place}s${index + 1}`, JSON.stringify(sorted([ref, setting ?? null, chart.index_year ?? null])));
+  };
+  if (kind === "chart") add("", content);
+  else
+    for (const { id, chart, charts, number } of content.slides) {
+      add(`${id}.`, chart);
+      for (const [index, one] of (charts ?? []).entries()) add(`${id}.${"ab"[index]}.`, one);
+      if (number) found.set(`${id}.s1`, JSON.stringify(sorted([number.series.ref, number.series.setting ?? null, number.x])));
+    }
+  return (key) => found.get(key) ?? found.get(key.replace(/s\d+$/, "")) ?? null;
+}
 
 /**
  * Welche gezeigten Zahlen in zwei Ergebnissen verschieden sind.
  * @param {object} before Form ChartValues
  * @param {object} after Form ChartValues
- * @returns {{ key: string, series: object, years: { x: number, before: number | null, after: number | null }[] }[]} Eine Reihe mit anderem Namen oder anderer
- *   Einheit misst etwas anderes. Sie steht mit leeren «years» da, denn ein Vergleich Zahl für Zahl sagte dort nichts.
+ * @param {(key: string) => boolean} [isOther] Misst die Reihe hier etwas anderes? Ohne Angabe gehören beide Ergebnisse zum selben Inhalt, dann zählen auch
+ *   Name und Einheit
+ * @returns {{ key: string, series: object, years: { x: number, before: number | null, after: number | null }[] }[]} Eine Reihe, die etwas anderes misst,
+ *   steht mit leeren «years» da, denn ein Vergleich Zahl für Zahl sagte dort nichts
  */
-export function numberChanges(before, after) {
+export function numberChanges(before, after, isOther = null) {
   const keys = new Set([...Object.keys(after.series), ...Object.keys(before.series)]);
   return [...keys].flatMap((key) => {
     const [old, now] = [before.series[key], after.series[key]];
-    if (!old || !now || old.label !== now.label || old.unit !== now.unit) return [{ key, series: now ?? old, years: [] }];
+    if (!old || !now || old.unit !== now.unit || (isOther ? isOther(key) : old.label !== now.label)) return [{ key, series: now ?? old, years: [] }];
     const valueIn = ({ x, y }, year) => (x.includes(year) ? y[x.indexOf(year)] : null);
     const years = [...new Set([...old.x, ...now.x])]
       .map((x) => ({ x, before: valueIn(old, x), after: valueIn(now, x) }))
@@ -240,9 +275,13 @@ function pairInWords(t, { before, after }, decimals = 0) {
 }
 const gapOf = ({ before, after }) => (before === null || after === null ? Number.POSITIVE_INFINITY : Math.abs(after - before));
 
-/** Eine Zeile je Reihe: wie viele Jahre anders sind, und wo der Unterschied am grössten ist. */
-export function numberTable(t, { kind, content }, before, after) {
-  const changes = numberChanges(before, after);
+/**
+ * Eine Zeile je Reihe: wie viele Jahre anders sind, und wo der Unterschied am grössten ist.
+ * @param {object | null} [previous] der Inhalt, zu dem «before» gehört, falls es nicht derselbe ist
+ */
+export function numberTable(t, { kind, content }, before, after, previous = null) {
+  const [old, now] = previous ? [originsOf(kind, previous), originsOf(kind, content)] : [];
+  const changes = numberChanges(before, after, previous && ((key) => old(key) !== now(key)));
   if (!changes.length) return el("p", { class: "p-hint" }, t("pruefen.zahlen_gleich"));
   const nameOf = ({ key, series }) => {
     const index = kind === "deck" ? content.slides.findIndex(({ id }) => id === key.split(".")[0]) : -1;
@@ -279,19 +318,6 @@ export function numberTable(t, { kind, content }, before, after) {
     ),
   );
 }
-
-// Die Reihenfolge der Felder ändert nichts am Inhalt, dieselbe Regel hat der Server (sorted in server/src/oeffentlich/grundlage.js).
-const sorted = (value) => {
-  if (Array.isArray(value)) return value.map(sorted);
-  if (value === null || typeof value !== "object") return value;
-  return Object.fromEntries(
-    Object.keys(value)
-      .sort()
-      .map((key) => [key, sorted(value[key])]),
-  );
-};
-/** Ist das derselbe Inhalt? Dann gehört dasselbe Ergebnis dazu, auch bei einer anderen Fassung. */
-export const isSameContent = (one, other) => same(sorted(one), sorted(other));
 
 // ---- Das Bild -------------------------------------------------------------------------------------------------------------------------------------------------
 

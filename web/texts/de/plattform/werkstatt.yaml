@@ -264,7 +264,7 @@ pruefen.jahre: "Jahre, die anders sind"
 pruefen.groesster: "Grösster Unterschied"
 pruefen.statt: "{neu} statt {alt}"
 pruefen.keine_zahl: "keine Zahl"
-pruefen.andere_reihe: "andere Reihe oder andere Einheit"
+pruefen.andere_reihe: "andere Reihe, anderer Name oder andere Einheit"
 
 # --- Veröffentlicht ---
 oeffentlich_von.chart: "Grafik von {name}, nicht von OpenAHV"

@@ -6,11 +6,11 @@ import { announce, clear, el, errorText, icon, openDialog, patiently } from "../
 import { loadData } from "../daten.js";
 import { isOwnDevice } from "../sitzung.js";
 import { textsOf } from "../texte.js";
-import { claim, openDevice } from "../arbeitsplatz/geraet.js";
+import { openDevice } from "../arbeitsplatz/geraet.js";
 import { savedWords } from "../arbeitsplatz/kopf.js";
 import { showSituation, situationOf } from "../arbeitsplatz/lage.js";
 import { showList } from "../arbeitsplatz/liste.js";
-import { attach, newDraft, openDraft } from "../arbeitsplatz/speichern.js";
+import { claimDraft, keepOpen, newDraft, openDraft, own } from "../arbeitsplatz/speichern.js";
 import { valueAt } from "../arbeitsplatz/zusammenfuehren.js";
 import { LENGTH, rules } from "./regeln.js";
 
@@ -192,28 +192,24 @@ export async function startBench({ kind, member, place, empty, show }) {
   const heading = document.querySelector("main h1");
   const name = heading.textContent;
   heading.tabIndex = -1;
-  const open = new Set(); // was in diesem Fenster noch nicht ganz im Konto ist: { draft, hold, detach }
+  const open = new Set(); // was in diesem Fenster noch nicht ganz im Konto ist: { draft, release }
   let shown = null;
+  let here = null; // die Kennung des Dokuments, das gerade dasteht oder gleich dastehen wird
   let round = 0;
 
   function forget(entry) {
-    if (!open.delete(entry)) return;
-    entry.detach();
-    entry.draft.close();
-    entry.hold.release();
+    if (open.delete(entry)) entry.release();
   }
-  /** Vergisst ein Dokument, sobald alles davon im Konto ist. Bis dahin bleibt es offen und versucht es weiter. */
-  function finish(entry) {
-    const { draft } = entry;
-    const end = () => {
-      const { place: where, readOnly, gone } = draft.state;
-      if (shown?.entry === entry || !(where === "account" || readOnly || gone)) return;
-      stop();
-      forget(entry);
-    };
-    const stop = draft.subscribe(() => queueMicrotask(end));
-    draft.send().then(end);
-  }
+  let list = null; // die Liste, falls sie dasteht
+  const { entryOf, finish, arriving, bring, keep } = keepOpen({
+    open,
+    member,
+    device,
+    rules,
+    forget,
+    isSeen: (draft) => shown?.entry.draft === draft || draft.id === here,
+    onSaved: (draft) => list?.arrived(draft),
+  });
   function leave() {
     if (!shown) return;
     const { entry, stop } = shown;
@@ -285,12 +281,15 @@ export async function startBench({ kind, member, place, empty, show }) {
 
   async function openOne(id, { isNew = false, take = false } = {}) {
     const mine = round;
+    here = id;
     const box = el("div", {});
     clear(place).append(box);
-    const known = [...open].find(({ draft }) => draft.id === id);
+    await arriving(id); // vielleicht holt die Liste es gerade vom Gerät
+    if (mine !== round) return;
+    const known = entryOf(id);
     if (known) return showOne(known, false);
     let entry = null;
-    const hold = await claim(`dokument.${id}`, () => entry?.draft.lose());
+    const hold = await claimDraft(id);
     if (!hold.held && take) await hold.take();
     if (mine !== round) return hold.release();
     if (!hold.held) {
@@ -309,16 +308,20 @@ export async function startBench({ kind, member, place, empty, show }) {
       );
       return;
     }
-    const load = async () => (isNew ? newDraft(kind, { title: "", draft: empty() }, { device, id, rules }) : openDraft(id, { device, rules }));
-    let isLoaded = false;
+    // Übernimmt ein anderes Fenster, während dieses noch lädt, weiss es der Entwurf trotzdem (hold.watch)
+    const load = async () => {
+      if (!isNew) return openDraft(id, { device, rules, onMade: hold.watch });
+      const draft = newDraft(kind, { title: "", draft: empty() }, { device, id, rules });
+      hold.watch(draft);
+      return draft;
+    };
     await patiently(box, load, (draft) => {
       if (draft.kind !== kind) throw new TypeError("Dieses Dokument ist von einer anderen Art");
-      entry = { draft, hold, detach: attach(draft, member) };
+      entry = own(draft, hold, member);
       open.add(entry);
-      isLoaded = true;
       return el("div", {});
     });
-    if (!isLoaded) {
+    if (entry === null) {
       hold.release();
       box.append(el("p", {}, el("a", { href: "#" }, t("lage.zur_liste"))));
     } else if (mine === round) showOne(entry, isNew);
@@ -329,12 +332,14 @@ export async function startBench({ kind, member, place, empty, show }) {
     const id = WAY.exec(location.hash)?.[1] ?? null;
     if (shown && shown.entry.draft.id === id) return;
     round += 1;
+    here = null;
+    list = null;
     leave();
     const isNew = location.hash === "#neu";
     document.body.classList.toggle("gw-open", id !== null || isNew);
     heading.classList.toggle("nur-vorlesen", id !== null || isNew);
     heading.textContent = name;
-    if (id === null && !isNew) showList({ t, member, place, device, open, forget, kind, rules });
+    if (id === null && !isNew) list = showList({ t, member, place, device, open, forget, kind, rules, bring, keep });
     else {
       const fresh = newId();
       if (isNew) history.replaceState(null, "", `#${fresh}`);
