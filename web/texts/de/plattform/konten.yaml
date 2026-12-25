@@ -208,7 +208,7 @@ profil.sichtbar_ja: "Andere sehen das Profil, solange ein Vorschlag von Ihnen ö
 profil.sichtbar_nein: "Das Profil ist ausgeschaltet."
 profil.wartet: "Neu «{neu}». Das Team antwortet bis {datum}, bis dahin gilt das Alte."
 profil.abgelehnt: "Diese Änderung hat das Team nicht übernommen ({felder})."
-profil.verborgen: "Das Team hat Ihr Profil verborgen. Andere sehen es nicht."
+profil.verborgen_satz: "Das Team hat Ihr Profil verborgen. Andere sehen es nicht."
 profil.verborgen_grund: "Grund: {grund}"
 profil.verborgen_regel: "Diese Regel ist gemeint"
 profil.vorlaeufig: "Ihr Profil ist vorläufig verborgen, bis ein Mensch im Team es angeschaut hat. Sie bekommen dann eine Mail."

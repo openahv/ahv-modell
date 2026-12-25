@@ -433,7 +433,7 @@ def law_places(work: Workshop) -> list[Place]:
                     page=f"Gesetz, {'gilt ab' if 'from' in law else 'Stand'} {law['stand']}"
                     f", verglichen am {day_in_words(law['compared'])}",
                     checked=str(law["checked"]),
-                    alone=entry.get("alone", False),
+                    compared=str(law["compared"]),
                 )
             )
     return places
@@ -734,6 +734,10 @@ def answer_places(
         except (ValueError, KeyError, IndexError) as error:  # what the export knows no more
             work.problems.append(f"{name}: {error}")
             continue
+        compared = min((place.compared for place in sources if place.compared), default="")
+        draft = Place(key, "answer", "", "", stellen.pieces_of(filled))
+        if compared and undated_sentences(work, draft)[1]:
+            filled += f" {AS_OF} {day_in_words(date.fromisoformat(compared))}."
         places.append(
             Answer(
                 id=f"antwort.{key}",
@@ -955,23 +959,56 @@ def amount_changes(work: Workshop) -> list[dict[str, Any]]:
     ]
 
 
-def undated_amounts(work: Workshop, places: Iterable[Place]) -> list[str]:
-    """Sentences written for everybody that name such an amount and no year.
+NAMED = f"Geburtstag|Altersjahr|Altersrente|AHV-Rente|Monatsrente|{MONTHS.replace(' ', '|')}"
+SENTENCES = re.compile(  # not within «dem 20. Geburtstag», «1. Januar» or «4,2 Mrd. Fr.»
+    rf"(?<=[.!?])(?<!Mrd\.)(?<!Mio\.)\s+(?=[«A-ZÄÖÜ])(?!(?:{NAMED})\b)"
+)
+DATED = re.compile(r"\b(?:19|20|21)\d\d\b")
+FRANCS = re.compile(r"\d\s(?:Franken|Fr\.|Millionen|Milliarden|Mrd\.|Mio\.)")
+AGE_LIMIT = re.compile(
+    r"\b(?:ab|mit|bis|unter|über|von|vor|nach|auf|\w*[Aa]lter)\s(?:1[5-9]|[2-7]\d)\b"
+    r"(?![.,’]?\d|\s(?:%|Prozent|Franken|Milli|Personen|Punkt))"
+    r"|\b(?:1[5-9]|[2-7]\d)(?:\. (?:Geburtstag|Altersjahr)|\sJahren?\salt\b)"
+)
+RATIO = re.compile(r"auf 100 Personen", re.IGNORECASE)  # defines a number, nobody turns 65 by it
+AS_OF = "Stand des Gesetzes:"
 
-    «Eine volle Rente liegt zwischen 1’260 Franken und dem Doppelten» is wrong from one day to the
-    next, and nobody notices. With a year it stays right.
+
+def undated_sentences(work: Workshop, place: Place) -> tuple[list[str], list[str]]:
+    """Sentences for everybody that age without anybody noticing: ``(amounts, others)``.
+
+    An amount the law changes on a day needs its year in the same sentence: «Eine volle Rente liegt
+    zwischen 1’260 Franken und dem Doppelten» is wrong from one day to the next. Every other amount
+    in francs and every age limit needs a year there or in the sentence before. An answer that
+    rests on a law ends with the day somebody compared it instead (:func:`answer_places`).
     """
     changing = {str(c[key]) for c in amount_changes(work) for key in ("old", "new")}
+    amounts, others = [], []
+    for piece in place.pieces:
+        if piece.since or piece.until:
+            continue
+        has_day = AS_OF in piece.text
+        before = ""
+        for sentence in SENTENCES.split(piece.text):
+            if not DATED.search(sentence):
+                if FRANCS.search(sentence) and numbers_in(sentence) & changing:
+                    amounts.append(sentence)
+                elif not (has_day or DATED.search(before) or RATIO.search(sentence)) and (
+                    FRANCS.search(sentence) or AGE_LIMIT.search(sentence)
+                ):
+                    others.append(sentence)
+            before = sentence
+    return amounts, others
+
+
+def date_problems(work: Workshop, places: Iterable[Place]) -> list[str]:
+    """What :func:`undated_sentences` finds in the texts people read as answers."""
     return [
-        f"{place.id}: Der Betrag {amount} ändert sich, der Satz nennt kein Jahr: {sentence}"
+        f"{place.id}: ein Betrag oder eine Altersgrenze ohne Jahr: {sentence}"
         for place in places
-        if place.kind in ("answer", "term", "office", "number", "uncertain")
-        for piece in place.pieces
-        if not piece.since and not piece.until
-        for sentence in re.split(r"(?<=[.!?])\s+(?=[«A-ZÄÖÜ])", piece.text)
-        if not re.search(r"\b20\d\d\b", sentence)
-        for amount in sorted(numbers_in(sentence) & changing)
-        if re.search(r"Franken|Fr\.", sentence)
+        if place.kind in ("answer", "term", "office", "uncertain")
+        for found in undated_sentences(work, place)
+        for sentence in found
     ]
 
 
@@ -1043,7 +1080,6 @@ def file_of(place: Place, known: Mapping[str, Place]) -> dict[str, Any]:
         "page": place.page,
         "earlier": place.earlier,
         **({"checked": place.checked} if place.checked else {}),
-        **({"alone": True} if place.alone else {}),
         "pieces": [
             {
                 "text": piece.text,
@@ -1097,7 +1133,7 @@ def gather(work: Workshop) -> list[Place]:
     places += law_places(work) + office_places(work)
     known = {place.id: place for place in places}
     places += answer_places(work, known, work.content["antworten"]["answers"])
-    work.problems += undated_amounts(work, places)
+    work.problems += date_problems(work, places)
     return places
 
 

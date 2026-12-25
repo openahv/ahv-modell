@@ -9,7 +9,8 @@ const modules = "../../../web/static/js/plattform/";
 const { PACE } = await import(`${modules}arbeitsplatz/speichern.js`);
 const { call, callAll } = await import(`${modules}api.js`);
 const { closePanel } = await import(`${modules}bausteine.js`);
-const { session } = await import(`${modules}sitzung.js`);
+const { forgetSignIn, session } = await import(`${modules}sitzung.js`);
+const { openDevice } = await import(`${modules}arbeitsplatz/geraet.js`);
 const { CALM } = await import(`${modules}arbeitsplatz/markieren.js`);
 const { pageName, placesHere, start } = await import(`${modules}arbeitsplatz/ueberall.js`);
 Object.assign(PACE, { device: 5, account: 20, foreign: 20 });
@@ -208,4 +209,46 @@ test("ein gesperrtes Konto liest seine Notizen, aber es gibt kein Feld zum Schre
   document.body.innerHTML = `${MENU}<main>${PAGE}</main>`; // ohne die Seite der Person, die schreiben darf
   here = await start({ ...(await session()), can: [] });
   assert.ok((await select("Das Geld ist 2045 aufgebraucht.")) === null, "neben dem Satz erscheint kein Knopf");
+});
+
+test("was von hier hinausgeht, trägt die Kennung der Person, bis sie sich abmeldet, und Liegengebliebenes geht mit", async () => {
+  const asked = [];
+  const readFiles = globalThis.fetch;
+  globalThis.fetch = async (address, options) => {
+    if (!String(address).startsWith("/api/")) return readFiles(address);
+    asked.push(options.headers["X-Person"]);
+    return Response.json({ items: [], next: null });
+  };
+  try {
+    const { id } = await session();
+    document.body.dataset.plattform = "an";
+    await call("GET", "/notes");
+    document.body.dataset.plattform = "vorschau";
+    forgetSignIn(); // die Sitzung lief nur ab: Was hier wartet, gehört weiter dieser Person
+    document.body.dataset.plattform = "an";
+    await call("GET", "/notes");
+    document.body.dataset.plattform = "vorschau";
+    assert.deepEqual(asked, [id, id]);
+  } finally {
+    globalThis.fetch = readFiles;
+  }
+
+  const device = await openDevice("beispiel-g", { own: true, preview: true });
+  await openPage();
+  const [{ id }] = (await call("GET", "/documents?kind=proposal")).items;
+  const { title, draft, revision, updated_at } = await call("GET", `/documents/${id}`);
+  const mine = { title, draft: { ...draft, summary: "Im Zug geschrieben." } };
+  const kept = {
+    kind: "proposal",
+    base: { revision, updated_at, state: { title, draft } },
+    mine,
+    sent: null,
+    aside: null,
+    conflicts: [],
+    changedAt: 1,
+  };
+  await device.write("document", id, { ...kept, changedAt: Date.now() });
+  await start(await session({ renew: true }), {});
+  await until(async () => (await call("GET", `/documents/${id}`)).draft.summary === "Im Zug geschrieben.", "Es kommt nie im Konto an");
+  await until(async () => (await device.list("document")).length === 0, "Es bleibt auf dem Gerät");
 });

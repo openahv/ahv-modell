@@ -32,11 +32,28 @@ test("Strg K findet Notizen, Teile der Begründung, Quellen und Entscheide, das 
   await find("rentenalter");
   assert.deepEqual(kinds(), [T["finden.regler"], T["finden.notiz"], T["finden.begruendung"], T["finden.entscheid"], T["finden.seite"]]);
   assert.ok(hits().includes("C-1.4 Wirkung") && hits().includes("Referenzalter Männer"), "auch über das Alltagswort");
+  search("referenzalter frauen");
+  assert.deepEqual([kinds()[0], hits()[0]], [T["finden.regler"], T["paar.referenzalter"]], "der Regler heisst hier wie auf seiner Zeile");
   search("FINANZperspektiven bsv");
   assert.deepEqual(hits(), ["Finanzperspektiven des Bundes"], "gross, klein und in jeder Reihenfolge");
   search("xyzxyz");
   assert.deepEqual(hits(), []);
   assert.ok(dialog().textContent.includes(T["finden.nichts"]));
+});
+
+test("wer ein Jahr eintippt, liest, was dann ist, und Enter führt in der Grafik dorthin", async () => {
+  await openG();
+  await find("2050");
+  assert.equal(kinds()[0], T["finden.jahr"]);
+  await until(() => {
+    search("2050");
+    return /Monate/.test(dialog().querySelector(".f-hint")?.textContent);
+  }, "Der Wert fehlt");
+  hit("Enter", { target: input() });
+  await until(() => document.querySelector(".w-read").textContent.startsWith("2050"), "Das Jahr ist nicht gewählt");
+  assert.ok(document.querySelector(".w-plot").contains(document.activeElement), "Enter notiert dort etwas, die Pfeile gehen weiter");
+  await find("1999");
+  assert.ok(!kinds().includes(T["finden.jahr"]), "dieses Jahr gibt es in der Grafik nicht");
 });
 
 test("was jemand sucht, geht nicht an den Server und in keine Adresse", async (t) => {

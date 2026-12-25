@@ -104,11 +104,11 @@ class Place:
     """The text tells how something was before; its numbers are not those of today."""
     until: str = ""
     """The last day the text is right («2027-02-27»); the search leaves it out later."""
+    compared: str = ""
+    """The day somebody compared the text of a law with the original."""
     checked: str = ""
     """The last day for which somebody compared the law it rests on. Later the page says that nobody
     has read it again, and the AI gets it no more."""
-    alone: bool = False
-    """An article of a law that misses nothing that limits it. No answer shows another's text."""
 
 
 def fold(text: str) -> str:

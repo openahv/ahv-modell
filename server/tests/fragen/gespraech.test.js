@@ -109,12 +109,12 @@ test("wer eine Empfehlung will, bekommt den festen Satz, und die KI schreibt nic
   assert.equal(play.answers.length, 1, "die KI wurde gar nicht gefragt");
 });
 
-test("zu einer Rechtsfrage kommt zuerst der feste Satz, dann die allgemeine Regel", async () => {
+test("zu einer Rechtsfrage kommt zuerst der feste Satz, dann die fertige Antwort, die sich auf das Gesetz stützt", async () => {
   const rule = "Der AHV-Ausgleichsfonds darf in der Regel nicht unter den Betrag einer Jahresausgabe sinken.";
   play.answers.push([sentence(rule, 0)]);
   const events = await talk("Kann ich klagen, wenn der AHV-Ausgleichsfonds unter eine Jahresausgabe sinkt?");
   assert.deepEqual(kinds(events), ["fixed", "sentence", "done"]);
-  assert.equal(events[1].places[0].id, "gesetz.ahvg-107");
+  assert.equal(events[1].places[0].id, "antwort.fonds_leer");
 });
 
 test("eine Einstellung trägt genau die Werte der Frage, sonst fehlt sie", async () => {

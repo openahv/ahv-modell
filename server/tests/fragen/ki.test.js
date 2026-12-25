@@ -22,7 +22,7 @@ const { ApiError } = await import("../../../web/static/js/plattform/api.js");
 const { preview } = await import("../../../web/static/js/plattform/attrappe.js");
 const { play } = await import("../../../web/static/js/plattform/attrappe/chat.js");
 const { el, openPanel } = await import("../../../web/static/js/plattform/bausteine.js");
-const { showQuestions } = await import("../../../web/static/js/plattform/fragen/ansicht.js");
+const { hitContent, showQuestions } = await import("../../../web/static/js/plattform/fragen/ansicht.js");
 
 const QUESTION = "Wann ist der Fonds der AHV ganz leer?"; // genau so steht sie nirgends, darum braucht es die KI
 const sentence = (text, ...places) => ({ type: "sentence", text, places });
@@ -219,6 +219,38 @@ test("nach dem Ja: ein geprüfter Text mit Stelle, Modell und Herkunft jeder Zah
   await until(() => host.querySelector(".q-count").textContent === "Sofort gefunden, ohne KI");
   assert.ok(host.querySelectorAll(".suche-treffer li").length > 0);
   assert.equal(host.querySelector("input").value, "", "das Feld ist frei für die nächste Frage");
+});
+
+test("ein Artikel ohne fertige Antwort: nur sein Name, der Link zum Bund und der feste Satz", () => {
+  const law = {
+    id: "gesetz.ahvg-40",
+    kind: "law",
+    link: "https://www.fedlex.admin.ch/#art_40",
+    title: "Art. 40 AHVG: Vorbezug der Altersrente",
+    page: "Gesetz",
+  };
+  const hit = { ...law, sentence: "Ab dem vollendeten 63. Altersjahr.", earlier: false, unread: false };
+  const t = (key) => key;
+  const shown = hitContent(t, hit)
+    .filter(Boolean)
+    .map((one) => one.textContent);
+  assert.deepEqual(shown, ["Gesetz", law.title, hit.sentence, "fragen.auszug"]);
+  assert.ok(!hitContent(t, { ...hit, kind: "answer" }).some((one) => one?.textContent === "fragen.auszug"));
+});
+
+test("gibt es keine fertige Antwort, steht nur der Artikel mit Link da, ohne Zahl aus dem Gesetz", async () => {
+  const host = await open();
+  play.answers.push([
+    sentence("Verlangen es 50 000 Stimmberechtigte innerhalb von 100 Tagen, so werden Bundesgesetze dem Volk zur Abstimmung vorgelegt.", 0),
+  ]);
+  const node = await talk(host, "Wie viele Stimmberechtigte braucht ein Referendum gegen Bundesgesetze?");
+  const text = node.querySelector(".q-text");
+  assert.equal(
+    text.textContent,
+    "Art. 141 Bundesverfassung: Fakultatives Referendum. Das regelt dieser Artikel. Ausnahmen können an anderer Stelle im Gesetz stehen.",
+  );
+  assert.ok(text.querySelector("a, button"));
+  assert.ok(!node.querySelector(".q-text").textContent.includes("50 000"));
 });
 
 test("die schlimmste Antwort hinterlässt nichts auf der Seite", async () => {

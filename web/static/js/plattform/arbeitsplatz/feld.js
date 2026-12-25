@@ -47,6 +47,33 @@ export function adaptField(node, wanted) {
   }
 }
 
+/**
+ * Solange die Maustaste unten ist, darf nichts verrutschen. Sonst wäre der Knopf schon woanders, wenn sie wieder hochkommt, und der Klick ginge ins Leere.
+ * Was beim Verlassen eines Feldes geschieht, wartet darum, bis der Klick da ist.
+ * @returns {{ after: (run: () => void) => void, stop: () => void }} after: jetzt, oder gleich nach dem Klick
+ */
+export function watchPress() {
+  let isDown = false;
+  let waiting = [];
+  function settle() {
+    isDown = false;
+    const runs = waiting;
+    waiting = [];
+    for (const run of runs) run();
+  }
+  const listeners = { mousedown: () => (isDown = true), mouseup: () => setTimeout(settle), dragend: settle }; // «click» folgt gleich auf «mouseup»
+  for (const [name, run] of Object.entries(listeners)) document.addEventListener(name, run, true);
+  globalThis.addEventListener?.("blur", settle); // die Taste kam ausserhalb des Fensters hoch
+  return {
+    after: (run) => (isDown ? waiting.push(run) : run()),
+    stop() {
+      for (const [name, run] of Object.entries(listeners)) document.removeEventListener(name, run, true);
+      globalThis.removeEventListener?.("blur", settle);
+      settle();
+    },
+  };
+}
+
 /** Fügt eine Zahl des Modells dort ein, wo die Schreibmarke zuletzt stand, oder am Ende. `range` kommt aus lastRange(). */
 export function insertAt(node, range, ...nodes) {
   if (range && node.contains(range.startContainer)) {

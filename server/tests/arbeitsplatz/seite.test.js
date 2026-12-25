@@ -3,6 +3,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { textsOf } from "../hilfe/seite.js";
 import {
   call,
   column,
@@ -22,7 +23,7 @@ import {
 } from "./werkbank.js";
 
 const modules = "../../../web/static/js/plattform/";
-const { claim } = await import(`${modules}arbeitsplatz/geraet.js`);
+const { claim, openDevice } = await import(`${modules}arbeitsplatz/geraet.js`);
 const { emptyProposal } = await import(`${modules}arbeitsplatz/inhalt.js`);
 
 let page = null;
@@ -44,6 +45,15 @@ function type(place, text) {
 }
 const isSaved = () => until(() => saved() === T["stand.gespeichert"], "Es wird nicht gespeichert");
 const inAccount = async (id) => (await call("GET", `/documents/${id}`)).draft;
+/** Was ein Fenster hinterlässt, das ohne Leitung zuging. `isKnown`: Der Vorschlag stand schon im Konto. @returns der Speicher des Geräts */
+async function leave(id, title, summary, { isKnown }) {
+  const device = await openDevice("beispiel-g", { own: true, preview: true });
+  const known = isKnown ? await call("GET", `/documents/${id}`) : null;
+  const base = known && { revision: known.revision, updated_at: known.updated_at, state: { title: known.title, draft: known.draft } };
+  const mine = { title, draft: { ...(known?.draft ?? emptyProposal(MODEL)), summary } };
+  await device.write("document", id, { kind: "proposal", base, mine, sent: null, aside: null, conflicts: [], changedAt: Date.now() });
+  return device;
+}
 
 test("die Liste zeigt die eigenen Vorschläge, und einer davon öffnet sich", async () => {
   await open();
@@ -77,6 +87,7 @@ test("neu: Titel und ein Satz genügen, und der Vorschlag liegt privat im Konto"
   await isSaved();
   const document_ = await call("GET", `/documents/${id}`);
   assert.deepEqual([document_.title, document_.draft.goal.text, document_.status], ["Mein erster", "Der Fonds bleibt gefüllt.", "private"]);
+  assert.equal(main().querySelector("h1").textContent, "Mein erster", "so lesen ihn Vorleseprogramme, und so steht er auf dem Papier");
   goTo("#");
   await page.see("Mein erster");
   assert.equal(rows().length, 3);
@@ -146,6 +157,20 @@ test("ohne Verbindung: weiterschreiben geht, die Seite sagt, wo es liegt, und na
   await isSaved();
   assert.equal(situation(), "");
   assert.equal((await inAccount(FIRST)).goal.text, "Ohne Netz geschrieben. Und noch etwas.");
+});
+
+test("zurück in die Liste und gleich wieder hinein: Was gerade noch gespeichert wird, bleibt offen und lässt sich weiterschreiben", async () => {
+  await open(`#${FIRST}`);
+  await opened();
+  type("goal.text", "Noch unterwegs.");
+  goTo("#");
+  goTo(`#${FIRST}`);
+  await until(() => head() && field("goal.text"), "Er öffnet sich nicht");
+  await until(async () => (await inAccount(FIRST)).goal.text.includes("Noch unterwegs."), "Es kam nie im Konto an");
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  assert.equal(situation(), "", "niemand anderes hat ihn offen");
+  type("goal.text", " Und weiter.");
+  await until(async () => (await inAccount(FIRST)).goal.text.endsWith("Und weiter."), "Danach speichert er nicht mehr");
 });
 
 test("ohne Verbindung und ohne Platz auf dem Gerät: Zurück in der Liste ist es noch da, bis es im Konto ist", async () => {
@@ -238,6 +263,72 @@ test("in zwei Fenstern: Das zweite fragt zuerst, übernimmt auf Wunsch, und das 
   await until(() => field("goal.text") === null, "Hier kann immer noch jemand schreiben");
   assert.ok(document.querySelector(".p-reason").textContent.includes("Hier weiter."));
   other.release();
+});
+
+test("was vom letzten Besuch auf dem Gerät liegt, geht von selbst ins Konto, ohne dass es jemand öffnet, und seine Notiz mit ihm", async () => {
+  await open();
+  const fresh = "neuvomletztenmalbeispiel";
+  await leave(FIRST, "Erste Idee", "Ohne Netz geschrieben.", { isKnown: true });
+  const device = await leave(fresh, "Neu im Zug", "Noch nie im Konto.", { isKnown: false });
+  const note = { id: "notizvomletztenmalbeispiel", document: fresh, anchor: "baustein:ganzes", anchor_detail: null, anchor_label: "", body: "Dazu" };
+  await device.write("note", note.id, { note: { ...note, seen: null, model: MODEL, revision: 0, updated_at: "" }, revision: 0, tried: [] });
+  const book = await claim("notizen.beispiel-g", () => {}); // das Notizbuch der Seite von vorhin, die es im Browser nicht mehr gäbe
+  await book.take();
+  book.release();
+  await open("", { keep: true });
+  await until(async () => (await device.list("document")).length + (await device.list("note")).length === 0, "Es bleibt auf dem Gerät liegen");
+  assert.deepEqual([(await inAccount(FIRST)).summary, (await inAccount(fresh)).summary], ["Ohne Netz geschrieben.", "Noch nie im Konto."]);
+  const { items } = await call("GET", "/notes");
+  assert.equal(items.find(({ body }) => body === "Dazu").document, fresh);
+  await until(() => rows().length && rows().every((row) => !row.includes(T["liste.nur_hier"])), "Die Liste sagt es nicht");
+});
+
+test("ohne Verbindung weglegen: Nichts Ungesendetes verschwindet, ausser jemand verwirft es ausdrücklich", async () => {
+  await open(`#${G}`);
+  await opened();
+  preview.break("offline");
+  const fresh = "neuohneverbindungbeispiel";
+  const device = await leave(fresh, "Neu im Zug", "Noch nie im Konto.", { isKnown: false });
+  preview.break("");
+  await leave(FIRST, "Erste Idee", "Ohne Netz geschrieben.", { isKnown: true });
+  preview.break("offline");
+  goTo("#");
+  await until(() => rows().length === 2, "In der Liste fehlt etwas");
+  const row = () => rows().find((text) => text.startsWith("Erste Idee"));
+  assert.ok(!row().includes(T["status.private"]), "ohne Konto weiss die Seite nicht, wer ihn lesen kann");
+  await page.press("Weglegen: Erste Idee");
+  await page.see(T["liste.weg_text"]);
+  await page.press(T["liste.weg_ja"]);
+  await page.says(textsOf("gemeinsam")["fehler.offline"]);
+  assert.ok((await device.list("document")).includes(FIRST) && row());
+
+  await page.press("Weglegen: Neu im Zug");
+  await page.see(T["liste.verwerfen_text"]);
+  await page.press("Abbrechen");
+  assert.ok((await device.list("document")).includes(fresh));
+  await page.press("Weglegen: Neu im Zug");
+  await page.press(T["liste.verwerfen_ja"]);
+  await page.says(T["liste.verworfen"]);
+  assert.ok(!(await device.list("document")).includes(fresh));
+
+  preview.break("");
+  window.dispatchEvent(new Event("online"));
+  await until(async () => (await inAccount(FIRST)).summary === "Ohne Netz geschrieben.", "Es kam nie im Konto an");
+});
+
+test("weglegen, was noch nicht im Konto ist: Es geht zuerst hinein, und beim Zurückholen ist alles wieder da", async () => {
+  await open();
+  preview.break("offline");
+  await until(() => rows().length > 1, "Die Liste fehlt");
+  preview.break("");
+  const device = await leave(FIRST, "Erste Idee", "Gerade noch geschrieben.", { isKnown: true });
+  await open("", { keep: true });
+  await page.see("Erste Idee");
+  await page.press("Weglegen: Erste Idee");
+  await page.says(T["liste.weggelegt"]);
+  assert.deepEqual(await device.list("document"), []);
+  [...document.querySelectorAll(".p-toast button")].at(-1).click();
+  await until(async () => (await inAccount(FIRST).catch(() => null))?.summary === "Gerade noch geschrieben.", "Das Letzte fehlt");
 });
 
 test("weglegen lässt sich gleich zurücknehmen, und der Papierkorb gibt alles wieder her", async () => {
@@ -333,6 +424,27 @@ test("Strg S speichert nichts Neues, es öffnet den Verlauf und sagt, dass alles
   await page.says(T["verlauf.immer_gespeichert"]);
 });
 
+test("wer noch nicht bestätigt ist, findet «Wer kann das lesen?» und «Veröffentlichen» trotzdem, und dort steht, was fehlt", async (t) => {
+  const { HANDLERS } = await import(`${modules}attrappe.js`);
+  const real = HANDLERS.getSession;
+  t.mock.method(HANDLERS, "getSession", (request) => {
+    const answer = real(request);
+    return { ...answer, member: { ...answer.member, verified: false, can: ["save"] } };
+  });
+  await open(`#${FIRST}`);
+  await opened();
+  for (const [name, title] of [
+    ["a-share", T["kopf.wer_liest"]],
+    ["a-publish", T["kopf.veroeffentlichen"]],
+  ]) {
+    head().querySelector(`.${name}`).click();
+    const dialog = await until(() => document.querySelector("dialog[open]"), `${title} öffnet sich nicht`);
+    assert.equal(dialog.querySelector("h2").textContent, title);
+    dialog.querySelector(".p-dialog-head button").click();
+    await until(() => document.querySelector("dialog[open]") === null, `${title} geht nicht zu`);
+  }
+});
+
 test("ein gesperrtes Konto liest alles und ändert nichts", async (t) => {
   const { HANDLERS } = await import(`${modules}attrappe.js`);
   const real = HANDLERS.getSession;
@@ -343,10 +455,12 @@ test("ein gesperrtes Konto liest alles und ändert nichts", async (t) => {
   await open();
   await page.see(T["liste.gesperrt"]);
   await page.see("Rentenalter 66");
+  await until(() => document.querySelector(".a-news:not([hidden])"), "Der Hinweis auf das neue Modell fehlt");
   assert.equal(document.querySelectorAll(".a-list button").length, 0);
   await page.press("Rentenalter 66");
   await opened();
   assert.ok(document.querySelector("[contenteditable]") === null);
+  assert.deepEqual([head().querySelector(".a-share").disabled, head().querySelector(".a-publish") === null], [true, true]);
 });
 
 test("ein neuer Vorschlag beginnt leer und mit dem Modell von heute", async () => {

@@ -5,6 +5,7 @@ import { SIGN_IN } from "./fehler-anmelden.js";
 import { WORKPLACE } from "./fehler-begruendung.js";
 import { DATA } from "./fehler-daten.js";
 import { DOCUMENTS } from "./fehler-dokumente.js";
+import { DESK } from "./fehler-flaeche.js";
 import { EDITIONS } from "./fehler-fassungen.js";
 import { QUESTIONS } from "./fehler-fragen.js";
 import { CHARTS } from "./fehler-grafiken.js";
@@ -228,6 +229,7 @@ export const MISTAKES = [
   ...DOCUMENTS,
   ...SAVING,
   ...WORKPLACE,
+  ...DESK,
   ...NOTES,
   ...CHARTS,
   ...PAGES,

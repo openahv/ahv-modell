@@ -59,55 +59,77 @@ test("eine fertige Antwort steht ganz da, mit ihrer Frage und ihren Bedingungen"
     );
 });
 
-test("vom Gesetz steht der ganze Artikel da, mit Listen und der Ausnahme im nächsten Absatz", () => {
-  const orphans = law(
-    "Abs. 1: Anspruch auf eine Waisenrente haben Kinder, deren Vater oder Mutter gestorben ist.\nAbs. 4: Der Anspruch erlischt:\na. mit dem 18. Geburtstag;\nb. mit dem Tod.\nAbs. 5: Für Kinder in Ausbildung dauert er bis zum 25. Geburtstag.",
-    { title: "Art. 25 AHVG: Waisenrente" },
-  );
-  assert.equal(
-    shown("Wie lange gibt es eine Waisenrente?", [orphans], "Der Anspruch auf eine Waisenrente erlischt mit dem 18. Geburtstag."),
-    "Art. 25 AHVG, Waisenrente: Abs. 1: Anspruch auf eine Waisenrente haben Kinder, deren Vater oder Mutter gestorben ist. Abs. 4: Der Anspruch erlischt: a. mit dem 18. Geburtstag; b. mit dem Tod. Abs. 5: Für Kinder in Ausbildung dauert er bis zum 25. Geburtstag.",
-  );
-  const [one] = ["Abs. 3: Der Fonds darf nicht unter eine Jahresausgabe sinken."];
-  assert.equal(
-    shown("Wie tief darf der Fonds sinken?", [law(one, { title: "Art. 107 AHVG: Fonds" })], "Der Fonds darf unter eine Jahresausgabe sinken."),
-    "Art. 107 Abs. 3 AHVG, Fonds: Der Fonds darf nicht unter eine Jahresausgabe sinken.",
-  );
+const given = async (question, places, ...texts) => {
+  async function* events() {
+    for (const text of texts) yield { type: "sentence", text, places: places.map((_, i) => i) };
+    yield { type: "done" };
+  }
+  const list = [];
+  for await (const event of released(events(), { index: INDEX, facts: FACTS, places, question })) list.push(event);
+  return list;
+};
+const EARLY = "Abs. 1: Personen können ab dem 63. Altersjahr die ganze Rente vorbeziehen.";
+const early = law(EARLY, { id: "gesetz.ahvg-40", title: "Art. 40 AHVG: Vorbezug der Altersrente" });
+const ready = place("Der Vorbezug ist ab 63 Jahren möglich, für Frauen der Jahrgänge 1961 bis 1969 ab 62.", {
+  id: "antwort.frueher",
+  title: "Kann ich früher in Rente gehen?",
+  read: [{ id: "gesetz.ahvg-40", title: "Art. 40 AHVG", page: "Gesetz", link: "https://www.fedlex.admin.ch/" }],
 });
 
-test("ein Auszug, dem etwas fehlt, steht nicht da: der Anfang, das Ende, eine Zeile oder die Ausnahme in einem anderen Artikel", () => {
-  const said = "Ergänzungsleistungen bekommt, wer eine Altersrente bezieht.";
-  const ask = (text, more) => shown("Wer bekommt Ergänzungsleistungen?", [law(text, more)], said);
-  const whole = "Abs. 1: Ergänzungsleistungen bekommt, wer:\na. eine Altersrente bezieht; oder\nb. eine Witwenrente bezieht.";
-  assert.ok(ask(whole));
-  assert.equal(ask(whole, { alone: undefined }), null, "niemand hat ihn dafür freigegeben");
-  assert.equal(ask("Abs. 1: Ergänzungsleistungen bekommt, wer:\na. eine Altersrente bezieht;"), null, "das Ende fehlt");
-  assert.equal(ask("b. Ergänzungsleistungen bekommt, wer eine Altersrente bezieht."), null, "der Anfang fehlt");
-  assert.equal(ask("Abs. 1: Ergänzungsleistungen bekommt, wer:\na. eine Altersrente bezieht;\nd. eine Witwenrente bezieht."), null, "b und c fehlen");
-  assert.equal(
-    ask("Abs. 1: Ergänzungsleistungen bekommt, wer eine Altersrente bezieht.\nAbs. 2: Keine bekommt:\nh. wer reich ist;"),
-    null,
-    "Absatz 2",
-  );
+test("aus einem Gesetz erscheint nie ein Wort. Ohne fertige Antwort steht nur da, welcher Artikel es ist", async () => {
+  for (const said of [
+    EARLY.slice(8),
+    "Alle können die Rente ab dem 63. Altersjahr vorbeziehen.",
+    "Nach Art. 40 AHVG können Personen ab dem 63. Altersjahr die Rente vorbeziehen.",
+  ]) {
+    const events = await given("Ab wann kann man die Rente vorbeziehen?", [early], said, said);
+    assert.deepEqual(
+      events.map(({ type }) => type),
+      ["article", "done"],
+    );
+    assert.deepEqual(events[0], { type: "article", places: [early] });
+  }
 });
 
-test("wer nach einem Jahrgang fragt, bekommt die Regel für ihn", () => {
-  const text =
-    "Abs. 1: Personen, die das 65. Altersjahr vollendet haben, haben Anspruch auf eine Altersrente ohne Abzüge.\nÜbergangsbestimmung zur AHV 21: Das Referenzalter der Frauen liegt bei:\na. 64 Jahren und drei Monaten für Frauen mit Jahrgang 1961;\nb. 64 Jahren und sechs Monaten für Frauen mit Jahrgang 1962.";
-  const ask = (said, places = [law(text)]) => shown("Wann bekommen Frauen mit Jahrgang 1962 die Rente?", places, said);
-  const right =
-    "Art. 21 AHVG, Referenzalter: Abs. 1: Personen, die das 65. Altersjahr vollendet haben, haben Anspruch auf eine Altersrente ohne Abzüge. Übergangsbestimmung zur AHV 21: Das Referenzalter der Frauen liegt bei: a. 64 Jahren und drei Monaten für Frauen mit Jahrgang 1961; b. 64 Jahren und sechs Monaten für Frauen mit Jahrgang 1962.";
-  assert.equal(ask("Für Frauen mit Jahrgang 1962 liegt das Referenzalter bei 64 Jahren und sechs Monaten."), right);
-  assert.equal(ask("Personen, die das 65. Altersjahr vollendet haben, haben Anspruch auf eine Altersrente ohne Abzüge."), right);
-  // Eine Stelle, die von diesem Jahrgang nichts sagt, hilft dieser Person nicht.
-  const others = [law(text.split("\n")[0]), place("Für Frauen mit Jahrgang 1962 gelten 64 Jahre und sechs Monate.", { title: "Was gilt für 1962?" })];
-  assert.equal(ask("Personen, die das 65. Altersjahr vollendet haben, haben Anspruch auf eine Altersrente ohne Abzüge.", others), null);
+test("stützt sich eine fertige Antwort auf den Artikel, steht sie da, mit der Ausnahme", async () => {
+  const [event, ...rest] = await given("Ab wann kann man die Rente vorbeziehen?", [early, ready], EARLY.slice(8));
+  assert.equal(textOf(event.parts), `${ready.title} ${ready.pieces[0].text}`);
+  assert.deepEqual(event.places, [ready]);
+  assert.deepEqual(rest, [{ type: "done" }]);
+  // Eine Antwort, die sich nicht auf ihn stützt, hilft nicht.
+  const [other] = await given("Ab wann kann man die Rente vorbeziehen?", [early, { ...ready, read: [] }], EARLY.slice(8));
+  assert.equal(other.type, "article");
+});
+
+test("steht schon ein Text da, kommt kein Artikel dazu, und ein nicht mehr nachgelesenes Gesetz nennt die Seite nicht", async () => {
+  const text = "Wer zuwandert, zahlt Beiträge und bekommt später eine Rente.";
+  const about = place(text, { title: "Was bringt die Zuwanderung?" });
+  const events = await given("Was bringt die Zuwanderung?", [early, about], EARLY.slice(8), text);
+  assert.deepEqual(
+    events.map(({ type }) => type),
+    ["sentence", "done"],
+  );
+  const { article } = checker("Ab wann?", [{ ...early, checked: "2027-06-30" }], { today: "2027-07-01" }).sentence({
+    text: EARLY.slice(8),
+    places: [0],
+  });
+  assert.equal(article, undefined);
+});
+
+test("wer nach einem Jahrgang fragt, bekommt nicht die Regel für alle anderen", () => {
+  const general = place("Personen, die das 65. Altersjahr vollendet haben, haben Anspruch auf eine Altersrente.", {
+    title: "Ab wann gibt es eine Rente?",
+  });
+  const own = place("Für Frauen mit Jahrgang 1962 gelten 64 Jahre und sechs Monate.", { title: "Was gilt für 1962?" });
+  const said = "Personen, die das 65. Altersjahr vollendet haben, haben Anspruch auf eine Altersrente.";
+  assert.equal(shown("Wann bekommen Frauen mit Jahrgang 1962 die Rente?", [general, own], said), null);
+  assert.match(shown("Wann bekommt man die Rente?", [general, own], said), /^Ab wann/);
 });
 
 test("nur Texte, die für alle geschrieben sind und allein stehen können, stehen da. Zu den anderen führt der Link", () => {
   const text = "Die Ergänzungsleistungen wachsen mit der Zahl der Altersrenten in der Schweiz.";
   const said = (more, words = text) => shown("Wie wachsen die Ergänzungsleistungen?", [place(words, more)], text);
-  for (const kind of ["decision", "source", "parameter", "table", "run", "method"]) assert.equal(said({ kind }), null, kind);
+  for (const kind of ["decision", "source", "parameter", "table", "run", "method", "law"]) assert.equal(said({ kind }), null, kind);
   assert.equal(said({ kind: "page", id: "index.was-ware-wenn" }), null, "neben einem Beispiel auf der Startseite");
   assert.equal(said({ kind: "page", id: "fragen.el" }, `Quelle: bfs_ahv_renten. ${text}`), null, "mit einem Dateinamen");
   assert.equal(said({ kind: "page", id: "fragen.el" }, `Darum gilt: ${text}`), null, "zeigt auf etwas, das fehlt");
@@ -126,34 +148,6 @@ test("nennt die KI Zahlen des Modells, zu denen es keinen Text gibt, bildet die 
     series: [{ title: "Pro Jahr", lines: [{ from: "q|gap_2025_prices|base", first: 2040, labels: ["3,2 Mrd. Fr."] }] }],
   };
   assert.equal(textOf(figureLine(["q|gap_2025_prices|base|2040"], [gap]).parts), "Lücke der AHV. Pro Jahr, zu Preisen von 2025: 2040: 3,2 Mrd. Fr.");
-});
-
-test("was erst ab einem Tag gilt, sagt es, auch in den Worten der Seite", () => {
-  const amounts = law("", {
-    title: "Art. 10 AHVG: Beiträge",
-    pieces: [
-      { text: "Das gilt bis 31. Dezember 2026:\nDer Mindestbeitrag beträgt 435 Franken im Jahr.", marks: [], until: "2026-12-31" },
-      { text: "Das gilt ab 1. Januar 2027:\nDer Mindestbeitrag beträgt 444 Franken im Jahr.", marks: [], since: "2027-01-01" },
-    ],
-  });
-  const on = (today, text) => shown("Wie hoch ist der Mindestbeitrag?", [amounts], text, { today });
-  const [old, late] = [
-    "Art. 10 AHVG, Beiträge: Das gilt bis 31. Dezember 2026: Der Mindestbeitrag beträgt 435 Franken im Jahr.",
-    "Art. 10 AHVG, Beiträge: Das gilt ab 1. Januar 2027: Der Mindestbeitrag beträgt 444 Franken im Jahr.",
-  ];
-  for (const day of ["2026-12-24", "2026-12-31"]) {
-    assert.equal(on(day, "Der Mindestbeitrag beträgt 435 Franken."), old);
-    assert.equal(on(day, "Der Mindestbeitrag beträgt 444 Franken."), null, "gemeint ist heute");
-    assert.equal(on(day, "Ab 2027 beträgt der Mindestbeitrag 444 Franken."), late);
-  }
-  for (const day of ["2027-01-01", "2027-01-02"])
-    assert.deepEqual([on(day, "Der Mindestbeitrag beträgt 435 Franken."), on(day, "Der Mindestbeitrag beträgt 444 Franken.")], [null, late]);
-  assert.equal(
-    shown("Wie hoch ist der Mindestbeitrag?", [{ ...amounts, checked: "2027-12-31" }], "Der Mindestbeitrag beträgt 444 Franken.", {
-      today: "2028-01-01",
-    }),
-    null,
-  );
 });
 
 test("ein Text mit dem Betrag vom nächsten Jahr, der das Jahr nicht nennt, steht erst dann da", () => {
