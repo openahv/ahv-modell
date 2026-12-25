@@ -95,6 +95,106 @@
   .v-answers > div {
     grid-template-columns: 9.5rem minmax(0, 1fr);
   }
+  .v-later {
+    display: none; /* der zweite Zeitraum steht hier gleich darunter im Blick */
+  }
+}
+/* Auf dem Handy gehört auf den ersten Bildschirm: von wem, was, mit welcher Wirkung und wer zahlt. Gemessen bei 360 × 740 Pixel */
+.v-more[hidden] {
+  display: none;
+}
+@media screen and (max-width: 39.99rem) {
+  :is([data-page="vorschlag"], [data-page="teilen"]) .inhalt {
+    padding-top: 0.3rem;
+  }
+  .v-from {
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1.35;
+  }
+  :is([data-page="vorschlag"], [data-page="teilen"]) .inhalt > h1 {
+    margin: 0.1rem 0 0.3rem;
+    font-size: 1.4rem;
+  }
+  h1.v-cut {
+    max-height: 2.4em; /* zwei Zeilen */
+    overflow: hidden;
+  }
+  .v-answers {
+    margin: 0 0 0.8rem;
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+  .v-answers > div {
+    padding: 0.2rem 0;
+  }
+  .v-answers dt {
+    line-height: 1.35rem;
+  }
+  .v-answers p {
+    margin: 0 0 0.1rem;
+  }
+  .v-answers > .v-was {
+    display: block;
+    position: relative;
+    margin-bottom: 0.2rem;
+    padding-bottom: 0;
+  }
+  .v-was dt {
+    float: left; /* der Text beginnt daneben und läuft darunter weiter */
+    margin-right: 0.5rem;
+  }
+  .v-was p {
+    margin: 0;
+  }
+  .v-was.v-cut {
+    max-height: calc(4.4rem + 1px); /* drei Zeilen mit Linie und Abstand oben */
+    overflow: hidden;
+  }
+  /* «… mehr» deckt das Ende der letzten Zeile zu */
+  .v-more {
+    position: relative;
+    float: right;
+    min-height: 0;
+    margin: -1.95rem 0 0;
+    padding: 0 0 0 0.6rem;
+    background: var(--grund);
+    font-size: 1rem;
+    line-height: 1.55rem;
+  }
+  .v-was .v-more {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    float: none;
+    margin: 0;
+    line-height: 1.4rem;
+  }
+  .v-effect {
+    line-height: 1.3;
+  }
+  .v-effect caption {
+    padding: 0;
+  }
+  .v-effect :is(th, td) {
+    padding-block: 0.05rem;
+  }
+  /* Die Einheit steht neben der Frage */
+  .v-zahlt {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: 0.5rem;
+  }
+  .v-zahlt dd {
+    display: contents;
+  }
+  .v-zahlt p {
+    grid-column: 1 / -1;
+  }
+  .v-zahlt p:first-child {
+    grid-column: 2;
+    font-size: 0.82rem;
+  }
 }
 [data-platz] .p-buttons > a {
   text-decoration: none;
@@ -287,6 +387,9 @@
   }
   .v-answers p {
     margin: 0;
+  }
+  .v-later {
+    display: none;
   }
   .v-check {
     margin: 0.3rem 0;

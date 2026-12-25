@@ -25,6 +25,7 @@ const allowed = script("src/oeffentlich/einreichen.js", "link");
 const side = script("../web/static/js/plattform/vorschlaege/vergleich.js", "liste");
 const single = script("../web/static/js/plattform/vorschlaege/vorschlag.js", "vorschlag");
 const onward = script("../web/static/js/plattform/vorschlaege/weiterrechnen.js", "weiterrechnen");
+const answers = script("../web/static/js/plattform/vorschlaege/antworten.js", "vorschlag");
 const preview = script("src/oeffentlich/seiten.js", "lesen");
 const compare = script("../web/static/js/plattform/vorschlaege/abgleich.js", "abgleich");
 const approval = script("../web/static/js/plattform/vorschlaege/freigabe.js", "freigabe");
@@ -240,6 +241,7 @@ export const EDITIONS = [
     "",
     "bricht die Rechnung ab",
   ),
+  answers("niemand erfährt oben, dass nach 2050 andere zahlen", "texts[0] === texts[1] ? null", "true ? null", "folgt gleich auf die Wirkung"),
   compare("ein neues Modell gilt als Fehler", "if (same || !sameModel) {", "if (same) {", "neueres Modell"),
   approval("das Team legt ab, ohne den Browser zu eichen", "const calibration = await calibrate({ signal });", "const calibration = [];", "."),
   form(

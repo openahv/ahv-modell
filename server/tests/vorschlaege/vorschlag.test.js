@@ -43,16 +43,66 @@ test("vier Antworten: die Zahlen Ende 2050 und 2070 stimmen mit dem Ergebnis üb
   const inYears = (run, set) => [2050, 2070].map((year) => formatMonths(months(ONE.result, year, run, set)));
   const [low, high] = [inYears("low"), inYears("high")];
   assert.deepEqual(effectRows(), [
-    ["", "Ende 2050", "Ende 2070"],
+    ["Minus heisst, es fehlt.", "Ende 2050", "Ende 2070"],
     ["mit dem Vorschlag", ...inYears("base")],
+    ["je nach Bevölkerung", `${low[0]} bis ${high[0]}`, `${low[1]} bis ${high[1]}`],
     ["ohne Änderung", ...inYears("base", "without")],
-    ["mit Vorschlag, je nach Bevölkerung", `${low[0]} bis ${high[0]}`, `${low[1]} bis ${high[1]}`],
   ]);
   assert.ok(main().includes("2030 bis 2050: mehr tragen Konsum 2,1, Arbeitnehmende und Arbeitgeber je 1,2, Pensionierte 0,5."));
   assert.ok(main().includes("Eine Änderung der Verfassung."));
   assert.ok(main().includes("Das Modell ist bisher nur von KI geprüft, eine Prüfung durch Fachleute steht aus."));
   assert.equal(document.title, "Vorschlag von Beispielperson A: Die Kosten auf alle verteilen · OpenAHV");
   assert.equal(document.querySelectorAll("main h1").length, 1);
+});
+
+test("«Wer zahlt?» folgt gleich auf die Wirkung, zuerst bis 2050. Ist es danach anders, sagt es ein Satz, sonst nicht", async (t) => {
+  await open();
+  const questions = [...document.querySelectorAll(".v-answers dt")].map((node) => node.textContent);
+  assert.deepEqual(questions, ["Was?", "Wirkung?", "Wer zahlt?", "Was braucht es?"]);
+  const lines = () => [...document.querySelectorAll(".v-zahlt p")];
+  assert.deepEqual(
+    lines().map((node) => node.textContent.slice(0, 13)),
+    ["Milliarden Fr", "2030 bis 2050", "2051 bis 2070", "Durchschnitt "],
+  );
+  const link = lines()[1].querySelector("a");
+  assert.equal(link.textContent, "Ab 2051 andere Beträge.");
+  assert.ok(document.querySelector(link.getAttribute("href")) === lines()[2]);
+  answerWith(t, (doc) => {
+    doc.result.who_pays["2051_2070"] = structuredClone(doc.result.who_pays["2030_2050"]);
+    return doc;
+  });
+  await open();
+  assert.ok(lines()[1].querySelector("a") === null);
+});
+
+test("langer Titel und lange Zusammenfassung: «mehr» steht nur da, wenn etwas fehlt, und zeigt dann alles", async (t) => {
+  // Der nachgebaute Browser misst nichts. Hier ist der Titel zu hoch für seinen Platz, die Zusammenfassung nicht
+  const real = globalThis.ResizeObserver;
+  t.after(() => {
+    globalThis.ResizeObserver = real;
+  });
+  globalThis.ResizeObserver = class {
+    constructor(changed) {
+      this.changed = changed;
+    }
+    observe(node) {
+      const height = node.tagName === "H1" ? 200 : 50;
+      Object.defineProperty(node, "scrollHeight", { value: height, configurable: true });
+      Object.defineProperty(node, "clientHeight", { value: 50, configurable: true });
+      this.changed([]);
+    }
+    disconnect() {}
+  };
+  await open();
+  const heading = document.querySelector("main h1");
+  const [ofTitle, ofSummary] = document.querySelectorAll("main .v-more");
+  assert.equal(heading.textContent, ONE.title, "der Knopf gehört nicht zum Titel");
+  assert.deepEqual([ofTitle.hidden, ofSummary.hidden], [false, true]);
+  assert.equal(ofTitle.textContent, "… mehr vom Titel");
+  ofTitle.click();
+  assert.equal(heading.classList.contains("v-cut"), false);
+  assert.equal(document.querySelectorAll("main .v-more").length, 1);
+  assert.ok(document.activeElement === heading);
 });
 
 test("Massnahmen, Person, Begründung und der Weg in den Rechner", async () => {

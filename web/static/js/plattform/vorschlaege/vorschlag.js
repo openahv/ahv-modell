@@ -9,6 +9,7 @@ import { textsOf } from "../texte.js";
 import { formatDay, monthsOf, PAYERS, PERIODS } from "../zahlen.js";
 import { formatNumber, formatSigned } from "../../format.js";
 import { ANSWER_YEARS, fourAnswers, fundMonths, lateNote, monthsText, payersText } from "./antworten.js";
+import { shorten } from "./kuerzen.js";
 import { openShare } from "./teilen.js";
 import { trendPicture } from "./verlauf-bild.js";
 import { calculatorAddress } from "./weiteradresse.js";
@@ -523,7 +524,9 @@ export function proposalView(ctx, doc) {
   const heading = document.querySelector("main h1");
   document.querySelector("main .v-from")?.remove();
   document.querySelector("main .v-back")?.remove();
+  document.querySelector("main h1 + .v-more")?.remove();
   heading.textContent = doc.title;
+  shorten(heading, [t("kurz.mehr"), t("kurz.titel")], (button) => heading.after(button));
   heading.before(head(ctx, doc));
   const name = doc.author.name || t("vorschlag.ohne_name"); // hinter einem geheimen Link, nachdem die Person ihre Einwilligung widerrufen hat
   document.title = t("vorschlag.reiter", { name, titel: doc.title });
