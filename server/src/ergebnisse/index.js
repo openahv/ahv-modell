@@ -1,6 +1,7 @@
 // Baustein «ergebnisse»: die Zahlen zu einer Fassung. Sie kommen nur aus dem Browser einer Person im Team, nur mit dem Modell der ausgelieferten Seite und nur,
 // wenn dieser Browser vorher die Eichung richtig gerechnet hat (W-1, W-47).
 
+import { monthsOf } from "../../../web/static/js/plattform/zahlen.js";
 import { audit } from "../kern/index.js";
 import { editionAt, objectOf } from "../oeffentlich/entscheide.js";
 import { inputOf } from "../oeffentlich/grundlage.js";
@@ -11,6 +12,28 @@ import { sameNumbers, siteModel } from "./staende.js";
 
 const PAGE = 20; // Ein Eintrag trägt eine ganze Einstellung. Der Browser rechnet ohnehin einen nach dem andern
 
+const FUND_YEARS = ["2050", "2070"];
+
+/**
+ * Die Karte steht in der Liste und in den vier Antworten, das Ergebnis darunter. Beide nennen dieselben Zahlen. Nennt die Karte eine andere, ist eine von
+ * beiden falsch, und niemand sähe es. Zurück kommt das erste Feld, das nicht passt.
+ */
+function wrongOnCard(card, { runs, without = {}, who_pays }) {
+  const at = (run, name, year) => run?.yearly?.[name]?.[Number(year) - run.years.from] ?? null;
+  const months = (name, year) => {
+    const ratio = at(runs[name], "fund_ratio", year);
+    return ratio === null ? null : monthsOf(ratio);
+  };
+  for (const year of FUND_YEARS) {
+    if (!sameNumbers(card.fund_months[year], months("base", year))) return "fund_months";
+    if (!sameNumbers(card.fund_low_high[year], [months("low", year), months("high", year)])) return "fund_low_high";
+  }
+  const [now, before] = [runs.base, without.base].map((run) => at(run, "mean_pension_2025_prices", 2050));
+  const pension = card.measures.length && now !== null && before !== null ? now - before : null;
+  if (!sameNumbers(card.pension_2050, pension)) return "pension_2050";
+  return sameNumbers(card.who_pays, who_pays) ? null : "who_pays";
+}
+
 /** Prüft, ob diese Zahlen zu dieser Fassung und zu diesem Modell gehören. Ob sie stimmen, zeigt die Eichung. */
 async function checkResult(edition, { model_fingerprint, basis, calibration, card, result }, model) {
   if (model_fingerprint !== model.fingerprint) throw new ApiError("outdated"); // Die Seite ist inzwischen neu. Neu laden, dann nochmals rechnen
@@ -19,7 +42,8 @@ async function checkResult(edition, { model_fingerprint, basis, calibration, car
   const isProposal = edition.kind === "proposal";
   if (isProposal !== (card !== null) || isProposal !== "who_pays" in result) throw new ApiError("invalid", { field: "card" });
   if ([result, card].some((one) => one && one.model.fingerprint !== model.fingerprint)) throw new ApiError("invalid", { field: "result.model" });
-  if (card && !sameNumbers(card.who_pays, result.who_pays)) throw new ApiError("invalid", { field: "card.who_pays" });
+  const wrong = card && wrongOnCard(card, result);
+  if (wrong) throw new ApiError("invalid", { field: `card.${wrong}` });
 }
 
 /** Legt ein Ergebnis ab, auch für alle anderen Fassungen dieses Dokuments mit derselben Grundlage. */

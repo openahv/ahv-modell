@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { decideEdition, waitingResults } from "../../src/oeffentlich/fassungen.js";
 import { db } from "../../src/plattform/index.js";
 import { advanceClock } from "../../src/plattform/uhr.js";
-import { approve, contentOf, NUMBERS, propose, resultFor, start } from "./hilfe.js";
+import { approve, contentOf, moreMonths, NUMBERS, propose, resultFor, start } from "./hilfe.js";
 
 const errorOf = ({ status, body }) => [status, body?.error?.code, body?.error?.field ?? null];
 
@@ -66,6 +66,29 @@ test("was nicht zur Seite, zur Fassung oder zur Eichung passt, nimmt der Server 
     body.card.who_pays["2030_2050"].employees *= 2;
   };
   assert.deepEqual(errorOf(await save(doubled)), [422, "invalid", "card.who_pays"]);
+  const more =
+    (years, run = null) =>
+    (body) => {
+      if (run === null) body.card.fund_months[years] += 1e-6;
+      else body.card.fund_low_high[years][run] += 1e-6;
+    };
+  assert.deepEqual(errorOf(await save(more("2050"))), [422, "invalid", "card.fund_months"]);
+  assert.deepEqual(errorOf(await save(more("2070"))), [422, "invalid", "card.fund_months"]);
+  assert.deepEqual(errorOf(await save(more("2070", 1))), [422, "invalid", "card.fund_low_high"]);
+  assert.deepEqual(errorOf(await save(change("card", "pension_2050", 12))), [422, "invalid", "card.pension_2050"]);
+  const onlyResult = (body) => {
+    body.result.runs.low.yearly.fund_ratio[2050 - body.result.runs.low.years.from] += 1;
+  };
+  assert.deepEqual(errorOf(await save(onlyResult)), [422, "invalid", "card.fund_low_high"], "umgekehrt auch");
+  const refused = (body) => {
+    delete body.result.runs.high;
+    body.card.fund_low_high["2050"][1] = null;
+  };
+  assert.deepEqual(
+    errorOf(await save(refused)),
+    [422, "invalid", "card.fund_low_high"],
+    "2070 steht noch eine Zahl zu einem Lauf, den es nicht gibt",
+  );
   assert.equal(await db.value("SELECT count(*) FROM edition_result"), 0);
 });
 
@@ -83,7 +106,7 @@ test("die Person selbst legt nie ein Ergebnis ab, auch das Team nicht ohne frisc
 test("dasselbe nochmals ist kein Fehler, etwas anderes schon, und berichtigen braucht einen Grund", async () => {
   const { save, team } = await waiting();
   const change = (more) => (body) => {
-    body.card.fund_months["2050"] += 1;
+    moreMonths(body, 1);
     Object.assign(body, more);
   };
   assert.equal((await save()).status, 204);
@@ -177,7 +200,7 @@ test("nach einem neuen Modell: Ein Ergebnis gilt für alle Fassungen mit derselb
   assert.deepEqual(await queue(), [2]);
   advanceClock({ minutes: 1 });
   const body = await resultFor(server, one.code, 2);
-  body.card.fund_months["2050"] += 2;
+  moreMonths(body, 2);
   assert.equal((await team("PUT", `/admin/results/${one.code}/2`, body)).status, 204);
   assert.deepEqual(await queue(), []);
   assert.equal(await waitingResults(), 0);
