@@ -149,6 +149,7 @@ zustand.geloescht_am: "Dieser Vorschlag wurde am {datum} gelöscht."
 zustand.entwurf: "Entwurf. Nur wer den Link hat, sieht ihn. Nichts davon hat das Team geprüft oder nachgerechnet."
 zustand.berichtigt: "Eine falsche Zahl wurde am {datum} berichtigt."
 zustand.modell_neu: "Seit der Freigabe gibt es ein neues Modell. Oben stehen die Zahlen von der Freigabe."
+zustand.modell_alt: "Seit dieser Rechnung gibt es ein neues Modell. Mit ihm hat das Team den Vorschlag noch nicht nachgerechnet."
 zustand.unfertig: "Dieser Entwurf lässt sich gerade nicht zeigen. Vielleicht ist er noch nicht fertig."
 zustand.link: "Dieser Link gilt nicht mehr."
 

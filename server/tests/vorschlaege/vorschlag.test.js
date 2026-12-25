@@ -155,6 +155,24 @@ test("neues Modell und berichtigte Zahl: beide Ergebnisse nebeneinander", async 
   assert.equal(effectRows()[1][1], formatMonths(months(ONE.result, 2050)));
 });
 
+test("ist das Modell neu und der Vorschlag damit noch nicht gerechnet, steht es da. Kommt dasselbe heraus, steht nichts", async (t) => {
+  const today = ONE.result.model;
+  const shown = async (change) => {
+    t.mock.restoreAll();
+    answerWith(t, (doc) => ({ ...doc, same_with: null, result_now: null, ...change(doc) }));
+    const page = await open("/K7M2QX", { files: { ...FILES, "plattform/modell": today } });
+    await page.see("Was bewirkt es?");
+    return main().includes("Seit dieser Rechnung gibt es ein neues Modell.");
+  };
+  const computedWith = (doc, model) => ({ ...doc.result, model: { ...today, ...model } });
+  const older = { fingerprint: "b".repeat(64) };
+  assert.equal(await shown((doc) => ({ result: computedWith(doc, { commit: "b".repeat(40) }) })), false, "nur neu gebaut");
+  assert.equal(await shown((doc) => ({ result: computedWith(doc, older) })), true);
+  assert.equal(await shown((doc) => ({ result: computedWith(doc, older), same_with: today })), false, "das heutige Modell ergibt dasselbe");
+  const withdrawn = { state: "withdrawn", state_since: "2027-04-02T09:00:00.000Z" };
+  assert.equal(await shown((doc) => ({ result: computedWith(doc, older), ...withdrawn })), false, "Zurückgezogenes rechnet niemand mehr nach");
+});
+
 test("ein Vorschlag, der erst nach 2070 beginnt, sagt das", async (t) => {
   answerWith(t, (doc) => {
     for (const setting of Object.values(doc.content.settings.values)) setting.reform.start = 2075;

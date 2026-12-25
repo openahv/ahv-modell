@@ -4,6 +4,7 @@
 import { call } from "../api.js";
 import { byline, copyText, el, patiently, payerScale, startPage, whoPays } from "../bausteine.js";
 import { loadData } from "../daten.js";
+import { currentModel } from "../modell.js";
 import { textsOf } from "../texte.js";
 import { formatDay, monthsOf, PAYERS, PERIODS } from "../zahlen.js";
 import { formatNumber, formatSigned } from "../../format.js";
@@ -507,6 +508,10 @@ function bands(ctx, doc) {
       : null,
     doc.corrected_at ? band(t("zustand.berichtigt", { datum: longDay(doc.corrected_at) })) : null,
     doc.result_now ? band(t("zustand.modell_neu")) : null,
+    // Das Modell ist neu, und dieser Vorschlag ist damit noch nicht gerechnet. Zurückgezogenes rechnet niemand mehr nach
+    doc.state === "public" && doc.result && !doc.result_now && !doc.same_with && ctx.today && doc.result.model.fingerprint !== ctx.today.fingerprint
+      ? band(t("zustand.modell_alt"))
+      : null,
   ];
 }
 
@@ -575,14 +580,15 @@ export function proposalView(ctx, doc) {
 
 /** Alles, was die Ansicht ausser dem Dokument braucht. */
 export async function contextFor(t) {
-  const [words, t2, konten, known, uncertain] = await Promise.all([
+  const [words, t2, konten, known, uncertain, today] = await Promise.all([
     textsOf("begruendung"),
     textsOf("vorschlaege"),
     textsOf("konten"),
     leversKnown(),
     loadData("unsicher").catch(() => null),
+    currentModel().catch(() => null),
   ]);
-  return { t, words, t2, konten, known, uncertain };
+  return { t, words, t2, konten, known, uncertain, today };
 }
 
 const note = (...text) => el("p", { class: "hinweis", role: "status" }, text);

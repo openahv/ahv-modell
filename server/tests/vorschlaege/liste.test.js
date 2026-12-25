@@ -238,10 +238,33 @@ test("Vergleich von zweien: geltendes Recht zuerst, gemeinsam und verschieden, e
   await page.see(t("gemeinsam.einzelne"));
   await page.see("ab 2030, die letzte Stufe 2036");
   page.hides("Anderes Modell");
+  await page.see(t("vergleich.gleiches_modell"));
+  page.hides(t("traeger.outside_cantons"));
   const remove = [...main().querySelectorAll(".v-vergleich thead button")][0];
   remove.click();
   await until(() => headers().length === 3, "Der Vorschlag bleibt stehen");
   await page.see(t("vergleich.zu_wenig"));
+});
+
+test("zahlen Bund und Kantone bei einem Topf auch neben der AHV, steht es im Vergleich, mit Null bei den andern", async (context) => {
+  const real = HANDLERS.getPublished;
+  context.mock.method(HANDLERS, "getPublished", (request) => {
+    const answer = structuredClone(real(request));
+    if (request.path.code !== "K7M2QX") return answer;
+    answer.result.who_pays["2030_2050"].outside = { federal: -1.24, cantons: 0.31 };
+    answer.result.who_pays["2051_2070"].outside = { federal: -2, cantons: 0.02 };
+    return answer;
+  });
+  await open("vergleich", { hash: "#K7M2QX,R4TW8H" });
+  await until(() => headers().length === 4, "Die Tabelle fehlt");
+  const cells = (name) => {
+    const row = [...main().querySelectorAll(".v-vergleich tbody tr")].find((one) => one.firstElementChild.textContent === t(name));
+    return row && [...row.querySelectorAll("td")].map((cell) => [...cell.querySelectorAll(".p-number")].map((node) => node.textContent));
+  };
+  assert.deepEqual(cells("traeger.outside_federal")[1], ["−1,2", "−2,0"]);
+  assert.equal(cells("traeger.outside_cantons")[1][0], "+0,3");
+  assert.deepEqual(cells("traeger.outside_cantons")[0], cells("traeger.outside_cantons")[2], "geltendes Recht und der andere: null");
+  assert.equal(cells("traeger.other"), undefined);
 });
 
 test("ändern alle denselben Regler, stehen die Werte da, denn dort steckt der Unterschied", async () => {
@@ -267,6 +290,8 @@ test("eine andere Fassung des Modells ist an der Spalte markiert, ausser das heu
   });
   await open("vergleich", { hash: "#K7M2QX,R4TW8H" });
   await until(() => headers().length === 4, "Die Tabelle fehlt");
+  assert.ok(main().textContent.includes(t("vergleich.gemischt")), "der Vorspann verspricht nicht dasselbe Modell");
+  assert.ok(!main().textContent.includes(t("vergleich.gleiches_modell")));
   assert.ok(headers()[2].includes("9.9.9"));
   assert.ok(!headers()[3].includes("Anderes Modell"));
 });
