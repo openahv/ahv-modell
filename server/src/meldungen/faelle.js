@@ -5,7 +5,7 @@ import { beginningOf, FOR_ALL_TO_READ, minutesOf, URGENT, urgencyOf } from "../.
 import { displayNames } from "../konten/personen.js";
 import { clock, db } from "../plattform/index.js";
 import { shiftedByHolidays } from "../verwaltung/einstellungen.js";
-import { targetOf } from "./stelle.js";
+import { targetAmong, wasDeleted } from "./stelle.js";
 import { messagesOf } from "./zugang.js";
 
 /** So lange gilt ein Fall als offen bei jemandem. Danach darf ihn jede andere Person im Team nehmen. */
@@ -108,6 +108,7 @@ export async function caseOf(kind, ref) {
     isOpen ? db.value("SELECT count(*) FROM ticket WHERE state IN ('new', 'in_progress') AND coalesce(case_key, id) = ?", row.case_key ?? row.id) : 1,
   ]);
   const [first] = rows;
+  const target = await targetAmong(rows);
   const told = rows.find((one) => one.outcome_public === 1) ?? first;
   const held = rows.find(({ handled_by, handled_at }) => handled_by !== null && handled_at > heldSince());
   const today = rows.filter(({ created_at }) => created_at > clock.plus({ hours: -24 })).length;
@@ -138,8 +139,8 @@ export async function caseOf(kind, ref) {
       outcome_public: told.outcome_public === 1,
       // Ist die Person weg, um die es ging, darf hier nichts mehr über sie stehen, auch nichts Neues (W-41)
       may_publish: FOR_ALL_TO_READ.has(first.kind) && rows.every(({ person_gone }) => person_gone < 2),
-      // Worum es geht, mit dem Stand von heute. Fehlte der ersten Meldung zu einem Entwurf der gültige Link, weiss es vielleicht eine andere
-      target: await targetOf(rows.find((one) => one.document_id !== null || one.about_id !== null) ?? first),
+      target, // worum es geht, mit dem Stand von heute
+      deleted: target === null && rows.some(wasDeleted),
       evidence: JSON.parse(rows.find(({ evidence }) => evidence !== null)?.evidence ?? "null"), // die Kopie von damals
       reports: rows.map((one) => reportOf(one, talks.get(one.id))),
       alike: known.map(({ outcome_public, ...one }) => ({ ...one, outcome_public: outcome_public === 1 })),

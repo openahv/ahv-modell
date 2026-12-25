@@ -46,10 +46,11 @@ export const whenFixed = (kind) => templatesFor(kind).filter((name) => name === 
 export const ANSWERED_ON_SITE = new Set(["feedback", "wrong_number", "wrong_answer", "barrier"]);
 
 const SETTLED = ["explained", "fixed", "as_intended", "no_action"];
-/** Mit welchen Ergebnissen ein Fall dieser Art endet. «Verborgen» steht nur da, wenn ein Mensch den Inhalt schon verborgen hat. */
-export function resultsFor(kind, isClosed = false) {
+/** Mit welchen Ergebnissen ein Fall dieser Art endet. «Verborgen» steht nur da, wenn ein Mensch den Inhalt schon verborgen hat, «bleibt sichtbar» nur, solange es ihn gibt. */
+export function resultsFor(kind, { isClosed = false, isDeleted = false } = {}) {
   if (kind === "appeal") return isClosed ? ["as_intended"] : ["as_intended", "fixed"];
   if (kind in FOR) return SETTLED;
+  if (isDeleted) return ["no_action"];
   return isClosed ? ["hidden", "no_action"] : ["kept", "no_action"];
 }
 

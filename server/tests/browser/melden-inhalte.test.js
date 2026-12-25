@@ -429,3 +429,65 @@ test("Einspruch gegen den abgeschalteten Link: Gutheissen lässt ihn im selben S
   assert.equal((await ticket(ticketCode)).result, "fixed");
   assert.equal((await ticket(ticketCode)).target.state, "public");
 });
+
+const reopen = (code) => openPage("verwaltung", { stage: 3, files: FILES, hash: `#eingang/${code}`, keep: true });
+
+test("Entwurf im Papierkorb: Der Fall sagt es, und das Team schaltet den Link trotzdem ab", async () => {
+  const { id, ticketCode } = await reportedDraft();
+  preview.be("beispiel-g", LATER);
+  await call("DELETE", `/documents/${id}`);
+  preview.be("beispiel-team", LATER);
+  const desk = await reopen(ticketCode);
+  await desk.see("Der Entwurf liegt im Papierkorb.");
+  desk.hides("Bleibt sichtbar");
+  await desk.press("Link abschalten");
+  await desk.fill("Satz an die Person", "Auf Folie zwei steht eine Adresse.");
+  await desk.press("Link abschalten");
+  await desk.says("Erledigt:");
+  assert.equal((await ticket(ticketCode)).result, "hidden");
+  preview.be("beispiel-g", LATER);
+  await call("POST", `/documents/${id}/restore`);
+  await assert.rejects(call("PUT", `/documents/${id}/share`, { on: true }), { code: "conflict" });
+});
+
+test("ist der gemeldete Vorschlag gelöscht, steht es im Fall, und er endet weder «verborgen» noch «bleibt sichtbar»", async () => {
+  await openPage("meldungen", { files: FILES, stage: 3, fresh: true });
+  const report = {
+    client_key: "schluessel-geloescht-0001",
+    kind: "private_data",
+    subject: "vorschlag:Q5KB9T/1",
+    body: "Meine Adresse.",
+    context: {},
+  };
+  preview.be("", LATER);
+  const { code } = await call("POST", "/tickets", report);
+  preview.be("beispiel-g", LATER);
+  const { id } = (await call("GET", "/documents")).items.find((one) => one.code === "Q5KB9T");
+  await call("DELETE", `/documents/${id}`);
+  preview.be("beispiel-team", LATER);
+  const desk = await reopen(code);
+  await desk.see("Das Gemeldete ist endgültig gelöscht.");
+  await desk.see("Kopie aus dem Augenblick der Meldung");
+  for (const word of ["Verbergen", "Bleibt sichtbar"]) desk.hides(word);
+  await desk.press("Antworten");
+  const offered = [...desk.fieldOf("Danach").options].map((option) => option.value);
+  assert.deepEqual(offered, ["no_action", "ask", "open"]);
+});
+
+test("zurückgezogen bleibt lesbar: Der Fall sagt es, und verbergen geht weiter", async () => {
+  await openPage("meldungen", { files: FILES, stage: 3, fresh: true });
+  const report = { client_key: "schluessel-zurueck-0001", kind: "private_data", subject: "vorschlag:Q5KB9T/1", body: "Meine Adresse.", context: {} };
+  preview.be("", LATER);
+  const { code } = await call("POST", "/tickets", report);
+  preview.be("beispiel-g", LATER);
+  const { id } = (await call("GET", "/documents")).items.find((one) => one.code === "Q5KB9T");
+  await call("POST", `/documents/${id}/editions/1/withdraw`, { what: "published" });
+  preview.be("beispiel-team", LATER);
+  const desk = await reopen(code);
+  await desk.see("Mit einem Vermerk bleibt es trotzdem für alle lesbar");
+  await desk.press("Verbergen");
+  await desk.fill("Satz an die Person", "Auf Seite zwei steht eine Adresse.");
+  await desk.press("Verbergen");
+  await desk.says("Erledigt:");
+  assert.deepEqual([(await ticket(code)).result, (await ticket(code)).target.state], ["hidden", "hidden"]);
+});

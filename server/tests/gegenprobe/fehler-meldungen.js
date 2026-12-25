@@ -379,9 +379,44 @@ export const REPORTS = [
   hide(
     "«verborgen» gilt, ohne zu verbergen",
     "meldungen/entscheide",
-    'target.state === "public" || target.paused : ',
-    "false : ",
-    "wirklich verborgen",
+    'if (result === "hidden" && !isHidden(await targetAmong(rows))) throw invalid("result");',
+    "",
+    "niemand etwas verborgen",
+  ),
+  hide(
+    "vorläufig zählt als verborgen",
+    "meldungen/entscheide",
+    'target?.state === "hidden" && !target.paused; //',
+    'target?.state === "hidden"; //',
+    "zurückziehen hilft",
+  ),
+  hide(
+    "Zurückgezogenes bleibt trotz Drohung lesbar",
+    "meldungen/vorsorge",
+    'edition: ["public", "withdrawn"]',
+    'edition: ["public"]',
+    "zurückziehen hilft",
+  ),
+  hide(
+    "statt des gelöschten Vorschlags geht das Profil zu",
+    "meldungen/stelle",
+    "if (document === null && CONTENT.test(subject)) return null;",
+    "",
+    "an seiner Stelle das Profil",
+  ),
+  draft(
+    "im Papierkorb greift keine Sperre",
+    "oeffentlich/sperre",
+    "     WHERE d.code = ?`,",
+    "     WHERE d.code = ? AND d.deleted_at IS NULL`,",
+    "Papierkorb",
+  ),
+  draft(
+    "im Papierkorb geht nach 24 Stunden nichts zu",
+    "meldungen/vorsorge",
+    '["public", "private", "trash"]',
+    '["public"]',
+    "Papierkorb oder ausgeschaltet",
   ),
   hide(
     "ein falscher Link genügt für die Kopie",
@@ -478,8 +513,8 @@ export const REPORTS = [
   draft(
     "ohne gültigen Link in der ersten Meldung sieht das Team nichts",
     "meldungen/faelle",
-    "rows.find((one) => one.document_id !== null || one.about_id !== null) ?? first",
-    "first",
+    "await targetAmong(rows);",
+    "await targetAmong([first]);",
     "der gültige Link",
   ),
   object(
