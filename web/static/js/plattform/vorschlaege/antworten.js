@@ -8,6 +8,7 @@ import { wordsOf } from "../arbeitsplatz/teile.js";
 import { el, monthsInWords } from "../bausteine.js";
 import { formatNumber } from "../../format.js";
 import { formatMonths, monthsOf, PAYERS, PERIODS } from "../zahlen.js";
+import { shorten } from "./kuerzen.js";
 
 export const ANSWER_YEARS = [2050, 2070];
 const NOTABLE = 0.05; // Milliarden im Jahr, darunter rundet es auf null
@@ -54,7 +55,7 @@ export function lateNote(t, content, known) {
   return el("p", { class: "v-late" }, t(key, { jahr: starts.first > end ? starts.first : starts.last, ende: end }));
 }
 
-export const whatAnswer = ({ words }, summary, result) => el("p", { class: "r-words" }, wordsOf({ t: words, result }, summary));
+const whatAnswer = ({ words }, summary, result) => el("p", { class: "r-words" }, wordsOf({ t: words, result }, summary));
 
 /** Der Fonds in Monaten, mit und ohne Vorschlag, dazu wie weit es je nach Bevölkerung auseinandergeht. */
 export function effectAnswer({ t }, result) {
@@ -69,14 +70,14 @@ export function effectAnswer({ t }, result) {
   return el(
     "table",
     { class: "v-effect" },
-    el("caption", {}, t("wirkung.fonds"), " ", el("span", { class: "klein" }, t("wirkung.einheit"))),
+    el("caption", {}, t("wirkung.fonds")),
     el(
       "thead",
       {},
       el(
         "tr",
         {},
-        el("td", {}),
+        el("td", { class: "klein" }, t("wirkung.einheit")),
         ANSWER_YEARS.map((year) => el("th", { scope: "col" }, t("wirkung.ende", { jahr: year }))),
       ),
     ),
@@ -84,14 +85,12 @@ export function effectAnswer({ t }, result) {
       "tbody",
       {},
       row("wirkung.mit", (year) => el("strong", {}, number(fundMonths(result, year)))),
-      row("wirkung.ohne", (year) => number(fundMonths(result, year, "base", { law: true }))),
       row(
         "wirkung.spanne",
         (year) => t("wirkung.bis", { tief: number(fundMonths(result, year, "low")), hoch: number(fundMonths(result, year, "high")) }),
-        {
-          class: "klein",
-        },
+        { class: "klein" },
       ),
+      row("wirkung.ohne", (year) => number(fundMonths(result, year, "base", { law: true }))),
     ),
   );
 }
@@ -117,17 +116,20 @@ export function payersText(t, entry) {
   return [t("last.mehr", { liste: list(more) }), less.length ? t("last.weniger", { liste: list(less) }) : null].filter(Boolean).join(" ");
 }
 
+/**
+ * Beide Zeiträume untereinander. Auf dem Handy steht nur der erste sicher auf dem ersten Bildschirm. Ist der zweite anders, sagt es dort ein Satz,
+ * sonst sähe es aus, als bliebe es dabei.
+ */
 export function payAnswer({ t }, whoPays) {
+  const texts = PERIODS.map((period) => (whoPays ? payersText(t, whoPays[period]) : t("vorschlag.nicht_gerechnet")));
+  const later = PERIODS[1].split("_")[0];
+  const more = texts[0] === texts[1] ? null : [" ", el("a", { class: "v-later", href: `#ab-${later}` }, t("last.spaeter", { jahr: later }))];
   return [
     el("p", { class: "klein" }, t("last.einheit")),
-    PERIODS.map((period) =>
-      el(
-        "p",
-        { class: "v-span" },
-        el("strong", {}, `${t(`traeger.${period}`)}: `),
-        whoPays ? payersText(t, whoPays[period]) : t("vorschlag.nicht_gerechnet"),
-      ),
+    PERIODS.map((period, index) =>
+      el("p", index ? { id: `ab-${later}` } : {}, el("strong", {}, `${t(`traeger.${period}`)}: `), texts[index], index ? null : more),
     ),
+    el("p", { class: "klein" }, t("last.preise")),
   ];
 }
 
@@ -140,11 +142,13 @@ export function needAnswer({ t }, result) {
 /** Die vier Antworten als Liste. */
 export function fourAnswers(ctx, { summary, content, result, known }) {
   const { t } = ctx;
-  const one = (key, ...body) => el("div", {}, el("dt", {}, t(`frage.${key}`)), el("dd", {}, body));
+  const one = (key, ...body) => el("div", { class: `v-${key}` }, el("dt", {}, t(`frage.${key}`)), el("dd", {}, body));
+  const what = one("was", whatAnswer(ctx, summary, result));
+  shorten(what, [t("kurz.mehr"), t("kurz.zusammenfassung")], (button) => what.lastElementChild.append(button));
   return el(
     "dl",
     { class: "v-answers" },
-    one("was", whatAnswer(ctx, summary, result)),
+    what,
     one("wirkung", el("div", { class: "v-slide" }, effectAnswer(ctx, result)), lateNote(t, content, known)),
     one("zahlt", payAnswer(ctx, result?.who_pays ?? null)),
     one("braucht", needAnswer(ctx, result)),
