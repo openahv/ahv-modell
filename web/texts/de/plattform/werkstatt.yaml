@@ -234,7 +234,7 @@ absenden.alle_lesen: "Alle können es sehen, seit {datum}."
 absenden.alle_mit_konto: "Alle mit einem Konto können es sehen, seit {datum}."
 
 # --- Was das Team vor dem Freigeben sieht (pruefung.js) ---
-pruefen.zahl: "Zahl aus der Reihe"
+pruefen.zahl: "[Zahl aus der Reihe]"
 pruefen.texte: "Texte der Person"
 pruefen.ohne_text: "Die Person hat keinen eigenen Text geschrieben."
 pruefen.folie: "Folie {nummer}"

@@ -63,10 +63,14 @@ export function sentenceList(t, kind, content) {
   if (!found.some(({ texts }) => texts.length)) return el("p", { class: "p-hint" }, t("pruefen.ohne_text"));
   return el(
     "dl",
-    { class: "v-diff" },
+    { class: "v-diff gw-sentences" },
     found.flatMap(({ place, texts }) => [
       el("dt", {}, place ? t("pruefen.folie", { nummer: place }) : t("pruefen.texte")),
-      ...texts.map((text) => el("dd", { class: "r-words" }, sentence(t, text))),
+      el(
+        "dd",
+        {},
+        texts.map((text) => el("p", { class: "r-words" }, sentence(t, text))),
+      ),
     ]),
   );
 }
