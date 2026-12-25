@@ -65,6 +65,12 @@ export const DATA = [
   own("Löschen: Codes aus Mails bleiben", '    ["DELETE FROM mail_code WHERE email = ?", email],\n', "", "nach dem Löschen"),
   own("Löschen: die Einladung behält die Adresse", '    ["DELETE FROM invitation WHERE email = ? COLLATE NOCASE", email],\n', "", "nach dem Löschen"),
   own("Löschen: die Firma mit dem Namen bleibt", "    ...domains,\n", "", "nach dem Löschen"),
+  own(
+    "Löschen: Der Name bleibt in einer öffentlichen Antwort stehen",
+    "    ...(await nameLeavesOutcomes(memberId)),",
+    "",
+    "keiner Tabelle mehr Name",
+  ),
   own("Löschen: Meldungen ohne Anmeldung behalten Name und Adresse", "...(wished ? emptyTicketsFrom(email) : []),", "", "nach dem Löschen"),
   own(
     "Löschen: wer gleich neu beginnt, bekommt keinen Code",
