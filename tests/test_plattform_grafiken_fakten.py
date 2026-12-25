@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import csv
+import html
 import importlib.util
 import io
 import json
@@ -181,7 +182,8 @@ def value_there(row: dict[str, Any]) -> float:
         return said_there(row, book)
     if isinstance(book, PxTable):
         choice = dict(re.findall(r"(?:: |, )([A-Z][\w-]+(?: \([\w ]+\))?) «([^»]+)»", place))
-        if row["source_id"] == "bfs_ahv_renten_wohnsitz_staatsangehoerigkeit":
+        written_out = "Beobachtungseinheit" in choice
+        if row["source_id"] == "bfs_ahv_renten_wohnsitz_staatsangehoerigkeit" and not written_out:
             what, home, nation, year = re.findall(r"«([^»]+)»", place)
             choice = {
                 "Beobachtungseinheit": what,
@@ -199,7 +201,7 @@ def value_there(row: dict[str, Any]) -> float:
                 "Geschlecht": "Geschlecht - Total",
                 list(book.dimensions)[-1]: "Bevölkerungsstand am 31. Dezember",
             }
-        if "Alter" in choice or "Rententyp" in choice:
+        if written_out or "Alter" in choice or "Rententyp" in choice:
             return float(book.select(choice))
         ages = place[:-1].split("(")[-1]
         first, last = AGES[re.sub(r" Jahre$", "", ages) if " bis " in ages else ages]
@@ -277,6 +279,34 @@ def test_the_special_entries_of_the_fund_are_as_the_text_says() -> None:
     special = table["fund"].diff() - result
     assert special[2007] == pytest.approx(7038, abs=2)
     assert special[2011] == pytest.approx(-5000, abs=2)
+
+
+def test_the_new_counts_add_up_to_the_printed_totals() -> None:
+    """Degrees of helplessness, pensions by amount, children's pensions: no class is left out."""
+
+    def table(name: str) -> dict[tuple[str, int], float]:
+        rows: Any = load_reference(FAKTEN / "werte" / f"{name}.csv").to_dict("records")
+        return {(row["quantity"], row["year"]): row["value"] for row in rows}
+
+    helpless = table("hilflosenentschaedigung")
+    for year in range(2009, 2026):
+        degrees = sum(helpless[degree, year] for degree in ("light", "medium", "severe"))
+        assert degrees == helpless["all", year], year
+    extra = table("zusatzrenten")
+    kinds = [
+        f"{kind}_{home}" for kind in ("father", "mother", "spouse") for home in ("home", "abroad")
+    ]
+    # Printed in the statistics of the social insurances 2026, table AHV 3.3
+    assert sum(extra[kind, 2025] for kind in kinds) == 46098
+    amounts, limits = table("rentenhoehe_verteilung"), table("rentenhoehe")
+    for year in range(2009, 2026):
+        for people in ("men", "women", "couples"):
+            top = amounts[f"{people}_maximum", year] + amounts[f"{people}_above", year]
+            assert 0 < top < amounts[f"{people}_total", year], (people, year)
+        # The limits in the statistics are those of the law, and there are none before its first year
+        assert amounts["limit", year] == limits["maximum", year], year
+        assert amounts["limit_couples", year] == 1.5 * limits["maximum", year], year
+    assert ("limit_couples", 2008) not in amounts
 
 
 def test_the_pension_index_begins_with_the_wages_and_prices_of_1979() -> None:
@@ -653,7 +683,7 @@ def test_a_page_works_without_its_script(site: Path, charts: dict[str, Any], nam
             newest[spot] = max(newest.get(spot, (0, "")), (year, place))
     assert {source for _, source in newest} == set(chart.fact.about.sources)
     for _, place in newest.values():
-        assert place in text.replace("&amp;", "&"), f"diese Fundstelle fehlt: {place}"
+        assert place in html.unescape(text), f"diese Fundstelle fehlt: {place}"
     tested = "So ist die Rechnung geprüft" if chart.fact.proof else "Zweite Fundstelle"
     assert "Was man damit darf" in text and tested in text and chart.fact.proof in text
     if chart.fact.checks:
@@ -807,7 +837,7 @@ def test_the_search_finds_a_chart_with_its_own_questions(site: Path, tmp_path: P
     )
     found = run_node(tmp_path, script, {"index": index, "questions": questions})
     lost = [text for (place, text), ids in zip(questions, found, strict=True) if place not in ids]
-    # Among 48 charts a neighbour sometimes answers just as well: one in twenty may go to it.
+    # Among 53 charts a neighbour sometimes answers just as well: one in twenty may go to it.
     assert len(lost) <= len(questions) // 20, lost
 
 

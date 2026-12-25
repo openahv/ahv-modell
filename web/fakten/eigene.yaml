@@ -114,6 +114,23 @@ series:
     maenner: {name: "Mittlere Altersrente, Männer, in Franken von damals", short: "Rente, Männer", axis: Franken von damals}
   ergaenzungsleistungen:
     quote: {name: "Menschen mit Altersrente, die Ergänzungsleistungen beziehen", short: mit Ergänzungsleistungen}
+  wie-viele-erhalten-die-hoechstrente:
+    maenner: {name: "Höchstrente oder mehr, Männer ohne Partnerin mit Rente", short: "Höchstrente, Männer"}
+    frauen: {name: "Höchstrente oder mehr, Frauen ohne Partner mit Rente", short: "Höchstrente, Frauen"}
+  ehepaare-mit-dem-hoechstbetrag:
+    genau: {name: "Ehepaare mit zwei Renten, genau der Höchstbetrag", short: "Paare, Höchstbetrag"}
+    mehr: {name: "Ehepaare mit zwei Renten, mehr als der Höchstbetrag", short: "Paare, mehr"}
+    weniger: {name: "Ehepaare mit zwei Renten, weniger als der Höchstbetrag", short: "Paare, weniger"}
+  kinderrenten:
+    schweiz: {name: Kinderrenten der AHV in der Schweiz, short: Kinderrenten Schweiz}
+    ausland: {name: Kinderrenten der AHV im Ausland, short: Kinderrenten Ausland}
+  ergaenzungsleistungen-nach-alter:
+    ab80: {name: "Ergänzungsleistungen, Menschen mit Altersrente ab 80", short: "EL, ab 80"}
+    bis79: {name: "Ergänzungsleistungen, Menschen mit Altersrente von 65 bis 79", short: "EL, 65 bis 79"}
+  hilflosenentschaedigung:
+    schwer: {name: "Hilflosenentschädigung der AHV, schwerer Grad", short: "Hilflos, schwer"}
+    mittel: {name: "Hilflosenentschädigung der AHV, mittlerer Grad", short: "Hilflos, mittel"}
+    leicht: {name: "Hilflosenentschädigung der AHV, leichter Grad", short: "Hilflos, leicht"}
   witwen-und-witwer:
     witwen: {name: Witwenrenten}
     witwer: {name: Witwerrenten}
