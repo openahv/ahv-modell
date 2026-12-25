@@ -602,6 +602,20 @@ def test_amounts_and_age_limits_need_a_year() -> None:
         assert found(harmless) == 0, harmless
 
 
+def test_no_text_forgets_the_women_born_before_1964() -> None:
+    """A date does not help here, the acceptance found one with a date in the sentence before."""
+
+    def found(text: str) -> int:
+        return len(bauen.forgotten_women(bauen.Place("a", "office", "", "", [bauen.Piece(text)])))
+
+    vote = "Volk und Stände haben die Reform am 25. September 2022 angenommen."
+    assert found(f"{vote} Frauen und Männer haben damit das gleiche Referenzalter von 65.") == 1
+    assert found("2026 gilt für alle das Rentenalter 65.") == 1
+    assert found("Für Männer und für Frauen ab Jahrgang 1964 gilt das Referenzalter 65.") == 0
+    assert found("Für Männer gilt das Referenzalter 65.") == 0
+    assert found("Frauen leben länger. Das Referenzalter der Männer ist 65.") == 0
+
+
 def test_an_answer_about_a_law_ends_with_the_day_it_was_compared(
     laws: Any, known: dict[str, Any]
 ) -> None:
