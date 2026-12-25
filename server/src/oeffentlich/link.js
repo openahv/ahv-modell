@@ -143,6 +143,8 @@ export async function closeLink(code, { rule, reason = "" }, by) {
 /** Alles, was zu geschlossenen Links einer Person gespeichert ist, für «Meine Daten». Der Prüfwert sagt niemandem etwas. */
 export const closedLinksOf = (memberId) =>
   db.all(
-    "SELECT DISTINCT d.code, b.because, b.rule, b.reason, b.at FROM link_bar b JOIN document d ON d.id = b.document_id WHERE d.owner_id = ? ORDER BY b.at, d.code",
+    `SELECT d.code, b.because, b.rule, b.reason, b.at FROM link_bar b JOIN document d ON d.id = b.document_id WHERE d.owner_id = ?1
+     UNION SELECT d.code, iif(g.closed_by = 'system', 'paused', 'reported'), g.rule, g.reason, g.closed_at FROM link_gate g
+       JOIN document d ON d.id = g.document_id WHERE d.owner_id = ?1 ORDER BY 5, 1`,
     memberId,
   );
