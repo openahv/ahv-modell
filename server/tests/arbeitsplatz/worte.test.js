@@ -12,7 +12,7 @@ for (const name of ["document", "location", "Node"]) Object.defineProperty(globa
 const modules = "../../../web/static/js/plattform/";
 const { joined } = await import(`${modules}arbeitsplatz/liste.js`);
 const { savedWords } = await import(`${modules}arbeitsplatz/kopf.js`);
-const { situationOf } = await import(`${modules}arbeitsplatz/lage.js`);
+const { reasonOf, situationOf } = await import(`${modules}arbeitsplatz/lage.js`);
 const { bothTexts } = await import(`${modules}arbeitsplatz/streit.js`);
 const { nameOfPart, nameOfPath } = await import(`${modules}arbeitsplatz/namen.js`);
 const { momentInWords } = await import(`${modules}arbeitsplatz/verlauf.js`);
@@ -84,6 +84,8 @@ test("jede Störung hat einen Satz und einen Knopf, der hilft, und es steht imme
       assert.ok(text.includes(word) && /löschen Sie/i.test(text), text);
       assert.equal(text.includes("diesem Gerät"), place === "device", text);
       assert.equal(text.includes("Fenster"), place === "window", text);
+      assert.ok(!text.includes(title), "der Titel steht nicht zweimal da");
+      assert.ok(field !== "space" || reasonOf(t, problem).startsWith(title), "anderswo sagt der Satz selbst, dass das Konto voll ist");
       assert.deepEqual(
         buttons.map(({ label }) => label),
         [t("lage.versuchen"), t("lage.zur_liste")],

@@ -11,11 +11,13 @@ const FULL = { space: "voll.platz", documents: "voll.dokumente", notes: "voll.no
 /** Hat im Konto nichts mehr Platz? Sonst meint «too_large», dass ein einzelner Text zu lang ist. */
 export const isAccountFull = (error) => error?.code === "too_large" && error.field in FULL;
 
-/** Warum lässt sich etwas nicht speichern? Ist das Konto voll, steht da, was man löschen kann. */
+/** Was jetzt hilft: was man löschen kann, und wie man zu mehr Platz kommt. */
+const helpFor = (t, { field }) => t(FULL[field]) + (field === "space" && !can("publish") ? ` ${t("voll.bestaetigen")}` : "");
+
+/** Warum lässt sich etwas nicht speichern? Für jeden Ort ausser der Zeile unter dem Kopf. */
 export function reasonOf(t, error) {
   if (!isAccountFull(error)) return errorText(error);
-  const more = error.field === "space" && !can("publish") ? ` ${t("voll.bestaetigen")}` : "";
-  return t(FULL[error.field]) + more;
+  return error.field === "space" ? `${t("lage.voll")} ${helpFor(t, error)}` : helpFor(t, error);
 }
 
 /** Speichert den Vorschlag als Datei, zum Beispiel wenn er lange nicht ins Konto kommt. */
@@ -57,7 +59,7 @@ export function situationOf(t, draft, { takeOver, revive, toList, compare }) {
     return {
       name: `voll_${problem.field}_${where}`,
       title: t("lage.voll"),
-      text: `${t(`lage_voll.${where}`)} ${reasonOf(t, problem)}`,
+      text: `${t(`lage_voll.${where}`)} ${helpFor(t, problem)}`,
       actions: [
         { label: t("lage.versuchen"), run: () => draft.resume() },
         { label: t("lage.zur_liste"), run: toList },
