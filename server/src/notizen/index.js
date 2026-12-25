@@ -92,9 +92,15 @@ const AT_ONCE = 100; // so viele leere Zeilen gehen, wenn die Zahl der Notizen e
  * zuerst die ältesten. Wer dann noch eine alte Seite offen hat, erfährt vom Löschen erst mit dem nächsten Laden.
  */
 async function write(step, note, known, member) {
-  const size = (one) => (one ? kilobytes(one.anchor, toJson(one.anchor_detail), one.anchor_label, one.body, toJson(one.seen)) : 0);
+  const size = (one) =>
+    one ? kilobytes(one.anchor, toJson(one.anchor_detail), one.anchor_label, one.body, toJson(one.seen), one.model.version, one.model.commit) : 0;
+  const still = known ? ["(SELECT 1 FROM note WHERE id = ? AND revision = ? AND deleted_at IS NULL)", known.id, known.revision] : undefined;
   const save = () =>
-    withRoom(member.id, { must: () => size(note) - size(known) }, async ({ steps }) => (await db.batch([...steps, step])).at(-1).rows[0] ?? null);
+    withRoom(
+      member.id,
+      { must: () => size(note) - size(known), still },
+      async ({ steps }) => (await db.batch([...steps, step])).at(-1).rows[0] ?? null,
+    );
   try {
     return await save();
   } catch (error) {
@@ -165,7 +171,7 @@ export const routes = {
     if ((query.revision ?? known.revision) !== known.revision) return reply(409, view(known));
     await rememberGone(path.id, "erased");
     const gone = await db.one(
-      `UPDATE note SET deleted_at = ?, body = ' ', anchor = '', anchor_detail = NULL, anchor_label = '', seen = NULL
+      `UPDATE note SET deleted_at = ?, body = ' ', anchor = '', anchor_detail = NULL, anchor_label = '', seen = NULL, model_version = '', model_commit = ''
        WHERE id = ? AND owner_id = ? AND revision = ? AND deleted_at IS NULL RETURNING id`,
       clock.now(),
       path.id,

@@ -1076,6 +1076,7 @@ const noted = (id, body = "Text", more = {}) =>
     ...more,
   });
 const FULL = [1, 2, 3, 4, 5].map((number) => big(number)); // 5 mal 186 von 1024
+const EMPTIED = "UPDATE note SET deleted_at = ?, body = ' ', anchor = '', model_version = '', model_commit = ''";
 const usedBy = (person) => `SELECT used || ' kB, ' || notes || ' Notizen' FROM space WHERE owner_id = '${person}'`;
 
 works("Platz: Jedes Konto beginnt bei null", [], [[usedBy("p2"), "0 kB, 0 Notizen"]]);
@@ -1112,7 +1113,7 @@ works(
 );
 works(
   "Platz: Eine gelöschte Notiz braucht keinen mehr, ihre leere Zeile zählt noch als Notiz",
-  [noted("m", "x".repeat(3000)), ["UPDATE note SET deleted_at = ?, body = ' '", NOW]],
+  [noted("m", "x".repeat(3000)), [EMPTIED, NOW]],
   [[usedBy("p1"), "1 kB, 1 Notizen"]],
 );
 works(
@@ -1138,5 +1139,8 @@ const THOUSAND = [
    SELECT 'notiz-nummer-beispiel-' || i, 'p1', '', 'Text', '1', 'a', ?1, ?1 FROM n`,
   NOW,
 ];
+blocks("Platz: eine gelöschte Notiz, die ihren Text behält", noted("m"), [EMPTIED.replace("body = ' ', ", ""), NOW]);
+blocks("Platz: Text in der Version des Modells", noted("m", "Text", { model_version: "1".repeat(41) }));
+blocks("Platz: Text im Commit des Modells", noted("m", "Text", { model_commit: "a".repeat(65) }));
 works("Platz: tausend Notizen", [THOUSAND], [[usedBy("p1"), "1001 kB, 1000 Notizen"]]);
 blocks("Platz: eine Notiz mehr als tausend", THOUSAND, noted("m"));

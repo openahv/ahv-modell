@@ -12,7 +12,7 @@ import { clock, db, random, task } from "../plattform/index.js";
 import { reply } from "../rahmen/antwort.js";
 import { ApiError } from "../rahmen/fehler.js";
 import { checkContent } from "./arbeitsfassung.js";
-import { kilobytes, recount, withRoom } from "./platz.js";
+import { kilobytes, recount, stillAt, withRoom } from "./platz.js";
 import { contentOf, isDue, keepSteps, listOf, nameState } from "./verlauf.js";
 
 const PAGE = 50; // wie maxItems in der Schnittstelle
@@ -149,7 +149,7 @@ export const routes = {
       const states = () => (isKept ? kilobytes(row.draft) + (aside === null ? 0 : kilobytes(aside)) : 0);
       // Nach einem Streit gehören beide Stände in den Verlauf, sonst ginge einer verloren. Der übliche Zwischenstand ist nur schön zu haben.
       const size = aside === null ? { must: growth, extra: states } : { must: () => growth() + states() };
-      const done = await withRoom(member.id, { ...size, current: row.id }, async ({ steps, hasExtra }) =>
+      const done = await withRoom(member.id, { ...size, current: row.id, still: stillAt(row.id, body.revision) }, async ({ steps, hasExtra }) =>
         db.batch([
           ...steps,
           ...(isKept && hasExtra ? await keepSteps(row, { aside }) : []),

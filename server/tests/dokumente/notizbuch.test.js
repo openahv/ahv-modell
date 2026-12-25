@@ -86,6 +86,25 @@ test("ist das Konto voll, wartet nur die neue Notiz. Gelöschte gehen zuerst und
   assert.deepEqual([notebook.state.problem, notebook.state.place, laptop.entries.size], [null, "account", 0]);
 });
 
+test("im vollen Konto fragt es nicht alle zehn Sekunden wieder, auch wenn eine andere Notiz noch auf ihren Vorschlag wartet", async () => {
+  const { browser } = await start();
+  const laptop = await browser();
+  const notebook = await opened(laptop.window(), { isThere: async () => false });
+  await db.run("UPDATE space SET used = (SELECT allowed FROM own_space o WHERE o.owner_id = space.owner_id)");
+  const id = notebook.write(noteAt("Kein Platz"));
+  notebook.write(noteAt("Wartet auf ihren Vorschlag", { document: "vorschlag-nur-hier-beispiel" }));
+  await pass(PACE.account);
+  assert.equal(notebook.state.problem.field, "space");
+  const { asked } = laptop;
+  await pass(120_000, 10_000);
+  assert.equal(laptop.asked, asked);
+  await notebook.resume();
+  assert.ok(laptop.asked > asked, "wer es selbst nochmals versucht, bekommt eine Antwort");
+  notebook.remove(id);
+  await pass(PACE.account);
+  assert.equal(notebook.state.problem, null, "ohne diese Notiz ist auch das Problem weg");
+});
+
 test("fünfhundert Notizen lädt es einmal, danach holt es nur, was sich änderte", async () => {
   const { browser } = await start();
   const [laptop, phone] = [await browser(), await browser()];

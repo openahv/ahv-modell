@@ -203,6 +203,18 @@ export const SAVING = [
     "next[0]",
     "ist das Konto voll",
   ),
+  inBook(
+    "ohne Platz fragt es alle zehn Sekunden wieder",
+    "      const later = new Set();\n",
+    "      const later = new Set();\n      this.#refused.clear();\n",
+    "nicht alle zehn Sekunden",
+  ),
+  inBook(
+    "wer es selbst nochmals versucht, bekommt keine Antwort",
+    "    this.#refused.clear();\n    await this.send();",
+    "    await this.send();",
+    "nicht alle zehn Sekunden",
+  ),
   saving("ein Fenster hält fest, was im Konto keinen Platz hat", 'gone || problem?.code === "too_large"', "gone", "ist das Konto voll"),
   {
     ...saving("bei vollem Konto heisst es nur «zu gross»", "error.field in FULL", "false", "jede Störung"),

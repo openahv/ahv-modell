@@ -38,6 +38,7 @@ class Notebook {
   #sending = null;
   #failures = 0;
   #problem = null;
+  #refused = new Map(); // Kennung -> warum. Dafür ist im Konto kein Platz. Hinaus geht es erst wieder, wenn sich hier etwas geändert hat
   #closed = false;
 
   constructor({ device, ask, isThere }) {
@@ -118,6 +119,8 @@ class Notebook {
     if (revision > 0 || tried.length) this.#wait(id, null, revision);
     else {
       this.#waiting.delete(id); // sie kam noch nie im Konto an
+      this.#refused.delete(id);
+      if (!this.#waiting.size) this.#problem = null;
       this.#touch();
     }
     return () => {
@@ -132,6 +135,7 @@ class Notebook {
   }
 
   #wait(id, note, revision) {
+    this.#refused.clear();
     const before = this.#waiting.get(id);
     this.#waiting.set(id, { note, revision: before?.revision ?? revision, tried: before?.tried ?? [] });
     this.#touch();
@@ -185,22 +189,19 @@ class Notebook {
       // Was dazukommt, während etwas unterwegs ist, geht gleich mit. Was auf seinen Vorschlag wartet, kommt beim nächsten Mal dran.
       const later = new Set();
       // Ist das Konto voll, wartet diese eine, und die anderen gehen trotzdem. Gelöschte gehen immer zuerst, denn sie machen Platz.
-      const refused = new Set();
-      let full = null;
       for (;;) {
-        const next = [...this.#waiting.keys()].filter((one) => !later.has(one) && !refused.has(one));
+        const next = [...this.#waiting.keys()].filter((one) => !later.has(one) && !this.#refused.has(one));
         const id = next.find((one) => this.#waiting.get(one).note === null) ?? next[0];
         if (id === undefined || this.#closed) break;
         try {
           if (!(await this.#sendOne(id))) later.add(id);
         } catch (error) {
           if (!(error instanceof ApiError) || error.code !== "too_large") throw error;
-          refused.add(id);
-          full = error;
+          this.#refused.set(id, error);
         }
       }
       this.#failures = 0;
-      this.#problem = full;
+      this.#problem = [...this.#refused.values()].at(-1) ?? null;
       if (later.size) this.#touch();
     } catch (error) {
       if (!(error instanceof ApiError)) globalThis.reportError?.(error);
@@ -358,6 +359,7 @@ class Notebook {
   }
   async resume() {
     this.#failures = 0;
+    this.#refused.clear();
     await this.send();
     if (this.#problem === null && !this.#closed) await this.refresh();
   }

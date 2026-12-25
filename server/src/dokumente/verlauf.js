@@ -4,7 +4,7 @@
 
 import { clock, db } from "../plattform/index.js";
 import { ApiError } from "../rahmen/fehler.js";
-import { inOrder, kilobytes, withRoom } from "./platz.js";
+import { inOrder, kilobytes, stillAt, withRoom } from "./platz.js";
 
 const APART = { minutes: -10 };
 /** states: Stände je Dokument, named: davon höchstens mit Namen, kb: Kilobytes aller Stände zusammen. Ein Vorschlag braucht 5 bis 30. */
@@ -92,8 +92,8 @@ export const contentOf = (documentId, revision) =>
  */
 export async function nameState(document, revision, name) {
   const keep = async ({ steps }) => (await db.batch([...steps, ...(await keepSteps(document, { name }))])).at(-1).changed;
-  if (revision === document.revision && (await withRoom(document.owner_id, { must: () => kilobytes(document.draft), current: document.id }, keep)))
-    return true;
+  const size = { must: () => kilobytes(document.draft), current: document.id, still: stillAt(document.id, revision) };
+  if (revision === document.revision && (await withRoom(document.owner_id, size, keep))) return true;
   const states = await statesOf(document.id);
   const known = states.find((state) => state.revision === revision);
   if (!known) return false;

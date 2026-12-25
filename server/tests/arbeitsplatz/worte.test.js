@@ -12,6 +12,7 @@ for (const name of ["document", "location", "Node"]) Object.defineProperty(globa
 const modules = "../../../web/static/js/plattform/";
 const { joined } = await import(`${modules}arbeitsplatz/liste.js`);
 const { savedWords } = await import(`${modules}arbeitsplatz/kopf.js`);
+const { SPACE } = await import(`${modules}attrappe/aufrufe.js`);
 const { reasonOf, situationOf } = await import(`${modules}arbeitsplatz/lage.js`);
 const { bothTexts } = await import(`${modules}arbeitsplatz/streit.js`);
 const { nameOfPart, nameOfPath } = await import(`${modules}arbeitsplatz/namen.js`);
@@ -71,7 +72,8 @@ test("jede Störung hat einen Satz und einen Knopf, der hilft, und es steht imme
       assert.equal(text.includes("diesem Gerät"), place === "device", `${code}: ${text}`);
       assert.equal(text.includes("Fenster"), place === "window", `${code}: ${text}`);
     }
-  // Das Konto ist voll: wo der Text jetzt liegt, was man löschen kann, und ein Knopf, der dorthin führt
+  // Das Konto ist voll: wo der Text jetzt liegt, was man löschen kann, und ein Knopf, der dorthin führt. In den Sätzen stehen Zahlen aus der Schnittstelle
+  assert.deepEqual([SPACE.confirmed / SPACE.new, SPACE.notes, t("voll.bestaetigen").includes("zehnmal")], [10, 1000, true]);
   for (const place of ["device", "window"])
     for (const [field, word] of [
       ["space", "Notizen"],
