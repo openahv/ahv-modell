@@ -917,11 +917,21 @@ def test_the_rules_for_hard_situations_lead_to_answers_that_exist(
     broken.content["lagen"] = {
         "words": {"tod": ["Gestorben"]},
         "rules": [{"lage": "tod", "all": ["tod", "familie"], "answers": ["trost"]}],
+        "guide": {
+            "answer": "rat",
+            "without": [],
+            "empty": [{"all": ["tod"], "none": []}],
+            "rules": [{"all": ["ich"], "none": []}],
+        },
+        "site": {"named": "seite", "answers": []},
     }
     bauen.situations(broken, known)
     assert broken.problems == [
         "lagen.yaml, tod: «Gestorben» kommt so in keiner Frage vor",
         "lagen.yaml: «familie» gibt es nicht",
+        "lagen.yaml: «ich» gibt es nicht",
+        "lagen.yaml: «seite» gibt es nicht",
+        "lagen.yaml: «antwort.rat» gibt es nicht",
         "lagen.yaml: «antwort.trost» gibt es nicht",
     ]
 

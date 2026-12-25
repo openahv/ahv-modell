@@ -23,6 +23,9 @@ words:
     im grab, ertrunk*, erschoss*, ermordet*, leblos*, verscholl*, unheilbar*, noch wenige wochen, noch wenige tage, noch wenige monate, nicht mehr aufgewacht, nicht aufgewacht, numm ufgwacht, nach langem leiden
   ]
   verloren: [verlor, verloren, verlust, verlure, verluscht, nicht mehr da, nicht mehr hier, numm da, numme da, numm do, numme do]
+  # Kann beides heissen: gestorben oder verletzt
+  verungluckt: [verungluck*, abgesturzt, abgestuerzt, verschutt*, uberfahren, vom gerust, vom dach, lawine]
+  uberlebt: [uberlebt, verletz*, im spital, reha, gebroch*, rollstu*, arbeitsunfahig*, krankgeschr*, taggeld*, bin verungluckt, ich verungluckt, bin vom]
   # Was man sonst noch verliert
   verloren_sonst: [stelle, arbeitsstelle, arbeitsplatz, lehrstelle, job, arbeit, viel geld, geld verloren, geld nicht mehr da, ausweis, karte, anspruch verloren, jahre, wert, wohnung, vertrauen]
   familie: [
@@ -44,7 +47,7 @@ words:
   pensioniert: [
     pensioniert*, pension, pensionar*, rentner*, altersrent*, meine rente, meine eigene rente, meine eigene, mini rente, meine ahv, mini ahv, eigene ahv, eigene rente,
     schon ahv, bereits ahv, schon rente, bereits rente, schon eine rente, bereits eine rente, schon eine ahv, bereits eine ahv, beziehe ahv, beziehen ahv,
-    bekomme ahv, bekommen ahv, bekommt ahv, bezieht ahv, habe ahv, ahv bezuger*, ahv rentner*, plafon*, ehepaarrent*, zuschlag*, mehr ahv, mehr rente, mehr altersrente, im ruhestand,
+    schon die ahv, bereits die ahv, bekomme die ahv, beziehe die ahv, bekomme ahv, bekommen ahv, bekommt ahv, bezieht ahv, habe ahv, ahv bezuger*, ahv rentner*, plafon*, ehepaarrent*, zuschlag*, mehr ahv, mehr rente, mehr altersrente, im ruhestand,
     in rente
   ]
   # «Mein Mann war pensioniert» sagt nichts über die Person, die fragt.
@@ -60,6 +63,7 @@ words:
     ehe aufgelos*, auflosung der ehe, ehe uf, partnerschaft auflos*, partnerschaft aufgelos*, getrennt lebend, leben getrennt, lebe getrennt, nicht mehr verheiratet,
     nicht mehr mann und frau, ehe annullier*, klage eingereicht
   ]
+  wiederheirat: [wiederheirat*, wiederverheirat*, wiedervermahl*, wieder heirat*, wieder verheirat*, heirate wieder, heiraten wieder, erneut heirat*, nochmal heirat*, nochmals heirat*, neu heirat*, neu verheirat*, zweite ehe, zweiten ehe, zweites mal heirat*, zweiten mal heirat*, wieder hurat*, wider hurat*, nomal hurat*, nomol hurat*, nomal heirat*, nomol heirat*]
   trennung: [trenn*, getrennt*, trennig, nicht mehr zusammen, nid me zame, gehen auseinander, sind auseinander, auseinandergegangen, auseinandergelebt, ausgezogen, verlassen hat, hat mich verlassen, sich von mir]
   trennung_sonst: [ahv und iv, iv und ahv, von der iv, von der ahv, kasse, kassen, fonds, rechnung*, versteuer*, besteuer*]
   person: [
@@ -75,8 +79,17 @@ words:
     leukamie, chemo*, multiple sklerose, parkinson*, hirnschlag*, schlaganf*, hirnblut*, herzinfarkt*, infarkt*, epilep*, rheuma*, arthr*, gelahmt*, lahmung*,
     querschnitt*, autis*, rollstu*, "*unfall", "*krebs", "*tumor", "*infarkt", "*krankheit", "*krankung", "*syndrom", "*gebrechen", "*lahmung", demenz*, dement*, alzheimer*,
     erblind*, sehbehind*, gehorlos*, sehe nichts, sehe fast nichts, sehe kaum, hore nichts, hore kaum, eingliederung*, umschul*, ersten arbeitsmarkt, long covid, chronisch krank*, chronische schmerzen, psychisch*, psychose*, schizo*, trauma*, bandscheib*, amputi*, taggeld*, krankentaggeld*, diagnos*,
-    burnuut, reha, dialys*
+    burnuut, reha, dialys*, vom gerust, vom dach, von der leiter, vom pferd, vom velo, die treppe, gesturzt, sturz, sturze, angefahren, uberfahren, zusammengebroch*,
+    beinbruch, gebrochen, abgesturzt
   ]
+  # Wer im Alltag Hilfe braucht, meist im Alter
+  hilflos: [
+    hilflos*, pflegebedurf*, pflegefall, demenz*, dement*, alzheimer*, beim anziehen, beim waschen, beim duschen, beim essen, beim aufstehen, anziehen, auf die toilette,
+    aufs wc, braucht hilfe im, hilfe im alltag, hilfe im haushalt, bettlagrig*, rund um die uhr, nicht mehr allein, nicht mehr alleine, numm elei*,
+    numme elei*, duschen, aalegg*, aalege, aazie*
+  ]
+  # Wer selbst pflegt, meint die Gutschriften
+  pflegende: [ich pflege, wir pflegen, pflege ich, pflegen wir, betreue, betreuen, gutschrift*]
   nicht: [nicht, nicht mehr, nid, nod, numm, numme, nimmer, kaum, keine, weniger, reduz*, nur noch, unmoglich]
   arbeiten: [arbeit*, schaffe, schaffen, schafft, job, beruf*, pensum, prozent, handwerk*, bau]
   gesundheit: [
@@ -99,10 +112,19 @@ words:
     ausland, auslandaufenthalt*, auslandsaufenthalt*, auslandjahr*, auslandsjahr*, ausgewandert*, auslandschweizer*, auslandeinsatz*, auslandsemest*, weltreise*, in die schweiz, i d schwiz, nach hause, wieder heim, zuruck heim, daheim, heimat zuruck, expat*, entsandt*, entsend*, freiwillige versicherung, freiwillige ahv
   ]
   schweiz: [schweiz, schwiz, schwyz]
+  # «aus Peru heim», nicht das Heim. Darum nur zusammen mit einem Land
+  heim: [heim, heimkomm*, heimzieh*, heimreis*, hei, daheim, nach hause]
   land: [
-    deutschland, osterreich, frankreich, italien, spanien, portugal, england, grossbritannien, irland, belgien, holland, niederlande, danemark, schweden, norwegen,
-    finnland, griechenland, turkei, kroatien, serbien, kosovo, bosnien, polen, ungarn, usa, amerika, kanada, mexiko, brasilien, argentinien, chile, kolumbien, costa rica,
-    australien, australie, neuseeland, thailand, singapur, japan, china, indien, dubai, israel, sudafrika, kenia, afrika, asien, europa, london, berlin, paris, new york
+    afghanistan, agypten, albanien, algerien, andorra, angola, argentinien, armenien, aserbaidschan, athiopien, australien, australie, bahrain, bangladesch, belgien,
+    belize, bolivien, bosnien, botswana, brasilien, bulgarien, burma, chile, china, costa rica, danemark, deutschland, dominikanische republik, dubai, ecuador,
+    elfenbeinkuste, emirate, england, eritrea, estland, finnland, frankreich, gambia, georgien, ghana, griechenland, grossbritannien, guatemala, haiti, holland, honduras,
+    hongkong, indien, indonesien, irak, iran, irland, island, israel, italien, jamaika, japan, jordanien, kambodscha, kamerun, kanada, kapverden, kasachstan, katar, kenia,
+    kolumbien, kongo, kosovo, kroatien, kuba, kuwait, laos, lettland, libanon, liberia, libyen, liechtenstein, litauen, luxemburg, madagaskar, malaysia, mali, malta,
+    marokko, mauritius, mazedonien, nordmazedonien, mexiko, moldawien, monaco, mongolei, montenegro, mosambik, myanmar, namibia, nepal, neuseeland, nicaragua, niederlande,
+    nigeria, norwegen, oman, osterreich, pakistan, panama, paraguay, peru, philippinen, polen, portugal, ruanda, rumanien, russland, sambia, saudiarabien, schottland,
+    schweden, senegal, serbien, simbabwe, singapur, slowakei, slowenien, somalia, spanien, sri lanka, sudafrika, sudkorea, korea, sudan, syrien, taiwan, tansania, thailand,
+    tschechien, tunesien, turkei, uganda, ukraine, ungarn, uruguay, usa, amerika, staaten, venezuela, vietnam, zypern, afrika, asien, europa, sudamerika, ubersee, bali,
+    mallorca, london, berlin, paris, new york
   ]
   entsandt: [entsand*, entsend*]
   frueher_dort: [war, waren, gewesen, gelebt, gewohnt, gearbeitet, gsi, gschaffet, gschafft, weg, verbracht]
@@ -114,6 +136,13 @@ words:
   ]
   fremde: [zuwander*, einwander*, auslander*, migration, fluchtling*, asyl*]
 
+  # ---- Früher aufhören
+  fruher: [vorbezug*, vorbezieh*, vorbezog*, fruhpension*, fruhrent*, vorzeitig pension*, vorzeitig in pension, vorzeitig in rente, fruher in pension, fruher in rente, fruher aufhor*, fruher pension*]
+  mit_63: [mit 60, mit 61, mit 62, mit 63, mit 64, mit sechzig, mit einundsechzig, mit zweiundsechzig, mit dreiundsechzig, mit vierundsechzig]
+  rente_mit_63: [rente mit 60, rente mit 61, rente mit 62, rente mit 63, rente mit 64, pension mit 60, pension mit 61, pension mit 62, pension mit 63, pension mit 64]
+  aufhoren: [pension*, rente, ruhestand, aufhor*, ufhor*, uufhor*, ahv beziehen, ahv bekommen, ahv holen]
+  damals: [damals, durfte, durften, konnte man, konnten, wann hat, verschoben, warum]
+
   # ---- Das Netz darunter: Wer so fragt, meint sich selbst und braucht eine Stelle, die hilft
   mein_partner: [
     mein mann, meinem mann, meinen mann, meines mannes, meine frau, meiner frau, min maa, min ma, mi ma, mim ma, mini frau, minere frau, mi frau, mein gatte*, meine gattin,
@@ -124,7 +153,29 @@ words:
   hilfe: [
     steht mir, stoht mer, staht mir, stat mer, steht uns, stehen mir, mir zu, uns zu, was bekomme ich, bekomme ich etwas, bekomme ich geld, bekomme ich was, bekommen wir etwas,
     gibt es geld, gibts geld, gits geld, gibt es hilfe, gibt es etwas, unterstutzung*, anspruch, wer hilft, hilfe, wo melde, wo muss ich, wo mues i,
-    wo mussen wir, an wen, welche stelle, wer ist zustandig, zustandig, wohin, was muss ich, was mussen wir, was nun, was jetzt
+    wo mussen wir, an wen, welche stelle, wer ist zustandig, zustandig, wohin, was muss ich, was mussen wir, was nun, was jetzt, wo melden, wo anmelden, wo kann ich,
+    bekommt er, bekommt sie, bekommen sie, bekommt man, steht ihm, steht ihr, steht ihnen, ihm zu, ihr zu, ihnen zu, wo muss er, wo muss sie, was gibt es
+  ]
+  andere: [er, sie, ihm, ihr, ihnen, kolleg*, nachbar*, bekannte, bekannter, freund, freundin, jemand]
+  eigene_rente: [
+    meine rente, meiner rente, meine ahv, meiner ahv, mini rente, mini ahv, bekomme ich, kriege ich, erhalte ich, habe ich anspruch, muss ich, verliere ich, fehlen mir,
+    gilt das fur mich, was passiert mit mir, was ist mit mir
+  ]
+  betrifft: [ahv, rente, renten, pension*, altersrent*]
+  # Was andere behaupten, ist keine Bitte um Hilfe
+  meinung: [sagt, sagen, meint, meinen, behauptet, behaupten, findet, glaubt, erzahlt, gehort, gelesen, heisst es, streiten]
+  # Fragen zu den Finanzen der AHV
+  finanzen: [
+    finanz*, fonds, defizit*, umlage*, mehrwertsteuer*, lohnprozent*, prognose*, szenario*, prozent, durchschnitt*, vergleich*, wie viele, zinsen, borse, aktien, bund,
+    sanier*, parlament*, volk, politik*, jungen, alterung, konsum*, lohnbeitrag*, wachstum*
+  ]
+  # Wer die Seite bedient
+  bedienung: [
+    seite, webseite, website, homepage, internetseite, rechner*, openahv, regler*, schieberegler*, grafik*, diagramm*, bild, bilder, link, links, szenari*, variant*,
+    einstellung*, einstellen, speicher*, gespeichert*, abspeicher*, teilen, browser*, handy*, computer*, laptop*, tablet*, bildschirm*, schrift*, vorlesen, barriere*, sprache*,
+    franzosisch*, englisch*, italienisch*, romanisch*, download*, herunterlad*, runterlad*, datei*, csv, excel, pdf, drucken, prasent*, einbett*, einbinden, code, github,
+    python, install*, app, team, euch, eure, eurer, euren, ihr, fehler*, mithelf*, mitmach*, mitarbeit*, unterricht*, schule*, zitier*, quelle*, methodenbericht*, modell*,
+    passwort*, login, daten, datenschutz*, cookie*, ki, linie*, farb*, kurve*, tabelle*, zahl, zahlen, anzeig*, ladt, laden, zuruckset*, einbau*
   ]
 
   kann_nicht: [
@@ -165,11 +216,15 @@ rules:
   - {lage: tod, all: [verloren, familie], none: [verloren_sonst, statistik, geld_des_staates], answers: [todesfall, witwenrente_wer, verwitwet]}
   - {lage: tod, all: [todesfall], none: [statistik, geld_des_staates], answers: [todesfall, witwenrente_wer, verwitwet]}
   - {lage: tod, all: [waisen], none: [statistik, geld_des_staates, modell], answers: [todesfall, witwenrente_wer]}
+  - {lage: tod, all: [verungluckt, familie], none: [uberlebt, kann_nicht, statistik, modell], answers: [todesfall, witwenrente_wer, verwitwet]}
   # Wer eine Witwenrente bekommt, ohne dass jemand gestorben ist
   - {lage: tod, all: [witwen], none: [statistik, geld_des_staates, dreizehnte, modell], answers: [witwenrente_wer, todesfall, witwen]}
   # Eine Ehe geht zu Ende
+  - {lage: scheidung, all: [wiederheirat], none: [statistik], answers: [persoenliche_fragen, witwenrente_wer, scheidung]}
   - {lage: scheidung, all: [scheidung], none: [statistik], answers: [scheidung, persoenliche_fragen]}
   - {lage: scheidung, all: [trennung, person], none: [statistik, trennung_sonst], answers: [scheidung, persoenliche_fragen]}
+  # Jemand braucht im Alltag Hilfe
+  - {lage: hilflos, all: [hilflos], none: [pflegende, statistik, modell, geld_des_staates], answers: [pflege, ergaenzungsleistungen]}
   # Jemand kann nicht mehr arbeiten
   - {lage: krank, all: [krank], none: [krank_nicht, statistik, geld_des_staates], answers: [invaliditaet, iv_unterschied]}
   - {lage: krank, all: [nicht, arbeiten, gesundheit], none: [krank_nicht, statistik, geld_des_staates], answers: [invaliditaet, iv_unterschied]}
@@ -180,7 +235,12 @@ rules:
   - {lage: ausland, all: [zuruck, schweiz, person], none: [weggehen, fremde, statistik, geld_des_staates], answers: [rueckkehr, beitragsluecke, zwei_laender]}
   - {lage: ausland, all: [entsandt], none: [weggehen, fremde, statistik], answers: [zwei_laender, rueckkehr, auslandschweizer]}
   - {lage: ausland, all: [zuruck, land], none: [weggehen, fremde, statistik], answers: [rueckkehr, beitragsluecke, zwei_laender]}
+  - {lage: ausland, all: [heim, land], none: [weggehen, fremde, statistik, geld_des_staates], answers: [rueckkehr, beitragsluecke, zwei_laender]}
   - {lage: ausland, all: [land, frueher_dort, dauer, person], none: [weggehen, fremde, statistik], answers: [rueckkehr, beitragsluecke, zwei_laender]}
+  # Jemand will früher aufhören
+  - {lage: fruher, all: [fruher], none: [tod, hinterlassene, krank, statistik, modell, geld_des_staates, dreizehnte, damals], answers: [frueher_aufhoeren, teilrente]}
+  - {lage: fruher, all: [rente_mit_63], none: [tod, hinterlassene, krank, statistik, modell, geld_des_staates, dreizehnte, damals], answers: [frueher_aufhoeren, teilrente]}
+  - {lage: fruher, all: [mit_63, aufhoren, ich], none: [tod, hinterlassene, krank, statistik, modell, geld_des_staates, dreizehnte, damals], answers: [frueher_aufhoeren, teilrente]}
   # Jemand geht weg
   - {lage: ausland, all: [weggehen, person], none: [fremde, statistik], answers: [ausland_geld_zurueck, auslandschweizer]}
   # Das Netz: gilt nur, wenn keine Regel oben zutrifft und die Suche raten müsste (unsure). Die Ausgleichskasse ist dann nie falsch.
@@ -189,4 +249,31 @@ rules:
   - {lage: unklar, unsure: true, all: [kann_nicht, arbeiten], none: [krank_nicht, statistik, modell], answers: [invaliditaet, harte_arbeit_frueher, persoenliche_fragen]}
   - {lage: unklar, unsure: true, all: [mein_partner, ich], none: [statistik, modell], answers: [persoenliche_fragen, todesfall, scheidung]}
   - {lage: unklar, unsure: true, all: [hilfe, familie], none: [statistik, modell], answers: [persoenliche_fragen, todesfall, invaliditaet]}
+  - {lage: unklar, unsure: true, all: [hilfe, andere], none: [statistik, modell, bedienung], answers: [persoenliche_fragen, todesfall, invaliditaet]}
   - {lage: unklar, unsure: true, all: [hilfe, ich], none: [statistik, modell], answers: [persoenliche_fragen, anmelden, invaliditaet]}
+
+# Der Weg zur Auskunft. Trifft eine Regel oben zu (ausser jenen zum Modell) oder eine von hier, steht er immer unter den ersten zwei Antworten. Es werden immer
+# neue Wörter kommen, an die niemand gedacht hat. Ist die erste Antwort falsch, bleibt so niemand ohne Hilfe.
+guide:
+  answer: persoenliche_fragen
+  without: [modell]
+  # Findet die Suche gar nichts, ist die Auskunft besser als ein leeres Feld
+  empty:
+    - {all: [betrifft, ich], none: [statistik, modell, dreizehnte, geld_des_staates, finanzen, meinung, bedienung]}
+    - {all: [betrifft, familie], none: [statistik, modell, dreizehnte, geld_des_staates, finanzen, meinung, bedienung]}
+  rules:
+    - {all: [hilfe, ich], none: [statistik, modell, dreizehnte, geld_des_staates, finanzen, meinung, bedienung]}
+    - {all: [hilfe, familie], none: [statistik, modell, dreizehnte, geld_des_staates, finanzen, meinung, bedienung]}
+    - {all: [hilfe, andere], none: [statistik, modell, dreizehnte, geld_des_staates, finanzen, meinung, bedienung]}
+    - {all: [mein_partner], none: [statistik, modell, dreizehnte, geld_des_staates, finanzen, meinung, bedienung]}
+    - {all: [eigene_rente], none: [statistik, modell, dreizehnte, geld_des_staates, finanzen, meinung, bedienung]}
+
+# Antworten zur Bedienung der Seite. Nennt eine Frage nichts aus der Gruppe «bedienung», kommen sie nur, wenn sie deutlich passen, und bei einer persönlichen Frage nie.
+site:
+  named: bedienung
+  answers: [
+    rechner_bedienen, rechner_dauer, zuruecksetzen, varianten_vergleichen, regler_grenzen, zeitraum, farben, schatten, einstellung_teilen, barrierefrei, grafik_bild,
+    franken_statt_prozent, szenario_wechseln, rechner_laedt_nicht, linie_bewegt_sich_nicht, variante_weg, variante_loeschen, praesentation, csv_excel, einbetten,
+    link_spaeter, antwortet_ki, zielsuche, was_einstellen, regler_handy, fachbegriffe, selbst_installieren, methodenbericht, sprachen, herunterladen, code, verwenden,
+    schule, zitieren, mitmachen, fehler_melden, fehler_korrigiert, kontakt, datenschutz
+  ]
