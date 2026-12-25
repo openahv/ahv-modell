@@ -126,7 +126,7 @@ export async function attachmentsFor(t, { kind, spot, shareToken = null, chat, f
   const here = OWN_PAGES.has(page) || !page ? "" : `seite:${page}`;
   const subject = spot || here;
   const [place, setting, model, member] = await Promise.all([
-    subject && subject !== here ? orNothing(placeOfSpot(subject)) : null,
+    subject && subject !== here ? orNothing(placeFor(t, { kind, subject, isOwn: true })) : null,
     PERSONAL.has(kind) || chat ? null : orNothing(settingFrom(from)),
     ABOUT_NUMBERS.has(kind) ? orNothing(currentModel()) : null,
     orNothing(session()),
@@ -191,10 +191,14 @@ const modelInWords = (t, text) => {
   return t("anhang.modell_wert", { version, commit });
 };
 
+/** Beim Einspruch gegen den Entscheid über das eigene Profil liest die Person «Ihr Profil», das Team «Profil einer Person». */
+const placeFor = async (t, { kind, subject, isOwn }) =>
+  isOwn && kind === "appeal" && subject === "person" ? { label: t("stelle.ihr_profil"), link: null } : placeOfSpot(subject);
+
 /** Was an einer gesendeten Meldung hängt, in denselben Worten wie beim Senden. */
-async function attachedOf(t, { subject, context }) {
+async function attachedOf(t, { kind, subject, context }, isOwn) {
   const place = async (spot) => {
-    const { label, link } = await placeOfSpot(spot).catch(() => ({ label: spot, link: null }));
+    const { label, link } = await placeFor(t, { kind, subject: spot, isOwn }).catch(() => ({ label: spot, link: null }));
     return link ? el("a", { href: link, target: "_blank", rel: "noopener" }, label) : label;
   };
   const { page, setting, chat, model_version: model, device } = context;
@@ -227,13 +231,13 @@ export const attachmentRow = (t, { name, value, more = null }, remove = null) =>
 /**
  * Die Liste zu einer gesendeten Meldung, für die Person und für das Team. Sie steht sofort da und füllt sich, sobald die Namen der Stellen geladen sind.
  * @param {{ subject: string, context: object }} ticket
- * @param {{ isOpen?: boolean }} [options] isOpen: was sich aufklappen lässt, ist schon offen
+ * @param {{ isOpen?: boolean, isOwn?: boolean }} [options] isOpen: was sich aufklappen lässt, ist schon offen. isOwn: Die Person selbst liest es
  * @returns {HTMLElement | null} null, wenn nichts mitging
  */
-export function attachedList(t, ticket, { isOpen = false } = {}) {
+export function attachedList(t, ticket, { isOpen = false, isOwn = false } = {}) {
   if (!ticket.subject && !Object.keys(ticket.context).length) return null;
   const list = el("ul", { class: "h-attached", "aria-busy": "true" });
-  attachedOf(t, ticket).then((attached) => {
+  attachedOf(t, ticket, isOwn).then((attached) => {
     list.append(...attached.map((row) => attachmentRow(t, row)));
     for (const details of list.querySelectorAll("details")) details.open = isOpen;
     list.removeAttribute("aria-busy");

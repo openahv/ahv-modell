@@ -30,6 +30,7 @@ nachweis.zu_wenig: "Das genügt noch nicht. Es braucht einen starken Beleg oder 
 
 # --- Neue Organisation ---
 org.titel: "Organisation zu {domains}"
+org.zwei: "Zwei neue Organisationen auf einmal gehen nicht. Zählen Sie nur einen der beiden Belege."
 org.satz: "Was Sie hier eintragen, merkt sich die Seite. Suchen Sie die Organisation selbst, nicht über einen Link der Person."
 org.name: "Name der Organisation"
 org.kreis: "Wer bekommt dort ein Postfach?"

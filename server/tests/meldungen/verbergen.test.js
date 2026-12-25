@@ -346,7 +346,7 @@ async function hideForGood(kind) {
   assert.equal(target.paused, true);
   assert.equal((await team("POST", path, { decision: "hide", rule: "taeuschung", reason: "Ein Satz." })).status, 204);
   const after = (await look()).target;
-  assert.deepEqual([after.state, after.paused, after.rule], ["hidden", false, "taeuschung"]);
+  assert.deepEqual([after.state, after.paused, after.rule, after.reason], ["hidden", false, "taeuschung", "Ein Satz."]);
   const closed = { do: "close", result: "hidden", message: "Wir haben es verborgen.", seen };
   assert.equal((await team("POST", `/admin/tickets/${code}`, closed)).status, 200);
   const { status, body } = await person("POST", "/tickets", objection);
@@ -354,7 +354,4 @@ async function hideForGood(kind) {
   assert.equal(await db.value("SELECT not_by FROM ticket WHERE code = ?", body.code), "team");
 }
 test("was vorläufig zu ist, kann ein Mensch endgültig verbergen, mit Regel und Einspruch: ein Vorschlag", () => hideForGood("edition"));
-// Bis 129 das in seinem Entscheid erlaubt, steht es hier als offener Punkt und nicht als Fehler
-test("was vorläufig zu ist, kann ein Mensch endgültig verbergen, mit Regel und Einspruch: ein Profil", { todo: "wartet auf 129" }, () =>
-  hideForGood("person"),
-);
+test("was vorläufig zu ist, kann ein Mensch endgültig verbergen, mit Regel und Einspruch: ein Profil", () => hideForGood("person"));
