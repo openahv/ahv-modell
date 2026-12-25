@@ -101,8 +101,9 @@ const TOUR = [
   ["listSnapshots", { who: G, at: { id: OWN } }],
   ["getSnapshot", { who: G, at: { id: OWN, revision: 1 } }],
   ["nameSnapshot", { who: G, at: { id: OWN, revision: 1 } }],
+  ["restoreDocument", { who: G, at: { id: "neues-dokument-beispiel-1" } }], // Auch was nie weg war, kommt zurück
   ["trashDocument", { who: G, at: { id: "neues-dokument-beispiel-1" } }],
-  ["restoreDocument", { who: G, at: { id: "neues-dokument-beispiel-1" } }],
+  ["eraseDocument", { who: G, at: { id: "neues-dokument-beispiel-1" } }],
   ["setShare", { who: G, at: { id: OWN }, keep: "share" }],
   ["getShared", { body: (kept) => ({ token: kept.share.share_token }) }],
   [

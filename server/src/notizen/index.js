@@ -6,6 +6,7 @@
 // Kam eine Antwort nicht an, sendet das Gerät dasselbe nochmals. Steht es schon da, ist das kein Streit, sondern erledigt.
 
 import { ownerOf } from "../dokumente/arbeitsfassung.js";
+import { kilobytes, withRoom } from "../dokumente/platz.js";
 import { forgetGone, rememberGone } from "../kern/loeschliste.js";
 import { clock, db, task } from "../plattform/index.js";
 import { reply } from "../rahmen/antwort.js";
@@ -66,26 +67,53 @@ const values = (note, now) => [
   now,
 ];
 
-// Beide geben die neue Zeile zurück oder null, wenn ein anderes Gerät schneller war.
-const insert = (id, note, member, now = clock.now()) =>
-  db.one(
-    `INSERT INTO note (document_id, anchor, anchor_detail, anchor_label, body, seen, model_version, model_commit, updated_at, created_at, id, owner_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING RETURNING *`,
-    ...values(note, now),
-    now,
-    id,
+// Beide Schritte geben die neue Zeile zurück oder keine, wenn ein anderes Gerät schneller war.
+const insert = (id, note, member, now = clock.now()) => [
+  `INSERT INTO note (document_id, anchor, anchor_detail, anchor_label, body, seen, model_version, model_commit, updated_at, created_at, id, owner_id)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING RETURNING *`,
+  ...values(note, now),
+  now,
+  id,
+  member.id,
+];
+const update = (id, note, member, now = clock.now()) => [
+  `UPDATE note SET document_id = ?, anchor = ?, anchor_detail = ?, anchor_label = ?, body = ?, seen = ?, model_version = ?, model_commit = ?,
+     updated_at = ?, revision = revision + 1
+   WHERE id = ? AND owner_id = ? AND revision = ? AND deleted_at IS NULL RETURNING *`,
+  ...values(note, now),
+  id,
+  member.id,
+  note.revision,
+];
+
+const AT_ONCE = 100; // so viele leere Zeilen gehen, wenn die Zahl der Notizen erreicht ist
+/**
+ * Schreibt eine Notiz, wenn sie im Konto noch Platz hat. Gelöschte zählen noch mit, denn sie sagen anderen Geräten Bescheid. Wird es eng, gehen davon
+ * zuerst die ältesten. Wer dann noch eine alte Seite offen hat, erfährt vom Löschen erst mit dem nächsten Laden.
+ */
+async function write(step, note, known, member) {
+  const size = (one) =>
+    one ? kilobytes(one.anchor, toJson(one.anchor_detail), one.anchor_label, one.body, toJson(one.seen), one.model.version, one.model.commit) : 0;
+  const still = known ? ["(SELECT 1 FROM note WHERE id = ? AND revision = ? AND deleted_at IS NULL)", known.id, known.revision] : undefined;
+  const save = () =>
+    withRoom(
+      member.id,
+      { must: () => size(note) - size(known), still },
+      async ({ steps }) => (await db.batch([...steps, step])).at(-1).rows[0] ?? null,
+    );
+  try {
+    return await save();
+  } catch (error) {
+    if (error.detail !== "space: zu viele Notizen") throw error;
+  }
+  const isFreed = await db.run(
+    "DELETE FROM note WHERE id IN (SELECT id FROM note WHERE owner_id = ? AND deleted_at IS NOT NULL ORDER BY deleted_at LIMIT ?)",
     member.id,
+    AT_ONCE,
   );
-const update = (id, note, member, now = clock.now()) =>
-  db.one(
-    `UPDATE note SET document_id = ?, anchor = ?, anchor_detail = ?, anchor_label = ?, body = ?, seen = ?, model_version = ?, model_commit = ?,
-       updated_at = ?, revision = revision + 1
-     WHERE id = ? AND owner_id = ? AND revision = ? AND deleted_at IS NULL RETURNING *`,
-    ...values(note, now),
-    id,
-    member.id,
-    note.revision,
-  );
+  if (!isFreed) throw new ApiError("too_large", { field: "notes" });
+  return save();
+}
 
 /** Aufrufe aus der Schnittstelle. Der Name ist die operationId, die Funktion bekommt { path, query, body, member, … }. */
 export const routes = {
@@ -129,7 +157,7 @@ export const routes = {
     if (!known && body.revision !== 0) throw new ApiError("not_found");
     const note = { document: null, anchor_detail: null, anchor_label: "", seen: null, ...known, ...body };
     await check(note, known, member);
-    const saved = await (known ? update : insert)(path.id, note, member);
+    const saved = await write((known ? update : insert)(path.id, note, member), note, known, member);
     if (saved) return view(saved);
     // Zwischen Lesen und Schreiben kam etwas dazwischen, oder die Kennung ist vergeben: an jemand anderen oder an eine gelöschte Notiz.
     const current = await ownNote(path.id, member);
@@ -143,7 +171,7 @@ export const routes = {
     if ((query.revision ?? known.revision) !== known.revision) return reply(409, view(known));
     await rememberGone(path.id, "erased");
     const gone = await db.one(
-      `UPDATE note SET deleted_at = ?, body = ' ', anchor = '', anchor_detail = NULL, anchor_label = '', seen = NULL
+      `UPDATE note SET deleted_at = ?, body = ' ', anchor = '', anchor_detail = NULL, anchor_label = '', seen = NULL, model_version = '', model_commit = ''
        WHERE id = ? AND owner_id = ? AND revision = ? AND deleted_at IS NULL RETURNING id`,
       clock.now(),
       path.id,

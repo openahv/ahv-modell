@@ -194,6 +194,24 @@ test("ein volles Blatt nimmt nichts mehr an und sagt, wie viel Platz hat", async
   await page.says(N["blatt.voll"].replace("{zahl}", "4000"));
 });
 
+test("hat eine Notiz im Konto keinen Platz mehr, steht bei den Notizen, wo sie liegt und was hilft", async (t) => {
+  await open();
+  const { HANDLERS, Refusal } = await import("../../../web/static/js/plattform/attrappe.js");
+  const { mock } = t.mock.method(HANDLERS, "saveNote", () => {
+    throw new Refusal("too_large", { field: "space" });
+  });
+  mark("goal").click();
+  type(fresh(), "Kein Platz");
+  const hint = () => column().querySelector(".n-notes .hinweis")?.textContent ?? "";
+  await until(() => hint().startsWith(N["voll.platz"]), "Der Hinweis fehlt");
+  // Vom vorigen Test ist hier noch ein Fenster offen. Dann sichert nur jenes auf dem Gerät
+  assert.ok(hint().endsWith(N["voll.geraet"]) || hint().endsWith(N["voll.fenster"]), hint());
+  assert.ok(papers().includes("Kein Platz") || document.activeElement.textContent === "Kein Platz", "der Text steht noch da");
+  mock.restore();
+  type(document.activeElement, ".");
+  await until(() => hint() === "", "Der Hinweis bleibt stehen, obwohl die Notiz im Konto ist");
+});
+
 test("in die Begründung: Aus einer Notiz wird ein Einwand oder ein Grund, und sie selbst bleibt privat", async () => {
   await open();
   inHead("Notizen").click();

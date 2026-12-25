@@ -143,6 +143,7 @@ const TABLES = {
   document_snapshot: [2, { [WORK]: "*" }],
   note: [2, { [WORK]: "*" }],
   shelf: [2, { [WORK]: "*" }],
+  space: [2, { [WORK]: "used notes", nichts: "owner_id" }], // wie viel Platz diese Arbeit braucht. In Stufe 1 steht bei allen null
   edition: [2, { [WORK]: "*" }],
   edition_result: [2, { [WORK]: "*" }],
   link_bar: [2, { [WORK]: "*" }], // wie bei der Fassung die Regel und der Satz des Teams, dazu ein Prüfwert statt des Textes

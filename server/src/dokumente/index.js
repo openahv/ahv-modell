@@ -12,6 +12,7 @@ import { clock, db, random, task } from "../plattform/index.js";
 import { reply } from "../rahmen/antwort.js";
 import { ApiError } from "../rahmen/fehler.js";
 import { checkContent } from "./arbeitsfassung.js";
+import { kilobytes, recount, stillAt, withRoom } from "./platz.js";
 import { contentOf, isDue, keepSteps, listOf, nameState } from "./verlauf.js";
 
 const PAGE = 50; // wie maxItems in der Schnittstelle
@@ -101,10 +102,11 @@ export const routes = {
     if ((await db.value("SELECT count(*) FROM document WHERE owner_id = ?", member.id)) >= MOST_DOCUMENTS)
       throw new ApiError("too_large", { field: "documents" });
     const now = clock.now();
+    const draft = JSON.stringify(body.draft);
     for (let tries = 0; tries < CODE_TRIES; tries += 1) {
       // Einen Code gibt es nur einmal, auch nach dem Löschen. Sonst zeigte ein altes Zitat auf den Vorschlag von jemand anderem.
       const code = random.code();
-      const added = await db.run(
+      const add = [
         `INSERT INTO document (id, code, kind, owner_id, title, draft, created_at, updated_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?
          WHERE NOT EXISTS (SELECT 1 FROM tombstone WHERE code = ?) ON CONFLICT DO NOTHING`,
         body.id,
@@ -112,10 +114,15 @@ export const routes = {
         body.kind,
         member.id,
         body.title,
-        JSON.stringify(body.draft),
+        draft,
         now,
         now,
         code,
+      ];
+      const added = await withRoom(
+        member.id,
+        { must: () => kilobytes(body.title, draft) },
+        async ({ steps }) => (await db.batch([...steps, add])).at(-1).changed,
       );
       const there = await known();
       if (there) return there;
@@ -137,20 +144,28 @@ export const routes = {
       return { revision: row.revision, updated_at: row.updated_at };
     if (row.revision === body.revision) {
       const keptAt = await db.value("SELECT created_at FROM document_snapshot WHERE document_id = ? ORDER BY revision DESC LIMIT 1", row.id);
-      const done = await db.batch([
-        ...(aside !== null || isDue(keptAt) ? await keepSteps(row, { aside }) : []),
-        [
-          `UPDATE document SET title = ?, draft = ?, revision = revision + ?, updated_at = ?
-           WHERE id = ? AND owner_id = ? AND revision = ? AND deleted_at IS NULL RETURNING revision, updated_at`,
-          body.title,
-          draft,
-          aside === null ? 1 : 2,
-          clock.now(),
-          row.id,
-          member.id,
-          body.revision,
-        ],
-      ]);
+      const isKept = aside !== null || isDue(keptAt);
+      const growth = () => Math.max(0, kilobytes(body.title, draft) - row.kb);
+      const states = () => (isKept ? kilobytes(row.draft) + (aside === null ? 0 : kilobytes(aside)) : 0);
+      // Nach einem Streit gehören beide Stände in den Verlauf, sonst ginge einer verloren. Der übliche Zwischenstand ist nur schön zu haben.
+      const size = aside === null ? { must: growth, extra: states } : { must: () => growth() + states() };
+      const done = await withRoom(member.id, { ...size, current: row.id, still: stillAt(row.id, body.revision) }, async ({ steps, hasExtra }) =>
+        db.batch([
+          ...steps,
+          ...(isKept && hasExtra ? await keepSteps(row, { aside }) : []),
+          [
+            `UPDATE document SET title = ?, draft = ?, revision = revision + ?, updated_at = ?
+             WHERE id = ? AND owner_id = ? AND revision = ? AND deleted_at IS NULL RETURNING revision, updated_at`,
+            body.title,
+            draft,
+            aside === null ? 1 : 2,
+            clock.now(),
+            row.id,
+            member.id,
+            body.revision,
+          ],
+        ]),
+      );
       const saved = done.at(-1).rows[0];
       if (saved) return { revision: saved.revision, updated_at: saved.updated_at };
     }
@@ -168,6 +183,19 @@ export const routes = {
   async restoreDocument({ path, member }) {
     await db.run("UPDATE document SET deleted_at = NULL WHERE id = ? AND owner_id = ?", path.id, member.id);
     return view(await ownOrNone(path.id, member));
+  },
+
+  // Sofort statt nach dreissig Tagen, denn im vollen Konto hülfe Weglegen allein erst in einem Monat. Nur was schon im Papierkorb liegt: Dort ist
+  // nichts mehr öffentlich, und ein Klick zu viel in der Liste löscht nie etwas endgültig.
+  async eraseDocument({ path, member }) {
+    const isTrashed = await db.value("SELECT 1 FROM document WHERE id = ? AND owner_id = ? AND deleted_at IS NOT NULL", path.id, member.id);
+    if (!isTrashed) throw new ApiError("not_found");
+    await rememberGone(path.id, "erased");
+    if (await db.run("DELETE FROM document WHERE id = ? AND owner_id = ? AND deleted_at IS NOT NULL", path.id, member.id)) return;
+    // Genau dazwischen holte es die Person auf einem anderen Gerät wieder heraus. Dann lebt es und gehört nicht auf die Löschliste.
+    if (!(await own(path.id, member))) return;
+    await forgetGone(path.id, "erased");
+    throw new ApiError("not_found");
   },
 
   async listSnapshots({ path, member }) {
@@ -195,7 +223,7 @@ task("papierkorb", "night", async () => {
   const limit = clock.plus({ days: -TRASH_DAYS });
   for (;;) {
     const old = await db.all("SELECT id FROM document WHERE deleted_at < ? ORDER BY deleted_at LIMIT ?", limit, ROUND);
-    if (!old.length) return;
+    if (!old.length) return recount();
     const ids = JSON.stringify(old.map(({ id }) => id));
     await takeOver(old.map(({ id }) => ({ subject: id, what: "erased", at: clock.now() })));
     await db.run("DELETE FROM document WHERE deleted_at < ? AND id IN (SELECT value FROM json_each(?))", limit, ids);

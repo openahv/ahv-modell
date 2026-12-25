@@ -201,9 +201,9 @@ test("was beim Abgleich noch unterwegs in die Datenbank ist, geht beim nächsten
   });
   server.environment.driver = {
     ...driver,
-    async query(step) {
-      if (step.sql.startsWith("INSERT INTO note")) await late;
-      return driver.query(step);
+    async batch(steps) {
+      if (steps.some(({ sql }) => sql.startsWith("INSERT INTO note"))) await late;
+      return driver.batch(steps);
     },
   };
   const saving = p1("PUT", `/notes/${ID}`, note()); // die Zeit der Notiz entsteht jetzt

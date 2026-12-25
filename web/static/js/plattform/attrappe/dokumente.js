@@ -6,6 +6,7 @@ import { problemInChart, problemInDeck } from "../grafiken/pruefen.js";
 import { withoutNotes } from "../grafiken/regeln.js";
 import { FORMS } from "./aufrufe.js";
 import { problemsOf } from "./formen.js";
+import { kilobytes, makeRoom } from "./platz.js";
 
 const START = "2027-02-01T09:00:00.000Z";
 /**
@@ -221,6 +222,7 @@ export const handlers = {
     if (known && known.owner !== member.id) throw new Refusal("conflict");
     if (known) return documentView(known.deleted_at ? { ...known, editions: [] } : known);
     if (state.documents.filter((entry) => entry.owner === member.id).length >= MOST_DOCUMENTS) throw new Refusal("too_large", { field: "documents" });
+    makeRoom(state, member, { must: kilobytes(body.title, body.draft) });
     const document = {
       ...body,
       owner: member.id,
@@ -247,8 +249,12 @@ export const handlers = {
     if (!isThere && body.revision !== document.revision) throw new Refusal("conflict", { body: documentView(document) });
     if (!isThere) {
       const aside = body.aside && { revision: document.revision + 1, name: "", created_at: now(), content: body.aside };
+      const growth = Math.max(0, kilobytes(body.title, body.draft) - kilobytes(document.title, document.draft));
+      const kept = kilobytes(document.draft);
+      const size = aside ? { must: growth + kept + kilobytes(body.aside) } : { must: growth, extra: isDue(document) ? kept : 0 };
+      const hasExtra = makeRoom(state, member, { ...size, current: document.id });
       if (aside) keepStates(document, aside, stateOf(document));
-      else if (isDue(document)) keepStates(document, stateOf(document));
+      else if (hasExtra && isDue(document)) keepStates(document, stateOf(document));
       Object.assign(document, { title: body.title, draft: body.draft, revision: document.revision + (aside ? 2 : 1), updated_at: now() });
     }
     return { revision: document.revision, updated_at: document.updated_at };
@@ -261,6 +267,13 @@ export const handlers = {
     const document = ownDocument(state, member, path.id, { trashed: true });
     if (document.deleted_at) Object.assign(document, { deleted_at: null, editions: [] });
     return documentView(document);
+  },
+  // Die Adresse sagt weiter «gelöscht am». Darum bleibt die Zeile, gehört aber niemandem mehr.
+  eraseDocument({ state, member, path }) {
+    const document = ownDocument(state, member, path.id, { trashed: true });
+    if (document.deleted_at === null) throw new Refusal("not_found");
+    Object.assign(document, { owner: "", title: "", snapshots: [] });
+    state.notes = state.notes.filter((note) => note.document !== path.id);
   },
   listSnapshots: ({ state, member, path }) => list(ownDocument(state, member, path.id).snapshots.map(({ content: _content, ...rest }) => rest)),
   getSnapshot({ state, member, path }) {
@@ -276,6 +289,7 @@ export const handlers = {
     const known = document.snapshots.find((entry) => entry.revision === revision);
     if (!known && revision !== document.revision) throw new Refusal("not_found");
     if (name && others.filter((entry) => entry.name !== "").length >= MOST_NAMED) throw new Refusal("invalid", { field: "name" });
+    if (!known) makeRoom(state, member, { must: kilobytes(document.draft), current: document.id });
     if (known) known.name = name;
     else keepStates(document, stateOf(document, name));
   },

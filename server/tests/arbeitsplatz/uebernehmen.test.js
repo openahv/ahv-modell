@@ -138,7 +138,7 @@ test("ist das Konto voll, sagt es die Seite, und nichts bleibt halb liegen", asy
   tick("Zu viel");
   send();
   await until(() => box().querySelector(".p-error").textContent, "Die Seite sagt nicht, dass es nicht geht");
-  assert.equal(box().querySelector(".p-error").textContent, T["varianten.konto_voll"]);
+  assert.equal(box().querySelector(".p-error").textContent, T["voll.dokumente"]);
   assert.equal(ticks()[0].checked, true, "das Häkchen bleibt");
   assert.deepEqual(
     Object.keys(sessionStorage).filter((key) => key.startsWith("openahv.vorschau.geraet.")),
