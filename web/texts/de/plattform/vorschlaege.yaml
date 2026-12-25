@@ -89,7 +89,7 @@ alle.nicht: "nicht gerechnet"
 alle.geaendert: "Die Person hat inzwischen etwas geändert."
 
 # --- Selbst weiterrechnen: Kommt dieselbe Zahl heraus? ---
-abgleich.gleich: "Ihr Browser kommt auf dieselben Zahlen wie der veröffentlichte Vorschlag."
+abgleich.gleich: "Ihr Browser kommt beim Fonds auf dieselben Zahlen wie der veröffentlichte Vorschlag, bei tiefer, mittlerer und hoher Bevölkerung. «Wer zahlt?», die Rente und die Wirkung einzelner Massnahmen rechnet er hier nicht nach."
 abgleich.neues_modell: "Der Vorschlag ist mit dem Modell {alt} gerechnet, hier rechnet {neu}. Die Zahlen sind darum etwas anders."
 abgleich.ohne: "Zu diesem Vorschlag liegt kein Ergebnis zum Vergleichen vor."
 abgleich.geht_nicht: "Ob hier dieselben Zahlen stehen wie beim Vorschlag, liess sich nicht prüfen."

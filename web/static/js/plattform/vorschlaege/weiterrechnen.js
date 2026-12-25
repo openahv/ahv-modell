@@ -6,7 +6,7 @@ import { Rechenkern } from "../../rechenkern.js";
 import { call } from "../api.js";
 import { el, ready } from "../bausteine.js";
 import { textsOf } from "../texte.js";
-import { showComparison } from "./abgleich.js";
+import { runsToCheck, sayNotCompared, showComparison } from "./abgleich.js";
 import { settingsOf } from "./weiteradresse.js";
 import { leversKnown } from "./worte.js";
 
@@ -68,6 +68,14 @@ export async function start(spot, opened = location.hash) {
       ),
     );
   if (!isSame) return;
-  const answer = await (await kernel).nebenbei(settings.scenario, settings.values);
-  if (answer.ok) await showComparison(place, `${code}/${found.edition}`, { years: { from: laeufe.model.base_year }, yearly: answer.result.yearly });
+  const page = await kernel;
+  const mine = {};
+  for (const [name, scenario, values] of runsToCheck(known, settings)) {
+    const answer = await page.nebenbei(scenario, values);
+    // Verweigert das Modell ein Szenario, sagt es mit «problems», warum. Ohne sie ist die Rechnung abgebrochen, zum Beispiel weil dem Handy der Speicher
+    // fehlt. Das sagt nichts über die abgelegten Zahlen
+    if (!answer.ok && !answer.problems) return sayNotCompared(place);
+    mine[name] = answer.ok ? { years: { from: laeufe.model.base_year }, yearly: answer.result.yearly } : null;
+  }
+  if (Object.values(mine).some(Boolean)) await showComparison(place, `${code}/${found.edition}`, mine);
 }

@@ -244,7 +244,7 @@ test("jede Art fällt in der Nacht auf, solange die Liste nicht angewendet ist, 
     await rememberGone(subject, name.split(",")[0]);
     // Seither geschah noch etwas anderes mit diesem Konto. Das darf nichts verdecken
     await db.run(
-      "INSERT INTO audit_log (at, actor_id, action, object) VALUES (?, 'befehl', 'account.end_sessions', ?)",
+      "INSERT INTO audit_log (at, actor_id, action, object, reason) VALUES (?, 'befehl', 'account.end_sessions', ?, 'Probe')",
       clock.now(),
       `konto:${subject}`,
     );

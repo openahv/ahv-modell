@@ -180,8 +180,41 @@ test("ein Profil verbergen und wieder zeigen, ohne dass jemand gemeldet hat", as
   await page.see("Profil verborgen");
   assert.equal((await call("GET", "/admin/people/beispiel-g")).details.hidden, true);
   await page.press("Profil wieder zeigen");
-  await page.fill("Grund, ohne Namen", "Die Werbung ist weg.");
+  await page.see("Von selbst steht dort «nochmals geprüft, keine Regel verletzt»");
   await page.press("Profil wieder zeigen");
   await page.says("Gemacht.");
+  assert.equal((await logged("account.show")).reason, "nochmals geprüft, keine Regel verletzt", "niemand muss etwas tippen");
   assert.equal((await call("GET", "/admin/people/beispiel-g")).details.hidden, false);
+});
+
+test("freigeben schreibt von selbst einen Grund ins Protokoll, und ein eigener ersetzt ihn", async () => {
+  for (const [own, expected] of [
+    ["", "Zahlen nachgerechnet, keine Regel verletzt"],
+    ["Quelle am Telefon geklärt.", "Quelle am Telefon geklärt."],
+  ]) {
+    const ref = await submitted();
+    const page = await open(`edition/${ref}`);
+    await page.see("Zahlen ablegen und freigeben");
+    await page.see("Von selbst steht dort: «Zahlen nachgerechnet, keine Regel verletzt».");
+    if (own) {
+      await page.press("Grund fürs Protokoll");
+      await page.fill("Eigener Grund, freiwillig", own);
+    }
+    await page.press("Zahlen ablegen und freigeben");
+    await page.says("Freigegeben");
+    const entry = (await call("GET", "/admin/log")).items.find(({ action, object }) => action === "edition.approve" && object.endsWith(ref));
+    assert.equal(entry.reason, expected);
+  }
+});
+
+test("eine Fassung wieder zeigen: Der feste Grund steht da, und ein eigener ersetzt ihn", async () => {
+  await admin("#schalter");
+  await call("POST", "/admin/editions/K7M2QX/2", { decision: "hide", rule: "respekt", reason: "Ein Satz." });
+  const page = await open("edition/K7M2QX/2");
+  await page.see("Von selbst steht dort «nochmals geprüft, keine Regel verletzt», nach einem Einspruch die Nummer des Falls.");
+  await page.press("Grund fürs Protokoll");
+  await page.fill("Eigener Grund, freiwillig", "Die Stelle ist geändert.");
+  await page.press("Wieder zeigen");
+  await page.says("Wieder sichtbar:");
+  assert.equal((await logged("edition.show")).reason, "Die Stelle ist geändert.");
 });

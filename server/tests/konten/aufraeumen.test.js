@@ -158,7 +158,7 @@ test("Ereignisse nach zwölf Monaten, die Adresse einer Einladung nach ihrem Abl
 
 test("das Protokoll verschwindet nach drei Jahren, keinen Tag früher", async () => {
   await newServer();
-  const entry = (at) => db.run("INSERT INTO audit_log (at, actor_id, action, object) VALUES (?, 'system', 'x', 'y')", at);
+  const entry = (at) => db.run("INSERT INTO audit_log (at, actor_id, action, object, reason) VALUES (?, 'system', 'x', 'y', 'z')", at);
   await entry("2020-01-01T00:00:00.000Z");
   await entry(clock.plus({ days: -3 * 365 }));
   await night();

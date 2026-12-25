@@ -20,7 +20,7 @@ import { clock, db, queueMail, random } from "../plattform/index.js";
 import { ApiError } from "../rahmen/fehler.js";
 import { shiftedByHolidays } from "../verwaltung/einstellungen.js";
 import { HELD, MOST, openInCase } from "./faelle.js";
-import { targetOf } from "./stelle.js";
+import { targetAmong, targetOf, wasDeleted } from "./stelle.js";
 import { release } from "./vorsorge.js";
 import { messagesOf, secretOf, viewOf } from "./zugang.js";
 
@@ -243,16 +243,19 @@ const DECISIONS = {
 
 /**
  * Endet eine Meldung über einen Inhalt oder eine Person, steht fest, ob er sichtbar bleibt. «Verborgen» gilt erst, wenn ein Mensch ihn wirklich verborgen
- * hat. Bei jedem anderen Ende bleibt er sichtbar, auch wenn die Seite ihn vorläufig verborgen hatte.
+ * hat. Ist er endgültig gelöscht, hat niemand etwas verborgen, und sichtbar bleibt auch nichts. Bei jedem anderen Ende bleibt er sichtbar, auch wenn die
+ * Seite ihn vorläufig verborgen hatte.
  */
 async function settleContent(rows, { result }, by) {
   // Ein Einspruch ist erst gutgeheissen, wenn wieder zu sehen ist, was verborgen war, und wenn die Sperre weg ist
   if (rows[0].kind === "appeal" && result === "fixed" && ["hidden", "blocked"].includes((await targetOf(rows[0]))?.state)) throw invalid("result");
+  const isHidden = (target) => target?.state === "hidden" && !target.paused; // von einem Menschen
   const places = new Map(rows.filter(({ kind }) => ABOUT_CONTENT.has(kind)).map((row) => [`${row.about_id} ${row.document_id} ${row.subject}`, row]));
+  if (result === "hidden" && !isHidden(await targetAmong(rows))) throw invalid("result");
   for (const row of places.values()) {
     const target = await targetOf(row);
-    const isHidden = target?.state === "hidden" && !target.paused; // von einem Menschen
-    if (target && (result === "hidden" ? target.state === "public" || target.paused : result === "kept" && isHidden)) throw invalid("result");
+    if (result === "hidden" ? target && !isHidden(target) : result === "kept" && (target ? isHidden(target) : wasDeleted(row)))
+      throw invalid("result");
     if (result !== "hidden") await release(row, by);
   }
 }

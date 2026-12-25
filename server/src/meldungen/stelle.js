@@ -12,6 +12,7 @@ import { gateOf } from "../oeffentlich/sperre.js";
 import { db } from "../plattform/index.js";
 
 const ABOUT = /^(person|vorschlag|grafik|folien|entwurf):([^/]+)(?:\/([1-9]\d{0,5}))?$/;
+const CONTENT = /^(vorschlag|grafik|folien|entwurf):/;
 const NAME = { proposal: "vorschlag", chart: "grafik", deck: "folien" };
 
 /**
@@ -81,8 +82,8 @@ async function accountOf(person) {
 }
 
 /**
- * Ein Entwurf hinter einem geheimen Link. Es geht nur um den Link: Er ist an («public»), vom Team oder vorläufig von der Seite abgeschaltet («hidden») oder
- * aus («private»). Den Entwurf selbst sieht das Team auch hier nicht.
+ * Ein Entwurf hinter einem geheimen Link. Es geht nur um den Link: Er ist an («public»), vom Team oder vorläufig von der Seite abgeschaltet («hidden»), aus
+ * («private»), oder der Entwurf liegt im Papierkorb («trash»). Den Entwurf selbst sieht das Team auch hier nicht.
  */
 async function draftOf(code) {
   const link = await gateOf(code);
@@ -92,7 +93,7 @@ async function draftOf(code) {
     kind: "draft",
     ref: code,
     title: "",
-    state: isClosed ? "hidden" : link.open ? "public" : "private",
+    state: isClosed ? "hidden" : link.open ? "public" : link.in_trash ? "trash" : "private",
     paused: link.closed_by === "system",
     rule: isClosed ? link.rule : null,
     reason: isClosed ? link.reason : null,
@@ -107,6 +108,8 @@ async function draftOf(code) {
  *   author?: { id: string, name: string } }>} author: nur beim Entwurf, denn dort nennt kein Titel und kein Link die Person
  */
 export async function targetOf({ kind, document_id: document, about_id: person, subject }) {
+  // Ist das Dokument endgültig gelöscht, trägt die Datenbank ein, wem es gehörte (document_gone). Um das Profil dieser Person geht es deshalb nicht
+  if (document === null && CONTENT.test(subject)) return null;
   if (person && kind === "appeal" && subject === "konto") return accountOf(person);
   if (person) {
     const row = await db.one(
@@ -145,3 +148,17 @@ export async function targetOf({ kind, document_id: document, about_id: person, 
     reason: row.reason,
   };
 }
+
+/** Dasselbe für einen ganzen Fall. Weiss die erste Meldung nicht, worum es geht, weiss es vielleicht eine andere. */
+export async function targetAmong(rows) {
+  const places = new Map(rows.map((row) => [`${row.about_id} ${row.document_id} ${row.subject}`, row]));
+  for (const row of places.values()) {
+    const target = await targetOf(row);
+    if (target !== null) return target;
+  }
+  return null;
+}
+
+/** Gab es das Gemeldete, und ist es heute endgültig gelöscht? Nur fragen, wenn targetOf() nichts findet. */
+export const wasDeleted = ({ document_id: document, about_id: person, person_gone: gone, evidence }) =>
+  document !== null || person !== null || gone === 2 || evidence !== null;

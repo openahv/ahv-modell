@@ -66,7 +66,7 @@ export async function expireConfirmations() {
   for (const { id, unused_mails } of over) {
     const still = ["EXISTS (SELECT 1 FROM verification WHERE member_id = ? AND status = 'confirmed' AND expires_at <= ?)", id, clock.now()];
     await db.batch([
-      onlyIf(audit("system", "account.expire", `konto:${id}`), ...still),
+      onlyIf(audit("system", "account.expire", `konto:${id}`, "die zwei Jahre sind um"), ...still),
       !unused_mails && onlyIf(queueMail("person_expired", { member: id }), ...still),
       ["UPDATE verification SET status = 'expired' WHERE member_id = ? AND status = 'confirmed' AND expires_at <= ?", id, clock.now()],
     ]);

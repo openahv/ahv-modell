@@ -142,17 +142,22 @@ function targetOf(state, { kind, document: code, number, about, subject }) {
     };
   }
   const document = documentOf(state, code);
-  if (!document) return null;
+  if (!document || (document.deleted_at && !subject.startsWith("entwurf:"))) return null; // im Papierkorb gibt es keine Fassung mehr
   if (subject.startsWith("entwurf:")) {
-    const { link_gate: gate, share_token: token, owner } = document;
-    const [today, author] = [gate ? "hidden" : token ? "public" : "private", { id: owner, name: state.profiles[owner].display_name }];
+    const { link_gate: gate, share_token: token, deleted_at: isInTrash, owner } = document;
+    const today = gate ? "hidden" : token ? "public" : isInTrash ? "trash" : "private";
+    const author = { id: owner, name: state.profiles[owner].display_name };
     return { kind: "draft", ref: code, title: "", state: today, paused: false, rule: gate?.rule ?? null, reason: gate?.reason ?? null, author };
   }
   const shown = document.editions.filter((one) => (kind === "appeal" ? one.number === number : one.published_at));
   const edition = shown.findLast((one) => one.state !== "withdrawn") ?? shown.at(-1);
+  if (!edition) return null;
   const { title, state: today, reason_code: rule = null, reason = null } = edition;
   return { kind: "edition", ref: `${code}/${edition.number}`, title, state: today, paused: false, rule, reason };
 }
+
+const targetAmong = (state, tickets) => tickets.map((ticket) => targetOf(state, ticket)).find((target) => target !== null) ?? null;
+const wasDeleted = ({ document, about, evidence }) => Boolean(document || about || evidence);
 
 export function seed(state) {
   // Wer übt, bekommt die Übungsfälle, dazu, was schon erledigt ist oder bei der Entwicklung liegt
@@ -460,6 +465,7 @@ export function ticketCase(state, code) {
   const tickets = isOpen(ticket) ? inCase(state, ticket) : [ticket];
   const [first] = tickets;
   const shown = tickets.slice(0, MOST);
+  const target = targetAmong(state, shown);
   const told = shown.find((entry) => entry.outcome_public) ?? first;
   return {
     ...caseBase(state, tickets),
@@ -475,7 +481,8 @@ export function ticketCase(state, code) {
       outcome: told.outcome,
       outcome_public: told.outcome_public,
       may_publish: FOR_ALL_TO_READ.has(first.kind),
-      target: targetOf(state, first),
+      target,
+      deleted: target === null && shown.some(wasDeleted),
       evidence: first.evidence,
       reports: shown.map(reportOf),
       alike: alike(state, ticket),
@@ -574,13 +581,15 @@ const DECISIONS = {
   },
 };
 
-/** «Verborgen» gilt erst, wenn der Inhalt wirklich verborgen ist, und «bleibt sichtbar» nur, solange er es ist. */
+/** «Verborgen» gilt erst, wenn der Inhalt wirklich verborgen ist, und «bleibt sichtbar» nur, solange es ihn gibt und ihn niemand verborgen hat. */
 function checkContent(state, tickets, { result }) {
   if (tickets[0].kind === "appeal" && result === "fixed" && ["hidden", "blocked"].includes(targetOf(state, tickets[0])?.state))
     throw invalid("result");
+  if (result === "hidden" && targetAmong(state, tickets)?.state !== "hidden") throw invalid("result");
   for (const ticket of tickets.filter(({ kind }) => ABOUT_CONTENT.has(kind))) {
     const today = targetOf(state, ticket)?.state;
-    if ((result === "hidden" && today === "public") || (result === "kept" && today === "hidden")) throw invalid("result");
+    if (result === "hidden" ? today && today !== "hidden" : result === "kept" && (today ? today === "hidden" : wasDeleted(ticket)))
+      throw invalid("result");
   }
 }
 

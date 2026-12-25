@@ -191,7 +191,8 @@ def write_parts(dist: Path) -> None:
     """What ``web/build.py`` lets the other parts write before the pages of the platform."""
     pages = {f"{name}.html": frame_page("/", name) for name in ("grafiken", "grafiken/eine")}
     files = ("grafiken/eine.svg", *(f"daten/{name}/eine.json" for name in plattform.PARTS))
-    written = {**pages, **dict.fromkeys(files, "{}")}
+    value = {"daten/fakten/pruefwert.json": json.dumps({"fingerprint": "f" * 64})}
+    written = {**pages, **dict.fromkeys(files, "{}"), **value}
     for entry in (entry for entries in plattform.PARTS.values() for entry in entries):
         assert any(name == entry or name.startswith(f"{entry}/") for name in written), entry
     for name, content in written.items():
@@ -574,7 +575,7 @@ def build(dist, export, asked=None):
     with (dist / "folge.txt").open("a", encoding="utf-8") as file:
         file.write(f"{name} {export} {asked} {dressed}\\n")
     (dist / "daten" / name).mkdir(exist_ok=True)
-    (dist / "daten" / name / "etwas.json").write_text("{}", encoding="utf-8")
+    (dist / "daten" / name / "pruefwert.json").write_text('{"fingerprint": "f"}', encoding="utf-8")
     return f"Fragen aus {name}"
 """
     for name in ("fakten", "wissen"):  # without the third part, «recht»
@@ -593,10 +594,10 @@ def build(dist, export, asked=None):
         "wissen export Fragen aus fakten True",  # so the search finds the charts, too
     ]
     data = [dist / "daten" / name for name in ("fakten", "wissen")]
-    assert all((folder / "etwas.json").is_file() for folder in data)
+    assert all((folder / "pruefwert.json").is_file() for folder in data)
     (data[0] / "alt.json").write_text("von einem früheren Bau", encoding="utf-8")
     build.add_platform(site, dist, build.plattform.State("an", 1))
-    assert [path.name for folder in data for path in folder.iterdir()] == ["etwas.json"] * 2
+    assert [path.name for folder in data for path in folder.iterdir()] == ["pruefwert.json"] * 2
     # Switched off again in the same folder: Nothing of the platform stays behind.
     (dist / "folge.txt").unlink()
     assert build.add_platform(site, dist, build.plattform.State("aus", 1)) == []

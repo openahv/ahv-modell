@@ -128,6 +128,26 @@ export async function propose(person, { content = contentOf(), title = "Ein Vors
   return document;
 }
 
+/** Die Karte zu einem Ergebnis. Die Beispiele sind gerundet, darum passt ihre Karte nur auf vier Stellen, und der Server verlangt neun. */
+export function cardFor(card, { runs, without }) {
+  const at = (run, name, year) => run.yearly[name][year - run.years.from];
+  const months = (name, year) => at(runs[name], "fund_ratio", year) * 0.12;
+  const both = (value) => ({ 2050: value(2050), 2070: value(2070) });
+  return {
+    ...card,
+    fund_months: both((year) => months("base", year)),
+    fund_low_high: both((year) => [months("low", year), months("high", year)]),
+    pension_2050: at(runs.base, "mean_pension_2025_prices", 2050) - at(without.base, "mean_pension_2025_prices", 2050),
+  };
+}
+
+/** Ändert den Fonds Ende 2050 um so viele Monate, im Ergebnis und auf der Karte. Nur auf der Karte nimmt der Server es nicht an. */
+export function moreMonths(body, months) {
+  const { base } = body.result.runs;
+  base.yearly.fund_ratio[2050 - base.years.from] += months / 0.12;
+  body.card.fund_months["2050"] += months;
+}
+
 /** Ein Ergebnis in der richtigen Form, wie es der Browser des Teams schickt. */
 export async function resultFor(server, code, number, more = {}) {
   const row = await db.one("SELECT e.* FROM edition e JOIN document d ON d.id = e.document_id WHERE d.code = ? AND e.number = ?", code, number);
@@ -137,7 +157,7 @@ export async function resultFor(server, code, number, more = {}) {
     model_fingerprint: model.fingerprint,
     basis: await basisOf(inputOf("proposal", JSON.parse(row.content), row.summary)),
     calibration: NUMBERS,
-    card: { ...card, model },
+    card: { ...cardFor(card, result), model },
     result: { ...result, model },
     ...more,
   };

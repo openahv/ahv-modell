@@ -20,9 +20,10 @@ export { COOKIE, signed } from "./sitzung.js";
  * @param {{ id: string } | "system"} actor
  * @param {string} action zum Beispiel «edition.approve»
  * @param {string} object zum Beispiel «vorschlag:K7M2QX/1» oder «konto:<Kennung>». Nie ein Name
- * @param {string} [reason] Kennung der Regel oder ein Satz ohne Namen
+ * @param {string} reason Kennung der Regel oder ein Satz ohne Namen. Feste Sätze stehen in verwaltung/gruende.js
  */
-export function audit(actor, action, object, reason = "") {
+export function audit(actor, action, object, reason) {
+  if (!reason?.trim()) throw new Error(`Im Protokoll fehlt der Grund: ${action}`);
   return [
     "INSERT INTO audit_log (at, actor_id, action, object, reason) VALUES (?, ?, ?, ?, ?)",
     clock.now(),

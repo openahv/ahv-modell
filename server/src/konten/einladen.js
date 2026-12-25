@@ -4,6 +4,7 @@
 import { audit, count } from "../kern/index.js";
 import { clock, db, hash, mail, random } from "../plattform/index.js";
 import { ApiError } from "../rahmen/fehler.js";
+import { reasonFor } from "../verwaltung/gruende.js";
 import { mailWorks } from "./bibliothek.js";
 import { cleanMail } from "./codes.js";
 import { isPrivateMail } from "./domains.js";
@@ -32,7 +33,7 @@ export async function createInvitation({ email, organisation, by, role = "member
       clock.now(),
       expires_at,
     ],
-    audit({ id: by }, "invitation.create", `einladung:${id}`, role === "team" ? "Teamkonto, per Befehl" : ""),
+    audit({ id: by }, "invitation.create", `einladung:${id}`, role === "team" ? "Teamkonto, per Befehl" : reasonFor("invitation.create")),
   ]);
   return { id, token, expires_at };
 }
@@ -70,6 +71,9 @@ export const routes = {
 
   async cancelInvitation({ path: { id }, member }) {
     if (!(await db.value("SELECT id FROM invitation WHERE id = ? AND used_at IS NULL AND role = 'member'", id))) throw new ApiError("not_found");
-    await db.batch([["DELETE FROM invitation WHERE id = ? AND used_at IS NULL", id], audit(member, "invitation.cancel", `einladung:${id}`)]);
+    await db.batch([
+      ["DELETE FROM invitation WHERE id = ? AND used_at IS NULL", id],
+      audit(member, "invitation.cancel", `einladung:${id}`, reasonFor("invitation.cancel")),
+    ]);
   },
 };

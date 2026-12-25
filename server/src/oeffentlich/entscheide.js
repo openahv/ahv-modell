@@ -1,11 +1,12 @@
 // Was das Team über eine Fassung entscheidet. Jeder Entscheid gilt ganz oder gar nicht, steht im Protokoll, und die Person erfährt davon per Mail.
-// Über Eigenes entscheidet niemand. Ins Protokoll kommt nur die Regel. Der Satz an die Person steht bei der Fassung und verschwindet mit ihr.
+// Über Eigenes entscheidet niemand. Ins Protokoll kommt nur die Regel oder, wo es keine braucht, ein fester Satz. Der Satz an die Person steht bei der Fassung und verschwindet mit ihr.
 
 import { siteModel } from "../ergebnisse/staende.js";
 import { audit } from "../kern/index.js";
 import { forgetGone, rememberGone } from "../kern/loeschliste.js";
 import { clock, db, queueMail } from "../plattform/index.js";
 import { ApiError } from "../rahmen/fehler.js";
+import { openAppeal, reasonFor } from "../verwaltung/gruende.js";
 import { closeWith, openAfterApproval, openAfterShow } from "./link.js";
 import { placesOfNew } from "./reihe.js";
 
@@ -17,7 +18,7 @@ export const objectOf = ({ code, kind, number }) => `${OBJECT[kind]}:${code}/${n
  * Führt einen Entscheid aus, wenn noch gilt, was beim Nachsehen galt. Sonst bleibt der Zeitpunkt im Protokoll leer. Das nimmt die Datenbank nicht an, und
  * das ganze Bündel fällt dahin.
  */
-async function decideOn(edition, action, { by, reason = "" }, steps) {
+async function decideOn(edition, action, { by, reason }, steps) {
   const [, at, ...rest] = audit(by, `edition.${action}`, objectOf(edition), reason);
   try {
     await db.batch([
@@ -44,6 +45,10 @@ async function decideOn(edition, action, { by, reason = "" }, steps) {
 const tell = (template, { owner_id, code, kind, number }, more = {}) => queueMail(template, { member: owner_id }, { code, kind, number, ...more });
 const decided = (by) => [by === "system" ? "system" : by.id, clock.now()];
 
+/** Der Grund bei allem, wozu es keine Regel braucht. */
+const whyFor = async (action, { document_id: document, author_name: name }, { reason: own }) =>
+  reasonFor(`edition.${action}`, { own, names: [name], appeal: action === "show" ? await openAppeal({ document }) : null });
+
 function needsRule({ rule }) {
   if (!rule) throw new ApiError("invalid", { field: "rule" });
   return rule;
@@ -54,7 +59,7 @@ function needsState(edition, state) {
 
 const DECISIONS = {
   /** Gibt frei. Das geht erst mit einem Ergebnis des heutigen Modells, und neue Personen kommen in der Reihenfolge des Einreichens. */
-  async approve(edition, _decision, by) {
+  async approve(edition, decision, by) {
     needsState(edition, "waiting");
     const model = await siteModel(edition.kind);
     const [document_id, number] = [edition.document_id, edition.number];
@@ -69,7 +74,7 @@ const DECISIONS = {
       throw new ApiError("result_missing");
     if ((await (await placesOfNew())(edition.owner_id)) !== null) throw new ApiError("too_many");
     const [id, now] = decided(by);
-    await decideOn(edition, "approve", { by }, [
+    await decideOn(edition, "approve", { by, reason: await whyFor("approve", edition, decision) }, [
       [
         "UPDATE edition SET state = 'public', published_at = ?, decided_by = ?, decided_at = ? WHERE document_id = ? AND number = ?",
         now,
@@ -137,9 +142,9 @@ const DECISIONS = {
   },
 
   /** Zeigt alles Verborgene wieder. Hat die Person es inzwischen zurückgezogen, bleibt es mit dem Vermerk stehen. */
-  async show(edition, _decision, by) {
+  async show(edition, decision, by) {
     needsState(edition, "hidden");
-    await decideOn(edition, "show", { by }, [
+    await decideOn(edition, "show", { by, reason: await whyFor("show", edition, decision) }, [
       [
         "UPDATE edition SET state = 'public', decided_by = ?, decided_at = ?, reason_code = NULL, reason = NULL WHERE document_id = ? AND state = 'hidden'",
         ...decided(by),
@@ -152,11 +157,12 @@ const DECISIONS = {
   },
 
   /** Setzt die Stellungnahme einer betroffenen Person unter den Vorschlag. Ein leerer Text nimmt sie weg. */
-  async statement(edition, { statement }, by) {
+  async statement(edition, { statement, reason }, by) {
     if (edition.published_at === null) throw new ApiError("conflict");
     const [text, name] = [statement?.text?.trim() ?? "", statement?.by?.trim() ?? ""];
     if (text && !name) throw new ApiError("invalid", { field: "statement.by" });
-    await decideOn(edition, text ? "statement" : "statement_gone", { by }, [
+    const action = text ? "statement" : "statement_gone";
+    await decideOn(edition, action, { by, reason: await whyFor(action, edition, { reason }) }, [
       text
         ? [
             `INSERT INTO statement (document_id, body, by_name, set_at) VALUES (?, ?, ?, ?)
@@ -171,10 +177,10 @@ const DECISIONS = {
   },
 
   /** Die Nachkontrolle ist gemacht: Nur der Text war neu, und die Fassung ist ohne Freigabe erschienen. */
-  async text_ok(edition, _decision, by) {
+  async text_ok(edition, decision, by) {
     needsState(edition, "public");
     if (edition.decided_by !== null || edition.reviewed_at !== null) throw new ApiError("conflict");
-    await decideOn(edition, "text_ok", { by }, [
+    await decideOn(edition, "text_ok", { by, reason: await whyFor("text_ok", edition, decision) }, [
       ["UPDATE edition SET reviewed_at = ? WHERE document_id = ? AND number = ?", clock.now(), edition.document_id, edition.number],
     ]);
   },

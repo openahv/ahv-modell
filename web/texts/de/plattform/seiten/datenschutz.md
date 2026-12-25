@@ -59,7 +59,7 @@ Melden Sie sich an, setzt die Seite zwei Cookies. Das eine hält Sie angemeldet.
 
 Richten Sie Finger, Gesicht oder PIN ein oder zeigen Sie damit, dass Sie es sind, kommt kurz vorher ein drittes dazu. Darin steht nur eine Zufallszahl. Danach verschwindet es wieder, spätestens nach fünf Minuten.
 
-Schreiben Sie an einem Vorschlag oder an einer Notiz, liegt der Text kurz in Ihrem Browser, bis er im Konto ist. Fehlt die Verbindung, bleibt er dort. Beim Abmelden verschwindet er, und die Seite fragt vorher nach. Läuft nur Ihre Anmeldung ab, wartet er auf Sie. Meldet sich inzwischen jemand anderes auf diesem Gerät an und wieder ab, löscht ihn die Seite nach 30 Tagen beim nächsten Besuch. An einem fremden Gerät lebt er nur im offenen Fenster. <!--ab 2-->
+Schreiben Sie an einem Vorschlag, einer Grafik, einem Vortrag oder einer Notiz, liegt der Text kurz in Ihrem Browser, bis er im Konto ist. Fehlt die Verbindung, bleibt er dort. Beim Abmelden verschwindet er, und die Seite fragt vorher nach. Läuft nur Ihre Anmeldung ab, wartet er auf Sie. Meldet sich inzwischen jemand anderes auf diesem Gerät an und wieder ab, löscht ihn die Seite nach 30 Tagen beim nächsten Besuch. An einem fremden Gerät lebt er nur im offenen Fenster. <!--ab 2-->
 
 ## Wer es sehen kann
 

@@ -49,6 +49,11 @@ const REPORTED = [
   ["", ticket({ kind: "private_data", subject: "entwurf:Q5KB9T", share_token: "LETZTE" })],
   [TEAM, look()],
 ];
+const TRASH = ["DELETE", "/documents/EIGEN"];
+const WITHDRAW = ["POST", "/documents/EIGEN/editions/1/withdraw", { what: "published" }];
+const HIDE_MINE = ["POST", "/admin/editions/Q5KB9T/1", { decision: "hide", rule: "respekt", reason: "Ein Satz." }];
+const BRING_BACK = ["POST", "/documents/EIGEN/restore"];
+const MINE = seen({ ...CONTENT, subject: "vorschlag:Q5KB9T/1" });
 const APPEAL_LINK = ticket({ kind: "appeal", subject: "entwurf:Q5KB9T", body: "Das ist unsere eigene Adresse." });
 const seePerson = ["GET", "/admin/verifications/beispiel-h"];
 const verify = (body) => ["POST", "/admin/verifications/beispiel-h", { seen: "GESEHEN", ...body }];
@@ -89,6 +94,34 @@ export const TICKETS = [
   ["neuer Link, solange er zu ist", G, [...REPORTED, [TEAM, CLOSE_LINK]], ["PUT", "/documents/EIGEN/share", { on: true, renew: true }]],
   ["Link wieder zulassen", TEAM, [...REPORTED, [TEAM, CLOSE_LINK]], gate({ decision: "show" })],
   ["Link wieder zulassen, der an ist", TEAM, REPORTED, gate({ decision: "show" })],
+  ["Fall zu einem Entwurf im Papierkorb", TEAM, [...REPORTED, [G, TRASH]], look()],
+  ["Link abschalten im Papierkorb", TEAM, [...REPORTED, [G, TRASH]], CLOSE_LINK],
+  ["neuer Link nach dem Zurückholen, solange er zu ist", G, [...REPORTED, [G, TRASH], [TEAM, CLOSE_LINK], [G, BRING_BACK]], SHARE],
+  ["im Papierkorb als «verborgen» schliessen", TEAM, [...REPORTED, [G, TRASH]], decide({ ...close, result: "hidden" })],
+  ["Fall zu einem Entwurf, dessen Link die Person ausschaltet", TEAM, [...REPORTED, [G, ["PUT", "/documents/EIGEN/share", { on: false }]]], look()],
+  ["Fall zu einer Fassung im Papierkorb", TEAM, [...MINE, [G, TRASH]], look()],
+  ["Fall zu einer zurückgezogenen Fassung", TEAM, [...MINE, [G, WITHDRAW]], look()],
+  ["zurückgezogen und «verborgen»", TEAM, [...MINE, [G, WITHDRAW]], decide({ ...close, result: "hidden" })],
+  ["Zurückgezogenes verbergen", TEAM, [...MINE, [G, WITHDRAW]], HIDE_MINE],
+  ["Fall nach dem Verbergen von Zurückgezogenem", TEAM, [...MINE, [G, WITHDRAW], [TEAM, HIDE_MINE]], look()],
+  ["gelöscht und «bleibt sichtbar»", TEAM, [...MINE, [G, TRASH]], decide({ ...close, result: "kept" })],
+  ["gelöscht und «verborgen»", TEAM, [...MINE, [G, TRASH]], decide({ ...close, result: "hidden" })],
+  ["Rückmeldung als «verborgen» schliessen", TEAM, seen(), decide({ ...close, result: "hidden" })],
+  ["Protokoll nach dem Zulassen des Links", TEAM, [...REPORTED, [TEAM, CLOSE_LINK], [TEAM, gate({ decision: "show" })]], log],
+  [
+    "Protokoll nach einem Einspruch gegen den Link",
+    TEAM,
+    [...REPORTED, [TEAM2, CLOSE_LINK], [G, APPEAL_LINK], [TEAM, gate({ decision: "show" })]],
+    log,
+  ],
+  ["Protokoll nach dem Wieder-Zeigen", TEAM, [HIDE, SHOW], log],
+  ["Protokoll nach einem Einspruch gegen eine Fassung", TEAM, [...OBJECTED, [TEAM, SHOW]], log],
+  [
+    "Protokoll nach einem eigenen Satz",
+    TEAM,
+    [HIDE, ["POST", "/admin/editions/K7M2QX/2", { decision: "show", reason: "Die Stelle ist geändert." }]],
+    log,
+  ],
   ["Einspruch gegen einen Link, der an ist", G, REPORTED, APPEAL_LINK],
   ["Einspruch gegen den abgeschalteten Link", G, [...REPORTED, [TEAM, CLOSE_LINK]], APPEAL_LINK],
   ["Fall zum Einspruch gegen den Link", TEAM, [...REPORTED, [TEAM2, CLOSE_LINK], [G, APPEAL_LINK]], look()],

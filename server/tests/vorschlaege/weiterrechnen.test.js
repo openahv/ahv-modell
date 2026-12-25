@@ -13,7 +13,7 @@ const kern = await import("../../../web/static/js/kern.js");
 const CODE = "K7M2QX";
 const { content, result } = PROPOSALS.find(({ code }) => code === CODE);
 const stored = result.runs.own ?? result.runs.base;
-const known = { levers: {}, assumptions: {} };
+const known = { levers: Object.fromEntries(Object.keys(content.settings.values).map((id) => [id, { measure: true }])), assumptions: {} };
 const files = {
   "plattform/modell": MODEL,
   "recht/regler": known,
@@ -24,12 +24,14 @@ const files = {
 
 const asked = [];
 let factor = 1;
+let refusal = {}; // Szenario -> Antwort des Rechners, wenn er keine Zahlen liefert
 globalThis.Worker = class {
   postMessage({ type, id, request }) {
     if (type === "start") return setImmediate(() => this.onmessage({ data: { type: "bereit" } }));
     asked.push({ type, request });
-    const yearly = { fund_ratio: stored.yearly.fund_ratio.map((value) => value * factor) };
-    const answer = { ok: true, result: { yearly } };
+    const kept = type === "nebenbei" ? result.runs[request.based_on] : stored;
+    const yearly = { fund_ratio: kept.yearly.fund_ratio.map((value) => value * factor) };
+    const answer = (type === "nebenbei" && refusal[request.based_on]) || { ok: true, result: { yearly } };
     return setImmediate(() => this.onmessage({ data: { type: type === "rechnen" ? "ergebnis" : type, id, answer } }));
   }
 };
@@ -62,9 +64,12 @@ test("der Link enthält genau die Einstellung des Vorschlags, und der Rechner pr
   const page = await calculator(address);
   await page.see("Diese Einstellung stammt aus dem Vorschlag von Beispielperson A");
   await page.see("Er ist nicht von OpenAHV.");
-  await page.see("Ihr Browser kommt auf dieselben Zahlen");
-  const check = asked.find(({ type }) => type === "nebenbei").request;
-  assert.deepEqual(check, { based_on: content.settings.scenario, values: content.settings.values });
+  await page.see("Ihr Browser kommt beim Fonds auf dieselben Zahlen");
+  const checks = asked.filter(({ type }) => type === "nebenbei").map(({ request }) => request);
+  assert.deepEqual(
+    checks,
+    ["base", "low", "high"].map((scenario) => ({ based_on: scenario, values: content.settings.values })),
+  );
 });
 
 test("rechnet der Browser anders, steht es im Rechner und lässt sich melden", async () => {
@@ -72,6 +77,23 @@ test("rechnet der Browser anders, steht es im Rechner und lässt sich melden", a
   const page = await calculator(calculatorAddress(known, content, `${CODE}/2`));
   await page.see("Hier stimmt etwas nicht.");
   await page.see("Unterschied melden");
+});
+
+test("bricht die Rechnung ab, ist das kein Unterschied. Verweigert das Modell ein Szenario, das abgelegt ist, schon", async () => {
+  const address = calculatorAddress(known, content, `${CODE}/2`);
+  factor = 1;
+  for (const scenario of ["base", "low", "high"]) {
+    refusal = { [scenario]: { ok: false, message: "out of memory" } };
+    const page = await calculator(address);
+    await page.see("liess sich nicht prüfen");
+    page.hides("Hier stimmt etwas nicht.");
+    page.hides("dieselben Zahlen wie der");
+    page.hides("Unterschied melden");
+  }
+  refusal = { low: { ok: false, problems: [{ code: "out_of_range" }] } };
+  const page = await calculator(address);
+  await page.see("Hier stimmt etwas nicht.");
+  refusal = {};
 });
 
 test("eine geänderte Einstellung gilt nie als jene der Person, und geprüft wird sie nicht", async () => {

@@ -151,9 +151,9 @@ function outcomeField(t, { found, label }) {
 export function answerForm(page, { found, chosen, decide, preset, cancel }) {
   const { t, h } = page;
   const { ref } = found;
-  const { kind, may_publish: mayPublish, reports, reason, github_issue: issue, target } = found.details;
+  const { kind, may_publish: mayPublish, reports, reason, github_issue: issue, target, deleted: isDeleted } = found.details;
   const isWanted = wants(reports);
-  const results = resultsFor(kind, isClosed(target));
+  const results = resultsFor(kind, { isClosed: isClosed(target), isDeleted });
   const message = messageField(t, {
     ref,
     name: "answer",

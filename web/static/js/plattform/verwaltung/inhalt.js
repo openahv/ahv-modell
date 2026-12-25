@@ -18,8 +18,12 @@ const pathOf = ({ kind, ref }) => `/admin/${PATH[kind]}/${kind === "person" ? en
 const isHiddenForGood = (target) => target?.state === "hidden" && !target.paused;
 /** Gilt der Entscheid noch, gegen den sich ein Einspruch richtet? Erst wenn er weg ist, ist der Einspruch gutgeheissen. */
 export const isClosed = (target) => target?.state === "blocked" || isHiddenForGood(target);
-/** Lässt es sich hier verbergen? */
-export const canHide = (target) => target?.state === "public" || target?.paused === true;
+/** Können es andere gerade lesen? Zurückgezogenes bleibt mit einem Vermerk stehen. Was vorläufig zu ist, wäre ohne Entscheid wieder da. */
+export const isReadable = (target) => target?.paused === true || ["public", "withdrawn"].includes(target?.state);
+/** Lässt es sich hier verbergen? Auch was die Person selbst abgeschaltet hat, denn sie kann es jederzeit zurückholen. */
+export const canHide = (target) => isReadable(target) || ["private", "trash"].includes(target?.state);
+const WHY_STILL = { withdrawn: "inhalt.zurueckgezogen", trash: "inhalt.papierkorb" };
+const whyStill = ({ kind, state }) => (state === "private" ? (kind === "draft" ? "inhalt.link_aus" : "inhalt.profil_aus") : WHY_STILL[state]);
 
 function standOf(t, { kind, state, paused }) {
   if (kind === "draft") return t(`link_stand.${paused ? "vorlaeufig" : state}`);
@@ -48,8 +52,8 @@ export function reopenNode(t, { kind, target, for_others: isForOthers }, done) {
 }
 
 /** Worum es geht, mit dem Stand von heute, und darunter die Kopie aus dem Augenblick der Meldung. */
-export async function contentNodes(t, { target, evidence }) {
-  if (!target && !evidence) return null;
+export async function contentNodes(t, { target, evidence, deleted: isDeleted }) {
+  if (!target && !evidence && !isDeleted) return null;
   const rule = target?.rule && !target.paused ? (await rulesKnown()).find(({ id }) => id === target.rule) : null;
   return el(
     "section",
@@ -64,10 +68,12 @@ export async function contentNodes(t, { target, evidence }) {
           el("span", { class: "p-badge" }, standOf(t, target)),
         )
       : null,
+    isDeleted ? el("p", { class: "hinweis" }, t("inhalt.weg")) : null,
     target?.author
       ? el("p", {}, t("inhalt.von"), " ", el("a", { href: `#finden/${encodeURIComponent(target.author.id)}` }, target.author.name))
       : null,
     target?.kind === "draft" ? el("p", { class: "p-hint" }, t("inhalt.entwurf_satz")) : null,
+    target && whyStill(target) ? el("p", { class: "hinweis" }, t(whyStill(target))) : null,
     rule ? el("p", {}, t("inhalt.regel"), " ", el("a", { href: rule.link, target: "_blank", rel: "noopener" }, rule.name)) : null,
     target?.reason ? el("p", { class: "v-words" }, target.reason) : null,
     target?.paused ? el("p", { class: "hinweis wichtig" }, t(target.kind === "draft" ? "inhalt.vorlaeufig_link" : "inhalt.vorlaeufig_satz")) : null,
