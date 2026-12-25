@@ -220,8 +220,8 @@ export function showNotes(
   function fullNode() {
     const { problem, place } = notebook.state;
     if (problem?.code !== "too_large") return null;
-    const where = t(place === "device" ? "voll.geraet" : "voll.fenster");
-    return el("p", { class: "hinweis", role: "status" }, `${t(problem.field === "notes" ? "voll.notizen" : "voll.platz")} ${where}`);
+    const where = t(place === "device" ? "konto_voll.geraet" : "konto_voll.fenster");
+    return el("p", { class: "hinweis", role: "status" }, `${t(problem.field === "notes" ? "konto_voll.notizen" : "konto_voll.platz")} ${where}`);
   }
 
   // ---- Schreiben ------------------------------------------------------------------------------------------------------------------------------
