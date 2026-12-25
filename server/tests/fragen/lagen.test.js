@@ -199,6 +199,16 @@ test("wer für sich fragt, bekommt zuoberst keine Antwort, die nur nach Punkten 
     assert.equal(found(text)[0], GUIDE, `${text}: ${found(text)}`);
 });
 
+test("wer Menschen zählt, fragt nicht für sich, auch wenn ein Ehemann vorkommt", () => {
+  assert.equal(found("Wie viele Leute kriegen Geld, weil ihr Ehemann gestorben ist?").includes(GUIDE), false);
+  assert.ok(found("Mein Ehemann ist gestorben, kriege ich Geld?").slice(0, 2).includes(GUIDE));
+});
+
+test("«Seid ihr» klingt wie «scheid» und meint doch keine Scheidung", () => {
+  assert.ok(!found("Seid ihr neutral?").includes("scheidung"), String(found("Seid ihr neutral?")));
+  assert.ok(found("Mir hei üs la scheide, was passiert mit der AHV?").slice(0, 2).includes("scheidung"));
+});
+
 test("sachliche Fragen ohne «ich» behalten ihre Antwort, auch in Mundart", () => {
   const bare = (text) => search({ ...index, situations: undefined }, text);
   for (const text of [
