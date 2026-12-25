@@ -23,6 +23,7 @@ export function watchWide(root) {
   function find(part) {
     for (const node of [part, ...part.querySelectorAll(WIDE)]) {
       if (!node.matches(WIDE)) continue;
+      reach(node); // die Beobachtung meldet sich erst, wenn der Browser zeichnet, und das tut er im Hintergrund nicht
       sizes.observe(node);
       if (node.firstElementChild) sizes.observe(node.firstElementChild);
     }
