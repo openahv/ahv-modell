@@ -15,6 +15,7 @@ import { decidePerson, OPERATOR } from "../../src/konten/entscheide.js";
 import { copyListIfChanged } from "../../src/konten/nachtkopie.js";
 import { setOutside } from "../../src/plattform/abruf.js";
 import { clock, db, secondDb } from "../../src/plattform/index.js";
+import { closeLink } from "../../src/oeffentlich/sperre.js";
 import { openSqlite, sqliteDriver } from "../../src/plattform/sqlite.js";
 import { advanceClock } from "../../src/plattform/uhr.js";
 import { seed } from "../../werkzeuge/beispiele.js";
@@ -236,6 +237,26 @@ test("üben auf dem Laptop: Kopie, etwas geschieht, zurückspielen, und «npm ru
     ["loeschliste.sqlite", "second"],
   ])
     openSqlite(join(folder, name), which).close();
+});
+
+test("ein geschlossener geheimer Link: Nach dem Zurückspielen nennt der Befehl den Entwurf, und ein zweiter lässt ihn wieder zu", async (t) => {
+  const { enter } = await laptop(t);
+  await enter("ueben-einrichten");
+  const { id, code: draft } = await db.one("SELECT id, code FROM document WHERE public_edition IS NOT NULL ORDER BY code LIMIT 1");
+  await closeLink(draft, { rule: "respekt" }, { id: "beispiel-team" });
+  await rememberGone(id, "link_closed");
+  advanceClock({ hours: 1 });
+  const { text } = await enter("zurueckspielen", { answers: ["ja"] });
+  assert.match(text, /geheimer Link geschlossen 1/);
+  assert.match(text, new RegExp(`die das Team geschlossen hatte: ${draft}\\. Sie bleiben zu`));
+  assert.match((await enter("link-zulassen")).text, /Es fehlt die Kennung/);
+  const again = `link-zulassen ${draft.toLowerCase()}`;
+  assert.equal((await enter(again)).status, 0);
+  assert.equal(await db.value("SELECT count(*) FROM link_gate"), 0);
+  assert.equal(await db.value("SELECT template FROM mail_queue ORDER BY created_at DESC LIMIT 1"), "link_reopened");
+  assert.match((await enter(again)).text, /nicht geschlossen/);
+  const opened = await enter("riegel-auf");
+  assert.equal(opened.status, 0, opened.text);
 });
 
 /** Zwei frische, leere Datenbanken, wie sie ein Mensch bei Cloudflare angelegt hat. */
