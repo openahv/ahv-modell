@@ -427,11 +427,7 @@ export const CHARTS = [
   stored("Eine neue Quellenangabe gilt als neue Zahl", '"computed_at", "sources", "as_of"', '"computed_at"'),
   stored("Ein neuer Satz neben den Zahlen gilt als neue Zahl", ', "guide", "breaks"]', "]"),
   stored("Eine neue Faktengrafik bleibt unbemerkt", 'kind === "proposal" ? "daten/plattform/modell.json"', 'kind ? "daten/plattform/modell.json"'),
-  stored(
-    "Neue Faktendaten lassen Vorschläge neu rechnen",
-    "WHEN 'proposal' THEN ? ELSE ? END",
-    "WHEN 'proposal' THEN max(?, '') || '' ELSE ? END".replace("max(?, '') || ''", "coalesce(NULL, ? || 'x')"),
-  ),
+  stored("Neue Faktendaten lassen Vorschläge neu rechnen", '[siteModel(), siteModel("chart")]', '[siteModel("chart"), siteModel("chart")]'),
   check("Eine andere Reihe unter derselben Kennung fällt nicht auf", "[ref, setting ?? null]", "[setting ?? null]"),
   check("Vertauschte Folien fallen nicht auf", 'other("reihenfolge", order(old.slides, now.slides), order(now.slides, old.slides));', ""),
   check("Die Deutung fehlt in der Liste für das Team", '{ field: "deutung", texts: [chart.opinion] },', ""),
