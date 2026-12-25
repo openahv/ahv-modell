@@ -54,7 +54,8 @@ export function chooseDeck(place, { t, wanted, mayWrite }) {
     return { views, decks };
   };
   return new Promise((resolve) => {
-    const button = (label, id, isMain = false) => el("button", { type: "button", class: isMain ? "knopf" : null, onclick: () => resolve(id) }, label);
+    const button = (label, id, isMain = false) =>
+      el("button", { type: "button", class: isMain ? "knopf" : "knopf-leise", onclick: () => resolve(id) }, label);
     patiently(place, load, ({ views, decks }) => {
       const isThere = views.every((view) => view.result);
       return [
@@ -83,12 +84,8 @@ export function chooseDeck(place, { t, wanted, mayWrite }) {
                       el("h3", {}, t("uebernehmen.vorhandener")),
                       el(
                         "div",
-                        { class: "gw-choices" },
-                        el(
-                          "ul",
-                          {},
-                          decks.map(({ id, title }) => el("li", {}, button(title || t("titel.ohne"), id))),
-                        ),
+                        { class: "p-buttons" },
+                        decks.map(({ id, title }) => button(title || t("titel.ohne"), id)),
                       ),
                     ]
                   : null,
