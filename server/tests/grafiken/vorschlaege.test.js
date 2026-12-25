@@ -365,7 +365,10 @@ test("Server: Ein Vorschlag ist ein Verweis ohne eigenen Namen und ohne Einstell
   assert.equal(problemInDeck(withSeries({ setting: { scenario: "base", values: {} } })), "slides.0.chart.series.0.setting");
   for (const ref of ["vorschlag:K7M2QX", "vorschlag:K7M2QX/0", "vorschlag:../x/1"])
     assert.equal(problemInDeck(withSeries({ ref })), "slides.0.chart");
-  assert.equal(problemInDeck(deckWith({ ...ok, chart: { ...ok.chart, form: "stacked" } })), "slides.0.chart.form");
+  // Zwei Fassungen desselben Vorschlags, ohne das geltende Recht daneben: Auch sie sind zusammen kein Ganzes
+  const twice = ["K7M2QX/1", FIRST].map((one, index) => ({ id: `r${index + 1}`, ref: `vorschlag:${one}` }));
+  assert.equal(problemInDeck(deckWith({ ...ok, chart: { ...ok.chart, series: twice } })), null);
+  assert.equal(problemInDeck(deckWith({ ...ok, chart: { ...ok.chart, series: twice, form: "stacked" } })), "slides.0.chart.form");
   const many = Array.from({ length: 13 }, (_, index) => ({
     ...ok,
     chart: { ...ok.chart, series: [{ id: "r1", ref: `vorschlag:K7M2QX/${index + 1}` }] },
