@@ -32,13 +32,6 @@ export const mails = {
       OBJECT,
     ),
 
-  link_closed: ({ code, kind, rule }) =>
-    letter(
-      `Geheimer Link geschlossen: ${WHAT[kind]} ${code}`,
-      `Das Team von OpenAHV hat den geheimen Link zu Ihrem Entwurf geschlossen. ${RULE(rule)}`,
-      `${PLACE()}\nIhr Entwurf ist unverändert. Einen neuen Link gibt es, sobald Sie ihn geändert haben.`,
-    ),
-
   edition_paused: ({ code, kind }) =>
     letter(
       `Vorläufig nicht sichtbar: ${WHAT[kind]} ${code}`,

@@ -3010,7 +3010,7 @@ components:
           description: "off: kein Link. open: Er zeigt den Entwurf. paused: vorläufig verborgen, er zeigt gerade nichts. barred: Dieser Stand verletzt eine Regel. Einen Link gibt es erst, wenn sich Wörter oder Zahlen geändert haben, vorher kommt not_allowed. closed: Das Team hat ihn nach einer Meldung abgeschaltet. Bis es ihn wieder zulässt, gibt es für dieses Dokument keinen, sonst kommt conflict"
         named: { type: boolean, description: "Ob hinter dem Link der Name steht. Nach einem Widerruf der Einwilligung fehlt er, bis die Person wieder einwilligt" }
         rule: { type: [string, "null"], description: "bei barred und closed: Kennung der Regel aus /regeln" }
-        reason: { type: [string, "null"], description: "bei barred und closed: der Satz des Teams, wenn es den Link zu einem Entwurf geschlossen hat" }
+        reason: { type: [string, "null"], description: "bei closed: der Satz des Teams an die Person" }
         can_object_until: { type: string, description: "nur bei closed: Bis dahin geht ein Einspruch (createTicket mit kind «appeal» und subject «entwurf:K7M2QX»)" }
     Edition:
       type: object

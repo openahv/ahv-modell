@@ -2,14 +2,11 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { goneBefore } from "../../src/kern/loeschliste.js";
 import { decideEdition } from "../../src/oeffentlich/fassungen.js";
 import { exportFor } from "../../src/oeffentlich/index.js";
-import { closeLink, isLinkOpen, sharedDocument } from "../../src/oeffentlich/link.js";
+import { isLinkOpen, sharedDocument } from "../../src/oeffentlich/link.js";
 import { clock, db } from "../../src/plattform/index.js";
 import { advanceClock } from "../../src/plattform/uhr.js";
-import { sendQueued } from "../../src/plattform/warteliste.js";
-import { mailText } from "../../src/rahmen/bausteine.js";
 import { FUND } from "../grafiken/zahlen.js";
 import { approve, contentOf, propose, start } from "./hilfe.js";
 
@@ -206,45 +203,21 @@ test("zeigt das Team Verborgenes wieder oder gibt es denselben Text doch frei, d
   await open();
 });
 
-test("das Team schliesst den Link zu einem gemeldeten Entwurf: Protokoll, Mail, Regel und Satz am Arbeitsplatz", async () => {
-  const { server, one, open, shown, link } = await shared();
+test("«Meine Daten» nennt jeden Stand, für den das Team den Link geschlossen hat, und ein Link gehört nur zu seinem Code", async () => {
+  const { one, open } = await shared();
   const token = await open();
-  const id = await sharedDocument(one.code, token);
-  assert.equal(id, one.id);
-  assert.equal(await sharedDocument("K7M2QX", token), null, "der Link gehört zu einem anderen Code");
+  assert.equal(await sharedDocument(one.code, token), one.id);
+  assert.equal(await sharedDocument("K7M2QX", token), null);
   assert.equal(await isLinkOpen(one.code), true);
-  const close = (more = {}, by = TEAM) => closeLink(one.code, { rule: "privat", reason: " Bitte die Adresse weglassen. ", ...more }, by);
-  await assert.rejects(close({ rule: "erfunden" }), { code: "invalid", field: "rule" });
-  await assert.rejects(close({}, { id: "p1" }), { code: "not_allowed" });
-  await assert.rejects(closeLink("222222", { rule: "privat" }, TEAM), { code: "not_found" });
-  assert.equal(await shown(token), NAME);
-  await one.share({ on: false }); // schaltet ihn schnell selbst ab. Danach einfach wieder einschalten geht trotzdem nicht
-  await close();
-  assert.equal(await shown(token), 404);
+  await one.submit();
+  await decideEdition(one.code, 1, { decision: "reject", ...RULE }, TEAM);
   assert.equal(await sharedDocument(one.code, token), null);
-  assert.equal(await isLinkOpen(one.code), false);
-  assert.deepEqual(await link(), { state: "barred", named: true, rule: "privat", reason: "Bitte die Adresse weglassen." });
-  await assert.rejects(close(), { code: "conflict" });
-  assert.deepEqual(await db.all("SELECT actor_id, action, object, reason FROM audit_log"), [
-    { actor_id: "team", action: "draft.close", object: `entwurf:${one.code}`, reason: "privat" },
-  ]);
-  await server.settle();
-  await sendQueued();
-  const [mail] = server.mail.box.filter(({ template }) => template === "link_closed");
-  const text = Object.values(mailText(mail.template, mail.data)).join("\n");
-  assert.match(text, new RegExp(`${one.code}[^]*/regeln#privat`));
-  assert.doesNotMatch(text, /Beispielperson|Ein Vorschlag|Adresse weglassen|undefined|–|;/, "Titel, Name und Satz stehen nie in der Mail");
-  assert.equal(await goneBefore(one.id, "hidden"), true, "eine ältere Sicherung öffnet ihn nicht wieder");
-  assert.deepEqual((await exportFor("p1")).closed_links, [
-    { code: one.code, because: "draft", rule: "privat", reason: "Bitte die Adresse weglassen.", at: clock.now() },
-  ]);
+  assert.deepEqual((await exportFor("p1")).closed_links, [{ code: one.code, because: "rejected", rule: "respekt", reason: null, at: clock.now() }]);
   assert.deepEqual((await exportFor("p2")).closed_links, []);
-  await change(one);
-  assert.equal(await shown(await open()), NAME);
 });
 
 test("für Grafiken und Vorträge gilt dasselbe, und eine Notiz macht aus einem gesperrten Vortrag keinen neuen", async () => {
-  const server = await start({ stage: 2 });
+  const server = await start({ stage: 3 });
   const person = await server.member("p1");
   await server.team();
   const slides = (notes, title = "Anfang") => ({ format: 1, slides: [{ id: "f1", layout: "title", title, text: "", notes }] });
@@ -256,13 +229,16 @@ test("für Grafiken und Vorträge gilt dasselbe, und eine Notiz macht aus einem 
     const made = await person("POST", "/documents", { id, kind, title: "Ein Beispiel", draft: first });
     assert.equal(made.status, 201, made.text);
     const share = () => person("PUT", `/documents/${id}/share`, { on: true });
+    const revision = async () => (await person("GET", `/documents/${id}`)).body.revision;
     const save = async (draft) => {
-      const { revision } = (await person("GET", `/documents/${id}`)).body;
-      const saved = await person("PUT", `/documents/${id}`, { title: "Ein Beispiel", draft, revision });
+      const saved = await person("PUT", `/documents/${id}`, { title: "Ein Beispiel", draft, revision: await revision() });
       assert.equal(saved.status, 200, saved.text);
     };
     const token = (await share()).body.share_token;
-    await closeLink(made.body.code, RULE, TEAM);
+    const wanted = { summary: "Kurz gesagt.", on_behalf: false, consent: { text_version: "2027-01" }, license: "CC-BY-4.0" };
+    const sent = await person("POST", `/documents/${id}/editions`, { revision: await revision(), ...wanted });
+    assert.equal(sent.status, 201, sent.text);
+    await decideEdition(made.body.code, 1, { decision: "reject", ...RULE }, TEAM);
     assert.equal((await server.call("POST", "/public/shared", { token })).status, 404, kind);
     await save(same);
     assert.equal((await share()).status, 403, kind);

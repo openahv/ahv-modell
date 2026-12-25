@@ -12,6 +12,7 @@ import {
   G,
   goTo,
   head,
+  holdSaving,
   inHead,
   isOpen as opened,
   MODEL,
@@ -201,12 +202,14 @@ test("ohne Verbindung und ohne Platz auf dem Gerät: Zurück in der Liste ist es
 test("ein anderes Gerät schreibt an derselben Stelle: beide Fassungen stehen da, die Person wählt", async () => {
   await open(`#${FIRST}/bild`);
   await opened();
+  const goOn = holdSaving();
   type("goal.text", "Von hier.");
   // Bevor es im Konto ist, kommt das Handy dazwischen
   const other = await call("GET", `/documents/${FIRST}`);
   other.draft.goal.text = "Vom Handy.";
   other.draft.summary = "Auch vom Handy.";
   await call("PUT", `/documents/${FIRST}`, { title: other.title, draft: other.draft, revision: other.revision });
+  goOn();
   await until(() => situation().includes(T["lage.streit"]), "Vom Streit steht nichts da");
   assert.equal(field("goal.text").textContent, "Von hier.");
   assert.equal(field("summary").textContent, "Auch vom Handy.", "was sich nicht widerspricht, ist einfach da");
