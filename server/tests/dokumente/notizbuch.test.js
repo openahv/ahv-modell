@@ -64,6 +64,28 @@ test("was nie im Konto ankam, muss dort niemand löschen, und eine leere Notiz g
   assert.deepEqual(await inAccount(), ["Jetzt schon"]);
 });
 
+test("ist das Konto voll, wartet nur die neue Notiz. Gelöschte gehen zuerst und machen ihr Platz", async () => {
+  const { browser } = await start();
+  const laptop = await browser();
+  const notebook = await opened(laptop.window());
+  const [long, short] = ["x".repeat(3000), "Kurz"].map((body) => notebook.write(noteAt(body)));
+  await pass(PACE.account);
+  await db.run("UPDATE space SET used = (SELECT allowed FROM own_space o WHERE o.owner_id = space.owner_id)");
+  notebook.write(noteAt("Eine mehr"));
+  notebook.write({ id: short, body: "Kurz, geändert" });
+  await pass(PACE.account);
+  const { problem, place, busy } = notebook.state;
+  assert.deepEqual([problem.code, problem.field, place, busy], ["too_large", "space", "device", false]);
+  assert.deepEqual(await inAccount(), ["Kurz, geändert", "x".repeat(3000)], "was nicht grösser wird, geht trotzdem");
+  const { asked } = laptop;
+  await pass(120_000, 10_000);
+  assert.equal(laptop.asked, asked, "dasselbe nochmals zu senden nützt nichts");
+  notebook.remove(long);
+  await pass(PACE.account);
+  assert.deepEqual(await inAccount(), ["Eine mehr", "Kurz, geändert"]);
+  assert.deepEqual([notebook.state.problem, notebook.state.place, laptop.entries.size], [null, "account", 0]);
+});
+
 test("fünfhundert Notizen lädt es einmal, danach holt es nur, was sich änderte", async () => {
   const { browser } = await start();
   const [laptop, phone] = [await browser(), await browser()];

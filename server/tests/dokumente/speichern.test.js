@@ -386,6 +386,34 @@ test("was der Server ablehnt, bleibt auf dem Gerät und geht nach der nächsten 
   assert.deepEqual([draft.state.problem, (await inAccount(draft.id)).content.summary], [null, "Kürzer"]);
 });
 
+test("ist das Konto voll, liegt das Neuste auf dem Gerät, kein Fenster hält es besetzt, und sobald Platz ist, geht es hinein", async () => {
+  const { browser, inAccount } = await start();
+  const laptop = await browser();
+  const draft = begin(laptop.window());
+  write(draft, "Kurz");
+  await pass(PACE.account);
+  await db.run("UPDATE space SET used = (SELECT allowed FROM own_space o WHERE o.owner_id = space.owner_id)");
+  const words = "ä".repeat(1500);
+  draft.change((now) => void Object.assign(now.draft, { turning_point: words }));
+  await pass(PACE.account);
+  const { problem, place } = draft.state;
+  assert.deepEqual([problem.code, problem.field, place], ["too_large", "space", "device"]);
+  let isDone = false;
+  whenSaved(draft).then(() => {
+    isDone = true;
+  });
+  await quiet();
+  assert.equal(isDone, true, "hier hilft Warten nicht, das Fenster gibt es frei");
+  draft.close();
+  assert.equal((await inAccount(draft.id)).content.turning_point, "");
+  const next = await openDraft(draft.id, laptop.window());
+  await quiet();
+  assert.deepEqual([next.content.turning_point, next.state.problem.field], [words, "space"], "nach dem Neuladen ist alles noch da");
+  await db.run("UPDATE space SET used = 1");
+  await next.resume();
+  assert.deepEqual([(await inAccount(draft.id)).content.turning_point, next.state.place, laptop.entries.size], [words, "account", 0]);
+});
+
 test("einen früheren Stand wiederherstellen: Der jetzige liegt danach im Verlauf, und «Zurück» geht auch", async () => {
   const { browser, history, inAccount } = await start();
   const draft = begin((await browser()).window(), { keep: true });

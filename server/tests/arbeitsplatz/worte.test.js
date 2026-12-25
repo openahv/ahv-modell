@@ -71,6 +71,24 @@ test("jede Störung hat einen Satz und einen Knopf, der hilft, und es steht imme
       assert.equal(text.includes("diesem Gerät"), place === "device", `${code}: ${text}`);
       assert.equal(text.includes("Fenster"), place === "window", `${code}: ${text}`);
     }
+  // Das Konto ist voll: wo der Text jetzt liegt, was man löschen kann, und ein Knopf, der dorthin führt
+  for (const place of ["device", "window"])
+    for (const [field, word] of [
+      ["space", "Notizen"],
+      ["documents", "200"],
+      ["notes", "1000"],
+    ]) {
+      const problem = new ApiError("too_large", { field });
+      const { title, text, actions: buttons } = situationOf(t, draft({ place, problem }), actions);
+      assert.equal(title, t("lage.voll"));
+      assert.ok(text.includes(word) && text.includes("Löschen Sie") === (field !== "documents"), text);
+      assert.equal(text.includes("diesem Gerät"), place === "device", text);
+      assert.equal(text.includes("Fenster"), place === "window", text);
+      assert.deepEqual(
+        buttons.map(({ label }) => label),
+        [t("lage.versuchen"), t("lage.zur_liste")],
+      );
+    }
   const conflict = { path: ["title"], kept: "mine", other: "x" };
   assert.equal(situationOf(t, draft({}, [conflict]), actions).text, t("lage.streit_eine"));
   assert.equal(situationOf(t, draft({}, [conflict, conflict]), actions).text, t("lage.streit_mehrere", { zahl: 2 }));
