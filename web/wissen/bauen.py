@@ -966,7 +966,7 @@ SENTENCES = re.compile(  # not within «dem 20. Geburtstag», «1. Januar» or �
 DATED = re.compile(r"\b(?:19|20|21)\d\d\b")
 FRANCS = re.compile(r"\d\s(?:Franken|Fr\.|Millionen|Milliarden|Mrd\.|Mio\.)")
 AGE_LIMIT = re.compile(
-    r"\b(?:ab|mit|bis|unter|über|von|vor|nach|auf|\w*[Aa]lter)\s(?:1[5-9]|[2-7]\d)\b"
+    r"\b(?:ab|mit|bis|unter|über|von|vor|nach|auf|bei|\w*[Aa]lter)\s(?:1[5-9]|[2-7]\d)\b"
     r"(?![.,’]?\d|\s(?:%|Prozent|Franken|Milli|Personen|Punkt))"
     r"|\b(?:1[5-9]|[2-7]\d)(?:\. (?:Geburtstag|Altersjahr)|\sJahren?\salt\b)"
 )
@@ -979,8 +979,9 @@ def undated_sentences(work: Workshop, place: Place) -> tuple[list[str], list[str
 
     An amount the law changes on a day needs its year in the same sentence: «Eine volle Rente liegt
     zwischen 1’260 Franken und dem Doppelten» is wrong from one day to the next. Every other amount
-    in francs and every age limit needs a year there or in the sentence before. An answer that
-    rests on a law ends with the day somebody compared it instead (:func:`answer_places`).
+    in francs needs a year there or in the sentence before, every age limit in the sentence itself.
+    An answer that rests on a law ends with the day somebody compared it instead
+    (:func:`answer_places`).
     """
     changing = {str(c[key]) for c in amount_changes(work) for key in ("old", "new")}
     amounts, others = [], []
@@ -993,8 +994,8 @@ def undated_sentences(work: Workshop, place: Place) -> tuple[list[str], list[str
             if not DATED.search(sentence):
                 if FRANCS.search(sentence) and numbers_in(sentence) & changing:
                     amounts.append(sentence)
-                elif not (has_day or DATED.search(before) or RATIO.search(sentence)) and (
-                    FRANCS.search(sentence) or AGE_LIMIT.search(sentence)
+                elif (AGE_LIMIT.search(sentence) and not (has_day or RATIO.search(sentence))) or (
+                    FRANCS.search(sentence) and not (has_day or DATED.search(before))
                 ):
                     others.append(sentence)
             before = sentence
@@ -1002,21 +1003,23 @@ def undated_sentences(work: Workshop, place: Place) -> tuple[list[str], list[str
 
 
 def forgotten_women(place: Place) -> list[str]:
-    """Sentences that give women the reference age of 65 in a text that names no year of birth.
+    """Sentences about the reference age that are wrong for some women.
 
-    It is 65 for women born in 1964 or later. A date would not help: The sentence before may name
-    one, and the reader born in 1962 is still told something wrong.
+    It is 65 for women born in 1964 or later, 64 for those born in 1960 or before and in between for
+    the others. A date would not help: The sentence before may name one, and the reader born in 1962
+    is still told something wrong.
     """
     text = " ".join(piece.text for piece in place.pieces)
-    if "Jahrg" in text:
-        return []
-    return [
-        sentence
-        for sentence in SENTENCES.split(text)
-        if re.search(r"Frauen|Frau\b|\balle\b|\bAlle\b", sentence)
-        and re.search(r"(?:Referenz|Renten)alter", sentence)
-        and re.search(r"\b65\b", sentence)
-    ]
+    found = []
+    for sentence in SENTENCES.split(text):
+        is_age = re.search(r"(?:Referenz|Renten)alter", sentence)
+        is_women = re.search(r"Frauen|Frau\b|\b[Aa]lle\b", sentence)
+        says_65 = is_age and is_women and re.search(r"\b65\b", sentence)
+        if (says_65 and "Jahrg" not in text) or (
+            "1961 bis 1963" in sentence and "1960" not in text
+        ):
+            found.append(sentence)
+    return found
 
 
 def date_problems(work: Workshop, places: list[Place]) -> list[str]:
@@ -1028,7 +1031,7 @@ def date_problems(work: Workshop, places: list[Place]) -> list[str]:
         for found in undated_sentences(work, place)
         for sentence in found
     ] + [
-        f"{place.id}: Rentenalter 65 für Frauen, ohne die Jahrgänge vor 1964 zu nennen: {sentence}"
+        f"{place.id}: Das Rentenalter stimmt nicht für alle Jahrgänge der Frauen: {sentence}"
         for place in places
         if place.kind in ("answer", "term", "office", "uncertain")
         for sentence in forgotten_women(place)
