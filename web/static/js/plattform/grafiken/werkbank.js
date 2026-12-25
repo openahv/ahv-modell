@@ -6,7 +6,6 @@ import { announce, clear, el, errorText, icon, openDialog, patiently } from "../
 import { loadData } from "../daten.js";
 import { isOwnDevice } from "../sitzung.js";
 import { textsOf } from "../texte.js";
-import { cleanField } from "../zeichen.js";
 import { openDevice } from "../arbeitsplatz/geraet.js";
 import { savedWords } from "../arbeitsplatz/kopf.js";
 import { showSituation, situationOf } from "../arbeitsplatz/lage.js";
@@ -193,7 +192,6 @@ export async function startBench({ kind, member, place, empty, show }) {
   const heading = document.querySelector("main h1");
   const name = heading.textContent;
   heading.tabIndex = -1;
-  document.addEventListener("input", cleanField, true);
   const open = new Set(); // was in diesem Fenster noch nicht ganz im Konto ist: { draft, release }
   let shown = null;
   let here = null; // die Kennung des Dokuments, das gerade dasteht oder gleich dastehen wird

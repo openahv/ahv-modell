@@ -29,7 +29,7 @@ const slide = at("G/folienbau.js", "folien");
 const office = at("G/powerpoint.js", "folien");
 const drawing = at("G/knoten.js", "folien");
 const signs = at("../web/static/js/plattform/zeichen.js", "folien");
-const pasted = at("G/werkbank.js", "werkstatt");
+const pasted = at("../web/static/js/plattform/bausteine.js", "werkstatt");
 const body = (name, from, to) => ({ ...at("src/rahmen/verteilung.js", "folien")(name, from, to), tests: ["tests/rahmen/zeichen.test.js"] });
 const editor = at("G/bearbeiten.js", "werkstatt");
 const decks = at("G/folien.js", "werkstatt");
@@ -437,6 +437,14 @@ export const CHARTS = [
   slide("U+000B eines alten Entwurfs wird erst nach dem Messen ein Umbruch", "cleanAll({ content: given,", "({ content: given,"),
   signs("Zwei Wörter kleben aneinander", 'text.replaceAll("\\v", "\\n")', "text"),
   body("Der Server speichert Steuerzeichen", "const clean = cleanAll(body);", "const clean = body;"),
+  {
+    ...body("Ein Text im Vorschlag geht mit Steuerzeichen zum Server", "cleanText(child.data)", "child.data"),
+    file: "../web/static/js/plattform/arbeitsplatz/feld.js",
+  },
+  {
+    ...signs("Der Zeiger springt beim Aufräumen", "clean(target.value.slice(0, target.selectionStart)).length", "target.selectionStart"),
+    tests: ["tests/grafiken/werkstatt.test.js"],
+  },
   pasted("Eingefügte Steuerzeichen bleiben im Feld", 'document.addEventListener("input", cleanField, true);', ""),
   stored("Eine neue Faktengrafik bleibt unbemerkt", 'kind === "proposal" ? "daten/plattform/modell.json"', 'kind ? "daten/plattform/modell.json"'),
   stored("Neue Faktendaten lassen Vorschläge neu rechnen", '[siteModel(), siteModel("chart")]', '[siteModel("chart"), siteModel("chart")]'),

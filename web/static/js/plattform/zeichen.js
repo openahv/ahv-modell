@@ -23,8 +23,9 @@ export function cleanAll(value) {
  * In einem Feld mit nur einer Zeile wird aus dem Umbruch ein Abstand.
  */
 export function cleanField({ target }) {
-  if (!target.matches?.("textarea, input[type=text]")) return;
-  const clean = (text) => (target.localName === "textarea" ? cleanText(text) : cleanText(text).replaceAll("\n", " "));
+  const isLong = target.localName === "textarea";
+  if (!isLong && !(target.localName === "input" && target.type === "text")) return;
+  const clean = (text) => (isLong ? cleanText(text) : cleanText(text).replaceAll("\n", " "));
   const text = clean(target.value);
   if (text === target.value) return;
   const at = clean(target.value.slice(0, target.selectionStart)).length;

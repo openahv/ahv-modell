@@ -298,7 +298,7 @@ test("Steuerzeichen und halbe Zeichen in einem alten Entwurf: Datei und Bild ble
   const late = pages.map((page) => ({
     ...page,
     notes: own("Spät"),
-    boxes: page.boxes.map((box) => (box.text ? { ...box, lines: [own("Spät")] } : box)),
+    boxes: page.boxes.map((box) => (box.text ? { ...box, text: own("Spät"), lines: [own("Spät")] } : box)),
   }));
   const again = await partsIn(await (await deckFile(late, { t, title: "Datei", author: "A", withNotes: true, load })).arrayBuffer(), JSZip);
   assert.deepEqual(

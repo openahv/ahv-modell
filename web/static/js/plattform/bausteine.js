@@ -19,6 +19,7 @@ import { standFor } from "./api.js";
 import { onSessionChange, session } from "./sitzung.js";
 import { textsOf } from "./texte.js";
 import { formatDay, monthsPhrase, OTHER_FROM, PAYERS, PERIODS } from "./zahlen.js";
+import { cleanField } from "./zeichen.js";
 
 export { clear, el };
 
@@ -444,6 +445,8 @@ export async function patiently(host, load, show, { empty = null, patience = 300
 export async function startPage(part, { needs = null } = {}) {
   const place = document.querySelector("[data-platz]");
   if (!place) throw new Error("Auf der Seite fehlt <div data-platz></div>");
+  // Der Server räumt Steuerzeichen weg. Geschähe es erst dort, hielte die Seite den Unterschied für eine fremde Änderung
+  document.addEventListener("input", cleanField, true);
   const [t] = await Promise.all([textsOf(part), ready()]);
   // Antwortet der Server langsam, soll niemand die leere Seite für eine Antwort halten, zum Beispiel für «nicht angemeldet».
   const status = place.firstChild ? null : el("p", { class: "p-wait", role: "status" }, say("laden.laeuft"));

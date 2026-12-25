@@ -502,8 +502,8 @@ test("Aus PowerPoint eingefügt: Der Umbruch in der Zeile bleibt einer, und der 
   const notes = document.querySelector('[data-key="notes"]');
   assert.equal(notes.value, "Oben\nunten");
   const title = document.querySelector('.gw-form [data-key="title"], [data-key="title"]');
-  title.value = "Zwei\u000bZeilen und mehr";
-  title.setSelectionRange(11, 11);
+  title.value = "\u0001Zwei\u000bZeilen und mehr";
+  title.setSelectionRange(12, 12);
   title.dispatchEvent(new Event("input", { bubbles: true }));
   assert.deepEqual([title.value, title.selectionStart], ["Zwei Zeilen und mehr", 11]);
   await until(() => saves.at(-1)?.draft.slides[0].title === "Zwei Zeilen und mehr", "Gespeichert ist etwas anderes", 15_000);

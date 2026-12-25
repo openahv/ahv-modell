@@ -7,7 +7,8 @@ import { CALLS, FORMS } from "../../src/rahmen/aufrufe.js";
 import { contentOf, start } from "../vorschlaege/hilfe.js";
 
 const { answer } = await import("../../../web/static/js/plattform/attrappe.js");
-const { preview } = await import("../hilfe/seite.js");
+const { openPage, preview } = await import("../hilfe/seite.js");
+const { readField } = await import("../../../web/static/js/plattform/arbeitsplatz/feld.js");
 
 test("nur was stört, verschwindet", () => {
   assert.equal(cleanText("oben\u000bunten"), "oben\nunten");
@@ -63,7 +64,28 @@ async function throughServer(ask) {
   assert.equal(long.body.title, "T");
   for (const title_ of ["null\u0000", "halb\ud83d"])
     assert.equal((await ask("POST", "/documents", { id: "folien-zeichen-00000003", kind: "deck", title: title_, draft: CLEAN })).status, 422);
+  const named = { ...CLEAN, slides: [{ ...CLEAN.slides[0], "a\u000bb": 1 }] };
+  const refused = await ask("POST", "/documents", { id: "folien-zeichen-00000003", kind: "deck", title: "Name", draft: named });
+  assert.deepEqual([refused.status, refused.body.error.field], [422, "draft.slides.0.?"]);
 }
+
+test("im Browser sind sie schon weg, bevor etwas gespeichert wird: in jedem Feld und auf jeder Seite", async () => {
+  const text = document.createElement("div");
+  text.append("Oben\u000bun", "ten\u0001");
+  assert.equal(readField(text), "Oben\nunten");
+  await openPage("veroeffentlichen", { who: "beispiel-g" });
+  for (const [name, wanted] of [
+    ["textarea", "A\nB"],
+    ["input", "A B"],
+  ]) {
+    const field = document.createElement(name);
+    document.body.append(field);
+    field.value = "A\u0002\u000bB";
+    field.dispatchEvent(new Event("input"));
+    assert.equal(field.value, wanted);
+    field.remove();
+  }
+});
 
 test("der Server speichert keines davon", async () => {
   const server = await start();
