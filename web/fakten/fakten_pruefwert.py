@@ -33,15 +33,22 @@ COUNTED = {
     "alone_short",
 }
 """The fields of a series that are its numbers, years, unit and names."""
-LEFT_OUT = {"sources", "as_of", "axis", "guide", "breaks"}
-"""Where the numbers are from, and words next to them. They change without a new number."""
+PARTLY = {"guide": ("y",), "breaks": ("from", "to", "kind")}
+"""A line for a target and spans of years. They are drawn, but the words next to them do not count."""
+LEFT_OUT = {"sources", "as_of", "axis"}
+"""Where the numbers are from, and the axis. They change without a new number."""
 FROM_THE_MODEL = {"id", "column", "times", "unit", "decimals", "alone", "alone_short"}
 """How a column of the model becomes a series. ``times`` turns shares into months, for example."""
 
 
 def counted(entry: Mapping[str, Any], fields: Iterable[str]) -> dict[str, Any]:
     """The fields of one series that count, in a fixed order."""
-    return {field: entry[field] for field in sorted(fields) if field in entry}
+    found = {field: entry[field] for field in sorted(fields) if field in entry}
+    for field, parts in PARTLY.items():
+        if field in entry:
+            several = entry[field] if isinstance(entry[field], list) else [entry[field]]
+            found[field] = [[one.get(part) for part in parts] for one in several]
+    return found
 
 
 def fingerprint(

@@ -332,7 +332,7 @@ test("verborgen: Der Link zeigt nichts, und es steht da", async (t) => {
     editions: [{ ...doc.editions[0], state: "hidden" }],
   }));
   const page = await open();
-  await page.see("Zurzeit kann das niemand ausser Ihnen und dem Team lesen. Der geheime Link zeigt zurzeit nichts.");
+  await page.see(WORDS["liest.verborgen"]);
   await page.see("Fassung 1: Verborgen,");
 });
 
@@ -340,8 +340,21 @@ test("nach einem Verbergen durch das Team: Ein neuer Link zum geänderten Entwur
   const link = { state: "open", named: true, rule: null, reason: null };
   tweak(t, (doc) => ({ ...doc, status: "hidden", share_token: "abc", link, editions: [{ ...doc.editions[0], state: "hidden" }] }));
   const page = await open();
-  await page.see("Zurzeit kann das niemand ausser Ihnen und dem Team lesen. Den neusten Entwurf sieht auch, wer den geheimen Link hat.");
-  page.hides(WORDS["liest.verborgen_link"]);
+  await page.see(
+    "Die erschienene Fassung kann zurzeit niemand ausser Ihnen und dem Team lesen. Den neusten Entwurf sieht auch, wer den geheimen Link hat.",
+  );
+  page.hides(WORDS["link.pause"]);
+});
+
+test("vorläufig abgeschalteter Link zu einem Entwurf: kein Knopf, den der Server ohnehin ablehnt, und es steht da, warum", async (t) => {
+  let share_token = null;
+  tweak(t, (doc) => ({ ...doc, share_token, link: { state: "paused", named: true, rule: null, reason: null } }));
+  for (share_token of ["abc", null]) {
+    const page = await open();
+    await page.see(WORDS["link.pause"]);
+    page.hides(WORDS["link.wer"]);
+    assert.ok(document.querySelector(".e-share button, .e-share input") === null);
+  }
 });
 
 test("gesperrter Stand: kein Link und kein Knopf, aber Grund, Regel und der Weg weiter", async (t) => {

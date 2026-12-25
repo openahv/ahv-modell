@@ -425,7 +425,9 @@ export const CHARTS = [
   bench("Übernimmt ein anderes Fenster beim Laden, schreiben beide", "rules, onMade: hold.watch }", "rules }"),
   // ---- Freigeben im Team
   stored("Eine neue Quellenangabe gilt als neue Zahl", '"computed_at", "sources", "as_of"', '"computed_at"'),
-  stored("Ein neuer Satz neben den Zahlen gilt als neue Zahl", ', "guide", "breaks"]', "]"),
+  stored("Ein neuer Satz neben den Zahlen gilt als neue Zahl", '{ guide: "text", breaks: "short" }', "{}"),
+  stored("Ein anderer Richtwert gilt nicht als neue Zahl", '"sources", "as_of"]);', '"sources", "as_of", "guide"]);'),
+  link("Ein vorläufig abgeschalteter Link bietet einen Knopf an, den der Server ablehnt", 'doc.link.state === "paused"', "false"),
   stored("Eine neue Faktengrafik bleibt unbemerkt", 'kind === "proposal" ? "daten/plattform/modell.json"', 'kind ? "daten/plattform/modell.json"'),
   stored("Neue Faktendaten lassen Vorschläge neu rechnen", '[siteModel(), siteModel("chart")]', '[siteModel("chart"), siteModel("chart")]'),
   check("Eine andere Reihe unter derselben Kennung fällt nicht auf", "[ref, setting ?? null]", "[setting ?? null]"),
@@ -453,7 +455,11 @@ export const CHARTS = [
   slides("Auf der Titelfolie steht ein Satzstück statt eines Namens", "...(isUnnamed ? []", "...(false ? []"),
   link("Ein gesperrter Stand bietet einen Link an", '["barred", "closed"].includes', '["closed"].includes'),
   link("Ein abgeschalteter Link lässt sich neu erstellen", '["barred", "closed"].includes', '["barred"].includes'),
-  link("Nach einem Verbergen durch das Team heisst es, der neue Link zeige nichts", 'link ? t("liest.alle_link") : doc.link', "doc.link"),
+  link(
+    "Nach einem Verbergen durch das Team heisst es, der neue Link zeige nichts",
+    'link ? [t("liest.verborgen_fassung"), t("liest.alle_link")] : ',
+    "",
+  ),
   kinds("Eine Meldung nennt jede Grafik «Vorschlag»", "`${PAGE[kind].slice(1)}:${code}", "`vorschlag:${code}"),
   submits("Der Knopf für den Einspruch bleibt nach der Frist stehen", "!until || until <= new Date().toISOString()", "!until"),
   submits("Das Fenster für den Einspruch liegt hinter dem Formular", "dialog?.close();", ""),

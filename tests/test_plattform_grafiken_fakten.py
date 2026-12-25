@@ -634,7 +634,7 @@ def test_the_build_writes_two_lists_and_five_files_per_chart(site: Path) -> None
 
 def test_the_build_decides_for_every_field_of_a_series_whether_it_is_a_number(site: Path) -> None:
     """A new field that nobody sorted would change a published chart unseen, or never."""
-    known = pruefwert.COUNTED | pruefwert.LEFT_OUT
+    known = pruefwert.COUNTED | pruefwert.LEFT_OUT | set(pruefwert.PARTLY)
     delivered = {name: data_of(site, name)["values"]["series"] for name in NAMES}
     fields = {key for series in delivered.values() for one in series.values() for key in one}
     assert fields - known == set()

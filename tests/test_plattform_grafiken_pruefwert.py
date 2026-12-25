@@ -77,6 +77,9 @@ NOW = pruefwert.fingerprint(CHARTS, MODEL)
         {"label": "Stand Ende Jahr"},
         {"alone": "AHV-Fonds"},
         {"measured_to": 2024},
+        {"guide": {"y": 60, "text": "Eine Jahresausgabe"}},
+        {"breaks": [{"from": 2023, "to": 2025, "kind": "law", "short": "neues Recht"}]},
+        {"breaks": []},
     ],
 )
 def test_a_new_number_year_unit_or_name_counts(change: dict[str, Any]) -> None:

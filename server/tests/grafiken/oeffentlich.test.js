@@ -26,6 +26,8 @@ const VALUES = {
     unit: "Monate",
     sources: ["Beispiel, Version 2.0.0, Stand aaaaaaaaaa."],
     as_of: "3.12.2026",
+    guide: { y: 12, text: "Eine Jahresausgabe" },
+    breaks: [{ from: 2025, to: 2026, kind: "law", short: "neues Recht" }],
   },
 };
 const TEAM = { id: "team" };
@@ -164,13 +166,19 @@ test("Neue Zahl in einer Faktengrafik, dasselbe Modell: Grafik und Vortrag sind 
   await assert.rejects(keepResult({ ...server, model: () => ({ ...server.model(), fingerprint: old }) }, team, chart), /outdated/);
 
   await keepResult(server, team, chart, { series: { s1: { ...VALUES.s1, y: [13.6, 12.5] } } });
-  await keepResult(server, team, talk, { series: { s1: { ...VALUES.s1, guide: { y: 1, text: "Neuer Satz" }, breaks: [], as_of: "1.2.2027" } } });
+  const reworded = { guide: { y: 12, text: "Neuer Satz" }, breaks: [{ ...VALUES.s1.breaks[0], short: "Neuer Satz" }], as_of: "1.2.2027" };
+  await keepResult(server, team, talk, { series: { s1: { ...VALUES.s1, ...reworded } } });
   assert.deepEqual([await queue(), await waitingResults()], [[], 0]);
   // Oben stehen die Zahlen vom Tag der Freigabe. Eine neue Zahl löst den Hinweis aus, ein neuer Satz nicht
   const [changed, same] = [await seen(chart), await seen(talk)];
   assert.deepEqual([changed.result.series.s1.y[1], changed.result_now.series.s1.y[1]], [12.1, 12.5]);
   assert.deepEqual([same.result_now, same.same_with.fingerprint], [null, server.model("deck").fingerprint]);
   assert.deepEqual([(await seen(proposal)).result_now, (await seen(proposal)).same_with.fingerprint], [null, server.model().fingerprint]);
+
+  // Ein Richtwert ist im Bild eine Linie. Liegt sie anderswo, ist das eine neue Zahl
+  server.newSeries("2");
+  await keepResult(server, team, talk, { series: { s1: { ...VALUES.s1, guide: { ...VALUES.s1.guide, y: 6 } } } });
+  assert.equal((await seen(talk)).result_now.series.s1.guide.y, 6);
 
   server.newModel("b", "2.1.0");
   assert.deepEqual([await queue(), await waitingResults()], [["chart", "deck", "proposal"], 3]);

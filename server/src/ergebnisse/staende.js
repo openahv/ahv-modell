@@ -24,14 +24,15 @@ export const todaysFingerprints = async () => (await Promise.all([siteModel(), s
 /** SQL: die Zeile aus edition_result, mit der die Fassung `e` erschienen ist. Eine Berichtigung behält den Tag, an dem zuerst gerechnet wurde. */
 export const FIRST = "r.computed_at <= e.published_at ORDER BY r.computed_at DESC, r.rowid DESC LIMIT 1";
 
-// Bei Grafiken nennt «sources» auch den Stand des Modells, «as_of» den Tag des Abrufs, und in «guide» und «breaks» stehen Sätze neben den Zahlen. Das alles
-// ändert sich, ohne dass eine Zahl anders ist. Was zählt, steht auch in web/fakten/fakten_pruefwert.py.
-const LEFT_OUT = new Set(["model", "computed_at", "sources", "as_of", "guide", "breaks"]);
+// Bei Grafiken nennt «sources» auch den Stand des Modells und «as_of» den Tag des Abrufs. Beides ändert sich, ohne dass eine Zahl anders ist. Neben einem
+// Richtwert und einem Sprung stehen Worte, die ebenso wenig zählen. Was zählt, steht auch in web/fakten/fakten_pruefwert.py.
+const LEFT_OUT = new Set(["model", "computed_at", "sources", "as_of"]);
+const WORDS_IN = { guide: "text", breaks: "short" };
 
 /** Stehen in zwei Ergebnissen dieselben Zahlen? Das Modell, die Quellenangabe und der Tag dürfen sich unterscheiden. */
-export function sameNumbers(one, other) {
+export function sameNumbers(one, other, words = "") {
   if (typeof one === "number" && typeof other === "number") return isClose(one, other);
   if (one === null || other === null || typeof one !== "object" || typeof other !== "object") return one === other;
-  const names = new Set([...Object.keys(one), ...Object.keys(other)].filter((name) => !LEFT_OUT.has(name)));
-  return [...names].every((name) => name in one && name in other && sameNumbers(one[name], other[name]));
+  const names = new Set([...Object.keys(one), ...Object.keys(other)].filter((name) => !LEFT_OUT.has(name) && name !== words));
+  return [...names].every((name) => name in one && name in other && sameNumbers(one[name], other[name], WORDS_IN[name] ?? words));
 }

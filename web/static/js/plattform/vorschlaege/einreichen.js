@@ -461,8 +461,7 @@ function build(data, { item, onDone, onChange, level }) {
 function whoReads(t, doc) {
   const link = doc.link.state === "open"; // vorläufig Verborgenes zeigt der Link nicht, auch wenn es ihn noch gibt
   const live = doc.editions.filter((edition) => edition.state === "public");
-  if (doc.status === "hidden")
-    return [t("liest.verborgen"), link ? t("liest.alle_link") : doc.link.state === "paused" ? t("liest.verborgen_link") : null];
+  if (doc.status === "hidden") return link ? [t("liest.verborgen_fassung"), t("liest.alle_link")] : [t("liest.verborgen")];
   if (live.length) {
     const since = live.map((edition) => edition.published_at).sort()[0];
     return [
@@ -531,6 +530,8 @@ export async function showShare(host, item) {
         const text = { "nicht.team": t("nicht.teilen_team"), "nicht.gesperrt": t("nicht.teilen_gesperrt") }[why] ?? t("nicht.teilen");
         return [el("div", { class: "hinweis" }, el("p", {}, text), el("a", { href: "/konto" }, t("weg.konto")))];
       }
+      // Vorläufig zu, bis das Team entschieden hat. Bis dahin lehnt der Server jede Änderung am Link ab
+      if (doc.link.state === "paused") return [el("p", { class: "hinweis" }, t("link.pause"))];
       if (["barred", "closed"].includes(doc.link.state)) {
         const rule = rules.find(({ id }) => id === doc.link.rule);
         return [
