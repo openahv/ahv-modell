@@ -12,7 +12,7 @@ import { settingInWords } from "../hilfe/anhang.js";
 import { placeOfSpot } from "../hilfe/stellen.js";
 import { sentenceFor } from "./fall-meldung.js";
 import { hasContact, isOwnDevice, isOwnSetting, quoted } from "./oeffentlich.js";
-import { isHiddenForGood } from "./inhalt.js";
+import { isClosed } from "./inhalt.js";
 import { ANSWERED_ON_SITE, hasGap, resultsFor, selectGap, TEMPLATES, templatesFor, whenFixed } from "./vorlagen.js";
 
 const LONGEST = { message: 4000, outcome: 600, title: 200, issue: 1500 };
@@ -153,7 +153,7 @@ export function answerForm(page, { found, chosen, decide, preset, cancel }) {
   const { ref } = found;
   const { kind, may_publish: mayPublish, reports, reason, github_issue: issue, target } = found.details;
   const isWanted = wants(reports);
-  const results = resultsFor(kind, isHiddenForGood(target));
+  const results = resultsFor(kind, isClosed(target));
   const message = messageField(t, {
     ref,
     name: "answer",

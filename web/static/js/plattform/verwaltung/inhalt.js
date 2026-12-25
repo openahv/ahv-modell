@@ -12,7 +12,9 @@ const hrefOf = ({ kind, ref }) => (kind === "person" ? `#finden/${encodeURICompo
 const pathOf = ({ kind, ref }) => (kind === "person" ? `/admin/people/${encodeURIComponent(ref)}` : `/admin/editions/${ref}`);
 
 /** Ein Mensch hat es verborgen. Was die Seite vorläufig verborgen hat, wartet noch auf ihn. */
-export const isHiddenForGood = (target) => target?.state === "hidden" && !target.paused;
+const isHiddenForGood = (target) => target?.state === "hidden" && !target.paused;
+/** Gilt der Entscheid noch, gegen den sich ein Einspruch richtet? Erst wenn er weg ist, ist der Einspruch gutgeheissen. */
+export const isClosed = (target) => target?.state === "blocked" || isHiddenForGood(target);
 /** Lässt es sich hier verbergen? */
 export const canHide = (target) => target?.state === "public" || target?.paused === true;
 
@@ -104,24 +106,35 @@ export async function hideForm({ t }, { found, chosen, decide, cancel, reload })
   return { node, begin: () => node.querySelector("input:checked, input")?.focus() };
 }
 
-/** Einen Einspruch gutheissen: Was verborgen war, ist wieder zu sehen, und die Person bekommt einen Satz. Abgelehntes reicht sie nochmals ein. */
+/**
+ * Einen Einspruch gutheissen: Was verborgen war, ist wieder zu sehen, ein gesperrtes Konto ist wieder offen, und die Person bekommt einen Satz. Abgelehntes
+ * reicht sie nochmals ein.
+ */
 export function acceptForm({ t }, { found, decide, cancel }) {
   const { target } = found.details;
-  let mustShow = isHiddenForGood(target);
+  const isBlocked = target?.state === "blocked";
+  let mustUndo = isClosed(target);
+  const [answer, effect] = isBlocked
+    ? [t("einspruch.ja_gesperrt"), t("einspruch.entsperren_satz")]
+    : mustUndo
+      ? [t("einspruch.ja_verborgen"), t("einspruch.zeigen_satz")]
+      : [t("einspruch.ja_abgelehnt"), t("einspruch.nochmals_satz")];
+  // Beim Entsperren verlangt der Server einen Grund. Er steht in der Mail an die Person und im Protokoll
+  const undo = isBlocked ? { decision: "unblock", reason: t("einspruch.grund") } : { decision: "show" };
   const message = messageField(t, { ref: found.ref, name: "accept", label: t("antwort.text"), hint: t("antwort.absender") });
-  if (!message.input.value) message.set(t(mustShow ? "einspruch.ja_verborgen" : "einspruch.ja_abgelehnt"));
+  if (!message.input.value) message.set(answer);
   const node = formOf(t, {
-    content: [el("p", {}, t(mustShow ? "einspruch.zeigen_satz" : "einspruch.nochmals_satz")), message.node],
+    content: [el("p", {}, effect), message.node],
     submit: el("button", { type: "submit", class: "knopf" }, t("einspruch.gutheissen")),
     cancel,
     async run() {
       const text = message.read({ required: true });
-      // Hat es jemand schon wieder gezeigt, bleibt nur noch der Einspruch
-      if (mustShow)
-        await call("POST", pathOf(target), { decision: "show" }).catch((error) => {
+      // Hat es jemand schon wieder gezeigt oder entsperrt, bleibt nur noch der Einspruch
+      if (mustUndo)
+        await call("POST", pathOf(target), undo).catch((error) => {
           if (error.code !== "conflict") throw error;
         });
-      mustShow = false;
+      mustUndo = false;
       await decide({ do: "close", result: "fixed", message: text });
     },
   });

@@ -94,6 +94,13 @@ export const PAGES = [
     "gesperrtes Konto: Auch hier",
   ),
   page(
+    "Einspruch: gegen die Sperre geht als einer gegen das Profil hinaus",
+    "konto",
+    't("sperre.einspruch"), "konto")',
+    't("sperre.einspruch"))',
+    "gesperrtes Konto: Auch hier",
+  ),
+  page(
     "Sperre: Wer nicht mehr hineinkommt, soll seine Daten herunterladen",
     "anmelden",
     'else if (error.code === "blocked")',
