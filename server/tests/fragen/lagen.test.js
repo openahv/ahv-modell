@@ -26,7 +26,13 @@ const index = {
   ),
   situations: {
     words: Object.fromEntries(Object.entries(words).map(([name, group]) => [name, group.map(String)])),
-    rules: rules.map(({ all, none = [], answers: keys }) => ({ all, none, answers: keys.map((key) => `antwort.${key}`) })),
+    rules: rules.map(({ lage, unsure, all, none = [], answers: keys }) => ({
+      lage,
+      unsure,
+      all,
+      none,
+      answers: keys.map((key) => `antwort.${key}`),
+    })),
   },
 };
 const search = (one, text, options) => hitsFor(one, text, "", { kinds: ["answer"], ...options }).map(({ id }) => id.replace("antwort.", ""));
@@ -53,12 +59,21 @@ const ASKED = {
     "Wo melde ich einen Todesfall?",
     "Ich bin geschieden und mein Exmann ist gestorben",
     "Mein Mann war pensioniert und ist gestorben. Was bekomme ich?",
+    "Tödlicher Herzinfarkt meines Gatten",
+    "Mein Mann ist nach langer Krankheit verschieden, er ist gestorben",
+    "Nach einem Arbeitsunfall kam mein Bruder ums Leben",
+    "mein partner ist vertsorben",
+    "Ableben der Lebensgefährtin, zuständige Stelle",
+    "Mein Papi ist im Himmel",
+    "Wer zahlt die Kosten der Beerdigung meines Mannes?",
+    "Was bekommt meine Frau, wenn ich sterbe?",
   ],
   verwitwet: [
     "Ich bin pensioniert und mein Mann ist gestorben. Bekomme ich mehr?",
     "habe schon AHV, frau tot, mehr rente?",
     "Ändert sich meine Rente nach dem Tod meiner Frau?",
     "Verwitwetenzuschlag",
+    "Rentnerin, seit kurzem Witwe. Ändert sich etwas?",
   ],
   witwen: [
     "Sind Witwenrenten im Modell enthalten?",
@@ -67,20 +82,30 @@ const ASKED = {
     "Zeigt der Rechner auch, wenn ein Vater stirbt?",
   ],
   witwenrente_wer: ["Wer bekommt eine Witwenrente?", "witwenrente wie lange", "Verliere ich die Witwenrente, wenn ich wieder heirate?"],
-  scheidung: ["Wir lassen uns scheiden, was passiert mit der AHV?", "ich geschieden weniger rente", "Mein Mann und ich leben getrennt", "Splitting"],
+  scheidung: [
+    "Wir lassen uns scheiden, was passiert mit der AHV?",
+    "ich geschieden weniger rente",
+    "Mein Mann und ich leben getrennt",
+    "Splitting",
+    "Ehe auflösen und AHV",
+  ],
   invaliditaet: [
     "Ich bin krank und kann nicht mehr arbeiten",
     "unfall gehabt wo melden",
     "Mein Bruder ist seit einem Hirnschlag gelähmt. Wer hilft?",
     "IV-Rente anmelden",
     "Rücken kaputt, nicht mehr arbeiten",
+    "Nach dem Töffunfall im Rollstuhl",
+    "Kind mit Geburtsgebrechen wird volljährig",
   ],
   rueckkehr: [
     "Ich komme aus dem Ausland zurück, was ist mit meiner AHV?",
     "Rückkehr in die Schweiz",
     "10 Jahre Kanada, jetzt wieder in der Schweiz",
     "zurück aus Spanien AHV",
+    "Repatriierung nach zwanzig Jahren in Chile",
   ],
+  ausland_geld_zurueck: ["Was passiert mit der AHV, wenn ich ins Ausland ziehe?", "Kann ich mein Geld zurück haben, wenn ich die Schweiz verlasse?"],
 };
 
 for (const [key, questions] of Object.entries(ASKED))
@@ -94,21 +119,39 @@ test("neben der festen Antwort steht keine andere, auch wenn mehr Platz wäre", 
   assert.deepEqual(found("Mein Mami ist gestorben", { kinds: null, count: 1 }), ["todesfall"], "auch in der Suche der ganzen Seite");
 });
 
+test("bei zwei möglichen Lagen steht von jeder die beste Antwort da, der Tod zuerst", () => {
+  assert.deepEqual(found("Tödlicher Herzinfarkt meines Gatten").slice(0, 2), ["todesfall", "invaliditaet"]);
+  assert.deepEqual(found("Ich bin geschieden und mein Exmann ist gestorben").slice(0, 2), ["todesfall", "scheidung"]);
+  assert.deepEqual(found("Wir trennen uns und ich bin schwer krank").slice(0, 2), ["scheidung", "invaliditaet"]);
+});
+
+test("ein unbekanntes Wort in einer persönlichen Bitte um Hilfe führt zur Ausgleichskasse", () => {
+  // «davongeflogen» steht in keiner Regel und soll dort auch nie stehen: Es vertritt jedes Wort, an das niemand gedacht hat.
+  for (const text of ["Mein Mann ist davongeflogen und ich weiss nicht weiter", "Unser Vater ist davongeflogen, was steht uns jetzt zu?"])
+    assert.deepEqual(found(text).slice(0, 2), ["persoenliche_fragen", "todesfall"], text);
+  const clear = "Kann mein Mann die Rente aufschieben und ich vorbeziehen?";
+  assert.deepEqual(found(clear), search({ ...index, situations: undefined }, clear), "eine klare Antwort geht vor");
+});
+
 test("ähnliche Wörter in anderen Fragen lösen keine Regel aus", () => {
   for (const text of [
     "Wie viele Menschen sterben pro Jahr?",
     "Sterben Männer früher als Frauen?",
     "Wird es besser, wenn die grossen Jahrgänge gestorben sind?",
-    "Was passiert mit meinen Beiträgen, wenn ich vor 65 sterbe?",
     "Wie viel schuldet die IV der AHV?",
     "Sind AHV und IV getrennt?",
     "Zahlt die Krankenkasse mit?",
     "Ich pflege meinen kranken Vater, gibt es eine Gutschrift?",
-    "Was passiert mit der AHV, wenn ich ins Ausland ziehe?",
-    "Kann ich mein Geld zurück haben, wenn ich die Schweiz verlasse?",
     "Was kosten die Witwenrenten?",
     "Werden Männer und Frauen gleich behandelt?",
     "Bekommen auch Witwen die 13. Rente?",
+    "Sind die Renten von Mann und Frau verschieden?",
+    "Wann wird in der Schweiz wieder über die AHV abgestimmt?",
+    "Meine Mutter ist im Heim in der Schweiz",
+    "War das Rentenalter in Deutschland vor 10 Jahren tiefer?",
+    "Die Schere geht auseinander, was heisst das für meine Rente?",
+    "Gibt es in der Schweiz bald mehr Beerdigungen als Taufen?",
+    "Stirbt die AHV, bevor meine Kinder alt sind?",
   ])
     assert.deepEqual(found(text), search({ ...index, situations: undefined }, text), text);
 });
@@ -116,6 +159,7 @@ test("ähnliche Wörter in anderen Fragen lösen keine Regel aus", () => {
 test("wer einen Titel genau so tippt, findet ihn trotz einer Regel", () => {
   assert.equal(found("C-2.3 Witwerrenten nach dem Urteil des EGMR", { kinds: null })[0], "c-2.3");
   assert.equal(found("Was kosten die Witwenrenten?")[0], "witwen_kosten");
+  assert.equal(found("Was passiert mit meinen Beiträgen, wenn ich vor 65 sterbe?")[0], "vorher_sterben");
 });
 
 test("die Antworten für schwere Lagen nennen keine Beträge, kein Alter und keine Frist", () => {

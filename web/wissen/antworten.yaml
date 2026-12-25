@@ -1956,7 +1956,8 @@ answers:
   # Die Suche zeigt diese drei nach festen Regeln (lagen.yaml). Wer hier liest, hat vielleicht gerade einen Menschen verloren oder ist krank geworden.
   # Darum steht nur da, wer entscheidet und wo man sich meldet: keine Beträge, keine Altersgrenzen und keine Bedingungen, damit nichts veraltet.
   todesfall:
-    # Merkblatt 3.03 der Informationsstelle AHV/IV, Ziffer 9, Stand 1. Januar 2026, https://www.ahv-iv.ch/p/3.03.d, gelesen am 25.12.2026
+    # Merkblatt 3.03 der Informationsstelle AHV/IV, Ziffer 9, Stand 1. Januar 2026, https://www.ahv-iv.ch/p/3.03.d, und die Seite der Schweizerischen
+    # Ausgleichskasse, https://www.zas.admin.ch/de/eine-hinterlassenenrente-beantragen, beide gelesen am 25.12.2026
     question: Jemand aus meiner Familie ist gestorben. Welche Rente gibt es?
     also:
       - Was ist mit den Renten für Hinterbliebene?
@@ -1972,9 +1973,10 @@ answers:
       Die AHV kennt drei Renten für Hinterbliebene, die Witwenrente, die Witwerrente und die Waisenrente für Kinder. Ob
       Sie oder Ihre Kinder Anspruch haben, entscheidet die Ausgleichskasse. Melden Sie sich bei jener, an die die
       verstorbene Person zuletzt AHV-Beiträge bezahlt hat. Hat sie nie bezahlt, ist es die Ausgleichskasse des Kantons.
-      Dort bekommen Sie auch das Formular. Haben Sie selbst schon eine Altersrente, kann sich auch diese ändern. Das
+      Dort bekommen Sie auch das Formular. Wohnen Sie nicht in der Schweiz, erklärt die Schweizerische Ausgleichskasse auf
+      ihrer Seite, an wen Sie sich wenden. Haben Sie selbst schon eine Altersrente, kann sich auch diese ändern. Das
       amtliche Merkblatt erklärt alles Weitere.
-    read: [amt.hinterlassene, amt.altersrente]
+    read: [amt.hinterlassene, amt.hinterlassene-ausland, amt.altersrente]
 
   invaliditaet:
     # Merkblatt 4.04, Ziffer 1, Stand 1. Januar 2025, https://www.ahv-iv.ch/p/4.04.d, und Merkblatt 6.05, Ziffer «Auskünfte», beide gelesen am 25.12.2026

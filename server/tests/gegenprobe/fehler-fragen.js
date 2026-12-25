@@ -45,8 +45,21 @@ export const QUESTIONS = [
   // ---- Lagen, in denen eine falsche Antwort weh tut
   settled("die festen Antworten für schwere Lagen fehlen", "  found.push(...settled.slice(0, count).map(hitOf));\n", ""),
   settled("neben der festen Antwort steht eine andere", '    if (settled.length && place.kind === "answer") continue;\n', ""),
-  settled("eine Frage zur Statistik gilt als Todesfall", " && !none.some(has)", ""),
-  settled("«behandelt» gilt als falsch geschriebenes «behindert»", "odd.some((word) =>", "typed.some((word) =>"),
+  settled("eine Frage zur Statistik gilt als Todesfall", " && !none.some(says)", ""),
+  settled(
+    "«behandelt» gilt als falsch geschriebenes «behindert»",
+    "odd.some((word) => word[0] === start[0]",
+    "typed.some((word) => word[0] === start[0]",
+  ),
+  settled("bei zwei möglichen Lagen steht nur eine Antwort da", "...each.map(([best]) => best), ", ""),
+  settled(
+    "ein unbekanntes Wort für den Tod führt irgendwohin",
+    "clear.length || !fitting.length || !isUnsure(index, text) ? clear : fitting",
+    "clear",
+  ),
+  settled("das Netz verdrängt eine klare Antwort", "|| !isUnsure(index, text) ", ""),
+  settled("ein Tippfehler in einem Wortstamm wird nicht erkannt", "start.length > SURE_TYPO &&", "false &&"),
+  settled("«Geburtsgebrechen» gilt als «Geburten»", "typed, []);", "typed, odd);"),
   settled("ein genauer Titel findet seine Stelle nicht mehr", "  if (exact.length && !answer.length) return [];\n", ""),
   // ---- Der Prüfer: Zahlen
   checker(

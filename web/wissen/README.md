@@ -31,9 +31,11 @@ uv run python web/wissen/bauen.py     # dann die Wissensbasis, unter einer Minut
 
 ## Lagen, in denen eine falsche Antwort weh tut
 
-Wer «Meine Frau ist tot» tippt, soll nicht zufällig bei den Berufen landen. Für solche Lagen zählt die Suche keine Punkte, sie folgt den Regeln in `lagen.yaml`. Trifft eine zu, stehen nur ihre Antworten da.
+Wer «Meine Frau ist tot» tippt, soll nicht zufällig bei den Berufen landen. Für solche Lagen zählt die Suche keine Punkte, sie folgt den Regeln in `lagen.yaml`. Trifft eine zu, stehen nur ihre Antworten da. Sind zwei Lagen möglich, steht von jeder die beste da, der Tod zuerst.
 
-Die Antworten `todesfall`, `invaliditaet` und `rueckkehr` sagen nur, wer entscheidet und wo man sich meldet. Beträge, Altersgrenzen und Bedingungen gehören nicht hinein, das prüft ein Test. Wer eine Regel ändert, lässt neue Fragen von jemandem schreiben, der sie nicht kennt. Am 25. Dezember 2026 waren von 126 solchen Fragen 104 richtig, ohne die Regeln 66.
+Die Regeln kennen nie jedes Wort. Darum liegt ein Netz darunter: Bittet jemand für sich um Hilfe und passt keine Antwort deutlich, steht zuoberst, wo man Auskunft bekommt.
+
+Die Antworten `todesfall`, `invaliditaet` und `rueckkehr` sagen nur, wer entscheidet und wo man sich meldet. Beträge, Altersgrenzen und Bedingungen gehören nicht hinein, das prüft ein Test. Wer eine Regel ändert, lässt neue Fragen von jemandem schreiben, der sie nicht kennt. Am 25. Dezember 2026 waren von 56 solchen Fragen 43 richtig und 8 falsch. Danach sind noch Fehler behoben worden, eine neue Messung mit fremden Fragen steht aus.
 
 ## Die Suche nach Grafiken
 

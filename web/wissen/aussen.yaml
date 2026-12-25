@@ -814,7 +814,17 @@ offices:
     text: >-
       Es gibt drei Arten von Hinterlassenenrenten, Witwenrenten, Witwerrenten und Waisenrenten. Die Anmeldung geht an die
       Ausgleichskasse, an die die verstorbene Person zuletzt AHV-Beiträge bezahlt hat. Hat sie nie bezahlt, geht sie an die
-      kantonale Ausgleichskasse. Das Formular gibt es bei den Ausgleichskassen und auf der Webseite der Informationsstelle.
+      kantonale Ausgleichskasse. Das Formular
+      gibt es bei den Ausgleichskassen und auf der Webseite der Informationsstelle.
+  hinterlassene-ausland:
+    title: Eine Hinterlassenenrente beantragen, Wohnsitz ausserhalb der Schweiz
+    publisher: Zentrale Ausgleichsstelle ZAS
+    link: https://www.zas.admin.ch/de/eine-hinterlassenenrente-beantragen
+    read_on: 2026-12-25
+    text: >-
+      Wer nicht in der Schweiz wohnt, findet hier je nach Staatsangehörigkeit, wohin die Anmeldung gehört. In der EU und der
+      EFTA ist das oft die Sozialversicherung des Wohnstaates. Sie leitet die Anmeldung an die Schweizerische
+      Ausgleichskasse in Genf weiter.
   iv-rente:
     title: Merkblatt 4.04, Invalidenrenten der IV
     publisher: Informationsstelle AHV/IV

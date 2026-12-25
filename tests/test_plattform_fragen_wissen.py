@@ -916,7 +916,7 @@ def test_the_rules_for_hard_situations_lead_to_answers_that_exist(
     broken = fresh(work)
     broken.content["lagen"] = {
         "words": {"tod": ["Gestorben"]},
-        "rules": [{"all": ["tod", "familie"], "answers": ["trost"]}],
+        "rules": [{"lage": "tod", "all": ["tod", "familie"], "answers": ["trost"]}],
     }
     bauen.situations(broken, known)
     assert broken.problems == [

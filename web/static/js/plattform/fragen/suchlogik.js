@@ -27,6 +27,7 @@ const ASKED_YEAR = 1.8; // Nennt die Frage ein Jahr, passt eine Karte mit den Za
 const LEAST_MATCH = 0.33;
 const WEAK_MATCH = 0.1; // darunter hat eine Stelle mit der Frage gar nichts zu tun
 const SURE_TYPO = 6; // ab so vielen Buchstaben darf auch ein Wort einer solchen Lage einen Tippfehler haben
+const UNSURE = 0.5; // unter diesem Anteil der möglichen Punkte ist die beste Antwort auf eine persönliche Frage nur geraten
 const LEAST_ASKING = 20; // so viele Punkte braucht eine Stelle für «Wie viel bekomme ich?», eine Frage ohne Wort zum Thema
 
 // Alle Wörter eines Textes, klein und ohne Umlautpunkte (all_words() in suchindex.py).
@@ -301,30 +302,54 @@ export function ranked(index, text, page = "") {
 
 // ---- Lagen, in denen eine falsche Antwort weh tut (web/wissen/lagen.yaml) ------------------------------------------------------------------------------------
 
-// Ob eine Frage eines dieser Wörter enthält. «waise*» trifft jedes Wort, das so beginnt, «mann verloren» muss so dastehen. odd: die Wörter der Frage, die auf der
+// Ob eine Frage eines dieser Wörter enthält. «waise*» trifft jedes Wort, das so beginnt, «*unfall» jedes, das so endet. odd: die Wörter der Frage, die auf der
 // Seite nirgends stehen. Nur sie können Tippfehler sein: «behandelt» ist kein falsch geschriebenes «behindert».
 function hasOne(entries, typed, odd) {
   const spaced = ` ${typed.join(" ")} `;
+  const isSure = (word) => word.length >= SURE_TYPO && !word.includes(" ");
   return entries.some((entry) => {
-    if (entry.endsWith("*")) return spaced.includes(` ${entry.slice(0, -1)}`);
+    if (entry.endsWith("*")) {
+      const start = entry.slice(0, -1);
+      return (
+        spaced.includes(` ${start}`) ||
+        (start.length > SURE_TYPO &&
+          !start.includes(" ") &&
+          odd.some((word) => word[0] === start[0] && nearlySame(word.slice(0, start.length), start)))
+      );
+    }
+    if (entry.startsWith("*")) return spaced.includes(`${entry.slice(1)} `);
     if (spaced.includes(` ${entry} `)) return true;
-    return entry.length >= SURE_TYPO && !entry.includes(" ") && odd.some((word) => word[0] === entry[0] && nearlySame(word, entry));
+    return isSure(entry) && odd.some((word) => word[0] === entry[0] && nearlySame(word, entry));
   });
+}
+
+// Ob die Suche für diese Frage keine Antwort hat, die deutlich passt.
+function isUnsure(index, text) {
+  const top = ranked(index, text).find(({ place }) => place.kind === "answer");
+  return !top || top.subject < UNSURE * bestPossible(index, text);
 }
 
 // Die Antworten, die für eine solche Frage feststehen, die beste zuerst. Leer, wenn keine Regel zutrifft. Steht die Frage genau so bei einer Antwort, kommt diese
 // zuerst. Ist sie der Titel einer anderen Stelle («Witwerrenten nach dem Urteil des EGMR»), sucht jemand diese, und es gilt keine Regel.
-function settledAnswers({ situations, places, rules, terms }, text) {
+function settledAnswers(index, text) {
+  const { situations, places, rules, terms } = index;
   const typed = allWords(text);
   const odd = typed.filter((word) => !Object.hasOwn(terms, stem(word, rules)));
   const has = (group) => hasOne(situations.words[group], typed, odd);
-  const rule = situations?.rules.find(({ all, none }) => all.every(has) && !none.some(has));
-  if (!rule) return [];
+  const says = (group) => hasOne(situations.words[group], typed, []); // Was eine Regel ausschliesst, muss genau dastehen
+  const fitting = (situations?.rules ?? []).filter(({ all, none }) => all.every(has) && !none.some(says));
+  // Das Netz darunter: Für «heimgegangen» und jedes andere Wort, das in keiner Regel steht, gilt eine Regel mit unsure. Sie zählt nur, wenn sonst geraten würde.
+  const clear = fitting.filter(({ unsure }) => !unsure);
+  const found = clear.length || !fitting.length || !isUnsure(index, text) ? clear : fitting;
+  // Von jeder Lage gilt die erste Regel. Sind mehrere Lagen möglich («tödlicher Herzinfarkt»), steht von jeder zuerst die beste Antwort da.
+  const each = found.filter(({ lage }, at) => found.findIndex((one) => one.lage === lage) === at).map(({ answers }) => answers);
+  if (!each.length) return [];
   const asked = formsOf(text, false, rules);
   const exact = places.filter((place) => place.kind !== "term" && likeness(place, asked, rules) === 1);
   const answer = exact.filter(({ kind }) => kind === "answer").slice(0, 1);
   if (exact.length && !answer.length) return [];
-  return [...new Set([...answer, ...rule.answers.map((id) => places.find((place) => place.id === id))])];
+  const ids = new Set([...each.map(([best]) => best), ...each.flat()]);
+  return [...new Set([...answer, ...[...ids].map((id) => places.find((place) => place.id === id))])];
 }
 
 // Wie viele Punkte ein Treffer hätte, der jedes Wort der Frage so gut trifft wie die beste Stelle. Ein Wort, das die Seite

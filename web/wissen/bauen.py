@@ -896,7 +896,7 @@ def situations(work: Workshop, known: Iterable[str]) -> dict[str, Any]:
     words = {name: [str(word) for word in group] for name, group in content["words"].items()}
     for name, group in words.items():
         for word in group:
-            if not re.fullmatch(r"[a-z0-9]+(?: [a-z0-9]+)*\*?", word):
+            if not re.fullmatch(r"\*[a-z0-9]+|[a-z0-9]+(?: [a-z0-9]+)*\*?", word):
                 work.problems.append(f"lagen.yaml, {name}: «{word}» kommt so in keiner Frage vor")
     rules = []
     for rule in content["rules"]:
@@ -904,7 +904,15 @@ def situations(work: Workshop, known: Iterable[str]) -> dict[str, Any]:
         answers = [f"antwort.{key}" for key in rule["answers"]]
         for gone in sorted({*groups} - {*words}) + sorted({*answers} - {*known}):
             work.problems.append(f"lagen.yaml: «{gone}» gibt es nicht")
-        rules.append({"all": rule["all"], "none": rule.get("none", []), "answers": answers})
+        rules.append(
+            {
+                "lage": rule["lage"],
+                "all": rule["all"],
+                "none": rule.get("none", []),
+                **({"unsure": True} if rule.get("unsure") else {}),
+                "answers": answers,
+            }
+        )
     return {"words": words, "rules": rules}
 
 
