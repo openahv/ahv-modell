@@ -165,6 +165,14 @@ export const PAGES = [
     only: "eine Formel",
   },
   {
+    name: "Kopf: Alter Text auf dem Gerät bleibt, solange sich niemand anmeldet",
+    file: "../web/static/js/plattform/rahmen.js",
+    from: "}\nforgetOld();\n",
+    to: "}\n",
+    tests: ["tests/browser/rahmen.test.js"],
+    only: "vor langer Zeit",
+  },
+  {
     name: "Kopf: Eine breite Tabelle ist nur mit der Maus zu sehen",
     file: "../web/static/js/plattform/rahmen.js",
     from: ".gleichung math, .tabellenrahmen",

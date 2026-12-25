@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
-import { claim, countUnsent, keepOthers, openDevice } from "../../../web/static/js/plattform/arbeitsplatz/geraet.js";
+import { claim, countUnsent, forgetOld, keepOthers, openDevice } from "../../../web/static/js/plattform/arbeitsplatz/geraet.js";
 import { forgetSignIn, isOwnDevice, rememberSignIn } from "../../../web/static/js/plattform/sitzung.js";
 import { fakeIndexedDb } from "../hilfe/browserdatenbank.js";
 
@@ -13,6 +13,12 @@ beforeEach(async () => {
   for (const name of ["openahv.konto", "openahv.konto.andere"]) globalThis.indexedDB?.deleteDatabase?.(name);
   await quiet();
   globalThis.indexedDB = fakeIndexedDb();
+  const marks = new Map();
+  globalThis.localStorage = {
+    getItem: (name) => marks.get(name) ?? null,
+    setItem: (name, value) => void marks.set(name, value),
+    removeItem: (name) => void marks.delete(name),
+  };
   let cookie = "";
   globalThis.document = {
     body: { dataset: { plattform: "an" } },
@@ -96,6 +102,36 @@ test("meldet sich jemand ab, bleibt liegen, was einer anderen Person gehört, bi
   await keepOthers("p2");
   await again.write("document", "a", { text: "Noch weiter" });
   assert.deepEqual(await (await openDevice("p1", { own: true })).read("document", "a"), { text: "Noch weiter" }, "das Neuere gilt");
+});
+
+test("kommt jemand dreissig Tage nicht wieder, verschwindet sein Text vom Gerät, der neuere von jemand anderem noch nicht", async (t) => {
+  const DAY = 86_400_000;
+  t.mock.timers.enable({ apis: ["Date"], now: 1000 * DAY });
+  const due = () => Number(localStorage.getItem("openahv.andere")) / DAY;
+  await (await openDevice("p1", { own: true })).write("document", "a", { text: "Von der ersten" });
+  await keepOthers("p2");
+  assert.equal(due(), 1030);
+  await (await openDevice("p1", { own: true })).read("document", "a"); // sie war kurz wieder da
+  assert.equal(localStorage.getItem("openahv.andere"), null, "dann wartet nichts mehr");
+  await keepOthers("p2");
+  indexedDB.deleteDatabase("openahv.konto");
+  await quiet();
+  t.mock.timers.setTime(1010 * DAY);
+  await (await openDevice("p3", { own: true })).write("document", "b", { text: "Von der dritten" });
+  await keepOthers("p2");
+  indexedDB.deleteDatabase("openahv.konto");
+  await quiet();
+  assert.equal(due(), 1030, "das Älteste zählt");
+  t.mock.timers.setTime(1030 * DAY - 1);
+  await forgetOld();
+  assert.equal(due(), 1030, "noch nicht");
+  t.mock.timers.setTime(1030 * DAY);
+  await forgetOld();
+  assert.equal(due(), 1040);
+  assert.deepEqual(await (await openDevice("p1", { own: true })).list("document"), []);
+  assert.deepEqual(await (await openDevice("p3", { own: true })).read("document", "b"), { text: "Von der dritten" });
+  await quiet();
+  assert.deepEqual([localStorage.getItem("openahv.andere"), (await indexedDB.databases()).map(({ name }) => name)], [null, ["openahv.konto"]]);
 });
 
 test("ob es das eigene Gerät ist, hat die Person beim Anmelden gesagt", () => {
