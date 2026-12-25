@@ -164,6 +164,7 @@ class PageReader(HTMLParser):
         self.anchors: set[str] = set()
         self.figures: set[str] = set()
         self.unlisted = False
+        self.description = ""
         self._in_main = False
         self._skipped = ""
         self._depth = 0
@@ -191,6 +192,8 @@ class PageReader(HTMLParser):
             self._in_main = True
         if tag == "meta" and attributes.get("name") == "robots":
             self.unlisted = "noindex" in attributes.get("content", "")
+        if tag == "meta" and attributes.get("name") == "description":
+            self.description = attributes.get("content", "")
         if not self._in_main:
             return
         if self._skipped:
@@ -359,6 +362,12 @@ def page_places(page: str, reader: PageReader) -> Iterator[Place]:
             pieces[0].text = f"{title}: {pieces[0].text}"
         known.pieces += pieces
     yield from gathered.values()
+
+
+def drawn_place(page: str, reader: PageReader) -> Place:
+    """A page whose text a script draws: its name and the description in its head."""
+    name = page_name(page, reader)
+    return Place(page, "page", f"{page}.html", name, pieces_of(reader.description), page=name)
 
 
 def read_pages(dist: Path) -> dict[str, PageReader]:

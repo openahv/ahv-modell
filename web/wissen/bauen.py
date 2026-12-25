@@ -185,6 +185,7 @@ class Workshop:
         )
         content = {name: read_yaml(WISSEN_DIR / f"{name}.yaml") for name in CONTENT}
         work = cls(dist, builder, data, stellen.read_pages(dist), site, content)
+        leave_out_waiting(work)
         work.calculate_runs()
         work.compare_model()
         return work
@@ -1192,6 +1193,20 @@ def file_of(place: Place, known: Mapping[str, Place]) -> dict[str, Any]:
     return content
 
 
+def leave_out_waiting(work: Workshop) -> None:
+    """Take out the answers about a page of the platform that this build does not have yet."""
+    content = work.content
+    answers = content["antworten"]["answers"]
+    waiting = {
+        key for key, entry in answers.items() if entry.get("page", "index") not in work.pages
+    }
+    for key in waiting:
+        del answers[key]
+        content["alltag"]["places"].pop(f"antwort.{key}", None)
+    site = content["lagen"]["site"]
+    site["answers"] = [key for key in site["answers"] if key not in waiting]
+
+
 def gather(work: Workshop) -> list[Place]:
     """Every place of the website, the ready answers last because they name others."""
     uncertain = read_json(work.dist / "daten" / "unsicher.json")
@@ -1207,6 +1222,11 @@ def gather(work: Workshop) -> list[Place]:
     places += term_places(work, known)
     places += number_places(work, known)
     places += law_places(work) + office_places(work)
+    known = {place.id: place for place in places}
+    named = {
+        entry["page"] for entry in work.content["antworten"]["answers"].values() if "page" in entry
+    }
+    places += [stellen.drawn_place(page, work.pages[page]) for page in sorted(named - {*known})]
     known = {place.id: place for place in places}
     places += answer_places(work, known, work.content["antworten"]["answers"])
     work.problems += date_problems(work, places)

@@ -8620,6 +8620,8 @@ places:
       - Unterschied zum Sparkonto im Todesfall
       - "Sichert die erste Säule meine Familie ab, wenn ich frühzeitig gehe?"
     words: [Nachlass, Erben, Tod, verfallen, Waisenrente, Guthaben]
+  antwort.vortraege:
+    words: [Folien, Folie, Vortrag, Vorträge, PowerPoint, Slides, Präsentation, Referat]
   antwort.warum_2130:
     questions:
       - Weshalb schaut ihr über hundert Jahre voraus?

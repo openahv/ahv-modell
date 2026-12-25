@@ -16,6 +16,7 @@
 # read      Stellen zum Nachlesen, die wichtigste zuerst. Zu ihr führt der Link
 # holds     was im Export gelten muss, damit die Antwort stimmt. Gilt es nicht mehr, bricht der Bau ab
 # only_if   Schalter in web/site.yaml, der an sein muss
+# page      Seite der Plattform, die es dafür braucht. Fehlt sie in diesem Bau (frühere Stufe), fehlt auch die Antwort
 # until     der letzte Tag, an dem die Antwort stimmt. Danach zeigt die Suche sie nicht mehr, und der Bau erinnert daran
 #
 # Schreibweise: einfache Wörter, kurze Sätze, keine Gedankenstriche, keine Semikolons, kein Urteil über Reformen.
@@ -4471,6 +4472,21 @@ answers:
       Grafiken. Klicken Sie auf Titel und Texte, um sie zu ändern. Unter «Auswahl» bestimmen Sie, was zu sehen ist.
       Am Schluss kopieren Sie den Link oder wählen «Drucken oder als PDF».
     read: [rechner.so-liest-man-den-rechner, g-3.6]
+
+  vortraege:
+    question: Wie baue ich Folien für einen Vortrag?
+    also:
+      - Wo sind die Vorträge?
+      - Kann ich Folien als PowerPoint speichern?
+      - Wie bekomme ich Vorschläge in meine Folien?
+      - Wie mache ich eine Präsentation mit den Grafiken?
+    text: >-
+      Auf der Seite «Vorträge» bauen Sie Folien aus unseren Grafiken und aus veröffentlichten Vorschlägen. Die Quelle
+      unserer Grafiken steht von selbst auf der Folie. Sie brauchen dafür ein Konto. Den Vortrag führen Sie auf der
+      Seite vor oder speichern ihn mit «Für PowerPoint». Einen Vorschlag holen Sie auf seiner Seite oder im Vergleich
+      mit «In einen Vortrag».
+    page: folien
+    read: [folien]
 
   csv_excel:
     question: Warum sieht die CSV-Datei in Excel falsch aus?
