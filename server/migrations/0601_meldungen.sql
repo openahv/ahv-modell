@@ -88,15 +88,19 @@ CREATE TRIGGER ticket_emptied AFTER UPDATE OF person_gone, state, result ON tick
 WHEN NEW.person_gone > 0 AND NOT (NEW.kind IN ('insult', 'threat', 'private_data', 'identity', 'unlawful') AND (NEW.state <> 'closed' OR NEW.result = 'hidden'))
 BEGIN
   DELETE FROM ticket_message WHERE ticket_id = NEW.id AND goes_with_person = 1;
-  UPDATE ticket SET body = NULL, evidence = NULL, context = '{}' WHERE id = NEW.id;
+  UPDATE ticket SET body = NULL, context = '{}' WHERE id = NEW.id;
 END;
--- Ist nur der Vorschlag weg, leert document_gone die Kopie, ausser in einem offenen Rechtsfall. Endet der später ohne Verbergen, geht sie hier. Meldungen im
--- selben Fall teilen sich eine Kopie. Sie bleibt, solange eine davon offen ist, und wenn eine mit Verbergen endete.
-CREATE TRIGGER ticket_copy_gone AFTER UPDATE OF state, result ON ticket
-WHEN NEW.document_id IS NULL AND substr(NEW.subject, 1, instr(NEW.subject, ':')) IN ('vorschlag:', 'grafik:', 'folien:', 'entwurf:')
-  AND NOT EXISTS (SELECT 1 FROM ticket t WHERE (t.id = NEW.id OR t.case_key = NEW.case_key) AND (t.state <> 'closed' OR t.result = 'hidden'))
+-- Die Kopie der Stelle gehört dem ganzen Fall, denn Meldungen im selben Fall teilen sich eine. Aus einem Rechtsgrund bleibt sie, solange im Fall etwas offen
+-- ist, und wenn etwas mit Verbergen endete. Sonst geht sie, sobald das Konto oder der Vorschlag weg ist. Im selben Fall können verschiedene Gründe stehen,
+-- darum zählt der Grund der Meldung mit der Kopie, nicht der gerade geänderten. Verschwindet nur der Vorschlag, leert document_gone, was schon zu ist.
+CREATE TRIGGER ticket_copy_gone AFTER UPDATE OF person_gone, state, result ON ticket
 BEGIN
-  UPDATE ticket SET evidence = NULL WHERE (id = NEW.id OR case_key = NEW.case_key) AND document_id IS NULL;
+  UPDATE ticket SET evidence = NULL WHERE evidence IS NOT NULL
+    AND (case_key = coalesce(NEW.case_key, NEW.id) OR id = NEW.id OR (id = NEW.case_key AND case_key IS NULL))
+    AND (person_gone > 0 OR (document_id IS NULL AND substr(subject, 1, instr(subject, ':')) IN ('vorschlag:', 'grafik:', 'folien:', 'entwurf:')))
+    AND NOT (kind IN ('insult', 'threat', 'private_data', 'identity', 'unlawful') AND EXISTS (SELECT 1 FROM ticket t
+      WHERE (t.case_key = coalesce(NEW.case_key, NEW.id) OR t.id = NEW.id OR (t.id = NEW.case_key AND t.case_key IS NULL))
+        AND (t.state <> 'closed' OR t.result = 'hidden')));
 END;
 
 -- Der geheime Link zu einem Entwurf, den das Team nach einer Meldung abgeschaltet hat, oder vorläufig die Seite («system»). Solange die Zeile da ist, zeigt der

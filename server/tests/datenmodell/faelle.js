@@ -1009,6 +1009,38 @@ works(
   [[COPIES, null]],
 );
 works("endet auch die zweite, geht die Kopie", [...SHARED, ...ERASED, close("no_action"), close("no_action", "m2")], [[COPIES, null]]);
+const BODIES = "SELECT group_concat(id, ' ') FROM ticket WHERE body IS NOT NULL";
+const LEAVES = [
+  report("m1", "threat", { from: "p2", evidence: "Kopie", case_key: "k" }),
+  SHARED[1],
+  close("no_action"),
+  ["DELETE FROM auth_user WHERE id = 'p2'"],
+];
+works("wer zuerst gemeldet hat, löscht das Konto, und die zweite Meldung ist offen: Nur die Kopie bleibt für sie", LEAVES, [
+  [COPIES, "m1"],
+  [BODIES, "m2"],
+]);
+works("wer zuerst gemeldet hat, ist weg, und auch die zweite Meldung endet: Die Kopie geht", [...LEAVES, close("no_action", "m2")], [[COPIES, null]]);
+works(
+  "alles war schon zu, als das Konto ging, und der Vorschlag steht noch: Auch die Kopie geht",
+  [SHARED[1], close("no_action", "m2"), ...LEAVES.filter((step) => step !== SHARED[1])],
+  [[COPIES, null]],
+);
+const REPORTED_LEAVES = [...SHARED, close("no_action"), DELETED];
+works("die gemeldete Person löscht das Konto, und die zweite Meldung ist offen: Nur die Kopie bleibt für sie", REPORTED_LEAVES, [
+  [COPIES, "m1"],
+  [BODIES, "m2"],
+]);
+works(
+  "die gemeldete Person ist weg, und auch die zweite Meldung endet: Es bleibt nichts",
+  [...REPORTED_LEAVES, close("no_action", "m2")],
+  [[LEFT[0], null]],
+);
+works(
+  "im selben Fall endet zuerst die Meldung ohne Rechtsgrund: Die Kopie zur offenen Drohung bleibt",
+  [SHARED[0], report("m2", "rule", { case_key: "k" }), DELETED, close("no_action", "m2")],
+  [[COPIES, "m1"]],
+);
 works(
   "eine Meldung zu einem Profil hat nie ein Dokument: Ihre Kopie bleibt bis zum Löschtag",
   [report("m1", "threat", { subject: "person", doc: null, evidence: "Kopie" }), close("kept")],
