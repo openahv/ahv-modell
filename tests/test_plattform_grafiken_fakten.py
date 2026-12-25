@@ -54,6 +54,7 @@ def load(name: str, path: Path) -> Any:
 
 
 bauen = load("fakten_bauen", FAKTEN / "bauen.py")
+pruefwert = sys.modules["fakten_pruefwert"]
 daten: Any = sys.modules["fakten_daten"]
 werte = load("fakten_werte", paths.REPO_ROOT / "scripts" / "fakten_werte.py")
 FactError = daten.FactError
@@ -622,13 +623,25 @@ def data_of(site: Path, name: str) -> dict[str, Any]:
 
 def test_the_build_writes_two_lists_and_five_files_per_chart(site: Path) -> None:
     written = {p.relative_to(site).as_posix() for p in site.rglob("*") if p.is_file()}
-    lists = {"daten/fakten/verzeichnis.json", "daten/fakten/reihen.json"}
+    lists = {f"daten/fakten/{name}.json" for name in ("verzeichnis", "reihen", "pruefwert")}
     previews = {"daten/fakten/teilen-grafik.png", "daten/fakten/teilen-vortrag.png"}
     expected = {FRAME, "grafiken.html", *lists, *previews}
     for name in NAMES:
         expected |= {f"grafiken/{name}{end}" for end in (".html", ".svg", "-quadrat.svg", ".csv")}
         expected.add(f"daten/fakten/{name}.json")
     assert written == expected
+
+
+def test_the_build_decides_for_every_field_of_a_series_whether_it_is_a_number(site: Path) -> None:
+    """A new field that nobody sorted would change a published chart unseen, or never."""
+    known = pruefwert.COUNTED | pruefwert.LEFT_OUT
+    delivered = {name: data_of(site, name)["values"]["series"] for name in NAMES}
+    fields = {key for series in delivered.values() for one in series.values() for key in one}
+    assert fields - known == set()
+    assert not pruefwert.COUNTED & pruefwert.LEFT_OUT
+    model = data_of(site, "reihen")["model"]
+    assert {key for entry in model for key in entry} - known <= pruefwert.FROM_THE_MODEL
+    assert data_of(site, "pruefwert") == {"fingerprint": pruefwert.fingerprint(delivered, model)}
 
 
 OFFICES = {

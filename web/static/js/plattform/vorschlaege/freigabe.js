@@ -404,7 +404,8 @@ export async function showCorrection(host, item, { onDone = null } = {}) {
  */
 export async function showRecompute(host) {
   const stop = begin(host);
-  const [t, known, model] = await Promise.all([textsOf("vorschlaege"), leversKnown(), currentModel()]);
+  const [t, known, model] = await Promise.all([textsOf("vorschlaege"), leversKnown(), currentModel("chart")]);
+  // Dieser Prüfwert ändert sich mit dem Modell und mit den Faktengrafiken. Er sagt darum für alle Arten, ob diese Seite noch zum Server passt
   const next = (skip) => call("GET", `/admin/compute?model_fingerprint=${model.fingerprint}${skip ? `&cursor=${skip}` : ""}`);
   const body = el("tbody", {});
   const status = el("p", { class: "p-hint", role: "status" });
@@ -459,7 +460,7 @@ export async function showRecompute(host) {
             const before = item.kind === "proposal" ? null : await numbersToCompare(item); // vor dem Ablegen, sonst wäre es das neue
             const { card, result } = await resultOf(item.kind, item.input, { signal: stop.signal, onProgress: (share) => (progress.value = share) });
             await call("PUT", `/admin/results/${item.code}/${item.number}`, {
-              model_fingerprint: model.fingerprint,
+              model_fingerprint: result.model.fingerprint,
               basis: item.basis,
               calibration,
               card,

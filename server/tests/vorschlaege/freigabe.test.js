@@ -26,6 +26,7 @@ const FILES = {
   unsicher: { assumptions: [] },
   stand: { bytecode: true },
   "plattform/modell": MODEL,
+  "plattform/modell-grafiken": { ...MODEL, fingerprint: "c".repeat(64) },
 };
 
 let answers = () => ({ ok: true });

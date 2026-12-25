@@ -8,7 +8,8 @@ Runs at the end of a build of the website if the platform is on (``web/build.py`
 - ``grafiken/<name>.csv``: the numbers for Excel,
 - ``daten/fakten/<name>.json``: the same for the browser,
 - ``daten/fakten/verzeichnis.json``: every chart with its question, answer and series.
-- ``daten/fakten/reihen.json``: the series people may put into charts of their own.
+- ``daten/fakten/reihen.json``: the series people may put into charts of their own,
+- ``daten/fakten/pruefwert.json``: changes when a number of a series does (``fakten_pruefwert.py``).
 
 All of it are plain files, no server is needed. The pages stand in the frame of the website;
 ``web/plattform.py`` then puts menu, account and foot of the platform around them.
@@ -42,6 +43,7 @@ if str(FAKTEN_DIR) not in sys.path:  # this folder is no package; its modules ar
     sys.path.insert(0, str(FAKTEN_DIR))
 
 import fakten_eigene  # noqa: E402
+import fakten_pruefwert  # noqa: E402
 import fakten_seiten  # noqa: E402
 from fakten_daten import (  # noqa: E402
     Chart,
@@ -353,6 +355,9 @@ def build(
     groups = {chart.fact.group: texts[f"thema.{chart.fact.group}"] for chart in charts.values()}
     offered = fakten_eigene.offered(charts, groups)
     write(data / "reihen.json", json.dumps(offered, ensure_ascii=False))
+    delivered = {view.name: view.data()["values"]["series"] for view in entries}
+    value = fakten_pruefwert.fingerprint(delivered, offered["model"])
+    write(data / "pruefwert.json", json.dumps({"fingerprint": value}))
     for picture in PREVIEW_FILES:
         shutil.copyfile(picture, data / picture.name)
     return {
