@@ -196,6 +196,22 @@ export const PAGES = [
     only: "erst später erscheint",
   },
   {
+    name: "Kopf: Ein breites Feld ohne Überschrift hat keinen Namen",
+    file: "../web/static/js/plattform/breit.js",
+    from: '[...node.querySelectorAll("thead th")]',
+    to: "[]",
+    tests: ["tests/browser/rahmen.test.js"],
+    only: "erst später erscheint",
+  },
+  {
+    name: "Kopf: Wer das Handy dreht, verliert seinen Ort",
+    file: "../web/static/js/plattform/breit.js",
+    from: "!isWide && node === document.activeElement",
+    to: "false",
+    tests: ["tests/browser/rahmen.test.js"],
+    only: "erst später erscheint",
+  },
+  {
     name: "Kopf: Ein breites Feld hat keinen Namen",
     file: "../web/static/js/plattform/breit.js",
     from: 'role: name && "region", "aria-label": name',

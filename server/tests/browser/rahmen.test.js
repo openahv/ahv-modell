@@ -357,6 +357,10 @@ test("was erst später erscheint, ist auch erreichbar, sobald es zu breit ist, u
   sizes.changed();
   assert.deepEqual(state(), ["0", "region", "Wer zahlt? Milliarden Franken"]);
   needs = 200; // das Handy liegt quer
+  field.focus();
+  sizes.changed();
+  assert.equal(state()[0], "0", "wer gerade darin ist, bleibt darin");
+  field.blur();
   sizes.changed();
   assert.deepEqual(state(), [null, null, null]);
   const other = document.createElement("table"); // im selben Feld steht etwas Neues
@@ -365,6 +369,9 @@ test("was erst später erscheint, ist auch erreichbar, sobald es zu breit ist, u
   needs = 700;
   sizes.changed();
   assert.deepEqual(state(), ["0", null, null]);
+  other.innerHTML = "<thead><tr><th></th><th>Jahr</th><th> Fonds </th></tr></thead>";
+  sizes.changed();
+  assert.deepEqual(state(), ["0", "region", "Jahr, Fonds"], "ohne Überschrift heisst sie wie ihre Spalten");
 });
 
 test("ein Feld, das schon selbst einen Namen hat, bleibt unberührt", async () => {

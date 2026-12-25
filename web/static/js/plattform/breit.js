@@ -2,12 +2,22 @@
 // erreichbar ist. Passt alles hinein, bleibt es aus dem Weg. Es gilt auch für Inhalte, die erst später erscheinen oder aufklappen.
 
 // Was schon selbst einen Namen hat, ist immer erreichbar (die Zahlen zu einer Grafik in grafik.js). Das bleibt, wie es ist
-const WIDE = ".gleichung math, .tabellenrahmen:not([aria-labelledby]), .v-slide, .v-scroll, .v-numbers";
+const WIDE =
+  ".gleichung math, .tabellenrahmen:not([aria-labelledby]), .v-slide, .v-scroll, .v-numbers, " +
+  '.wirkung-tabellenfeld, .l-text table, .katalog math[display="block"]';
+
+/** Ein Feld, in dem man anhält, braucht einen Namen: die Überschrift seiner Tabelle, sonst ihre Spalten. */
+function nameOf(node) {
+  if (node.localName !== "div") return null; // Eine Formel oder Tabelle, die sich selbst schiebt, bleibt für ein Vorleseprogramm, was sie ist
+  const titles = [...node.querySelectorAll("caption")].slice(0, 1);
+  const words = (titles.length ? titles : [...node.querySelectorAll("thead th")]).map(({ textContent }) => textContent.trim());
+  return words.filter(Boolean).join(", ") || null;
+}
 
 function reach(node) {
   const isWide = node.scrollWidth > node.clientWidth;
-  // Ein Feld, in dem man anhält, braucht einen Namen: die Überschrift seiner Tabelle. Eine Formel hat keine und bleibt für ein Vorleseprogramm eine Formel
-  const name = (isWide && node.querySelector("caption")?.textContent.trim()) || null;
+  if (!isWide && node === document.activeElement) return; // Wer das Handy dreht, soll seinen Ort nicht verlieren. Beim nächsten Mal verschwindet es
+  const name = isWide ? nameOf(node) : null;
   const wanted = { tabindex: isWide ? "0" : null, role: name && "region", "aria-label": name };
   for (const [key, value] of Object.entries(wanted)) {
     if (value === null) node.removeAttribute(key);
