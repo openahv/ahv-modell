@@ -246,8 +246,8 @@ const DECISIONS = {
  * hat. Bei jedem anderen Ende bleibt er sichtbar, auch wenn die Seite ihn vorläufig verborgen hatte.
  */
 async function settleContent(rows, { result }, by) {
-  // Ein Einspruch ist erst gutgeheissen, wenn wieder zu sehen ist, was verborgen war
-  if (rows[0].kind === "appeal" && result === "fixed" && (await targetOf(rows[0]))?.state === "hidden") throw invalid("result");
+  // Ein Einspruch ist erst gutgeheissen, wenn wieder zu sehen ist, was verborgen war, und wenn die Sperre weg ist
+  if (rows[0].kind === "appeal" && result === "fixed" && ["hidden", "blocked"].includes((await targetOf(rows[0]))?.state)) throw invalid("result");
   const places = new Map(rows.filter(({ kind }) => ABOUT_CONTENT.has(kind)).map((row) => [`${row.about_id} ${row.document_id} ${row.subject}`, row]));
   for (const row of places.values()) {
     const target = await targetOf(row);

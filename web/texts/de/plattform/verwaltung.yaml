@@ -390,8 +390,11 @@ einspruch.gutheissen: "Einspruch gutheissen"
 einspruch.bleibt: "Entscheid bleibt"
 einspruch.andere: "Den ersten Entscheid haben Sie selbst getroffen, oder es geht um Sie. Über den Einspruch entscheidet eine andere Person im Team."
 einspruch.zeigen_satz: "Alle verborgenen Fassungen oder das Profil sind danach sofort wieder zu sehen."
+einspruch.entsperren_satz: "Das Konto ist danach sofort wieder offen. War es gestohlen, rufen Sie die Person zuerst an. Sonst schreibt hier vielleicht jemand anderes."
 einspruch.nochmals_satz: "Was nie erschienen oder entzogen ist, kommt nicht von selbst zurück. Die Person reicht es nochmals ein, und das Team gibt es dann frei."
 einspruch.ja_verborgen: "Sie haben recht. Der Entscheid gilt nicht mehr, und alles ist wieder zu sehen. Bitte entschuldigen Sie die Umstände."
+einspruch.ja_gesperrt: "Sie haben recht. Die Sperre ist aufgehoben, und Sie können alles wieder benutzen. Bitte entschuldigen Sie die Umstände."
+einspruch.grund: "Ihr Einspruch ist gutgeheissen."
 einspruch.ja_abgelehnt: "Sie haben recht. Der Entscheid gilt nicht mehr. Bitte reichen Sie es nochmals ein, dann geben wir es frei. Bitte entschuldigen Sie die Umstände."
 
 # --- Eine Fassung ---
@@ -435,6 +438,8 @@ fassung_stand.public: "öffentlich"
 fassung_stand.rejected: "abgelehnt"
 fassung_stand.hidden: "verborgen"
 fassung_stand.withdrawn: "zurückgezogen"
+fassung_stand.blocked: "gesperrt"
+fassung_stand.active: "nicht gesperrt"
 fassung_stand.private: "nicht öffentlich"
 
 # --- Was schon geprüft ist ---

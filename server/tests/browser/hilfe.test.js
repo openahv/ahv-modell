@@ -591,6 +591,34 @@ test("die eigenen Meldungen stehen zuoberst, und eine geöffnete beginnt oben mi
   assert.equal(document.documentElement.scrollTop, 0);
 });
 
+test("wer nicht mehr ins Konto kommt, findet den Weg auf der Seite, und die Art ist schon gewählt", async () => {
+  const way = "Es geht um mein Konto oder meine Daten";
+  const first = await openPage("meldung", { files: FILES, stage: 1 });
+  await first.see("Dem Team schreiben");
+  first.hides(way);
+  const page = await openPage("meldung", { files: FILES, stage: 2 });
+  const chosen = () => document.querySelector('.p-panel [name="kind"]:checked').value;
+  await page.press("Etwas stimmt nicht");
+  await page.fill("Was stimmt nicht?", "Die Zahl zum Fonds ist falsch.");
+  closePanel();
+  await page.press(way);
+  await page.see("Was möchten Sie wissen oder ändern?");
+  assert.equal(chosen(), "data_request");
+  assert.equal(page.fieldOf("Was stimmt nicht?").value, "", "ein angefangener Text zu etwas anderem steht nicht darin");
+  await page.fill("Was stimmt nicht?", "Mein Konto ist gesperrt.");
+  closePanel();
+  await openHelp();
+  await page.press("Weiterschreiben");
+  assert.deepEqual([chosen(), page.fieldOf("Was stimmt nicht?").value], ["data_request", "Mein Konto ist gesperrt."]);
+  closePanel();
+  await page.press("Etwas stimmt nicht");
+  assert.deepEqual(
+    [chosen(), page.fieldOf("Was stimmt nicht?").value],
+    ["wrong_number", "Die Zahl zum Fonds ist falsch."],
+    "und er geht nicht verloren",
+  );
+});
+
 test("wer eine Meldung vergessen lässt, verliert den Weg zur Antwort, darum fragt die Seite nach", async () => {
   keep("Y6DM5E");
   const page = await openPage("meldung", { files: FILES, stage: 1 });

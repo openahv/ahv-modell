@@ -6,7 +6,8 @@
 //   openHelp("report", "ki:antwort", { chat })            eine Antwort der KI melden. chat: Form chat in TicketContext der Schnittstelle
 //   openHelp("feedback", "ki:antwort", { chat, text })    ans Team weitergeben, was die KI nicht wusste
 //   openHelp("report", "vorschlag:K7M2QX/2")              einen Vorschlag melden, ebenso «person:beispiel-a»
-//   openHelp("appeal", "vorschlag:K7M2QX/2")              Einspruch gegen einen Entscheid des Teams, nur mit Konto. «person» für das eigene Profil
+//   openHelp("report", "", { first: "data_request" })     es geht um das eigene Konto oder die eigenen Daten, das ist schon gewählt
+//   openHelp("appeal", "vorschlag:K7M2QX/2")              Einspruch gegen einen Entscheid des Teams, nur mit Konto. «person» für das eigene Profil, «konto» für eine Sperre
 //   openHelp("report", "entwurf:K7M2QX", { shareToken })  einen Entwurf melden, den jemand mit einem geheimen Link geteilt hat
 //
 // Welche Stellen es gibt, steht in stellen.js. Nie steht dort ein geheimer Link.
@@ -63,7 +64,11 @@ function start(t, spot) {
     el(
       "ul",
       { class: "h-ways", "aria-label": t("hilfe.wege") },
-      begun ? wayTo("pen", t("hilfe.weiter"), `«${beginningOf(begun.body)}»`, () => write(t, begun.what, begun.spot, { chat: begun.chat })) : null,
+      begun
+        ? wayTo("pen", t("hilfe.weiter"), `«${beginningOf(begun.body)}»`, () =>
+            write(t, begun.what, begun.spot, { chat: begun.chat, first: begun.first }),
+          )
+        : null,
       wayTo("warning", t("hilfe.melden"), t("hilfe.melden_satz"), () => write(t, "report", spot)),
       wayTo("speech", t("hilfe.rueckmeldung"), t("hilfe.rueckmeldung_satz"), () => write(t, "feedback", spot)),
       known ? wayTo("inbox", t("hilfe.meine"), t("hilfe.meine_satz"), `${root()}meldung`, news) : null,
@@ -147,8 +152,8 @@ const done = (t, sent) =>
  * Öffnet das Fenster «Hilfe» am rechten Rand. Es gibt immer nur eines, der Fokus kehrt beim Schliessen an seinen Ort zurück.
  * @param {"start" | "ask" | "report" | "feedback" | "appeal"} [what] ask: fragen. report: etwas stimmt nicht. feedback: Idee, Lob oder Kritik. appeal: Einspruch
  * @param {string} [spot] worum es geht, zum Beispiel «grafik:wer-bezahlt-die-ahv». Ohne Angabe die Seite, die gerade offen ist
- * @param {{ chat?: object, text?: string, shareToken?: string }} [more] chat: die eine Frage an die KI mit ihrer Antwort. text: steht schon im Feld.
- *   shareToken: der geheime Link des Entwurfs
+ * @param {{ chat?: object, text?: string, shareToken?: string, first?: string }} [more] chat: die eine Frage an die KI mit ihrer Antwort. text: steht schon im Feld.
+ *   shareToken: der geheime Link des Entwurfs. first: diese Art der Meldung ist schon gewählt
  */
 export async function openHelp(what = "start", spot = "", more = {}) {
   const [t] = await Promise.all([textsOf("hilfe"), ready()]);
