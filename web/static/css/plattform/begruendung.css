@@ -173,6 +173,7 @@
   .r-wide { grid-column: 2 / -1; }
   .p-reason .r-cases > li { grid-template-columns: 11.3rem minmax(0, 1fr) 7.9rem; }
   .p-reason .r-cases:has(.r-judge) > li { grid-template-columns: 10.6rem minmax(0, 1fr) 10.5rem; } /* beim Schreiben mit Knopf und Notizmarke */
+  .p-reason .r-cases.r-further > li { grid-template-columns: minmax(0, 1fr) auto; } /* hier steht kein Balken dazwischen */
   .r-cases .r-fall { grid-column: auto; grid-row: auto; }
   .r-below { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .r-below > :first-child { grid-column: 1 / -1; }
