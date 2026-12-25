@@ -916,7 +916,7 @@ def situations(work: Workshop, known: Iterable[str]) -> dict[str, Any]:
         for group in guide[part]
     }
     used = {answer for rule in rules for answer in rule["answers"]} | {*named, *own, *claims}
-    groups |= {site["named"], content["first"], guide["many"], *guide["aside"]}
+    groups |= {site["named"], content["first"], guide["many"], guide["count"], *guide["aside"]}
     for gone in sorted(groups - {*words}):
         work.problems.append(f"lagen.yaml: «{gone}» gibt es nicht")
     for gone in sorted(used - {*known}):

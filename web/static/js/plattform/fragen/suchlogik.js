@@ -369,14 +369,15 @@ function readerOf({ situations, rules, terms }, text) {
   const odd = typed.filter((word) => !Object.hasOwn(terms, stem(word, rules)));
   const has = (group) => hasOne(words[group], { typed, spoken, odd });
   const says = (group) => hasOne(words[group], { typed, spoken, odd: [] }); // Was eine Regel ausschliesst, darf kein Tippfehler sein
-  const isHard = guide.hard.some(has); // ein Wort für eine schwere Lage
+  const isCount = says(guide.count); // «Wie viele Menschen bekommen eine Rente, weil der Ehemann gestorben ist?»
+  const isHard = !isCount && guide.hard.some(has); // ein Wort für eine schwere Lage
   const names = guide.other.some(says); // ein Wort für Finanzen, Politik, Modell oder Bedienung
   const isBroad = !isHard && guide.general.some(says);
   const isInNeed = guide.need.some(says);
-  const isFactual = names || isBroad || guide.factual.some(says);
+  const isFactual = isCount || names || isBroad || guide.factual.some(says);
   // «Schulden, Betreibung, AHV pfänden» meint sich selbst, «Wer bekommt eine Kinderrente?» nicht. «Können wir uns das leisten?» meint alle.
-  const isSelf = guide.self.some(says) || (isInNeed && !isFactual);
-  const isMe = guide.self.some((group) => group !== guide.many && says(group));
+  const isSelf = !isCount && (guide.self.some(says) || (isInNeed && !isFactual));
+  const isMe = !isCount && guide.self.some((group) => group !== guide.many && says(group));
   return {
     has,
     says,
@@ -406,7 +407,7 @@ function guideRank({ claims, own, site }, reads, { top, isNamed, share, about, i
   // «die Schrift auf dem Handy» fragt nach der Seite, nicht nach der Rente. Nennt niemand die Seite, muss die Antwort deutlich passen: «Vom Gerüst gefallen, was bekommt er?»
   const isSite = site.answers.includes(top.id);
   // Weder ein «ich» noch ein Zeichen für etwas Allgemeines: «Stelle verloren mit 61, AHV Beiträge weiter?». Dann steht die Auskunft wenigstens an zweiter Stelle.
-  if (!isPersonal && !isSite && !isOther && !isBroad && !isPlain && !isTitle) return isOwn || share < UNSURE ? 1 : 2;
+  if (!isPersonal && !isSite && !isOther && !isBroad && !isPlain && !isTitle()) return isOwn ? 1 : 2;
   if (isPersonal && isSite && !namesSite && share < CLEAR) return 1;
   const isGuessed = !isSite && ((isOwn && (isMe || !isGeneral)) || (!isGeneral && (isInNeed || share < CLEAR)));
   if (isPersonal && !isPlain && (isGuessed || claims.includes(top.id))) return 1;
@@ -507,7 +508,8 @@ export function hitsFor(index, question, page = "", { count = 3, kinds = null, w
   const reads = situations && (!kinds || kinds.includes("answer")) ? readerOf(index, text) : null;
   const settled = reads ? settledAnswers(index, text, reads).filter(isValid) : [];
   // «Vom Gerüst gefallen, was bekommt er?» hat nichts mit «Einstellung teilen» zu tun. Solche Antworten braucht nur, wer die Seite oder den Rechner nennt.
-  const isExact = (place) => likeness(place, formsOf(text, false, index.rules), index.rules) === 1;
+  const asked = formsOf(text, false, index.rules);
+  const isExact = (place) => likeness(place, asked, index.rules) === 1;
   const isAside = (place, share) =>
     reads && situations.site.answers.includes(place.id) && (reads.isHard || share < UNSURE) && !reads.namesSite && !isExact(place);
   let first = { isNamed: false, share: 0 }; // ob die Frage genau so beim ersten Treffer steht, und sonst sein Anteil der möglichen Punkte
@@ -530,7 +532,7 @@ export function hitsFor(index, question, page = "", { count = 3, kinds = null, w
   if (settled.length) return found;
   const guide = reads && index.places.find(({ id }) => id === situations.guide.answer);
   if (guide && isValid(guide) && found[0]?.id !== guide.id) {
-    const rank = guideRank(situations, reads, { top: found[0], ...first, about, isTitle: index.places.some(isExact) });
+    const rank = guideRank(situations, reads, { top: found[0], ...first, about, isTitle: () => index.places.some(isExact) });
     const others = found.filter(({ id }) => id !== guide.id);
     if (rank) found.splice(0, found.length, ...others.slice(0, rank - 1), hitOf(guide), ...others.slice(rank - 1));
     found.splice(count);

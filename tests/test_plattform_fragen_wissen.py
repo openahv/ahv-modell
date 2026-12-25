@@ -944,7 +944,7 @@ def test_the_rules_for_hard_situations_lead_to_answers_that_exist(
         "rules": [{"lage": "tod", "all": ["tod", "familie"], "answers": ["trost"]}],
         "guide": {"answer": "rat", "without": [], "self": ["ich"], "hard": ["tod"]}
         | {"need": [], "other": [], "general": [], "factual": []}
-        | {"many": "wir", "aside": ["neben"]},
+        | {"many": "wir", "count": "wir", "aside": ["neben"]},
         "first": "tod",
         "own": ["trost"],
         "claims": ["anspruch"],
