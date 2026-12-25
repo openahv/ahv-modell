@@ -7,7 +7,8 @@ import { ABOUT_CONTENT } from "../../../web/static/js/plattform/hilfe/arten.js";
 import { copyOf, profileCopy } from "../../../web/static/js/plattform/hilfe/beleg.js";
 import { forOthers } from "../grafiken/oeffentlich.js";
 import { displayNames } from "../konten/personen.js";
-import { gateOf, sharedDocument } from "../oeffentlich/sperre.js";
+import { sharedDocument } from "../oeffentlich/link.js";
+import { gateOf } from "../oeffentlich/sperre.js";
 import { db } from "../plattform/index.js";
 
 const ABOUT = /^(person|vorschlag|grafik|folien|entwurf):([^/]+)(?:\/([1-9]\d{0,5}))?$/;

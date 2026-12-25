@@ -9,6 +9,7 @@ import { clock, db, random } from "../plattform/index.js";
 import { ApiError } from "../rahmen/fehler.js";
 import { editionsOf, reasonsToWait } from "./fassungen.js";
 import { basisOf, impossibleSetting, inputOf } from "./grundlage.js";
+import { linkOf } from "./link.js";
 
 /** Das eigene Dokument, sonst dieselbe Antwort wie bei einem, das es nicht gibt. */
 async function ownDraft(id, member) {
@@ -151,9 +152,11 @@ export async function withdraw(id, number, what, member) {
   return editionOf(id, number);
 }
 
-/** Schaltet den geheimen Link zur Arbeitsfassung ein, erneuert ihn oder schaltet ihn aus. */
+/** Schaltet den geheimen Link zur Arbeitsfassung ein, erneuert ihn oder schaltet ihn aus. Für einen gesperrten Stand gibt es keinen (link.js). */
 export async function share(id, { on, renew = false }, member) {
   const { shareToken } = await ownDraft(id, member);
+  if (on && (await linkOf(id)).state === "barred") throw new ApiError("not_allowed");
+  // Nach einer Meldung abgeschaltet (sperre.js): Bis das Team ihn wieder zulässt, gibt es für das ganze Dokument keinen neuen
   if (on && (await db.value("SELECT 1 FROM link_gate WHERE document_id = ?", id)) !== null) throw new ApiError("conflict");
   const token = on ? ((renew ? null : shareToken) ?? random.token()) : null;
   // Zwei Fenster schalten zugleich ein: Es gilt der Link, der zuerst da war, sonst hätte eines einen toten kopiert.
@@ -164,5 +167,5 @@ export async function share(id, { on, renew = false }, member) {
     id,
     member.id,
   );
-  return { share_token: (await ownDraft(id, member)).shareToken };
+  return { share_token: (await ownDraft(id, member)).shareToken, link: await linkOf(id) };
 }

@@ -55,6 +55,7 @@ bereich: vorschlaege
 <h2>Ändern, zurückziehen, löschen</h2>
 <p>Wer nur den Text ändert, sieht die neue Fassung sofort. Ein neuer Titel, neue Zahlen und neue Angaben zur Person warten auf uns. Auch wer etwas Erschienenes zurückgezogen hat, wartet. Dasselbe gilt, wenn wir etwas abgelehnt oder verborgen haben oder eine dringende Meldung offen ist.</p>
 <p>Ein zurückgezogener Vorschlag verschwindet aus der Liste, mit allen Fassungen. Wer ihn schon zitiert hat, findet die Fassung weiter, mit einem deutlichen Hinweis. Nach dem Löschen steht dort nur noch, dass es ihn gab und seit wann er gelöscht ist.</p>
+<p>Einen Entwurf kann eine bestätigte Person mit einem geheimen Link zeigen. Zieht sie den Vorschlag zurück oder widerruft sie die Einwilligung, gilt der Link sofort nicht mehr. Dasselbe gilt, wenn wir den Vorschlag wegen einer Regel ablehnen oder verbergen. Einen neuen Link gibt es dann erst, wenn der Entwurf geändert ist.</p>
 
 <h2>Melden und Einspruch</h2>
 <p>Bei jedem Vorschlag steht «Melden». Drohungen, private Angaben und falsche Namen behandeln wir innert 24 Stunden. Schaffen wir das nicht, verbirgt die Seite den Vorschlag vorläufig, mit allen Fassungen. Dafür braucht die Meldung einen Namen und eine bestätigte Mail, und es geht nur einmal je Fassung und höchstens dreimal am Tag auf der ganzen Plattform. Hat das Team schon entschieden, dass etwas sichtbar bleibt, geht es nicht mehr. Andere Verstösse schauen wir innert zwei Arbeitstagen an, falsche Zahlen innert sieben Tagen. Ist das Team in den Ferien, steht der spätere Tag bei der Meldung.</p>

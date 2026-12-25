@@ -71,6 +71,7 @@ test("anlegen, lesen, speichern: Es beginnt privat, und jedes Speichern gibt den
     draft: proposal(),
     revision: 1,
     share_token: null,
+    link: { state: "off", named: true, rule: null, reason: null },
     editions: [],
     next_edition: { waits: true, because: ["new"], answer_by: "2027-03-05T10:00:00.000Z" },
   });

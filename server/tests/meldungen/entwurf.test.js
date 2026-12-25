@@ -252,3 +252,12 @@ test("fehlte der ersten Meldung der gültige Link, zeigt der Fall trotzdem, woru
   const { target, reports } = await look(all.first, code);
   assert.deepEqual([reports.length, target?.state], [2, "public"]);
 });
+
+test("entscheiden zwei im selben Augenblick, gilt nur der erste, und im Protokoll steht nur einer", async () => {
+  const all = await shared();
+  await all.send();
+  const answers = await Promise.all([all.decide(all.first, HIDE), all.decide(all.second, { ...HIDE, rule: "respekt" })]);
+  assert.deepEqual(answers.map(({ status }) => status).sort(), [204, 409]);
+  assert.equal(await db.value("SELECT count(*) FROM audit_log WHERE action = 'draft.close'"), 1);
+  assert.equal((await mailsAbout(all)).length, 1);
+});

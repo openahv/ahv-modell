@@ -5,8 +5,8 @@
 import { audit } from "../kern/index.js";
 import { clock, db, queueMail } from "../plattform/index.js";
 import { ApiError } from "../rahmen/fehler.js";
+import { isLinkOpen } from "./link.js";
 
-const OPEN = "SELECT share_token FROM shared_draft WHERE code = ?";
 const find = (code) =>
   db.one(
     `SELECT d.id, d.owner_id, g.closed_at, g.closed_by, g.rule, g.reason FROM document d LEFT JOIN link_gate g ON g.document_id = d.id
@@ -14,17 +14,27 @@ const find = (code) =>
     code,
   );
 
-/** Die Kennung des Dokuments, wenn dieser Link zu diesem Code gehört und gerade etwas zeigt. Sonst null. */
-export async function sharedDocument(code, token) {
-  return (await db.value(OPEN, code)) === token ? ((await find(code))?.id ?? null) : null;
-}
-
-/** @returns {Promise<{ open: boolean, closed_by: string | null, closed_at: string | null, rule: string | null, reason: string | null, owner_id: string } | null>} */
+/**
+ * Wie es um den Link steht, für das Team. open: Er zeigt gerade etwas. closed_* nur, wenn ihn jemand nach einer Meldung abgeschaltet hat.
+ * @returns {Promise<{ open: boolean, closed_by: string | null, closed_at: string | null, rule: string | null, reason: string | null, owner_id: string } | null>}
+ */
 export async function gateOf(code) {
   const row = await find(code);
   if (!row) return null;
   const { closed_by, closed_at, rule, reason, owner_id } = row;
-  return { open: (await db.value(OPEN, code)) !== null, closed_by, closed_at, rule, reason, owner_id };
+  return { open: await isLinkOpen(code), closed_by, closed_at, rule, reason, owner_id };
+}
+
+/** Führt es aus, wenn noch gilt, was beim Nachsehen galt. Sonst bleibt der Zeitpunkt im Protokoll leer, und das nimmt die Datenbank nicht an. */
+async function decideOn(row, [, at, ...rest], steps) {
+  const entry = `INSERT INTO audit_log (at, actor_id, action, object, reason) SELECT CASE WHEN g.closed_at IS ? THEN ? END, ?, ?, ?, ? FROM document d
+    LEFT JOIN link_gate g ON g.document_id = d.id WHERE d.id = ?`;
+  try {
+    await db.batch([[entry, row.closed_at, at, ...rest, row.id], ...steps]);
+  } catch (error) {
+    if (error.detail === "audit_log.at") throw new ApiError("conflict");
+    throw error;
+  }
 }
 
 /**
@@ -39,7 +49,7 @@ export async function closeLink(code, { rule, reason }, by) {
   if (row.owner_id === by.id) throw new ApiError("not_allowed");
   const id = by === "system" ? "system" : by.id;
   if (row.closed_at !== null && (id === "system" || row.closed_by !== "system")) throw new ApiError("conflict");
-  await db.batch([
+  await decideOn(row, audit(by, "draft.close", `entwurf:${code}`, rule), [
     [
       `INSERT INTO link_gate (document_id, closed_at, closed_by, rule, reason) VALUES (?, ?, ?, ?, ?)
        ON CONFLICT (document_id) DO UPDATE SET closed_at = excluded.closed_at, closed_by = excluded.closed_by, rule = excluded.rule, reason = excluded.reason`,
@@ -49,7 +59,6 @@ export async function closeLink(code, { rule, reason }, by) {
       rule,
       reason?.trim() || null,
     ],
-    audit(by, "draft.close", `entwurf:${code}`, rule),
     id === "system"
       ? queueMail("link_paused", { member: row.owner_id }, { code })
       : queueMail("link_gated", { member: row.owner_id }, { code, rule }),
@@ -62,9 +71,8 @@ export async function openLink(code, by) {
   if (!row) throw new ApiError("not_found");
   if (row.owner_id === by.id) throw new ApiError("not_allowed");
   if (row.closed_at === null) throw new ApiError("conflict");
-  await db.batch([
+  await decideOn(row, audit(by, "draft.open", `entwurf:${code}`), [
     ["DELETE FROM link_gate WHERE document_id = ?", row.id],
-    audit(by, "draft.open", `entwurf:${code}`),
     queueMail("link_reopened", { member: row.owner_id }, { code }),
   ]);
 }

@@ -46,15 +46,29 @@ SELECT p.handle FROM profile p
 WHERE p.visible = 1 AND p.handle IS NOT NULL AND p.handle NOT IN (SELECT handle FROM visible_profile)
   AND EXISTS (SELECT 1 FROM document d WHERE d.owner_id = p.member_id AND d.public_edition IS NOT NULL AND d.deleted_at IS NULL);
 
--- Arbeitsfassung hinter einem geheimen Link. Nur solange die Person bestätigt und nicht gesperrt ist, und nur solange der Vorschlag nicht verborgen ist. Sonst
--- stünde dieselbe Drohung hinter dem Link weiter da, auch nachdem die Person alles zurückgenommen hat. Zeigt das Team ihn wieder oder gibt es eine neue
--- Fassung frei, geht derselbe Link wieder. Was an einem Profil verborgen ist, fehlt auch hier.
+-- Wie es um den geheimen Link steht. Vorläufig verborgen (is_paused): Er zeigt nichts und geht danach von selbst wieder, wenn an der Meldung nichts dran war. Hat
+-- ein Mensch verborgen, ist er weg, und link_bar kennt den Stand, für den es keinen neuen gibt. Den Namen (is_named) zeigt er nach einem Widerruf der
+-- Einwilligung erst wieder, wenn die Person neu eingewilligt hat.
+CREATE VIEW link_state AS
+SELECT d.id AS document_id,
+       d.hidden_at IS NOT NULL
+         AND NOT EXISTS (SELECT 1 FROM link_bar b WHERE b.document_id = d.id AND b.because = 'hidden' AND b.at >= d.hidden_at) AS is_paused,
+       NOT EXISTS (SELECT 1 FROM consent c WHERE c.purpose = 'publish' AND c.object = d.id AND c.withdrawn_at IS NOT NULL)
+         OR EXISTS (SELECT 1 FROM consent c WHERE c.purpose = 'publish' AND c.object = d.id AND c.withdrawn_at IS NULL) AS is_named
+FROM document d;
+
+-- Arbeitsfassung hinter einem geheimen Link. Nur solange die Person bestätigt und nicht gesperrt ist, und nur solange nichts vorläufig verborgen ist. Ob das Team
+-- genau diesen Stand gesperrt hat, vergleicht der Server (draftBehind in oeffentlich/link.js), denn einen Prüfwert kann die Datenbank nicht rechnen. Was an
+-- einem Profil verborgen ist, fehlt auch hier.
 CREATE VIEW shared_draft AS
-SELECT d.share_token, d.code, d.kind, d.title, d.draft, d.updated_at, v.confirmed_name AS author_name, v.public_label,
-       CASE WHEN p.hidden_at IS NULL THEN p.headline ELSE '' END AS author_headline, p.speaks_for AS author_speaks_for,
-       CASE WHEN p.hidden_at IS NULL THEN p.interests END AS author_interests
+SELECT d.id, d.share_token, d.code, d.kind, d.title, d.draft, d.updated_at, v.expires_at AS verified_to,
+       CASE WHEN s.is_named THEN v.confirmed_name ELSE '' END AS author_name, CASE WHEN s.is_named THEN v.public_label ELSE '' END AS public_label,
+       CASE WHEN s.is_named AND p.hidden_at IS NULL THEN p.headline ELSE '' END AS author_headline,
+       CASE WHEN s.is_named THEN p.speaks_for ELSE '' END AS author_speaks_for,
+       CASE WHEN s.is_named AND p.hidden_at IS NULL THEN p.interests END AS author_interests
 FROM document d
+JOIN link_state s ON s.document_id = d.id AND NOT s.is_paused
 JOIN member m ON m.id = d.owner_id AND m.status = 'active'
 JOIN verification v ON v.id = (SELECT id FROM verification WHERE member_id = m.id AND status = 'confirmed' ORDER BY decided_at DESC LIMIT 1)
 LEFT JOIN profile p ON p.member_id = m.id
-WHERE d.share_token IS NOT NULL AND d.deleted_at IS NULL AND d.hidden_at IS NULL AND NOT EXISTS (SELECT 1 FROM link_gate g WHERE g.document_id = d.id);
+WHERE d.share_token IS NOT NULL AND d.deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM link_gate g WHERE g.document_id = d.id);

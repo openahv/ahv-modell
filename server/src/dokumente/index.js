@@ -7,6 +7,7 @@
 
 import { forgetGone, goneBefore, rememberGone, takeOver } from "../kern/loeschliste.js";
 import { changedDecks, editionsOf, nextEdition } from "../oeffentlich/fassungen.js";
+import { linkOf } from "../oeffentlich/link.js";
 import { clock, db, random, task } from "../plattform/index.js";
 import { reply } from "../rahmen/antwort.js";
 import { ApiError } from "../rahmen/fehler.js";
@@ -43,6 +44,7 @@ const view = async (row) => ({
   draft: JSON.parse(row.draft),
   revision: row.revision,
   share_token: row.share_token,
+  link: await linkOf(row.id),
   editions: await editionsOf(row.id),
   next_edition: await nextEdition(row.id),
 });

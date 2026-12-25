@@ -355,8 +355,8 @@ export const REPORTS = [
   hide(
     "nach «bleibt sichtbar» geht es nochmals",
     "meldungen/vorsorge",
-    "|| (await known(ticket)) !== null) continue",
-    ") continue",
+    "if ((await known(ticket)) !== null) continue",
+    "await known(ticket)",
     "Bedingung 2 und 3",
   ),
   hide("über eine ältere Fassung geht es nochmals", "meldungen/vorsorge", "number >= ?2", "number = ?2", "zuerst 2, dann 1"),
@@ -385,9 +385,9 @@ export const REPORTS = [
   hide(
     "ein falscher Link genügt für die Kopie",
     "meldungen/stelle",
-    "code = ? AND share_token = ?",
-    "code = ? AND share_token <> ?",
-    "aus einem Entwurf",
+    "shareToken ? await sharedDocument(name, shareToken) : null",
+    'await db.value("SELECT id FROM document WHERE code = ?", name)',
+    "nur mit dem gültigen Link",
   ),
   // ---- Einspruch und Fassungen
   object(

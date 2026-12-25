@@ -20,16 +20,23 @@ export const mails = {
     letter(
       `Nicht erschienen: ${WHAT[kind]} ${code}`,
       `Das Team von OpenAHV hat Fassung ${number} nicht freigegeben. ${RULE(rule)}`,
-      `${PLACE()}\nIhr Entwurf ist unverändert. Sie können ihn überarbeiten und nochmals einreichen.`,
+      `${PLACE()}\nIhr Entwurf ist unverändert. Sie können ihn überarbeiten und nochmals einreichen. Hatten Sie einen geheimen Link, gilt er nicht mehr. Einen neuen gibt es, sobald Sie den Entwurf geändert haben.`,
       OBJECT,
     ),
 
   edition_hidden: ({ code, kind, rule }) =>
     letter(
       `Zurzeit nicht sichtbar: ${WHAT[kind]} ${code}`,
-      `Das Team von OpenAHV hat alle Fassungen verborgen, auch der geheime Link zeigt nichts mehr. ${RULE(rule)}`,
-      `${PLACE()}\nIhr Entwurf ist unverändert.`,
+      `Das Team von OpenAHV hat alle Fassungen verborgen, und ein geheimer Link gilt nicht mehr. ${RULE(rule)}`,
+      `${PLACE()}\nIhr Entwurf ist unverändert. Einen neuen geheimen Link gibt es, sobald Sie ihn geändert haben.`,
       OBJECT,
+    ),
+
+  link_closed: ({ code, kind, rule }) =>
+    letter(
+      `Geheimer Link geschlossen: ${WHAT[kind]} ${code}`,
+      `Das Team von OpenAHV hat den geheimen Link zu Ihrem Entwurf geschlossen. ${RULE(rule)}`,
+      `${PLACE()}\nIhr Entwurf ist unverändert. Einen neuen Link gibt es, sobald Sie ihn geändert haben.`,
     ),
 
   edition_paused: ({ code, kind }) =>

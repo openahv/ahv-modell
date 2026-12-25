@@ -171,12 +171,14 @@ test("der geheime Link zeigt den Entwurf ohne Konto, und nach Ausschalten, Erneu
   assert.equal((await open(next)).status, 404);
   advanceClock({ minutes: 1 });
   await decideEdition(one.code, 1, { decision: "show" }, TEAM);
-  assert.equal((await open(next)).status, 200);
+  assert.equal((await open(next)).status, 404, "nach einem Entscheid erstellt nur die Person selbst einen neuen");
+  const last = (await one.share({ on: true })).body.share_token;
+  assert.equal((await open(last)).status, 200);
   await db.run("UPDATE member SET status = 'blocked' WHERE id = 'p1'");
-  assert.equal((await open(next)).status, 404);
+  assert.equal((await open(last)).status, 404);
   await db.run("UPDATE member SET status = 'active' WHERE id = 'p1'");
   await one.share({ on: false });
-  assert.equal((await open(next)).status, 404);
+  assert.equal((await open(last)).status, 404);
 });
 
 test("die Liste: Suche, Filter, Seiten und dieselbe Reihenfolge beim selben Los", async () => {
