@@ -228,6 +228,15 @@ laws:
             elterliche Sorge für eines oder mehrere Kinder zusteht, die das 16. Altersjahr noch nicht erreicht haben."
           - "Abs. 2: Die Erziehungsgutschrift entspricht dem Betrag der dreifachen minimalen jährlichen Altersrente gemäss
             Artikel 34 im Zeitpunkt der Entstehung des Rentenanspruchs."
+      "29septies":
+        title: Betreuungsgutschriften
+        text:
+          - "Abs. 1: Versicherte, welche Verwandte in auf- oder absteigender Linie oder Geschwister mit einem anerkannten
+            Anspruch auf eine Hilflosenentschädigung der AHV, der IV, der obligatorischen Unfallversicherung oder der
+            Militärversicherung betreuen, haben Anspruch auf Anrechnung einer Betreuungsgutschrift, wenn sie die betreuten
+            Personen für die Betreuung leicht erreichen können. Sie müssen diesen Anspruch jährlich schriftlich anmelden."
+          - "Abs. 2: Für Zeiten, in welchen gleichzeitig ein Anspruch auf eine Erziehungsgutschrift besteht, kann keine
+            Betreuungsgutschrift angerechnet werden."
       "33ter":
         title: Anpassung der Renten an die Lohn- und Preisentwicklung
         text:
@@ -400,6 +409,8 @@ laws:
         text:
           - "Abs. 1: Die Beiträge der Nichterwerbstätigen, für die nicht der jährliche Mindestbeitrag … vorgesehen ist,
             bemessen sich aufgrund ihres Vermögens und ihres Renteneinkommens."
+          - "Abs. 4: Ist eine verheiratete Person als Nichterwerbstätige beitragspflichtig, so bemessen sich ihre Beiträge
+            aufgrund der Hälfte des ehelichen Vermögens und Renteneinkommens."
       "39":
         title: Nachzahlung geschuldeter Beiträge
         text:
@@ -654,7 +665,7 @@ offices:
     text: >-
       Die Seite zählt auf, worüber in den letzten Jahren abgestimmt wurde. Am 3. März 2024 haben Volk und Stände die Initiative
       für eine 13. AHV-Rente angenommen und die Renteninitiative abgelehnt. Diese wollte das Rentenalter
-      auf 66 Jahre erhöhen und danach an die Lebenserwartung binden. Am 25. September 2022 haben sie die Reform AHV 21
+      bis 2033 auf 66 Jahre erhöhen und danach an die Lebenserwartung binden. Am 25. September 2022 haben sie die Reform AHV 21
       angenommen. Sie gilt seit dem 1. Januar 2024. Am 19. Mai 2019 wurde die Vorlage zur Steuerreform und zur AHV angenommen.
       Am 24. September 2017 wurde die Reform «Altersvorsorge 2020» abgelehnt.
   ahv-21:
@@ -664,8 +675,8 @@ offices:
     read_on: 2026-12-24
     text: >-
       Volk und Stände haben die Reform am 25. September 2022 angenommen, das Gesetz mit 50,55 Prozent Ja und die höhere
-      Mehrwertsteuer mit 55,07 Prozent. Frauen und Männer haben damit das gleiche Referenzalter von 65 Jahren. Die Rente lässt
-      sich flexibler beziehen, und die Mehrwertsteuer steigt leicht. Nach Angabe des Bundes sichert die Reform die Finanzen
+      Mehrwertsteuer mit 55,07 Prozent. Für Männer und für Frauen ab Jahrgang 1964 gilt damit das Referenzalter 65. Für Frauen
+      bis Jahrgang 1960 ist es 64, für die Jahrgänge 1961 bis 1963 liegt es dazwischen. Die Rente lässt sich flexibler beziehen, und die Mehrwertsteuer steigt leicht. Nach Angabe des Bundes sichert die Reform die Finanzen
       der AHV für rund zehn Jahre.
   abstimmungen:
     title: Künftige Abstimmungstermine und hängige Vorlagen
@@ -710,7 +721,7 @@ offices:
     read_on: 2026-12-24
     text: >-
       Der Bundesrat will das Referenzalter mit dieser Reform nicht erhöhen. Für eine spätere Reform lässt er Modelle dazu
-      prüfen. Nach dem Stand von 2026 will er das Arbeiten nach dem Referenzalter fördern. Der Freibetrag soll von 16’800 auf 22’680 Franken steigen,
+      prüfen. Er will das Arbeiten nach dem Referenzalter fördern. Nach dem Stand von 2026 soll der Freibetrag von 16’800 auf 22’680 Franken steigen,
       und die Rente soll sich auch über 70 hinaus aufschieben lassen. Selbständige mit höherem Einkommen sollen 8,7 statt 8,1
       Prozent zahlen, auf Krankentaggeldern und sehr hohen Dividenden soll es Beiträge geben. Diese Massnahmen brächten nach dem Stand
       von 2026 rund 600 Millionen Franken im Jahr. Dazu kommt, je nach Entscheid des Parlaments zur 13. Altersrente, mehr Mehrwertsteuer:
