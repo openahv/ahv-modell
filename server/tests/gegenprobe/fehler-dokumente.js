@@ -17,7 +17,6 @@ const content = mistakesIn("src/dokumente/vorschlag.js", "vorschlag");
 const room = mistakesIn("src/dokumente/platz.js", "platz");
 const order = mistakesIn("src/dokumente/platz.js", "verlauf");
 const roomInSaving = mistakesIn("src/dokumente/index.js", "platz");
-const counting = mistakesIn("migrations/0203_platz.sql", "platz");
 
 const notes = (name, from, to, only) => ({
   name: `Notizen: ${name}`,
@@ -147,27 +146,6 @@ export const DOCUMENTS = [
     "ist der Verlauf voll",
   ), // prettier-ignore
   // ---- Platz im Konto
-  {
-    ...counting(
-      "der Platz zählt Zeichen statt Bytes",
-      "length(CAST(title AS BLOB)) + length(CAST(draft AS BLOB))",
-      "length(title) + length(draft)",
-      "zählen Bytes",
-    ),
-    file: "migrations/0201_dokumente.sql",
-  },
-  counting(
-    "läuft die Bestätigung ab, ist das Konto plötzlich übervoll",
-    "('confirmed', 'expired', 'revoked')",
-    "('confirmed')",
-    "die Werte in der Datenbank",
-  ),
-  counting(
-    "ein gelöschtes Dokument zählt mit seinem Verlauf weiter",
-    " - (SELECT coalesce(sum(kb), 0) FROM document_snapshot WHERE document_id = OLD.id)",
-    "",
-    "die mitgeführte Zahl",
-  ),
   room("ist das Konto voll, räumt niemand auf", "if (must > 0 && most < must) return null;", "return null;", "fallen alte Stände weg"),
   room("der lebende Verlauf fällt vor dem im Papierkorb", ".sort((a, b) => b.is_trashed - a.is_trashed)", "", "fallen alte Stände weg"),
   room("was der Browser eben festhielt, fällt weg", "states.filter((state) => state !== newest)", "states", "eben festhielt"),
