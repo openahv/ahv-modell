@@ -22,11 +22,12 @@ async function decideOn(edition, action, { by, reason = "" }, steps) {
     await db.batch([
       [
         `INSERT INTO audit_log (at, actor_id, action, object, reason) VALUES (CASE WHEN EXISTS (
-           SELECT 1 FROM edition WHERE document_id = ? AND number = ? AND state = ? AND withdrawn_at IS ?) THEN ? END, ?, ?, ?, ?)`,
+           SELECT 1 FROM edition WHERE document_id = ? AND number = ? AND state = ? AND withdrawn_at IS ? AND decided_by IS ?) THEN ? END, ?, ?, ?, ?)`,
         edition.document_id,
         edition.number,
         edition.state,
         edition.withdrawn_at,
+        edition.decided_by,
         at,
         ...rest,
       ],
@@ -98,19 +99,31 @@ const DECISIONS = {
     ]);
   },
 
-  /** Verbirgt alle erschienenen Fassungen zusammen, das tut die Datenbank. «system» heisst: vorläufig, bis ein Mensch entscheidet. */
+  /**
+   * Verbirgt alle erschienenen Fassungen zusammen, das tut die Datenbank. «system» heisst: vorläufig. Ein Mensch macht daraus einen richtigen Entscheid, mit
+   * Regel und Einspruch. Was ein Mensch verborgen hat, entscheidet hier niemand neu.
+   */
   async hide(edition, decision, by) {
-    needsState(edition, "public");
+    const isPaused = edition.state === "hidden" && edition.decided_by === "system" && by !== "system";
+    if (!isPaused) needsState(edition, "public");
     const rule = needsRule(decision);
+    const values = [...decided(by), rule, decision.reason?.trim() || null, edition.document_id];
     await decideOn(edition, "hide", { by, reason: rule }, [
       [
-        "UPDATE edition SET state = 'hidden', decided_by = ?, decided_at = ?, reason_code = ?, reason = ? WHERE document_id = ? AND number = ?",
-        ...decided(by),
-        rule,
-        decision.reason?.trim() || null,
+        `UPDATE edition SET state = 'hidden', decided_by = ?, decided_at = ?, reason_code = ?, reason = ?
+         WHERE document_id = ? AND number = (SELECT max(number) FROM edition WHERE document_id = ? AND state = 'public')`,
+        ...values,
         edition.document_id,
-        edition.number,
       ],
+      ...(by === "system"
+        ? []
+        : [
+            [
+              `UPDATE edition SET decided_by = ?, decided_at = ?, reason_code = ?, reason = ?
+               WHERE document_id = ? AND state = 'hidden' AND decided_by = 'system'`,
+              ...values,
+            ],
+          ]),
       by === "system" ? tell("edition_paused", edition) : tell("edition_hidden", edition, { rule }),
     ]);
     await rememberGone(edition.document_id, "hidden");

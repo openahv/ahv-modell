@@ -1,0 +1,8 @@
+# Sätze für alle, die noch die alte Adresse öffnen (umzug.js). Zu sehen nur, wenn site_url in web/site.yaml nicht mehr die alte Adresse ist.
+
+umzug.titel: "OpenAHV hat eine neue Adresse"
+umzug.text: "Sie heisst {adresse}. In diesem Browser liegen {zahl} Varianten aus dem Rechner. Die neue Adresse sieht sie nicht, ausser Sie nehmen sie mit."
+umzug.text_eine: "Sie heisst {adresse}. In diesem Browser liegt eine Variante aus dem Rechner. Die neue Adresse sieht sie nicht, ausser Sie nehmen sie mit."
+umzug.wie: "Die Varianten reisen im Link mit, ohne Umweg über einen Server. Auf der neuen Seite klicken Sie auf «Zu meinen Varianten nehmen»."
+umzug.mitnehmen: "Varianten mitnehmen"
+umzug.ohne: "Ohne Varianten weiter"

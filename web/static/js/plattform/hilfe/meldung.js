@@ -10,6 +10,7 @@ import { formatDay, formatMoment } from "../zahlen.js";
 import { hasAhvNumber } from "./angaben.js";
 import { attachedList } from "./anhang.js";
 import { KEPT_LONGER } from "./arten.js";
+import { codeForm } from "./code.js";
 import { openHelp, wayTo } from "./fenster.js";
 import { addressOf, draftFor, forget, keepDraft, remembered, statesOf } from "./gemerkt.js";
 
@@ -18,10 +19,15 @@ const heading = document.querySelector("main h1");
 const listTitle = heading.textContent;
 
 /** Der Stand in einem Wort, mit Farbe. */
-function stateBadge(t, { state, result = null, github_issue: issue = null }) {
+function stateBadge(t, { kind = "", state, result = null, github_issue: issue = null }) {
   const isAsking = state === "waiting" && issue === null;
   const look = state === "closed" ? "good" : isAsking ? "urgent" : "federal";
-  const word = result && state === "closed" ? t(`ergebnis.${result}`) : t(`stand.${state === "waiting" && !isAsking ? "development" : state}`);
+  const word =
+    result && state === "closed"
+      ? kind === "appeal"
+        ? t(`einspruch.${result}`)
+        : t(`ergebnis.${result}`)
+      : t(`stand.${state === "waiting" && !isAsking ? "development" : state}`);
   return el("span", { class: `p-badge p-badge-${look}` }, word);
 }
 
@@ -50,7 +56,7 @@ async function issueLine(t, number) {
 /** Was mitging. Die Namen der Stellen stehen in einer grossen Datei, darum lädt sie erst, wenn es jemand sehen will. */
 function sentAlong(t, ticket) {
   const details = el("details", {}, el("summary", {}, t("meldung.dazu")));
-  details.addEventListener("toggle", () => details.append(attachedList(t, ticket)), { once: true });
+  details.addEventListener("toggle", () => details.append(attachedList(t, ticket, { isOwn: true })), { once: true });
   return ticket.subject || Object.keys(ticket.context).length ? details : null;
 }
 
@@ -136,6 +142,7 @@ async function showTicket({ t, place }, code, secret) {
     const isOpen = ticket.state === "new" || ticket.state === "in_progress";
     const nodes = [
       el("p", { class: "h-state" }, stateBadge(t, ticket), secret ? el("span", { class: "p-hint" }, t("meldung.nur_link")) : null),
+      ticket.asks_code && secret ? codeForm(t, { code, secret }) : null,
       await talkOf(t, ticket),
       isOpen && ticket.wants_reply ? el("p", {}, t("meldung.frist", { datum: formatDay(ticket.due_at) })) : null,
       wantsMore ? answerForm(t, ticket, { path, secret, show }) : null,

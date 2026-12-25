@@ -6,7 +6,7 @@ import { ApiError } from "../rahmen/fehler.js";
 import { publicUrl } from "./abruf.js";
 import { submitInvited } from "./belege.js";
 import { NEW_NAME } from "./eroeffnen.js";
-import { answerBy } from "./fristen.js";
+import { answerBy, objectUntil } from "./fristen.js";
 import { cleanName, isName } from "./namen.js";
 
 const CHECKED = ["display_name", "headline", "speaks_for"]; // schaut das Team an
@@ -42,6 +42,12 @@ async function view(row) {
     website: row.website,
     interests: parse(row.interests),
     visible: row.visible === 1,
+    hidden: row.hidden_at && {
+      preliminary: row.hidden_by === "system",
+      rule: row.hidden_by === "system" ? null : row.hidden_rule,
+      reason: row.hidden_reason,
+      can_object_until: objectUntil(row.hidden_by, row.hidden_at),
+    },
     revision: row.revision,
   };
 }

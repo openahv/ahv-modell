@@ -126,7 +126,7 @@ const TOUR = [
   ["readTicketStates", { body: (kept) => ({ items: [{ code: kept.ticket.code, secret: kept.ticket.secret }] }) }],
   ["readTicket", { at: (kept) => ({ code: kept.ticket.code }), body: (kept) => ({ secret: kept.ticket.secret }) }],
   ["answerTicket", { at: (kept) => ({ code: kept.ticket.code }), body: (kept) => ({ secret: kept.ticket.secret }) }],
-  ["confirmTicketEmail", { at: (kept) => ({ code: kept.ticket.code }) }],
+  ["confirmTicketEmail", { at: (kept) => ({ code: kept.ticket.code }), body: (kept) => ({ secret: kept.ticket.secret, code: "123456" }) }],
   ["getInbox", { who: TEAM, keep: "inbox" }],
   ["getTicketCase", { who: TEAM, at: (kept) => ({ code: kept.ticket.code }), keep: "case" }],
   [
@@ -135,10 +135,19 @@ const TOUR = [
   ],
   ["linkIssue", { who: TEAM, at: { code: "T8WK3C" }, body: { seen: SOON, message: "Ist bei der Entwicklung." } }],
   ["withdrawTicket", { at: (kept) => ({ code: kept.ticket.code }), body: (kept) => ({ secret: kept.ticket.secret }) }],
-  ["getVerificationCase", { who: TEAM, at: (kept) => ({ id: kept.inbox.items.find((entry) => entry.kind === "verification").ref }) }],
+  ["getVerificationCase", { who: TEAM, at: { id: "beispiel-h" }, keep: "card" }],
   [
     "decideVerification",
-    { who: TEAM, at: (kept) => ({ id: kept.inbox.items.find((entry) => entry.kind === "verification").ref }), body: { decision: "confirm" } },
+    {
+      who: TEAM,
+      at: { id: "beispiel-h" },
+      body: ({ card: { details } }) => ({
+        decision: "confirm",
+        seen: details.seen,
+        proofs: details.proofs.map(({ id }) => ({ id, strength: "strong" })),
+        organisation: { name: "Beispiel-Hochschule", audience: "staff", staff_page: "https://beispiel-hochschule.ch/team" },
+      }),
+    },
   ],
   ["getEditionCase", { who: TEAM, at: { code: "Q5KB9T", number: 2 } }],
   ["getComputeQueue", { who: TEAM, keep: "queue" }],

@@ -167,7 +167,7 @@ test("was alle fünf Minuten läuft und der Eingang lesen nie die ganze Tabelle"
   await run("5min");
   await team.inbox();
   const about = asked.filter(([sql]) => /\bFROM ticket\b/.test(sql));
-  assert.equal(about.length, 2);
+  assert.equal(about.length, 3);
   for (const [sql, values] of about) {
     const plan = await real.call(db, `EXPLAIN QUERY PLAN ${sql}`, ...values);
     assert.deepEqual(

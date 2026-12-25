@@ -29,14 +29,23 @@ export function adapt(node, wanted) {
     adaptField(node, wanted);
     return;
   }
-  const old = [...node.childNodes].filter((child) => child.dataset?.extra === undefined); // was jemand dazugestellt hat, bleibt stehen
+  // Was jemand dazugestellt hat, steht direkt hinter seinem Nachbarn. Dort bleibt es, und es geht mit ihm.
+  const isExtra = (child) => child?.dataset?.extra !== undefined;
+  const drop = (child) => {
+    if (isExtra(child.nextSibling)) child.nextSibling.remove();
+    child.remove();
+  };
+  const names = new Set([...wanted.childNodes].map(keyOf));
+  for (const child of [...node.childNodes]) if (!isExtra(child) && keyOf(child) !== null && !names.has(keyOf(child))) drop(child);
+  const old = [...node.childNodes].filter((child) => !isExtra(child));
   const { value } = wanted; // bei einer Auswahl. Gleich ziehen ihre Einträge um, dann wüsste sie es nicht mehr
   const keyed = new Map(old.filter((child) => keyOf(child) !== null).map((child) => [keyOf(child), child]));
   const used = new Set();
   let next = node.firstChild; // hier geht es weiter
   const passed = () => {
-    while (next && used.has(next)) next = next.nextSibling;
+    while (next && (used.has(next) || isExtra(next))) next = next.nextSibling;
   };
+  passed();
   for (const child of [...wanted.childNodes]) {
     const key = keyOf(child);
     let match = key === null ? null : (keyed.get(key) ?? null);
@@ -52,7 +61,7 @@ export function adapt(node, wanted) {
     }
     passed();
   }
-  for (const child of old) if (!used.has(child)) child.remove();
+  for (const child of old) if (!used.has(child)) drop(child);
   if (node.localName === "select" && node.value !== value) node.value = value;
 }
 

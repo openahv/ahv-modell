@@ -134,6 +134,26 @@ sources:
     name: BFS, AHV-Renten nach Wohnsitz (px-x-1305000000_101), Daten vom BSV
     link: https://statistik.admin.ch/de/asset/36569357
     permission: bfs
+  bfs_ahv_t08_1_rentenhoehe_maenner:
+    name: BFS, Altersrenten nach Rentenhöhe, Männer (T8.1), Daten vom BSV
+    link: https://statistik.admin.ch/de/asset/36530139
+    permission: bund
+  bfs_ahv_t08_2_rentenhoehe_frauen:
+    name: BFS, Altersrenten nach Rentenhöhe, Frauen (T8.2), Daten vom BSV
+    link: https://statistik.admin.ch/de/asset/36530160
+    permission: bund
+  bfs_ahv_t08_3_rentenhoehe_ehepaare:
+    name: BFS, Altersrenten nach Rentenhöhe, Ehepaare (T8.3), Daten vom BSV
+    link: https://statistik.admin.ch/de/asset/36530158
+    permission: bund
+  bfs_ahv_hilflosenentschaedigung_alter:
+    name: BFS, Hilflosenentschädigungen der AHV (px-x-1305000000_202), Daten vom BSV
+    link: https://statistik.admin.ch/de/asset/36569359
+    permission: bfs
+  bfs_el_quote_alter:
+    name: BFS, EL-Quoten nach Alter (px-x-1305020000_105), Daten vom BSV
+    link: https://statistik.admin.ch/de/asset/36569501
+    permission: bfs
   bfs_sake_erwerbsquoten:
     name: BFS, Erwerbsquoten nach Geschlecht und Alter (T 03.02.00.01.02)
     link: https://www.bfs.admin.ch/asset/de/je-d-03.02.00.01.02

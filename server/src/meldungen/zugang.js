@@ -4,7 +4,7 @@
 // speichert nur den Prüfwert. So kann er denselben Link nochmals geben, wenn eine Antwort unterwegs verloren ging. In der Datenbank steht der Schlüssel nur,
 // solange eine Mail mit dem Link auf den Versand wartet.
 
-import { caseOf } from "../../../web/static/js/plattform/hilfe/arten.js";
+import { caseOf, MAY_PAUSE } from "../../../web/static/js/plattform/hilfe/arten.js";
 import { db, hash, keyedHash } from "../plattform/index.js";
 import { ApiError } from "../rahmen/fehler.js";
 
@@ -42,6 +42,14 @@ export async function messagesOf(ids) {
 
 export const isNews = (row, messages) => messages.some(({ author, created_at }) => author === "team" && created_at > (row.read_at ?? ""));
 
+/** Könnte ein bestätigter Code hier noch etwas bewirken? Wer angemeldet meldet, braucht keinen, die Adresse des Kontos ist schon bestätigt. */
+export const needsCode = (row) =>
+  MAY_PAUSE.has(row.kind) &&
+  row.state !== "closed" &&
+  row.member_id === null &&
+  Boolean(row.reply_email && row.reporter_name) &&
+  !row.email_confirmed_at;
+
 /** Form Ticket. Wer im Team entschieden hat, steht nie darin. */
 export const viewOf = (row, messages, shift) => ({
   code: row.code,
@@ -58,6 +66,7 @@ export const viewOf = (row, messages, shift) => ({
   github_issue: row.issue_closed === 1 ? null : row.github_issue, // die Entwicklung ist fertig, jetzt ist wieder das Team dran
   fixed_version: row.fixed_version,
   delete_on: row.delete_on,
+  asks_code: needsCode(row),
   created_at: row.created_at,
   messages,
 });

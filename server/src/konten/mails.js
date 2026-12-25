@@ -27,6 +27,7 @@ const NOT_YOU = () =>
   `Waren Sie das nicht? Dann melden Sie sich sofort an und wählen Sie unter «Konto und Sicherheit» den Knopf «Überall abmelden»: ${pageUrl("/konto")}\nKommen Sie nicht mehr hinein, schreiben Sie uns: ${pageUrl("/meldung")}`;
 const REASON = (reason) => (reason ? `Der Grund: ${reason}` : "");
 const DISAGREE = () => `Sind Sie nicht einverstanden? Schreiben Sie uns, dann sieht es sich eine zweite Person an: ${pageUrl("/meldung")}`;
+const OBJECT = "Sind Sie nicht einverstanden? Sechs Monate lang können Sie dort Einspruch erheben. Dann entscheidet eine andere Person.";
 const RULE = (rule) => (rule ? ` Es geht um diese Regel: ${pageUrl(`/regeln#${rule}`)}` : "");
 const KEEP_SECRET = "Geben Sie den Code niemandem weiter. Auch das Team fragt nie danach.";
 
@@ -174,7 +175,7 @@ export const mails = {
       "Ihre Bestätigung bei OpenAHV gilt nicht mehr",
       `Das Team hat die Bestätigung Ihrer Person entzogen. Was von Ihnen öffentlich war, ist nicht mehr zu sehen.${RULE(rule)}`,
       `Den Grund sehen Sie nach dem Anmelden: ${pageUrl("/konto#person")}`,
-      DISAGREE(),
+      OBJECT,
     ),
 
   profile_approved: () =>
@@ -191,7 +192,19 @@ export const mails = {
     ),
 
   profile_hidden: ({ rule }) =>
-    letter("Ihr Profil bei OpenAHV ist verborgen", `Ihr öffentliches Profil ist zurzeit nicht zu sehen.${RULE(rule)}`, DISAGREE()),
+    letter(
+      "Ihr Profil bei OpenAHV ist verborgen",
+      `Das Team hat Ihr öffentliches Profil verborgen.${RULE(rule)}`,
+      `Mehr dazu sehen Sie nach dem Anmelden: ${pageUrl("/konto#profil")}`,
+      OBJECT,
+    ),
+
+  profile_paused: () =>
+    letter(
+      "Ihr Profil bei OpenAHV ist vorläufig verborgen",
+      "Dazu ist eine dringende Meldung eingegangen. Bis ein Mensch im Team sie gelesen hat, ist Ihr öffentliches Profil nicht zu sehen. Das heisst nicht, dass Sie etwas falsch gemacht haben.",
+      "Sie bekommen in jedem Fall nochmals eine Mail.",
+    ),
 
   profile_shown: () =>
     letter("Ihr Profil bei OpenAHV ist wieder zu sehen", "Das Team hat noch einmal hingeschaut. Ihr öffentliches Profil ist wieder da."),

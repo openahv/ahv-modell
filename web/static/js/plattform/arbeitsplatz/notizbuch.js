@@ -12,10 +12,11 @@
 import { ApiError, call, isPreview, newId } from "../api.js";
 import { isOwnDevice } from "../sitzung.js";
 import { claim, openDevice } from "./geraet.js";
-import { attach, PACE, PASSING, STOPPED } from "./speichern.js";
+import { attach, isInAccount, PACE, PASSING, STOPPED } from "./speichern.js";
 
 export const MOST_LETTERS = 4000;
 const FIELDS = ["document", "anchor", "anchor_detail", "anchor_label", "body", "seen", "model"]; // was der Browser schickt
+const MOST_TRIED = 30; // so viele verschiedene Texte ohne Antwort merkt sich eine Notiz
 const EMPTY = { document: null, anchor_detail: null, anchor_label: "", seen: null };
 const contentOf = (note) => Object.fromEntries(FIELDS.map((name) => [name, note[name]]));
 const isSame = (a, b) => FIELDS.every((name) => JSON.stringify(a[name]) === JSON.stringify(b[name]));
@@ -211,7 +212,8 @@ class Notebook {
     let entry = this.#waiting.get(id);
     if (entry.note?.document && !(await this.#isThere(entry.note.document))) return false;
     // Bevor etwas hinausgeht, steht auf dem Gerät, dass es unterwegs war. Sonst hielte sich dieses Gerät später für ein anderes.
-    entry = { ...entry, tried: [...entry.tried, entry.note?.body ?? null].slice(-9) };
+    const body = entry.note?.body ?? null;
+    if (!entry.tried.includes(body)) entry = { ...entry, tried: [...entry.tried, body].slice(-MOST_TRIED) };
     this.#waiting.set(id, entry);
     await this.#toDevice();
     try {
@@ -312,8 +314,9 @@ class Notebook {
     const { id, revision } = note;
     const waiting = this.#waiting.get(id);
     if (waiting) {
-      // Was hier wartet, klärt send(). Nur ein Löschen gilt nicht mehr, wenn das andere Gerät inzwischen daran geschrieben hat.
-      if (waiting.note !== null || revision <= waiting.revision) return;
+      // Was hier wartet, klärt send(). Nur ein Löschen gilt nicht mehr, wenn das andere Gerät inzwischen daran geschrieben hat. Steht dort der eigene Text,
+      // dessen Antwort verloren ging, war es kein anderes.
+      if (waiting.note !== null || revision <= waiting.revision || waiting.tried.includes(note.body)) return;
       this.#waiting.delete(id);
     } else if (this.#gone.has(id) || (this.#notes.get(id)?.revision ?? 0) > revision) return; // eine Antwort von vorhin
     this.#gone.delete(id);
@@ -366,11 +369,14 @@ export const openNotebook = ({ device, ask = call, isThere = async () => true })
  * @param {{ id: string }} member
  * @param {{ device?: object, isThere?: (documentId: string) => Promise<boolean> }} [more] device: wenn die Seite schon einen offen hat
  */
-export async function startNotebook(member, { device: known = null, isThere } = {}) {
+export async function startNotebook(member, { device: known = null, isThere = null } = {}) {
   const device = known ?? (await openDevice(member.id, { own: isOwnDevice(), preview: isPreview() }));
   // Ist OpenAHV in zwei Fenstern offen, sichert nur das erste auf dem Gerät. Sonst schickten beide dasselbe, und jedes hielte das andere für ein fremdes.
   const { held } = await claim(`notizen.${member.id}`, () => {});
-  const notebook = openNotebook({ device: held ? device : { ...device, place: "window", list: async () => [] }, isThere });
+  const notebook = openNotebook({
+    device: held ? device : { ...device, place: "window", list: async () => [] },
+    isThere: isThere ?? ((id) => isInAccount(device, id)),
+  });
   attach(notebook, member);
   notebook.open();
   return notebook;

@@ -46,6 +46,10 @@ export const machine = {
   proposals: 0, // so oft hat er einen ganzen Vorschlag gerechnet
   refuse: () => false,
   waiting: null,
+  last: 0, // wann zuletzt etwas gefragt war
+  ahead: 0, // so viele Läufe im Voraus, seit eine Karte offen ist
+  /** Hat er im Voraus gerechnet und ist damit fertig? */
+  isIdle: () => machine.ahead > 0 && performance.now() - machine.last > 100,
   hold() {
     machine.waiting = [];
   },
@@ -64,6 +68,7 @@ export const machine = {
 function answerTo({ type, call, request, step }) {
   if (type === "rechnen" || type === "nebenbei") {
     if (type === "rechnen") machine.asked.push(request.values);
+    else machine.ahead += 1;
     if (machine.refuse(request.values))
       return { ok: false, problems: [{ code: "outside_range", parameter: Object.keys(request.values)[0], min: 0, max: 1 }] };
     return { ok: true, result: resultOf(request.based_on, request.values) };
@@ -81,11 +86,16 @@ globalThis.Worker = class extends EventTarget {
   constructor() {
     super();
     /** Der Rechner stürzt ab und antwortet nie mehr. */
-    machine.crash = () => this.dispatchEvent(new MessageEvent("error")); // «Event» gehört hier schon dem nachgebauten Browser
+    machine.crash = () => {
+      this.isDead = true;
+      this.dispatchEvent(new MessageEvent("error")); // «Event» gehört hier schon dem nachgebauten Browser
+    };
   }
   terminate() {}
   postMessage(message) {
+    if (this.isDead) return;
     const { type, id } = message;
+    machine.last = performance.now();
     const say = () =>
       this.onmessage({
         data: type === "start" ? { type: "bereit" } : { type: type === "rechnen" ? "ergebnis" : type, id, ms: 1, answer: answerTo(message) },

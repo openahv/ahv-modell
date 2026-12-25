@@ -163,6 +163,19 @@ export const EDITIONS = [
     "erst beim Einreichen kürzt",
   ),
   read("ein neues Komma macht einen Vorschlag wieder neu", "row.first_published_at >= since", "true", "neu ist ein Vorschlag"),
+  decide("vorläufig Verborgenes bleibt für immer vorläufig", 'edition.decided_by === "system" && by !== "system"', "false", "endgültig"),
+  decide(
+    "zwei verbergen endgültig, und beides steht im Protokoll",
+    " AND decided_by IS ?) THEN",
+    " AND coalesce(?, 1) IS NOT NULL) THEN",
+    "endgültig",
+  ),
+  decide(
+    "der endgültige Entscheid lässt eine neuere Fassung stehen",
+    "document_id = ? AND state = 'public')`",
+    "document_id = ? AND state = 'none')`",
+    "auch sie",
+  ),
   // ---- Im Browser
   approval(
     "eine getippte Zahl in einer Antwort fällt nicht auf",

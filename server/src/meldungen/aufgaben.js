@@ -92,11 +92,17 @@ export const closeUnanswered = () =>
     ],
   ]);
 
-/** Ein Einspruch, zu dem die Person nichts mehr sagt, kommt zurück in den Eingang. */
-export const bringBackAppeals = () =>
+/**
+ * Ein Einspruch, zu dem die Person nichts mehr sagt, kommt zurück in den Eingang. Ebenso eine Meldung zu etwas, das die Seite vorläufig verborgen hat: Schlösse
+ * sie sich von selbst, bliebe es zu, und kein Mensch hätte je entschieden.
+ */
+export const bringBackUndecided = () =>
   db.run(
-    "UPDATE ticket SET state = 'in_progress', due_at = ?, updated_at = ? WHERE state = 'waiting' AND kind = 'appeal' AND updated_at < ?",
+    `UPDATE ticket SET state = 'in_progress', due_at = iif(kind = 'appeal', ?, ?), updated_at = ? WHERE state = 'waiting' AND updated_at < ? AND (kind = 'appeal'
+       OR EXISTS (SELECT 1 FROM edition e WHERE e.document_id = ticket.document_id AND e.state = 'hidden' AND e.decided_by = 'system')
+       OR EXISTS (SELECT 1 FROM profile p WHERE p.member_id = ticket.about_id AND p.hidden_by = 'system'))`,
     dueAt("appeal", clock.now()),
+    dueAt("threat", clock.now()),
     clock.now(),
     ago(UNANSWERED),
   );
@@ -178,6 +184,6 @@ task("dringendes", "5min", wakeTeam);
 task("eintraege", "hour", lookAtIssues);
 task("meldungen", "night", async () => {
   // Scheitert das eine, geschieht das andere trotzdem. Eine Löschfrist hängt nie an etwas anderem
-  const failed = (await Promise.allSettled([forgetOld(), closeUnanswered(), bringBackAppeals()])).find(({ status }) => status === "rejected");
+  const failed = (await Promise.allSettled([forgetOld(), bringBackUndecided().then(closeUnanswered)])).find(({ status }) => status === "rejected");
   if (failed) throw failed.reason;
 });

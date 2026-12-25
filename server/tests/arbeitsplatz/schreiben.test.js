@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { beforeEach, test } from "node:test";
+import { beforeEach, mock, test } from "node:test";
 import { Window } from "happy-dom";
 import { parse } from "yaml";
 import { problemInProposal } from "../../src/dokumente/vorschlag.js";
@@ -42,6 +42,9 @@ const RESULT = JSON.parse(readFileSync(new URL("ergebnis.json", import.meta.url)
 const T = { ...yaml("begruendung"), ...yaml("arbeitsplatz") };
 const MODEL = { version: "2.0.0", commit: "0".repeat(40), data_as_of: "2025-12-31" };
 
+// Die Uhr steht still. Sonst entschiede das Tempo des Computers, was ein einziger Schritt zum Zurücknehmen ist.
+mock.timers.enable({ apis: ["Date"], now: Date.now() });
+
 let host = null;
 let draft = null;
 let shown = null;
@@ -70,6 +73,18 @@ const press = (task) => {
   node.focus();
   node.click();
 };
+/** Klickt wie eine Maus: Taste unten, der Fokus wechselt, Taste oben, Klick. Dazwischen darf im Bild nichts verrutschen. */
+async function clickAway(node) {
+  const before = host.innerHTML;
+  const fire = (name) => node.dispatchEvent(new window.MouseEvent(name, { bubbles: true, cancelable: true }));
+  fire("mousedown");
+  leave();
+  node.focus();
+  await pause();
+  assert.equal(host.innerHTML, before, "der Knopf ist nicht mehr dort, wo die Maus ihn drückte");
+  fire("mouseup");
+  node.click();
+}
 const here = () => document.activeElement?.dataset?.key ?? null;
 const leave = () => document.activeElement?.blur?.();
 /** Tippt ans Ende des Feldes, wie ein Browser: zuerst die Ankündigung, dann der Text, dann die Meldung. Gibt false zurück, wenn die Seite es nicht zuliess. */
@@ -245,6 +260,49 @@ test("ein volles Feld nimmt nichts mehr an und sagt es", async () => {
   const place = "+objections.text";
   assert.equal(type(field(place), "y".repeat(LENGTH.objections.text + 1)), false);
   assert.ok(field(place));
+});
+
+test("aus einem Feld heraus auf einen Knopf darunter klicken: Bis der Klick da ist, verrutscht nichts, danach ist aufgeräumt", async () => {
+  await write(example());
+  const helper = () => host.querySelector(".r-number-button");
+  const { id } = draft.content.evidence.find(({ certainty }) => certainty !== 1);
+  type(field(`${id}.says`), " ");
+  assert.ok(helper());
+  await clickAway(button(`rate ${id} 1`));
+  assert.equal(draft.content.evidence.find((entry) => entry.id === id).certainty, 1);
+  await until(() => !helper());
+  assert.ok(!draft.content.evidence.find((entry) => entry.id === id).says.endsWith(" "), "das Leerzeichen am Schluss ist kein Text");
+
+  const count = draft.content.open.length;
+  press("add open");
+  assert.equal(draft.content.open.length, count + 1);
+  const isMain = draft.content.objections.find((entry) => entry.id === "g2").main;
+  await clickAway(button("main g2"));
+  assert.notEqual(draft.content.objections.find((entry) => entry.id === "g2").main, isMain);
+  await until(() => draft.content.open.length === count);
+});
+
+test("aus einem Feld heraus auf «Zurück» klicken: Danach geht «Vor», das Aufräumen kommt nicht dazwischen", async () => {
+  await write(example());
+  const node = field("goal.why");
+  type(node, " Hallo ");
+  const before = draft.content.goal.why;
+  draft.change(
+    (now) => {
+      now.draft.turning_point = "Etwas anderes.";
+    },
+    { key: "turning_point" },
+  );
+  type(node, "Welt ");
+  const after = draft.content.goal.why;
+  const back = document.body.appendChild(document.createElement("button"));
+  back.addEventListener("click", () => shown.undo());
+  await clickAway(back);
+  await pause();
+  await pause();
+  assert.equal(draft.content.goal.why, before);
+  draft.redo();
+  assert.equal(draft.content.goal.why, after);
 });
 
 test("weglegen nimmt den Fokus nicht mit, und «Rückgängig» holt alles wieder", async () => {

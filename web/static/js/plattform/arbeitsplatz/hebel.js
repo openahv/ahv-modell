@@ -3,7 +3,7 @@
 
 import { cardOf, describeSettings, idOfSetting } from "../../beschreibung.js";
 import { isAssumption } from "../../einstellung.js";
-import { laeufe, stand, start } from "../../kern.js";
+import { laeufe, t as say, stand, start } from "../../kern.js";
 import { ApiError } from "../api.js";
 import { loadData } from "../daten.js";
 import { textsOf } from "../texte.js";
@@ -64,6 +64,8 @@ async function read() {
     titleOf: (id, both = false) => (both && pairOf(id) ? t(`paar.${pairOf(id).name}`) : nameOf(id)),
     /** Derselbe Text für dieselbe Einstellung. Ein Wert, der dem Szenario gleicht, zählt nicht. */
     idOf: ({ scenario, values }) => idOfSetting(annahmen, scenario, values),
+    /** Womit gerechnet wird, wenn es nicht das mittlere Szenario ist: «BFS tief». */
+    nameOfScenario: (scenario) => (scenario === "base" ? null : say(`lauf.${scenario}`)),
     /** Jede Einstellung in einem Satz, zum Beispiel für die Begründung. @returns {{ id: string, ids: string[], text: string }[]} */
     describe: ({ scenario, values }) => describeSettings(annahmen, values, scenario),
     isAssumption,

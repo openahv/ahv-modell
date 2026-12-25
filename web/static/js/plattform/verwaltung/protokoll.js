@@ -21,7 +21,9 @@ export function log({ t }, host) {
     if (kind === "konto") return about && el("a", { href: `#finden/${encodeURIComponent(name)}` }, about);
     if (kind === "vorschlag") {
       const [code, number] = name.split("/");
-      return number ? t("woran.fassung", { kennung: code, nummer: number }) : t("woran.vorschlag", { kennung: code });
+      return number
+        ? el("a", { href: `#eingang/edition/${name}` }, t("woran.fassung", { kennung: code, nummer: number }))
+        : t("woran.vorschlag", { kennung: code });
     }
     if (kind === "schalter") return wordOr(() => t(`schalter.${name}`), name);
     if (kind === "einstellung") return wordOr(() => t(`einstellung.${name}`), name);

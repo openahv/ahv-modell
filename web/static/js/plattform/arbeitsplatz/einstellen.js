@@ -5,10 +5,11 @@
 //
 // Welche Antwort des Modells noch gilt, entscheidet ../../lauf.js, dieselbe Regel wie im öffentlichen Rechner.
 
-import { settingGroups } from "../../beschreibung.js";
-import { isAssumption, settingId, unfitting } from "../../einstellung.js";
+import { scenarioNumber, settingGroups } from "../../beschreibung.js";
+import { hasValue, isAssumption, settingId, settingNumber, unfitting } from "../../einstellung.js";
 import { createRuns } from "../../lauf.js";
 import { setSettings } from "./bearbeiten.js";
+import { createAhead } from "./voraus.js";
 
 const SOON = 120; // Millisekunden nach einer fertigen Änderung, bis der volle Lauf beginnt
 const CALM = 400; // danach rechnet das Modell jeden Regler für sich allein
@@ -18,7 +19,7 @@ export const FUND = "fund_ratio";
  * @param {{ draft: object, levers: Awaited<ReturnType<import("./hebel.js").loadLevers>>, model: object, isWritable: () => boolean, onDraw: (what: "zug" |
  *   "lauf" | "neu" | "wirkung") => void, onMove?: (isMoving: boolean) => void }} setup
  *   onDraw: «zug», ein Regler bewegt sich. «lauf», das Modell hat geantwortet. «neu», die Einstellung ist eine andere. «wirkung», die Wirkung je Regler ist da
- *   onMove: solange jemand zieht, soll nichts anderes den Rechner besetzen
+ *   onMove: Solange jemand zieht oder das Modell dafür vorausrechnet, soll nichts anderes den Rechner besetzen
  */
 export function openSetting({ draft, levers, model, isWritable, onDraw, onMove = () => {} }) {
   const { annahmen, regler } = levers;
@@ -38,11 +39,21 @@ export function openSetting({ draft, levers, model, isWritable, onDraw, onMove =
   let timer = null;
   let effectsTimer = null;
   let token = 0; // die Nummer der letzten Wirkung, eine ältere zählt nicht mehr
+  let moves = 0; // die Schritte beim Ziehen, der Reihe nach
+  let followed = 0; // der letzte Schritt, zu dem etwas auf dem Bildschirm steht. Eine spätere Antwort zu einem früheren zählt nicht mehr
+  let asked = 0; // Läufe, auf die gerade jemand wartet
+  let isAhead = false; // das Modell rechnet gerade im Voraus
+  let isBusy = false; // was onMove zuletzt hörte
+  let isShown = true;
+  let opened = null; // der offene Regler
+  let level = null; // zu welcher Stellung dieses Reglers die Linie gehört, die gerade dasteht
   let isClosed = false;
-  const split = new Set(); // Paare, die die Person getrennt hat, obwohl beide denselben Wert haben
+  const split = new Set(); // Paare, die getrennt sind, auch wenn beide gerade denselben Wert haben
 
   const idNow = () => levers.idOf(state);
   const isPlain = () => Object.keys(state.values).length === 0;
+  /** Gehört das Ergebnis zu genau dem, was dasteht? Ohne eigene Einstellung gelten die Zahlen des Szenarios immer. */
+  const isCurrent = () => isPlain() || (state.result !== null && shown === idNow());
   const runs = createRuns({
     core: () => kernel,
     now: () => ({ scenario: state.scenario, values: state.values, need: false }),
@@ -52,14 +63,57 @@ export function openSetting({ draft, levers, model, isWritable, onDraw, onMove =
   // ---- Zwei Regler, ein Zug (W-12) ------------------------------------------------------------------------------------------------------------
 
   const sameValue = (a, b) => settingId("", { wert: state.values[a] ?? null }) === settingId("", { wert: state.values[b] ?? null });
+  // Waren die zwei einmal verschieden, bleiben sie getrennt. Sonst spränge die Karte weg, sobald sich beide beim Ziehen im selben Wert treffen.
   const isCoupled = (id) => {
     const pair = levers.pairOf(id);
-    return pair !== null && !split.has(pair.lead) && sameValue(pair.lead, pair.partner);
+    if (pair === null) return false;
+    if (!sameValue(pair.lead, pair.partner)) split.add(pair.lead);
+    return !split.has(pair.lead);
   };
   const together = (id) => (isCoupled(id) ? [id, levers.partnerOf(id)] : [id]);
 
+  const levelOf = (id) => (hasValue(state.values[id]) ? settingNumber(state.values[id]) : scenarioNumber(annahmen, id, state.scenario));
+  const levelNow = () => (opened === null ? null : levelOf(opened));
+  const ahead = createAhead({
+    levers,
+    now: () => state,
+    together,
+    levelOf,
+    isFree: () => asked === 0,
+    isMoving: runs.moving,
+    onWork(isWorking) {
+      isAhead = isWorking;
+      tellMove();
+    },
+    onResult() {
+      if (isCurrent()) return;
+      if (runs.moving() || ahead.get(idNow())) showReady(); // nach dem Loslassen nur noch, was genau dazugehört
+    },
+    resultNow: () => (isCurrent() ? state.result : null),
+  });
+  const tellMove = () => {
+    if (isClosed) return;
+    const next = runs.moving() || isAhead;
+    if (next !== isBusy) onMove(next);
+    isBusy = next;
+  };
+  /** Wer auf eine Antwort wartet, geht vor. Danach rechnet das Modell wieder im Voraus. */
+  async function first(run) {
+    asked += 1;
+    try {
+      return await run();
+    } finally {
+      asked -= 1;
+      ahead.wake();
+    }
+  }
+
   // ---- Verstellen ------------------------------------------------------------------------------------------------------------------------------
 
+  /** Ist nichts mehr verstellt, gelten die Zahlen des Szenarios. Das letzte Ergebnis gehört dann zu nichts mehr, was dasteht. */
+  function forget() {
+    if (isPlain()) state.result = null;
+  }
   function put(id, setting) {
     if (setting === null || setting === undefined) delete state.values[id];
     else state.values[id] = structuredClone(setting);
@@ -73,14 +127,16 @@ export function openSetting({ draft, levers, model, isWritable, onDraw, onMove =
     }
     const ids = together(id);
     for (const one of ids) put(one, setting);
+    forget();
     lastKey = `regler:${levers.pairOf(id)?.lead ?? id}`;
     problem = null;
     if (live) {
-      if (!runs.moving()) onMove(true);
       runs.move();
+      tellMove();
       clearTimeout(timer);
       dropEffects();
       onDraw("zug");
+      ahead.wake(true);
       follow();
     } else done(SOON);
   }
@@ -88,7 +144,7 @@ export function openSetting({ draft, levers, model, isWritable, onDraw, onMove =
   /** Eine fertige Änderung: in den Vorschlag schreiben und nachrechnen. */
   function done(delay = 0) {
     runs.rest();
-    onMove(false);
+    tellMove();
     dropEffects();
     commit();
     onDraw("neu");
@@ -117,6 +173,7 @@ export function openSetting({ draft, levers, model, isWritable, onDraw, onMove =
     if (!isWritable()) return;
     for (const id of Object.keys(state.values)) if (isAssumption(id)) delete state.values[id];
     Object.assign(state.values, values);
+    forget();
     lastKey = "annahmen";
     done();
   }
@@ -128,14 +185,34 @@ export function openSetting({ draft, levers, model, isWritable, onDraw, onMove =
     timer = setTimeout(calculate, delay);
   }
 
-  // Während des Ziehens: nur der Lauf selbst. Kommt eine Antwort zu spät, zählt sie nicht mehr.
+  // Während des Ziehens: nur der Lauf selbst, oder was schon im Voraus gerechnet ist. Kommt eine Antwort zu spät, zählt sie nicht mehr.
+  function show(move, { result, id, level: at }) {
+    if (isClosed || move < followed) return;
+    followed = move;
+    state.result = result;
+    shown = id;
+    level = at;
+    onDraw("lauf");
+  }
+  /** Zeigt, was zur jetzigen Stellung bereitliegt, oder die fertige Stellung kurz davor. @returns {boolean} ob es genau die jetzige ist */
+  function showReady() {
+    const id = idNow();
+    const known = isPlain() ? null : ahead.get(id);
+    if (isPlain() || known) {
+      show(moves, { result: known, id, level: levelNow() });
+      return true;
+    }
+    const near = ahead.near(level);
+    if (near) show(moves, near);
+    return false;
+  }
   async function follow() {
     if (kernel === null) return;
-    const answer = isPlain() ? { result: null, id: idNow() } : await runs.live();
-    if (answer === null || isClosed) return;
-    state.result = answer.result;
-    shown = answer.id;
-    onDraw("lauf");
+    moves += 1;
+    const [move, here] = [moves, levelNow()];
+    if (showReady() || ahead.leads(idNow())) return; // was noch fehlt, ist schon unterwegs, und onResult zeigt es
+    const answer = await first(runs.live);
+    if (answer !== null) show(move, { ...answer, level: here });
   }
 
   async function calculate() {
@@ -147,23 +224,26 @@ export function openSetting({ draft, levers, model, isWritable, onDraw, onMove =
       onDraw("lauf");
       return;
     }
-    const answer = await runs.full();
+    const answer = await first(runs.full);
     if (answer === null || isClosed) return; // inzwischen steht etwas anderes da, dessen Lauf folgt
     if (answer.ok) state.result = answer.result;
-    else back(answer);
+    else if (!back(answer)) return onDraw("neu");
     shown = idNow();
+    level = levelNow();
     onDraw(answer.ok ? "lauf" : "neu");
     effectsTimer = setTimeout(effects, CALM, token);
   }
 
-  // Das Modell kann nicht mit allem rechnen. Dann gilt wieder die letzte Einstellung, mit der es ging, und die Seite sagt, was nicht geht.
+  // Das Modell kann nicht mit allem rechnen. Dann gilt wieder die letzte Einstellung, mit der es ging, samt ihrem Szenario, und die Seite sagt, was nicht geht.
+  // Gab es seit dem Öffnen noch keine, bleibt der Vorschlag, wie er ist. Nur Zahlen gibt es dann nicht.
   function back(answer) {
     const last = runs.lastValid();
-    const isSame = last.scenario === state.scenario;
-    state.values = isSame ? { ...last.values } : {};
-    state.result = isSame ? last.result : null;
-    commit();
-    problem = answer;
+    const isRestored = last.count > 0;
+    problem = { ...answer, isRestored };
+    if (isRestored) Object.assign(state, { scenario: last.scenario, values: { ...last.values }, result: last.result });
+    else state.result = null;
+    if (isRestored) commit();
+    return isRestored;
   }
 
   // ---- Was jeder Regler allein bewirkt (Entscheid L-3.5) -------------------------------------------------------------------------------------------
@@ -225,18 +305,13 @@ export function openSetting({ draft, levers, model, isWritable, onDraw, onMove =
     /** Trennt ein Paar oder verbindet es wieder. Beim Verbinden gilt der Wert des ersten. */
     couple(id, isOn) {
       const { lead, partner } = levers.pairOf(id);
-      if (isOn) {
-        split.delete(lead);
-        if (sameValue(lead, partner)) onDraw("neu");
-        else change(partner, state.values[lead] ?? null);
-      } else {
-        split.add(lead);
-        onDraw("neu");
-      }
+      if (isOn && !sameValue(lead, partner)) change(partner, state.values[lead] ?? null);
+      if (isOn) split.delete(lead);
+      else split.add(lead);
+      onDraw("neu");
     },
-    /** Gehört das Ergebnis zu genau dem, was dasteht? Ohne eigene Einstellung gelten die Zahlen des Szenarios immer. */
     get isCurrent() {
-      return isPlain() || (state.result !== null && shown === idNow());
+      return isCurrent();
     },
     get isMoving() {
       return runs.moving();
@@ -256,12 +331,25 @@ export function openSetting({ draft, levers, model, isWritable, onDraw, onMove =
     use(given) {
       kernel = given;
       later(0);
+      ahead.use(given);
+    },
+    /** Dieser Regler ist offen. Seine Nachbarwerte rechnet das Modell im Voraus. @param {string | null} id */
+    look(id) {
+      if (id !== opened) level = id === null ? null : levelOf(id);
+      opened = id;
+      ahead.look(isShown ? id : null);
+    },
+    /** Steht die Arbeitsfläche gerade da? In einer anderen Ansicht zieht niemand an einem Regler. */
+    show(isOn) {
+      isShown = isOn;
+      ahead.look(isOn ? opened : null);
     },
     get kernel() {
       return kernel;
     },
     stop() {
       isClosed = true;
+      ahead.stop();
       token += 1;
       clearTimeout(timer);
       clearTimeout(effectsTimer);

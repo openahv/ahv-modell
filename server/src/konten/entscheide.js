@@ -8,7 +8,7 @@ import { ApiError } from "../rahmen/fehler.js";
 import { publicUrl } from "./abruf.js";
 import { removeAccess } from "./anmelden.js";
 import { canBeStrong, sourceOf } from "./belege.js";
-import { knownOrganisation, rootOf } from "./domains.js";
+import { knownOrganisation, organisationDomain } from "./domains.js";
 import { event } from "./ereignisse.js";
 import { NEW_NAME } from "./eroeffnen.js";
 import { addressWithoutNames, freeHandle, withoutNames } from "./namen.js";
@@ -58,23 +58,38 @@ function wayOf({ method, place, proof_domain }, organisation) {
 /** «Person bestätigt über die Mail-Adresse @beispiel.ch, März 2027». Nennt immer Weg und Monat und nie, was jemand kann. */
 const labelOf = (ways) => `Person bestätigt über ${ways.join(" und ")}, ${month.format(new Date(clock.now()))}`;
 
+// Hinter diesen Belegen steht eine Organisation
+const isFromOrganisation = ({ method, place, strength }) =>
+  method === "org_email" || (method === "back_link" && place === "org_page" && strength === "strong");
+// Eine Adresse allein kann auch ein Praktikant haben. Stark ist sie erst mit dem Namen auf der Webseite der Organisation, oder wenn das Team selbst einlud
+const needsStaffPage = ({ method, strength, findings }) => method === "org_email" && strength === "strong" && JSON.parse(findings).invited !== true;
+
 /**
- * Steht eine Organisation hinter dem Beleg, muss jemand gesagt haben, welche. Beim ersten Mal sagt es das Team, danach weiss es die Seite. Sonst könnte
- * eine selbst gebaute Webseite als «Seite der Organisation» durchgehen.
- * @returns {Promise<null | { name: string, audience: string, staff_page: string | null, domain: string, isNew?: boolean }>} null: braucht es hier nicht
+ * Welche Organisation steht hinter welchem Beleg? Beim ersten Mal sagt es das Team, danach weiss es die Seite. Sonst könnte eine selbst gebaute Webseite als
+ * «Seite der Organisation» durchgehen. Was das Team mitschickt, gilt nur für die eine Domain, zu der noch etwas fehlt. Sonst stünde derselbe Name bei zwei
+ * Organisationen, oder eine schon geprüfte hiesse plötzlich anders.
+ * @returns {Promise<{ behind: Map<string, { name: string, audience: string, staff_page: string | null }>, found: object | null }>}
+ *   behind: je Beleg, der eine braucht. found: was die Seite sich neu merkt
  */
-async function organisationOf(proof, given, names) {
-  const page = proof.method === "back_link";
-  if (proof.method === "call" || (page && (proof.place !== "org_page" || proof.strength === "weak"))) return null;
-  if (given?.name?.trim() && given.audience) {
-    const staff = given.staff_page ? publicUrl(given.staff_page) : null;
-    if (given.staff_page && !staff) throw new ApiError("invalid", { field: "organisation.staff_page" });
-    const domain = page ? rootOf(proof.proof_domain) : proof.proof_domain;
-    return { name: given.name.trim(), audience: given.audience, staff_page: staff && addressWithoutNames(staff, names), domain, isNew: true };
+async function organisationsOf(proofs, given, names) {
+  const refused = (field) => new ApiError("invalid", { field });
+  const behind = new Map();
+  const open = [];
+  for (const proof of proofs.filter(isFromOrganisation)) {
+    const known = await knownOrganisation(proof);
+    if (known && (known.staff_page || !needsStaffPage(proof))) behind.set(proof.id, known);
+    else open.push({ proof, known, domain: organisationDomain(proof) });
   }
-  const known = await knownOrganisation(proof);
-  if (!known) throw new ApiError("invalid", { field: "organisation" });
-  return known;
+  if (!open.length) return { behind, found: null };
+  const [{ domain, known }] = open;
+  if (open.some((entry) => entry.domain !== domain)) throw refused("organisation");
+  if (!given?.name?.trim() || !given.audience) throw refused(known ? "organisation.staff_page" : "organisation");
+  const page = given.staff_page ? publicUrl(given.staff_page) : null;
+  const isPageWrong = !page && (given.staff_page || open.some(({ proof }) => needsStaffPage(proof)));
+  if (isPageWrong) throw refused("organisation.staff_page");
+  const found = { domain, name: given.name.trim(), audience: given.audience, staff_page: page && addressWithoutNames(page, names) };
+  for (const { proof } of open) behind.set(proof.id, found);
+  return { behind, found };
 }
 
 /** Welche Belege zählen, und genügen sie zusammen? Gibt sie mit ihrer Stärke zurück oder wirft. */
@@ -106,10 +121,16 @@ async function seenProfile(person, decision) {
   return profile;
 }
 
-/**
- * Führt einen Entscheid aus, wenn Profil und Belege noch dieselben sind wie beim Nachsehen. Wechselt in derselben Sekunde der Name, bleibt `revision`
- * leer. Das nimmt die Datenbank nicht an, und das ganze Bündel fällt dahin.
- */
+/** Führt das Bündel aus. Passt der Stand nicht mehr, lässt der erste Schritt `revision` leer. Das nimmt die Datenbank nicht an, und alles fällt dahin. */
+async function unlessChanged(steps) {
+  try {
+    await db.batch(steps);
+  } catch (error) {
+    throw error.detail === "profile.revision" ? new ApiError("conflict") : error;
+  }
+}
+
+/** Führt einen Entscheid aus, wenn Profil und Belege noch dieselben sind wie beim Nachsehen, auch wenn in derselben Sekunde der Name wechselt. */
 async function decideOn(profile, steps, proofs = []) {
   const ids = JSON.stringify(proofs.map(({ id }) => id));
   const unchanged = [
@@ -120,11 +141,7 @@ async function decideOn(profile, steps, proofs = []) {
     ids,
     profile.member_id,
   ];
-  try {
-    await db.batch([unchanged, ...steps]);
-  } catch (error) {
-    throw error.detail === "profile.revision" ? new ApiError("conflict") : error;
-  }
+  await unlessChanged([unchanged, ...steps]);
 }
 
 const waitingFields = (profile, wanted) => {
@@ -149,29 +166,21 @@ const DECISIONS = {
     const profile = await seenProfile(person, decision);
     const proofs = await sufficientProofs(person, decision.proofs);
     const [now, until] = [clock.now(), clock.plus(CONFIRMED_FOR)];
-    const steps = [];
-    const ways = [];
-    for (const proof of proofs) {
-      const organisation = await organisationOf(proof, decision.organisation, person.names);
-      const invited = JSON.parse(proof.findings).invited === true;
-      // Eine Adresse allein kann auch ein Praktikant haben. Stark ist sie erst mit dem Namen auf der Webseite der Organisation.
-      if (proof.method === "org_email" && proof.strength === "strong" && !invited && !organisation.staff_page)
-        throw new ApiError("invalid", { field: "organisation.staff_page" });
-      ways.push(wayOf(proof, organisation));
-      if (organisation?.isNew)
-        steps.push([
-          `INSERT INTO org_domain (domain, organisation, audience, staff_page, checked_by, checked_at) VALUES (?, ?, ?, ?, ?, ?)
-           ON CONFLICT (domain) DO UPDATE SET organisation = excluded.organisation, audience = excluded.audience,
-             staff_page = coalesce(excluded.staff_page, org_domain.staff_page), checked_by = excluded.checked_by, checked_at = excluded.checked_at`,
-          organisation.domain,
-          organisation.name,
-          organisation.audience,
-          organisation.staff_page,
-          by.id,
-          now,
-        ]);
-    }
-    const label = labelOf(ways);
+    const { behind, found } = await organisationsOf(proofs, decision.organisation, person.names);
+    const steps = [
+      found && [
+        `INSERT INTO org_domain (domain, organisation, audience, staff_page, checked_by, checked_at) VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT (domain) DO UPDATE SET organisation = excluded.organisation, audience = excluded.audience,
+           staff_page = coalesce(excluded.staff_page, org_domain.staff_page), checked_by = excluded.checked_by, checked_at = excluded.checked_at`,
+        found.domain,
+        found.name,
+        found.audience,
+        found.staff_page,
+        by.id,
+        now,
+      ],
+    ];
+    const label = labelOf(proofs.map((proof) => wayOf(proof, behind.get(proof.id))));
     for (const proof of proofs)
       steps.push([
         `UPDATE verification SET status = 'confirmed', strength = ?, confirmed_name = ?, public_label = ?, decided_at = ?, decided_by = ?, expires_at = ?,
@@ -279,13 +288,27 @@ const DECISIONS = {
     await rememberGone(person.id, "revoked");
   },
 
+  /** Verbirgt das Profil. «system» tut es nur vorläufig, bis ein Mensch entscheidet. Was so zu ist, kann er danach endgültig verbergen. */
   async hide(person, decision, by) {
     if (!decision.rule) throw new ApiError("invalid", { field: "rule" });
-    if ((await profileOf(person.id)).hidden_at !== null) throw new ApiError("conflict");
-    await db.batch([
-      ["UPDATE profile SET hidden_at = ?, hidden_by = ?, hidden_rule = ? WHERE member_id = ?", clock.now(), by.id, decision.rule, person.id],
+    const profile = await profileOf(person.id);
+    const isPreliminary = by.id === SYSTEM;
+    if (profile.hidden_at !== null && (isPreliminary || profile.hidden_by !== SYSTEM)) throw new ApiError("conflict");
+    await unlessChanged([
+      // Entscheiden im selben Augenblick zwei, gilt der erste. `revision` steigt nicht, denn die Person darf an ihrem Profil weiterschreiben
+      ["UPDATE profile SET revision = CASE WHEN hidden_by IS ? THEN revision END WHERE member_id = ?", profile.hidden_by, person.id],
+      [
+        "UPDATE profile SET hidden_at = ?, hidden_by = ?, hidden_rule = ?, hidden_reason = ? WHERE member_id = ?",
+        clock.now(),
+        by.id,
+        decision.rule,
+        decision.reason?.trim() || null,
+        person.id,
+      ],
       log(by, "hide", person, decision),
-      queueMail("profile_hidden", { member: person.id }, { rule: decision.rule }),
+      isPreliminary
+        ? queueMail("profile_paused", { member: person.id })
+        : queueMail("profile_hidden", { member: person.id }, { rule: decision.rule }),
     ]);
     await rememberGone(person.id, "hidden");
   },
@@ -293,7 +316,7 @@ const DECISIONS = {
   async show(person, decision, by) {
     if ((await profileOf(person.id)).hidden_at === null) throw new ApiError("conflict");
     await db.batch([
-      ["UPDATE profile SET hidden_at = NULL, hidden_by = NULL, hidden_rule = NULL WHERE member_id = ?", person.id],
+      ["UPDATE profile SET hidden_at = NULL, hidden_by = NULL, hidden_rule = NULL, hidden_reason = NULL WHERE member_id = ?", person.id],
       log(by, "show", person, decision),
       queueMail("profile_shown", { member: person.id }),
     ]);

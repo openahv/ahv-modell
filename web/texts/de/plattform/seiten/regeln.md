@@ -25,7 +25,7 @@ bereich: vorschlaege
 
 <h2>Was wir nicht veröffentlichen</h2>
 <ul>
-<li id="respekt">Beleidigungen, Drohungen und Vorwürfe gegen einzelne Personen</li>
+<li id="respekt">Beleidigungen, Drohungen und Vorwürfe ohne Beleg gegen Menschen</li>
 <li id="herabsetzung">Herabsetzung wegen Herkunft, Religion, Geschlecht, Alter, Behinderung oder sexueller Orientierung</li>
 <li id="privat">private Angaben über andere, geheime Unterlagen, fremde Texte und Bilder ohne Erlaubnis</li>
 <li id="taeuschung">falsche Namen und eigene Zahlen, die aussehen, als kämen sie von OpenAHV</li>

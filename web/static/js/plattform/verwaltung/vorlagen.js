@@ -25,6 +25,7 @@ export const TEMPLATES = {
   keine_luecke: "explained",
   bleibt: "kept",
   mehr_zeit: "open",
+  einspruch_nein: "as_intended",
 };
 
 const CONTENT = ["bleibt", "mehr_zeit", "nichts_zu_tun"];
@@ -36,7 +37,7 @@ const FOR = {
   barrier: ["anderer_weg", "welches_geraet", "geloest", "mehr_zeit"],
   data_request: ["auskunft", "auskunft_konto", "zugang", "mehr_zeit"],
   security: ["luecke", "luecke_zu", "keine_luecke"],
-  appeal: ["mehr_zeit"],
+  appeal: ["einspruch_nein", "mehr_zeit"],
 };
 export const templatesFor = (kind) => FOR[kind] ?? CONTENT;
 /** Diese Vorlagen stehen zuoberst, sobald die Entwicklung fertig ist. */
@@ -45,8 +46,12 @@ export const whenFixed = (kind) => templatesFor(kind).filter((name) => name === 
 export const ANSWERED_ON_SITE = new Set(["feedback", "wrong_number", "wrong_answer", "barrier"]);
 
 const SETTLED = ["explained", "fixed", "as_intended", "no_action"];
-/** Mit welchen Ergebnissen ein Fall dieser Art endet. Verborgen wird nicht hier, sondern beim Inhalt selbst. */
-export const resultsFor = (kind) => (kind in FOR && kind !== "appeal" ? SETTLED : ["kept", "no_action"]);
+/** Mit welchen Ergebnissen ein Fall dieser Art endet. «Verborgen» steht nur da, wenn ein Mensch den Inhalt schon verborgen hat. */
+export function resultsFor(kind, isHidden = false) {
+  if (kind === "appeal") return isHidden ? ["as_intended"] : ["as_intended", "fixed"];
+  if (kind in FOR) return SETTLED;
+  return isHidden ? ["hidden", "no_action"] : ["kept", "no_action"];
+}
 
 const GAP = /\[[^\]\n]{1,40}\]/;
 export const hasGap = (text) => GAP.test(text);

@@ -69,7 +69,7 @@ const TABLES = {
       "<dt>Name, Tätigkeit, Interessenbindungen</dt>": "display_name handle headline interests interests_updated_at",
       "die Adresse Ihrer Webseite, für wen Sie sprechen und was Sie über sich schreiben": "website speaks_for speaks_for_confirmed_at about",
       "Schaut das Team eine neue Angabe zuerst an, speichern wir auch diese und seine Antwort": "pending pending_since answer text_changed_at",
-      [TEAM]: "hidden_at hidden_by hidden_rule",
+      [TEAM]: "hidden_at hidden_by hidden_rule hidden_reason",
       nichts: "member_id link_code visible revision updated_at",
     },
   ],

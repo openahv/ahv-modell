@@ -10,6 +10,7 @@ import { clock, db, secondDb } from "../../src/plattform/index.js";
 import { advanceClock } from "../../src/plattform/uhr.js";
 import { addMember, signIn } from "../hilfe/anmeldung.js";
 import { elsewhere, invitationTo, lastMail, newAccount } from "../hilfe/konto.js";
+import { report } from "../hilfe/meldung.js";
 import { newServer } from "../hilfe/server.js";
 
 const TEAM = { id: "team" };
@@ -446,6 +447,67 @@ test("eine eigene Webseite genügt nie allein, zwei schwache nur aus verschieden
   );
 });
 
+/** Eine Person mit zwei starken Belegen: ein Postfach bei der Hochschule und ein Link auf der Seite des Verbands. */
+async function withTwoOrganisations(t) {
+  const { server, begin, done } = await start();
+  const address = "a@beispiel-hochschule.test";
+  const { body: mailbox } = await begin({ method: "org_email", address });
+  await done(mailbox.id, { code: lastMail(server, address).data.code });
+  let link = "";
+  net(t, () => page(`${NAME} <a href="${link}">`));
+  const { body: site } = await begin({ method: "back_link", place: "org_page", address: "https://www.beispiel-verband.ch/team/a" });
+  link = site.next.text;
+  await done(site.id);
+  return { mailbox: { id: mailbox.id, strength: "strong" }, site: { id: site.id, strength: "strong" } };
+}
+const know = ({ domain = "beispiel-hochschule.test", organisation = ORG.name, audience = "staff", staff_page = ORG.staff_page } = {}) =>
+  db.run(
+    "INSERT INTO org_domain (domain, organisation, audience, staff_page, checked_by, checked_at) VALUES (?, ?, ?, ?, 'team-2', ?)",
+    domain,
+    organisation,
+    audience,
+    staff_page,
+    clock.now(),
+  );
+const organisations = async () =>
+  (await db.all("SELECT domain, organisation, audience, checked_by FROM org_domain ORDER BY domain")).map((row) => Object.values(row).join(", "));
+const ASSOCIATION = { name: "Beispiel-Verband", audience: "mixed" };
+
+test("was das Team zu einer Organisation angibt, ändert nie eine andere, die es schon kennt", async (t) => {
+  const { mailbox, site } = await withTwoOrganisations(t);
+  await know();
+  await decide({ decision: "confirm", organisation: ASSOCIATION, proofs: [mailbox, site] });
+  assert.deepEqual(await organisations(), [
+    "beispiel-hochschule.test, Beispiel-Hochschule, staff, team-2",
+    "beispiel-verband.ch, Beispiel-Verband, mixed, team",
+  ]);
+  assert.match(
+    await db.value("SELECT public_label FROM verification LIMIT 1"),
+    /die Mail-Adresse @beispiel-hochschule\.test und einen Link auf www\.beispiel-verband\.ch/,
+  );
+});
+
+test("fehlt nur die Seite mit dem Namen, ergänzt das Team sie bei dieser Domain", async (t) => {
+  const { mailbox, site } = await withTwoOrganisations(t);
+  await know({ staff_page: null });
+  await know({ domain: "beispiel-verband.ch", organisation: "Beispiel-Verband", audience: "mixed", staff_page: null });
+  await refuses(decide({ decision: "confirm", proofs: [mailbox, site] }), "invalid", "organisation.staff_page");
+  await decide({ decision: "confirm", organisation: ORG, proofs: [mailbox, site] });
+  assert.equal(await db.value("SELECT staff_page FROM org_domain WHERE domain = 'beispiel-hochschule.test'"), ORG.staff_page);
+  assert.deepEqual(await organisations(), [
+    "beispiel-hochschule.test, Beispiel-Hochschule, staff, team",
+    "beispiel-verband.ch, Beispiel-Verband, mixed, team-2",
+  ]);
+});
+
+test("sind zwei Organisationen neu, trägt eine Angabe nie bei beiden denselben Namen ein", async (t) => {
+  const { mailbox, site } = await withTwoOrganisations(t);
+  await refuses(decide({ decision: "confirm", organisation: ORG, proofs: [mailbox, site] }), "invalid", "organisation");
+  assert.deepEqual(await organisations(), []);
+  await decide({ decision: "confirm", organisation: ORG, proofs: [mailbox] });
+  assert.deepEqual(await organisations(), ["beispiel-hochschule.test, Beispiel-Hochschule, staff, team"]);
+});
+
 test("auch bei sehr langen Adressen stehen Weg und Monat im öffentlichen Satz", async (t) => {
   const { server, begin, done } = await start();
   const long = `${"sehr-langer-name.".repeat(12)}beispiel.ch`;
@@ -841,15 +903,119 @@ test("gleiche Namen bekommen eigene Adressen, und die Prüfkarte warnt", async (
   assert.equal(await db.value("SELECT handle FROM profile WHERE member_id = 'p2'"), "beispielperson-a-2");
 });
 
-test("verbergen und wieder zeigen", async () => {
-  await confirmed();
+test("verbergen und wieder zeigen: Die Person liest die Regel und den Satz des Teams", async () => {
+  const { call } = await confirmed();
+  const hidden = async () => (await call("GET", "/profile")).body.hidden;
+  assert.equal(await hidden(), null);
   await refuses(decide({ decision: "hide" }), "invalid", "rule");
-  await decide({ decision: "hide", rule: "R-2" });
+  await decide({ decision: "hide", rule: "taeuschung", reason: " Die Stelle gibt es nicht. " });
+  assert.deepEqual(await hidden(), {
+    preliminary: false,
+    rule: "taeuschung",
+    reason: "Die Stelle gibt es nicht.",
+    can_object_until: clock.plus({ days: 183 }),
+  });
   assert.equal(await secondDb.value("SELECT what FROM stop_list WHERE subject = 'p1'"), "hidden");
   await refuses(decide({ decision: "hide", rule: "R-2" }), "conflict");
   await decide({ decision: "show" });
+  assert.equal(await hidden(), null);
   assert.equal(await secondDb.value("SELECT count(*) FROM stop_list"), 0);
   await refuses(decide({ decision: "show" }), "conflict");
+});
+
+const bySystem = () => decidePerson("p1", { decision: "hide", rule: "respekt" }, { id: "system" });
+
+test("vorläufig verborgen: Ein Mensch kann danach endgültig verbergen, die Seite überstimmt ihn nie", async () => {
+  const { call } = await confirmed();
+  const hidden = async () => (await call("GET", "/profile")).body.hidden;
+  await bySystem();
+  assert.deepEqual(await hidden(), { preliminary: true, rule: null, reason: null, can_object_until: null });
+  await refuses(bySystem(), "conflict");
+  advanceClock({ hours: 1 });
+  await decide({ decision: "hide", rule: "taeuschung", reason: "Die Stelle gibt es nicht." });
+  assert.deepEqual(
+    [(await hidden()).preliminary, (await hidden()).rule, (await hidden()).can_object_until],
+    [false, "taeuschung", clock.plus({ days: 183 })],
+  );
+  await refuses(bySystem(), "conflict");
+  await refuses(decide({ decision: "hide", rule: "taeuschung" }), "conflict");
+  const mails = await db.all("SELECT template, data FROM mail_queue WHERE template LIKE 'profile_%' ORDER BY created_at, id");
+  assert.deepEqual(
+    mails.map(({ template, data }) => [template, JSON.parse(data)]),
+    [
+      ["profile_paused", {}],
+      ["profile_hidden", { rule: "taeuschung" }],
+    ],
+  );
+  const log = await db.all("SELECT actor_id FROM audit_log WHERE action = 'account.hide' ORDER BY id");
+  assert.deepEqual(
+    log.map((entry) => entry.actor_id),
+    ["system", "team"],
+  );
+});
+
+test("verbirgt ein Mensch genau dann, wenn die Seite es vorläufig tut, gilt der Mensch", async (t) => {
+  await confirmed();
+  inTheSameSecond(t, () => decide({ decision: "hide", rule: "taeuschung" }));
+  await refuses(bySystem(), "conflict");
+  assert.equal(await db.value("SELECT hidden_by FROM profile WHERE member_id = 'p1'"), "team");
+});
+
+const handedIn = async () => {
+  const place = await start();
+  await place.begin({ method: "call" });
+  return place;
+};
+const ofProfile = async (call, more) => (await call("GET", "/profile", null, more)).body.hidden.can_object_until;
+const ofProof = async (call, more) => (await call("GET", "/verifications", null, more)).body.items[0].can_object_until;
+for (const [what, prepare, decision, until] of [
+  ["das Profil verborgen", confirmed, { decision: "hide", rule: "taeuschung" }, ofProfile],
+  ["die Bestätigung entzogen", confirmed, { decision: "revoke", reason: "Die Stelle gibt es nicht." }, ofProof],
+  ["der Nachweis abgelehnt", handedIn, { decision: "reject", reason: "Das Gespräch kam nicht zustande." }, ofProof],
+])
+  test(`${what}: Die Seite nennt genau den Tag, bis zu dem der Server einen Einspruch annimmt`, async () => {
+    const { call } = await prepare();
+    await decide(decision);
+    const last = await until(call);
+    assert.equal(last, clock.plus({ days: 183 }));
+    const appeal = async () => {
+      const more = { cookie: await signIn("p1") };
+      const answer = await call("POST", "/tickets", report({ kind: "appeal", subject: "person", body: "Das stimmt nicht." }), more);
+      return [code(answer), await until(call, more)];
+    };
+    advanceClock({ days: 182, hours: 23, minutes: 59 });
+    assert.deepEqual(await appeal(), [201, last]);
+    advanceClock({ minutes: 1 });
+    assert.deepEqual(await appeal(), ["conflict", null]);
+  });
+
+test("ein Einspruch steht nur dort, wo der Server ihn auch so versteht", async () => {
+  const { call, begin } = await confirmed();
+  advanceClock({ minutes: 1 });
+  await begin({ method: "call" });
+  await decide({ decision: "reject", reason: "Nicht nötig." });
+  const all = async () => (await call("GET", "/verifications")).body.items.map((item) => [item.status, item.can_object_until !== null]);
+  assert.deepEqual(await all(), [
+    ["rejected", false],
+    ["confirmed", false],
+  ]);
+  advanceClock({ minutes: 1 });
+  await decide({ decision: "revoke", reason: "Die Stelle gibt es nicht." });
+  assert.deepEqual(
+    await all(),
+    [
+      ["rejected", false],
+      ["revoked", true],
+    ],
+    "es zählt der letzte Entscheid",
+  );
+  advanceClock({ minutes: 1 });
+  await decide({ decision: "hide", rule: "taeuschung" });
+  assert.deepEqual(
+    (await all()).map(([, isOpen]) => isOpen),
+    [false, false],
+    "ist das Profil verborgen, gilt ein Einspruch dem",
+  );
 });
 
 test("ist das Team länger weg, sagt die Seite das Datum danach", async () => {
