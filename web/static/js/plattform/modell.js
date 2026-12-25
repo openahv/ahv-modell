@@ -3,5 +3,9 @@
 
 import { loadData } from "./daten.js";
 
-/** @returns {Promise<{ version: string, commit: string, fingerprint: string, data_as_of: string }>} Form Model der Schnittstelle. Ohne Netz wirft es ApiError «offline» */
-export const currentModel = () => loadData("plattform/modell");
+/**
+ * @param {"proposal" | "chart" | "deck"} [kind] Grafiken und Vorträge hängen auch an den Reihen der Faktengrafiken. Ihr «fingerprint» ändert sich mit dem Modell
+ *   und mit jeder Zahl dieser Reihen (daten/plattform/modell-grafiken.json)
+ * @returns {Promise<{ version: string, commit: string, fingerprint: string, data_as_of: string }>} Form Model der Schnittstelle. Ohne Netz wirft es ApiError «offline»
+ */
+export const currentModel = (kind = "proposal") => loadData(kind === "proposal" ? "plattform/modell" : "plattform/modell-grafiken");

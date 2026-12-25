@@ -86,14 +86,6 @@ function build(data, { item, onDone, onChange, level }) {
     editions.querySelector("[tabindex]")?.focus();
   }
 
-  /** Das Fenster «Hilfe» läge hinter dem Formular, wenn dieses in einem Fenster steht, und liesse sich nicht bedienen. Darum geht jenes zuerst zu. */
-  async function object(edition) {
-    const { openHelp } = await import("../hilfe/fenster.js"); // lädt erst, wenn es jemand braucht
-    root.closest("dialog[open]")?.close();
-    await openHelp("appeal", spotOf(doc, edition.number));
-  }
-  const canObject = ({ can_object_until: until }) => until && until > new Date().toISOString();
-
   function editionRow(edition) {
     const rule = rules.find(({ id }) => id === edition.reason_code);
     const n = { nummer: edition.number };
@@ -119,12 +111,7 @@ function build(data, { item, onDone, onChange, level }) {
       ),
       edition.reason ? el("p", {}, t("fassung.grund", { grund: edition.reason })) : null,
       rule ? el("p", {}, el("a", { href: rule.link }, t("fassung.regel", { regel: rule.name }))) : null,
-      ...(canObject(edition)
-        ? [
-            el("p", { class: "p-hint" }, t("fassung.einspruch", { datum: formatDay(edition.can_object_until) })),
-            el("p", {}, el("button", { type: "button", class: "knopf-leise p-small", onclick: () => object(edition) }, konten("einspruch.erheben"))),
-          ]
-        : []),
+      ...objection(t, konten, edition.can_object_until, spotOf(doc, edition.number)),
       edition.published_at && edition.state !== "hidden"
         ? el("p", {}, el("a", { href: publicLink(doc, edition.number), target: "_blank" }, t("fassung.ansehen", n)))
         : null,
@@ -472,9 +459,9 @@ function build(data, { item, onDone, onChange, level }) {
 
 /** Ein bis drei Sätze zum Stand. */
 function whoReads(t, doc) {
-  const link = Boolean(doc.share_token);
+  const link = doc.link.state === "open"; // vorläufig Verborgenes zeigt der Link nicht, auch wenn es ihn noch gibt
   const live = doc.editions.filter((edition) => edition.state === "public");
-  if (doc.status === "hidden") return [t("liest.verborgen"), link ? t("liest.verborgen_link") : null];
+  if (doc.status === "hidden") return link ? [t("liest.verborgen_fassung"), t("liest.alle_link")] : [t("liest.verborgen")];
   if (live.length) {
     const since = live.map((edition) => edition.published_at).sort()[0];
     return [
@@ -488,19 +475,41 @@ function whoReads(t, doc) {
   return [gone ? t("liest.zurueckgezogen") : null, ...rest];
 }
 
+/** Bis wann ein Einspruch geht, und der Knopf dazu. Danach steht nichts mehr da. @param {string} spot der Entscheid, zum Beispiel «grafik:K7M2QX/2» */
+function objection(t, konten, until, spot) {
+  if (!until || until <= new Date().toISOString()) return [];
+  async function object({ currentTarget }) {
+    const dialog = currentTarget.closest("dialog[open]");
+    const { openHelp } = await import("../hilfe/fenster.js"); // lädt erst, wenn es jemand braucht
+    // Das Fenster «Hilfe» läge hinter dem Formular, wenn dieses in einem Fenster steht, und liesse sich nicht bedienen. Darum geht jenes zuerst zu.
+    dialog?.close();
+    await openHelp("appeal", spot);
+  }
+  return [
+    el("p", { class: "p-hint" }, t("fassung.einspruch", { datum: formatDay(until) })),
+    el("p", {}, el("button", { type: "button", class: "knopf-leise p-small", onclick: object }, konten("einspruch.erheben"))),
+  ];
+}
+
 /** «Wer kann das lesen?» mit dem geheimen Link: ein, aus, neuer Link. */
 export async function showShare(host, item) {
   const load = async () => {
-    const [t, doc, member] = await Promise.all([submitWords(item.kind), call("GET", pathOf(item)), session()]);
-    return { t, doc, member };
+    const [t, konten, doc, member, rules] = await Promise.all([
+      submitWords(item.kind),
+      textsOf("konten"),
+      call("GET", pathOf(item)),
+      session(),
+      rulesKnown(),
+    ]);
+    return { t, konten, doc, member, rules };
   };
-  await patiently(host, load, ({ t, doc, member }) => {
+  await patiently(host, load, ({ t, konten, doc, member, rules }) => {
     const root = el("div", { class: "e-share" });
     const why = barred(member);
 
     async function set(body, said) {
       try {
-        doc.share_token = (await call("PUT", `${pathOf(item)}/share`, body)).share_token;
+        Object.assign(doc, await call("PUT", `${pathOf(item)}/share`, body));
       } catch (error) {
         showError(root, error);
         return;
@@ -521,10 +530,21 @@ export async function showShare(host, item) {
         const text = { "nicht.team": t("nicht.teilen_team"), "nicht.gesperrt": t("nicht.teilen_gesperrt") }[why] ?? t("nicht.teilen");
         return [el("div", { class: "hinweis" }, el("p", {}, text), el("a", { href: "/konto" }, t("weg.konto")))];
       }
+      // Vorläufig zu, bis das Team entschieden hat. Bis dahin lehnt der Server jede Änderung am Link ab
+      if (doc.link.state === "paused") return [el("p", { class: "hinweis" }, t("link.pause"))];
+      if (["barred", "closed"].includes(doc.link.state)) {
+        const rule = rules.find(({ id }) => id === doc.link.rule);
+        return [
+          el("p", { class: "hinweis" }, t(doc.link.state === "closed" ? "link.abgeschaltet" : "link.gesperrt")),
+          doc.link.reason ? el("p", {}, t("fassung.grund", { grund: doc.link.reason })) : null,
+          rule ? el("p", {}, el("a", { href: rule.link }, t("fassung.regel", { regel: rule.name }))) : null,
+          ...objection(t, konten, doc.link.can_object_until, `entwurf:${doc.code}`),
+        ];
+      }
       const address = doc.share_token ? `${location.origin}/teilen#${doc.share_token}` : null;
       const shown = address && el("input", { readonly: true, value: address, onfocus: (event) => event.target.select?.() });
       return [
-        el("p", {}, t("link.wer")),
+        el("p", {}, t(doc.link.named ? "link.wer" : "link.wer_ohne_name")),
         address ? field(t("link.adresse"), shown) : null,
         el(
           "div",

@@ -13,9 +13,12 @@ const { MODEL } = await import(`${J}beispiele.js`);
 const { changesBetween, numberChanges, sentencesIn } = await import(`${J}grafiken/pruefung.js`);
 
 const NUMBERS = [90.5, 0.25, 0];
+// Für Grafiken und Vorträge gilt ein eigener Prüfwert: über das Modell und die Reihen der Faktengrafiken
+const CHARTS_MODEL = { ...MODEL, fingerprint: "c".repeat(64) };
 const FILES = {
   ...FACTS,
   "plattform/modell": MODEL,
+  "plattform/modell-grafiken": CHARTS_MODEL,
   "recht/huerden": {},
   "recht/eichung": { cases: [{ scenario: "base", values: {} }], numbers: NUMBERS },
   "recht/regler": { levers: {}, assumptions: {} },
@@ -90,7 +93,7 @@ async function publish(made, change = () => {}) {
   const { computeValues } = await import(`${J}grafiken/stand.js`);
   const result = structuredClone(await computeValues(details.content));
   change(result);
-  const body = { model_fingerprint: MODEL.fingerprint, basis: details.basis, calibration: NUMBERS, card: null, result };
+  const body = { model_fingerprint: CHARTS_MODEL.fingerprint, basis: details.basis, calibration: NUMBERS, card: null, result };
   await call("PUT", `/admin/results/${ref}`, body);
   await call("POST", `/admin/editions/${ref}`, { decision: "approve" });
 }
@@ -110,7 +113,7 @@ test("Grafik: lesen, rechnen, freigeben. Öffentlich sind genau die Zahlen, die 
   const { result, card, state } = await publicOf(made);
   const { computeValues } = await import(`${J}grafiken/stand.js`);
   assert.deepEqual([state, card, result.series], ["public", null, (await computeValues(CHART)).series]);
-  assert.equal(result.model.fingerprint, MODEL.fingerprint);
+  assert.equal(result.model.fingerprint, CHARTS_MODEL.fingerprint);
 });
 
 test("Vortrag: Die Sätze auf den Folien stehen auch als Text da, Notizen nirgends", async () => {
@@ -250,15 +253,17 @@ test("Nach einem neuen Modell rechnet das Team auch Grafiken und Vorträge neu",
     ["BBBBBB", "chart", gone],
     ["CCCCCC", "deck", { format: 1, slides: [DECK.slides[1]] }],
   ].map(([code, kind, input]) => ({ code, number: 1, kind, basis: "b".repeat(64), card_before: null, input }));
-  t.mock.method(HANDLERS, "getComputeQueue", ({ query }) => ({
-    items: queue.filter(({ code }) => !kept.some((one) => one.code === code)).slice(Number(query.cursor ?? 0)),
-    next: null,
-  }));
+  const asked = new Set();
+  t.mock.method(HANDLERS, "getComputeQueue", ({ query }) => {
+    asked.add(query.model_fingerprint);
+    return { items: queue.filter(({ code }) => !kept.some((one) => one.code === code)).slice(Number(query.cursor ?? 0)), next: null };
+  });
   t.mock.method(HANDLERS, "saveResult", ({ path, body }) => {
     kept.push({ code: path.code, card: body.card, keys: Object.keys(body.result.series) });
+    assert.deepEqual([body.model_fingerprint, body.result.model.fingerprint], [CHARTS_MODEL.fingerprint, CHARTS_MODEL.fingerprint]);
   });
   await showRecompute(shown());
-  await page.see("3 Fassungen sind mit dem heutigen Modell noch nicht gerechnet.");
+  await page.see("3 Fassungen sind mit dem heutigen Stand noch nicht gerechnet.");
   await page.press("Jetzt rechnen");
   await page.see("2 gerechnet und abgelegt. 1 gingen nicht.");
   assert.deepEqual(kept, [
@@ -267,6 +272,7 @@ test("Nach einem neuen Modell rechnet das Team auch Grafiken und Vorträge neu",
   ]);
   await page.see("Vortrag");
   await page.see("noch nicht öffentlich");
+  assert.deepEqual([...asked], [CHARTS_MODEL.fingerprint], "Der Prüfwert über Modell und Reihen, sonst fiele eine neue Faktengrafik nicht auf");
   await page.see("Zu einer Reihe, einem Jahr oder einer Zahl im Satz gibt es keinen Wert.");
 });
 
@@ -580,6 +586,40 @@ test("Meldet jemand eine veröffentlichte Grafik oder einen Vortrag, nennt die S
     await page.press("Senden");
     await page.see("Danke, das hilft.");
     assert.equal(received.at(-1), `${name}:${item.code}/1`);
+  }
+});
+
+test("Ohne Namen nach einem Widerruf: Nichts sieht aus wie von OpenAHV, und nirgends fehlt ein Wort", async () => {
+  const NOBODY = "einer bestätigten Person";
+  for (const [kind, foreign] of [
+    ["chart", `Auswahl und Titel stammen von ${NOBODY}, nicht von OpenAHV`],
+    ["deck", `Vortrag von ${NOBODY}, nicht von OpenAHV.`],
+  ]) {
+    await openPage("verwaltung", { who: PERSON, files: FILES });
+    const item = await make(kind);
+    await submit(item);
+    await publish(item);
+    be(PERSON);
+    await call("DELETE", "/consents/publish");
+    const { share_token: token } = await call("PUT", `/documents/${item.id}/share`, { on: true });
+    const page = await openPage("teilen", { hash: `#${token}`, files: FILES, keep: true });
+    await page.see(`${kind === "chart" ? "Grafik" : "Vortrag"} von ${NOBODY}, nicht von OpenAHV`);
+    await until(() => document.querySelector(".gf-plot svg, .gd-pages svg"), "Das Bild fehlt");
+    await page.see(foreign);
+    const said = document.querySelector("main").textContent;
+    assert.equal(/.{0,40}(?:\bvon\s*[,.]|in eigenem Namen|undefined).{0,20}/.exec(said)?.[0], undefined);
+    page.hides("Interessenbindungen");
+    if (kind === "chart") {
+      await page.press("Vektorbild (SVG)");
+      const text = await (await page.leaves()).text;
+      assert.ok(text.includes(foreign), "Im Bild zum Mitnehmen steht nicht, dass es nicht von uns ist");
+      assert.ok(!text.includes(">OpenAHV</"), "Im Bild steht unser Zeichen");
+    } else {
+      const pages = [...document.querySelectorAll(".gd-pages svg")];
+      for (const one of pages) assert.ok(one.textContent.includes(foreign), "Einer Folie fehlt der Satz");
+      const lines = [...pages[0].querySelectorAll("text")].map((node) => node.textContent.trim());
+      assert.ok(!lines.includes(NOBODY), "Auf der Titelfolie steht das Satzstück allein");
+    }
   }
 });
 

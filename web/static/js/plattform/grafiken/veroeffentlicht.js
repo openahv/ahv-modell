@@ -69,7 +69,7 @@ function numbersOf({ content, values }, words) {
 async function showDeck(host, view, t, address) {
   const words = await textsOf("grafiken");
   const content = withoutNotes(view.content);
-  const about = { author: view.author.name, address, stored: isDraft(view) ? null : view.result };
+  const about = { author: view.author.name, isUnnamed: view.isUnnamed, address, stored: isDraft(view) ? null : view.result };
   const pages = await composeDeck(content, about);
   clear(host).append(
     el(
@@ -94,6 +94,13 @@ async function showDeck(host, view, t, address) {
   );
   return !pages.some(({ isIncomplete }) => isIncomplete);
 }
+
+/**
+ * Nach einem Widerruf der Einwilligung fehlt hinter dem geheimen Link der Name. Für den Zeichner heisst «kein Absender», dass die Grafik von OpenAHV stammt:
+ * Dann steht unser Zeichen darauf, und der Satz «nicht von OpenAHV» fehlt. Darum steht dort immer jemand.
+ */
+const withSender = (view, t) =>
+  view.author.name ? view : { ...view, author: { ...view.author, name: t("oeffentlich.ohne_name") }, isUnnamed: true };
 
 const band = (text, ...more) => el("p", { class: "hinweis wichtig", role: "note" }, text, more);
 
@@ -135,7 +142,9 @@ async function showPerson(host, view, t) {
             el("div", { class: "p-voice" }, el("p", { class: "gd-words" }, statement.text)),
           )
         : null,
-      el("section", {}, el("h2", {}, t("oeffentlich.interessen")), given, el("p", { class: "p-hint" }, t("oeffentlich.bestaetigt"))),
+      view.isUnnamed
+        ? null
+        : el("section", {}, el("h2", {}, t("oeffentlich.interessen")), given, el("p", { class: "p-hint" }, t("oeffentlich.bestaetigt"))),
       isDraft(view) ? null : el("p", { class: "p-hint" }, t("oeffentlich.lizenz", { name: view.author.name })),
       el(
         "div",
@@ -162,7 +171,8 @@ function needStyles() {
  * Nur die Grafik oder die Folien, ohne Absender. So liest sie das Team vor der Freigabe, mit den Zahlen in view.result.
  * @returns {Promise<boolean>} Fehlt nichts? Eine Folie kann eine Lücke haben, eine Grafik erscheint ganz oder gar nicht
  */
-export async function showContent(host, view, { t, address }) {
+export async function showContent(host, given, { t, address }) {
+  const view = withSender(given, t);
   needStyles();
   if (view.kind === "deck") return showDeck(host, view, t, address);
   await showChart(host, view, t, address);
@@ -175,7 +185,8 @@ export async function showContent(host, view, { t, address }) {
  * @param {object} view Form PublicDocument, kind «chart» oder «deck»
  * @param {{ t: (key: string, values?: object) => string, address: string }} setup t aus wordsFor(view.kind)
  */
-export async function showView(host, view, { t, address }) {
+export async function showView(host, given, { t, address }) {
+  const view = withSender(given, t);
   const [body, person] = [el("div", {}), el("div", { class: "gd-from" })];
   clear(host).append(
     ...states(view, t).filter(Boolean),
@@ -183,7 +194,7 @@ export async function showView(host, view, { t, address }) {
       "div",
       { class: "gd-from" },
       el("p", { class: "gf-foreign" }, t(`oeffentlich_von.${view.kind}`, { name: view.author.name })),
-      byline(view.author),
+      view.isUnnamed ? null : byline(view.author),
       view.published_at ? el("p", { class: "p-hint" }, t("oeffentlich.stand", { tag: formatDay(view.published_at), nummer: view.edition })) : null,
       view.summary ? el("p", {}, view.summary) : null,
     ),

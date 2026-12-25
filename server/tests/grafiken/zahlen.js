@@ -110,6 +110,7 @@ const run = (slope) => ({
 export const FILES = {
   ...facts,
   "plattform/modell": { version: "9.9.9", commit: "a".repeat(40), data_as_of: "2026-12-03" },
+  "plattform/modell-grafiken": { version: "9.9.9", commit: "a".repeat(40), fingerprint: "c".repeat(64), data_as_of: "2026-12-03" },
   stand: { version: "9.9.9", commit: "a".repeat(40), commit_short: "aaaaaaaaaa", sources_until: "3.12.2026", bytecode: false },
   laeufe: {
     model: { years: YEARS, base_year: 2025, last_year: 2060, last_year_of_bsv_comparison: 2040 },

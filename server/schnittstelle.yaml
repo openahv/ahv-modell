@@ -1947,7 +1947,7 @@ paths:
       x-stage: 2
       parameters:
         - { $ref: "#/components/parameters/cursor" }
-        - { name: model_fingerprint, in: query, required: true, schema: { type: string, pattern: "^[0-9a-f]{64}$" }, description: "Prüfwert des Modells, das der Browser geladen hat" }
+        - { name: model_fingerprint, in: query, required: true, schema: { type: string, pattern: "^[0-9a-f]{64}$" }, description: "Prüfwert aus daten/plattform/modell-grafiken.json, den der Browser geladen hat. Er ändert sich mit dem Modell und mit den Reihen der Faktengrafiken und gilt hier für alle Arten" }
       responses:
         "200":
           description: "Liste"
@@ -2854,7 +2854,8 @@ components:
       description: |
         Das Modell hinter einer Zahl. «commit» ist zum Anzeigen und Nachschlagen auf GitHub und wechselt mit jedem Bau der Seite. «fingerprint» ist ein Prüfwert über
         den Inhalt des Modells (web/plattform.py, fingerprint). Nur er sagt, ob etwas mit dem heutigen Modell gerechnet ist. In einem Entwurf darf er fehlen,
-        in einem Ergebnis setzt ihn der Server.
+        in einem Ergebnis setzt ihn der Server. Bei Grafiken und Folien zählen auch die Reihen der Faktengrafiken, darum haben sie einen eigenen Prüfwert
+        (daten/plattform/modell-grafiken.json).
       required: [version, commit, data_as_of]
       properties: { version: { type: string }, commit: { type: string }, fingerprint: { type: string }, data_as_of: { type: string } }
     Result:
@@ -2951,7 +2952,7 @@ components:
       additionalProperties: false
       required: [model_fingerprint, basis, calibration, card, result]
       properties:
-        model_fingerprint: { type: string, pattern: "^[0-9a-f]{64}$", description: "Prüfwert des Modells, mit dem gerechnet ist. Ist die Seite inzwischen weiter, kommt 409 outdated. Version und Commit im Ergebnis setzt der Server selbst ein" }
+        model_fingerprint: { type: string, pattern: "^[0-9a-f]{64}$", description: "Prüfwert des Modells, mit dem gerechnet ist, bei Grafiken und Folien jener aus daten/plattform/modell-grafiken.json. Ist die Seite inzwischen weiter, kommt 409 outdated. Version und Commit im Ergebnis setzt der Server selbst ein" }
         calibration:
           type: array
           items: { type: number }
