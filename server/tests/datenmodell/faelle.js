@@ -428,11 +428,11 @@ blocks("Mail an niemanden", ["INSERT INTO mail_queue (template, created_at, next
 blocks("KI ohne feste Obergrenze", ["INSERT INTO setting (name, value, changed_at, changed_by) VALUES ('chat_per_day', '5000', ?, 't1')", NOW]);
 blocks("unbekannter Schalter", ["INSERT INTO switch (name, is_on, changed_at) VALUES ('alles', 0, ?)", NOW]);
 const LOG = [
-  "INSERT INTO audit_log (at, actor_id, action, object) VALUES (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), 't1', 'edition.approve', 'vorschlag:K7M2QX/1')",
+  "INSERT INTO audit_log (at, actor_id, action, object, reason) VALUES (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), 't1', 'edition.approve', 'vorschlag:K7M2QX/1', 'geprüft')",
 ];
 blocks("Protokoll ändern", LOG, ["UPDATE audit_log SET reason = 'x'"]);
 blocks("Protokoll ersetzen", LOG, [
-  "INSERT OR REPLACE INTO audit_log (id, at, actor_id, action, object) SELECT id, at, 'x', action, object FROM audit_log LIMIT 1",
+  "INSERT OR REPLACE INTO audit_log (id, at, actor_id, action, object, reason) SELECT id, at, 'x', action, object, reason FROM audit_log LIMIT 1",
 ]);
 blocks("Protokoll vor drei Jahren löschen", LOG, ["DELETE FROM audit_log"]);
 

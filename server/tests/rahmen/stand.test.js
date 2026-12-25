@@ -48,7 +48,7 @@ test("Notbremse: der Schritt legt eine um und nennt, wer es war, auch wenn ihre 
   await db.run("DELETE FROM switch WHERE name = 'registration'");
   await db.batch([switchStep("registration", true)]);
   assert.deepEqual([await readSwitches(), await lastBy()], [{ ...before, registration: true }, null]);
-  await assert.rejects(db.batch([audit("system", "switch.set", "schalter:alles"), switchStep("alles", true)]));
+  await assert.rejects(db.batch([audit("system", "switch.set", "schalter:alles", "Probe"), switchStep("alles", true)]));
   assert.equal(await db.value("SELECT count(*) FROM audit_log"), 1, "was nicht geht, steht auch nicht im Protokoll");
 });
 

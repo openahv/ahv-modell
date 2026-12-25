@@ -228,6 +228,59 @@ test("«verborgen» gilt erst, wenn ein Mensch wirklich verborgen hat", async ()
   assert.equal(await stateOf(server, one.code), "hidden");
 });
 
+const closeAs = async (team, code, result) => {
+  const { seen } = (await team("GET", `/admin/tickets/${code}`)).body.details;
+  const { status, body } = await team("POST", `/admin/tickets/${code}`, { do: "close", result, message: "So ist es.", seen });
+  return [status, body.error?.field ?? null];
+};
+const REFUSED = [422, "result"];
+
+test("zurückziehen hilft nicht: Der Text bleibt lesbar, darum geht er nach 24 Stunden vorläufig zu, und das Team kann ihn verbergen", async () => {
+  const { server, team, one, spot } = await published();
+  const { code } = await confirmed(server, spot);
+  assert.equal((await one.withdraw(1)).status, 200);
+  const page = () => server.call("GET", `/public/documents/${one.code}?edition=1`);
+  assert.ok((await page()).body.content, "mit einem Vermerk steht alles noch da");
+  assert.deepEqual(await closeAs(team, code, "hidden"), REFUSED);
+  await wait(24);
+  assert.equal((await page()).body.content ?? null, null);
+  await team.signIn();
+  assert.deepEqual(await closeAs(team, code, "hidden"), REFUSED, "vorläufig zählt nicht");
+  assert.equal((await team("POST", `/admin/editions/${one.code}/1`, { decision: "hide", rule: "respekt", reason: "Ein Satz." })).status, 204);
+  assert.deepEqual(await closeAs(team, code, "hidden"), [200, null]);
+  assert.equal((await page()).body.content ?? null, null);
+});
+
+test("«verborgen» gilt nie, wenn niemand etwas verborgen hat: ausgeschaltetes Profil, gelöschter Vorschlag, gewöhnliche Rückmeldung", async () => {
+  const { server, person, team, one, spot } = await published();
+  const about = async (more) => (await send(server, more)).body.code;
+  const profile = await about({ subject: "person:beispielperson-p1" });
+  const proposal = await about({ subject: spot });
+  const plain = await about({ kind: "feedback", subject: "seite:start" });
+  await db.run("UPDATE profile SET visible = 0 WHERE member_id = 'p1'");
+  assert.equal((await person("DELETE", `/documents/${one.id}`)).status, 204);
+  for (const code of [profile, proposal, plain]) assert.deepEqual(await closeAs(team, code, "hidden"), REFUSED);
+  const { target, deleted, evidence } = (await team("GET", `/admin/tickets/${proposal}`)).body.details;
+  assert.deepEqual([target, deleted, evidence.title], [null, true, "Ein Vorschlag"], "im Fall steht, dass er gelöscht ist, mit der Kopie von damals");
+  assert.deepEqual(await closeAs(team, proposal, "kept"), REFUSED, "gelöscht bleibt auch nichts sichtbar");
+  assert.equal((await team("POST", "/admin/people/p1", { decision: "hide", rule: "respekt", reason: "Ein Satz." })).status, 204);
+  assert.deepEqual(await closeAs(team, profile, "hidden"), [200, null], "ein ausgeschaltetes Profil kann das Team verbergen");
+});
+
+test("ist ein gemeldeter Vorschlag endgültig gelöscht, geht nicht an seiner Stelle das Profil zu", async () => {
+  const { server, person, team, one, spot } = await published();
+  const { code } = await confirmed(server, spot);
+  assert.equal((await person("DELETE", `/documents/${one.id}`)).status, 204);
+  advanceClock({ days: 31 });
+  await runTasks("night");
+  assert.equal(await db.value("SELECT about_id FROM ticket"), "p1", "wem er gehörte, merkt sich die Datenbank fürs Löschen des Kontos");
+  await runTasks("5min");
+  assert.equal(await db.value("SELECT hidden_at FROM profile WHERE member_id = 'p1'"), null);
+  await team.signIn();
+  const { target, deleted } = (await team("GET", `/admin/tickets/${code}`)).body.details;
+  assert.deepEqual([target, deleted], [null, true]);
+});
+
 test("der Beleg bleibt, auch wenn die Person ihren Vorschlag löscht, und steht nicht hundertmal da", async () => {
   const { server, person, team, one, spot } = await published();
   const { body } = await send(server, { kind: "insult", subject: spot });

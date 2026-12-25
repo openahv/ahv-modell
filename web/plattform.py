@@ -403,8 +403,11 @@ def write_model(dist: Path) -> None:
         "data_as_of": f"{runs['model']['base_year']}-12-31",
     }
     write(dist / "daten" / FOLDER / "modell.json", json.dumps(model))
-    known = dist / "daten" / "fakten" / "pruefwert.json"
-    series = json.loads(known.read_text(encoding="utf-8"))["fingerprint"] if known.is_file() else ""
+    known, series = dist / "daten" / "fakten" / "pruefwert.json", ""
+    if known.parent.is_dir():  # without it nobody would notice a new number in our charts
+        if not known.is_file():
+            raise PlatformError("daten/fakten/pruefwert.json fehlt. Zuerst web/fakten/bauen.py")
+        series = json.loads(known.read_text(encoding="utf-8"))["fingerprint"]
     both = hashlib.sha256(f"{model['fingerprint']}\n{series}\n".encode()).hexdigest()
     charts = json.dumps({**model, "fingerprint": both})
     write(dist / "daten" / FOLDER / "modell-grafiken.json", charts)

@@ -357,12 +357,12 @@ test("vorläufig abgeschalteter Link zu einem Entwurf: kein Knopf, den der Serve
   }
 });
 
-test("gesperrter Stand: kein Link und kein Knopf, aber Grund, Regel und der Weg weiter", async (t) => {
-  const link = { state: "barred", named: true, rule: "respekt", reason: "Der erste Satz beschimpft jemanden." };
+test("gesperrter Stand: kein Link und kein Knopf, aber die Regel und der Weg weiter", async (t) => {
+  const link = { state: "barred", named: true, rule: "respekt", reason: null };
   tweak(t, (doc) => ({ ...doc, link }));
   const page = await open();
   await page.see(WORDS["link.gesperrt"]);
-  await page.see("Grund: Der erste Satz beschimpft jemanden.");
+  assert.ok(!document.querySelector(".e-share").textContent.includes("Grund:"));
   assert.ok(document.querySelector('.e-share a[href="/regeln#respekt"]') !== null);
   assert.ok(document.querySelector(".e-share button, .e-share input") === null);
 });

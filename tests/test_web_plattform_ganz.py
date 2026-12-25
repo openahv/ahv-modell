@@ -8,6 +8,7 @@ every state.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import shutil
@@ -61,6 +62,16 @@ def pages(dist: Path, request: pytest.FixtureRequest) -> dict[str, PageParser]:
         )
         for path in today.site_files(dist, "*.html")
     }
+
+
+def test_a_new_number_in_our_charts_changes_the_fingerprint_for_charts(dist: Path) -> None:
+    """The build makes the charts first. In the other order their value would be missing here."""
+    data = dist / "daten"
+    names = ("plattform/modell.json", "fakten/pruefwert.json", "plattform/modell-grafiken.json")
+    model, series, both = (
+        json.loads((data / name).read_text(encoding="utf-8"))["fingerprint"] for name in names
+    )
+    assert both == hashlib.sha256(f"{model}\n{series}\n".encode()).hexdigest()
 
 
 def address(link: str, source: str) -> tuple[str, str]:

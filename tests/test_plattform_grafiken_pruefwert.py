@@ -161,7 +161,15 @@ def test_a_new_model_changes_both(dist: Path) -> None:
     ] == [False, False]
 
 
+def test_charts_without_their_fingerprint_stop_the_build(dist: Path) -> None:
+    """Otherwise people's charts would keep old numbers, and nobody would notice."""
+    (dist / "daten/fakten/pruefwert.json").unlink()
+    with pytest.raises(plattform.PlatformError, match=r"pruefwert\.json fehlt"):
+        plattform.write_model(dist)
+
+
 def test_a_site_without_charts_builds_too(dist: Path) -> None:
     (dist / "daten/fakten/pruefwert.json").unlink()
+    (dist / "daten/fakten").rmdir()
     _, charts = models_of(dist)
     assert re.fullmatch("[0-9a-f]{64}", charts["fingerprint"])

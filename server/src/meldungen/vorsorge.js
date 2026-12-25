@@ -17,12 +17,14 @@ import { draftIn, numberIn, targetOf } from "./stelle.js";
 
 const PATIENCE = { hours: -24 };
 const PER_DAY = 3;
+// Zurückgezogenes bleibt mit einem Vermerk für alle lesbar. Einen Link stellt die Person jederzeit wieder ein, auch nach dem Papierkorb
+const IN_REACH = { edition: ["public", "withdrawn"], person: ["public"], draft: ["public", "private", "trash"] };
 const DRAFT = 0; // steht statt der Nummer einer Fassung, wenn es um den Link zu einem Entwurf geht
 
 /** Verbirgt oder zeigt, was ein Fall meint. Beim Entwurf geht nur der Link zu, die Arbeit der Person bleibt, wie sie ist. */
 function decideOn({ kind, ref }, decision, by) {
   if (kind === "person") return decidePerson(ref, decision, by === "system" ? { id: "system" } : by);
-  if (kind === "draft") return decision.decision === "hide" ? closeLink(ref, decision, by) : openLink(ref, by);
+  if (kind === "draft") return decision.decision === "hide" ? closeLink(ref, decision, by) : openLink(ref, by, decision);
   return decideEdition(ref.split("/")[0], numberIn(ref), decision, by);
 }
 
@@ -55,7 +57,7 @@ export async function pauseUndecided() {
     if ((await db.value("SELECT count(*) FROM precaution WHERE hidden_at > ?", clock.plus(PATIENCE))) >= PER_DAY) return;
     if ((await known(ticket)) !== null) continue;
     const target = await targetOf(ticket);
-    if (target?.state !== "public") continue;
+    if (!target || !IN_REACH[target.kind].includes(target.state)) continue;
     try {
       await decideOn(target, { decision: "hide", rule: RULE_FOR[ticket.kind] }, "system");
     } catch (error) {
@@ -90,7 +92,7 @@ export async function release(ticket, by) {
   const target = await targetOf(ticket);
   if (target === null) return;
   const isDraft = target.kind === "draft";
-  if (target.paused) await decideOn(target, { decision: "show" }, by);
+  if (target.paused) await decideOn(target, { decision: "show", reason: `nach Meldung ${ticket.code}, keine Regel verletzt` }, by);
   await db.batch([
     [
       "UPDATE precaution SET released_at = ? WHERE released_at IS NULL AND ((document_id = ? AND (number = 0) = ?) OR (document_id IS NULL AND member_id = ?))",

@@ -21,6 +21,7 @@ const hide = server("tests/meldungen/verbergen.test.js");
 const object = server("tests/meldungen/einspruch.test.js");
 const draft = server("tests/meldungen/entwurf.test.js");
 const names = server("tests/meldungen/namen.test.js");
+const why = server("tests/verwaltung/gruende.test.js");
 const editions = server("tests/verwaltung/fassungen.test.js");
 const content = page("tests/browser/melden-inhalte.test.js");
 
@@ -180,7 +181,13 @@ export const REPORTS = [
     "false",
     "Zeitpläne still",
   ),
-  team("sperren ohne Grund", "verwaltung/finden", 'if (!reason.value.trim()) return problem(t("person.grund_fehlt"));', "", "jemanden sperren"),
+  team(
+    "sperren ohne Grund",
+    "verwaltung/finden",
+    'if (!isFree && !reason.value.trim()) return problem(t("person.grund_fehlt"));',
+    "",
+    "jemanden sperren",
+  ),
 
   // ---- Was drei Leser gefunden haben
   cases(
@@ -379,9 +386,44 @@ export const REPORTS = [
   hide(
     "«verborgen» gilt, ohne zu verbergen",
     "meldungen/entscheide",
-    'target.state === "public" || target.paused : ',
-    "false : ",
-    "wirklich verborgen",
+    'if (result === "hidden" && !isHidden(await targetAmong(rows))) throw invalid("result");',
+    "",
+    "niemand etwas verborgen",
+  ),
+  hide(
+    "vorläufig zählt als verborgen",
+    "meldungen/entscheide",
+    'target?.state === "hidden" && !target.paused; //',
+    'target?.state === "hidden"; //',
+    "zurückziehen hilft",
+  ),
+  hide(
+    "Zurückgezogenes bleibt trotz Drohung lesbar",
+    "meldungen/vorsorge",
+    'edition: ["public", "withdrawn"]',
+    'edition: ["public"]',
+    "zurückziehen hilft",
+  ),
+  hide(
+    "statt des gelöschten Vorschlags geht das Profil zu",
+    "meldungen/stelle",
+    "if (document === null && CONTENT.test(subject)) return null;",
+    "",
+    "an seiner Stelle das Profil",
+  ),
+  draft(
+    "im Papierkorb greift keine Sperre",
+    "oeffentlich/sperre",
+    "     WHERE d.code = ?`,",
+    "     WHERE d.code = ? AND d.deleted_at IS NULL`,",
+    "Papierkorb",
+  ),
+  draft(
+    "im Papierkorb geht nach 24 Stunden nichts zu",
+    "meldungen/vorsorge",
+    '["public", "private", "trash"]',
+    '["public"]',
+    "Papierkorb oder ausgeschaltet",
   ),
   hide(
     "ein falscher Link genügt für die Kopie",
@@ -417,6 +459,42 @@ export const REPORTS = [
     'await rememberGone(row.id, "link_closed");',
     "",
     "überlebt eine ältere Sicherung",
+  ),
+  // ---- Der Grund im Protokoll
+  why(
+    "im eigenen Satz bleibt der Name stehen",
+    "verwaltung/gruende",
+    "if (text) return withoutNames(text, names);",
+    "if (text) return text;",
+    "ein Name darin",
+  ),
+  why(
+    "nach einem Einspruch fehlt die Nummer des Falls",
+    "verwaltung/gruende",
+    "return appeal === null ? FIXED[action] : ",
+    "return appeal === null || action ? FIXED[action] : ",
+    "nach einem Einspruch",
+  ),
+  why(
+    "der Einspruch zur Fassung steht beim geheimen Link",
+    "verwaltung/gruende",
+    "(subject LIKE 'entwurf:%') = ?2",
+    "?2 IS NOT NULL",
+    "nach einem Einspruch",
+  ),
+  why(
+    "eine Einladung verschwindet ohne Grund",
+    "konten/einladen",
+    '`einladung:${id}`, reasonFor("invitation.cancel"))',
+    "`einladung:${id}`)",
+    "invitation.cancel",
+  ),
+  why(
+    "der Satz an die Person steht im Protokoll",
+    "oeffentlich/entscheide",
+    'decideOn(edition, "hide", { by, reason: rule }',
+    'decideOn(edition, "hide", { by, reason: `${rule}: ${decision.reason}` }',
+    "ein eigener Satz",
   ),
   // ---- Einspruch und Fassungen
   object(
@@ -478,8 +556,8 @@ export const REPORTS = [
   draft(
     "ohne gültigen Link in der ersten Meldung sieht das Team nichts",
     "meldungen/faelle",
-    "rows.find((one) => one.document_id !== null || one.about_id !== null) ?? first",
-    "first",
+    "await targetAmong(rows);",
+    "await targetAmong([first]);",
     "der gültige Link",
   ),
   object(

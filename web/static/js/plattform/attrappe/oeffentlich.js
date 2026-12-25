@@ -151,16 +151,18 @@ const DECISIONS = {
     Object.assign(edition, ended, { state: "rejected" });
     barDraft(document, ended.reason_code);
   },
-  // Verbergen und Zeigen trifft alle Fassungen zusammen
+  // Verbergen und Zeigen trifft alle Fassungen zusammen, auch zurückgezogene, denn die bleiben mit einem Vermerk lesbar
   hide: (edition, ended, document) => {
-    if (edition.state !== "public") throw new Refusal("conflict");
-    for (const entry of document.editions.filter((one) => one.state === "public")) Object.assign(entry, ended, { state: "hidden" });
+    const isReadable = (one) => one.state === "public" || (one.state === "withdrawn" && one.published_at);
+    if (!isReadable(edition)) throw new Refusal("conflict");
+    for (const entry of document.editions.filter(isReadable))
+      Object.assign(entry, { before: { state: entry.state, ended_at: entry.ended_at } }, ended, { state: "hidden" });
     barDraft(document, ended.reason_code);
   },
   show: (edition, _ended, document) => {
     if (edition.state !== "hidden") throw new Refusal("conflict");
     for (const entry of document.editions.filter((one) => one.state === "hidden"))
-      Object.assign(entry, { state: "public", ended_at: null, reason_code: null, reason: null });
+      Object.assign(entry, { state: "public", ended_at: null, reason_code: null, reason: null }, entry.before);
     document.bars = [];
   },
   text_ok: (edition) => {

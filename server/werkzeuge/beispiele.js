@@ -2,6 +2,7 @@
 // einreichen, nachrechnen, freigeben. So stimmt auch alles, was die Datenbank selbst nachführt.
 
 import { ACCOUNTS, MODEL, PEOPLE, PROPOSALS } from "../../web/static/js/plattform/beispiele.js";
+import { FIXED } from "../../web/static/js/plattform/verwaltung/gruende.js";
 import { basisOf, inputOf } from "../src/oeffentlich/grundlage.js";
 import { clock, db, hash, random } from "../src/plattform/index.js";
 import { ticketSteps } from "./beispiele-meldungen.js";
@@ -161,7 +162,11 @@ async function publish(proposal, author) {
 const approvals = () =>
   PROPOSALS.flatMap(({ code, editions }) => editions.map(({ number, published_at: at }) => [moved(at), `vorschlag:${code}/${number}`]))
     .sort(([a], [b]) => a.localeCompare(b))
-    .map((row) => ["INSERT INTO audit_log (at, actor_id, action, object) VALUES (?, 'beispiel-team', 'edition.approve', ?)", ...row]);
+    .map((row) => [
+      "INSERT INTO audit_log (at, actor_id, action, object, reason) VALUES (?, 'beispiel-team', 'edition.approve', ?, ?)",
+      ...row,
+      FIXED["edition.approve"],
+    ]);
 
 const note = (owner, document, minute, anchor, label, body) => [
   "INSERT INTO note (id, owner_id, document_id, anchor, anchor_label, body, model_version, model_commit, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",

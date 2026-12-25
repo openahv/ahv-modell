@@ -40,9 +40,9 @@ test("vom Eingang bis zum Freigeben und Verbergen, jeder Schritt über die Schni
   assert.deepEqual(
     log.map(({ actor_id, action, reason }) => [actor_id, action, reason]),
     [
-      ["team", "edition.approve", ""],
+      ["team", "edition.approve", "Zahlen nachgerechnet, keine Regel verletzt"],
       ["team", "edition.hide", "respekt"],
-      ["team", "edition.show", ""],
+      ["team", "edition.show", "nochmals geprüft, keine Regel verletzt"],
     ],
   );
 });

@@ -85,7 +85,7 @@ test("grosse Tabellen kommen in mehreren Stücken, und keine Zeile fehlt oder ko
   for (let i = 0; i < 1500; i += 500)
     await db.batch(
       Array.from({ length: 500 }, (_, index) => [
-        "INSERT INTO audit_log (at, actor_id, action, object) VALUES ('x', 'y', ?, 'z')",
+        "INSERT INTO audit_log (at, actor_id, action, object, reason) VALUES ('x', 'y', ?, 'z', 'Probe')",
         String(i + index),
       ]),
     );
