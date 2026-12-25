@@ -211,7 +211,7 @@ function show({ t, member, place }) {
           el(
             "section",
             {},
-            el("h3", {}, purpose === "account" ? t("daten.speichern") : t("daten.veroeffentlichen", { titel: title || t("daten.ein_vorschlag") })),
+            el("h3", {}, purpose === "account" ? t("daten.speichern") : t("daten.veroeffentlichen", { titel: title || t("daten.ohne_titel") })),
             el("p", { class: "p-hint" }, t("daten.seit", { datum: formatDay(given_at) })),
             el("p", {}, `«${t(`einwilligung.${purpose}`)} ${t(`einwilligung.${purpose}_mehr`)}»`),
             purpose === "account"

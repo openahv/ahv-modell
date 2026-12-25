@@ -104,6 +104,8 @@ export const SAVING = [
     "if (false) await othersStore.write",
     "einer anderen Person",
   ),
+  device("was jemand liegen liess, bleibt für immer auf dem Gerät", ".since + KEEP <= Date.now())", ".since + KEEP <= 0)", "dreissig Tage"),
+  device("mit dem Alten verschwindet auch das Neue", ".since + KEEP <= Date.now())", ".since > 0)", "dreissig Tage"),
   device("beim Umziehen gewinnt der ältere Stand", "if ((await deviceStore.read(key)) === null) await", "await", "einer anderen Person"),
   signingOut("beim Abmelden zieht nichts um", "if (member && !isPreview()) await keepOthers(member.id).catch(() => {});", "", "einer anderen Person"),
   // ---- Zweite Runde: übernehmen, während etwas noch lädt oder unterwegs ist
