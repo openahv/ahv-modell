@@ -169,7 +169,7 @@ export async function showPersonCase(page, host, kind, id, { now, quiet, finishe
     );
 
     const chosen = () => {
-      const given = new FormData(form);
+      const given = new Map([...form.querySelectorAll("[type=radio]")].filter((input) => input.checked).map(({ name, value }) => [name, value]));
       return proofs.map((proof) => ({ proof, strength: given.get(`proof-${proof.id}`) ?? "" })).filter(({ strength }) => strength);
     };
     /** Wie der Server: Ein Postfach und eine starke Seite der Organisation brauchen eine Organisation dahinter. */
