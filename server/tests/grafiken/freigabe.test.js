@@ -10,7 +10,7 @@ const J = "../../../web/static/js/plattform/";
 const { HANDLERS } = await import(`${J}attrappe.js`);
 const { call } = await import(`${J}api.js`);
 const { MODEL } = await import(`${J}beispiele.js`);
-const { changesBetween, sentencesIn } = await import(`${J}grafiken/pruefung.js`);
+const { changesBetween, numberChanges, sentencesIn } = await import(`${J}grafiken/pruefung.js`);
 
 const NUMBERS = [90.5, 0.25, 0];
 const FILES = {
@@ -208,6 +208,7 @@ test("Nach einem neuen Modell rechnet das Team auch Grafiken und Vorträge neu",
     { code: "CCCCCC", card: null, keys: ["f2.s1"] },
   ]);
   await page.see("Vortrag");
+  await page.see("zum ersten Mal gerechnet");
   await page.see("Zu einer Reihe oder einem Jahr gibt es keine Zahl.");
 });
 
@@ -225,6 +226,8 @@ test("Berichtigen: gleiche Zahlen ändern nichts, andere ersetzt nur, wer den Gr
   };
   await again();
   await page.see("Eines von beiden ist falsch");
+  await page.see("Diese Zahlen sind anders als vorher");
+  await page.see("2025: 12,0 statt 13,0"); // die eine falsch abgelegte Zahl, mit altem und neuem Wert
   await page.press("Berichtigen");
   await page.see("Bitte schreiben Sie, warum die abgelegte Zahl falsch ist.");
   await page.fill("Warum ist die abgelegte Zahl falsch?", "Falsch gerechnet.");
@@ -236,6 +239,39 @@ test("Berichtigen: gleiche Zahlen ändern nichts, andere ersetzt nur, wer den Gr
   assert.deepEqual(result.series, (await computeValues(CHART)).series);
   await again();
   await page.see("Es kommen dieselben Zahlen heraus wie abgelegt.");
+  await page.see("Jede Zahl ist gleich wie vorher.");
+});
+
+test("Der Vergleich nennt jede andere Zahl und sonst keine", () => {
+  const values = (y, more = {}) => ({ series: { s1: { x: [2025, 2026, 2027], y, label: "Fonds", unit: "Monate", decimals: 1, ...more } } });
+  const years = (one, other) => numberChanges(one, other).map(({ key, years: found }) => [key, ...found.map(({ x }) => x)]);
+  assert.deepEqual(years(values([1, 2, null]), values([1, 2, null], { sources: ["Neu."], as_of: "1.1.2027" })), []);
+  assert.deepEqual(years(values([1, 2, null]), values([1, 2 + 1e-12, null])), [], "Rundung im Rechner ist kein Unterschied");
+  assert.deepEqual(years(values([1, 2, null]), values([1, 2.001, 0])), [["s1", 2026, 2027]]);
+  assert.deepEqual(years(values([1, 2, 3]), values([1, 2, 3], { unit: "Jahre" })), [["s1"]]);
+  assert.deepEqual(years({ series: {} }, values([1, 2, 3])), [["s1"]]);
+});
+
+test("Eine zweite Fassung: Was sich seit der ersten geändert hat, steht Wort für Wort da, und bei den Zahlen auch", async () => {
+  const page = await openPage("verwaltung", { who: "beispiel-team", fresh: true, files: FILES });
+  const made = await make("chart");
+  await submit(made);
+  await publish(made);
+  be(PERSON);
+  const { revision } = await call("GET", `/documents/${made.id}`);
+  const draft = { ...CHART, opinion: "Das sind 9 Milliarden zu wenig.", x: { from: 2025, to: 2050 } };
+  await call("PUT", `/documents/${made.id}`, { title: "Reicht das Geld noch?", draft, revision });
+  await submit(made, { change_note: "Anderer Zeitraum." });
+  const item = await caseOf(made, 2);
+  const { showApproval } = await approval();
+  await showApproval(shown(), item);
+  await page.see("Neu gegenüber Fassung 1");
+  assert.deepEqual(
+    [...document.querySelectorAll("main del, main ins")].map((node) => node.textContent.trim()),
+    ["Geld?", "Geld noch?", "7", "9"],
+  );
+  await page.see("Reihen, Zeitraum, Form oder Marken");
+  await page.see("Jede Zahl ist gleich wie vorher.");
 });
 
 test("Einreichen: Bei Grafik und Vortrag steht nirgends «Vorschlag», und die Links führen an den richtigen Ort", async () => {

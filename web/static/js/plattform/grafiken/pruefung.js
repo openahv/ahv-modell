@@ -1,6 +1,7 @@
 // Was das Team braucht, um eine Grafik oder einen Vortrag freizugeben: die Zahlen neu gerechnet, das Bild dazu, jeden Satz der Person als Text und den
 // Unterschied zur Fassung davor. Den Ablauf steuert vorschlaege/freigabe.js.
 
+import { formatNumber } from "../../format.js";
 import { clear, el } from "../bausteine.js";
 import { siteAddress } from "./mitnehmen.js";
 import { computeValues, MissingSeries } from "./stand.js";
@@ -141,6 +142,82 @@ export function changeList(t, kind, before, after, wording) {
       el("dt", {}, t(`pruefen.${one.place}`, { nummer: one.nummer })),
       el("dd", {}, one.is === "text" ? wording(one.before, one.after) : says[one.is]),
     ]),
+  );
+}
+
+// ---- Der Vergleich der Zahlen ----------------------------------------------------------------------------------------------------------------------------
+
+const TOLERANCE = 1e-9; // dieselbe Schwelle hat der Server (server/src/ergebnisse/eichung.js)
+const isNear = (one, other) =>
+  one === other || (typeof one === "number" && typeof other === "number" && Math.abs(one - other) <= TOLERANCE * Math.max(1, Math.abs(other)));
+
+/**
+ * Welche gezeigten Zahlen in zwei Ergebnissen verschieden sind.
+ * @param {object} before Form ChartValues
+ * @param {object} after Form ChartValues
+ * @returns {{ key: string, series: object, years: { x: number, before: number | null, after: number | null }[] }[]} Eine Reihe mit anderem Namen oder anderer
+ *   Einheit misst etwas anderes. Sie steht mit leeren «years» da, denn ein Vergleich Zahl für Zahl sagte dort nichts.
+ */
+export function numberChanges(before, after) {
+  const keys = new Set([...Object.keys(after.series), ...Object.keys(before.series)]);
+  return [...keys].flatMap((key) => {
+    const [old, now] = [before.series[key], after.series[key]];
+    if (!old || !now || old.label !== now.label || old.unit !== now.unit) return [{ key, series: now ?? old, years: [] }];
+    const valueIn = ({ x, y }, year) => (x.includes(year) ? y[x.indexOf(year)] : null);
+    const years = [...new Set([...old.x, ...now.x])]
+      .map((x) => ({ x, before: valueIn(old, x), after: valueIn(now, x) }))
+      .filter((one) => !isNear(one.before, one.after));
+    return years.length ? [{ key, series: now, years }] : [];
+  });
+}
+
+/** Zwei Zahlen so genau, dass man den Unterschied sieht. Sonst stünde «24,1 statt 24,1» da. */
+function pairInWords(t, { before, after }, decimals = 0) {
+  const both = (places) => [after, before].map((value) => (value === null ? t("pruefen.keine_zahl") : formatNumber(value, places)));
+  let places = decimals;
+  while (places < 9 && both(places)[0] === both(places)[1]) places += 1;
+  const [neu, alt] = both(places);
+  return t("pruefen.statt", { neu, alt });
+}
+const gapOf = ({ before, after }) => (before === null || after === null ? Number.POSITIVE_INFINITY : Math.abs(after - before));
+
+/** Eine Zeile je Reihe: wie viele Jahre anders sind, und wo der Unterschied am grössten ist. */
+export function numberTable(t, { kind, content }, before, after) {
+  const changes = numberChanges(before, after);
+  if (!changes.length) return el("p", { class: "p-hint" }, t("pruefen.zahlen_gleich"));
+  const nameOf = ({ key, series }) => {
+    const index = kind === "deck" ? content.slides.findIndex(({ id }) => id === key.split(".")[0]) : -1;
+    return index < 0 ? series.label : `${t("pruefen.folie", { nummer: index + 1 })}, ${series.label}`;
+  };
+  const cells = ({ series, years }) => {
+    if (!years.length) return [el("td", { colspan: 2 }, t("pruefen.andere_reihe"))];
+    const most = years.reduce((one, other) => (gapOf(other) > gapOf(one) ? other : one));
+    return [el("td", {}, years.length), el("td", {}, `${Math.floor(most.x)}: ${pairInWords(t, most, series.decimals)}`)];
+  };
+  return el(
+    "div",
+    { class: "v-numbers", role: "region", tabindex: 0, "aria-label": t("pruefen.zahlen_anders") },
+    el(
+      "table",
+      {},
+      el("caption", {}, t("pruefen.zahlen_anders")),
+      el(
+        "thead",
+        {},
+        el(
+          "tr",
+          {},
+          el("th", { scope: "col" }, t("pruefen.reihe")),
+          el("th", { scope: "col" }, t("pruefen.jahre")),
+          el("th", { scope: "col" }, t("pruefen.groesster")),
+        ),
+      ),
+      el(
+        "tbody",
+        {},
+        changes.map((one) => el("tr", {}, el("th", { scope: "row" }, nameOf(one)), cells(one))),
+      ),
+    ),
   );
 }
 

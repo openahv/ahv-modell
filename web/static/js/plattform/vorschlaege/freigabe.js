@@ -136,6 +136,17 @@ async function compute({ kind, input }, { signal, onProgress }) {
 const isStored = ({ details, checks }) =>
   Boolean(details.card) || (details.kind !== "proposal" && checks.some(({ label, ok }) => ok && label === "Nachgerechnet"));
 
+/** Die Zahlen einer erschienenen Grafik, wie sie heute abgelegt sind. null: Es ist nichts erschienen, oder es liegt nichts vor */
+async function publishedNumbers(code, number) {
+  try {
+    const { result, result_now: today } = await call("GET", `/public/documents/${code}?edition=${number}`);
+    return today ?? result ?? null;
+  } catch (error) {
+    if (["not_found", "gone"].includes(error.code)) return null;
+    throw error;
+  }
+}
+
 function progressBar(t) {
   const bar = el("progress", { max: 1, value: 0, "aria-label": t("nachrechnen.laeuft") });
   const node = el("div", { class: "v-progress" }, el("p", { class: "p-hint", role: "status" }, t("nachrechnen.laeuft")), bar);
@@ -237,12 +248,15 @@ export async function showApproval(host, item, { onDone = null } = {}) {
     clear(place).append(el("h3", {}, t("freigabe.gerechnet")), progress.node);
     try {
       const { calibration, card, result } = await compute(details, { signal: stop.signal, onProgress: progress.set });
+      const before = own && details.previous ? await publishedNumbers(item.ref.split("/")[0], details.previous.number) : null;
       if (own) await own.showResult(reading, item, result, say);
       else view.update(details.content, result);
       if (stop.signal.aborted) return;
       mark();
-      const shown = own ? el("p", {}, t("freigabe.grafik")) : numbers(t, card, details.card_before);
-      place.lastChild.replaceWith(shown, approveForm({ calibration, card, result }));
+      const shown = own
+        ? [el("p", {}, t("freigabe.grafik")), before && own.numberTable(say, details, before, result)]
+        : [numbers(t, card, details.card_before)];
+      place.lastChild.replaceWith(...shown.filter(Boolean), approveForm({ calibration, card, result }));
     } catch (error) {
       if (stop.signal.aborted) return;
       progress.node.replaceWith(
@@ -338,10 +352,11 @@ export async function showCorrection(host, item, { onDone = null } = {}) {
       const body = { model_fingerprint: result.model.fingerprint, basis: details.basis, calibration, card, result };
       if (card) clear(place).append(numbers(t, card, details.card, t("zahlen.abgelegt")));
       else {
-        const { checkWords, showResult } = await checking();
+        const { checkWords, numberTable, showResult } = await checking();
+        const [words, before] = await Promise.all([checkWords(details.kind), publishedNumbers(...item.ref.split("/"))]);
         const shown = el("div", {});
-        await showResult(shown, item, result, await checkWords(details.kind));
-        clear(place).append(shown);
+        await showResult(shown, item, result, words);
+        clear(place).append(shown, before ? numberTable(words, details, before, result) : "");
       }
       try {
         // Ohne «correction» nimmt der Server nur dasselbe Ergebnis an, oder das erste mit diesem Modell. So merkt man, ob etwas falsch ist
@@ -390,8 +405,8 @@ export async function showRecompute(host) {
   );
   clear(host).append(status, el("div", { class: "p-buttons" }, button), progress, table);
 
-  /** text: was statt der Karte dasteht. Grafiken und Vorträge haben keine, und was nicht ging, auch nicht. */
-  const line = (item, card, text, isDone) => {
+  /** Ohne Karte steht «text» da und dahinter «outcome»: bei Grafiken, bei Vorträgen und bei allem, was nicht ging. */
+  const line = (item, card, text, outcome) => {
     const change = (year) => {
       const [old, now] = [item.card_before, card].map((one) => (one ? monthsInWords(one.fund_months[year]) : null));
       return old === null || old === now ? now : t("alle.statt", { neu: now, alt: old });
@@ -404,7 +419,7 @@ export async function showRecompute(host) {
         {},
         el("th", { scope: "row" }, `${item.code}/${item.number}`),
         card ? YEARS.map((year) => el("td", {}, change(year))) : el("td", { colspan: 2 }, text),
-        el("td", {}, card ? t(item.card_before ? (isSame ? "alle.gleich" : "alle.neu") : "alle.erstes") : t(isDone ? "alle.abgelegt" : "alle.nicht")),
+        el("td", {}, card ? t(item.card_before ? (isSame ? "alle.gleich" : "alle.neu") : "alle.erstes") : outcome),
       ),
     );
   };
@@ -420,6 +435,7 @@ export async function showRecompute(host) {
         for (const item of page.items) {
           status.textContent = t("alle.laeuft", { zahl: done + left + 1 });
           try {
+            const before = item.kind === "proposal" ? null : await publishedNumbers(item.code, item.number); // vor dem Ablegen, sonst wäre es das neue
             const { card, result } = await resultOf(item.kind, item.input, { signal: stop.signal, onProgress: (share) => (progress.value = share) });
             await call("PUT", `/admin/results/${item.code}/${item.number}`, {
               model_fingerprint: model.fingerprint,
@@ -429,12 +445,21 @@ export async function showRecompute(host) {
               result,
             });
             done += 1;
-            line(item, card, card ? "" : t(`alle.${item.kind}`), true);
+            if (card) line(item, card);
+            else {
+              const { numberChanges } = await checking();
+              line(
+                item,
+                null,
+                t(`alle.${item.kind}`),
+                t(!before ? "alle.erstes" : numberChanges(before, result).length ? "alle.neu" : "alle.gleich"),
+              );
+            }
           } catch (error) {
             // Nur dieser Vorschlag geht nicht. Alles andere, zum Beispiel keine Leitung oder eine neue Seite, hält an.
             if (!(error instanceof ResultError) && error.code !== "conflict") throw error;
             left += 1;
-            line(item, null, error instanceof ResultError ? whyNot(t, error, known) : t("alle.geaendert"), false);
+            line(item, null, error instanceof ResultError ? whyNot(t, error, known) : t("alle.geaendert"), t("alle.nicht"));
           }
         }
       }
