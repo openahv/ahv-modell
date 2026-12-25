@@ -2,6 +2,7 @@
 // Fonds je Regler um eine bekannte Zahl, darum lässt sich bei jeder Zahl auf der Seite nachrechnen, zu welcher Einstellung sie gehört.
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { liftOf, SAMPLE } from "./rechner.js";
 import { call, callAll, column, field, FIRST, G, hit, inHead, machine, N, open, pause, press, screen, T, type, until } from "./werkbank.js";
@@ -529,9 +530,54 @@ test("auf dem Handy steht die Grafik zuerst, und «Warum so?» geht darüber auf
   assert.ok((await inAccount()).steps[0].why.endsWith(" Vom Handy."));
 });
 
-test("wer nur lesen darf, verstellt nichts", async () => {
+test("auf dem Handy hat jeder Teil neben den Reglern seinen Platz in der Reihe, keiner springt nach oben", async () => {
+  const css = readFileSync(new URL("../../../web/static/css/plattform/flaeche.css", import.meta.url), "utf8");
+  const phone = css.slice(css.indexOf("@media (max-width: 47.99rem) {"));
+  const rules = [...phone.matchAll(/^ {2}([^{}]+) \{ ([^}]*) \}/gm)];
+  const placed = rules.filter(([, , rule]) => rule.includes("order:")).map(([, selector]) => selector);
+  const open = rules.filter(([, , rule]) => rule.includes("display: contents")).map(([, selector]) => selector);
+  await openDesk();
+  const lost = [];
+  const visit = (node) => {
+    for (const one of node.children) {
+      if (open.some((selector) => one.matches(selector))) visit(one);
+      else if (!one.matches(".nur-vorlesen") && !placed.some((selector) => one.matches(selector))) lost.push(one.className || one.localName);
+    }
+  };
+  visit(document.querySelector(".w-desk"));
+  assert.ok(placed.length > 4 && open.length > 1);
+  assert.deepEqual(lost, []);
+});
+
+test("Quellen und Entscheide gehen in einem neuen Fenster auf, sonst lädt das Modell nachher wieder", async () => {
+  await openDesk();
+  const inWindow = document.createElement("dialog");
+  inWindow.id = "woher";
+  inWindow.innerHTML = '<a href="/annahmen.html">Annahmen</a>';
+  document.body.append(inWindow);
+  take("Einwanderungen");
+  await pause();
+  const origin = box("immigration").querySelector(".karte-herkunft");
+  origin.open = true;
+  origin.dispatchEvent(new Event("toggle"));
+  await until(() => origin.querySelector("a"), "Die Karte nennt keine Quelle");
+  const stay = (event) => event.preventDefault(); // der nachgebaute Browser geht sonst wirklich hin
+  document.addEventListener("click", stay);
+  for (const place of [".weiterrechnen", ".karte-herkunft", "#woher"]) {
+    const link = [...document.querySelectorAll(`${place} a[href]`)].at(-1);
+    link.click();
+    assert.equal(link.target, "_blank", place);
+  }
+  document.removeEventListener("click", stay);
+});
+
+test("wer nur lesen darf, verstellt nichts, und der Kasten zeigt ihm trotzdem die richtige Zeile", async () => {
   await openDesk();
   await call("DELETE", `/documents/${G}`);
   type(field("goal.text"), "!");
   await until(() => document.querySelector(".w-set").disabled, "Die Regler sehen aus, als liessen sie sich stellen");
+  const { label } = SAMPLE.annahmen.parameters.immigration_after_2055;
+  document.querySelector(`.weiterrechnen button[aria-label^="${label}"]`).click();
+  const { activeElement: row } = document;
+  assert.ok(row.matches(".w-here") && row.querySelector(".regler-jahr").value === "2130");
 });

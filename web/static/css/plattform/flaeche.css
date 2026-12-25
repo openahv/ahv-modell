@@ -132,7 +132,7 @@
   .w-under { order: 5; }
   .w-middle > .a-situation { order: 2; }
   .w-left { order: 6; }
-  .w-own, .w-percent, .w-middle > .weiterrechnen { order: 7; }
+  .w-middle > :is(.w-own, .toepfe, .w-percent, .weiterrechnen) { order: 7; }
   .w-chart-head { margin: 0; }
 }
 @media (max-width: 47.99rem) and (min-height: 36rem) {

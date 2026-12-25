@@ -137,7 +137,8 @@ export function showLevers(host, { t, draft, setting, levers, notesAt, onNote, o
     const why = el("button", { type: "button", class: "knopf-leise p-small w-why", onclick: onWhy }, t("stellen.warum"));
     const node = el("div", { class: "w-lever", dataset: { lever: id } }, card.node, note, el("div", { class: "w-lever-foot" }, chain, why));
     card.node.addEventListener("toggle", () => {
-      if (card.node.open) openCard(opened === id ? aimed : id);
+      // Führte die Suche zu einer Zeile dieser Karte, bleibt sie gemeint. Nach dem Trennen eines Paars gehört sie zur anderen Karte.
+      if (card.node.open) openCard(opened === id && cardFor(aimed) === id ? aimed : id);
       else if (opened === id) {
         opened = null;
         draw();
@@ -189,7 +190,9 @@ export function showLevers(host, { t, draft, setting, levers, notesAt, onNote, o
     for (const old of host.querySelectorAll(".w-here")) old.classList.remove("w-here");
     row?.classList.add("w-here");
     bringUp(frame, row);
-    if (focus) (row?.querySelector(":is(input, button):not(:disabled)") ?? frame.card.node.querySelector("summary")).focus({ preventScroll: true });
+    const free = box.disabled ? null : row?.querySelector(":is(input, button):not(:disabled)");
+    if (row && !free) row.tabIndex = -1; // Ist der Vorschlag gesperrt, lässt sich darin nichts wählen. Gezeigt wird die Zeile trotzdem.
+    if (focus) (free ?? row ?? frame.card.node.querySelector("summary")).focus({ preventScroll: true });
     return true;
   }
   /** Der Teil des Bildschirms, in dem die Regler rollen. Auf dem Handy bleiben Kopf und Grafik darüber stehen und decken zu, was dort liegt. */

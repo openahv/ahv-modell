@@ -61,7 +61,27 @@ export const DESK = [
   every("hebel")("wer den zweiten eines Paars sucht, findet nichts", "pair && both ? [pair.lead, pair.partner] : [id]", "[id]", "jeden Regler"),
   every("stellen")("ein Szenario fehlt", "runs.model.official.map(", "runs.model.official.slice(1).map(", "jeden Regler"),
   every("stellen")("die Karte geht auf, die gesuchte Zeile zeigt niemand", "const row = rowIn(frame, wanted);", "const row = null;", "jeden Regler"),
-  every("stellen")("die gesuchte Zeile ist nach dem Aufklappen nicht mehr umrandet", "opened === id ? aimed : id", "id", "Zuwanderung nach 2055"),
+  every("stellen")(
+    "die gesuchte Zeile ist nach dem Aufklappen nicht mehr umrandet",
+    "opened === id && cardFor(aimed) === id ? aimed : id",
+    "id",
+    "Zuwanderung nach 2055",
+  ),
+  every("stellen")(
+    "nach dem Trennen eines Paars geht die Karte des andern auf",
+    " && cardFor(aimed) === id ? aimed",
+    " ? aimed",
+    "wieder auseinander",
+  ),
+  every("stellen")(
+    "ein Häkchen auf einer Karte fehlt am Arbeitsplatz",
+    '    const note = el("button", { type: "button", class: "r-tool r-note" }',
+    '    card.node.querySelector(\'input[type="checkbox"]\')?.remove();\n    const note = el("button", { type: "button", class: "r-tool r-note" }',
+    "jede Karte hat",
+  ),
+  levers("in einem gesperrten Vorschlag sieht niemand, welche Zeile gemeint ist", "(free ?? row ?? frame", "(free ?? frame", "nur lesen darf"),
+  desk("eine Quelle führt vom Arbeitsplatz weg, und das Modell lädt neu", '".w-desk a[href], #woher a[href]"', '"#woher a[href]"', "neuen Fenster"),
+  desk("«Woher?» führt vom Arbeitsplatz weg, und das Modell lädt neu", '".w-desk a[href], #woher a[href]"', '".w-desk a[href]"', "neuen Fenster"),
   every("stellen")(
     "die Suche führt zu einer Zeile, die verborgen ist",
     '(row?.hidden ? row.parentElement.querySelector("[data-einstellung]:not([hidden])") : row)',

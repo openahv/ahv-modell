@@ -69,8 +69,13 @@ export async function openDesk(host, { t, draft, notes, isWritable, onSelect, on
     );
   });
   later.update({ to: levers.runs.model.last_year });
-  for (const link of later.node.querySelectorAll("a")) Object.assign(link, { target: "_blank", rel: "noopener" }); // sonst lädt das Modell nachher wieder
   middle.append(later.node);
+  // Quellen und Entscheide gehen in einem neuen Fenster auf, von den Karten, vom Kasten und aus «Woher?». Sonst lädt das Modell nachher wieder.
+  const keepDesk = ({ target }) => {
+    const link = target.closest?.(".w-desk a[href], #woher a[href]");
+    if (link) Object.assign(link, { target: "_blank", rel: "noopener" });
+  };
+  document.addEventListener("click", keepDesk, true);
 
   // ---- Zeichnen ----------------------------------------------------------------------------------------------------------------------------------------
 
@@ -276,6 +281,7 @@ export async function openDesk(host, { t, draft, notes, isWritable, onSelect, on
       drawOwn();
     },
     stop() {
+      document.removeEventListener("click", keepDesk, true);
       setting.stop();
       stellen.stop();
       fund.stop();

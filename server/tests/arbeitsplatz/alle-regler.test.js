@@ -17,7 +17,7 @@ const { annahmen, regler, unsicher, laeufe } = SAMPLE;
 
 const PLAIN = { horizon: null, continues: null, continued_by: null, sources: [], decisions: [] };
 const parameters = Object.fromEntries(Object.entries(read("alle-regler.yaml")).map(([id, one]) => [id, { ...PLAIN, ...one }]));
-Object.assign(annahmen, { parameters, cards: {} });
+Object.assign(annahmen, { parameters }); // die Messreihe einer Karte bleibt: Nur mit ihr gibt es «Ab dem Messwert beginnen» und das Tempo
 Object.assign(regler, read(`${WEB}sliders.yaml`));
 const [pattern] = unsicher.assumptions;
 unsicher.assumptions = Object.entries(read(`${WEB}texts/de/unsicher.yaml`).annahmen).map(([id, { titel, frage, andere }]) => ({
@@ -31,9 +31,10 @@ unsicher.assumptions = Object.entries(read(`${WEB}texts/de/unsicher.yaml`).annah
 for (const name of ["bsv", "bandwidth", "stochastic", "back_calculation"])
   laeufe[name] = { years: [], yearly: {}, quantities: {}, scenarios: { base: {} } };
 laeufe.observed.quantities = {};
+FILES["/daten/recht/regler.json"] = { levers: parameters, assumptions: {} };
 for (const run of Object.values(laeufe.runs)) run.periods = { fastest_ageing: { from: 2030, to: 2040 } };
 
-const { call, column, FIRST, hit, inHead, MODEL, N, open, screen, T, type, until } = await import("./werkbank.js");
+const { call, column, field, FIRST, hit, inHead, MODEL, N, open, screen, T, type, until } = await import("./werkbank.js");
 document.body.dataset.root = "/"; // die Seiten lesen es beim Laden
 const { readSettings } = await import(`${WEB}static/js/einstellung.js`);
 const { fold } = await import(`${WEB}static/js/suchlogik.js`);
@@ -85,13 +86,20 @@ function handleHere() {
   return handlesIn(spot.parentElement).toSorted((one, other) => (other.type === "range") - (one.type === "range"))[0];
 }
 const settled = () => new Promise((resolve) => setImmediate(resolve));
+/** Alles, was jemand auf einer Karte drücken, wählen oder eintippen kann, beim Namen. */
+const controlsOn = (card) =>
+  [...card.querySelectorAll("input, select, button")].map((one) => {
+    const name = one.getAttribute("aria-label") ?? one.closest("label")?.textContent ?? one.textContent;
+    return [one.localName, one.type, name.trim()].join(" ");
+  });
 
 /** Die Annahmen im Kasten «Womit das Modell weiterrechnet», den beide Seiten unter der Grafik haben. */
 const inBox = () => [...document.querySelectorAll(".weiterrechnen li")].map((one) => one.querySelector("button").textContent);
 
 /**
  * Öffnet den echten Rechner und bewegt jeden Griff auf jeder Karte.
- * @returns {Promise<{ values: object, scenarios: string[], later: string[] }>} was sich dort stellen lässt, und was im Kasten steht
+ * @returns {Promise<{ values: object, scenarios: string[], later: string[], controls: object }>} was sich dort stellen lässt, was im Kasten steht, und was
+ *   auf jeder Karte zu drücken, zu wählen oder einzutippen ist
  */
 async function movedInCalculator() {
   FILES["/daten/stand.json"].runtime_available = false; // das Modell braucht es dafür nicht
@@ -104,15 +112,17 @@ async function movedInCalculator() {
   };
   for (const group of document.querySelectorAll(".reglergruppe")) unfold(group);
   const values = {};
+  const controls = {};
   for (const card of document.querySelectorAll("details.karte")) {
     unfold(card);
+    controls[card.id] = controlsOn(card);
     for (const handle of handlesIn(card)) {
       move(handle);
       Object.assign(values, settingsIn(location.hash).values);
     }
   }
   const scenarios = [...document.querySelectorAll('.filter input[type="radio"]')].map((one) => one.closest("label").textContent.trim());
-  return { values, scenarios, later: inBox() };
+  return { values, scenarios, later: inBox(), controls };
 }
 let moved = null;
 /** Einmal für alle Prüfungen hier, denn es dauert einige Sekunden. */
@@ -135,6 +145,9 @@ async function openLevers() {
   return {
     host,
     levers,
+    draft,
+    setting,
+    open: left.open,
     /** Was jetzt eingestellt ist. Danach ist der Vorschlag wieder leer. */
     take() {
       const { values } = draft.content.settings;
@@ -188,6 +201,36 @@ test("jeden Regler und jedes Szenario des Rechners hat auch der Arbeitsplatz, un
     [...switcher.querySelectorAll("button")].map((one) => one.textContent),
     scenarios,
   );
+});
+
+test("jede Karte hat am Arbeitsplatz dieselben Schieber, Felder, Häkchen, Listen und Knöpfe wie im Rechner", async () => {
+  const { controls } = await calculator();
+  const { host, levers, setting, open: openAt } = await openLevers();
+  for (const id of levers.cards) if (levers.pairOf(id)?.lead === id) setting.couple(id, false); // im Rechner steht jeder für sich
+  const other = {};
+  for (const [id, wanted] of Object.entries(controls)) {
+    if (levers.inside.includes(id.slice(2))) continue; // hat hier keine eigene Karte, seine Zeile steht auf der Karte des Topfs wie im Rechner auch
+    if (id.startsWith("r-")) openAt(id.slice(2)); // «u-pflege» ist eine unsichere Annahme, die stehen alle schon da
+    const card = host.querySelector(`details[id="${id}"]`);
+    if (card !== null) say(card, "toggle");
+    const here = card === null ? [] : controlsOn(card);
+    if (String(here) !== String(wanted)) other[id] = { rechner: wanted, arbeitsplatz: here };
+  }
+  assert.deepEqual(other, {});
+  assert.ok(Object.keys(controls).length > 90 && controls["r-immigration"].some((one) => one.startsWith("input checkbox")));
+});
+
+test("nimmt «Zurück» ein Paar wieder auseinander, geht jede Karte bei ihrem Regler auf, auch wenn eine Notiz vorher zum zweiten führte", async () => {
+  const [men, women] = ["reference_age_men", "reference_age_women"];
+  const { host, draft, setting, open: openAt } = await openLevers();
+  openAt(women); // noch gekoppelt, also auf der gemeinsamen Karte
+  const at = (value) => ({ reform: { value, start: 2030 } });
+  draft.content = { ...draft.content, settings: { scenario: "base", values: { [men]: at(67), [women]: at(66) } } };
+  setting.sync();
+  const cardOf = (id) => host.querySelector(`.w-lever[data-lever="${id}"] details.karte`);
+  cardOf(men).open = true;
+  say(cardOf(men), "toggle");
+  assert.deepEqual([cardOf(men).open, cardOf(women).open], [true, false]);
 });
 
 test("was niemand beschliessen kann, ist am Arbeitsplatz eine Annahme und keine Massnahme, so wie im Modell", async () => {
@@ -259,6 +302,16 @@ test("«Zuwanderung nach 2055» suchen und stellen: eine eigene Annahme, auf der
   const isMarked = (row) => row.classList.contains("w-in");
   assert.deepEqual(look("Zuwanderung").map(isMarked), [true, true]);
   assert.deepEqual(look("Teuerung nach 2040").map(isMarked), [false]);
+
+  type(field("regler:immigration.comment"), "Die Nachbarländer altern auch.");
+  for (const view of ["bild", "text"]) {
+    inHead(T[`darstellung.${view}`]).click();
+    const shown = await until(
+      () => document.querySelector('.a-desk li[data-spot="regler:immigration"]')?.textContent,
+      `${view}: Warum die Person so rechnet, liest niemand`,
+    );
+    assert.ok(shown.startsWith("Einwanderungen pro Jahr") && shown.endsWith("Die Nachbarländer altern auch."), shown);
+  }
 });
 
 test("der Kasten «Womit das Modell weiterrechnet» hat dieselben Annahmen wie im Rechner, und jeder Knopf führt zu ihrem Griff", async () => {
