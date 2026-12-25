@@ -4,8 +4,10 @@
 
 import { audit } from "../kern/index.js";
 import { forgetGone, rememberGone } from "../kern/loeschliste.js";
+import { displayNames } from "../konten/personen.js";
 import { clock, db, queueMail } from "../plattform/index.js";
 import { ApiError } from "../rahmen/fehler.js";
+import { openAppeal, reasonFor } from "../verwaltung/gruende.js";
 import { isLinkOpen } from "./link.js";
 
 // Auch im Papierkorb. Sonst legte die Person den Entwurf hinein, bis der Fall zu ist, und holte ihn danach mit einem neuen Link zurück
@@ -70,13 +72,15 @@ export async function closeLink(code, { rule, reason }, by) {
   await rememberGone(row.id, "link_closed");
 }
 
-/** Lässt ihn wieder zu. */
-export async function openLink(code, by) {
+/** Lässt ihn wieder zu. @param {{ reason?: string }} [decision] reason: ein eigener Satz fürs Protokoll */
+export async function openLink(code, by, { reason: own } = {}) {
   const row = await find(code);
   if (!row) throw new ApiError("not_found");
   if (row.owner_id === by.id) throw new ApiError("not_allowed");
   if (row.closed_at === null) throw new ApiError("conflict");
-  await decideOn(row, audit(by, "draft.open", `entwurf:${code}`), [
+  const names = [...(await displayNames([row.owner_id])).values()];
+  const reason = reasonFor("draft.open", { own, names, appeal: await openAppeal({ document: row.id, isDraft: true }) });
+  await decideOn(row, audit(by, "draft.open", `entwurf:${code}`, reason), [
     ["DELETE FROM link_gate WHERE document_id = ?", row.id],
     queueMail("link_reopened", { member: row.owner_id }, { code }),
   ]);

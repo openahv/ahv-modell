@@ -2,6 +2,7 @@
 // Server, gleich.test.js vergleicht. Die Prüfkarte zu einer Person steht in pruefkarte.js.
 
 import { inDays, list, now, Refusal } from "../attrappe.js";
+import { FIXED } from "../verwaltung/gruende.js";
 import { RULES } from "../verwaltung/regeln.js";
 import { TICKETS } from "./beispiele-meldungen.js";
 import { contactOf, decideTicket, isForOthers, RESULTS, ticketCase, ticketCases, ticketView } from "./meldungen.js";
@@ -25,7 +26,12 @@ export function seed(state, { PROPOSALS }) {
     chat_provider: "beispiel",
   };
   const approved = PROPOSALS.flatMap(({ code, editions }) =>
-    editions.map(({ number, published_at: at }) => ({ at, action: "edition.approve", object: `vorschlag:${code}/${number}`, reason: "" })),
+    editions.map(({ number, published_at: at }) => ({
+      at,
+      action: "edition.approve",
+      object: `vorschlag:${code}/${number}`,
+      reason: FIXED["edition.approve"],
+    })),
   );
   const closed = TICKETS.filter(({ result }) => result).map(({ code, result, closed_at: at }) => ({
     at: inDays(-at),
@@ -59,6 +65,15 @@ const inboxOf = (state) =>
     a.due_at.localeCompare(b.due_at),
   );
 
+/** Der eigene Satz, nach einem Einspruch die Nummer des Falls, sonst der feste. isMeant: Geht es bei diesem Einspruch darum? */
+function reasonFor(state, action, own, isMeant) {
+  const appeal =
+    action.endsWith(".show") || action === "draft.open"
+      ? state.tickets.find((one) => one.kind === "appeal" && one.state !== "closed" && isMeant(one))
+      : null;
+  return own?.trim() || (appeal ? `nach Einspruch, Fall ${appeal.code}` : (FIXED[action] ?? ""));
+}
+
 // ---- Personen -----------------------------------------------------------------------------------------------------------------------------------
 
 const confirmedOf = (state, id) => state.verifications.find((entry) => entry.member === id && entry.status === "confirmed") ?? null;
@@ -89,7 +104,9 @@ function decidePerson({ state, path, body, member: by }) {
   if (REASON_IN_MAIL.has(body.decision) && reason.length > LONGEST_REASON) throw invalid("reason");
   if (body.decision === "hide" && !body.rule) throw invalid("rule");
   if (!PERSON[body.decision]?.(member, body)) throw new Refusal("conflict");
-  record(state, { action: `account.${body.decision}`, object: `konto:${member.id}`, reason: [body.rule, reason].filter(Boolean).join(": ") });
+  const action = `account.${body.decision}`;
+  const isMeant = ({ about, subject }) => about === member.id && subject === "person";
+  record(state, { action, object: `konto:${member.id}`, reason: [body.rule, reasonFor(state, action, reason, isMeant)].filter(Boolean).join(": ") });
 }
 
 // ---- Schalter und Einstellungen ----------------------------------------------------------------------------------------------------------------
@@ -139,7 +156,9 @@ export const handlers = {
   getEditionCase: ({ state, path }) => found(editionCases(state, `${path.code}/${path.number}`)[0]),
   decideEdition({ state, path, body }) {
     decideEdition(state, path, withKnownRule(body));
-    record(state, { action: `edition.${body.decision}`, object: `vorschlag:${path.code}/${path.number}`, reason: body.rule ?? "" });
+    const action = `edition.${body.decision === "statement" && !body.statement?.text?.trim() ? "statement_gone" : body.decision}`;
+    const isMeant = ({ document, subject }) => document === path.code && !subject.startsWith("entwurf:");
+    record(state, { action, object: `vorschlag:${path.code}/${path.number}`, reason: body.rule || reasonFor(state, action, body.reason, isMeant) });
   },
   /** link_gate am Dokument: Der geheime Link ist abgeschaltet. Solange zeigt er nichts, und die Person erstellt keinen neuen. */
   decideDraft({ state, path, body, member }) {
@@ -152,7 +171,11 @@ export const handlers = {
     if (decision === "hide" && !rule) throw invalid("rule");
     if ((decision === "hide") === Boolean(document.link_gate)) throw new Refusal("conflict");
     document.link_gate = decision === "hide" ? { rule, reason: reason.trim() || null, at: now() } : null;
-    record(state, { action: decision === "hide" ? "draft.close" : "draft.open", object: `entwurf:${path.code}`, reason: rule });
+    record(state, {
+      action: decision === "hide" ? "draft.close" : "draft.open",
+      object: `entwurf:${path.code}`,
+      reason: rule || reasonFor(state, "draft.open", reason, ({ subject }) => subject === `entwurf:${path.code}`),
+    });
   },
   findPeople({ state, query }) {
     const wanted = query.query.trim().toLowerCase();

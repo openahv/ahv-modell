@@ -8,6 +8,7 @@ import { announce, clear, el, errorText, field, monthsInWords, onSubmit, showErr
 import { loadData } from "../daten.js";
 import { currentModel } from "../modell.js";
 import { textsOf } from "../texte.js";
+import { reasonField } from "../verwaltung/grundfeld.js";
 import { calibrate, computeResult, ResultError } from "./ergebnis.js";
 import { allTyped, markTyped, missing, personTexts } from "./getippt.js";
 import { differences, wordChanges } from "./unterschied.js";
@@ -287,6 +288,7 @@ export async function showApproval(host, item, { onDone = null } = {}) {
     }
   };
 
+  const why = await reasonField("edition.approve");
   const approveForm = ({ calibration, card, result }) => {
     const reason = el("textarea", { maxlength: 400, rows: 2 });
     const correction = el("div", { hidden: true }, field(t("berichtigung.grund"), reason, { hint: t("berichtigung.hinweis"), name: "correction" }));
@@ -296,6 +298,7 @@ export async function showApproval(host, item, { onDone = null } = {}) {
       el("p", { class: "p-hint" }, t("freigabe.gilt", { version: result.model.version, stand: result.model.commit.slice(0, 7) })),
       correction,
       el("div", { class: "p-buttons" }, el("button", { type: "submit", class: "knopf" }, t("freigabe.knopf"))),
+      why.node,
     );
     onSubmit(form, async () => {
       const body = { model_fingerprint: result.model.fingerprint, basis: details.basis, calibration, card, result };
@@ -310,7 +313,7 @@ export async function showApproval(host, item, { onDone = null } = {}) {
         return;
       }
       try {
-        await send(`/admin/editions/${item.ref}`, "POST", { decision: "approve" });
+        await send(`/admin/editions/${item.ref}`, "POST", { decision: "approve", ...why.read() });
       } catch (error) {
         const own = { not_verified: "freigabe.person", too_many: "freigabe.reihe", conflict: "freigabe.veraltet" }[error.code];
         if (!own) throw error;

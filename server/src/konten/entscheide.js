@@ -5,6 +5,7 @@ import { audit } from "../kern/index.js";
 import { forgetGone, rememberGone } from "../kern/loeschliste.js";
 import { clock, db, queueMail } from "../plattform/index.js";
 import { ApiError } from "../rahmen/fehler.js";
+import { openAppeal, reasonFor } from "../verwaltung/gruende.js";
 import { publicUrl } from "./abruf.js";
 import { removeAccess } from "./anmelden.js";
 import { canBeStrong, sourceOf } from "./belege.js";
@@ -230,7 +231,7 @@ const DECISIONS = {
           by.id,
           person.id,
         ],
-        log(by, "reject", person, { rule: decision.rule }),
+        log(by, "reject", person, { rule: decision.rule || reasonFor("account.reject") }), // Der Satz geht an die Person
         queueMail("person_rejected", { member: person.id }),
       ]);
       return;
@@ -263,7 +264,7 @@ const DECISIONS = {
         person.id,
       ],
       savePending(person.id, rest),
-      name && audit(by, "account.rename", `konto:${person.id}`),
+      name && audit(by, "account.rename", `konto:${person.id}`, reasonFor("account.rename")),
       log(by, "approve_changes", person, { rule: fields.join(", "), reason: decision.reason }),
       queueMail("profile_approved", { member: person.id }),
     ]);
@@ -315,9 +316,10 @@ const DECISIONS = {
 
   async show(person, decision, by) {
     if ((await profileOf(person.id)).hidden_at === null) throw new ApiError("conflict");
+    const reason = reasonFor("account.show", { own: decision.reason, appeal: await openAppeal({ person: person.id }) });
     await db.batch([
       ["UPDATE profile SET hidden_at = NULL, hidden_by = NULL, hidden_rule = NULL, hidden_reason = NULL WHERE member_id = ?", person.id],
-      log(by, "show", person, decision),
+      log(by, "show", person, { reason }),
       queueMail("profile_shown", { member: person.id }),
     ]);
     await forgetGone(person.id, "hidden");
@@ -327,7 +329,10 @@ const DECISIONS = {
   async text_ok(person, decision, by) {
     const profile = await seenProfile(person, decision);
     if (profile.text_changed_at === null) throw new ApiError("conflict");
-    await decideOn(profile, [["UPDATE profile SET text_changed_at = NULL WHERE member_id = ?", person.id], log(by, "text_ok", person, decision)]);
+    await decideOn(profile, [
+      ["UPDATE profile SET text_changed_at = NULL WHERE member_id = ?", person.id],
+      log(by, "text_ok", person, { reason: reasonFor("account.text_ok", { own: decision.reason }) }),
+    ]);
   },
 
   /** Sperren wirkt sofort: Alle Geräte sind abgemeldet, alles Öffentliche ist zu. Anmelden geht noch, aber nur zum Herausgeben und Löschen. */

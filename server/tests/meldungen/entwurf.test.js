@@ -4,6 +4,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { FIXED } from "../../../web/static/js/plattform/verwaltung/gruende.js";
 import { goneBefore } from "../../src/kern/loeschliste.js";
 import { exportFor } from "../../src/oeffentlich/index.js";
 import { runTasks } from "../../src/plattform/aufgaben.js";
@@ -215,7 +216,7 @@ test("Punkt 5: Im Protokoll stehen Kennung und Regel, nie der Name, und die Mail
     rows.map((row) => ({ ...row })),
     [
       { actor_id: "team", action: "draft.close", object: `entwurf:${all.one.code}`, reason: "privat" },
-      { actor_id: "team", action: "draft.open", object: `entwurf:${all.one.code}`, reason: "" },
+      { actor_id: "team", action: "draft.open", object: `entwurf:${all.one.code}`, reason: FIXED["draft.open"] },
     ],
   );
   const sent = await mailsAbout(all);

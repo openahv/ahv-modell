@@ -80,7 +80,7 @@ async function decideDraft(code, { decision, ...more }, by) {
   const about = "SELECT 1 FROM ticket t JOIN document d ON d.id = t.document_id WHERE d.code = ? AND t.subject = 'entwurf:' || d.code LIMIT 1";
   if ((await db.value(about, code)) === null) throw new ApiError("not_found");
   if (decision === "hide") return closeLink(code, more, by);
-  if (decision === "show") return openLink(code, by);
+  if (decision === "show") return openLink(code, by, more);
   throw new ApiError("invalid", { field: "decision" });
 }
 

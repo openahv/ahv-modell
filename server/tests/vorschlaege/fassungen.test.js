@@ -80,7 +80,7 @@ test("die erste Fassung wartet, friert alles ein und erscheint erst mit Ergebnis
     actor_id: "team",
     action: "edition.approve",
     object: `vorschlag:${one.code}/1`,
-    reason: "",
+    reason: "Zahlen nachgerechnet, keine Regel verletzt",
   });
 });
 

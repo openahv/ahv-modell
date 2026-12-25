@@ -1,11 +1,12 @@
 // Eine Person, eine Meldung oder einen Vorschlag finden. Zu einer Person steht da, was das Team wissen darf, und was es tun kann: sperren, abmelden, den
-// Zugang zurücksetzen, die Bestätigung entziehen, das Profil verbergen. Jedes verlangt einen Grund, den zweiten Faktor und steht im Protokoll.
+// Zugang zurücksetzen, die Bestätigung entziehen, das Profil verbergen. Jedes verlangt einen Grund, den zweiten Faktor und steht im Protokoll. Nur beim Wieder-Zeigen gibt es einen festen Grund.
 
 import { call } from "../api.js";
 import { announce, clear, el, field, fromStage, onSubmit, openDialog, patiently } from "../bausteine.js";
 import { hasPage } from "../konten/teile.js";
 import { formatDay } from "../zahlen.js";
 import { sentenceFor } from "./fall-meldung.js";
+import { FIXED } from "./gruende.js";
 import { ruleForm } from "./regelwahl.js";
 
 const CODE = /^(?:meldung\s+)?([2-9A-HJKMNP-TV-Z]{6})$/i;
@@ -88,12 +89,14 @@ export function finder({ t, member }, host) {
   async function act(person, name) {
     if (name === "hide") return hideProfile(person);
     const { danger = false, isMailed = false } = ACTIONS[name];
+    const isFree = `account.${name}` in FIXED;
+    const hint = isFree ? t("grund.fest_zeigen", { satz: FIXED[`account.${name}`] }) : t(isMailed ? "person.grund_satz_mail" : "person.grund_satz");
     const reason = el("textarea", { maxlength: 400 });
     const ask = el(
       "form",
       {},
       el("p", {}, t(`person.${name}_satz`)),
-      field(t("person.grund"), reason, { hint: t(isMailed ? "person.grund_satz_mail" : "person.grund_satz"), name: "reason" }),
+      field(isFree ? t("grund.eigener") : t("person.grund"), reason, { hint, name: "reason" }),
       el("div", { class: "p-buttons" }, el("button", { type: "submit", class: danger ? "p-danger" : "knopf" }, t(`person.${name}`))),
     );
     const dialog = openDialog(`${t(`person.${name}`)}: ${person.name}`, ask, { keep: true });
@@ -104,7 +107,7 @@ export function finder({ t, member }, host) {
       reason.focus();
     };
     onSubmit(ask, async () => {
-      if (!reason.value.trim()) return problem(t("person.grund_fehlt"));
+      if (!isFree && !reason.value.trim()) return problem(t("person.grund_fehlt"));
       try {
         await call("POST", `/admin/people/${encodeURIComponent(person.id)}`, { decision: name, reason: reason.value.trim() });
       } catch (error) {

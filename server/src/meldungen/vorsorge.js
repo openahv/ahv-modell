@@ -24,7 +24,7 @@ const DRAFT = 0; // steht statt der Nummer einer Fassung, wenn es um den Link zu
 /** Verbirgt oder zeigt, was ein Fall meint. Beim Entwurf geht nur der Link zu, die Arbeit der Person bleibt, wie sie ist. */
 function decideOn({ kind, ref }, decision, by) {
   if (kind === "person") return decidePerson(ref, decision, by === "system" ? { id: "system" } : by);
-  if (kind === "draft") return decision.decision === "hide" ? closeLink(ref, decision, by) : openLink(ref, by);
+  if (kind === "draft") return decision.decision === "hide" ? closeLink(ref, decision, by) : openLink(ref, by, decision);
   return decideEdition(ref.split("/")[0], numberIn(ref), decision, by);
 }
 
@@ -92,7 +92,7 @@ export async function release(ticket, by) {
   const target = await targetOf(ticket);
   if (target === null) return;
   const isDraft = target.kind === "draft";
-  if (target.paused) await decideOn(target, { decision: "show" }, by);
+  if (target.paused) await decideOn(target, { decision: "show", reason: `nach Meldung ${ticket.code}, keine Regel verletzt` }, by);
   await db.batch([
     [
       "UPDATE precaution SET released_at = ? WHERE released_at IS NULL AND ((document_id = ? AND (number = 0) = ?) OR (document_id IS NULL AND member_id = ?))",

@@ -646,7 +646,7 @@ test("ein Nein nennt den Grund, und die Person kann es neu versuchen", async () 
   assert.equal(await db.value("SELECT pending_email FROM verification"), null, "auch nach einem Nein bleibt die Adresse nicht liegen");
   assert.equal(
     await db.value("SELECT reason FROM audit_log WHERE action = 'account.reject'"),
-    "",
+    "der Beleg genügt nicht",
     "ins Protokoll kommt der Satz nicht, darin könnte ein Name stehen",
   );
   assert.equal((await begin({ method: "call" })).status, 201);

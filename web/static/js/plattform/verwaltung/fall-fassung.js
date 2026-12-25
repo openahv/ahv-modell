@@ -8,6 +8,7 @@ import { textsOf } from "../texte.js";
 import { showApproval } from "../vorschlaege/freigabe.js";
 import { formOf } from "./antworten.js";
 import { sentenceFor } from "./fall-meldung.js";
+import { reasonField } from "./grundfeld.js";
 import { checkList } from "./pruefliste.js";
 import { ruleForm } from "./regelwahl.js";
 import { dueInWords } from "./zeit.js";
@@ -25,7 +26,7 @@ const KIND = { proposal: "vorschlag", chart: "grafik", deck: "folien" };
 export async function showEdition(page, host, ref, { now, quiet, waits, finished, signal }) {
   const { t, member } = page;
   const path = `/admin/editions/${ref}`;
-  const konten = await textsOf("konten");
+  const [konten, why] = await Promise.all([textsOf("konten"), reasonField("edition.show")]);
   const [code, number] = ref.split("/");
   const heading = el("h2", { tabindex: -1 });
   const load = () =>
@@ -114,7 +115,7 @@ export async function showEdition(page, host, ref, { now, quiet, waits, finished
     const showAgain = async ({ target }) => {
       target.disabled = true;
       try {
-        await decide({ decision: "show" }, "fassung.zeigen_fertig");
+        await decide({ decision: "show", ...why.read() }, "fassung.zeigen_fertig");
       } catch (error) {
         announce(error.code === "conflict" ? t("fassung.schon") : sentenceFor(t, error));
         target.disabled = false;
@@ -135,6 +136,7 @@ export async function showEdition(page, host, ref, { now, quiet, waits, finished
             !isMine && details.state === "hidden" ? button(t("fassung.zeigen"), showAgain, "knopf") : null,
           ].filter(Boolean),
         ),
+        ...(!isMine && details.state === "hidden" ? [why.node] : []),
       );
       if (hasFocus) actions.querySelector("button")?.focus();
     }
