@@ -13,6 +13,24 @@ import { valueAt } from "./reihen.js";
 const UNITS = /(\d) (?=(?:Prozent|Milliarden|Millionen|Franken|Monat|Jahr|Kind|Person))/g; // «1,8 Milliarden» bleibt auf einer Zeile
 const MARK = /\{([a-z0-9_/-]+)(?:@(\d{4}))?((?:[*/]\d+)*)((?:\|(?:\d|abs))*)\}/g;
 
+const PLAIN = /^\{[a-z0-9_-]+@\d{4}\}$/;
+
+/**
+ * Ein eigener Satz als Stücke: Text und Marken abwechselnd, der Text steht an jeder geraden Stelle. Nur was hier eine Marke ist, wird im Bild zur Zahl. Alles
+ * andere in geschweiften Klammern steht wörtlich da, zum Beispiel «{99 Milliarden}».
+ */
+export function piecesOf(sentence) {
+  const pieces = [];
+  let last = 0;
+  for (const { 0: mark, index } of sentence.matchAll(MARK)) {
+    pieces.push(sentence.slice(last, index), mark);
+    last = index + mark.length;
+  }
+  return [...pieces, sentence.slice(last)];
+}
+/** In eigenen Sätzen gilt nur {r1@2040}. Mit einem Rechenzeichen darin stünde eine andere Zahl da als in der Reihe, und niemand sähe es. */
+export const onlyPlainMarks = (sentence) => piecesOf(sentence).every((piece, index) => index % 2 === 0 || PLAIN.test(piece));
+
 /**
  * Setzt die Zahlen in einen Satz ein. Fehlt eine, ist das ein Fehler und nie eine leere Stelle.
  * @param {string} sentence

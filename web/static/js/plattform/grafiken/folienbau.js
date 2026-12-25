@@ -327,7 +327,8 @@ async function pageOf(slide, about) {
   if (slide.layout === "number" && slide.number) {
     const asked = { ...slide.number, series: scenario ? withScenario(slide.number.series, scenario) : slide.number.series };
     const known = stored?.series[`${slide.id}.s1`];
-    number = known ? { series: known, value: known.y[0] } : await resolveNumber(asked).catch(whenGone);
+    if (known) number = { series: known, value: known.y[0] };
+    else if (!stored) number = await resolveNumber(asked).catch(whenGone); // Neben abgelegten Zahlen steht nie eine von heute
     if (number) number.year = slide.number.x;
   }
   const there = charts.filter(Boolean);
@@ -349,6 +350,7 @@ async function pageOf(slide, about) {
     title: slide.title || there[0]?.content.title || "",
     boxes: [...boxes, ...foot.boxes],
     notes: slide.notes ?? "",
+    isIncomplete: there.length < wanted.length || (slide.layout === "number" && number === null),
     hints: there.flatMap(({ around }) => [around.reading, around.misreading].filter(Boolean)),
     scenario: stored ? null : scenarioOf(slide), // in einer veröffentlichten Fassung gelten die Zahlen von damals, und die gibt es nur für ein Szenario
     sources: [...there.flatMap(sourcesIn), ...(number?.series.sources ?? [])],

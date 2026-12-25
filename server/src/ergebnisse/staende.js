@@ -13,9 +13,10 @@ export async function siteModel() {
 /** SQL: die Zeile aus edition_result, mit der die Fassung `e` erschienen ist. Eine Berichtigung behält den Tag, an dem zuerst gerechnet wurde. */
 export const FIRST = "r.computed_at <= e.published_at ORDER BY r.computed_at DESC, r.rowid DESC LIMIT 1";
 
-const LEFT_OUT = new Set(["model", "computed_at"]);
+// Bei Grafiken nennt «sources» auch den Stand des Modells und «as_of» den Tag des Abrufs. Beides ändert sich, ohne dass eine Zahl anders ist
+const LEFT_OUT = new Set(["model", "computed_at", "sources", "as_of"]);
 
-/** Stehen in zwei Ergebnissen dieselben Zahlen? Das Modell und der Tag dürfen sich unterscheiden. */
+/** Stehen in zwei Ergebnissen dieselben Zahlen? Das Modell, die Quellenangabe und der Tag dürfen sich unterscheiden. */
 export function sameNumbers(one, other) {
   if (typeof one === "number" && typeof other === "number") return isClose(one, other);
   if (one === null || other === null || typeof one !== "object" || typeof other !== "object") return one === other;
