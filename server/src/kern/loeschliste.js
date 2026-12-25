@@ -23,7 +23,7 @@ const remember = (subject, what, at) => [
 
 /**
  * @param {string} subject Kennung des Kontos, Dokuments, Passkeys, der Notiz oder Meldung
- * @param {"erased" | "editions_erased" | "hidden" | "withdrawn" | "blocked" | "team_ended" | "revoked" | "renamed" | "factor_removed" | "password_gone" | "codes_gone" | "mail_changed"} what
+ * @param {"erased" | "editions_erased" | "hidden" | "withdrawn" | "link_closed" | "blocked" | "team_ended" | "revoked" | "renamed" | "factor_removed" | "password_gone" | "codes_gone" | "mail_changed"} what
  */
 export const rememberGone = (subject, what) => secondDb.run(...remember(subject, what, clock.now()));
 
@@ -62,6 +62,7 @@ const READABLE = {
       "SELECT document_id AS subject, max(withdrawn_at) AS at FROM edition WHERE published_at IS NOT NULL AND withdrawn_at > ? GROUP BY document_id",
       since,
     ),
+  link_closed: (since) => db.all("SELECT document_id AS subject, closed_at AS at FROM link_gate WHERE closed_at > ?", since),
   editions_erased: (since) =>
     db.all(
       `SELECT subject, max(at) AS at FROM (SELECT id AS subject, deleted_at AS at FROM document UNION ALL SELECT object, withdrawn_at FROM consent WHERE purpose = 'publish')
@@ -77,7 +78,19 @@ const READABLE = {
 };
 
 // Rückgängig gemacht, und das Streichen hier ging schief. Das Protokoll weiss, was zuletzt galt.
-const UNDONE = { blocked: "account.unblock", hidden: "account.show", revoked: "account.confirm" };
+const inLog = (action) => (since) => db.all(FROM_LOG, action, since);
+const UNDONE = {
+  blocked: inLog("account.unblock"),
+  hidden: inLog("account.show"),
+  revoked: inLog("account.confirm"),
+  // Bei einem Entwurf steht im Protokoll die Kennung aus der Adresse, in der Liste die innere
+  link_closed: (since) =>
+    db.all(
+      `SELECT d.id AS subject, max(a.at) AS at FROM audit_log a JOIN document d ON d.code = substr(a.object, 9)
+       WHERE a.action = 'draft.open' AND a.object LIKE 'entwurf:%' AND a.at > ? GROUP BY d.id`,
+      since,
+    ),
+};
 
 // Steht etwas auf der Liste und ist in der Hauptdatenbank trotzdem wieder da, wurde eine Sicherung zurückgespielt, ohne die Liste anzuwenden. Es zählt nur,
 // was älter ist als der Eintrag. Was jemand seither neu eingereicht, freigegeben oder eingerichtet hat, darf da sein.
@@ -89,6 +102,8 @@ const BACK_AGAIN = {
              SELECT 1 FROM edition e WHERE e.document_id = gone_id AND e.state = 'public' AND e.published_at <= gone_at AND coalesce(e.decided_at, '') <= gone_at)`,
   withdrawn: `SELECT gone_id FROM entry WHERE EXISTS (
                 SELECT 1 FROM edition e WHERE e.document_id = gone_id AND e.state = 'public' AND e.withdrawn_at IS NULL AND e.published_at <= gone_at)`,
+  link_closed:
+    "SELECT gone_id FROM entry JOIN document d ON d.id = gone_id WHERE NOT EXISTS (SELECT 1 FROM link_gate g WHERE g.document_id = gone_id)",
   blocked: "SELECT gone_id FROM entry JOIN member m ON m.id = gone_id AND m.status = 'active'",
   team_ended: "SELECT gone_id FROM entry JOIN member m ON m.id = gone_id AND m.role = 'team'",
   revoked: `SELECT gone_id FROM entry WHERE EXISTS (
@@ -124,8 +139,8 @@ export const goneEntries = (what) => secondDb.all("SELECT subject, at FROM stop_
  */
 export async function compareLists() {
   const since = clock.plus({ days: -KEEP_DAYS });
-  for (const [what, action] of Object.entries(UNDONE)) {
-    const rows = await db.all(FROM_LOG, action, since);
+  for (const [what, read] of Object.entries(UNDONE)) {
+    const rows = await read(since);
     for (let i = 0; i < rows.length; i += 50)
       await secondDb.batch(
         rows.slice(i, i + 50).map(({ subject, at }) => ["DELETE FROM stop_list WHERE subject = ? AND what = ? AND at < ?", subject, what, at]),

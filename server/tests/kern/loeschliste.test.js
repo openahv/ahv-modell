@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { compareLists, forgetGone, rememberGone } from "../../src/kern/loeschliste.js";
 import { decidePerson } from "../../src/konten/personen.js";
+import { closeLink, openLink } from "../../src/oeffentlich/sperre.js";
 import { clock, db, secondDb } from "../../src/plattform/index.js";
 import { advanceClock } from "../../src/plattform/uhr.js";
 import { seed } from "../../werkzeuge/beispiele.js";
@@ -31,6 +32,7 @@ test("was beim ersten Mal nicht ankam, steht am Morgen da, mit dem Zeitpunkt des
     ["UPDATE profile SET hidden_at = ?, hidden_by = 'system', hidden_rule = 'regel' WHERE member_id = ?", decided, owner],
     ["UPDATE verification SET status = 'revoked', decided_at = ? WHERE member_id = ?", decided, owner],
     ["UPDATE member SET status = 'blocked' WHERE id = ?", owner],
+    ["INSERT INTO link_gate (document_id, closed_at, closed_by, rule) VALUES (?, ?, 'team-1', 'regel')", second, decided],
   ]);
   advanceClock({ hours: 5 });
   await compareLists();
@@ -40,6 +42,7 @@ test("was beim ersten Mal nicht ankam, steht am Morgen da, mit dem Zeitpunkt des
     ["editions_erased", third],
     ["hidden", first],
     ["hidden", owner],
+    ["link_closed", second],
     ["revoked", owner],
     ["withdrawn", second],
   ].map(([what, subject]) => `${what} ${subject}`);
@@ -105,6 +108,30 @@ test("Rückgängig Gemachtes, das hier stehen blieb, fällt in der Nacht weg", a
     assert.deepEqual(await listed(), [`${what} person`]);
     await decidePerson("person", { decision: back, ...REASON }, team);
   }
+});
+
+test("lässt das Team einen geheimen Link wieder zu, fällt der Eintrag spätestens in der Nacht weg", async () => {
+  await newServer({ stage: 3 });
+  const [document, other] = Object.values(await seed());
+  const code = await db.value("SELECT code FROM document WHERE id = ?", document);
+  const close = () => closeLink(code, { rule: "respekt" }, { id: "beispiel-team" });
+  await compareLists();
+  const before = await listed();
+  await close();
+  await compareLists();
+  assert.deepEqual(await listed(), [...before, `link_closed ${document}`].sort());
+  const { at } = await secondDb.one("SELECT at FROM stop_list WHERE what = 'link_closed'");
+  advanceClock({ hours: 1 });
+  await openLink(code, { id: "beispiel-team" });
+  for (const id of [document, other])
+    await secondDb.run("INSERT INTO stop_list (subject, what, at) VALUES (?, 'link_closed', ?) ON CONFLICT DO NOTHING", id, at); // das Streichen ging schief
+  await assert.rejects(compareLists(), /^Error: 1 Einträge/, "zum anderen Entwurf sagt das Protokoll nichts, darum fällt er auf");
+  assert.deepEqual(await listed(), [...before, `link_closed ${other}`].sort());
+  await forgetGone(other, "link_closed");
+  await close(); // Danach gilt es neu, und das alte Zulassen zählt nicht mehr
+  advanceClock({ hours: 1 });
+  await compareLists();
+  assert.deepEqual(await listed(), [...before, `link_closed ${document}`].sort());
 });
 
 test("ein späterer Eintrag zählt, ein früherer ändert nichts", async () => {
