@@ -270,6 +270,7 @@ BEGIN
     SELECT OLD.code, number, OLD.kind, date('now') FROM edition WHERE document_id = OLD.id AND published_at IS NOT NULL;
   -- Löscht die Person später das Konto, wüsste sonst niemand mehr, um wen es in dieser Meldung ging. Beim Löschen des Kontos selbst ist sie schon weg.
   UPDATE ticket SET about_id = OLD.owner_id WHERE document_id = OLD.id AND about_id IS NULL AND EXISTS (SELECT 1 FROM member WHERE id = OLD.owner_id);
-  UPDATE ticket SET evidence = NULL WHERE document_id = OLD.id
-    AND NOT (kind IN ('insult', 'threat', 'private_data', 'identity', 'unlawful') AND (state <> 'closed' OR result = 'hidden'));
+  -- Meldungen im selben Fall teilen sich eine Kopie. Sie bleibt, solange eine davon offen ist, sonst fehlte ihr der Beleg. Danach leert sie ticket_copy_gone.
+  UPDATE ticket SET evidence = NULL WHERE document_id = OLD.id AND NOT (kind IN ('insult', 'threat', 'private_data', 'identity', 'unlawful')
+    AND EXISTS (SELECT 1 FROM ticket t WHERE (t.id = ticket.id OR t.case_key = ticket.case_key) AND (t.state <> 'closed' OR t.result = 'hidden')));
 END;
