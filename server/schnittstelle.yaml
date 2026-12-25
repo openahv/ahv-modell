@@ -139,8 +139,8 @@ x-limits:
 #   10 240 kB haben 200 grosse Vorschläge Platz, mehr darf ein Konto ohnehin nicht haben, und 4 MB Verlauf.
 # - Die Datenbank fasst im Gratisplan 500 MB (developers.cloudflare.com/d1/platform/limits/, abgerufen am 25.12.2026). Davon bleiben 100 für alles
 #   Öffentliche und die Konten. Neue Konten gibt es höchstens 40 am Tag (x-limits, signup). Ein volles braucht wirklich 1,0 MB, wenn die Vorschläge gross
-#   sind, und 1,7 MB, wenn jemand es mit lauter winzigen Einträgen füllt (gemessen). Bis die 400 MB voll sind, dauert es also mindestens fünf Tage, an
-#   denen jemand jeden Tag 40 neue Postfächer braucht und sonst niemand ein Konto eröffnen kann. Das fällt auf.
+#   sind, und höchstens 2,5 MB, wenn jemand es mit lauter winzigen Einträgen und langen Namen füllt (gemessen). Bis die 400 MB voll sind, dauert es also
+#   mindestens vier Tage, an denen jemand jeden Tag 40 neue Postfächer braucht und sonst niemand ein Konto eröffnen kann. Das fällt auf.
 # - Bestätigte Personen kennt das Team mit Namen. Rund vierzig von ihnen müssten ihren ganzen Platz brauchen, bis die 400 MB voll sind.
 x-space:
   new: 1024 # solange noch kein Mensch im Team die Person bestätigt hat
