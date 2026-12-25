@@ -94,6 +94,13 @@ export const PAGES = [
     "gesperrtes Konto: Auch hier",
   ),
   page(
+    "Einspruch: gegen die Sperre geht als einer gegen das Profil hinaus",
+    "konto",
+    't("sperre.einspruch"), "konto")',
+    't("sperre.einspruch"))',
+    "gesperrtes Konto: Auch hier",
+  ),
+  page(
     "Sperre: Wer nicht mehr hineinkommt, soll seine Daten herunterladen",
     "anmelden",
     'else if (error.code === "blocked")',
@@ -163,6 +170,14 @@ export const PAGES = [
     to: 'node.removeAttribute("tabindex")',
     tests: ["tests/browser/rahmen.test.js"],
     only: "eine Formel",
+  },
+  {
+    name: "Kopf: Alter Text auf dem Gerät bleibt, solange sich niemand anmeldet",
+    file: "../web/static/js/plattform/rahmen.js",
+    from: "}\nforgetOld();\n",
+    to: "}\n",
+    tests: ["tests/browser/rahmen.test.js"],
+    only: "vor langer Zeit",
   },
   {
     name: "Kopf: Eine breite Tabelle ist nur mit der Maus zu sehen",

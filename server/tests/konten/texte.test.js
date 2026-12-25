@@ -102,8 +102,9 @@ test("das Protokoll des Teams lässt sich erst nach der Frist löschen, die auf 
 });
 
 // Wer den Wortlaut ändert, gibt ihm eine neue Fassung. Sonst stünde in der Datenbank, jemand habe etwas zugestimmt, das er nie gelesen hat.
+// «2027-01» ist die erste. Bis zum Start hat ihr niemand zugestimmt, nur darum durfte sich ihr Wortlaut am 25.12.2026 noch ändern.
 const AGREED = {
-  "2027-01": { account: "7c1cdd61c9e244fa", publish: "f30d4a4bbcc0cc49" },
+  "2027-01": { account: "7d2fb0f90a471fcf", publish: "a87851ebe799c492" },
 };
 test("jede Einwilligung steht wörtlich auf der Datenschutzseite, und ein neuer Wortlaut braucht eine neue Fassung", () => {
   for (const [purpose, version] of Object.entries(WORDING)) {

@@ -4,12 +4,14 @@
 // - Auf einem fremden Gerät bleibt nichts liegen (W-14). Dann gibt es Ungesendetes nur im offenen Fenster.
 // - Was einem Konto gehört, bekommt nie ein anderes. Darum steht vor jedem Schlüssel die Kennung der Person.
 // - Wer sich abmeldet, nimmt alles mit. Das erledigt sitzung.js, es löscht die ganze Datenbank «openahv.konto». Wartet dort auch etwas von jemand anderem,
-//   dessen Sitzung nur abgelaufen ist, zieht es vorher um, bis diese Person wieder da ist.
+//   dessen Sitzung nur abgelaufen ist, zieht es vorher um, bis diese Person wieder da ist, höchstens dreissig Tage.
 //
 // localStorage geht dafür nicht: Es hält die Seite bei jedem Schreiben an, und bei 5 MB ist Schluss.
 
 export const DATABASE = "openahv.konto";
 const OTHERS = "openahv.konto.andere";
+const DUE = "openahv.andere"; // ab wann dort etwas zu löschen ist. In localStorage sieht es jede Seite, ohne die Datenbank zu öffnen (rahmen.js)
+const KEEP = 30 * 24 * 60 * 60 * 1000;
 const STORE = "ungesendet";
 
 const asPromise = (request) =>
@@ -102,17 +104,30 @@ const othersStore = storeIn(OTHERS);
 /** Vor dem Abmelden: Was einer anderen Person gehört, zieht um. Danach löscht sitzung.js den Rest. */
 export async function keepOthers(memberId) {
   if (!(await exists(DATABASE))) return;
-  for (const key of await deviceStore.keys()) if (key[0] !== memberId) await othersStore.write(key, await deviceStore.read(key));
+  const since = Date.now();
+  for (const key of await deviceStore.keys()) if (key[0] !== memberId) await othersStore.write(key, { since, value: await deviceStore.read(key) });
+  await noteDue();
+}
+/** Merkt sich, wann das Älteste an der Reihe ist. Liegt nichts mehr da, verschwindet alles. */
+async function noteDue() {
+  const keys = (await exists(OTHERS)) ? await othersStore.keys() : [];
+  const days = await Promise.all(keys.map(async (key) => (await othersStore.read(key)).since));
+  if (days.length) return localStorage.setItem(DUE, String(Math.min(...days) + KEEP));
+  localStorage.removeItem(DUE);
+  indexedDB.deleteDatabase(OTHERS);
+}
+/** Kam jemand dreissig Tage nicht wieder, verschwindet sein Text von diesem Gerät. Das löst jede Seite aus, auch ohne Anmeldung. */
+export async function forgetOld() {
+  for (const key of await othersStore.keys()) if ((await othersStore.read(key)).since + KEEP <= Date.now()) await othersStore.erase(key);
+  await noteDue();
 }
 async function bringBack(memberId) {
   if (!(await exists(OTHERS))) return;
-  const keys = await othersStore.keys();
-  const mine = keys.filter(([member]) => member === memberId);
-  for (const key of mine) {
-    if ((await deviceStore.read(key)) === null) await deviceStore.write(key, await othersStore.read(key));
+  for (const key of (await othersStore.keys()).filter(([member]) => member === memberId)) {
+    if ((await deviceStore.read(key)) === null) await deviceStore.write(key, (await othersStore.read(key)).value);
     await othersStore.erase(key);
   }
-  if (mine.length === keys.length) indexedDB.deleteDatabase(OTHERS);
+  await noteDue();
 }
 
 /**
