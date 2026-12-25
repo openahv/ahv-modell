@@ -68,7 +68,8 @@ function byWords(text) {
 /**
  * Die Grafiken zu einer Frage, die beste zuerst. Die Suche der ganzen Seite versteht ganze Fragen, Alltagswörter und Tippfehler. Passt ihr nichts gut
  * genug, schweigt sie. Hier kommen dann die ersten ihrer Rangfolge, und die Seite sagt, dass es nur die nächsten sind.
- * @returns {Promise<{ names: string[], how: "fits" | "near" | "words" }>} near: Nichts passt, diese kommen der Frage am nächsten. words: ohne die Suche
+ * @returns {Promise<{ names: string[], how: "fits" | "near" | "words", answer?: { id: string, title: string } }>} near: Nichts passt, diese kommen der
+ *   Frage am nächsten. words: ohne die Suche. answer: die fertige Antwort, die passt, falls es eine gibt
  */
 async function find(text) {
   const search = await inTime(siteSearch());
@@ -77,9 +78,11 @@ async function find(text) {
     .ranked(text)
     .map(({ place, score }) => ({ name: place.id.replace("grafiken.", ""), score }))
     .filter(({ name }) => cards.has(name));
-  const fits = (await search.searchSite(text, "", { kinds: ["chart"], count: 1 })).length > 0;
+  const best = async (kind) => (await search.searchSite(text, "", { kinds: [kind], count: 1 }))[0];
+  const [chart, answer] = await Promise.all([best("chart"), best("answer")]);
+  const fits = chart !== undefined;
   const chosen = fits ? found.filter(({ score }) => score >= found[0].score * SHARE).slice(0, BEST) : found.slice(0, NEAR);
-  return { names: chosen.map(({ name }) => name), how: fits ? "fits" : "near" };
+  return { names: chosen.map(({ name }) => name), how: fits ? "fits" : "near", answer };
 }
 
 async function start() {
@@ -97,6 +100,7 @@ async function start() {
     maxlength: LONGEST,
   });
   const status = el("p", { class: "gf-status", role: "status" });
+  const short = el("p", { class: "gf-answer" }); // Zu mancher Frage gibt es keine Grafik, aber eine fertige Antwort
   const hits = el("ul", { class: "gf-cards" });
   const found = el("section", { class: "gf-hits", hidden: true }, el("h2", { class: "nur-vorlesen" }, t("bibliothek.treffer")), hits);
   const more = el("p", { class: "gf-more" });
@@ -152,7 +156,13 @@ async function start() {
     if (focused) (focused.closest("[hidden]") ? heading : focused).focus({ preventScroll: true });
     status.textContent = result.names === null ? "" : otherKind ? t("bibliothek.andere_art") : inWords(result.how, chosen.length);
     clear(more);
+    clear(short);
     if (result.names === null) return;
+    if (result.answer) {
+      const { id, title } = result.answer;
+      const place = new URLSearchParams({ frage: state.text, stelle: id }); // wie die Suche der ganzen Seite: Dort geht sie auf der Seite «Fragen» auf
+      short.append(`${t("bibliothek.antwort")} `, el("a", { href: `${document.body.dataset.root ?? ""}fragen.html#${place}` }, title));
+    }
     if (otherKind) more.append(link(t("bibliothek.alle_arten"), () => kindSwitch.querySelector("button").click()));
     if (!nothing) more.append(link(t("bibliothek.alle_zeigen"), backToAll));
     if (result.how === "picked" && refs(state.picked).some((ref) => !isOnShelf(ref))) more.append(link(t("bibliothek.alle_merken"), keepAll));
@@ -212,7 +222,7 @@ async function start() {
   };
   const choice = [["", t("bibliothek.jede_art")], ...kinds.map((kind) => [kind, t(`etikett.${kind}`)])];
   const kindSwitch = kinds.length > 1 ? switcher(choice, "", choose, t("bibliothek.art")) : null;
-  document.querySelector("[data-suche]").append(...[form, kindSwitch, status].filter(Boolean));
+  document.querySelector("[data-suche]").append(...[form, kindSwitch, status, short].filter(Boolean));
 
   // ---- Merkliste --------------------------------------------------------------------------------------------------------------------------------------------
 

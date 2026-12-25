@@ -100,6 +100,8 @@
 [data-suche] .p-switcher { margin: 0 0 0.4rem; }
 .gf-status { margin: 0.6rem 0 0.8rem; }
 .gf-status:empty { display: none; }
+.gf-answer { margin: 0 0 0.9rem; }
+.gf-answer:empty { display: none; }
 .gf-more { display: flex; flex-wrap: wrap; gap: 0.3rem 1.6rem; margin: 1.1rem 0 0; }
 .gf-more:empty { display: none; }
 .gf-themes ul { display: flex; flex-wrap: wrap; gap: 0.35rem 1.1rem; margin: 0.4rem 0 0; padding: 0; list-style: none; }
