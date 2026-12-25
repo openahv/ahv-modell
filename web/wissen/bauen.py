@@ -1001,7 +1001,25 @@ def undated_sentences(work: Workshop, place: Place) -> tuple[list[str], list[str
     return amounts, others
 
 
-def date_problems(work: Workshop, places: Iterable[Place]) -> list[str]:
+def forgotten_women(place: Place) -> list[str]:
+    """Sentences that give women the reference age of 65 in a text that names no year of birth.
+
+    It is 65 for women born in 1964 or later. A date would not help: The sentence before may name
+    one, and the reader born in 1962 is still told something wrong.
+    """
+    text = " ".join(piece.text for piece in place.pieces)
+    if "Jahrg" in text:
+        return []
+    return [
+        sentence
+        for sentence in SENTENCES.split(text)
+        if re.search(r"Frauen|Frau\b|\balle\b|\bAlle\b", sentence)
+        and re.search(r"(?:Referenz|Renten)alter", sentence)
+        and re.search(r"\b65\b", sentence)
+    ]
+
+
+def date_problems(work: Workshop, places: list[Place]) -> list[str]:
     """What :func:`undated_sentences` finds in the texts people read as answers."""
     return [
         f"{place.id}: ein Betrag oder eine Altersgrenze ohne Jahr: {sentence}"
@@ -1009,6 +1027,11 @@ def date_problems(work: Workshop, places: Iterable[Place]) -> list[str]:
         if place.kind in ("answer", "term", "office", "uncertain")
         for found in undated_sentences(work, place)
         for sentence in found
+    ] + [
+        f"{place.id}: Rentenalter 65 für Frauen, ohne die Jahrgänge vor 1964 zu nennen: {sentence}"
+        for place in places
+        if place.kind in ("answer", "term", "office", "uncertain")
+        for sentence in forgotten_women(place)
     ]
 
 

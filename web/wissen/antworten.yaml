@@ -994,7 +994,7 @@ answers:
       - Mindestbeitrag
     text: >-
       Sie zahlen ab dem Jahr nach dem 20. Geburtstag bis zum Rentenalter Beiträge nach Ihrem Vermögen und Ihrem
-      Renteneinkommen. Ab 2027 sind es mindestens 444 Franken im Jahr für die AHV und höchstens das Fünfzigfache.
+      Renteneinkommen. Sind Sie verheiratet, zählt die Hälfte dessen, was Sie zusammen haben. Ab 2027 sind es mindestens 444 Franken im Jahr für die AHV und höchstens das Fünfzigfache.
       Dazu kommt ein Teil für IV und EO. Studierende zahlen bis zum Jahr, in dem sie 25 werden, nur den
       Mindestbeitrag. Der Bundesrat kann ihn mit den Renten erhöhen. Wie viel er in Zukunft beträgt, zeigt diese
       Seite nicht. Arbeitet Ihr Ehepartner und zahlt mindestens den doppelten Mindestbeitrag, zahlen Sie nichts. Den
@@ -1416,10 +1416,11 @@ answers:
       - Sind bestehende Renten geschützt?
       - Kann die AHV die Renten senken?
     text: >-
-      Das heutige Gesetz kürzt keine laufenden Renten, und das Modell rechnet auch nicht damit. Laufende Renten
-      folgen der Minimalrente, und diese fällt in der Rechnung nie unter den Betrag des Vorjahres. Ob das Gesetz
-      einmal geändert wird, entscheidet die Politik.
-    read: [c-4.5, c-3.1, c-3.9]
+      Eine Kürzung für alle sieht das heutige Gesetz nicht vor, und das Modell rechnet auch nicht damit. Die eigene
+      Rente kann aber kleiner werden, zum Beispiel wenn der Ehepartner auch eine Rente bekommt. Zusammen erhalten
+      Ehepaare höchstens 150 Prozent der höchsten Rente. In der Rechnung folgen laufende Renten der Minimalrente, und
+      diese fällt nie unter den Betrag des Vorjahres. Ob das Gesetz einmal geändert wird, entscheidet die Politik.
+    read: [c-4.5, c-3.1, c-3.9, gesetz.ahvg-35]
 
   witwen:
     question: Sind Witwen- und Kinderrenten eingerechnet?
@@ -1660,9 +1661,10 @@ answers:
     text: >-
       Ja. Für jedes Jahr mit Kindern unter 16 Jahren rechnet die AHV ein zusätzliches Einkommen an, das Dreifache
       der jährlichen Minimalrente. Ausbezahlt wird es nicht, aber es macht später die Rente höher. Dasselbe gilt,
-      wenn jemand Angehörige mit einer Hilflosenentschädigung betreut. Mit Kindern sind es nach dem Bericht des
+      wenn jemand nahe Angehörige mit einer Hilflosenentschädigung betreut und sie leicht erreichen kann. Das muss man
+      jedes Jahr schriftlich anmelden. Beide Gutschriften zugleich gibt es nicht. Mit Kindern sind es nach dem Bericht des
       Bundes von 2025 im Mittel 50 bis 100 Franken mehr Rente im Monat. Bei Ehepaaren wird die Gutschrift geteilt.
-    read: [annahmen.gutschriften, c-3.4, gesetz.ahvg-29sexies]
+    read: [annahmen.gutschriften, c-3.4, gesetz.ahvg-29sexies, gesetz.ahvg-29septies]
 
   pflege:
     # Sechs Monate und ganze Altersrente: Art. 43bis Abs. 1 und 2 AHVG, Stand 1.1.2026
@@ -2324,7 +2326,7 @@ answers:
     text: >-
       Am 29. November 2026 haben Volk und Stände mehr Mehrwertsteuer für die 13. Altersrente abgelehnt. Am 3. März
       2024 haben sie die 13. Altersrente angenommen und Rentenalter 66 abgelehnt. Am 25. September 2022 haben sie die
-      Reform AHV 21 angenommen, mit Rentenalter 65 auch für Frauen. Am 19. Mai 2019 wurde die Vorlage zur Steuerreform
+      Reform AHV 21 angenommen, mit Rentenalter 65 auch für Frauen ab Jahrgang 1964. Am 19. Mai 2019 wurde die Vorlage zur Steuerreform
       und zur AHV angenommen. Am 24. September 2017 wurde die Reform «Altersvorsorge 2020» abgelehnt.
     read: [amt.abstimmungen-bisher, amt.abstimmung-2026, amt.ahv-21]
 
