@@ -155,6 +155,7 @@ export async function showPersonCase(page, host, kind, id, { now, quiet, finishe
       field(say("org.kreis"), audience, { name: "organisation.audience" }),
       field(say("org.seite"), staffPage, { hint: say("org.seite_hinweis"), name: "organisation.staff_page" }),
     );
+    const tooMany = el("p", { class: "hinweis", role: "status", hidden: true }, say("org.zwei"));
     const actions = el("div", { class: "p-buttons" });
     const step = el("div", {});
     const form = el(
@@ -162,14 +163,15 @@ export async function showPersonCase(page, host, kind, id, { now, quiet, finishe
       { class: "v-form", novalidate: "" },
       el("div", { dataset: { field: "proofs" } }, el("p", { class: "p-error", hidden: true }), cards),
       el("p", {}, say("nachweis.regel")),
+      tooMany,
       organisation,
       actions,
     );
 
-    const chosen = () =>
-      proofs
-        .map((proof) => ({ proof, strength: form.querySelector(`[name="proof-${proof.id}"]:checked`)?.value ?? "" }))
-        .filter(({ strength }) => strength);
+    const chosen = () => {
+      const given = new Map([...form.querySelectorAll("[type=radio]")].filter((input) => input.checked).map(({ name, value }) => [name, value]));
+      return proofs.map((proof) => ({ proof, strength: given.get(`proof-${proof.id}`) ?? "" })).filter(({ strength }) => strength);
+    };
     /** Wie der Server: Ein Postfach und eine starke Seite der Organisation brauchen eine Organisation dahinter. */
     const behind = () =>
       chosen().filter(
@@ -179,10 +181,14 @@ export async function showPersonCase(page, host, kind, id, { now, quiet, finishe
     const lacksPage = ({ proof, strength }) =>
       proof.method === "org_email" && strength === "strong" && !proof.invited && !proof.organisation?.staff_page;
     const asked = () => behind().filter((one) => !one.proof.organisation || lacksPage(one));
+    // Eine Seite zählt wie auf dem Server für die ganze Organisation: «www.stelle.beispiel.ch» gehört zu «beispiel.ch»
+    const domainOf = ({ proof }) => (proof.method === "back_link" ? proof.domain.split(".").slice(-2).join(".") : proof.domain);
+    const areTwo = (open) => new Set(open.map(domainOf)).size > 1;
     function arrange() {
       const open = asked();
-      organisation.hidden = !open.length;
-      if (!open.length) return;
+      tooMany.hidden = !areTwo(open);
+      organisation.hidden = !open.length || areTwo(open);
+      if (organisation.hidden) return;
       legend.textContent = say("org.titel", { domains: [...new Set(open.map(({ proof }) => proof.domain))].join(", ") });
       const known = open.find(({ proof }) => proof.organisation)?.proof.organisation;
       if (known) {
@@ -219,6 +225,7 @@ export async function showPersonCase(page, host, kind, id, { now, quiet, finishe
       if (!picked.some(({ strength }) => strength === "strong") && picked.length < 2) return refuse(form, "proofs", say("nachweis.zu_wenig"));
       const body = { decision: "confirm", proofs: picked.map(({ proof, strength }) => ({ id: proof.id, strength })), seen };
       const open = asked();
+      if (areTwo(open)) return refuse(form, "proofs", say("org.zwei"));
       if (open.length) {
         arrange();
         if (!orgName.value.trim()) return refuse(form, "organisation.name", say("org.name_fehlt"));

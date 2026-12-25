@@ -148,7 +148,14 @@ export function ticketForm(t, { what, spot = "", shareToken = null, chat = null,
       ),
     );
     if (loading) nothing.textContent = t("anhang.laedt");
-    else nothing.textContent = rows.some(isShown) ? t("anhang.mehr_nicht") : `${t("anhang.nichts")} ${t("anhang.mehr_nicht")}`;
+    else
+      nothing.textContent = [
+        rows.some(isShown) ? "" : t("anhang.nichts"),
+        t("anhang.mehr_nicht"),
+        kind === "appeal" ? t("anhang.mit_konto") : t("anhang.ohne_konto"),
+      ]
+        .filter(Boolean)
+        .join(" ");
   }
   const withAccount = () => rows.some((row) => row.id === "account" && isShown(row));
   function showAll() {

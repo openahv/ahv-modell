@@ -175,6 +175,31 @@ test("eine neue Organisation braucht Name, Kreis und beim starken Postfach die S
   });
 });
 
+test("zwei neue Organisationen auf einmal gehen nicht, und die Seite sagt es, bevor jemand etwas ausfüllt", async (t) => {
+  const { page, sent } = await open(t, VERIFY, only(proof(H, "post"), proof(H, "zweites", { address: "person@andere-stelle.test" })));
+  await page.see("Beleg 2");
+  choose("post", "weak");
+  await page.see("Organisation zu beispiel-hochschule.test");
+  choose("zweites", "weak");
+  await page.see("Zwei neue Organisationen auf einmal gehen nicht.");
+  assert.equal(document.querySelector("[data-field=organisation]").hidden, true);
+  await confirmPress(page);
+  assert.equal(sent.length, 0);
+  choose("zweites", "");
+  await page.see("Organisation zu beispiel-hochschule.test");
+  assert.equal(document.querySelector("[data-field=organisation]").hidden, false);
+});
+
+test("eine Seite und ein Postfach derselben Organisation zählen als eine", async (t) => {
+  const staffPage = link("seite", "org_page", "https://www.beispiel-hochschule.test/personen/h");
+  const { page } = await open(t, VERIFY, only(proof(H, "post"), staffPage));
+  await page.see("Beleg 2");
+  choose("post", "weak");
+  choose("seite", "strong");
+  await page.see("Organisation zu");
+  assert.equal(document.querySelector("[data-field=organisation]").hidden, false);
+});
+
 test("eine bekannte Organisation mit Seite braucht keine Angaben, ohne Seite schon", async (t) => {
   const known = { domain: "beispiel-hochschule.test", name: "Beispiel-Hochschule", audience: "students", checked_at: "2027-01-01T00:00:00.000Z" };
   const { page, sent } = await open(t, VERIFY, (state) => {

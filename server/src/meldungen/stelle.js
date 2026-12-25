@@ -65,10 +65,21 @@ export const numberIn = (subject) => Number(/\/(\d+)$/.exec(subject)?.[1] ?? 0) 
  */
 export async function targetOf({ kind, document_id: document, about_id: person, subject }) {
   if (person) {
-    const row = await db.one("SELECT display_name, visible, hidden_at, hidden_by, hidden_rule FROM profile WHERE member_id = ?", person);
+    const row = await db.one(
+      "SELECT display_name, visible, hidden_at, hidden_by, hidden_rule, hidden_reason FROM profile WHERE member_id = ?",
+      person,
+    );
     if (!row) return null;
     const state = row.hidden_at !== null ? "hidden" : row.visible === 1 ? "public" : "private";
-    return { kind: "person", ref: person, title: row.display_name, state, paused: row.hidden_by === "system", rule: row.hidden_rule, reason: null };
+    return {
+      kind: "person",
+      ref: person,
+      title: row.display_name,
+      state,
+      paused: row.hidden_by === "system",
+      rule: row.hidden_rule,
+      reason: row.hidden_reason,
+    };
   }
   if (!document) return null;
   if (subject.startsWith("entwurf:"))
