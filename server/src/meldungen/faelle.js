@@ -93,8 +93,8 @@ const reportOf = (row, messages) => ({
 });
 
 /**
- * Einen Entwurf hat die Person nie veröffentlicht. Wer im Team die Kopie daraus liest, steht darum zuerst im Protokoll, dann erst kommt sie heraus. Einmal je
- * Person und Kopie genügt, sonst stünde bei jedem Neuladen eine Zeile da.
+ * Einen Entwurf hat die Person nie veröffentlicht. Wer im Team einen Fall mit einer Kopie daraus öffnet, steht darum zuerst im Protokoll, dann erst kommt sie
+ * heraus. Einmal je Person und Kopie genügt, sonst stünde bei jedem Neuladen eine Zeile da.
  */
 const noteReading = ({ code }, by) =>
   db.run(
