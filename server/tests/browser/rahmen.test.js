@@ -57,6 +57,19 @@ test("ohne Konto: keine einzige Anfrage, «Anmelden» und «Hilfe» stehen da", 
   assert.equal(byId("p-help").hidden, false);
 });
 
+test("was jemand vor langer Zeit auf diesem Gerät liegen liess, verschwindet auch ohne Anmeldung", async () => {
+  globalThis.indexedDB = fakeIndexedDb();
+  globalThis.localStorage = window.localStorage;
+  localStorage.setItem("openahv.andere", String(Date.now() + 60_000));
+  await openPage();
+  assert.notEqual(localStorage.getItem("openahv.andere"), null, "noch nicht an der Reihe");
+  localStorage.setItem("openahv.andere", String(Date.now() - 1));
+  await openPage();
+  await until(() => localStorage.getItem("openahv.andere") === null);
+  assert.equal(localStorage.getItem("openahv.andere"), null);
+  assert.deepEqual(asked, []);
+});
+
 test("angemeldet: der Name und nur, was diese Person angeht", async () => {
   rememberSignIn(true);
   answer = signedIn(PERSON);

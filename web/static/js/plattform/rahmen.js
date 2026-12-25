@@ -117,6 +117,16 @@ if (account) {
   }
 }
 
+// Auf diesem Gerät liegt noch Ungesendetes von jemandem, der lange nicht mehr da war (arbeitsplatz/geraet.js). Sonst gibt es diese Marke nicht.
+function forgetOld() {
+  let due = null;
+  try {
+    due = localStorage.getItem("openahv.andere");
+  } catch {} // Der Browser sperrt den Speicher. Dann liegt dort auch nichts
+  if (due !== null && Number(due) <= Date.now()) import("./arbeitsplatz/geraet.js").then((part) => part.forgetOld()).catch(console.error);
+}
+forgetOld();
+
 if (byId("p-cards")) import("./start.js");
 const proposal = new URLSearchParams(location.search).get("vorschlag"); // aus «Selbst weiterrechnen»
 if (proposal && document.body.dataset.page === "rechner")
