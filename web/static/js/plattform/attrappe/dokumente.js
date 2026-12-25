@@ -268,11 +268,13 @@ export const handlers = {
     if (document.deleted_at) Object.assign(document, { deleted_at: null, editions: [] });
     return documentView(document);
   },
-  // Die Adresse sagt weiter «gelöscht am». Darum bleibt die Zeile, gehört aber niemandem mehr.
+  // Unter dieser Kennung legt niemand mehr etwas an, und stand etwas davon öffentlich, sagt die Adresse weiter «gelöscht am». Darum bleibt die Zeile,
+  // gehört aber niemandem mehr. Ohne Fassung verliert sie auch ihren Code, sonst fände das Team den Entwurf zu einer Meldung noch im Papierkorb.
   eraseDocument({ state, member, path }) {
     const document = ownDocument(state, member, path.id, { trashed: true });
     if (document.deleted_at === null) throw new Refusal("not_found");
-    Object.assign(document, { owner: "", title: "", snapshots: [] });
+    const isCited = document.editions.some((edition) => edition.published_at);
+    Object.assign(document, { owner: "", title: "", snapshots: [], code: isCited ? document.code : "" });
     state.notes = state.notes.filter((note) => note.document !== path.id);
   },
   listSnapshots: ({ state, member, path }) => list(ownDocument(state, member, path.id).snapshots.map(({ content: _content, ...rest }) => rest)),
