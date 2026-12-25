@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { beforeEach, test } from "node:test";
+import { beforeEach, mock, test } from "node:test";
 import { Window } from "happy-dom";
 import { parse } from "yaml";
 import { problemInProposal } from "../../src/dokumente/vorschlag.js";
@@ -41,6 +41,9 @@ const { PROPOSALS } = await import(`${modules}beispiele.js`);
 const RESULT = JSON.parse(readFileSync(new URL("ergebnis.json", import.meta.url), "utf8"));
 const T = { ...yaml("begruendung"), ...yaml("arbeitsplatz") };
 const MODEL = { version: "2.0.0", commit: "0".repeat(40), data_as_of: "2025-12-31" };
+
+// Die Uhr steht still. Sonst entschiede das Tempo des Computers, was ein einziger Schritt zum Zurücknehmen ist.
+mock.timers.enable({ apis: ["Date"], now: Date.now() });
 
 let host = null;
 let draft = null;
