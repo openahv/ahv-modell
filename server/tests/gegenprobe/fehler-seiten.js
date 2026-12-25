@@ -86,7 +86,13 @@ export const PAGES = [
     ");",
     "abgelehnter Nachweis",
   ),
-  page("Einspruch: gegen eine Sperre fehlt der Knopf", "konto", '      objection(t, t("sperre.einspruch")),\n', "", "gesperrtes Konto: Auch hier"),
+  page(
+    "Einspruch: gegen eine Sperre fehlt der Knopf",
+    "konto",
+    '      objection(t, t("sperre.einspruch"), "konto"),\n',
+    "",
+    "gesperrtes Konto: Auch hier",
+  ),
   page(
     "Sperre: Wer nicht mehr hineinkommt, soll seine Daten herunterladen",
     "anmelden",

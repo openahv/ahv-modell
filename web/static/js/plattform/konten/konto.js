@@ -293,7 +293,7 @@ function show({ t, member, place }) {
       { class: "hinweis wichtig" },
       el("p", {}, t("fehler.blocked")),
       el("p", {}, t("sperre.grund")),
-      objection(t, t("sperre.einspruch")),
+      objection(t, t("sperre.einspruch"), "konto"),
     );
     place.append(why, data, el("div", { class: "p-card" }, eventList));
     return;

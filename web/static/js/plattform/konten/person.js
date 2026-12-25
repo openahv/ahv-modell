@@ -18,14 +18,15 @@ const fact = (label, value, more = null) =>
 /**
  * Der Weg gegen einen Entscheid des Teams. Er öffnet sich im Fenster «Hilfe», und eine andere Person entscheidet. Ob er noch geht, prüft der Server.
  * @param {string} hint bis wann es geht
+ * @param {"person" | "konto"} against «konto» gilt der Sperre, «person» dem verborgenen Profil oder dem Nein zum Nachweis. Das sind zwei Entscheide
  */
-export const objection = (t, hint) =>
+export const objection = (t, hint, against = "person") =>
   hasPage("/meldung")
     ? [
         el(
           "p",
           {},
-          quietButton(t("einspruch.erheben"), async () => (await import("../hilfe/fenster.js")).openHelp("appeal", "person")),
+          quietButton(t("einspruch.erheben"), async () => (await import("../hilfe/fenster.js")).openHelp("appeal", against)),
         ),
         el("p", { class: "p-hint" }, hint),
       ]
