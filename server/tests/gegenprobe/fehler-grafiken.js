@@ -169,14 +169,16 @@ export const CHARTS = [
   shelf("Merken: Knopf ohne Titel", 't("merken.fuer", { wort: text.textContent, titel: title })', "text.textContent"),
   // ---- Bibliothek
   library("Bibliothek: alte Antwort überschreibt neue", "    if (mine !== round) return;\n", ""),
+  library("Bibliothek: eine kurze Antwort steht nur da, wenn es keine Grafik gibt", ", answer };", ", answer: fits ? undefined : answer };"),
+  library("Bibliothek: die kurze Antwort bleibt nach der Suche stehen", "    clear(short);\n", ""),
   library("Bibliothek: nahe Fragen fehlen", ": found.slice(0, NEAR);", ": [];"),
-  library("Bibliothek: nahe Fragen gelten als Treffer", 'how: fits ? "fits" : "near" }', 'how: "fits" }'),
+  library("Bibliothek: nahe Fragen gelten als Treffer", 'how: fits ? "fits" : "near"', 'how: "fits"'),
   library("Bibliothek: nahe Fragen ohne Ende", ": found.slice(0, NEAR);", ": found;"),
   library("Bibliothek: was kaum passt, gilt auch als Treffer", "found.filter(({ score }) => score >= found[0].score * SHARE)", "found"),
   library(
     "Bibliothek: fremde Stellen aus der Suche",
-    "    .filter(({ name }) => cards.has(name));\n  const fits",
-    "    .filter(Boolean);\n  const fits",
+    "    .filter(({ name }) => cards.has(name));\n  const best = async",
+    "    .filter(Boolean);\n  const best = async",
   ),
   library(
     "Bibliothek: findet sie nichts, ist die Seite leer",

@@ -39,6 +39,10 @@ const RANKED = {
   mondlandung: { babyboomer: 0.5 },
 };
 const FITS = ["lohnabzug", "rente", "tief"];
+const ANSWERS = {
+  rente: { id: "antwort.hoechste-rente", kind: "answer", title: "Wie hoch ist die höchste Rente?" },
+  grenzgaenger: { id: "antwort.grenzgaenger", kind: "answer", title: "Zahlen Grenzgänger in die AHV?" },
+};
 const search = { loads: true, there: true, loaded: 0, asked: [], before: {} };
 globalThis.play = {
   knowledge: async () => {
@@ -50,6 +54,7 @@ globalThis.play = {
   async searchSite(text, page, { count, kinds }) {
     search.asked.push([text, page, count, kinds.join()]);
     await search.before[text];
+    if (kinds[0] === "answer") return ANSWERS[text] ? [ANSWERS[text]] : [];
     return FITS.includes(text) ? [{ id: "irgendeine", kind: "chart" }] : [];
   },
   rankedCharts(index, text) {
@@ -148,7 +153,10 @@ test("eine Frage bringt die passenden Grafiken, die beste zuerst, und die Adress
   await type("lohnabzug");
   assert.deepEqual([shown(), status()], [["beitragssatz"], "Eine Grafik könnte passen."]);
   assert.deepEqual(buttons(), ["Alle Grafiken zeigen", "Meine Frage ist nicht dabei"], "Ob sie passt, weiss nur die Person");
-  assert.deepEqual(search.asked.at(-1), ["lohnabzug", "", 1, "chart"]);
+  assert.deepEqual(search.asked.slice(-2), [
+    ["lohnabzug", "", 1, "chart"],
+    ["lohnabzug", "", 1, "answer"],
+  ]);
   await type("");
   assert.deepEqual([shown(), status(), location.hash], [["beitragssatz", "rentenhoehe", "babyboomer"], "", ""]);
   assert.deepEqual(
@@ -167,12 +175,40 @@ test("passt nichts, zeigt sie die nächsten Fragen und nimmt einen Wunsch entgeg
   await until(() => status());
   assert.equal(status(), "Diese Fragen kommen Ihrer am nächsten.");
   assert.deepEqual(shown(), ["babyboomer", "rentenhoehe", "beitragssatz"], "höchstens drei, und nur Grafiken von hier");
-  assert.deepEqual(search.asked, [["marsmenschen", "", 1, "chart"]]);
+  assert.deepEqual(
+    search.asked.map(([text]) => text),
+    ["marsmenschen", "marsmenschen"],
+  );
   assert.deepEqual(buttons(), ["Alle Grafiken zeigen", "Meine Frage ist nicht dabei"]);
   press("Alle Grafiken zeigen");
   assert.ok(isFocused("h1"), "der Fokus fällt nicht ins Leere");
   await until(() => shown().length === 4);
   assert.equal(document.querySelector("#gf-search").value, "");
+});
+
+test("passt eine fertige Antwort, steht der Link darauf über den Karten, ob es Grafiken gibt oder nicht", async () => {
+  await open("#suche=rente");
+  await until(() => status());
+  const answer = () => document.querySelector(".gf-answer");
+  assert.deepEqual([shown().length, status()], [2, "2 Grafiken könnten passen."]);
+  assert.equal(answer().textContent, "Kurze Antwort dazu: Wie hoch ist die höchste Rente?");
+  assert.equal(answer().querySelector("a").getAttribute("href"), "/fragen.html#frage=rente&stelle=antwort.hoechste-rente");
+  assert.deepEqual(
+    all(".gf-answer, .gf-hits, [data-liste]").map((node) => node.className),
+    ["gf-answer", "gf-hits", ""],
+  );
+  await type("grenzgaenger");
+  assert.deepEqual([shown().length, status()], [3, NOTHING]);
+  assert.equal(answer().textContent, "Kurze Antwort dazu: Zahlen Grenzgänger in die AHV?");
+  await type("lohnabzug");
+  assert.equal(answer().textContent, "", "ohne passende Antwort steht nichts da");
+  await type("rente");
+  press("Alle Grafiken zeigen");
+  await until(() => shown().length === 3);
+  assert.equal(answer().textContent, "");
+  search.loads = false;
+  await type("rente");
+  assert.deepEqual([answer().textContent, /^Die Suche lädt gerade nicht/.test(status())], ["", true]);
 });
 
 test("eine Grafik, die es hier nicht gibt, kommt aus der Suche nicht herein", async () => {
