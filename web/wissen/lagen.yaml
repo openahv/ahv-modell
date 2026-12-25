@@ -229,7 +229,7 @@ words:
     rendite*, zinsen, abstimm*, abgestimmt, volksabstimm*, volksinitiative*, initiative*, referendum, parlament*, nationalrat*, standerat*, bundesrat*, partei*, politik*,
     reform*, wirtschaft*, demogra*, modell*, rechner*, openahv, simulat*, grafik*, diagramm*, kurve*, regler*, webseite, website, homepage, eure seite, eurer seite, diese seite,
     dieser seite, herunterlad*, runterlad*, download*, csv, excel, pdf, link, links, einbett*, github, quellcode, geschichte, gegrundet, eingefuhrt, seit wann, einfuhrung, revision, ahv revision, grundung*, maturarbeit*, "1948", bsv, rentenalter 65, rentenalter 66, rentenalter 67, rentenalter 68, rentenalter 70, frauenrentenalter, hoheres rentenalter, mehrwarts*, mehrwarts, natel, pleite, bankrott, konkurs,
-    pro jahr, entwicklung*, hausaufgabe*, vortrag, lohnwachstum*, referat, unterricht*, "13", dreizehnt*, dreizehnter, sanier*, saniert, speicher*, abspeicher*, sprache*, franzosisch*, englisch*,
+    pro jahr, entwicklung*, hausaufgabe*, vortrag*, folie*, powerpoint*, pptx, slides, lohnwachstum*, referat, unterricht*, "13", dreizehnt*, dreizehnter, sanier*, saniert, speicher*, abspeicher*, sprache*, franzosisch*, englisch*,
     italienisch*, jahrhundert, zahl der, die zahl, welcher teil, aufteilung, zugenommen, abgenommen, im mittel, hochrechnung*, volkswirtschaft*, kantone, burokrat*,
     verwaltungskosten, effizient*, ausgibt, ausgegeben, eingenommen, wie voll, die alten, hochbetagte*, senioren, seniorinnen, hundertjahrige*, taufen, abdankungen, beerdigungen, todesfalle, die jungen, den jungen, junge menschen, erwerbstatige*, pensionierte*, ausgaben, einnahmen, uberschuss, reserven,
     "*rendite", spielbank*, casino*, nationalbank*, schuldenbremse*, erbschaftssteuer*, finanztransaktion*, tabaksteuer*, alkoholsteuer*, babyboomer*, mischindex*, geburtenrate*, altersquotient*, bundesbeitrag*, lohnbeitrag*, compenswiss, andere lander, anderen landern, ausland vergleich, inflation
@@ -240,7 +240,7 @@ words:
     einstellung*, einstellen, speicher*, gespeichert*, abspeicher*, teilen, browser*, handy*, computer*, laptop*, tablet*, bildschirm*, schrift*, vorlesen, barriere*, sprache*,
     franzosisch*, englisch*, italienisch*, romanisch*, download*, herunterlad*, runterlad*, datei*, csv, excel, pdf, drucken, prasent*, einbett*, einbinden, code, github,
     python, install*, app, team, euch, eure, eurer, euren, ihr, fehler*, mithelf*, mitmach*, mitarbeit*, unterricht*, schule*, zitier*, quelle*, methodenbericht*, modell*,
-    passwort*, login, daten, datenschutz*, cookie*, ki, linie*, farb*, kurve*, tabelle*, zahl, zahlen, anzeig*, ladt, laden, zuruckset*, einbau*
+    passwort*, login, daten, datenschutz*, cookie*, ki, linie*, farb*, kurve*, tabelle*, zahl, zahlen, anzeig*, ladt, laden, zuruckset*, einbau*, folie*, vortrag*, powerpoint*, pptx, slides
   ]
 
   kann_nicht: [
@@ -357,5 +357,5 @@ site:
     rechner_bedienen, rechner_dauer, zuruecksetzen, varianten_vergleichen, regler_grenzen, zeitraum, farben, schatten, einstellung_teilen, barrierefrei, grafik_bild,
     franken_statt_prozent, szenario_wechseln, rechner_laedt_nicht, linie_bewegt_sich_nicht, variante_weg, variante_loeschen, praesentation, csv_excel, einbetten,
     link_spaeter, antwortet_ki, zielsuche, was_einstellen, regler_handy, fachbegriffe, selbst_installieren, methodenbericht, sprachen, herunterladen, code, verwenden,
-    schule, zitieren, mitmachen, fehler_melden, fehler_korrigiert, kontakt, datenschutz
+    schule, zitieren, mitmachen, fehler_melden, fehler_korrigiert, kontakt, datenschutz, vortraege
   ]

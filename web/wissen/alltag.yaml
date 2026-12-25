@@ -8620,6 +8620,19 @@ places:
       - Unterschied zum Sparkonto im Todesfall
       - "Sichert die erste Säule meine Familie ab, wenn ich frühzeitig gehe?"
     words: [Nachlass, Erben, Tod, verfallen, Waisenrente, Guthaben]
+  antwort.vortraege:
+    questions:
+      - Folien erstellen
+      - Folien machen für einen Vortrag über die AHV
+      - Ich muss einen Vortrag halten
+      - Vortrag vorbereiten
+      - Meine Vorträge
+      - Wo baue ich Folien?
+      - Export als pptx
+      - I mues en Vortrag halte über d AHV
+      - Folien mit euren Grafiken zusammenstellen
+      - Vorschlag in einen Vortrag nehmen
+    words: [Folien, Folie, Vortrag, Vorträge, PowerPoint, pptx, Slides, Präsentation, Referat]
   antwort.warum_2130:
     questions:
       - Weshalb schaut ihr über hundert Jahre voraus?
