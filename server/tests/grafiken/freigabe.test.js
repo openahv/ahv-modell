@@ -414,14 +414,45 @@ test("Der Vergleich nennt jede andere Zahl und sonst keine", () => {
   assert.deepEqual(years({ series: {} }, values([1, 2, 3])), [["s1"]]);
 });
 
+test("Zwei Fassungen: Verglichen wird, was eine Reihe misst, gleich wie sie heisst und wo sie steht", async () => {
+  await openPage("verwaltung", { who: "beispiel-team", files: FILES });
+  const { numberTable, valuesFor } = await import(`${J}grafiken/pruefung.js`);
+  const one = (id, ref, label, scenario = "base") => ({ id, ref, label, setting: { scenario, values: {} } });
+  const chart = (...series) => ({ ...FUND, series });
+  const deck = (...slides) => ({ format: 1, slides });
+  const big = (x) => ({ id: "f9", layout: "number", title: "Zahl", number: { series: one("r1", "lauf:fund", ""), x } });
+  const told = async (kind, before, after) =>
+    numberTable(raw, { kind, content: after }, await valuesFor(before), await valuesFor(after), before).textContent.includes("pruefen.andere_reihe");
+  const base = chart(one("r1", "lauf:fund", "Alt"));
+  assert.equal(await told("chart", base, chart(one("r5", "lauf:fund", "Neu"))), false, "nur der Name ist anders");
+  assert.equal(await told("chart", base, chart(one("r1", "lauf:fund", "Alt", "low"))), true, "dieselbe Kennung, andere Einstellung");
+  assert.equal(await told("chart", base, { ...base, index_year: 2030 }), true, "neu als Index");
+  const slide = (content) => ({ id: "f1", layout: "chart", title: "Fonds", chart: content });
+  const both = (a, b) => ({ id: "f1", layout: "two_charts", title: "Fonds", charts: [a, b] });
+  const [fact, other] = ["fakt:menschen", "fakt:kuchen"];
+  assert.equal(await told("deck", deck(slide(base)), deck(slide(chart(one("r1", "lauf:fund", "Neu"))))), false);
+  assert.equal(await told("deck", deck(both(base, fact)), deck(both(base, fact))), false);
+  assert.equal(await told("deck", deck(both(base, fact)), deck(both(base, other))), true);
+  assert.equal(await told("deck", deck(big(2030)), deck(big(2030))), false);
+  assert.equal(await told("deck", deck(big(2030)), deck(big(2040))), true);
+});
+
 test("Eine zweite Fassung: Was sich seit der ersten geändert hat, steht Wort für Wort da, und bei den Zahlen auch", async () => {
   const page = await openPage("verwaltung", { who: "beispiel-team", fresh: true, files: FILES });
   const made = await make("chart");
   await submit(made);
-  await publish(made);
+  // Das alte Ergebnis hatte im Jahr 2028 eine andere Zahl. Das fällt auf, obwohl die Reihe jetzt anders heisst
+  await publish(made, ({ series }) => {
+    series.s1.y[3] += 1;
+  });
   be(PERSON);
   const { revision } = await call("GET", `/documents/${made.id}`);
-  const draft = { ...CHART, opinion: "Das sind 9 Milliarden zu wenig.", x: { from: 2025, to: 2050 } };
+  const draft = {
+    ...CHART,
+    opinion: "Das sind 9 Milliarden zu wenig.",
+    x: { from: 2025, to: 2050 },
+    series: [{ ...CHART.series[0], label: "Mein Name" }],
+  };
   await call("PUT", `/documents/${made.id}`, { title: "Reicht das Geld noch?", draft, revision });
   await submit(made, { change_note: "Anderer Zeitraum." });
   const item = await caseOf(made, 2);
@@ -430,11 +461,11 @@ test("Eine zweite Fassung: Was sich seit der ersten geändert hat, steht Wort f�
   await page.see("Neu gegenüber Fassung 1");
   assert.deepEqual(
     [...document.querySelectorAll("main del, main ins")].map((node) => node.textContent.trim()),
-    ["Geld?", "Geld noch?", "7", "9"],
+    ["Geld?", "Geld noch?", "Mein Name", "7", "9"],
   );
   await page.see("Deutung");
   await page.see("Reihen, Zeitraum, Form oder Marken");
-  await page.see("Jede Zahl ist gleich wie vorher.");
+  await page.see("2028: 10,6 statt 11,6");
 });
 
 test("Einreichen: Bei Grafik und Vortrag steht nirgends «Vorschlag», und die Links führen an den richtigen Ort", async () => {

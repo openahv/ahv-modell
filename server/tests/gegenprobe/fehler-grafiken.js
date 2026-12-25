@@ -434,6 +434,8 @@ export const CHARTS = [
   check("Eine Folie mit einer Lücke lässt sich freigeben", "unfinished(content.slides, await loadOffers()).length", "false"),
   check("Eine andere Zahl fällt im Vergleich nicht auf", ".filter((one) => !isNear(one.before, one.after));", ".filter(() => false);"),
   check("Eine andere Einheit fällt im Vergleich nicht auf", " || old.unit !== now.unit", ""),
+  check("Ein neuer Name versteckt eine andere Zahl", "isOther ? isOther(key) : old.label !== now.label", "old.label !== now.label"),
+  check("Eine andere Einstellung gilt als dieselbe Reihe", "sorted([ref, setting ?? null, chart.index_year ?? null])", "[ref]"),
   approve("Das Team sieht beim Berichtigen nicht, welche Zahl anders ist", 'before ? numberTable(words, details, before, result) : ""', '""'),
   approve("Freigeben geht ohne eine Zahl", 'if (!result) throw new ResultError("missing");', ""),
   approve("Zahlen aus der Tabelle gelten als getippt", "return node === reading ? [] : [...node.children].flatMap(partsToMark);", "return [node];"),
