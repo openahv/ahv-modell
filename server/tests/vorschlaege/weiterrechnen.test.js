@@ -24,13 +24,14 @@ const files = {
 
 const asked = [];
 let factor = 1;
+let refusal = {}; // Szenario -> Antwort des Rechners, wenn er keine Zahlen liefert
 globalThis.Worker = class {
   postMessage({ type, id, request }) {
     if (type === "start") return setImmediate(() => this.onmessage({ data: { type: "bereit" } }));
     asked.push({ type, request });
     const kept = type === "nebenbei" ? result.runs[request.based_on] : stored;
     const yearly = { fund_ratio: kept.yearly.fund_ratio.map((value) => value * factor) };
-    const answer = { ok: true, result: { yearly } };
+    const answer = (type === "nebenbei" && refusal[request.based_on]) || { ok: true, result: { yearly } };
     return setImmediate(() => this.onmessage({ data: { type: type === "rechnen" ? "ergebnis" : type, id, answer } }));
   }
 };
@@ -76,6 +77,23 @@ test("rechnet der Browser anders, steht es im Rechner und lässt sich melden", a
   const page = await calculator(calculatorAddress(known, content, `${CODE}/2`));
   await page.see("Hier stimmt etwas nicht.");
   await page.see("Unterschied melden");
+});
+
+test("bricht die Rechnung ab, ist das kein Unterschied. Verweigert das Modell ein Szenario, das abgelegt ist, schon", async () => {
+  const address = calculatorAddress(known, content, `${CODE}/2`);
+  factor = 1;
+  for (const scenario of ["base", "low", "high"]) {
+    refusal = { [scenario]: { ok: false, message: "out of memory" } };
+    const page = await calculator(address);
+    await page.see("liess sich nicht prüfen");
+    page.hides("Hier stimmt etwas nicht.");
+    page.hides("dieselben Zahlen wie der");
+    page.hides("Unterschied melden");
+  }
+  refusal = { low: { ok: false, problems: [{ code: "out_of_range" }] } };
+  const page = await calculator(address);
+  await page.see("Hier stimmt etwas nicht.");
+  refusal = {};
 });
 
 test("eine geänderte Einstellung gilt nie als jene der Person, und geprüft wird sie nicht", async () => {

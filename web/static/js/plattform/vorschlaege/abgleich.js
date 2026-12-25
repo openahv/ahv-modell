@@ -113,6 +113,12 @@ function shown(t, { quantity, here, stored }) {
   });
 }
 
+/** Der Vergleich ging nicht. Ob die Zahlen stimmen, bleibt offen, und niemand muss etwas melden. */
+export async function sayNotCompared(host, why = "") {
+  const t = await textsOf("vorschlaege");
+  clear(host).append(el("p", { class: "p-hint", role: "status" }, t("abgleich.geht_nicht"), why ? ` ${why}` : null));
+}
+
 /**
  * Vergleicht und zeigt an, was herauskommt. Scheitert der Vergleich, rechnet die Person trotzdem weiter und liest, dass er fehlt.
  * @param {HTMLElement} host leerer Platz im Rechner
@@ -125,8 +131,7 @@ export async function showComparison(host, code, mine) {
   try {
     found = await compareWithStored(code, mine);
   } catch (error) {
-    clear(host).append(el("p", { class: "p-hint", role: "status" }, t("abgleich.geht_nicht"), " ", errorText(error)));
-    return;
+    return sayNotCompared(host, errorText(error));
   }
   const { same, sameModel, difference, model, edition } = found;
   if (same || !sameModel) {
