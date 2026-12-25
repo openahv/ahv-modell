@@ -319,12 +319,14 @@ test("ist ein Vorschlag endgültig gelöscht, geht auch von seinen Notizen nicht
       return window.ask(method, ...rest);
     };
     notebook = await opened(window, { isThere, ask });
+    const problems = [];
+    notebook.subscribe(() => notebook.state.problem && problems.push(notebook.state.problem.code));
     const id = notebook.write(noteAt("Zum gelöschten Vorschlag", { document }));
     await pass(PACE.account);
     goes("waiting");
     await pass(PACE.account);
     assert.deepEqual([notebook.get(id), notebook.all.length, notebook.state], [null, 0, { place: "account", busy: false, problem: null }], moment);
-    assert.deepEqual([laptop.entries.size, await inAccount()], [0, []], moment);
+    assert.deepEqual([laptop.entries.size, await inAccount(), problems], [0, [], []], moment);
   }
 });
 
