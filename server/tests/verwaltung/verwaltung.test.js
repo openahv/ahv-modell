@@ -264,7 +264,7 @@ test("das Protokoll kommt in Stücken und nennt, wer von selbst handelte oder ni
   const server = await newServer({ stage: 1 });
   const team = await teamMember(server);
   const insert = (actor, object) =>
-    db.run("INSERT INTO audit_log (at, actor_id, action, object) VALUES (?, ?, 'probe', ?)", clock.now(), actor, object);
+    db.run("INSERT INTO audit_log (at, actor_id, action, object, reason) VALUES (?, ?, 'probe', ?, 'Probe')", clock.now(), actor, object);
   for (let i = 0; i < 52; i += 1) await insert("team", `probe:${i}`);
   await insert("system", "konto:weg");
   await insert("befehl", "konto:team");

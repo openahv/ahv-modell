@@ -51,7 +51,10 @@ export async function warnIfMissing() {
   if (!last || last > clock.plus(ALARM)) return;
   if (await db.value("SELECT 1 FROM audit_log WHERE action = 'backup.missing' AND at > ? LIMIT 1", clock.plus({ minutes: -(23 * 60 + 30) }))) return;
   const team = await teamIds();
-  await db.batch([audit("system", "backup.missing", "sicherung"), ...team.map((id) => queueMail("backup_missing", { member: id }, { last }))]);
+  await db.batch([
+    audit("system", "backup.missing", "sicherung", "die letzte ist zu alt"),
+    ...team.map((id) => queueMail("backup_missing", { member: id }, { last })),
+  ]);
 }
 
 export async function copyListIfChanged() {

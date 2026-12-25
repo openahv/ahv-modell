@@ -21,6 +21,7 @@ const hide = server("tests/meldungen/verbergen.test.js");
 const object = server("tests/meldungen/einspruch.test.js");
 const draft = server("tests/meldungen/entwurf.test.js");
 const names = server("tests/meldungen/namen.test.js");
+const why = server("tests/verwaltung/gruende.test.js");
 const editions = server("tests/verwaltung/fassungen.test.js");
 const content = page("tests/browser/melden-inhalte.test.js");
 
@@ -180,7 +181,13 @@ export const REPORTS = [
     "false",
     "Zeitpläne still",
   ),
-  team("sperren ohne Grund", "verwaltung/finden", 'if (!reason.value.trim()) return problem(t("person.grund_fehlt"));', "", "jemanden sperren"),
+  team(
+    "sperren ohne Grund",
+    "verwaltung/finden",
+    'if (!isFree && !reason.value.trim()) return problem(t("person.grund_fehlt"));',
+    "",
+    "jemanden sperren",
+  ),
 
   // ---- Was drei Leser gefunden haben
   cases(
@@ -452,6 +459,42 @@ export const REPORTS = [
     'await rememberGone(row.id, "link_closed");',
     "",
     "überlebt eine ältere Sicherung",
+  ),
+  // ---- Der Grund im Protokoll
+  why(
+    "im eigenen Satz bleibt der Name stehen",
+    "verwaltung/gruende",
+    "if (text) return withoutNames(text, names);",
+    "if (text) return text;",
+    "ein Name darin",
+  ),
+  why(
+    "nach einem Einspruch fehlt die Nummer des Falls",
+    "verwaltung/gruende",
+    "return appeal === null ? FIXED[action] : ",
+    "return appeal === null || action ? FIXED[action] : ",
+    "nach einem Einspruch",
+  ),
+  why(
+    "der Einspruch zur Fassung steht beim geheimen Link",
+    "verwaltung/gruende",
+    "(subject LIKE 'entwurf:%') = ?2",
+    "?2 IS NOT NULL",
+    "nach einem Einspruch",
+  ),
+  why(
+    "eine Einladung verschwindet ohne Grund",
+    "konten/einladen",
+    '`einladung:${id}`, reasonFor("invitation.cancel"))',
+    "`einladung:${id}`)",
+    "invitation.cancel",
+  ),
+  why(
+    "der Satz an die Person steht im Protokoll",
+    "oeffentlich/entscheide",
+    'decideOn(edition, "hide", { by, reason: rule }',
+    'decideOn(edition, "hide", { by, reason: `${rule}: ${decision.reason}` }',
+    "ein eigener Satz",
   ),
   // ---- Einspruch und Fassungen
   object(

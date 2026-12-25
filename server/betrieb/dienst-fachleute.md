@@ -29,6 +29,7 @@ Die Minuten sind geschätzt, bis ein Mensch sie gemessen hat.
 - **Einspruch gegen eine Sperre:** War das Konto gestohlen, rufen Sie die Person an, bevor Sie es öffnen. Sonst schreibt vielleicht der Dieb.
 - **Vorläufig verborgen heisst: Es wartet auf Sie.** Entscheiden Sie als Erstes. Nach «Bleibt sichtbar» verbirgt die Seite dasselbe nie mehr von selbst.
 - **Zurückziehen, ausschalten oder in den Papierkorb legen beendet keinen Fall.** Zurückgezogenes bleibt mit einem Vermerk für alle lesbar, und einen Link oder ein Profil schaltet die Person jederzeit wieder ein. Verstösst es gegen eine Regel, verbergen Sie es trotzdem. Steht im Fall «endgültig gelöscht», gibt es nichts mehr zu verbergen.
+- **Im Protokoll steht immer ein Grund.** Beim Freigeben, Wieder-Zeigen und Einladen schreibt ihn die Seite selbst, nach einem Einspruch mit der Nummer des Falls. Passt er nicht, klappen Sie «Grund fürs Protokoll» auf und schreiben einen eigenen, ohne Namen.
 - **Private Entwürfe sehen Sie nicht.** Meldet jemand einen, sehen Sie nur die Kopie der gemeldeten Stelle.
 
 ## Einladen
