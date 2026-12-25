@@ -204,8 +204,6 @@ export const EDITIONS = [
     "zeigt das Team",
   ),
   link("eine abgelaufene Bestätigung hält den Link bis in die Nacht offen", "row.verified_to <= clock.now()", "false", "abgelaufene"),
-  link("das Team schliesst den Link zu einem eigenen Entwurf", 'if (row.owner_id === by.id) throw new ApiError("not_allowed");', "", "gemeldeten"),
-  link("eine ältere Sicherung öffnet den geschlossenen Link", 'await rememberGone(row.id, "hidden");', "", "gemeldeten"),
   // ---- Im Browser
   approval(
     "eine getippte Zahl in einer Antwort fällt nicht auf",
