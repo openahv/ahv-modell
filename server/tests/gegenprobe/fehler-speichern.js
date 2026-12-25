@@ -156,7 +156,15 @@ export const SAVING = [
     "vom letzten Besuch",
   ),
   page("die Seite fragt nicht, ob der Vorschlag einer Notiz schon im Konto ist", ": isInAccount(device, id));", ": true);", "vom letzten Besuch"),
-  everywhere("auf anderen Seiten bleibt es liegen", "  sendLeft(member, device);\n", "", "Liegengebliebenes"),
+  everywhere("auf anderen Seiten bleibt es liegen", "  sendLeft(member, device, { except: OWN_KIND[pageName()] });\n", "", "Liegengebliebenes"),
+  {
+    ...saving("eine Grafik vom Gerät folgt den Regeln der Vorschläge", '(await import("../grafiken/regeln.js")).rules', "PROPOSAL", "ein Stück"),
+    tests: ["tests/arbeitsplatz/ueberall.test.js"],
+  },
+  {
+    ...saving("der Kopf nimmt der Seite der Grafiken ihr Dokument weg", "    if (kind === except) continue;\n", "", "nimmt ihr nichts weg"),
+    tests: ["tests/arbeitsplatz/ueberall.test.js"],
+  },
   everywhere("auf anderen Seiten steht nicht dabei, von wem es kommt", "  standFor(member.id);\n", "", "die Kennung der Person"),
   everywhere("läuft die Sitzung ab, gehört Wartendes niemandem mehr", "if (now || elsewhere) standFor", "standFor", "die Kennung der Person"),
   list("ohne Leitung gilt jeder Vorschlag als neu", "changedAt, isNew: base === null }", "changedAt, isNew: true }", "ohne Verbindung weglegen"),

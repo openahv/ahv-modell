@@ -115,8 +115,9 @@ test("beide Ansichten nennen dieselben Zahlen des Modells", async () => {
   ];
   for (const number of numbers)
     for (const [view, shown] of Object.entries({ picture, text })) assert.ok(shown.includes(number), `${view}: ${number}`);
+  assert.ok(picture.includes("Im mittleren Szenario:Ende 2050"), "auch die kleinen Schilder gelten nur dort");
   for (const [view, shown] of Object.entries({ picture, text })) {
-    assert.ok(shown.includes("Das Ziel ist erreicht."), view);
+    assert.ok(shown.includes("Das Ziel ist im mittleren Szenario erreicht."), view);
     assert.ok(
       shown.includes("Zwischendurch, von 2027 bis 2045, reicht der Fonds für weniger als 12 Monate. Am tiefsten steht er 2037 mit 10,4 Monaten."),
       view,
@@ -131,7 +132,7 @@ test("rechnet die Person mit eigenen Annahmen, steht ihre Zahl dabei, und welche
   computed.runs.own.yearly.fund_ratio[2050 - computed.runs.own.years.from] = 90; // 10,8 Monate
   const describeOwn = () => "Einwanderungen pro Jahr 2055: 130’000 statt 165’000.";
   for (const [view, shown] of Object.entries(await both(example(), computed, { describeOwn }))) {
-    assert.ok(shown.includes("Das Ziel ist erreicht."), view);
+    assert.ok(shown.includes("Das Ziel ist im mittleren Szenario erreicht."), view);
     assert.ok(shown.includes(`Mit den eigenen Annahmen von Beispielperson A sind es 10,8 Monate. ${describeOwn()}`), view);
   }
 });

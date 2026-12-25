@@ -2,7 +2,7 @@
 // damit niemand schreibt, was die Maschine rechnen kann. Keine Frage ist Pflicht, und niemand zählt, wie viele beantwortet sind.
 
 import { el, icon, whoPays } from "../bausteine.js";
-import { assumptionWords, change, evidenceList, inMonths, swatch, testInWords, words } from "./teile.js";
+import { assumptionWords, change, evidenceList, goalChips, inMonths, swatch, words } from "./teile.js";
 
 const units = (t, value) => t("monate.einheit", { zahl: value });
 
@@ -29,12 +29,7 @@ export function goalFields(ctx) {
   const { t, write, content, values } = ctx;
   return [
     words(ctx, content.goal.text, "frage.goal", "goal.text"),
-    el(
-      "p",
-      { class: "r-line" },
-      values.tests.map((test) => testInWords(t, test)).map((text) => text && el("span", { class: "r-chip" }, text)),
-      write.goalTools(content.goal),
-    ),
+    el("p", { class: "r-line" }, goalChips(t, values.tests), write.goalTools(content.goal)),
     el("p", { class: "r-boxtitle" }, t("frage.goal_why")),
     words(ctx, content.goal.why, "frage.goal_why", "goal.why"),
     evidenceList(ctx, content.goal.evidence, "goal"),
