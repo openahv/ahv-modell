@@ -78,13 +78,21 @@ export const PAGES = [
     "schon angemeldet",
   ),
   page("«Jemand anderes» löscht ungesendeten Text ohne Frage", "anmelden", "    if (!(await mayLeave())) return;\n", "", "fragt zuerst nach"),
-  page("Einspruch: gegen ein verborgenes Profil fehlt der Knopf", "person", "    objection(t, until),\n", "", "verborgenes Profil"),
+  page("Einspruch: gegen ein verborgenes Profil fehlt der Knopf", "person", "    objectionUntil(t, until),\n", "", "verborgenes Profil"),
   page(
     "Einspruch: gegen einen abgelehnten Nachweis fehlt der Knopf",
     "person",
-    ", objection(t, proof.can_object_until));",
+    ", objectionUntil(t, proof.can_object_until));",
     ");",
     "abgelehnter Nachweis",
+  ),
+  page("Einspruch: gegen eine Sperre fehlt der Knopf", "konto", '      objection(t, t("sperre.einspruch")),\n', "", "gesperrtes Konto: Auch hier"),
+  page(
+    "Sperre: Wer nicht mehr hineinkommt, soll seine Daten herunterladen",
+    "anmelden",
+    'else if (error.code === "blocked")',
+    'else if (error.code === "nie")',
+    "gesperrt und Gerät verloren",
   ),
   page(
     "Verbergen: vorläufig sieht aus wie ein Entscheid",

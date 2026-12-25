@@ -222,6 +222,19 @@ test("Gerät verloren: Code aus der Mail und ein Ersatzcode, danach ein neuer Zu
   await page.see("Mit einem Ersatzcode angemeldet");
 });
 
+test("gesperrt und Gerät verloren: Die Seite verspricht nichts, wofür man angemeldet sein müsste, und zeigt den Weg zum Team", async () => {
+  const page = await openPage("anmelden");
+  await page.press("Ich komme nicht mehr hinein");
+  await page.fill("Mail-Adresse", "beispiel-j@beispiel.test");
+  await page.press("Mail schicken");
+  await page.fill("Code aus der Mail", CODE);
+  await page.fill("Ersatzcode", "beisp-iel03");
+  await page.press("Weiter");
+  await page.see("Solange das so ist, gibt es keinen neuen Zugang");
+  page.hides("weiterhin herunterladen");
+  assert.equal(document.querySelector('.p-place a[href="/meldung"], main a[href="/meldung"]')?.textContent, "Dem Team schreiben");
+});
+
 test("auch ohne Ersatzcode zurück: Wer schon einen Namen hat, liest nicht, das Konto sei neu", async () => {
   const again = async (who) => {
     preview.be(who, { step: "first_step", needs: ["set_up_factor"] }); // das Team hat den Zugang zurückgesetzt, oder das Einrichten brach ab
@@ -395,6 +408,13 @@ test("verborgenes Profil: Die Person liest Regel und Satz, und der Einspruch geh
   await page.see("Grund: Die Stelle gibt es nicht.");
   assert.equal(document.querySelector('a[href="/regeln#taeuschung"]')?.textContent, "Diese Regel ist gemeint");
   await page.see("Möglich bis");
+  await object(page);
+});
+
+test("gesperrtes Konto: Auch hier geht der Einspruch mit einem Klick", async () => {
+  const page = await openPage("konto", { who: "beispiel-j" });
+  await page.see("Den Grund haben wir Ihnen per Mail geschrieben");
+  await page.see("Dann entscheidet eine andere Person im Team");
   await object(page);
 });
 
