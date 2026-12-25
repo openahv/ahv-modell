@@ -90,6 +90,14 @@ BEGIN
   DELETE FROM ticket_message WHERE ticket_id = NEW.id AND goes_with_person = 1;
   UPDATE ticket SET body = NULL, evidence = NULL, context = '{}' WHERE id = NEW.id;
 END;
+-- Ist nur der Vorschlag weg, leert document_gone die Kopie, ausser in einem offenen Rechtsfall. Endet der später ohne Verbergen, geht sie hier. Meldungen im
+-- selben Fall teilen sich eine Kopie. Sie bleibt, solange eine davon offen ist, und wenn eine mit Verbergen endete.
+CREATE TRIGGER ticket_copy_gone AFTER UPDATE OF state, result ON ticket
+WHEN NEW.document_id IS NULL AND substr(NEW.subject, 1, instr(NEW.subject, ':')) IN ('vorschlag:', 'grafik:', 'folien:', 'entwurf:')
+  AND NOT EXISTS (SELECT 1 FROM ticket t WHERE (t.id = NEW.id OR t.case_key = NEW.case_key) AND (t.state <> 'closed' OR t.result = 'hidden'))
+BEGIN
+  UPDATE ticket SET evidence = NULL WHERE (id = NEW.id OR case_key = NEW.case_key) AND document_id IS NULL;
+END;
 
 -- Der geheime Link zu einem Entwurf, den das Team nach einer Meldung abgeschaltet hat, oder vorläufig die Seite («system»). Solange die Zeile da ist, zeigt der
 -- Link nichts, und es gibt keinen neuen. document.hidden_at taugt dafür nicht, denn das setzt und löscht jede Fassung.

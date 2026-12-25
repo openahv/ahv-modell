@@ -50,6 +50,7 @@ const REPORTED = [
   [TEAM, look()],
 ];
 const TRASH = ["DELETE", "/documents/EIGEN"];
+const ERASE = ["POST", "/documents/EIGEN/erase"];
 const WITHDRAW = ["POST", "/documents/EIGEN/editions/1/withdraw", { what: "published" }];
 const HIDE_MINE = ["POST", "/admin/editions/Q5KB9T/1", { decision: "hide", rule: "respekt", reason: "Ein Satz." }];
 const BRING_BACK = ["POST", "/documents/EIGEN/restore"];
@@ -100,6 +101,8 @@ export const TICKETS = [
   ["im Papierkorb als «verborgen» schliessen", TEAM, [...REPORTED, [G, TRASH]], decide({ ...close, result: "hidden" })],
   ["Fall zu einem Entwurf, dessen Link die Person ausschaltet", TEAM, [...REPORTED, [G, ["PUT", "/documents/EIGEN/share", { on: false }]]], look()],
   ["Fall zu einer Fassung im Papierkorb", TEAM, [...MINE, [G, TRASH]], look()],
+  ["Fall zu einem endgültig gelöschten Entwurf", TEAM, [...REPORTED, [G, TRASH], [G, ERASE]], look()],
+  ["Fall zu einer endgültig gelöschten Fassung", TEAM, [...MINE, [G, TRASH], [G, ERASE]], look()],
   ["Fall zu einer zurückgezogenen Fassung", TEAM, [...MINE, [G, WITHDRAW]], look()],
   ["zurückgezogen und «verborgen»", TEAM, [...MINE, [G, WITHDRAW]], decide({ ...close, result: "hidden" })],
   ["Zurückgezogenes verbergen", TEAM, [...MINE, [G, WITHDRAW]], HIDE_MINE],

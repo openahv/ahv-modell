@@ -203,9 +203,9 @@ test("hat eine Notiz im Konto keinen Platz mehr, steht bei den Notizen, wo sie l
   mark("goal").click();
   type(fresh(), "Kein Platz");
   const hint = () => column().querySelector(".n-notes .hinweis")?.textContent ?? "";
-  await until(() => hint().startsWith(N["voll.platz"]), "Der Hinweis fehlt");
+  await until(() => hint().startsWith(N["konto_voll.platz"]), "Der Hinweis fehlt");
   // Vom vorigen Test ist hier noch ein Fenster offen. Dann sichert nur jenes auf dem Gerät
-  assert.ok(hint().endsWith(N["voll.geraet"]) || hint().endsWith(N["voll.fenster"]), hint());
+  assert.ok(hint().endsWith(N["konto_voll.geraet"]) || hint().endsWith(N["konto_voll.fenster"]), hint());
   assert.ok(papers().includes("Kein Platz") || document.activeElement.textContent === "Kein Platz", "der Text steht noch da");
   mock.restore();
   type(document.activeElement, ".");

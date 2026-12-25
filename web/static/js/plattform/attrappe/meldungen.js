@@ -142,7 +142,8 @@ function targetOf(state, { kind, document: code, number, about, subject }) {
     };
   }
   const document = documentOf(state, code);
-  if (!document || (document.deleted_at && !subject.startsWith("entwurf:"))) return null; // im Papierkorb gibt es keine Fassung mehr
+  // Endgültig Gelöschtes gehört niemandem mehr, und im Papierkorb gibt es keine Fassung mehr
+  if (!document || document.owner === "" || (document.deleted_at && !subject.startsWith("entwurf:"))) return null;
   if (subject.startsWith("entwurf:")) {
     const { link_gate: gate, share_token: token, deleted_at: isInTrash, owner } = document;
     const today = gate ? "hidden" : token ? "public" : isInTrash ? "trash" : "private";
