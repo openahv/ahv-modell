@@ -2,7 +2,7 @@
 
 import { inDays, list, newId, now, Refusal } from "../attrappe.js";
 import { REFERENCE } from "../beispiele.js";
-import { documentView, editionView, forOthers, ownDocument, publicEdition } from "./dokumente.js";
+import { barDraft, documentView, editionView, forOthers, linkOf, ownDocument, publicEdition } from "./dokumente.js";
 
 const LICENSE = "CC-BY-4.0";
 
@@ -146,19 +146,22 @@ const DECISIONS = {
     if (edition.result === null) throw new Refusal("result_missing");
     Object.assign(edition, { state: "public", published_at: now() });
   },
-  reject: (edition, ended) => {
+  reject: (edition, ended, document) => {
     if (edition.state !== "waiting") throw new Refusal("conflict");
     Object.assign(edition, ended, { state: "rejected" });
+    barDraft(document, ended.reason_code);
   },
   // Verbergen und Zeigen trifft alle Fassungen zusammen
-  hide: (edition, ended, editions) => {
+  hide: (edition, ended, document) => {
     if (edition.state !== "public") throw new Refusal("conflict");
-    for (const entry of editions.filter((one) => one.state === "public")) Object.assign(entry, ended, { state: "hidden" });
+    for (const entry of document.editions.filter((one) => one.state === "public")) Object.assign(entry, ended, { state: "hidden" });
+    barDraft(document, ended.reason_code);
   },
-  show: (edition, _ended, editions) => {
+  show: (edition, _ended, document) => {
     if (edition.state !== "hidden") throw new Refusal("conflict");
-    for (const entry of editions.filter((one) => one.state === "hidden"))
+    for (const entry of document.editions.filter((one) => one.state === "hidden"))
       Object.assign(entry, { state: "public", ended_at: null, reason_code: null, reason: null });
+    document.bars = [];
   },
   text_ok: (edition) => {
     if (!edition.unread) throw new Refusal("conflict");
@@ -178,15 +181,16 @@ export function decideEdition(state, { code, number }, { decision, rule = null, 
     return;
   }
   if (!DECISIONS[decision]) throw new Refusal("invalid", { field: "decision" });
-  DECISIONS[decision](edition, { ended_at: now(), reason_code: rule, reason: reason.trim() || null }, document.editions);
+  DECISIONS[decision](edition, { ended_at: now(), reason_code: rule, reason: reason.trim() || null }, document);
 }
 
 export const handlers = {
   setShare({ state, member, path, body }) {
     const document = ownDocument(state, member, path.id);
     if (!body.on) document.share_token = null;
+    else if (linkOf(document).state === "barred") throw new Refusal("not_allowed");
     else if (!document.share_token || body.renew) document.share_token = newId() + newId().slice(0, 6);
-    return { share_token: document.share_token };
+    return { share_token: document.share_token, link: linkOf(document) };
   },
   submitEdition({ state, member, path, body }) {
     const document = ownDocument(state, member, path.id);
@@ -198,6 +202,7 @@ export const handlers = {
     if (body.on_behalf && !profile.speaks_for) throw new Refusal("invalid", { field: "on_behalf" });
     // Eine wartende Fassung ersetzt die Person selbst.
     for (const entry of document.editions.filter(({ state }) => state === "waiting")) Object.assign(entry, { state: "withdrawn", ended_at: now() });
+    document.is_unnamed = false; // wieder eingewilligt
     const { waits } = documentView(document).next_edition;
     const last = publicEdition(document);
     const edition = {
@@ -223,12 +228,14 @@ export const handlers = {
     return editionView(edition);
   },
   withdrawEdition({ state, member, path, body }) {
-    const { editions } = ownDocument(state, member, path.id);
+    const document = ownDocument(state, member, path.id);
+    const { editions } = document;
     const edition = editions.find((entry) => entry.number === Number(path.number));
     if (!edition) throw new Refusal("not_found");
     if (Boolean(edition.published_at) !== (body.what === "published") || edition.state === "rejected") throw new Refusal("conflict");
     // Wer Erschienenes zurückzieht, zieht alles zurück, auch was noch wartet. Wer eine wartende Fassung zurücknimmt, nur diese.
     for (const entry of edition.published_at ? editions : [edition]) Object.assign(entry, { state: "withdrawn", ended_at: entry.ended_at ?? now() });
+    if (edition.published_at) document.share_token = null;
     return editionView(edition);
   },
   listPublished({ state, query }) {
@@ -273,11 +280,11 @@ export const handlers = {
   },
   getShared({ state, body }) {
     const document = state.documents.find((entry) => entry.share_token !== null && entry.share_token === body.token && entry.deleted_at === null);
-    const hidden = document && !publicEdition(document) && document.editions.some((edition) => edition.state === "hidden");
-    if (!document || hidden) throw new Refusal("not_found");
+    if (!document || linkOf(document).state !== "open") throw new Refusal("not_found");
     const profile = state.profiles[document.owner];
     const label = state.verifications.find((entry) => entry.member === document.owner && entry.status === "confirmed")?.public_label ?? "";
-    const author = { ...profile, name: profile.display_name, verification: label };
+    const nobody = { handle: "", headline: "", speaks_for: "", name: "", verification: "" };
+    const author = document.is_unnamed ? nobody : { ...profile, name: profile.display_name, verification: label };
     return {
       ...publicView(document, {
         number: null,
@@ -292,7 +299,7 @@ export const handlers = {
       editions: [],
       newest: null,
       state_since: document.updated_at,
-      interests: profile.interests,
+      interests: document.is_unnamed ? null : profile.interests,
     };
   },
   getPerson({ state, path }) {

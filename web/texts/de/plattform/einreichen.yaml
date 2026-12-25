@@ -84,7 +84,7 @@ dann.platz_verloren: "Dabei verlieren Sie Ihren Platz in der Reihe."
 
 # --- Zurückziehen und löschen ---
 ende.titel: "Zurückziehen und löschen"
-ende.zurueckziehen: "Zurückziehen: Der Vorschlag verschwindet aus der Liste. Alle Fassungen bleiben für Zitate mit einem Vermerk lesbar. Das lässt sich nicht rückgängig machen."
+ende.zurueckziehen: "Zurückziehen: Der Vorschlag verschwindet aus der Liste. Alle Fassungen bleiben für Zitate mit einem Vermerk lesbar. Ein geheimer Link gilt danach nicht mehr. Das lässt sich nicht rückgängig machen."
 ende.loeschen: "Löschen: Für alle anderen ist der Text sofort und endgültig weg. Ihren Entwurf können Sie noch 30 Tage aus dem Papierkorb holen. Löschen geht im Arbeitsplatz."
 
 # --- Ja ---
@@ -142,7 +142,7 @@ fassung.genommen: "Zurückgenommen."
 fassung.veraltet: "Das Team hat inzwischen entschieden. Nichts ist zurückgezogen. Hier steht der neue Stand."
 ziehen.knopf: "Vorschlag zurückziehen"
 ziehen.frage: "Vorschlag zurückziehen?"
-ziehen.text: "Das trifft alle Fassungen, auch eine wartende. Der Text bleibt für Zitate mit einem Vermerk lesbar. Es lässt sich nicht rückgängig machen."
+ziehen.text: "Das trifft alle Fassungen, auch eine wartende. Der Text bleibt für Zitate mit einem Vermerk lesbar. Ein geheimer Link gilt danach nicht mehr. Es lässt sich nicht rückgängig machen."
 ziehen.ja: "Zurückziehen"
 ziehen.fertig: "Zurückgezogen."
 

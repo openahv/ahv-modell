@@ -8,6 +8,7 @@ import { clock, db } from "../plattform/index.js";
 import { share, submit, withdraw } from "./einreichen.js";
 import { editionsOf } from "./fassungen.js";
 import { getPerson, getPublished, getShared, listPublished } from "./lesen.js";
+import { closedLinksOf } from "./link.js";
 
 export { caseOf, cases } from "./faelle.js";
 export { mails } from "./mails.js";
@@ -60,7 +61,7 @@ export async function noticesFor(memberId) {
   ];
 }
 
-/** Alle Fassungen einer Person mit dem, was dazu gespeichert ist, für «Meine Daten». */
+/** Alle Fassungen einer Person mit dem, was dazu gespeichert ist, für «Meine Daten». Dazu, wann das Team einen geheimen Link geschlossen hat. */
 export async function exportFor(memberId) {
   const rows = await db.all(
     `SELECT e.*, d.id, d.code, d.kind, s.body AS statement, s.by_name AS statement_by FROM edition e JOIN document d ON d.id = e.document_id
@@ -80,5 +81,6 @@ export async function exportFor(memberId) {
       content: JSON.parse(row.content),
       statement: row.statement === null ? null : { text: row.statement, by: row.statement_by },
     })),
+    closed_links: await closedLinksOf(memberId),
   };
 }

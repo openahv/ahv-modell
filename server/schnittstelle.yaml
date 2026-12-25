@@ -1187,7 +1187,7 @@ paths:
       responses:
         "200":
           description: "Stand des Links"
-          content: { application/json: { schema: { type: object, properties: { share_token: { type: [string, "null"] } } } } }
+          content: { application/json: { schema: { type: object, required: [share_token, link], properties: { share_token: { type: [string, "null"] }, link: { $ref: "#/components/schemas/Link" } } } } }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
@@ -2964,6 +2964,7 @@ components:
             draft: { $ref: "#/components/schemas/Content" }
             revision: { type: integer }
             share_token: { type: [string, "null"] }
+            link: { $ref: "#/components/schemas/Link" }
             editions: { type: array, items: { $ref: "#/components/schemas/Edition" } }
             next_edition:
               type: object
@@ -2974,6 +2975,19 @@ components:
                 because: { type: array, items: { type: string, enum: [new, title, person, numbers, after_decision, open_report] } }
                 answer_by: { type: [string, "null"] }
                 place: { type: integer, minimum: 1, description: "wie bei Edition" }
+    Link:
+      type: object
+      additionalProperties: false
+      description: "Wie es um den geheimen Link steht, für die Person selbst"
+      required: [state, named, rule, reason]
+      properties:
+        state:
+          type: string
+          enum: ["off", open, paused, barred]
+          description: "off: kein Link. open: Er zeigt den Entwurf. paused: vorläufig verborgen, er zeigt gerade nichts. barred: Dieser Stand verletzt eine Regel. Einen Link gibt es erst, wenn sich Wörter oder Zahlen geändert haben, vorher kommt not_allowed"
+        named: { type: boolean, description: "Ob hinter dem Link der Name steht. Nach einem Widerruf der Einwilligung fehlt er, bis die Person wieder einwilligt" }
+        rule: { type: [string, "null"], description: "bei barred: Kennung der Regel aus /regeln" }
+        reason: { type: [string, "null"], description: "bei barred: der Satz des Teams, wenn es den Link zu einem Entwurf geschlossen hat" }
     Edition:
       type: object
       required: [number, state, title, summary, change_note, submitted_at, published_at, ended_at, answer_by, reason_code, reason, can_object_until, card, card_now]
