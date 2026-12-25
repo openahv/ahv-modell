@@ -196,6 +196,13 @@ export const SAVING = [
   ),
   leaving("abmelden fragt nicht nach", "if (!(await mayLeave())) return;", "", "noch nicht im Konto"),
   // ---- Das Konto ist voll
+  list("endgültig weg ohne Rückfrage", '!(await askYesNo(t("liste.endgueltig_titel"', '!(true || t("liste.endgueltig_titel"', "endgültig löschen"),
+  list(
+    "ist wieder Platz, wartet das Liegengebliebene trotzdem",
+    "if (left.kind === kind) bring(left.id)",
+    "if (false) bring(left.id)",
+    "endgültig löschen",
+  ),
   inBook("eine Notiz ohne Platz hält alle anderen auf", '|| error.code !== "too_large") throw error;', "|| true) throw error;", "ist das Konto voll"),
   inBook(
     "Gelöschtes wartet hinter dem, dem es Platz machen würde",

@@ -6,7 +6,7 @@ import { can } from "../sitzung.js";
 import { TITLE_LENGTH } from "./inhalt.js";
 import { showNews } from "./neues.js";
 import { reasonOf } from "./lage.js";
-import { isUnsent, newDraft, PASSING } from "./speichern.js";
+import { isUnsent, leftOn, newDraft, PASSING } from "./speichern.js";
 import { offerVariants } from "./uebernehmen.js";
 import { momentInWords } from "./verlauf.js";
 
@@ -186,6 +186,20 @@ export function showList({ t, member, place, device, notebook, open, forget, kin
     await call("POST", `/documents/${id}/restore`);
     return { text: t("liste.wieder_da", { titel: title || t("liste.ohne_titel") }) };
   };
+  // Danach hat vielleicht wieder Platz, was im vollen Konto keinen mehr fand
+  const erase = async ({ id, title }) => {
+    const name = title || t("liste.ohne_titel");
+    if (!(await askYesNo(t("liste.endgueltig_titel", { titel: name }), t("liste.endgueltig_text"), { yes: t("liste.endgueltig"), danger: true })))
+      return null;
+    await call("POST", `/documents/${id}/erase`).catch((error) => error.code !== "not_found" && Promise.reject(error)); // prettier-ignore
+    const entry = entryOf(id);
+    if (entry) forget(entry);
+    await device.erase("document", id).catch(() => {});
+    notebook?.forget(id);
+    notebook?.resume();
+    for (const left of await leftOn(device)) if (left.kind === kind) bring(left.id).catch(() => {});
+    return { text: t("liste.endgueltig_weg", { titel: name }) };
+  };
   const showTrash = (gone) =>
     clear(trash).append(
       gone.length
@@ -217,6 +231,16 @@ export function showList({ t, member, place, device, notebook, open, forget, kin
                             onclick: doing(() => restore(one)),
                           },
                           t("lage.zurueckholen"),
+                        ),
+                        el(
+                          "button",
+                          {
+                            type: "button",
+                            class: "p-link",
+                            "aria-label": `${t("liste.endgueltig")}: ${one.title || t("liste.ohne_titel")}`,
+                            onclick: doing(() => erase(one)),
+                          },
+                          t("liste.endgueltig"),
                         ),
                       )
                     : null,

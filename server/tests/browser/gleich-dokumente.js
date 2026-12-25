@@ -11,6 +11,7 @@ const save = (summary, revision, more = {}) => ["PUT", `/documents/${ID}`, { tit
 const read = ["GET", `/documents/${ID}`];
 const trash = ["DELETE", `/documents/${ID}`];
 const restore = ["POST", `/documents/${ID}/restore`];
+const erase = ["POST", `/documents/${ID}/erase`];
 const states = ["GET", `/documents/${ID}/snapshots`];
 const name = (revision, text) => ["PUT", `/documents/${ID}/snapshots/${revision}`, { name: text }];
 const step = proposal().steps[0];
@@ -89,6 +90,26 @@ export const DOCUMENTS = [
   ["Dokumente: zurückholen, was nicht im Papierkorb liegt", G, [make()], restore],
   ["Dokumente: Öffentliches ist nach dem Zurückholen privat", G, [["DELETE", "/documents/EIGEN"]], ["POST", "/documents/EIGEN/restore"]],
   ["Dokumente: Fremdes zurückholen", G, [], ["POST", "/documents/FREMD/restore"]],
+  ["Dokumente: endgültig löschen", G, [make(), trash], erase],
+  ["Dokumente: nochmals endgültig löschen", G, [make(), trash, erase], erase],
+  ["Dokumente: endgültig löschen, was nicht im Papierkorb liegt", G, [make()], erase],
+  ["Dokumente: der Papierkorb danach", G, [make(), trash, erase], ["GET", "/documents?trash=1"]],
+  ["Dokumente: endgültig Gelöschtes zurückholen", G, [make(), trash, erase], restore],
+  [
+    "Dokumente: Fremdes endgültig löschen",
+    A,
+    [
+      [G, make()],
+      [G, trash],
+    ],
+    erase,
+  ],
+  [
+    "Dokumente: Platz ist danach wieder da",
+    H,
+    [...many(5, 180_000), ["DELETE", "/documents/viele-dokumente-beispiel-0"], ["POST", "/documents/viele-dokumente-beispiel-0/erase"]],
+    make({ draft: filled(180_000) }),
+  ],
   ["Dokumente: Verlauf", G, [make(), save("Zwei", 1), save("Drei", 2)], states],
   ["Dokumente: ein früherer Stand", G, [make(), save("Zwei", 1)], ["GET", `/documents/${ID}/snapshots/1`]],
   ["Dokumente: der jetzige Stand steht nicht im Verlauf", G, [make(), save("Zwei", 1)], ["GET", `/documents/${ID}/snapshots/2`]],

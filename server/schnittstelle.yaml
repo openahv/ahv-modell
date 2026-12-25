@@ -1110,6 +1110,24 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
+  /documents/{id}/erase:
+    post:
+      operationId: eraseDocument
+      tags: [Dokumente]
+      summary: "Aus dem Papierkorb endgültig löschen, mit Verlauf und Notizen dazu, sofort statt nach 30 Tagen. Was nicht dort liegt, gibt 404."
+      x-part: dokumente
+      x-right: member
+      x-own: true
+      x-stage: 2
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      responses:
+        "204": { description: "Endgültig weg" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
   /documents/{id}/snapshots:
     get:
       operationId: listSnapshots

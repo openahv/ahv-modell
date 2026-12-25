@@ -268,6 +268,13 @@ export const handlers = {
     if (document.deleted_at) Object.assign(document, { deleted_at: null, editions: [] });
     return documentView(document);
   },
+  // Die Adresse sagt weiter «gelöscht am». Darum bleibt die Zeile, gehört aber niemandem mehr.
+  eraseDocument({ state, member, path }) {
+    const document = ownDocument(state, member, path.id, { trashed: true });
+    if (document.deleted_at === null) throw new Refusal("not_found");
+    Object.assign(document, { owner: "", title: "", snapshots: [] });
+    state.notes = state.notes.filter((note) => note.document !== path.id);
+  },
   listSnapshots: ({ state, member, path }) => list(ownDocument(state, member, path.id).snapshots.map(({ content: _content, ...rest }) => rest)),
   getSnapshot({ state, member, path }) {
     const snapshot = ownDocument(state, member, path.id).snapshots.find((entry) => entry.revision === Number(path.revision));

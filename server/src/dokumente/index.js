@@ -185,6 +185,19 @@ export const routes = {
     return view(await ownOrNone(path.id, member));
   },
 
+  // Sofort statt nach dreissig Tagen, denn im vollen Konto hülfe Weglegen allein erst in einem Monat. Nur was schon im Papierkorb liegt: Dort ist
+  // nichts mehr öffentlich, und ein Klick zu viel in der Liste löscht nie etwas endgültig.
+  async eraseDocument({ path, member }) {
+    const isTrashed = await db.value("SELECT 1 FROM document WHERE id = ? AND owner_id = ? AND deleted_at IS NOT NULL", path.id, member.id);
+    if (!isTrashed) throw new ApiError("not_found");
+    await rememberGone(path.id, "erased");
+    if (await db.run("DELETE FROM document WHERE id = ? AND owner_id = ? AND deleted_at IS NOT NULL", path.id, member.id)) return;
+    // Genau dazwischen holte es die Person auf einem anderen Gerät wieder heraus. Dann lebt es und gehört nicht auf die Löschliste.
+    if (!(await own(path.id, member))) return;
+    await forgetGone(path.id, "erased");
+    throw new ApiError("not_found");
+  },
+
   async listSnapshots({ path, member }) {
     await ownOrNone(path.id, member);
     return { items: await listOf(path.id), next: null };

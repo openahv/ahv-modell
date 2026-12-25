@@ -349,6 +349,12 @@ class Notebook {
     return isLoaded;
   }
 
+  /** Dieses Dokument ist endgültig gelöscht, im Konto sind seine Notizen mit ihm weg. Was hier noch wartet, bleibt und geht ohne es hinein. */
+  forget(documentId) {
+    for (const [id, note] of this.#notes) if (note.document === documentId && !this.#waiting.has(id)) this.#notes.delete(id);
+    this.#tell();
+  }
+
   // ---- Von aussen, wie bei einem Dokument ------------------------------------------------------------------------------------------------------
 
   hurry() {

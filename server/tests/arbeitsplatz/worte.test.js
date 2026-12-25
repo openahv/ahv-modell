@@ -81,7 +81,7 @@ test("jede Störung hat einen Satz und einen Knopf, der hilft, und es steht imme
       const problem = new ApiError("too_large", { field });
       const { title, text, actions: buttons } = situationOf(t, draft({ place, problem }), actions);
       assert.equal(title, t("lage.voll"));
-      assert.ok(text.includes(word) && text.includes("Löschen Sie") === (field !== "documents"), text);
+      assert.ok(text.includes(word) && /löschen Sie/i.test(text), text);
       assert.equal(text.includes("diesem Gerät"), place === "device", text);
       assert.equal(text.includes("Fenster"), place === "window", text);
       assert.deepEqual(

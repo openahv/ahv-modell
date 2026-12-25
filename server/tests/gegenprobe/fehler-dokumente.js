@@ -145,6 +145,14 @@ export const DOCUMENTS = [
     "         AND ?3 > 0`",
     "ist der Verlauf voll",
   ), // prettier-ignore
+  part(
+    "endgültig löschen geht auch aus der Liste heraus",
+    '"DELETE FROM document WHERE id = ? AND owner_id = ? AND deleted_at IS NOT NULL"',
+    '"DELETE FROM document WHERE id = ? AND owner_id = ?"',
+    "endgültig löschen",
+  ),
+  part("endgültig Gelöschtes kommt mit einer Sicherung zurück", '    await rememberGone(path.id, "erased");\n', "", "endgültig löschen"),
+  part("was jemand noch zurückholt, bleibt auf der Löschliste", '    await forgetGone(path.id, "erased");\n', "", "endgültig löschen"),
   // ---- Platz im Konto
   room("ist das Konto voll, räumt niemand auf", "if (must > 0 && most < must) return null;", "return null;", "fallen alte Stände weg"),
   room("der lebende Verlauf fällt vor dem im Papierkorb", ".sort((a, b) => b.is_trashed - a.is_trashed)", "", "fallen alte Stände weg"),
