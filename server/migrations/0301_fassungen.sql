@@ -75,14 +75,13 @@ CREATE TABLE tombstone (
   PRIMARY KEY (code, number)
 ) STRICT;
 
--- Für welche Stände es keinen geheimen Link gibt, weil das Team sie wegen einer Regel abgelehnt, verborgen oder hinter dem Link geschlossen hat. Hier liegt nur
+-- Für welche Stände es keinen geheimen Link gibt, weil das Team sie wegen einer Regel abgelehnt oder verborgen hat. Hier liegt nur
 -- ein Prüfwert, kein Text. Er bleibt, auch wenn die Person danach alle Fassungen löscht. Sonst stünde dieselbe Drohung hinter einem neuen Link wieder da.
 CREATE TABLE link_bar (
   document_id        TEXT NOT NULL REFERENCES document (id) ON DELETE CASCADE,
   seal               TEXT NOT NULL CHECK (length(seal) = 64), -- SHA-256 über Titel und Inhalt, ohne Satzzeichen und Abstände (oeffentlich/link.js)
-  because            TEXT NOT NULL CHECK (because IN ('rejected', 'hidden', 'draft')),
-  rule               TEXT NOT NULL,                          -- Kennung aus /regeln
-  reason             TEXT,                                   -- bei «draft» der Satz an die Person. Sonst steht er bei der Fassung
+  because            TEXT NOT NULL CHECK (because IN ('rejected', 'hidden')),
+  rule               TEXT NOT NULL,                          -- Kennung aus /regeln. Der Satz an die Person steht bei der Fassung
   at                 TEXT NOT NULL,
   PRIMARY KEY (document_id, seal, because)
 ) STRICT;

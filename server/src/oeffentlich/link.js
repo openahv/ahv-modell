@@ -1,15 +1,12 @@
 // Der geheime Link zur Arbeitsfassung, für Vorschläge, Grafiken und Vorträge gleich.
 //
 // Von selbst zu geht er beim Zurückziehen, beim Widerruf der Einwilligung und im Papierkorb (Datenbank), bei einem gesperrten Konto (Sicht shared_draft) und
-// wenn das Team wegen einer Regel ablehnt oder verbirgt. Dann merkt sich die Datenbank diesen Stand (link_bar), und dafür gibt es keinen Link mehr. Wer
+// wenn das Team wegen einer Regel ablehnt oder verbirgt. Nach einer Meldung zu einem Entwurf schaltet ihn das Team ab, das steht in sperre.js. Hier merkt sich die Datenbank diesen Stand (link_bar), und dafür gibt es keinen Link mehr. Wer
 // Wörter oder Zahlen ändert, darf wieder einen erstellen. Der Vergleich läuft auch bei jedem Lesen, sonst käme der alte Text durch Zurückändern wieder hervor.
 
 import { RULES } from "../../../web/static/js/plattform/verwaltung/regeln.js";
 import { forOthers } from "../grafiken/oeffentlich.js";
-import { audit } from "../kern/index.js";
-import { rememberGone } from "../kern/loeschliste.js";
-import { clock, db, queueMail } from "../plattform/index.js";
-import { ApiError } from "../rahmen/fehler.js";
+import { clock, db } from "../plattform/index.js";
 import { OBJECT } from "./fassungen.js";
 import { basisOf } from "./grundlage.js";
 
@@ -21,7 +18,7 @@ const sealOf = ({ kind, title, draft }) => basisOf(JSON.parse(JSON.stringify([ti
 /** Der Eintrag, der diesen Stand sperrt, oder null. Er gilt für alles, was der Person gehört. Sonst genügte eine Kopie in einem neuen Dokument. */
 async function barOn(row) {
   const bars = await db.all(
-    `SELECT b.seal, b.rule, b.reason FROM link_bar b JOIN document o ON o.id = b.document_id
+    `SELECT b.seal, b.rule FROM link_bar b JOIN document o ON o.id = b.document_id
      WHERE o.owner_id = (SELECT owner_id FROM document WHERE id = ?) ORDER BY b.at DESC`,
     row.id,
   );
@@ -58,7 +55,7 @@ export async function linkOf(id) {
     return { state: "closed", named, rule: gate.rule, reason: gate.reason, can_object_until: clock.plus(OBJECT, gate.closed_at) };
   const bar = await barOn(row);
   const state = bar ? "barred" : gate || row.is_paused ? "paused" : row.share_token === null ? "off" : "open";
-  return { state, named, rule: bar?.rule ?? null, reason: bar?.reason ?? null };
+  return { state, named, rule: bar?.rule ?? null, reason: null };
 }
 
 /** Zeigt der Link zu diesem Code gerade jemandem etwas? */
@@ -72,19 +69,18 @@ export async function isLinkOpen(code) {
  * Person, nachdem sie die Regel kennt.
  * @param {{ kind: string, title: string, draft: string }[]} rows
  */
-async function barSteps(id, rows, { because, rule, reason = null, at }) {
+async function barSteps(id, rows, { because, rule, at }) {
   const draft = await db.one("SELECT kind, title, draft FROM document WHERE id = ?", id);
   const seals = new Set(await Promise.all([...rows, draft].map(sealOf)));
   return [
     ["UPDATE document SET share_token = NULL WHERE id = ?", id],
     ...[...seals].map((seal) => [
-      `INSERT INTO link_bar (document_id, seal, because, rule, reason, at) VALUES (?, ?, ?, ?, ?, ?)
-       ON CONFLICT (document_id, seal, because) DO UPDATE SET rule = excluded.rule, reason = excluded.reason, at = excluded.at`,
+      `INSERT INTO link_bar (document_id, seal, because, rule, at) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT (document_id, seal, because) DO UPDATE SET rule = excluded.rule, at = excluded.at`,
       id,
       seal,
       because,
       rule,
-      reason,
       at,
     ]),
   ];
@@ -118,31 +114,11 @@ export const openAfterApproval = async ({ kind, title, content, owner_id }) => [
   owner_id,
 ];
 
-/**
- * Das Team schliesst den Link zu einem gemeldeten Entwurf. Den heutigen Entwurf sieht es dabei nicht, es kennt nur die Kopie aus der Meldung. Es geht auch,
- * wenn die Person den Link inzwischen selbst abgeschaltet hat, sonst schaltete sie ihn danach einfach wieder ein.
- * @param {string} code Kennung des Dokuments
- * @param {{ rule: string, reason?: string }} decision reason: ein Satz an die Person, er steht am Arbeitsplatz und nie in der Mail
- * @param {{ id: string }} by
- */
-export async function closeLink(code, { rule, reason = "" }, by) {
-  if (!RULES.includes(rule)) throw new ApiError("invalid", { field: "rule" });
-  const row = await db.one("SELECT * FROM document WHERE code = ? AND deleted_at IS NULL", code);
-  if (!row) throw new ApiError("not_found");
-  if (row.owner_id === by.id) throw new ApiError("not_allowed");
-  if (await barOn(row)) throw new ApiError("conflict");
-  await db.batch([
-    audit(by, "draft.close", `entwurf:${code}`, rule),
-    ...(await barSteps(row.id, [], { because: "draft", rule, reason: reason.trim() || null, at: clock.now() })),
-    queueMail("link_closed", { member: row.owner_id }, { code, kind: row.kind, rule }),
-  ]);
-  // Spielt jemand eine ältere Sicherung zurück, fehlt der Eintrag darin. Dann bleibt der Link zu, bis das Team wieder etwas freigibt
-  await rememberGone(row.id, "hidden");
-}
-
 /** Alles, was zu geschlossenen Links einer Person gespeichert ist, für «Meine Daten». Der Prüfwert sagt niemandem etwas. */
 export const closedLinksOf = (memberId) =>
   db.all(
-    "SELECT DISTINCT d.code, b.because, b.rule, b.reason, b.at FROM link_bar b JOIN document d ON d.id = b.document_id WHERE d.owner_id = ? ORDER BY b.at, d.code",
+    `SELECT d.code, b.because, b.rule, NULL AS reason, b.at FROM link_bar b JOIN document d ON d.id = b.document_id WHERE d.owner_id = ?1
+     UNION SELECT d.code, iif(g.closed_by = 'system', 'paused', 'reported'), g.rule, g.reason, g.closed_at FROM link_gate g
+       JOIN document d ON d.id = g.document_id WHERE d.owner_id = ?1 ORDER BY 5, 1`,
     memberId,
   );

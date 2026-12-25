@@ -6,6 +6,7 @@ import { rememberGone } from "../kern/loeschliste.js";
 import { clock, db, hash, random } from "../plattform/index.js";
 import { ApiError } from "../rahmen/fehler.js";
 import { shiftedByHolidays } from "../verwaltung/einstellungen.js";
+import { namesLeave } from "./offen.js";
 import { messagesOf, ownTicket, viewOf } from "./zugang.js";
 
 const PAGE = 50; // wie maxItems in der Schnittstelle
@@ -95,11 +96,13 @@ export async function answerTicket({ path, body, member }) {
 
 /**
  * Zurückziehen und löschen. Was als Beleg dient, bleibt, solange der Fall offen ist, und nach dem Verbergen bis zum Löschtag. Steht dazu schon eine Zeile
- * in «Was wurde daraus?», bleibt nur diese, denn sie stammt vom Team.
+ * in «Was wurde daraus?», bleibt nur diese, denn sie stammt vom Team. Den Namen der Person verliert sie.
  */
 export async function withdrawTicket({ path, body, member }) {
   const row = await ownTicket(path.code, { secret: body.secret, member });
   if (LEGAL.has(row.kind) && (row.state !== "closed" || row.result === "hidden")) throw new ApiError("conflict");
+  await db.batch(await namesLeave([row.id]));
+  const { outcome } = await db.one("SELECT outcome FROM ticket WHERE id = ?", row.id);
   await rememberGone(row.id, "erased");
   // Die Zeile bekommt eine neue Kennung, denn die alte steht jetzt in der Löschliste und darf nie wieder auftauchen
   const id = random.id();
@@ -119,7 +122,7 @@ export async function withdrawTicket({ path, body, member }) {
       row.github_issue,
       row.fixed_version,
       row.result,
-      row.outcome,
+      outcome,
       row.issue_closed,
       row.created_at,
       row.updated_at,
