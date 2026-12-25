@@ -163,7 +163,7 @@ export const FACTS = {
 };
 
 // Die Wörter der Stellen für die Suche, wie web/wissen/suchindex.py sie aufschreibt: Grundform -> Abstand zur letzten Stelle, Gewicht, …
-function termsOf(places, rules) {
+export function termsOf(places, rules) {
   const terms = {};
   const last = {};
   for (const [number, { title, pieces }] of places.entries()) {

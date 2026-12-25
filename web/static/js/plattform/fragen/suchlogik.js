@@ -26,6 +26,7 @@ const ASKED_YEAR = 1.8; // Nennt die Frage ein Jahr, passt eine Karte mit den Za
 // dass sie nichts gefunden hat.
 const LEAST_MATCH = 0.33;
 const WEAK_MATCH = 0.1; // darunter hat eine Stelle mit der Frage gar nichts zu tun
+const SURE_TYPO = 6; // ab so vielen Buchstaben darf auch ein Wort einer solchen Lage einen Tippfehler haben
 const LEAST_ASKING = 20; // so viele Punkte braucht eine Stelle für «Wie viel bekomme ich?», eine Frage ohne Wort zum Thema
 
 // Alle Wörter eines Textes, klein und ohne Umlautpunkte (all_words() in suchindex.py).
@@ -298,6 +299,34 @@ export function ranked(index, text, page = "") {
     .sort((a, b) => b.score - a.score);
 }
 
+// ---- Lagen, in denen eine falsche Antwort weh tut (web/wissen/lagen.yaml) ------------------------------------------------------------------------------------
+
+// Ob eine Frage eines dieser Wörter enthält. «waise*» trifft jedes Wort, das so beginnt, «mann verloren» muss so dastehen. odd: die Wörter der Frage, die auf der
+// Seite nirgends stehen. Nur sie können Tippfehler sein: «behandelt» ist kein falsch geschriebenes «behindert».
+function hasOne(entries, typed, odd) {
+  const spaced = ` ${typed.join(" ")} `;
+  return entries.some((entry) => {
+    if (entry.endsWith("*")) return spaced.includes(` ${entry.slice(0, -1)}`);
+    if (spaced.includes(` ${entry} `)) return true;
+    return entry.length >= SURE_TYPO && !entry.includes(" ") && odd.some((word) => word[0] === entry[0] && nearlySame(word, entry));
+  });
+}
+
+// Die Antworten, die für eine solche Frage feststehen, die beste zuerst. Leer, wenn keine Regel zutrifft. Steht die Frage genau so bei einer Antwort, kommt diese
+// zuerst. Ist sie der Titel einer anderen Stelle («Witwerrenten nach dem Urteil des EGMR»), sucht jemand diese, und es gilt keine Regel.
+function settledAnswers({ situations, places, rules, terms }, text) {
+  const typed = allWords(text);
+  const odd = typed.filter((word) => !Object.hasOwn(terms, stem(word, rules)));
+  const has = (group) => hasOne(situations.words[group], typed, odd);
+  const rule = situations?.rules.find(({ all, none }) => all.every(has) && !none.some(has));
+  if (!rule) return [];
+  const asked = formsOf(text, false, rules);
+  const exact = places.filter((place) => place.kind !== "term" && likeness(place, asked, rules) === 1);
+  const answer = exact.filter(({ kind }) => kind === "answer").slice(0, 1);
+  if (exact.length && !answer.length) return [];
+  return [...new Set([...answer, ...rule.answers.map((id) => places.find((place) => place.id === id))])];
+}
+
 // Wie viele Punkte ein Treffer hätte, der jedes Wort der Frage so gut trifft wie die beste Stelle. Ein Wort, das die Seite
 // nicht kennt, zählt wie ein seltenes, ausser es steht bei den Alltagswörtern. Ein Jahr zählt nicht.
 function bestPossible(index, text) {
@@ -344,21 +373,29 @@ export function hitsFor(index, question, page = "", { count = 3, kinds = null, w
   const seen = new Set();
   const about = wordsOf(text, index.rules).length > 0;
   const best = bestPossible(index, text);
+  const isValid = (place) => !isOver(place, today) && !(fresh && isUnread(place, today));
+  const hitOf = (place) => {
+    const { id, kind, page: where, title, link, earlier = false } = place;
+    return { id, kind, page: where, title, sentence: lineOf(place, today), link, earlier, unread: isUnread(place, today) };
+  };
+  // Steht für eine Lage fest, welche Antworten gelten, kommt keine andere dazu.
+  const settled = !kinds || kinds.includes("answer") ? settledAnswers(index, text).filter(isValid) : [];
+  found.push(...settled.slice(0, count).map(hitOf));
   for (const { place, score, subject } of ranked(index, text, page)) {
+    if (found.length >= count) break;
+    if (settled.length && place.kind === "answer") continue;
     // «wann» allein macht noch keinen Treffer. Sagt eine Frage gar nicht, worum es geht, ist alles nur geraten.
     if (about ? !subject : !weak || score < LEAST_ASKING) continue;
-    if (!found.length && subject < (weak ? WEAK_MATCH : LEAST_MATCH) * best) continue;
+    if (found.length <= settled.length && subject < (weak ? WEAK_MATCH : LEAST_MATCH) * best) continue;
     if (kinds && !kinds.includes(place.kind)) continue;
-    if (isOver(place, today) || (fresh && isUnread(place, today))) continue;
+    if (!isValid(place)) continue;
     if (seen.has(place.link) && !SHARED_LINK.includes(place.kind)) continue;
     seen.add(place.link);
-    const { id, kind, page: where, title, link, earlier = false } = place;
     // Eine fertige Antwort tritt an den Platz der Stelle, aus der sie stammt. Sie sagt dasselbe kürzer und führt dorthin.
-    const origin = kind === "answer" ? found.findIndex((hit) => hit.link === link && !SHARED_LINK.includes(hit.kind)) : -1;
-    const hit = { id, kind, page: where, title, sentence: lineOf(place, today), link, earlier, unread: isUnread(place, today) };
-    found.splice(origin < 0 ? found.length : origin, 1, hit);
-    if (found.length === count) break;
+    const origin = place.kind === "answer" ? found.findIndex((hit) => hit.link === place.link && !SHARED_LINK.includes(hit.kind)) : -1;
+    found.splice(origin < 0 ? found.length : origin, 1, hitOf(place));
   }
+  if (settled.length) return found;
   const chart = !kinds || kinds.includes("chart") ? chartAsked(index, text) : null;
   if (!chart || found.slice(0, CHART_WITHIN).some(({ id }) => id === chart.id)) return found;
   const { id, kind, page: where, title, text: sentence, link } = chart;

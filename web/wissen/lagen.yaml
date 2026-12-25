@@ -1,0 +1,100 @@
+# Lagen, in denen eine falsche Antwort weh tut: Jemand ist gestorben, eine Ehe geht zu Ende, jemand wird krank oder kommt aus dem Ausland zurück.
+# Die Suche zählt sonst Wörter. Hier reicht das nicht: «Meine Frau ist tot» führte so zu den Berufen und «Mein Mami ist gestorben» zu den Babyboomern.
+# Darum gilt hier eine feste Regel. Trifft eine zu, stehen genau ihre Antworten da und keine andere. Die erste, die zutrifft, gilt.
+#
+# words   Gruppen von Wörtern, klein und ohne Umlautpunkte, so wie Leute sie tippen, auch in Mundart. «waise*» trifft jedes Wort, das so beginnt.
+#         Mehrere Wörter zusammen («mann verloren») müssen genau so nebeneinander stehen. Bei Wörtern ab sechs Buchstaben darf ein Tippfehler drin sein.
+# rules   all: Aus jeder dieser Gruppen muss etwas dastehen. none: aus diesen nichts. answers: die Antworten, die beste zuerst
+#
+# Wer eine Regel ändert, misst mit neuen Fragen von jemandem, der diese Datei nicht kennt. Zu weit ist so schlecht wie zu eng.
+
+words:
+  tod: [
+    gestorben, gestroben, gestorbn, gstorben, gstorbe, gstorba, gschtorbe, verstorben*, verstorbe, sterbe, sterben, stirbt, starb, tod, tode, todes, tot, tote, todesfall, todesfalls,
+    sterbefall, beerdigung, abdankung, mann verloren, frau verloren, partner verloren, partnerin verloren, vater verloren, mutter verloren, eltern verloren,
+    papi verloren, mami verloren, elternteil verloren, sohn verloren, tochter verloren, kind verloren, lebt nicht mehr, nicht mehr lange leben,
+    nicht mehr lange zu leben, nicht mehr am leben, verungluckt, todlich verungluckt
+  ]
+  familie: [
+    familie, angehorige*, jemand stirbt, jemand gestorben, jemand ist gestorben, jemand aus, mann, manns, mannes, mein man, min ma, mi ma, maa, ehemann*, exmann, frau, ehefrau, exfrau, gatte, gatten, gattin, ehegatte*, partner, partners,
+    partnerin, ehepartner*, lebenspartner*, konkubinat*, vater, vaters, vatter, stiefvater, mutter, mueter, stiefmutter, eltern, elternteil*, mama, mami, mamis, papa,
+    papas, papi, papis, sohn, tochter, kind, bruder, schwester, grossvater, grossmutter, grosi, opa, oma
+  ]
+  todesfall: [todesfall, todesfalls, sterbefall]
+  waisen: [waise, waisen, waisenrente*, waisnrente*, halbwaise*, vollwaise*, hinterlassenenrente*, hinterlassene, hinterbliebene*, hinterbliebenenrente*]
+  witwen: [witwe, witwen, witwer, witwern, witwenrente*, witwerrente*, witwerente*, witwenrnte, witwerennte]
+  hinterlassene: [witwe*, witwer*, waise*, halbwaise*, hinterlassene*, hinterblieben*, verwitwet*]
+  zuschlag: [verwitwetenzuschlag*, zuschlag fur verwitwete, zuschlag als witwe, zuschlag als witwer]
+  pensioniert: [
+    pensioniert, pensionierte, rentner, rentnerin, altersrente, altersrenten, meine rente, meine eigene rente, meine ahv, mini rente, mini ahv, schon ahv, bereits ahv,
+    schon eine ahv, bereits eine ahv, beziehe ahv, beziehen ahv, bekomme ahv, bekommen ahv, habe ahv, plafoniert*, ehepaarrente, ehepaarrenten, zuschlag, mehr ahv, mehr rente, mehr altersrente
+  ]
+  # «Mein Mann war pensioniert» sagt nichts über die Person, die fragt.
+  war_pensioniert: [war pensioniert, war schon pensioniert, war bereits pensioniert, war rentner, war rentnerin, seine rente, ihre rente, seiner rente, ihrer rente]
+  modell: [
+    modell, modells, modelle, rechner, eingerechnet, mitgerechnet, mitgezahlt, berucksichtigt, in der rechnung, in rechnung, eure rechnung, eurer rechnung, rechnung mit,
+    rechnet ihr, ihr rechnet, ihr rechnen, diese rechnung, dieser rechnung, rechnig, rachnig, simulator*, simulation*, enthalten, abgebildet, abbildet, eure zahl, eure zahlen, euren zahlen, webseite, website, openahv
+  ]
+  statistik: [
+    wie viele, wie viel geht, welcher teil, anteil, zahl der, anzahl, summe, pro jahr, jedes jahr, gestiegen, gesunken, lebenserwartung*, statistik*, durchschnittlich,
+    im schnitt, lebt langer, leben langer
+  ]
+  dreizehnte: ["13", dreizehnte*, dreizehnter]
+  geld_des_staates: [kosten, kostet, milliarden, millionen, ausgaben, sparen, spart, reform, reformen]
+  scheidung: [scheidung, scheidungen, geschieden, geschiedene, geschiedener, scheiden, scheide, splitting, einkommenssplitting, splitten]
+  trennung: [trennen, trennung, trenne, trennt, getrennt, nicht mehr zusammen, auseinander]
+  person: [ich, wir, uns, mein, meine, meinem, meiner, meinen, unser, unsere, er, sie, jemand, man, mann, frau, partner, partnerin, ehe, ehepaar, kind]
+  krank: [
+    invalid, invalide, teilinvalid*, bei invaliditat, wegen invaliditat, invalidenrente*, iv rente, iv renten, iv stelle, iv anmeldung, iv anmelden, iv beantragen, behindert, behinderte, behinderten,
+    behinderung, krank, kranke, krankheit, krankheiten, krankgeschrieben, erkrankt, erkrankung, unfall, unfalls, verunfallt, arbeitsunfahig*, erwerbsunfahig*,
+    depression*, burnout, krebs, multiple sklerose, parkinson, hirnschlag, schlaganfall, herzinfarkt, gelahmt*, autis*, rollstuhl, long covid,
+    taggeld*, krankentaggeld*, zur halfte arbeitsfahig, numm schaffe, kann nicht mehr arbeiten, nicht mehr arbeiten kann, kann nicht arbeiten, nicht arbeiten kann,
+    keine arbeit moglich, arbeiten nicht moglich, nicht mehr arbeitsfahig, cha numme schaffe, chan numme schaffe, nid schaffe, nod schaffe
+  ]
+  nicht_arbeiten: [nicht mehr arbeiten, nicht arbeiten, nicht mehr schaffen]
+  gesundheit: [rucken, rugge, kaputt, schmerzen, arzt, arztin, gesundheit, gesundheitlich, operation, spital, krankenhaus]
+  # Schulden der IV, Beiträge, Krankenkasse, Pflege von Angehörigen und die Bedienung der Seite sind andere Fragen.
+  krank_nicht: [
+    schuld, schulden, schuldet, darlehen, kredit, unterschied*, abgezogen, abzug, abzuge, krankenkasse*, krankenversicherung*, pramie*, lohnabzug, prozent, pflege, pflegen, betreue, betreuen, betreuung*,
+    gutschrift*, "13", dreizehnte*, webseite, website, barriere*, diese seite, teil der ahv, eingerechnet, modell
+  ]
+  zuruck: [zuruck, wieder, zruck, ruckkehr*, heimkehr*, zuruckkommen, zuruckgekommen, zuruckgezogen, zuruckziehen, heimgekehrt]
+  zuruckkehren: [
+    ruckkehr*, zuruckkehr*, zuruckgekehrt, heimkehr*, heimgekehrt, ruckwander*, zuruck aus, zruck us, nach auslandaufenthalt, nach auslandsaufenthalt,
+    nach auslandjahren
+  ]
+  land: [
+    deutschland, osterreich, frankreich, italien, spanien, portugal, england, grossbritannien, irland, belgien, holland, niederlande, danemark, schweden, norwegen,
+    griechenland, turkei, kroatien, serbien, kosovo, bosnien, polen, ungarn, usa, amerika, kanada, mexiko, brasilien, argentinien, chile, australien, neuseeland,
+    thailand, singapur, japan, china, indien, dubai, israel, sudafrika, afrika, asien, london, berlin, paris, new york
+  ]
+  ausland: [ausland, auslands*, in die schweiz, zuruck in der schweiz, wieder in der schweiz, wieder schweiz, zuruck schweiz, nach hause, i d schwiz, i de schwiz]
+  # Wer weggeht oder sein Geld zurück will, fragt etwas anderes.
+  weggehen: [
+    heimat, zuruck nach portugal, zuruck nach italien, zuruck nach spanien, zuruck nach deutschland, zuruck nach serbien, zuruck nach kosovo, ins ausland, auswandern, auswandere, verlasse, verlassen, wegziehen, wegziehe, wegzug, gehe zuruck, geld zuruck, beitrage zuruck, zuruckbekomm*,
+    zuruckverlang*, zuruckforder*, zuruckzahl*, zuwanderung, einwanderung, auslander
+  ]
+
+rules:
+  # Ob das Modell diese Renten enthält
+  - {all: [hinterlassene, modell], answers: [witwen, witwen_kosten, welche_gesetze]}
+  - {all: [tod, familie, modell], answers: [witwen, todesfall]}
+  # Der Zuschlag zur eigenen Altersrente
+  - {all: [zuschlag], answers: [verwitwet, todesfall]}
+  - {all: [tod, familie, pensioniert], none: [war_pensioniert, statistik], answers: [verwitwet, todesfall, witwenrente_wer]}
+  # Jemand ist gestorben
+  - {all: [tod, familie], none: [statistik, geld_des_staates], answers: [todesfall, witwenrente_wer, verwitwet]}
+  - {all: [todesfall], none: [statistik, geld_des_staates], answers: [todesfall, witwenrente_wer, verwitwet]}
+  - {all: [waisen], none: [statistik, geld_des_staates], answers: [todesfall, witwenrente_wer]}
+  # Wer eine Witwenrente bekommt, ohne dass jemand gestorben ist
+  - {all: [witwen], none: [statistik, geld_des_staates, dreizehnte], answers: [witwenrente_wer, todesfall, witwen]}
+  # Eine Ehe geht zu Ende
+  - {all: [scheidung], none: [statistik], answers: [scheidung, persoenliche_fragen]}
+  - {all: [trennung, person], none: [statistik, krank], answers: [scheidung, persoenliche_fragen]}
+  # Jemand kann nicht mehr arbeiten
+  - {all: [krank], none: [krank_nicht, statistik, geld_des_staates], answers: [invaliditaet, iv_unterschied]}
+  - {all: [nicht_arbeiten, gesundheit], none: [krank_nicht, statistik], answers: [invaliditaet, iv_unterschied]}
+  # Jemand kommt zurück
+  - {all: [zuruckkehren], none: [weggehen, statistik], answers: [rueckkehr, beitragsluecke, zwei_laender]}
+  - {all: [zuruck, ausland], none: [weggehen, statistik], answers: [rueckkehr, beitragsluecke, zwei_laender]}
+  - {all: [zuruck, land], none: [weggehen, statistik], answers: [rueckkehr, beitragsluecke, zwei_laender]}

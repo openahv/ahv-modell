@@ -806,6 +806,39 @@ offices:
       Rente, ist jene Kasse zuständig, die diese auszahlt. Wer nie Beiträge bezahlt hat, meldet sich bei der Ausgleichskasse des
       Wohnkantons. Die beiden Renten eines Ehepaars geben zusammen höchstens 150 Prozent der Maximalrente. Der Rentenzuschlag
       für Frauen der Jahrgänge 1961 bis 1969 zählt dabei nicht mit. Stand 1. Januar 2026.
+  hinterlassene:
+    title: Merkblatt 3.03, Hinterlassenenrenten der AHV
+    publisher: Informationsstelle AHV/IV
+    link: https://www.ahv-iv.ch/p/3.03.d
+    read_on: 2026-12-25
+    text: >-
+      Es gibt drei Arten von Hinterlassenenrenten, Witwenrenten, Witwerrenten und Waisenrenten. Die Anmeldung geht an die
+      Ausgleichskasse, an die die verstorbene Person zuletzt AHV-Beiträge bezahlt hat. Hat sie nie bezahlt, geht sie an die
+      kantonale Ausgleichskasse. Das Formular gibt es bei den Ausgleichskassen und auf der Webseite der Informationsstelle.
+  iv-rente:
+    title: Merkblatt 4.04, Invalidenrenten der IV
+    publisher: Informationsstelle AHV/IV
+    link: https://www.ahv-iv.ch/p/4.04.d
+    read_on: 2026-12-25
+    text: >-
+      Wer Leistungen der IV beantragen will, meldet sich möglichst rasch bei der IV-Stelle des Wohnkantons. Das Formular gibt
+      es bei den IV-Stellen, den Ausgleichskassen und auf der Webseite der Informationsstelle AHV/IV.
+  unfall:
+    title: Merkblatt 6.05, Obligatorische Unfallversicherung UVG
+    publisher: Informationsstelle AHV/IV
+    link: https://www.ahv-iv.ch/p/6.05.d
+    read_on: 2026-12-25
+    text: >-
+      Arbeitnehmende sind gegen Unfälle versichert. Auskunft geben die Unfallversicherer.
+  kontoauszug:
+    title: Merkblatt 1.01, Auszug aus dem Individuellen Konto
+    publisher: Informationsstelle AHV/IV
+    link: https://www.ahv-iv.ch/p/1.01.d
+    read_on: 2026-12-25
+    text: >-
+      Im Individuellen Konto stehen die Einkommen, die Beitragszeiten und die Betreuungsgutschriften, aus denen eine Rente
+      berechnet wird. Einen Auszug bekommt man kostenlos bei einer Ausgleichskasse. Fehlende Beitragsjahre kürzen in der Regel
+      die Rente.
   rentenbezug:
     title: Merkblatt 3.04, Flexibler Rentenbezug
     publisher: Informationsstelle AHV/IV

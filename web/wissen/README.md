@@ -24,9 +24,16 @@ uv run python web/wissen/bauen.py     # dann die Wissensbasis, unter einer Minut
 | `zahlen.yaml` | je Gruppe von Reihen eine Karte. Sie kennt jedes Jahr, «AHV Defizit 2037» zeigt genau dieses |
 | `faelle.yaml` | feste Sätze, zum Beispiel wenn jemand eine Empfehlung will. Hier schreibt nie eine KI |
 | `regler.yaml` | wie jeder Regler für die KI heisst. Grenzen und heutige Werte setzt der Bau ein |
+| `lagen.yaml` | feste Regeln für Lagen, in denen eine falsche Antwort weh tut: Tod, Scheidung, Krankheit, Rückkehr aus dem Ausland |
 | `suchwoerter.yaml` | Alltagswort und das Wort, unter dem die Seite die Sache führt. Dazu kommen jene aus `../texts/de/suchwoerter.yaml`, die auch die Seite ohne Plattform braucht |
 | `bauen.py`, `stellen.py`, `suchindex.py` | Bau, Zerlegung der Seiten in Stellen, Gewichte der Suche |
 | `../static/js/plattform/fragen/suchlogik.js` | die Suche im Browser. Sie zerlegt Wörter genau gleich wie `suchindex.py` |
+
+## Lagen, in denen eine falsche Antwort weh tut
+
+Wer «Meine Frau ist tot» tippt, soll nicht zufällig bei den Berufen landen. Für solche Lagen zählt die Suche keine Punkte, sie folgt den Regeln in `lagen.yaml`. Trifft eine zu, stehen nur ihre Antworten da.
+
+Die Antworten `todesfall`, `invaliditaet` und `rueckkehr` sagen nur, wer entscheidet und wo man sich meldet. Beträge, Altersgrenzen und Bedingungen gehören nicht hinein, das prüft ein Test. Wer eine Regel ändert, lässt neue Fragen von jemandem schreiben, der sie nicht kennt. Am 25. Dezember 2026 waren von 126 solchen Fragen 104 richtig, ohne die Regeln 66.
 
 ## Die Suche nach Grafiken
 

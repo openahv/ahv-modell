@@ -904,6 +904,28 @@ def test_a_hit_with_numbers_says_at_which_prices_and_leaves_out_what_is_missing(
     assert [one["title"] for one in card["series"]] == ["Zu Preisen von 2025", "Laufende Preise"]
 
 
+def test_the_rules_for_hard_situations_lead_to_answers_that_exist(
+    dist: Path, work: Any, result: dict[str, Any]
+) -> None:
+    """A rule with an answer or a group that is gone must stop the build, not fail in the browser."""
+    index = read_json(dist / "daten" / "wissen" / f"index-{result['commit']}.json")
+    known = {place["id"] for place in index["places"]}
+    rules = index["situations"]["rules"]
+    assert {answer for rule in rules for answer in rule["answers"]} <= known
+    assert index["situations"]["words"].keys() >= {g for r in rules for g in r["all"] + r["none"]}
+    broken = fresh(work)
+    broken.content["lagen"] = {
+        "words": {"tod": ["Gestorben"]},
+        "rules": [{"all": ["tod", "familie"], "answers": ["trost"]}],
+    }
+    bauen.situations(broken, known)
+    assert broken.problems == [
+        "lagen.yaml, tod: «Gestorben» kommt so in keiner Frage vor",
+        "lagen.yaml: «familie» gibt es nicht",
+        "lagen.yaml: «antwort.trost» gibt es nicht",
+    ]
+
+
 def test_every_word_our_own_everyday_words_stand_for_is_on_the_website(
     dist: Path, work: Any, result: dict[str, Any]
 ) -> None:
