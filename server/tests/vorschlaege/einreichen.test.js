@@ -354,6 +354,32 @@ test("gesperrter Stand: kein Link und kein Knopf, aber Grund, Regel und der Weg 
   assert.ok(document.querySelector(".e-share button, .e-share input") === null);
 });
 
+test("vom Team abgeschalteter Link: kein neuer, aber Grund, Regel und Einspruch gegen genau diesen Entscheid", async (t) => {
+  const received = [];
+  const link = { state: "closed", named: true, rule: "respekt", reason: "Beschimpft jemanden.", can_object_until: "2999-01-01T00:00:00.000Z" };
+  tweak(t, (doc) => ({ ...doc, link }));
+  const page = await open();
+  await page.see(WORDS["link.abgeschaltet"]);
+  await page.see("Grund: Beschimpft jemanden.");
+  assert.ok(document.querySelector('.e-share a[href="/regeln#respekt"]') !== null);
+  assert.ok(document.querySelector(".e-share input") === null);
+  const buttons = [...document.querySelectorAll(".e-share button")];
+  assert.deepEqual(
+    buttons.map((node) => node.textContent),
+    [KONTEN["einspruch.erheben"]],
+  );
+  const real = HANDLERS.createTicket;
+  t.mock.method(HANDLERS, "createTicket", (request) => {
+    received.push([request.body.kind, request.body.subject]);
+    return real(request);
+  });
+  buttons[0].click();
+  await page.fill("Warum sind Sie nicht einverstanden?", "Das ist kein Vorwurf.");
+  await page.press("Senden");
+  await until(() => received.length, "Nichts gesendet");
+  assert.deepEqual(received, [["appeal", "entwurf:Q5KB9T"]]);
+});
+
 test("nach einem Widerruf der Einwilligung sagt die Seite, dass der Name fehlt", async (t) => {
   tweak(t, (doc) => ({ ...doc, link: { ...doc.link, named: false } }));
   const page = await open();
