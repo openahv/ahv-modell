@@ -24,6 +24,7 @@ const link = script("src/oeffentlich/link.js", "link");
 const allowed = script("src/oeffentlich/einreichen.js", "link");
 const side = script("../web/static/js/plattform/vorschlaege/vergleich.js", "liste");
 const single = script("../web/static/js/plattform/vorschlaege/vorschlag.js", "vorschlag");
+const onward = script("../web/static/js/plattform/vorschlaege/weiterrechnen.js", "weiterrechnen");
 const preview = script("src/oeffentlich/seiten.js", "lesen");
 const compare = script("../web/static/js/plattform/vorschlaege/abgleich.js", "abgleich");
 const approval = script("../web/static/js/plattform/vorschlaege/freigabe.js", "freigabe");
@@ -232,6 +233,12 @@ export const EDITIONS = [
     "doc.result.model.fingerprint !== ctx.today.fingerprint",
     "false",
     "noch nicht gerechnet",
+  ),
+  onward(
+    "eine abgebrochene Rechnung gilt als Unterschied",
+    "if (!answer.ok && !answer.problems) return sayNotCompared(place);",
+    "",
+    "bricht die Rechnung ab",
   ),
   compare("ein neues Modell gilt als Fehler", "if (same || !sameModel) {", "if (same) {", "neueres Modell"),
   approval("das Team legt ab, ohne den Browser zu eichen", "const calibration = await calibrate({ signal });", "const calibration = [];", "."),
