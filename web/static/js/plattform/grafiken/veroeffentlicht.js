@@ -4,6 +4,7 @@
 import { call } from "../api.js";
 import { announce, badge, byline, clear, copyText, el, icon, patiently } from "../bausteine.js";
 import { textsOf } from "../texte.js";
+import { publicLink, spotOf } from "../vorschlaege/arten.js";
 import { formatDay } from "../zahlen.js";
 import { composeDeck, drawPage } from "./folienbau.js";
 import { toNode } from "./knoten.js";
@@ -95,13 +96,12 @@ async function showDeck(host, view, t, address) {
 }
 
 const band = (text, ...more) => el("p", { class: "hinweis wichtig", role: "note" }, text, more);
-const addressOf = ({ kind, code }) => `/${kind === "chart" ? "grafik" : "folien"}/${code}`;
 
 /** Was mit dieser Fassung ist, bevor jemand ihre Zahlen liest. */
 const states = (view, t) => [
   isDraft(view) ? band(t("oeffentlich.entwurf")) : null,
   view.state === "withdrawn" ? band(t("oeffentlich.zurueck", { tag: formatDay(view.state_since) })) : null,
-  view.newest ? band(t("oeffentlich.neuer"), " ", el("a", { href: addressOf(view) }, t("oeffentlich.neuer_link"))) : null,
+  view.newest ? band(t("oeffentlich.neuer"), " ", el("a", { href: publicLink(view) }, t("oeffentlich.neuer_link"))) : null,
   view.corrected_at ? band(t("oeffentlich.berichtigt", { tag: formatDay(view.corrected_at) })) : null,
   view.result_now ? band(t("oeffentlich.heute_anders")) : null,
 ];
@@ -120,12 +120,11 @@ async function showPerson(host, view, t) {
     : el("p", {}, interests ? t("oeffentlich.keine_interessen") : t("oeffentlich.interessen_offen"));
   const report = async () => {
     const { openHelp } = await import("../hilfe/fenster.js");
-    // So findet der Server das Dokument zu einer Meldung, gleich welcher Art es ist. Einen Entwurf findet das Team nur mit dem geheimen Schlüssel. Er geht als
-    // eigene Angabe mit und steht nie in der Stelle, denn die bleibt gespeichert.
+    // Einen Entwurf findet das Team nur mit dem geheimen Schlüssel. Er geht als eigene Angabe mit und steht nie in der Stelle, denn die bleibt gespeichert.
     if (isDraft(view)) await openHelp("report", `entwurf:${view.code}`, { shareToken: view.share_token });
-    else await openHelp("report", `vorschlag:${view.code}${view.edition ? `/${view.edition}` : ""}`);
+    else await openHelp("report", spotOf(view, view.edition));
   };
-  const link = `${location.origin}${addressOf(view)}`;
+  const link = `${location.origin}${publicLink(view)}`;
   clear(host).append(
     ...[
       statement

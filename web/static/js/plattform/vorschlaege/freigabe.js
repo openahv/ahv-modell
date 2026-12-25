@@ -275,7 +275,7 @@ export async function showApproval(host, item, { onDone = null } = {}) {
       if (stop.signal.aborted) return;
       mark();
       const shown = own
-        ? [el("p", {}, t("freigabe.grafik")), before && own.numberTable(say, details, before, result)]
+        ? [el("p", {}, t("freigabe.grafik")), before && own.numberTable(say, details, before, result, details.previous.content)]
         : [numbers(t, card, details.card_before)];
       place.lastChild.replaceWith(...shown.filter(Boolean), approveForm({ calibration, card, result }));
     } catch (error) {

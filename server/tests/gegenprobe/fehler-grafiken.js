@@ -34,12 +34,14 @@ const seen = at("G/veroeffentlicht.js", "werkstatt");
 const sharing = at("G/teilen.js", "eigene");
 const links = at("src/grafiken/seiten.js", "oeffentlich");
 const stored = at("src/ergebnisse/staende.js", "oeffentlich");
+const bench = at("G/werkbank.js", "werkstatt");
 const check = at("G/pruefung.js", "freigabe");
 const values = at("G/stand.js", "freigabe");
 const shownAs = at("G/veroeffentlicht.js", "freigabe");
 const approve = at("../web/static/js/plattform/vorschlaege/freigabe.js", "freigabe");
 const kinds = at("../web/static/js/plattform/vorschlaege/arten.js", "freigabe");
 const shared = at("../web/static/js/plattform/vorschlaege/geteilt.js", "freigabe");
+const submits = at("../web/static/js/plattform/vorschlaege/einreichen.js", "freigabe");
 
 export const CHARTS = [
   // ---- Regeln gegen Täuschung
@@ -418,6 +420,7 @@ export const CHARTS = [
   seen("Zurückgezogenes trägt keinen Vermerk", 'view.state === "withdrawn" ? band', "false ? band"),
   links("Unter /folien steht auch eine Grafik", "!== kind) return null", "=== null) return null"),
   links("Der Link nennt die Person nicht", "${noun} von ${name}: ${title}", "${title}"),
+  bench("Übernimmt ein anderes Fenster beim Laden, schreiben beide", "rules, onMade: hold.watch }", "rules }"),
   // ---- Freigeben im Team
   stored("Eine neue Quellenangabe gilt als neue Zahl", '"computed_at", "sources", "as_of"', '"computed_at"'),
   check("Eine andere Reihe unter derselben Kennung fällt nicht auf", "[ref, setting ?? null]", "[setting ?? null]"),
@@ -434,11 +437,16 @@ export const CHARTS = [
   check("Eine Folie mit einer Lücke lässt sich freigeben", "unfinished(content.slides, await loadOffers()).length", "false"),
   check("Eine andere Zahl fällt im Vergleich nicht auf", ".filter((one) => !isNear(one.before, one.after));", ".filter(() => false);"),
   check("Eine andere Einheit fällt im Vergleich nicht auf", " || old.unit !== now.unit", ""),
+  check("Ein neuer Name versteckt eine andere Zahl", "isOther ? isOther(key) : old.label !== now.label", "old.label !== now.label"),
+  check("Eine andere Einstellung gilt als dieselbe Reihe", "sorted([ref, setting ?? null, chart.index_year ?? null])", "[ref]"),
   approve("Das Team sieht beim Berichtigen nicht, welche Zahl anders ist", 'before ? numberTable(words, details, before, result) : ""', '""'),
   approve("Freigeben geht ohne eine Zahl", 'if (!result) throw new ResultError("missing");', ""),
   approve("Zahlen aus der Tabelle gelten als getippt", "return node === reading ? [] : [...node.children].flatMap(partsToMark);", "return [node];"),
   approve("Grafiken fehlen nach einem neuen Modell", "await resultOf(item.kind, item.input,", 'await resultOf("proposal", item.input,'),
   approve("Ein anderes Ergebnis verschwindet ohne Frage", 'details.kind !== "proposal" && checks.some', "false && checks.some"),
+  kinds("Eine Meldung nennt jede Grafik «Vorschlag»", "`${PAGE[kind].slice(1)}:${code}", "`vorschlag:${code}"),
+  submits("Der Knopf für den Einspruch bleibt nach der Frist stehen", "until && until > new Date().toISOString()", "true"),
+  submits("Das Fenster für den Einspruch liegt hinter dem Formular", 'root.closest("dialog[open]")?.close();', ""),
   kinds("Bei Grafiken steht «Vorschlag»", 'if (kind === "proposal") return t;', "return t;"),
   shared("Der geheime Schlüssel steht im Bild", "address: `${location.host}/teilen` }", "address: location.href }"),
 ];

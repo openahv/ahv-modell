@@ -414,14 +414,45 @@ test("Der Vergleich nennt jede andere Zahl und sonst keine", () => {
   assert.deepEqual(years({ series: {} }, values([1, 2, 3])), [["s1"]]);
 });
 
+test("Zwei Fassungen: Verglichen wird, was eine Reihe misst, gleich wie sie heisst und wo sie steht", async () => {
+  await openPage("verwaltung", { who: "beispiel-team", files: FILES });
+  const { numberTable, valuesFor } = await import(`${J}grafiken/pruefung.js`);
+  const one = (id, ref, label, scenario = "base") => ({ id, ref, label, setting: { scenario, values: {} } });
+  const chart = (...series) => ({ ...FUND, series });
+  const deck = (...slides) => ({ format: 1, slides });
+  const big = (x) => ({ id: "f9", layout: "number", title: "Zahl", number: { series: one("r1", "lauf:fund", ""), x } });
+  const told = async (kind, before, after) =>
+    numberTable(raw, { kind, content: after }, await valuesFor(before), await valuesFor(after), before).textContent.includes("pruefen.andere_reihe");
+  const base = chart(one("r1", "lauf:fund", "Alt"));
+  assert.equal(await told("chart", base, chart(one("r5", "lauf:fund", "Neu"))), false, "nur der Name ist anders");
+  assert.equal(await told("chart", base, chart(one("r1", "lauf:fund", "Alt", "low"))), true, "dieselbe Kennung, andere Einstellung");
+  assert.equal(await told("chart", base, { ...base, index_year: 2030 }), true, "neu als Index");
+  const slide = (content) => ({ id: "f1", layout: "chart", title: "Fonds", chart: content });
+  const both = (a, b) => ({ id: "f1", layout: "two_charts", title: "Fonds", charts: [a, b] });
+  const [fact, other] = ["fakt:menschen", "fakt:kuchen"];
+  assert.equal(await told("deck", deck(slide(base)), deck(slide(chart(one("r1", "lauf:fund", "Neu"))))), false);
+  assert.equal(await told("deck", deck(both(base, fact)), deck(both(base, fact))), false);
+  assert.equal(await told("deck", deck(both(base, fact)), deck(both(base, other))), true);
+  assert.equal(await told("deck", deck(big(2030)), deck(big(2030))), false);
+  assert.equal(await told("deck", deck(big(2030)), deck(big(2040))), true);
+});
+
 test("Eine zweite Fassung: Was sich seit der ersten geändert hat, steht Wort für Wort da, und bei den Zahlen auch", async () => {
   const page = await openPage("verwaltung", { who: "beispiel-team", fresh: true, files: FILES });
   const made = await make("chart");
   await submit(made);
-  await publish(made);
+  // Das alte Ergebnis hatte im Jahr 2028 eine andere Zahl. Das fällt auf, obwohl die Reihe jetzt anders heisst
+  await publish(made, ({ series }) => {
+    series.s1.y[3] += 1;
+  });
   be(PERSON);
   const { revision } = await call("GET", `/documents/${made.id}`);
-  const draft = { ...CHART, opinion: "Das sind 9 Milliarden zu wenig.", x: { from: 2025, to: 2050 } };
+  const draft = {
+    ...CHART,
+    opinion: "Das sind 9 Milliarden zu wenig.",
+    x: { from: 2025, to: 2050 },
+    series: [{ ...CHART.series[0], label: "Mein Name" }],
+  };
   await call("PUT", `/documents/${made.id}`, { title: "Reicht das Geld noch?", draft, revision });
   await submit(made, { change_note: "Anderer Zeitraum." });
   const item = await caseOf(made, 2);
@@ -430,11 +461,11 @@ test("Eine zweite Fassung: Was sich seit der ersten geändert hat, steht Wort f�
   await page.see("Neu gegenüber Fassung 1");
   assert.deepEqual(
     [...document.querySelectorAll("main del, main ins")].map((node) => node.textContent.trim()),
-    ["Geld?", "Geld noch?", "7", "9"],
+    ["Geld?", "Geld noch?", "Mein Name", "7", "9"],
   );
   await page.see("Deutung");
   await page.see("Reihen, Zeitraum, Form oder Marken");
-  await page.see("Jede Zahl ist gleich wie vorher.");
+  await page.see("2028: 10,6 statt 11,6");
 });
 
 test("Einreichen: Bei Grafik und Vortrag steht nirgends «Vorschlag», und die Links führen an den richtigen Ort", async () => {
@@ -465,6 +496,90 @@ test("Einreichen: Bei Grafik und Vortrag steht nirgends «Vorschlag», und die L
     await showSubmit(form, item);
     await until(() => form.querySelector(`a[href="${path}/${item.code}/1"]`), "Der Link zur Fassung fehlt");
     assert.ok(form.querySelector('a[href^="/vorschlag"], a[href^="/arbeitsplatz"]') === null);
+  }
+});
+
+test("Einspruch: Der Knopf steht nur, solange es geht, schliesst das Fenster darum herum und nennt die richtige Art", async (t) => {
+  const received = [];
+  const real = HANDLERS.createTicket;
+  t.mock.method(HANDLERS, "createTicket", (request) => {
+    received.push(request.body);
+    return real(request);
+  });
+  const { openDialog } = await import(`${J}bausteine.js`);
+  const { showSubmit } = await import(`${J}vorschlaege/einreichen.js`);
+  const LABEL = textsOf("konten")["einspruch.erheben"];
+  for (const [kind, name] of [
+    ["chart", "grafik"],
+    ["deck", "folien"],
+  ]) {
+    const page = await openPage("verwaltung", { who: PERSON, files: FILES });
+    const item = await make(kind);
+    await submit(item);
+    await caseOf(item);
+    await call("POST", `/admin/editions/${item.code}/1`, { decision: "reject", rule: "respekt", reason: "Beispiel." });
+    be(PERSON);
+    const form = document.createElement("div");
+    const dialog = openDialog("Teilen und veröffentlichen", form, { keep: true });
+    await showSubmit(form, item);
+    await until(() => form.textContent.includes("Einspruch ist bis"), "Die Frist fehlt");
+    [...form.querySelectorAll("button")].find((node) => node.textContent === LABEL).click();
+    await page.see("Warum sind Sie nicht einverstanden?");
+    assert.equal(dialog.open, false, "Das Fenster «Hilfe» läge sonst dahinter");
+    await page.fill("Warum sind Sie nicht einverstanden?", "Das ist kein Vorwurf.");
+    await page.press("Senden");
+    await until(() => received.length, "Nichts gesendet");
+    assert.deepEqual([received.at(-1).kind, received.at(-1).subject], ["appeal", `${name}:${item.code}/1`]);
+    received.length = 0;
+  }
+  const page = await openPage("verwaltung", { who: PERSON, files: FILES });
+  const item = await make("chart");
+  await submit(item);
+  await caseOf(item);
+  await call("POST", `/admin/editions/${item.code}/1`, { decision: "reject", rule: "respekt", reason: "Beispiel." });
+  be(PERSON);
+  const read = HANDLERS.getDocument;
+  for (const until of ["2020-01-01T00:00:00.000Z", null]) {
+    t.mock.method(HANDLERS, "getDocument", (request) => {
+      const doc = structuredClone(read(request));
+      for (const edition of doc.editions) edition.can_object_until = until;
+      return doc;
+    });
+    const form = shown();
+    await showSubmit(form, item);
+    await page.see("Grund: Beispiel.");
+    assert.ok(!form.textContent.includes("Einspruch"), "Die Frist ist vorbei, oder es gibt noch keinen Entscheid");
+  }
+});
+
+test("Meldet jemand eine veröffentlichte Grafik oder einen Vortrag, nennt die Stelle die richtige Art", async (t) => {
+  const received = [];
+  const real = HANDLERS.createTicket;
+  t.mock.method(HANDLERS, "createTicket", (request) => {
+    received.push(request.body.subject);
+    return real(request);
+  });
+  for (const [kind, name] of [
+    ["chart", "grafik"],
+    ["deck", "folien"],
+  ]) {
+    await openPage("verwaltung", { who: PERSON, files: FILES });
+    const item = await make(kind);
+    await submit(item);
+    await publish(item);
+    be("");
+    const page = await openPage("verwaltung", { files: FILES, keep: true });
+    const { openPublished } = await import(`${J}grafiken/veroeffentlicht.js`);
+    const { wordsFor } = await import(`${J}grafiken/werkbank.js`);
+    const place = shown();
+    place.before(document.createElement("h1"));
+    await openPublished({ code: item.code, kind, edition: null }, { t: await wordsFor(kind), place });
+    await page.press("Stimmt etwas nicht?");
+    page.fieldOf("Gegen eine andere Regel").click();
+    await page.fill("Was stimmt nicht?", "Zu hoch.");
+    await page.press("Senden");
+    await page.see("Danke, das hilft.");
+    assert.equal(received.at(-1), `${name}:${item.code}/1`);
   }
 });
 

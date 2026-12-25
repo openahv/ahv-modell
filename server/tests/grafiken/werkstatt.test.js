@@ -2,11 +2,13 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { openPage, preview, until } from "../hilfe/seite.js";
+import { openPage, preview, textsOf, until } from "../hilfe/seite.js";
 import { FILES, FUND } from "./zahlen.js";
 
 const { HANDLERS } = await import("../../../web/static/js/plattform/attrappe.js");
 const { computeValues } = await import("../../../web/static/js/plattform/grafiken/stand.js");
+const { call } = await import("../../../web/static/js/plattform/api.js");
+const OWN = textsOf("werkstatt");
 const WHO = "beispiel-g";
 const { document, window } = globalThis;
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
@@ -400,6 +402,33 @@ test("Teilen: erst wenn alles im Konto ist, dann wer es lesen kann", async () =>
   await page.see("Wer kann das lesen?");
   await page.press("Geheimen Link erstellen");
   await until(() => [...document.querySelectorAll("dialog input")].some((node) => node.value.includes("/teilen#")), "Der geheime Link kommt nicht");
+});
+
+test("Übernimmt ein anderes Fenster, während dieses noch lädt, schreibt hier niemand mehr", async (t) => {
+  await open("grafik");
+  const id = "zwei-fenster-0000000001";
+  const { code } = await call("POST", "/documents", { id, kind: "chart", title: "Zwei Fenster", draft: FUND });
+  assert.ok(code);
+  const real = HANDLERS.getDocument;
+  let asked = false;
+  let answer;
+  const waits = new Promise((resolve) => (answer = resolve));
+  t.mock.method(HANDLERS, "getDocument", async (request) => {
+    if (request.path.id !== id) return real(request);
+    asked = true;
+    await waits;
+    return real(request);
+  });
+  location.hash = `#${id}`;
+  await until(() => asked, "Es lädt nicht");
+  let leave;
+  navigator.locks.request(`openahv.dokument.${id}`, { steal: true }, () => new Promise((resolve) => (leave = resolve))).catch(() => {});
+  await pause(20);
+  answer();
+  await until(() => document.querySelector(".gw-title"), "Die Grafik öffnet sich nicht");
+  await until(() => document.querySelector(".gw-title").readOnly, "Zwei Fenster schreiben in dieselbe Grafik");
+  assert.ok(document.querySelector(".a-situation").textContent.includes(OWN["meine_grafiken.lage_anderswo_text"]));
+  leave();
 });
 
 test("Ein gesperrtes Konto kann ansehen, aber nichts ändern", async () => {

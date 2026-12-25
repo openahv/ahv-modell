@@ -6,7 +6,7 @@ import { interestInWords } from "../konten/interessen.js";
 import { can, session } from "../sitzung.js";
 import { textsOf } from "../texte.js";
 import { formatDay } from "../zahlen.js";
-import { editLink, publicLink, submitWords } from "./arten.js";
+import { editLink, publicLink, spotOf, submitWords } from "./arten.js";
 import { leverName, leversKnown, rulesKnown } from "./worte.js";
 
 const LICENSE = "CC-BY-4.0";
@@ -86,6 +86,14 @@ function build(data, { item, onDone, onChange, level }) {
     editions.querySelector("[tabindex]")?.focus();
   }
 
+  /** Das Fenster «Hilfe» läge hinter dem Formular, wenn dieses in einem Fenster steht, und liesse sich nicht bedienen. Darum geht jenes zuerst zu. */
+  async function object(edition) {
+    const { openHelp } = await import("../hilfe/fenster.js"); // lädt erst, wenn es jemand braucht
+    root.closest("dialog[open]")?.close();
+    await openHelp("appeal", spotOf(doc, edition.number));
+  }
+  const canObject = ({ can_object_until: until }) => until && until > new Date().toISOString();
+
   function editionRow(edition) {
     const rule = rules.find(({ id }) => id === edition.reason_code);
     const n = { nummer: edition.number };
@@ -111,7 +119,12 @@ function build(data, { item, onDone, onChange, level }) {
       ),
       edition.reason ? el("p", {}, t("fassung.grund", { grund: edition.reason })) : null,
       rule ? el("p", {}, el("a", { href: rule.link }, t("fassung.regel", { regel: rule.name }))) : null,
-      edition.can_object_until ? el("p", { class: "p-hint" }, t("fassung.einspruch", { datum: formatDay(edition.can_object_until) })) : null,
+      ...(canObject(edition)
+        ? [
+            el("p", { class: "p-hint" }, t("fassung.einspruch", { datum: formatDay(edition.can_object_until) })),
+            el("p", {}, el("button", { type: "button", class: "knopf-leise p-small", onclick: () => object(edition) }, konten("einspruch.erheben"))),
+          ]
+        : []),
       edition.published_at && edition.state !== "hidden"
         ? el("p", {}, el("a", { href: publicLink(doc, edition.number), target: "_blank" }, t("fassung.ansehen", n)))
         : null,
