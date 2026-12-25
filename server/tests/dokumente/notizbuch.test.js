@@ -304,6 +304,30 @@ test("wer weiterschreibt, während die Seite nach dem Vorschlag schaut, verliert
   assert.deepEqual([await inAccount(), notebook.get(id).body, notebook.state.place], [["Erst und mehr"], "Erst und mehr", "account"]);
 });
 
+test("ist ein Vorschlag endgültig gelöscht, geht auch von seinen Notizen nichts mehr hinaus, was hier wartet oder gerade unterwegs ist", async () => {
+  const { browser } = await start();
+  const document = "vorschlag-weg-beispiel-1";
+  // Der Vorschlag geht, während die Notiz wartet, während die Seite nach ihm schaut und während die Notiz unterwegs ist
+  for (const moment of ["waiting", "looking", "sending"]) {
+    const laptop = await browser();
+    const window = laptop.window();
+    let notebook = null;
+    const goes = (now) => now === moment && notebook?.forget(document);
+    const isThere = async () => goes("looking") || moment !== "waiting";
+    const ask = async (method, ...rest) => {
+      if (method === "PUT") goes("sending");
+      return window.ask(method, ...rest);
+    };
+    notebook = await opened(window, { isThere, ask });
+    const id = notebook.write(noteAt("Zum gelöschten Vorschlag", { document }));
+    await pass(PACE.account);
+    goes("waiting");
+    await pass(PACE.account);
+    assert.deepEqual([notebook.get(id), notebook.all.length, notebook.state], [null, 0, { place: "account", busy: false, problem: null }], moment);
+    assert.deepEqual([laptop.entries.size, await inAccount()], [0, []], moment);
+  }
+});
+
 test("auf einem fremden Gerät bleibt nichts liegen, und die Seite weiss, was noch fehlt", async () => {
   const { browser } = await start();
   const cafe = await browser({ own: false });

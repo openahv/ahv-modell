@@ -375,6 +375,22 @@ test("endgültig löschen: erst im Papierkorb, erst nach einer Rückfrage, und i
   assert.deepEqual(await device.list("document"), []);
 });
 
+test("endgültig löschen aus einer alten Liste: Was ein anderes Gerät zurückholte, bleibt, auch das noch nicht Gesendete", async () => {
+  await open();
+  await page.see("Erste Idee");
+  await page.press("Weglegen: Erste Idee");
+  await until(() => document.querySelector(".a-trash"), "Der Papierkorb fehlt");
+  await call("POST", `/documents/${FIRST}/restore`);
+  await leave(FIRST, "Erste Idee", "Noch nicht gesendet.", { isKnown: true });
+  document.querySelector(".a-trash").open = true;
+  await page.press(`${T["liste.endgueltig"]}: Erste Idee`);
+  await page.press(T["liste.endgueltig"]);
+  await page.says(T["liste.nicht_im_papierkorb"].replace("{titel}", "Erste Idee, noch nichts gerechnet"));
+  await until(() => rows().some((text) => text.includes("Erste Idee")), "Er steht nicht wieder in der Liste");
+  await open("", { keep: true });
+  await until(async () => (await inAccount(FIRST)).summary === "Noch nicht gesendet.", "Das nicht Gesendete ist weg");
+});
+
 test("etwas Öffentliches verschwindet erst nach einer Rückfrage", async () => {
   await open();
   await page.see("Rentenalter 66");

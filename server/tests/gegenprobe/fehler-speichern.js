@@ -198,6 +198,20 @@ export const SAVING = [
   // ---- Das Konto ist voll
   list("endgültig weg ohne Rückfrage", '!(await askYesNo(t("liste.endgueltig_titel"', '!(true || t("liste.endgueltig_titel"', "endgültig löschen"),
   list(
+    "was ein anderes Gerät zurückholte, verliert hier das Ungesendete",
+    'if (error.code === "not_found") return { text: t("liste.nicht_im_papierkorb", { titel: name }) };',
+    'if (error.code !== "not_found")',
+    "aus einer alten Liste",
+  ),
+  inBook(
+    "Notizen zu etwas endgültig Gelöschtem gehen noch hinaus",
+    "for (const known of [this.#notes, this.#waiting, this.#refused])",
+    "for (const known of [this.#notes])",
+    "endgültig gelöscht",
+  ),
+  inBook("eine Notiz ohne ihren Vorschlag bricht das Senden ab", "if (!entry) return true; // oder", "// oder", "endgültig gelöscht"),
+  inBook("eine Notiz ohne Vorschlag kommt leer zurück", "      if (!this.#waiting.has(id)) return true;\n", "", "endgültig gelöscht"),
+  list(
     "ist wieder Platz, wartet das Liegengebliebene trotzdem",
     "if (left.kind === kind) bring(left.id)",
     "if (false) bring(left.id)",
