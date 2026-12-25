@@ -281,19 +281,37 @@ test("Vergleich mit einem, den es nicht gibt: Die andern stehen trotzdem da", as
   await until(() => headers().length === 4, "Die Tabelle fehlt");
 });
 
-test("eine andere Fassung des Modells ist an der Spalte markiert, ausser das heutige ergibt dieselben Zahlen", async (context) => {
+test("eine andere Fassung des Modells ist an genau ihrer Spalte markiert, ausser das heutige ergibt dieselben Zahlen", async (context) => {
   const real = HANDLERS.getPublished;
+  const codes = ["K7M2QX", "R4TW8H"];
+  let older = [];
+  // Beide sind mit einem früheren Modell gerechnet. Nur bei denen in «older» ergibt das heutige nicht dasselbe
   context.mock.method(HANDLERS, "getPublished", (request) => {
     const answer = real(request);
-    const old = { ...answer.result, model: { ...answer.result.model, version: "9.9.9", fingerprint: "9".repeat(64) } };
-    return { ...answer, result: old, same_with: request.path.code === "K7M2QX" ? null : answer.same_with };
+    const today = answer.result.model;
+    const result = { ...answer.result, model: { ...today, version: "9.9.9", fingerprint: "9".repeat(64) } };
+    return { ...answer, result, result_now: null, same_with: older.includes(request.path.code) ? null : today };
   });
-  await open("vergleich", { hash: "#K7M2QX,R4TW8H" });
-  await until(() => headers().length === 4, "Die Tabelle fehlt");
-  assert.ok(main().textContent.includes(t("vergleich.gemischt")), "der Vorspann verspricht nicht dasselbe Modell");
-  assert.ok(!main().textContent.includes(t("vergleich.gleiches_modell")));
-  assert.ok(headers()[2].includes("9.9.9"));
-  assert.ok(!headers()[3].includes("Anderes Modell"));
+  for (const [name, differs] of [
+    ["keine", [false, false]],
+    ["erste", [true, false]],
+    ["zweite", [false, true]],
+    ["beide", [true, true]],
+  ]) {
+    older = codes.filter((_, index) => differs[index]);
+    await open("vergleich", { hash: `#${codes.join(",")}` });
+    await until(() => headers().length === 4, "Die Tabelle fehlt");
+    assert.deepEqual(
+      headers()
+        .slice(2)
+        .map((text) => text.includes("Anderes Modell: Fassung 9.9.9")),
+      differs,
+      `${name}: die Marke an der Spalte`,
+    );
+    const isMixed = older.length > 0;
+    const says = (key) => main().textContent.includes(t(key));
+    assert.deepEqual([says("vergleich.gemischt"), says("vergleich.gleiches_modell")], [isMixed, !isMixed], `${name}: der Satz darüber`);
+  }
 });
 
 test("/regeln hat zu jeder Regel einen festen Anker und einen kurzen Namen", () => {

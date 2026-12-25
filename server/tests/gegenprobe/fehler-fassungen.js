@@ -241,6 +241,13 @@ export const EDITIONS = [
   store("die Karte darf etwas anderes sagen als das Ergebnis", "const wrong = card && wrongOnCard(card, result);", "const wrong = null;", "."),
   side("im Vergleich fehlen Bund und Kantone neben der AHV", '"other", "outside_federal", "outside_cantons"', '"other"', "Topf"),
   side("der Vergleich verspricht immer dasselbe Modell", "shown.some((entry) => isFromOther(law, entry))", "false", "andere Fassung"),
+  side(
+    "der Vergleich schaut nur auf die erste Spalte",
+    "shown.some((entry) => isFromOther(law, entry))",
+    "isFromOther(law, shown[0])",
+    "andere Fassung",
+  ),
+  side("der Vergleich warnt nur, wenn alle abweichen", "shown.some((entry) => isFromOther", "shown.every((entry) => isFromOther", "andere Fassung"),
   single(
     "niemand erfährt, dass ein Vorschlag noch nicht nachgerechnet ist",
     "doc.result.model.fingerprint !== ctx.today.fingerprint",
