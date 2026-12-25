@@ -243,9 +243,11 @@ export async function openDesk(host, { t, draft, notes, isWritable, onSelect, on
     get selected() {
       return stellen.selected;
     },
-    /** Alle Regler und unsicheren Annahmen für die Suche. */
+    /** Alle Regler und unsicheren Annahmen für die Suche. Ein Paar ist einer, solange beide zusammen gehen. `text`: wie er sonst noch heisst */
     levers: () => [
-      ...levers.cards.map((id) => ({ anchor: `regler:${id}`, name: levers.nameOf(id), words: inWords(id) })),
+      ...levers.cards
+        .filter((id) => !setting.isCoupled(id) || levers.pairOf(id).lead === id)
+        .map((id) => ({ anchor: `regler:${id}`, name: levers.titleOf(id, setting.isCoupled(id)), text: levers.nameOf(id), words: inWords(id) })),
       ...annahmen.uncertain.assumptions.map(({ id, title, question }) => ({ anchor: `annahme:${id}`, name: title, words: question })),
     ],
     focusSearch: stellen.focusSearch,

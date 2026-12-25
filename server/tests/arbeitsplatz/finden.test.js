@@ -32,6 +32,8 @@ test("Strg K findet Notizen, Teile der Begründung, Quellen und Entscheide, das 
   await find("rentenalter");
   assert.deepEqual(kinds(), [T["finden.regler"], T["finden.notiz"], T["finden.begruendung"], T["finden.entscheid"], T["finden.seite"]]);
   assert.ok(hits().includes("C-1.4 Wirkung") && hits().includes("Referenzalter Männer"), "auch über das Alltagswort");
+  search("referenzalter frauen");
+  assert.deepEqual([kinds()[0], hits()[0]], [T["finden.regler"], T["paar.referenzalter"]], "der Regler heisst hier wie auf seiner Zeile");
   search("FINANZperspektiven bsv");
   assert.deepEqual(hits(), ["Finanzperspektiven des Bundes"], "gross, klein und in jeder Reihenfolge");
   search("xyzxyz");

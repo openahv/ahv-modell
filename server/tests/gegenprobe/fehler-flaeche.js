@@ -27,6 +27,16 @@ export const DESK = [
     "if (below <= 0) return;",
     "Schieber zu sehen",
   ),
+  levers("wer den Namen von der Zeile sucht, findet den Regler nicht", "levers.titleOf(id, true)}", "''}", "neuer Regler"),
+  {
+    ...desk(
+      "in der Suche heisst ein Regler anders als auf seiner Zeile",
+      "name: levers.titleOf(id, setting.isCoupled(id)), text",
+      "name: levers.nameOf(id), text",
+      "Strg K findet",
+    ),
+    tests: ["tests/arbeitsplatz/finden.test.js"],
+  },
   // ---- Stellen und rechnen
   setting("eine alte Zahl gilt als fertig", "(state.result !== null && shown === idNow())", "state.result !== null", "zwei schnelle"),
   setting(

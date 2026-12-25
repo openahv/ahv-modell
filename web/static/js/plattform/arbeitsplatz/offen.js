@@ -530,7 +530,7 @@ export async function showWork({ t, member, place, draft, notebook, view, toList
         show("rechnen");
         desk.goTo(anchor);
       };
-      return (desk?.levers() ?? []).map(({ anchor, name, words }) => ({ name, words, run: () => openThere(anchor) }));
+      return (desk?.levers() ?? []).map(({ anchor, name, text, words }) => ({ name, text, words, run: () => openThere(anchor) }));
     },
     /** Wer ein Jahr eintippt, bekommt, was dann ist, und kommt mit Enter in der Grafik dorthin. */
     years: () => ({

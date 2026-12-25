@@ -342,7 +342,8 @@ export function showLevers(host, { t, draft, setting, levers, notesAt, onNote, o
   function drawFound() {
     const typed = search.value.trim();
     groups.hidden = typed !== "";
-    const fits = (id) => matches(fold(`${annahmen.parameters[id].label} ${id}`), typed, everyday);
+    // Gesucht wird im Namen auf der Zeile und in dem aus den Annahmen, denn die beiden sind bei einem Paar nicht gleich
+    const fits = (id) => matches(fold(`${levers.titleOf(id, true)} ${annahmen.parameters[id].label} ${id}`), typed, everyday);
     const rows = typed ? foundRows(levers.cards.filter(fits)) : [];
     arrange(found, typed && !rows.length ? [nothing] : rows);
     write(told, !typed ? "" : rows.length ? t("finden.anzahl", { zahl: rows.length }) : t("finden.nichts"));

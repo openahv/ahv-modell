@@ -241,10 +241,13 @@ test("ein neuer Regler: gesucht mit einem Alltagswort, gestellt, und seine Massn
   hit("r", { target: document.body });
   const search = document.activeElement;
   assert.equal(search.getAttribute("aria-label"), T["stellen.suche"]);
-  search.value = "rentenalter";
-  search.dispatchEvent(new Event("input", { bubbles: true }));
-  const found = await until(() => document.querySelector(".w-found button"), "Das Alltagswort findet nichts");
-  assert.ok(found.textContent.startsWith(T["paar.referenzalter"]));
+  let found = null;
+  for (const words of [T["paar.referenzalter"], "Referenzalter Frauen", "rentenalter"]) {
+    search.value = words;
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    found = await until(() => document.querySelector(".w-found button"), `«${words}» findet nichts`);
+    assert.ok(found.textContent.startsWith(T["paar.referenzalter"]), words);
+  }
   found.click();
   await pause();
   assert.ok(box(MEN).querySelector("details").open);
