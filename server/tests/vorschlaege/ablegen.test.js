@@ -104,7 +104,7 @@ test("dasselbe nochmals ist kein Fehler, etwas anderes schon, und berichtigen br
 
 test("die Liste zum Nachrechnen nennt jede Grundlage einmal und nie einen Satz der Person", async () => {
   const { server, person, team, one } = await waiting();
-  const ask = (fingerprint = server.model().fingerprint, more = "") => team("GET", `/admin/compute?model_fingerprint=${fingerprint}${more}`);
+  const ask = (fingerprint = server.model("chart").fingerprint, more = "") => team("GET", `/admin/compute?model_fingerprint=${fingerprint}${more}`);
   const secret = "GEHEIMWORT";
   const content = contentOf("R4TW8H");
   content.steps[0].why = `${secret} [[q fund_ratio alles 2050]]`;
@@ -132,7 +132,7 @@ test("neu gebaute Seite, gleiches Modell: Nichts gilt als veraltet, und niemand 
   await approve(server, team, one.code, 1);
   server.newBuild("b");
   assert.equal(await waitingResults(), 0);
-  const queue = await team("GET", `/admin/compute?model_fingerprint=${server.model().fingerprint}`);
+  const queue = await team("GET", `/admin/compute?model_fingerprint=${server.model("chart").fingerprint}`);
   assert.deepEqual([queue.status, queue.body.items], [200, []]);
   const { body } = await server.call("GET", `/public/documents/${one.code}`);
   assert.deepEqual([body.result_now, body.card_now, body.result.model.commit], [null, null, "a".repeat(40)]);
@@ -173,7 +173,8 @@ test("nach einem neuen Modell: Ein Ergebnis gilt für alle Fassungen mit derselb
   assert.equal(await waitingResults(), 0);
   server.newModel("b", "2.1.0");
   assert.equal(await waitingResults(), 2);
-  const queue = async () => (await team("GET", `/admin/compute?model_fingerprint=${"b".repeat(64)}`)).body.items.map(({ number }) => number);
+  const queue = async () =>
+    (await team("GET", `/admin/compute?model_fingerprint=${server.model("chart").fingerprint}`)).body.items.map(({ number }) => number);
   assert.deepEqual(await queue(), [2]);
   advanceClock({ minutes: 1 });
   const body = await resultFor(server, one.code, 2);
@@ -193,8 +194,8 @@ test("mehr als eine Seite: Der Zeiger führt durch alle", async () => {
     const one = await propose(person);
     assert.equal((await one.submit()).status, 201);
   }
-  const first = await team("GET", `/admin/compute?model_fingerprint=${server.model().fingerprint}`);
+  const first = await team("GET", `/admin/compute?model_fingerprint=${server.model("chart").fingerprint}`);
   assert.deepEqual([first.body.items.length, first.body.next], [20, "20"]);
-  const second = await team("GET", `/admin/compute?model_fingerprint=${server.model().fingerprint}&cursor=20`);
+  const second = await team("GET", `/admin/compute?model_fingerprint=${server.model("chart").fingerprint}&cursor=20`);
   assert.deepEqual([second.body.items.length, second.body.next], [3, null]);
 });

@@ -1,6 +1,6 @@
 // Fassungen, die auf das Team warten: neue zum Freigeben und solche, in denen nur Text neu war und die schon erschienen sind.
 
-import { sameNumbers, siteModel } from "../ergebnisse/staende.js";
+import { sameNumbers, siteModel, todaysFingerprints } from "../ergebnisse/staende.js";
 import { clock, db } from "../plattform/index.js";
 import { shiftedByHolidays } from "../verwaltung/einstellungen.js";
 import { editionAt } from "./entscheide.js";
@@ -10,7 +10,7 @@ import { placesOfNew } from "./reihe.js";
 
 const LOOK_AGAIN = { days: 7 };
 const OPEN = `SELECT e.number, e.title, e.state, e.submitted_at, e.published_at, d.code, d.kind, d.owner_id,
-    EXISTS (SELECT 1 FROM edition_result r WHERE r.document_id = e.document_id AND r.number = e.number AND r.model_fingerprint = ?) AS is_computed
+    EXISTS (SELECT 1 FROM edition_result r WHERE r.document_id = e.document_id AND r.number = e.number AND r.model_fingerprint = CASE d.kind WHEN 'proposal' THEN ? ELSE ? END) AS is_computed
   FROM edition e JOIN document d ON d.id = e.document_id JOIN member m ON m.id = d.owner_id AND m.status = 'active'
   WHERE e.withdrawn_at IS NULL AND (e.state = 'waiting' OR (e.state = 'public' AND e.decided_by IS NULL AND e.reviewed_at IS NULL))`;
 
@@ -33,8 +33,8 @@ function caseView(row, shift, more = {}) {
 
 /** Alles, was wartet. Wer als neue Person noch nicht dran ist, steht nicht darin (reihe.js). */
 export async function cases() {
-  const model = await siteModel();
-  const [rows, shift, placeOf] = await Promise.all([db.all(OPEN, model.fingerprint), shiftedByHolidays(), placesOfNew()]);
+  const fingerprints = await todaysFingerprints();
+  const [rows, shift, placeOf] = await Promise.all([db.all(OPEN, ...fingerprints), shiftedByHolidays(), placesOfNew()]);
   const found = [];
   for (const row of rows) if (row.state !== "waiting" || (await placeOf(row.owner_id)) === null) found.push(caseView(row, shift));
   return found;
@@ -54,7 +54,7 @@ export async function caseOf(kind, ref) {
   if (!["edition", "text_check"].includes(kind) || !code) return null;
   const row = await editionAt(code, Number(number));
   if (!row) return null;
-  const model = await siteModel();
+  const model = await siteModel(row.kind);
   const resultOf = (one) =>
     db.one(
       "SELECT card, result FROM edition_result WHERE document_id = ? AND number = ? AND model_fingerprint = ?",

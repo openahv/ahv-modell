@@ -56,7 +56,7 @@ const DECISIONS = {
   /** Gibt frei. Das geht erst mit einem Ergebnis des heutigen Modells, und neue Personen kommen in der Reihenfolge des Einreichens. */
   async approve(edition, _decision, by) {
     needsState(edition, "waiting");
-    const model = await siteModel();
+    const model = await siteModel(edition.kind);
     const [document_id, number] = [edition.document_id, edition.number];
     if (
       !(await db.value(
