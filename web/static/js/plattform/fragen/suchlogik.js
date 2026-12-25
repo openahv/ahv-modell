@@ -380,6 +380,8 @@ function readerOf({ situations, rules, terms }, text) {
   return {
     has,
     says,
+    isHard,
+    namesSite: says(situations.site.named),
     fits: ({ all, none }) => all.every(has) && !none.some(says),
     isPersonal: isHard ? isSelf || !names : isSelf && !names, // fragt für sich oder eine nahe Person
     isMe,
@@ -394,16 +396,19 @@ function readerOf({ situations, rules, terms }, text) {
 // An welcher Stelle der Weg zur Auskunft steht, wenn keine Regel gilt: 1, 2 oder 0 für gar nicht. top: der erste Treffer, isNamed: die Frage steht genau so bei ihm,
 // share: sein Anteil der möglichen Punkte, about: die Frage hat ein Wort zum Thema, isTitle: die Frage ist der Titel irgendeiner Stelle.
 function guideRank({ claims, own, site }, reads, { top, isNamed, share, about, isTitle }) {
-  const { isPersonal, isMe, isInNeed, isOther, isGeneral, isBroad, isPlain } = reads;
+  const { isPersonal, isMe, isInNeed, isOther, isGeneral, isBroad, isPlain, namesSite } = reads;
   // «ausgesteuert mit 61, wie weiter»: besser die Auskunft als ein leeres Feld
   if (!top) return isMe || (isPersonal && !isPlain) || (about && !isOther && !isBroad) ? 1 : 0;
   if (isNamed) return isPersonal ? 2 : 0;
   // Nach Punkten stimmt bei der eigenen Rente nur jede zweite Antwort, auch wenn sie gut zu passen scheint. Darum steht dann die Auskunft zuoberst, auch ohne «ich»:
   // «Rente nicht gekommen diesen Monat».
   const isOwn = own.includes(top.id);
-  if (!isPersonal && isOwn && !isOther && !isBroad && !isPlain && !isTitle) return 1;
-  // «die Schrift auf dem Handy» fragt nach der Seite, nicht nach der Rente
-  const isGuessed = !site.answers.includes(top.id) && ((isOwn && (isMe || !isGeneral)) || (!isGeneral && (isInNeed || share < CLEAR)));
+  // «die Schrift auf dem Handy» fragt nach der Seite, nicht nach der Rente. Nennt niemand die Seite, muss die Antwort deutlich passen: «Vom Gerüst gefallen, was bekommt er?»
+  const isSite = site.answers.includes(top.id);
+  // Weder ein «ich» noch ein Zeichen für etwas Allgemeines: «Stelle verloren mit 61, AHV Beiträge weiter?». Dann steht die Auskunft wenigstens an zweiter Stelle.
+  if (!isPersonal && !isSite && !isOther && !isBroad && !isPlain && !isTitle) return isOwn || share < UNSURE ? 1 : 2;
+  if (isPersonal && isSite && !namesSite && share < CLEAR) return 1;
+  const isGuessed = !isSite && ((isOwn && (isMe || !isGeneral)) || (!isGeneral && (isInNeed || share < CLEAR)));
   if (isPersonal && !isPlain && (isGuessed || claims.includes(top.id))) return 1;
   return isPersonal || (isMe && isOwn) ? 2 : 0; // «13. Rente, bekomm ich die auch mit IV?» handelt von beidem
 }
@@ -501,11 +506,10 @@ export function hitsFor(index, question, page = "", { count = 3, kinds = null, w
   const { situations } = index;
   const reads = situations && (!kinds || kinds.includes("answer")) ? readerOf(index, text) : null;
   const settled = reads ? settledAnswers(index, text, reads).filter(isValid) : [];
-  const personal = reads?.isPersonal ?? false;
   // «Vom Gerüst gefallen, was bekommt er?» hat nichts mit «Einstellung teilen» zu tun. Solche Antworten braucht nur, wer die Seite oder den Rechner nennt.
   const isExact = (place) => likeness(place, formsOf(text, false, index.rules), index.rules) === 1;
   const isAside = (place, share) =>
-    reads && situations.site.answers.includes(place.id) && (personal || share < UNSURE) && !reads.says(situations.site.named) && !isExact(place);
+    reads && situations.site.answers.includes(place.id) && (reads.isHard || share < UNSURE) && !reads.namesSite && !isExact(place);
   let first = { isNamed: false, share: 0 }; // ob die Frage genau so beim ersten Treffer steht, und sonst sein Anteil der möglichen Punkte
   found.push(...settled.slice(0, count).map(hitOf));
   for (const { place, score, subject } of ranked(index, text, page)) {

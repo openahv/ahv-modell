@@ -882,6 +882,70 @@ def hits_of(
     return run_node(tmp_path, script, {"index": index, "asked": asked})
 
 
+def test_an_answer_about_a_page_waits_until_the_page_is_built() -> None:
+    """The page «Vorträge» comes with stage 3. Before, nothing of its answer may be there."""
+
+    def of(*pages: str) -> dict[str, Any]:
+        content = {
+            "antworten": {"answers": {"vortraege": {"page": "folien"}, "kontakt": {}}},
+            "alltag": {"places": {"antwort.vortraege": {}, "antwort.kontakt": {}}},
+            "lagen": {"site": {"answers": ["kontakt", "vortraege"]}},
+        }
+        bauen.leave_out_waiting(SimpleNamespace(content=content, pages=dict.fromkeys(pages)))
+        return content
+
+    early, late = of("index"), of("index", "folien")
+    assert list(early["antworten"]["answers"]) == ["kontakt"]
+    assert list(early["alltag"]["places"]) == ["antwort.kontakt"]
+    assert early["lagen"]["site"]["answers"] == ["kontakt"]
+    assert list(late["antworten"]["answers"]) == ["vortraege", "kontakt"]
+    assert late["lagen"]["site"]["answers"] == ["kontakt", "vortraege"]
+
+
+def test_a_page_drawn_by_a_script_is_a_place_with_its_description() -> None:
+    page = (
+        '<head><meta name="description" content="Folien bauen."></head>'
+        "<main><h1>Vorträge</h1><div data-platz></div></main>"
+    )
+    place = stellen.drawn_place("folien", stellen.PageReader(page))
+    assert (place.id, place.link, place.title) == ("folien", "folien.html", "Vorträge")
+    assert [piece.text for piece in place.pieces] == ["Folien bauen."]
+
+
+def test_the_answer_about_slides_names_buttons_that_exist() -> None:
+    folder = Path(__file__).parents[1] / "web" / "texts" / "de" / "plattform"
+    texts = "".join(path.read_text(encoding="utf-8") for path in folder.glob("*.yaml"))
+    answer = read_yaml(bauen.WISSEN_DIR / "antworten.yaml")["answers"]["vortraege"]["text"]
+    named = re.findall("«(.*?)»", answer)
+    assert len(named) == 3
+    assert [name for name in named if f'"{name}"' not in texts] == []
+
+
+def test_who_writes_i_still_finds_how_to_use_the_site(
+    dist: Path, tmp_path: Path, result: dict[str, Any], work: Any
+) -> None:
+    """The advice for personal questions once took away one in seven answers about the website.
+
+    «Wo ändere ich einen Wert?» showed nothing but the compensation office. Every fifth of our own
+    everyday questions about the website has to find its answer among the first three.
+    """
+    places = work.content["alltag"]["places"]
+    asked = [
+        (question, f"antwort.{key}")
+        for key in work.content["lagen"]["site"]["answers"]
+        for question in places.get(f"antwort.{key}", {}).get("questions", [])
+    ][::5]
+    index = read_json(dist / "daten" / "wissen" / f"index-{result['commit']}.json")
+    script = """
+      const only = { today: "2026-12-24", kinds: ["answer"] };
+      answer(data.asked.map((q) => logic.hitsFor(data.index, q, "", only).map((h) => h.id)));
+    """
+    found = run_node(tmp_path, script, {"index": index, "asked": [q for q, _ in asked]})
+    missed = [q for (q, place), hits in zip(asked, found, strict=True) if place not in hits]
+    assert len(asked) >= 200
+    assert len(missed) <= len(asked) * 0.03, missed
+
+
 def test_a_single_word_leads_to_its_main_place(
     dist: Path, tmp_path: Path, result: dict[str, Any]
 ) -> None:

@@ -259,6 +259,31 @@ test("bei einer Frage zur eigenen Lage steht der Weg zur Auskunft immer unter de
   assert.deepEqual(found(`Fonds ${strange}`), [], "aber nicht, wenn es klar um etwas anderes geht");
 });
 
+test("wer «ich» schreibt und die Seite bedienen will, bekommt die Bedienung, auch ohne ein Wort wie «Rechner»", () => {
+  // Diese Antworten fielen einmal ganz weg, sobald jemand «ich» schrieb. Die Auskunft der Ausgleichskasse hilft da nicht.
+  const asked = {
+    "Wie stelle ich alles wieder auf Anfang?": "zuruecksetzen",
+    "Wo fange ich beim Selbstrechnen an?": "rechner_bedienen",
+    "Wie lese ich ab, was 2035 ist?": "zeitraum",
+  };
+  for (const [text, key] of Object.entries(asked)) assert.deepEqual(found(text).slice(0, 2), [key, GUIDE], text);
+});
+
+test("eine Antwort zur Bedienung, die nur ungefähr passt, steht bei einer persönlichen Frage unter der Auskunft", () => {
+  for (const [text, key] of [
+    ["Wie sehe ich wieder den heutigen Stand?", "zuruecksetzen"],
+    ["Kann ich mein Ergebnis per WhatsApp weiterleiten?", "einbetten"],
+  ])
+    assert.deepEqual(found(text).slice(0, 2), [GUIDE, key], text);
+});
+
+test("ist unklar, ob jemand für sich fragt, steht die Auskunft unter den ersten zwei, bei klaren Finanzwörtern nicht", () => {
+  for (const text of ["Stelle verloren mit 61, AHV Beiträge weiter?", "man die, me alone with baby, money?", "Kinder und Beruf", "Expats und AHV"])
+    assert.ok(found(text).slice(0, 2).includes(GUIDE), `${text}: ${found(text)}`);
+  for (const text of ["Spielbankenabgabe AHV", "Anlagerendite Fonds", "Mischindex erklärt", "Nationalbankgewinne für die AHV"])
+    assert.ok(!found(text).slice(0, 2).includes(GUIDE), `${text}: ${found(text)}`);
+});
+
 test("bei Fragen zu den Finanzen und zur Seite verdrängt die Auskunft nichts", () => {
   const bare = (text) => search({ ...index, situations: undefined }, text);
   for (const text of [
