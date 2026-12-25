@@ -898,22 +898,27 @@ def situations(work: Workshop, known: Iterable[str]) -> dict[str, Any]:
         for word in group:
             if not re.fullmatch(r"\*[a-z0-9]+|[a-z0-9]+(?: [a-z0-9]+)*\*?", word):
                 work.problems.append(f"lagen.yaml, {name}: «{word}» kommt so in keiner Frage vor")
+    guide, site = content["guide"], content["site"]
     rules = []
     for rule in content["rules"]:
-        groups = [*rule["all"], *rule.get("none", ())]
         answers = [f"antwort.{key}" for key in rule["answers"]]
-        for gone in sorted({*groups} - {*words}) + sorted({*answers} - {*known}):
-            work.problems.append(f"lagen.yaml: «{gone}» gibt es nicht")
+        unsure = {"unsure": True} if rule.get("unsure") else {}
         rules.append(
-            {
-                "lage": rule["lage"],
-                "all": rule["all"],
-                "none": rule.get("none", []),
-                **({"unsure": True} if rule.get("unsure") else {}),
-                "answers": answers,
-            }
+            {"lage": rule["lage"], "all": rule["all"], "none": rule.get("none", []), **unsure}
+            | {"answers": answers}
         )
-    return {"words": words, "rules": rules}
+    named = [f"antwort.{key}" for key in (guide["answer"], *site["answers"])]
+    all_rules = (*rules, *guide["rules"], *guide["empty"])
+    groups = {group for rule in all_rules for group in rule["all"] + rule["none"]}
+    used = {answer for rule in rules for answer in rule["answers"]} | {*named}
+    for gone in sorted({*groups, site["named"]} - {*words}) + sorted(used - {*known}):
+        work.problems.append(f"lagen.yaml: «{gone}» gibt es nicht")
+    return {
+        "words": words,
+        "rules": rules,
+        "guide": {**guide, "answer": named[0]},
+        "site": {**site, "answers": named[1:]},
+    }
 
 
 def index_of(

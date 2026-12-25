@@ -44,22 +44,28 @@ export const QUESTIONS = [
   charts("die passende Antwort hilft der Grafiksuche nicht", "for (const word of said) if", "for (const word of []) if"),
   // ---- Lagen, in denen eine falsche Antwort weh tut
   settled("die festen Antworten für schwere Lagen fehlen", "  found.push(...settled.slice(0, count).map(hitOf));\n", ""),
-  settled("neben der festen Antwort steht eine andere", '    if (settled.length && place.kind === "answer") continue;\n', ""),
+  settled("neben der festen Antwort steht eine andere", "(settled.length || isAside(place, subject / best))", "isAside(place, subject / best)"),
   settled("eine Frage zur Statistik gilt als Todesfall", " && !none.some(says)", ""),
   settled(
     "«behandelt» gilt als falsch geschriebenes «behindert»",
     "odd.some((word) => word[0] === start[0]",
     "typed.some((word) => word[0] === start[0]",
   ),
-  settled("bei zwei möglichen Lagen steht nur eine Antwort da", "...each.map(([best]) => best), ", ""),
+  settled("bei zwei möglichen Lagen steht nur eine Antwort da", "...each.map(({ answers: [best] }) => best), ", ""),
   settled(
     "ein unbekanntes Wort für den Tod führt irgendwohin",
-    "clear.length || !fitting.length || !isUnsure(index, text) ? clear : fitting",
+    "clear.length || !fitting.length || exact.length || !isUnsure(index, text) ? clear : fitting",
     "clear",
   ),
   settled("das Netz verdrängt eine klare Antwort", "|| !isUnsure(index, text) ", ""),
   settled("ein Tippfehler in einem Wortstamm wird nicht erkannt", "start.length > SURE_TYPO &&", "false &&"),
   settled("«Geburtsgebrechen» gilt als «Geburten»", "typed, []);", "typed, odd);"),
+  settled("der Weg zur Auskunft fehlt, wenn eine Regel zutrifft", ": withGuide(ids, guide)", ": ids"),
+  settled("der Weg zur Auskunft fehlt, wenn keine Regel zutrifft", "(personal || (!found.length", "(false || (!found.length"),
+  settled("wer nichts findet, bekommt auch keine Auskunft", "!found.length && reads && situations.guide.empty.some(reads.fits)", "false"),
+  settled("die Auskunft verdrängt die beste Antwort", "[...list.slice(0, 1), guide,", "[guide, ...list.slice(0, 1),"),
+  settled("«Vom Gerüst gefallen» führt zu «Einstellung teilen»", "(personal || share < UNSURE)", "false"),
+  settled("wer die Seite nennt, findet ihre Bedienung nicht", "    !reads.says(situations.site.named) &&\n", ""),
   settled("ein genauer Titel findet seine Stelle nicht mehr", "  if (exact.length && !answer.length) return [];\n", ""),
   // ---- Der Prüfer: Zahlen
   checker(

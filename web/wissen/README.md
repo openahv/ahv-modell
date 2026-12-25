@@ -35,7 +35,9 @@ Wer «Meine Frau ist tot» tippt, soll nicht zufällig bei den Berufen landen. F
 
 Die Regeln kennen nie jedes Wort. Darum liegt ein Netz darunter: Bittet jemand für sich um Hilfe und passt keine Antwort deutlich, steht zuoberst, wo man Auskunft bekommt.
 
-Die Antworten `todesfall`, `invaliditaet` und `rueckkehr` sagen nur, wer entscheidet und wo man sich meldet. Beträge, Altersgrenzen und Bedingungen gehören nicht hinein, das prüft ein Test. Wer eine Regel ändert, lässt neue Fragen von jemandem schreiben, der sie nicht kennt. Am 25. Dezember 2026 waren von 56 solchen Fragen 43 richtig und 8 falsch. Danach sind noch Fehler behoben worden, eine neue Messung mit fremden Fragen steht aus.
+Fragt jemand nach der eigenen Lage, steht der Weg zur Auskunft immer unter den ersten zwei Antworten (`guide`), auch wenn eine Regel zutrifft. Bei Fragen zu den Finanzen, zur 13. Rente und zur Seite kommt er nicht dazu. Antworten zur Bedienung der Seite (`site`) zeigt die Suche nur, wenn die Frage davon spricht oder deutlich passt.
+
+Die Antworten `todesfall`, `invaliditaet` und `rueckkehr` sagen nur, wer entscheidet und wo man sich meldet. Beträge, Altersgrenzen und Bedingungen gehören nicht hinein, das prüft ein Test. Wer eine Regel ändert, lässt neue Fragen von jemandem schreiben, der sie nicht kennt. Am 25. Dezember 2026 waren von 35 solchen Fragen 30 richtig und 2 falsch, bei einer davon stand die Auskunft darunter.
 
 ## Die Suche nach Grafiken
 

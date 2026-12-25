@@ -329,27 +329,37 @@ function isUnsure(index, text) {
   return !top || top.subject < UNSURE * bestPossible(index, text);
 }
 
-// Die Antworten, die für eine solche Frage feststehen, die beste zuerst. Leer, wenn keine Regel zutrifft. Steht die Frage genau so bei einer Antwort, kommt diese
-// zuerst. Ist sie der Titel einer anderen Stelle («Witwerrenten nach dem Urteil des EGMR»), sucht jemand diese, und es gilt keine Regel.
-function settledAnswers(index, text) {
-  const { situations, places, rules, terms } = index;
+// Liest eine Frage mit den Wortgruppen der Lagen: ob ein Wort einer Gruppe dasteht (says) und ob eine Regel zutrifft (fits).
+function readerOf({ situations, rules, terms }, text) {
   const typed = allWords(text);
   const odd = typed.filter((word) => !Object.hasOwn(terms, stem(word, rules)));
   const has = (group) => hasOne(situations.words[group], typed, odd);
   const says = (group) => hasOne(situations.words[group], typed, []); // Was eine Regel ausschliesst, muss genau dastehen
-  const fitting = (situations?.rules ?? []).filter(({ all, none }) => all.every(has) && !none.some(says));
+  return { says, fits: ({ all, none }) => all.every(has) && !none.some(says) };
+}
+
+// Stellt den Weg zur Auskunft unter die ersten zwei. Ist die erste Antwort falsch, bleibt so niemand ohne Hilfe.
+const withGuide = (list, guide) => (list[0] === guide ? list : [...list.slice(0, 1), guide, ...list.slice(1).filter((one) => one !== guide)]);
+
+// Die Antworten, die für eine solche Frage feststehen, die beste zuerst. Leer, wenn keine Regel zutrifft. Steht die Frage genau so bei einer Antwort, kommt diese
+// zuerst. Ist sie der Titel einer anderen Stelle («Witwerrenten nach dem Urteil des EGMR»), sucht jemand diese, und es gilt keine Regel.
+function settledAnswers(index, text, { fits }) {
+  const { situations, places, rules } = index;
+  const fitting = situations.rules.filter(fits);
   // Das Netz darunter: Für «heimgegangen» und jedes andere Wort, das in keiner Regel steht, gilt eine Regel mit unsure. Sie zählt nur, wenn sonst geraten würde.
   const clear = fitting.filter(({ unsure }) => !unsure);
-  const found = clear.length || !fitting.length || !isUnsure(index, text) ? clear : fitting;
-  // Von jeder Lage gilt die erste Regel. Sind mehrere Lagen möglich («tödlicher Herzinfarkt»), steht von jeder zuerst die beste Antwort da.
-  const each = found.filter(({ lage }, at) => found.findIndex((one) => one.lage === lage) === at).map(({ answers }) => answers);
-  if (!each.length) return [];
   const asked = formsOf(text, false, rules);
   const exact = places.filter((place) => place.kind !== "term" && likeness(place, asked, rules) === 1);
+  const found = clear.length || !fitting.length || exact.length || !isUnsure(index, text) ? clear : fitting;
+  // Von jeder Lage gilt die erste Regel. Sind mehrere Lagen möglich («tödlicher Herzinfarkt»), steht von jeder zuerst die beste Antwort da.
+  const each = found.filter(({ lage }, at) => found.findIndex((one) => one.lage === lage) === at);
+  if (!each.length) return [];
   const answer = exact.filter(({ kind }) => kind === "answer").slice(0, 1);
   if (exact.length && !answer.length) return [];
-  const ids = new Set([...each.map(([best]) => best), ...each.flat()]);
-  return [...new Set([...answer, ...[...ids].map((id) => places.find((place) => place.id === id))])];
+  const ids = [...new Set([...answer.map(({ id }) => id), ...each.map(({ answers: [best] }) => best), ...each.flatMap(({ answers }) => answers)])];
+  const { answer: guide, without } = situations.guide;
+  const helped = each.every(({ lage }) => without.includes(lage)) ? ids : withGuide(ids, guide);
+  return helped.map((id) => places.find((place) => place.id === id));
 }
 
 // Wie viele Punkte ein Treffer hätte, der jedes Wort der Frage so gut trifft wie die beste Stelle. Ein Wort, das die Seite
@@ -404,11 +414,21 @@ export function hitsFor(index, question, page = "", { count = 3, kinds = null, w
     return { id, kind, page: where, title, sentence: lineOf(place, today), link, earlier, unread: isUnread(place, today) };
   };
   // Steht für eine Lage fest, welche Antworten gelten, kommt keine andere dazu.
-  const settled = !kinds || kinds.includes("answer") ? settledAnswers(index, text).filter(isValid) : [];
+  const { situations } = index;
+  const reads = situations && (!kinds || kinds.includes("answer")) ? readerOf(index, text) : null;
+  const settled = reads ? settledAnswers(index, text, reads).filter(isValid) : [];
+  const personal = reads !== null && situations.guide.rules.some(reads.fits);
+  // «Vom Gerüst gefallen, was bekommt er?» hat nichts mit «Einstellung teilen» zu tun. Solche Antworten braucht nur, wer die Seite oder den Rechner nennt.
+  const isAside = (place, share) =>
+    reads &&
+    situations.site.answers.includes(place.id) &&
+    (personal || share < UNSURE) &&
+    !reads.says(situations.site.named) &&
+    likeness(place, formsOf(text, false, index.rules), index.rules) < 1;
   found.push(...settled.slice(0, count).map(hitOf));
   for (const { place, score, subject } of ranked(index, text, page)) {
     if (found.length >= count) break;
-    if (settled.length && place.kind === "answer") continue;
+    if (place.kind === "answer" && (settled.length || isAside(place, subject / best))) continue;
     // «wann» allein macht noch keinen Treffer. Sagt eine Frage gar nicht, worum es geht, ist alles nur geraten.
     if (about ? !subject : !weak || score < LEAST_ASKING) continue;
     if (found.length <= settled.length && subject < (weak ? WEAK_MATCH : LEAST_MATCH) * best) continue;
@@ -421,6 +441,13 @@ export function hitsFor(index, question, page = "", { count = 3, kinds = null, w
     found.splice(origin < 0 ? found.length : origin, 1, hitOf(place));
   }
   if (settled.length) return found;
+  const guide =
+    (personal || (!found.length && reads && situations.guide.empty.some(reads.fits))) &&
+    index.places.find(({ id }) => id === situations.guide.answer);
+  if (guide && isValid(guide)) {
+    const others = found.filter(({ id }) => id !== guide.id);
+    if (found[0]?.id !== guide.id) found.splice(0, found.length, ...withGuide(others, hitOf(guide)).slice(0, count));
+  }
   const chart = !kinds || kinds.includes("chart") ? chartAsked(index, text) : null;
   if (!chart || found.slice(0, CHART_WITHIN).some(({ id }) => id === chart.id)) return found;
   const { id, kind, page: where, title, text: sentence, link } = chart;
