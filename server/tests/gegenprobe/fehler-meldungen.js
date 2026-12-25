@@ -19,6 +19,7 @@ const help = page("tests/browser/hilfe.test.js");
 const team = page("tests/browser/verwaltung.test.js");
 const hide = server("tests/meldungen/verbergen.test.js");
 const object = server("tests/meldungen/einspruch.test.js");
+const draft = server("tests/meldungen/entwurf.test.js");
 const editions = server("tests/verwaltung/fassungen.test.js");
 const content = page("tests/browser/melden-inhalte.test.js");
 
@@ -354,8 +355,8 @@ export const REPORTS = [
   hide(
     "nach «bleibt sichtbar» geht es nochmals",
     "meldungen/vorsorge",
-    "|| (await known(ticket)) !== null) continue",
-    ") continue",
+    "if ((await known(ticket)) !== null) continue",
+    "await known(ticket)",
     "Bedingung 2 und 3",
   ),
   hide("über eine ältere Fassung geht es nochmals", "meldungen/vorsorge", "number >= ?2", "number = ?2", "zuerst 2, dann 1"),
@@ -384,9 +385,9 @@ export const REPORTS = [
   hide(
     "ein falscher Link genügt für die Kopie",
     "meldungen/stelle",
-    "code = ? AND share_token = ?",
-    "code = ? AND share_token <> ?",
-    "aus einem Entwurf",
+    "shareToken ? await sharedDocument(name, shareToken) : null",
+    'await db.value("SELECT id FROM document WHERE code = ?", name)',
+    "nur mit dem gültigen Link",
   ),
   // ---- Einspruch und Fassungen
   object(
@@ -416,6 +417,41 @@ export const REPORTS = [
     "WHERE d.code = ?1 AND e.number",
     "WHERE d.code = ?1 AND d.kind = 'proposal' AND e.number",
     "geschützt wie ein Vorschlag",
+  ),
+  draft(
+    "das Team schaltet Links ab, die niemand gemeldet hat",
+    "verwaltung/index",
+    "(await db.value(about, code)) === null",
+    "false",
+    "ab und lässt",
+  ),
+  draft(
+    "ein Entwurf geht nach jedem Speichern nochmals zu",
+    "meldungen/vorsorge",
+    "iif(?2 = 0, number = 0, number >= ?2)",
+    "number > ?2",
+    "nie mehr von selbst",
+  ),
+  draft(
+    "«Bleibt sichtbar» beim Entwurf gilt auch für den Vorschlag",
+    "meldungen/vorsorge",
+    "iif(?2 = 0, number = 0, number >= ?2)",
+    "true",
+    "zählen getrennt",
+  ),
+  draft(
+    "ein fremder Mensch erhebt Einspruch gegen den Link",
+    "meldungen/einspruch",
+    "link?.owner_id !== member.id || ",
+    "",
+    "nur von der Person selbst",
+  ),
+  draft(
+    "ohne gültigen Link in der ersten Meldung sieht das Team nichts",
+    "meldungen/faelle",
+    "rows.find((one) => one.document_id !== null || one.about_id !== null) ?? first",
+    "first",
+    "der gültige Link",
   ),
   object(
     "Sperre und Profil liegen im selben Fall",

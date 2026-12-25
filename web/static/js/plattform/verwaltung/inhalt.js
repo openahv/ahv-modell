@@ -1,4 +1,5 @@
-// Meldungen zu einem Vorschlag, einer Grafik, einem Vortrag oder einem Profil: worum es geht, die Kopie von damals, und verbergen.
+// Meldungen zu einem Vorschlag, einer Grafik, einem Vortrag, einem Profil oder einem Entwurf: worum es geht, die Kopie von damals, und verbergen. Beim
+// Entwurf geht nur der geheime Link zu. Lesen kann ihn das Team auch hier nicht.
 
 import { call } from "../api.js";
 import { announce, el, errorText } from "../bausteine.js";
@@ -6,10 +7,12 @@ import { showCorrection } from "../vorschlaege/freigabe.js";
 import { rulesKnown } from "../vorschlaege/worte.js";
 import { formOf, messageField } from "./antworten.js";
 import { RULE_FOR } from "./regeln.js";
+import { sentenceFor } from "./fall-meldung.js";
 import { ruleForm } from "./regelwahl.js";
 
 const hrefOf = ({ kind, ref }) => (kind === "person" ? `#finden/${encodeURIComponent(ref)}` : `#eingang/edition/${ref}`);
-const pathOf = ({ kind, ref }) => (kind === "person" ? `/admin/people/${encodeURIComponent(ref)}` : `/admin/editions/${ref}`);
+const PATH = { person: "people", edition: "editions", draft: "drafts" };
+const pathOf = ({ kind, ref }) => `/admin/${PATH[kind]}/${kind === "person" ? encodeURIComponent(ref) : ref}`;
 
 /** Ein Mensch hat es verborgen. Was die Seite vorläufig verborgen hat, wartet noch auf ihn. */
 const isHiddenForGood = (target) => target?.state === "hidden" && !target.paused;
@@ -17,6 +20,32 @@ const isHiddenForGood = (target) => target?.state === "hidden" && !target.paused
 export const isClosed = (target) => target?.state === "blocked" || isHiddenForGood(target);
 /** Lässt es sich hier verbergen? */
 export const canHide = (target) => target?.state === "public" || target?.paused === true;
+
+function standOf(t, { kind, state, paused }) {
+  if (kind === "draft") return t(`link_stand.${paused ? "vorlaeufig" : state}`);
+  return t(paused ? "inhalt.vorlaeufig" : `fassung_stand.${state}`);
+}
+
+/**
+ * Den Link zu einem Entwurf wieder zulassen. Zu Vorschlägen und Personen gibt es dafür eine eigene Seite, zu einem Entwurf nur seine Meldung.
+ * @param {() => Promise<void>} done lädt den Fall neu
+ */
+export function reopenNode(t, { kind, target, for_others: isForOthers }, done) {
+  if (target?.kind !== "draft" || !isHiddenForGood(target) || kind === "appeal" || isForOthers) return null;
+  const button = el("button", { type: "button", class: "knopf-leise" }, t("inhalt.link_auf"));
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    try {
+      await call("POST", pathOf(target), { decision: "show" });
+      announce(t("inhalt.link_auf_fertig"));
+    } catch (error) {
+      announce(error.code === "conflict" ? t("fassung.schon") : sentenceFor(t, error));
+    }
+    await done().catch(() => {});
+    button.disabled = false;
+  });
+  return el("div", { class: "p-buttons" }, button);
+}
 
 /** Worum es geht, mit dem Stand von heute, und darunter die Kopie aus dem Augenblick der Meldung. */
 export async function contentNodes(t, { target, evidence }) {
@@ -32,12 +61,16 @@ export async function contentNodes(t, { target, evidence }) {
           {},
           target.kind === "draft" ? t("inhalt.entwurf", { kennung: target.ref }) : el("a", { href: hrefOf(target) }, target.title),
           " ",
-          el("span", { class: "p-badge" }, t(target.paused ? "inhalt.vorlaeufig" : `fassung_stand.${target.state}`)),
+          el("span", { class: "p-badge" }, standOf(t, target)),
         )
       : null,
+    target?.author
+      ? el("p", {}, t("inhalt.von"), " ", el("a", { href: `#finden/${encodeURIComponent(target.author.id)}` }, target.author.name))
+      : null,
+    target?.kind === "draft" ? el("p", { class: "p-hint" }, t("inhalt.entwurf_satz")) : null,
     rule ? el("p", {}, t("inhalt.regel"), " ", el("a", { href: rule.link, target: "_blank", rel: "noopener" }, rule.name)) : null,
     target?.reason ? el("p", { class: "v-words" }, target.reason) : null,
-    target?.paused ? el("p", { class: "hinweis wichtig" }, t("inhalt.vorlaeufig_satz")) : null,
+    target?.paused ? el("p", { class: "hinweis wichtig" }, t(target.kind === "draft" ? "inhalt.vorlaeufig_link" : "inhalt.vorlaeufig_satz")) : null,
     evidence
       ? el(
           "details",
@@ -83,11 +116,12 @@ export async function hideForm({ t }, { found, chosen, decide, cancel, reload })
     label: t("inhalt.antwort"),
     hint: isWanted ? t("antwort.absender") : t("antwort.niemand"),
   });
-  if (!message.input.value && isWanted) message.set(t("inhalt.antwort_vorgabe"));
+  const isDraft = target.kind === "draft";
+  if (!message.input.value && isWanted) message.set(t(isDraft ? "inhalt.antwort_link" : "inhalt.antwort_vorgabe"));
   let isHidden = false;
   const node = await ruleForm(t, {
-    intro: t(target.kind === "person" ? "inhalt.verbergen_person" : "fassung.verbergen_satz"),
-    button: t("inhalt.verbergen"),
+    intro: t({ person: "inhalt.verbergen_person", draft: "inhalt.link_zu_satz", edition: "fassung.verbergen_satz" }[target.kind]),
+    button: t(isDraft ? "inhalt.link_zu" : "inhalt.verbergen"),
     preset: RULE_FOR[kind] ?? null,
     more: message.node,
     cancel,
@@ -116,9 +150,11 @@ export function acceptForm({ t }, { found, decide, cancel }) {
   let mustUndo = isClosed(target);
   const [answer, effect] = isBlocked
     ? [t("einspruch.ja_gesperrt"), t("einspruch.entsperren_satz")]
-    : mustUndo
-      ? [t("einspruch.ja_verborgen"), t("einspruch.zeigen_satz")]
-      : [t("einspruch.ja_abgelehnt"), t("einspruch.nochmals_satz")];
+    : target?.kind === "draft"
+      ? [t("einspruch.ja_link"), t("einspruch.link_satz")]
+      : mustUndo
+        ? [t("einspruch.ja_verborgen"), t("einspruch.zeigen_satz")]
+        : [t("einspruch.ja_abgelehnt"), t("einspruch.nochmals_satz")];
   // Beim Entsperren verlangt der Server einen Grund. Er steht in der Mail an die Person und im Protokoll
   const undo = isBlocked ? { decision: "unblock", reason: t("einspruch.grund") } : { decision: "show" };
   const message = messageField(t, { ref: found.ref, name: "accept", label: t("antwort.text"), hint: t("antwort.absender") });

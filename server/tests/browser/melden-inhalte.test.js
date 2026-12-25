@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { openPage, preview } from "../hilfe/seite.js";
+import { openPage, preview, until } from "../hilfe/seite.js";
 
 const { HANDLERS } = await import("../../../web/static/js/plattform/attrappe.js");
 const { call } = await import("../../../web/static/js/plattform/api.js");
@@ -344,4 +344,88 @@ test("Einspruch gegen eine Sperre: Die Stelle heisst so, und wer ihn gutheisst, 
   await desk.says("Erledigt:");
   assert.equal((await ticket(code)).result, "fixed");
   assert.equal((await call("GET", "/admin/people/beispiel-g")).details.status, "active");
+});
+
+// ---- Entwurf hinter einem geheimen Link ---------------------------------------------------------------------------------------------------------
+
+/** Beispielperson G teilt einen Entwurf, und jemand meldet ihn mit dem gültigen Link. */
+async function reportedDraft(kind = "private_data") {
+  await openPage("meldungen", { files: FILES, stage: 3, fresh: true });
+  preview.be("beispiel-g", LATER);
+  const { id, code } = (await call("GET", "/documents")).items.find((one) => one.code === "Q5KB9T");
+  const { share_token: token } = await call("PUT", `/documents/${id}/share`, { on: true });
+  preview.be("", LATER);
+  const body = {
+    client_key: `schluessel-entwurf-${kind}-0001`,
+    kind,
+    subject: `entwurf:${code}`,
+    share_token: token,
+    body: "Hier steht meine Adresse.",
+    context: {},
+  };
+  const sent = await call("POST", "/tickets", body);
+  preview.be("beispiel-team", LATER);
+  const desk = await openPage("verwaltung", { stage: 3, files: FILES, hash: `#eingang/${sent.code}`, keep: true });
+  await desk.see("Worum es geht");
+  return { desk, id, code, token, ticketCode: sent.code };
+}
+
+test("Entwurf: Im Fall steht, von wem er ist, und das Team schaltet den Link mit Regel und Satz ab", async () => {
+  const { desk, code, ticketCode } = await reportedDraft();
+  await desk.see(`Entwurf ${code}`);
+  await desk.see("Link ist an");
+  await desk.see("Er ist von Beispielperson G");
+  await desk.see("Den Entwurf sieht das Team nicht");
+  desk.hides("Verbergen");
+  await desk.press("Link abschalten");
+  await desk.see("Ihren Entwurf behält sie.");
+  await desk.press("Link abschalten");
+  await desk.see("Bitte schreiben Sie der Person, worum es geht.");
+  await desk.fill("Satz an die Person", "Auf Folie zwei steht eine Adresse.");
+  await desk.press("Link abschalten");
+  await desk.says("Erledigt:");
+  assert.equal((await ticket(ticketCode)).result, "hidden");
+  assert.equal(
+    (await call("GET", "/admin/log")).items.some(({ action, object }) => action === "draft.close" && object === `entwurf:${code}`),
+    true,
+  );
+});
+
+test("ist der Link abgeschaltet, lässt ihn das Team in derselben Meldung wieder zu", async () => {
+  const { desk, code, ticketCode } = await reportedDraft();
+  await desk.press("Link abschalten");
+  await desk.fill("Satz an die Person", "Auf Folie zwei steht eine Adresse.");
+  await desk.press("Link abschalten");
+  await desk.says("Erledigt:");
+  await until(() => !location.hash.includes(ticketCode), "Der nächste Fall öffnet sich nicht");
+  const again = await openPage("verwaltung", { stage: 3, files: FILES, hash: `#eingang/${ticketCode}`, keep: true });
+  await again.see("Link abgeschaltet");
+  await again.press("Link wieder zulassen");
+  await again.says("Der Link ist wieder zugelassen.");
+  await again.see("Link ist an");
+  again.hides("Link wieder zulassen");
+  assert.equal((await call("GET", "/admin/log")).items[0].object, `entwurf:${code}`);
+});
+
+test("Einspruch gegen den abgeschalteten Link: Gutheissen lässt ihn im selben Schritt wieder zu", async () => {
+  const { code } = await reportedDraft();
+  preview.be("beispiel-team-2", LATER);
+  await call("POST", `/admin/drafts/${code}`, { decision: "hide", rule: "privat", reason: "Eine Adresse steht da." });
+  preview.be("beispiel-g", LATER);
+  const page = await openPage("meldungen", { files: FILES, stage: 3, keep: true });
+  await openHelp("appeal", `entwurf:${code}`);
+  await page.see(`Entwurf ${code}`);
+  await page.fill("Warum sind Sie nicht einverstanden?", "Es ist die Adresse unserer Stelle.");
+  await page.press("Senden");
+  await page.see("Danke, das hilft.");
+  closePanel();
+  const { page: desk, code: ticketCode } = await openObjection("beispiel-team");
+  await desk.see("Eine Adresse steht da.");
+  desk.hides("Link wieder zulassen");
+  await desk.press("Einspruch gutheissen");
+  await desk.see("Der geheime Link geht danach sofort wieder.");
+  await desk.press("Einspruch gutheissen");
+  await desk.says("Erledigt:");
+  assert.equal((await ticket(ticketCode)).result, "fixed");
+  assert.equal((await ticket(ticketCode)).target.state, "public");
 });

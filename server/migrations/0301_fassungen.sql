@@ -75,6 +75,18 @@ CREATE TABLE tombstone (
   PRIMARY KEY (code, number)
 ) STRICT;
 
+-- Für welche Stände es keinen geheimen Link gibt, weil das Team sie wegen einer Regel abgelehnt, verborgen oder hinter dem Link geschlossen hat. Hier liegt nur
+-- ein Prüfwert, kein Text. Er bleibt, auch wenn die Person danach alle Fassungen löscht. Sonst stünde dieselbe Drohung hinter einem neuen Link wieder da.
+CREATE TABLE link_bar (
+  document_id        TEXT NOT NULL REFERENCES document (id) ON DELETE CASCADE,
+  seal               TEXT NOT NULL CHECK (length(seal) = 64), -- SHA-256 über Titel und Inhalt, ohne Satzzeichen und Abstände (oeffentlich/link.js)
+  because            TEXT NOT NULL CHECK (because IN ('rejected', 'hidden', 'draft')),
+  rule               TEXT NOT NULL,                          -- Kennung aus /regeln
+  reason             TEXT,                                   -- bei «draft» der Satz an die Person. Sonst steht er bei der Fassung
+  at                 TEXT NOT NULL,
+  PRIMARY KEY (document_id, seal, because)
+) STRICT;
+
 CREATE TRIGGER edition_starts_waiting BEFORE INSERT ON edition
 WHEN NEW.state <> 'waiting' OR NEW.decided_by IS NOT NULL OR NEW.published_at IS NOT NULL OR NEW.withdrawn_at IS NOT NULL
 BEGIN SELECT RAISE(ABORT, 'edition: jede Fassung beginnt wartend und ohne Entscheid'); END;
@@ -142,7 +154,8 @@ WHEN (OLD.withdrawn_at IS NOT NULL AND NEW.withdrawn_at IS NOT OLD.withdrawn_at)
 BEGIN SELECT RAISE(ABORT, 'edition: zurückgezogen bleibt zurückgezogen'); END;
 
 -- Verbergen trifft immer alle erschienenen Fassungen zusammen. Sonst bliebe dieselbe Stelle in einer älteren lesbar. Zurückziehen trifft auch, was noch
--- wartet oder abgelehnt ist. Sonst gäbe das Team etwas frei, obwohl die Person nichts mehr öffentlich haben will. Danach steht in document.public_edition
+-- wartet oder abgelehnt ist. Sonst gäbe das Team etwas frei, obwohl die Person nichts mehr öffentlich haben will. Auch der geheime Link geht dann zu, einen
+-- neuen erstellt nur die Person selbst. Danach steht in document.public_edition
 -- die neuste, die noch gilt, und in document.hidden_at, ob etwas verborgen ist.
 CREATE TRIGGER edition_moves AFTER UPDATE OF state, withdrawn_at ON edition
 BEGIN
@@ -151,6 +164,7 @@ BEGIN
   UPDATE edition SET withdrawn_at = NEW.withdrawn_at
     WHERE NEW.withdrawn_at IS NOT NULL AND OLD.withdrawn_at IS NULL AND NEW.published_at IS NOT NULL
       AND document_id = NEW.document_id AND withdrawn_at IS NULL;
+  UPDATE document SET share_token = NULL WHERE id = NEW.document_id AND NEW.withdrawn_at IS NOT NULL AND OLD.withdrawn_at IS NULL AND NEW.published_at IS NOT NULL;
   UPDATE document SET public_edition = (SELECT max(number) FROM edition WHERE document_id = NEW.document_id AND state = 'public' AND withdrawn_at IS NULL)
     WHERE id = NEW.document_id;
   UPDATE document SET hidden_at = CASE NEW.state WHEN 'hidden' THEN NEW.decided_at END WHERE id = NEW.document_id AND NEW.state IN ('hidden', 'public') AND NEW.state <> OLD.state;
@@ -230,9 +244,12 @@ BEGIN
       AND number IN (SELECT b.number FROM edition a JOIN edition b ON b.document_id = a.document_id AND b.basis = a.basis WHERE a.document_id = NEW.document_id AND a.number = NEW.number);
 END;
 
--- Ohne Einwilligung bleibt nichts öffentlich. Die Arbeitsfassung bleibt privat bestehen.
+-- Ohne Einwilligung bleibt nichts öffentlich, auch nicht hinter dem geheimen Link. Die Arbeitsfassung bleibt privat bestehen.
 CREATE TRIGGER consent_withdrawn AFTER UPDATE OF withdrawn_at ON consent WHEN NEW.purpose = 'publish' AND NEW.withdrawn_at IS NOT NULL
-BEGIN DELETE FROM edition WHERE document_id = NEW.object; END;
+BEGIN
+  DELETE FROM edition WHERE document_id = NEW.object;
+  UPDATE document SET share_token = NULL WHERE id = NEW.object;
+END;
 -- In den Papierkorb legen nimmt alles Öffentliche weg, auch den geheimen Link.
 CREATE TRIGGER document_trashed AFTER UPDATE OF deleted_at ON document WHEN NEW.deleted_at IS NOT NULL AND OLD.deleted_at IS NULL
 BEGIN

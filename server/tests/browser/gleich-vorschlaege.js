@@ -23,10 +23,14 @@ const newTitle = save((next) => {
 const newText = save((next) => {
   next.draft.turning_point = "Neu.";
 });
+const newComma = save((next) => {
+  next.draft.turning_point = `${next.draft.turning_point ?? ""} ,`;
+});
 const newNumbers = save((next) => {
   next.draft.settings.values.vat_ahv_standard_rate_points.reform.value = 1.8;
 });
 const withdraw = (number, what = "published") => ["POST", `${editions}/${number}/withdraw`, { what }];
+const hide = ["POST", "/admin/editions/Q5KB9T/1", { decision: "hide", rule: "respekt" }];
 const share = (body) => ["PUT", "/documents/EIGEN/share", body];
 const read = (path) => ["GET", `/public${path}`];
 const mine = ["GET", "/documents/EIGEN"];
@@ -55,6 +59,21 @@ export const PUBLISHED = [
   ["Link einschalten beim fremden", A, [], share({ on: true })],
   ["Entwurf hinter dem Link", "", [[G, share({ on: true })]], ["POST", "/public/shared", { token: "LETZTE" }]],
   ["Entwurf hinter einem falschen Link", "", [], ["POST", "/public/shared", { token: "gibt-es-nicht" }]],
+  ["Nach dem Zurückziehen ist der Link weg", G, [share({ on: true }), withdraw(1)], mine],
+  ["Nach dem Zurückziehen ein neuer Link", G, [share({ on: true }), withdraw(1)], share({ on: true })],
+  [
+    "Entwurf hinter dem Link nach dem Zurückziehen",
+    "",
+    [
+      [G, share({ on: true })],
+      [G, withdraw(1)],
+    ],
+    ["POST", "/public/shared", { token: "LETZTE" }],
+  ],
+  ["Nach dem Verbergen gibt es für diesen Stand keinen Link", G, [share({ on: true }), ["beispiel-team", hide]], share({ on: true })],
+  ["Verborgen: das Dokument sagt, warum", G, [share({ on: true }), ["beispiel-team", hide]], mine],
+  ["Verborgen und geändert: Es gibt wieder einen Link", G, [["beispiel-team", hide], newText], share({ on: true })],
+  ["Verborgen und nur ein Komma dazu: kein Link", G, [["beispiel-team", hide], newComma], share({ on: true })],
   ["Vorschlag lesen", "", [], read("/documents/Q5KB9T")],
   [
     "Vorschlag lesen, zwei Fassungen",

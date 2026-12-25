@@ -6,6 +6,7 @@ import { audit } from "../kern/index.js";
 import { forgetGone, rememberGone } from "../kern/loeschliste.js";
 import { clock, db, queueMail } from "../plattform/index.js";
 import { ApiError } from "../rahmen/fehler.js";
+import { closeWith, openAfterApproval, openAfterShow } from "./link.js";
 import { placesOfNew } from "./reihe.js";
 
 const OBJECT = { proposal: "vorschlag", chart: "grafik", deck: "folien" };
@@ -77,6 +78,7 @@ const DECISIONS = {
         document_id,
         number,
       ],
+      await openAfterApproval(edition),
       tell("edition_approved", edition),
     ]);
     // Was früher verborgen war, ist mit der neuen Fassung nicht wieder da, aber das Dokument ist es (document.hidden_at)
@@ -86,15 +88,18 @@ const DECISIONS = {
   async reject(edition, decision, by) {
     needsState(edition, "waiting");
     const rule = needsRule(decision);
+    const [id, now] = decided(by);
     await decideOn(edition, "reject", { by, reason: rule }, [
       [
         "UPDATE edition SET state = 'rejected', decided_by = ?, decided_at = ?, reason_code = ?, reason = ? WHERE document_id = ? AND number = ?",
-        ...decided(by),
+        id,
+        now,
         rule,
         decision.reason?.trim() || null,
         edition.document_id,
         edition.number,
       ],
+      ...(await closeWith(edition, "rejected", rule, now)),
       tell("edition_rejected", edition, { rule }),
     ]);
   },
@@ -107,7 +112,8 @@ const DECISIONS = {
     const isPaused = edition.state === "hidden" && edition.decided_by === "system" && by !== "system";
     if (!isPaused) needsState(edition, "public");
     const rule = needsRule(decision);
-    const values = [...decided(by), rule, decision.reason?.trim() || null, edition.document_id];
+    const [id, now] = decided(by);
+    const values = [id, now, rule, decision.reason?.trim() || null, edition.document_id];
     await decideOn(edition, "hide", { by, reason: rule }, [
       [
         `UPDATE edition SET state = 'hidden', decided_by = ?, decided_at = ?, reason_code = ?, reason = ?
@@ -123,6 +129,7 @@ const DECISIONS = {
                WHERE document_id = ? AND state = 'hidden' AND decided_by = 'system'`,
               ...values,
             ],
+            ...(await closeWith(edition, "hidden", rule, now)),
           ]),
       by === "system" ? tell("edition_paused", edition) : tell("edition_hidden", edition, { rule }),
     ]);
@@ -138,6 +145,7 @@ const DECISIONS = {
         ...decided(by),
         edition.document_id,
       ],
+      openAfterShow(edition.document_id),
       tell("edition_shown", edition),
     ]);
     await forgetGone(edition.document_id, "hidden");
