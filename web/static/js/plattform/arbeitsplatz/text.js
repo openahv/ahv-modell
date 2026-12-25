@@ -6,6 +6,7 @@ import {
   assumptionWords,
   change,
   courseInWords,
+  furtherJudged,
   goalVerdict,
   inMonths,
   nameOfEvidence,
@@ -30,6 +31,7 @@ export function showText(ctx) {
   const changeInUnits = (value) => (value === null ? none : t("monate.einheit", { zahl: change(value) }));
   const settings = (step) => ctx.describe?.(step) ?? null;
   const titleOf = (step) => step.title || t("luecke.titel");
+  const further = furtherJudged(ctx);
 
   const evidence = (ids) => {
     const list = ids.map((id) => content.evidence.find((one) => one.id === id)).filter(Boolean);
@@ -211,6 +213,25 @@ export function showText(ctx) {
           ),
         ]
       : el("p", {}, t("anders.nicht")),
+    further.length
+      ? voice(
+          el("p", {}, t("anders.dazu", { person: ctx.author })),
+          el(
+            "ul",
+            {},
+            further.map(({ ref, name, certainty, comment }) =>
+              el(
+                "li",
+                { dataset: { spot: ref } },
+                el("b", {}, name),
+                ": ",
+                certainty ? `${t(`stufe.${certainty}`)}. ` : null,
+                el("span", { class: "r-words" }, wordsOf(ctx, comment)),
+              ),
+            ),
+          ),
+        )
+      : null,
     voice(said(content.turning_point && `${t("frage.turning_point")} ${content.turning_point}`, "frage.turning_point")),
 
     heading(0, t("teil.sonst")),

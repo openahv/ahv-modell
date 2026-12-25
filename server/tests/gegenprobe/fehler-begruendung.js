@@ -47,6 +47,13 @@ export const WORKPLACE = [
     "export const gap = ({ t }, question) => null && el(",
     "alle acht Teile",
   ),
+  parts(
+    "warum jemand mit einer eigenen Annahme rechnet, liest niemand",
+    "=> (sure || comment) && !values.cases.some((one) => one.ref === ref)",
+    "=> false",
+    "jeden Satz",
+  ),
+  parts("eine beurteilte Annahme steht doppelt da", " && !values.cases.some((one) => one.ref === ref)", "", "eigenen Annahme rechnet"),
   // ---- Schreiben
   adapting("Aufgeklapptes geht zu", 'new Set(["open", "style"])', 'new Set(["style"])', "Aufgeklapptes"),
   adapting("wer umordnet, verliert den Fokus", "back?.focus({ preventScroll: true });", "", "Aufgeklapptes"),

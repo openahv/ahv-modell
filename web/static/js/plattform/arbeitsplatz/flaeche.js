@@ -1,7 +1,8 @@
 // Die Arbeitsfläche: links stellen, in der Mitte sehen, rechts aufschreiben, warum. Eine Auswahl steuert alle drei. Hier läuft nur zusammen, was in
 // stellen.js, fonds.js, einstellen.js und warum.js steht.
 
-import { officialText, settingName, valueText } from "../../beschreibung.js";
+import { continuationBox } from "../../abbildungen.js";
+import { continuationOf, officialText, settingName, valueText } from "../../beschreibung.js";
 import { assumptionKey, settingNumber } from "../../einstellung.js";
 import { t as say } from "../../kern.js";
 import { createPots } from "../../toepfe.js";
@@ -36,10 +37,12 @@ export async function openDesk(host, { t, draft, notes, isWritable, onSelect, on
   const node = el("div", { class: "w-desk" }, left, middle);
   host.append(node);
 
+  /** Womit der Vorschlag bei einem Regler rechnet. Was nach 2055 gilt, steht auf derselben Karte und gehört dazu: «150’000 (2055), 100’000 (2130)». */
   const inWords = (id) => {
-    const value = draft.content.settings.values[id];
-    if (value === undefined) return officialText(annahmen, id, draft.content.settings.scenario);
-    return valueText(annahmen, id, value);
+    const { scenario, values } = draft.content.settings;
+    const [own, after] = [values[id] ?? null, values[continuationOf(annahmen, id)] ?? null];
+    const text = own === null && after === null ? "" : valueText(annahmen, id, own, after);
+    return text || officialText(annahmen, id, scenario);
   };
   /** Eigene Annahmen in ganzen Sätzen, wie der Rechner sie beschreibt. Dazu gehört auch, bei welchem Wert die eigene Linie beginnt. */
   const inSentences = (isWanted) => {
@@ -56,6 +59,23 @@ export async function openDesk(host, { t, draft, notes, isWritable, onSelect, on
   middle.append(own, pots.node, el("p", { class: "p-hint w-percent" }, t("sehen.prozent")));
   fund.plot.append(status); // Bis die Linie kommt, steht in der Grafik, worauf sie wartet
   const stellen = showLevers(left, { t, draft, setting, levers, notesAt: notes.countOf, onNote: write, onSelect, onWhy });
+  // Derselbe Kasten wie unter der Grafik des Rechners. Hier steht er bei jedem Zeitraum da, denn der tiefste Stand bis 2070 hängt immer davon ab.
+  const later = continuationBox((id) => {
+    const name = levers.nameOf(id);
+    return el(
+      "button",
+      { type: "button", class: "link-knopf", "aria-label": t("sehen.aendern_name", { name }), onclick: () => stellen.open(id) },
+      t("sehen.aendern"),
+    );
+  });
+  later.update({ to: levers.runs.model.last_year });
+  middle.append(later.node);
+  // Quellen und Entscheide gehen in einem neuen Fenster auf, von den Karten, vom Kasten und aus «Woher?». Sonst lädt das Modell nachher wieder.
+  const keepDesk = ({ target }) => {
+    const link = target.closest?.(".w-desk a[href], #woher a[href]");
+    if (link) Object.assign(link, { target: "_blank", rel: "noopener" });
+  };
+  document.addEventListener("click", keepDesk, true);
 
   // ---- Zeichnen ----------------------------------------------------------------------------------------------------------------------------------------
 
@@ -245,9 +265,10 @@ export async function openDesk(host, { t, draft, notes, isWritable, onSelect, on
     },
     /** Alle Regler und unsicheren Annahmen für die Suche. Ein Paar ist einer, solange beide zusammen gehen. `text`: wie er sonst noch heisst */
     levers: () => [
-      ...levers.cards
+      ...[...levers.cards, ...levers.inside]
         .filter((id) => !setting.isCoupled(id) || levers.pairOf(id).lead === id)
-        .map((id) => ({ anchor: `regler:${id}`, name: levers.titleOf(id, setting.isCoupled(id)), text: levers.nameOf(id), words: inWords(id) })),
+        .map((id) => [id, setting.isCoupled(id)])
+        .map(([id, both]) => ({ anchor: `regler:${id}`, name: levers.titleOf(id, both), text: levers.wordsOf(id, both), words: inWords(id) })),
       ...annahmen.uncertain.assumptions.map(({ id, title, question }) => ({ anchor: `annahme:${id}`, name: title, words: question })),
     ],
     focusSearch: stellen.focusSearch,
@@ -260,6 +281,7 @@ export async function openDesk(host, { t, draft, notes, isWritable, onSelect, on
       drawOwn();
     },
     stop() {
+      document.removeEventListener("click", keepDesk, true);
       setting.stop();
       stellen.stop();
       fund.stop();

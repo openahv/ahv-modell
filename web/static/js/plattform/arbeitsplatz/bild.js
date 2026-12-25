@@ -10,6 +10,7 @@
 import { clear, el, ready, switcher } from "../bausteine.js";
 import { loadData } from "../daten.js";
 import { textsOf } from "../texte.js";
+import { leversKnown } from "../vorschlaege/worte.js";
 import { scaleOf } from "./balken.js";
 import { below } from "./darunter.js";
 import { sheet } from "./tafel.js";
@@ -123,7 +124,12 @@ export async function showReasoning(
     isBusy = false,
   } = {},
 ) {
-  const [t, uncertain] = await Promise.all([textsOf("begruendung"), loadData("unsicher").catch(() => null), ready()]);
+  const [t, uncertain, known] = await Promise.all([
+    textsOf("begruendung"),
+    loadData("unsicher").catch(() => null),
+    leversKnown().catch(() => ({ levers: {} })), // ohne die Liste steht die Kennung des Reglers da
+    ready(),
+  ]);
   const place = el("div", {});
   const views = { ...VIEWS };
   const shown = {
@@ -163,6 +169,7 @@ export async function showReasoning(
       ...shown,
       t: say,
       uncertain,
+      known,
       report,
       describe,
       describeOwn,

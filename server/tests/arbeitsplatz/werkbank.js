@@ -34,12 +34,15 @@ export const G = "dokument-q5kb9t-beispiel"; // «Rentenalter 66 und etwas mehr 
 export const FIRST = "dokument-m4xq8t-beispiel"; // «Erste Idee, noch nichts gerechnet»
 export const MODEL = { version: "2.0.0", commit: "0".repeat(40), data_as_of: "2025-12-31" };
 
-/** Auf einem breiten Bildschirm steht die Spalte neben der Arbeit, auf einem schmalen liegt sie darüber. */
-export const screen = { isWide: true };
+/** Auf einem breiten Bildschirm steht die Spalte neben der Arbeit, auf einem schmalen liegt sie darüber. Auf dem Handy rollt zudem die ganze Seite. */
+export const screen = { isWide: true, isPhone: false };
 const WIDE = ["(min-width: 62rem)", "(min-width: 72rem)"];
-globalThis.matchMedia = (query) => ({ matches: WIDE.includes(query) && screen.isWide, addEventListener() {}, removeEventListener() {} });
+const PHONE = "(max-width: 47.99rem)";
+const fits = (query) => (WIDE.includes(query) ? screen.isWide : query === PHONE && screen.isPhone);
+globalThis.matchMedia = (query) => ({ matches: fits(query), addEventListener() {}, removeEventListener() {} });
 globalThis.DOMParser ??= window.DOMParser;
 globalThis.getSelection ??= () => document.getSelection();
+globalThis.getComputedStyle ??= (node) => window.getComputedStyle(node);
 Object.assign(globalThis, { scrollX: 0, scrollY: 0, innerWidth: 1280, innerHeight: 800, scrollTo() {} });
 // Nimmt jemand ein Feld mit dem Fokus aus der Seite, meldet Chrome zuerst «focusout», und dieselbe Seite zeichnet vielleicht mittendrin nochmals.
 const { remove } = window.Element.prototype;
@@ -179,7 +182,7 @@ async function toList() {
 afterEach(async () => {
   Object.assign(PACE, FAST);
   preview.break("");
-  screen.isWide = true;
+  Object.assign(screen, { isWide: true, isPhone: false });
   lost.clear();
   machine.reset();
   await toList();

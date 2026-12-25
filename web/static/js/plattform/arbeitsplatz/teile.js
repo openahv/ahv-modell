@@ -2,6 +2,7 @@
 
 import { formatNumber, formatSigned } from "../../format.js";
 import { el, icon } from "../bausteine.js";
+import { leverName } from "../vorschlaege/worte.js";
 import { monthsOf } from "../zahlen.js";
 import { splitMarks } from "./inhalt.js";
 import { markText } from "./werte.js";
@@ -108,10 +109,22 @@ export function goalChips(t, tests) {
   return [isComputed ? el("span", { class: "p-hint" }, t("ziel.womit")) : null, ...chips.map((text) => el("span", { class: "r-chip" }, text))];
 }
 
-/** Wie der Fonds mit dem Vorschlag verläuft: wann er unter den Richtwert des Gesetzes fällt und wo er am tiefsten steht. */
 /** Was mit den eigenen Annahmen der Person herauskäme, und welche das sind. Die übrigen Zahlen gelten für die Annahmen des Bundes. */
 export const ownInWords = (ctx, monate) => [ctx.t("zeile.eigene", { name: ctx.author, monate }), ctx.describeOwn?.()].filter(Boolean).join(" ");
 
+/**
+ * Was die Person zu Annahmen schreibt, die bei «Und wenn es anders kommt?» keine Zeile haben: warum sie mit einer eigenen rechnet, oder was sie von einer
+ * des Modells hält. @returns {{ ref: string, name: string, certainty: number | null, comment: string }[]}
+ */
+export const furtherJudged = ({ t, content, values, uncertain, known }) =>
+  content.assumptions
+    .filter(({ ref, certainty: sure, comment }) => (sure || comment) && !values.cases.some((one) => one.ref === ref))
+    .map((one) => {
+      const [kind, id] = one.ref.split(":");
+      return { ...one, name: kind === "regler" ? leverName(known, id) : assumptionWords(t, uncertain, one.ref).name };
+    });
+
+/** Wie der Fonds mit dem Vorschlag verläuft: wann er unter den Richtwert des Gesetzes fällt und wo er am tiefsten steht. */
 export function courseInWords(t, course) {
   const { lowest, below, last } = course;
   const span = { von: below.from, bis: below.to, zahl: below.count };

@@ -35,7 +35,8 @@ async function read() {
   const decided = Object.entries(regler.settings).flatMap(([id, more]) => [id, ...more.parameters.filter((one) => !NOT_DECIDED.test(one))]);
   const ownCard = (id) => cardOf(annahmen, regler.settings, id);
   const pairOf = (id) => PAIRS.find(({ lead, partner }) => id === lead || id === partner) ?? null;
-  const cards = Object.keys(parameters).filter((id) => parameters[id].slider?.offered && ownCard(id) === id);
+  const offered = Object.keys(parameters).filter((id) => parameters[id].slider?.offered);
+  const cards = offered.filter((id) => ownCard(id) === id);
   const grouped = new Set(regler.groups.flatMap((group) => group.parameters));
   const nameOf = (id) => (parameters[id]?.label ?? id).replace(/ \([^()]*\)$/, "");
   return {
@@ -49,6 +50,11 @@ async function read() {
       { id: "alle", ids: cards.filter((id) => !grouped.has(id)) },
     ],
     cards,
+    /**
+     * Regler, die auf der Karte eines anderen stehen, wie im Rechner: was nach 2040 oder 2055 gilt, bei der amtlichen Reihe (Entscheid Q-2.12), und die
+     * Einstellungen eines Topfs bei seinem Betrag. In keiner Gruppe stehen sie für sich, die Suche muss sie darum nennen.
+     */
+    inside: offered.filter((id) => ownCard(id) !== id),
     /** Ein Gesetz oder ein Topf, wie ein Gesetz ihn festlegen würde. Alles andere ist eine Annahme der Person. So trennt es auch web_result.py. */
     isMeasure: (id) => parameters[id]?.slider?.reform === true || decided.includes(id),
     /** Die Karte, auf der eine Einstellung steht. Eine unsichere Annahme hat ihre eigene. */
@@ -62,6 +68,12 @@ async function read() {
     nameOf,
     /** So heisst eine Massnahme, solange die Person nichts anderes schreibt. @param {boolean} [both] Beide Regler eines Paars gehören dazu */
     titleOf: (id, both = false) => (both && pairOf(id) ? t(`paar.${pairOf(id).name}`) : nameOf(id)),
+    /** Alle Wörter, unter denen die Suche einen Regler findet. Steht er für ein Paar, zählen die Namen von beiden: «Arbeitgebende» findet ihn auch. */
+    wordsOf(id, both = false) {
+      const pair = pairOf(id);
+      const ids = pair && both ? [pair.lead, pair.partner] : [id];
+      return [pair ? t(`paar.${pair.name}`) : "", ...ids.flatMap((one) => [parameters[one].label, one])].join(" ");
+    },
     /** Derselbe Text für dieselbe Einstellung. Ein Wert, der dem Szenario gleicht, zählt nicht. */
     idOf: ({ scenario, values }) => idOfSetting(annahmen, scenario, values),
     /** Womit gerechnet wird, wenn es nicht das mittlere Szenario ist: «BFS tief». */
