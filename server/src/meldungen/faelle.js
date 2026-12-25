@@ -138,7 +138,8 @@ export async function caseOf(kind, ref) {
       outcome_public: told.outcome_public === 1,
       // Ist die Person weg, um die es ging, darf hier nichts mehr über sie stehen, auch nichts Neues (W-41)
       may_publish: FOR_ALL_TO_READ.has(first.kind) && rows.every(({ person_gone }) => person_gone < 2),
-      target: await targetOf(first), // worum es geht, mit dem Stand von heute
+      // Worum es geht, mit dem Stand von heute. Fehlte der ersten Meldung zu einem Entwurf der gültige Link, weiss es vielleicht eine andere
+      target: await targetOf(rows.find((one) => one.document_id !== null || one.about_id !== null) ?? first),
       evidence: JSON.parse(rows.find(({ evidence }) => evidence !== null)?.evidence ?? "null"), // die Kopie von damals
       reports: rows.map((one) => reportOf(one, talks.get(one.id))),
       alike: known.map(({ outcome_public, ...one }) => ({ ...one, outcome_public: outcome_public === 1 })),

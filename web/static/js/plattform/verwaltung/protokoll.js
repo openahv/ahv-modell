@@ -25,6 +25,7 @@ export function log({ t }, host) {
         ? el("a", { href: `#eingang/edition/${name}` }, t("woran.fassung", { kennung: code, nummer: number }))
         : t("woran.vorschlag", { kennung: code });
     }
+    if (kind === "entwurf") return t("woran.entwurf", { kennung: name });
     if (kind === "schalter") return wordOr(() => t(`schalter.${name}`), name);
     if (kind === "einstellung") return wordOr(() => t(`einstellung.${name}`), name);
     if (kind === "menge") return wordOr(() => t(`menge.${/^(?:chat|question)/.test(name) ? "ki" : name}`), name);

@@ -65,6 +65,7 @@ const EMPTY = {
 };
 
 const KIND = { vorschlag: "proposal", grafik: "chart", folien: "deck" };
+const NAME = { proposal: "vorschlag", chart: "grafik", deck: "folien" };
 const documentOf = (state, code) => state.documents.find((entry) => entry.code === code) ?? null;
 const lastPublic = (document) => document.editions.findLast(({ state, published_at: at }) => state === "public" && at);
 
@@ -77,10 +78,12 @@ function aboutOf(state, said, token = null) {
     return { ...nothing, about, subject: "person", case_key: keyFor({ ...said, subject: about ? `person:${about}` : "" }) };
   }
   const document = what ? documentOf(state, name) : null;
-  if (what === "entwurf") return { ...nothing, document: token && document?.share_token === token ? name : null };
-  if (!document || document.kind !== KIND[what]) return nothing;
+  if (what === "entwurf") return { ...nothing, document: token && document?.share_token === token && !document.link_gate ? name : null };
+  if (!document) return nothing;
   const edition = number ? document.editions.find((one) => one.number === Number(number) && one.published_at) : lastPublic(document);
-  return edition ? { ...nothing, document: name, number: edition.number, subject: `${what}:${name}/${edition.number}` } : nothing;
+  if (!edition) return nothing;
+  const subject = `${NAME[document.kind]}:${name}/${edition.number}`; // die Kennung zählt, nicht die Art, die jemand nennt
+  return { ...nothing, document: name, number: edition.number, subject, case_key: keyFor({ ...said, subject }) };
 }
 
 /** Wogegen sich ein Einspruch richtet. Wer hier zuerst entschied, ist immer die zweite Person im Team. */
@@ -96,6 +99,8 @@ function appealAgainst(state, said, member) {
     if (!state.members.find(({ id }) => id === member.id).hidden && !isRefused) throw new Refusal("not_found");
     return { ...about, about: member.id, case_key: keyFor({ ...said, subject: `person:${member.id}` }) };
   }
+  const draft = documentOf(state, /^entwurf:([^/]+)$/.exec(said.subject)?.[1]);
+  if (draft?.link_gate && draft.owner === member.id) return { ...about, document: draft.code, case_key: keyFor(said) };
   const document = what ? documentOf(state, name) : null;
   const isOwnWork = document?.owner === member.id && document.kind === KIND[what];
   const edition = isOwnWork ? document.editions.find((one) => one.number === Number(number)) : null;
@@ -138,7 +143,11 @@ function targetOf(state, { kind, document: code, number, about, subject }) {
   }
   const document = documentOf(state, code);
   if (!document) return null;
-  if (subject.startsWith("entwurf:")) return { kind: "draft", ref: code, title: "", state: "private", paused: false, rule: null, reason: null };
+  if (subject.startsWith("entwurf:")) {
+    const { link_gate: gate, share_token: token, owner } = document;
+    const [today, author] = [gate ? "hidden" : token ? "public" : "private", { id: owner, name: state.profiles[owner].display_name }];
+    return { kind: "draft", ref: code, title: "", state: today, paused: false, rule: gate?.rule ?? null, reason: gate?.reason ?? null, author };
+  }
   const shown = document.editions.filter((one) => (kind === "appeal" ? one.number === number : one.published_at));
   const edition = shown.findLast((one) => one.state !== "withdrawn") ?? shown.at(-1);
   const { title, state: today, reason_code: rule = null, reason = null } = edition;

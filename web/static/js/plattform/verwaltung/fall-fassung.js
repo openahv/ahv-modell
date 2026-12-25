@@ -1,5 +1,5 @@
-// Ein Fall aus einer Fassung: ein Vorschlag, eine Grafik oder ein Vortrag. Oben steht, wer ihn eingereicht hat, darunter der Inhalt mit dem Nachrechnen von 131,
-// ganz unten, was das Team ausser Freigeben noch tun kann. Auch Erschienenes, Abgelehntes und Verborgenes lässt sich so ansehen.
+// Ein Fall aus einer Fassung: ein Vorschlag, eine Grafik oder ein Vortrag. Oben steht, wer ihn eingereicht hat, darunter der Inhalt mit dem Nachrechnen von 131
+// und 132, ganz unten, was das Team ausser Freigeben noch tun kann. Auch Erschienenes, Abgelehntes und Verborgenes lässt sich so ansehen.
 
 import { ApiError, call } from "../api.js";
 import { announce, clear, el, field, patiently } from "../bausteine.js";
@@ -13,22 +13,6 @@ import { ruleForm } from "./regelwahl.js";
 import { dueInWords } from "./zeit.js";
 
 const KIND = { proposal: "vorschlag", chart: "grafik", deck: "folien" };
-const PAGES = { proposal: "/vorschlag", chart: "/grafik", deck: "/folien" };
-
-/** Die Stile der Werkstatt laden erst, wenn eine Grafik oder ein Vortrag offen ist. */
-function loadStyles() {
-  for (const name of ["arbeitsplatz", "grafiken", "werkstatt"]) {
-    const href = `${document.body.dataset.root ?? ""}css/plattform/${name}.css`;
-    if (!document.head.querySelector(`link[href="${href}"]`)) document.head.append(el("link", { rel: "stylesheet", href }));
-  }
-}
-async function showWork(host, { ref, details }) {
-  loadStyles();
-  const [{ showView }, { wordsFor }] = await Promise.all([import("../grafiken/veroeffentlicht.js"), import("../grafiken/werkbank.js")]);
-  const [code] = ref.split("/");
-  const view = { ...details, code, edition: details.number, newest: null, published_at: null };
-  await showView(host, view, { t: await wordsFor(details.kind), address: new URL(`${PAGES[details.kind]}/${code}`, location.href).href });
-}
 
 /**
  * Öffnet eine Fassung.
@@ -77,7 +61,6 @@ export async function showEdition(page, host, ref, { now, quiet, waits, finished
     const { details, due_at: due, urgency, checks } = found;
     const isMine = details.author_id === member.id;
     const isWaiting = details.state === "waiting";
-    const work = el("div", {});
     const view = el("div", {});
     const actions = el("div", { class: "v-actions" });
     heading.textContent = t("fassung.titel", { was: t(`fassung.${KIND[details.kind]}`), titel: details.title });
@@ -158,11 +141,10 @@ export async function showEdition(page, host, ref, { now, quiet, waits, finished
     buttons();
 
     queueMicrotask(async () => {
-      if (details.kind !== "proposal")
-        await showWork(work, found).catch(() => work.append(el("p", { class: "p-form-error" }, t("fassung.nicht_gezeigt"))));
-      if (signal.aborted) return;
-      const { stop } = await showApproval(view, found, { onDone: () => end("fassung.fertig") });
-      if (signal.aborted) return stop();
+      const shown = await showApproval(view, found, { onDone: () => end("fassung.fertig") }).catch(() => null);
+      if (signal.aborted) return shown?.stop();
+      if (!shown) return view.append(el("p", { class: "p-form-error", role: "alert" }, t("fassung.nicht_gezeigt")));
+      const { stop } = shown;
       signal.addEventListener("abort", stop, { once: true });
       // Der Knopf zum Freigeben oder Abhaken steht nur da, solange die Fassung wirklich wartet
       if (isMine || !waits()) view.querySelector(".v-computed")?.remove();
@@ -188,7 +170,6 @@ export async function showEdition(page, host, ref, { now, quiet, waits, finished
       details.place === null ? null : el("p", { class: "hinweis" }, t("fassung.noch_nicht_dran", { platz: details.place })),
       authorNodes(details),
       checkList(t, checks),
-      work,
       view,
       actions,
     );

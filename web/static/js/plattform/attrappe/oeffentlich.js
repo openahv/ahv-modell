@@ -187,6 +187,7 @@ export function decideEdition(state, { code, number }, { decision, rule = null, 
 export const handlers = {
   setShare({ state, member, path, body }) {
     const document = ownDocument(state, member, path.id);
+    if (body.on && document.link_gate) throw new Refusal("conflict");
     if (!body.on) document.share_token = null;
     else if (linkOf(document).state === "barred") throw new Refusal("not_allowed");
     else if (!document.share_token || body.renew) document.share_token = newId() + newId().slice(0, 6);
@@ -280,7 +281,7 @@ export const handlers = {
   },
   getShared({ state, body }) {
     const document = state.documents.find((entry) => entry.share_token !== null && entry.share_token === body.token && entry.deleted_at === null);
-    if (!document || linkOf(document).state !== "open") throw new Refusal("not_found");
+    if (!document || document.link_gate || linkOf(document).state !== "open") throw new Refusal("not_found");
     const profile = state.profiles[document.owner];
     const label = state.verifications.find((entry) => entry.member === document.owner && entry.status === "confirmed")?.public_label ?? "";
     const nobody = { handle: "", headline: "", speaks_for: "", name: "", verification: "" };
