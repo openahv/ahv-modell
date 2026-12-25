@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { runTasks } from "../../src/plattform/aufgaben.js";
-import { db } from "../../src/plattform/index.js";
+import { clock, db } from "../../src/plattform/index.js";
 import { advanceClock } from "../../src/plattform/uhr.js";
 import { report } from "../hilfe/meldung.js";
 import { approve, propose, start } from "../vorschlaege/hilfe.js";
@@ -69,7 +69,13 @@ test("Punkt 1: Zu geht nur der Link. Die Person behält ihren Entwurf, schreibt 
   const closed = await server.call("POST", "/public/shared", { token });
   assert.deepEqual([closed.status, closed.body], [off.status, off.body], "wie bei einem Link, den es nicht gibt");
   const after = (await person("GET", `/documents/${one.id}`)).body;
-  assert.deepEqual([after.title, after.draft, after.revision], [before.title, before.draft, before.revision]);
+  assert.deepEqual([after.title, after.draft, after.revision, after.status], [before.title, before.draft, before.revision, before.status]);
+  const { state, rule, reason, can_object_until: until } = after.link;
+  assert.deepEqual(
+    [state, rule, reason, until > clock.now()],
+    ["closed", HIDE.rule, HIDE.reason, true],
+    "die Person liest, warum und bis wann sie sich wehren kann",
+  );
   await one.edit((now) => {
     now.title = "Ein neuer Titel";
   });
@@ -127,6 +133,9 @@ test("Punkt 3: Nach 24 Stunden ohne Entscheid geht der Link vorläufig zu, und e
   advanceClock({ minutes: 1 });
   await first.signIn();
   assert.equal((await look(first, code)).target.paused, true);
+  await all.person.signIn();
+  const { state, rule } = (await all.one.read()).link;
+  assert.deepEqual([state, rule], ["paused", null], "vorläufig steht kein Vorwurf da");
   assert.equal((await mailsAbout(all)).length, 1, "die Person erfährt es, und zwar einmal");
   assert.deepEqual(await close(first, code, "hidden"), [422, "result"], "vorläufig ist noch kein Entscheid");
   assert.equal((await all.decide(first, HIDE)).status, 204);

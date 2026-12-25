@@ -10,6 +10,7 @@ import { audit } from "../kern/index.js";
 import { rememberGone } from "../kern/loeschliste.js";
 import { clock, db, queueMail } from "../plattform/index.js";
 import { ApiError } from "../rahmen/fehler.js";
+import { OBJECT } from "./fassungen.js";
 import { basisOf } from "./grundlage.js";
 
 // Ein Komma, ein Abstand oder grosse Buchstaben machen aus demselben Text keinen anderen
@@ -44,15 +45,20 @@ export async function sharedDocument(code, token) {
 
 /**
  * Wie es um den Link steht, für die Person selbst.
- * @returns {Promise<{ state: "off" | "open" | "paused" | "barred", named: boolean, rule: string | null, reason: string | null }>}
- *   paused: vorläufig verborgen, der Link zeigt gerade nichts. barred: Dieser Stand verletzt eine Regel.
+ * @returns {Promise<{ state: "off" | "open" | "paused" | "barred" | "closed", named: boolean, rule: string | null, reason: string | null, can_object_until?: string }>}
+ *   paused: vorläufig verborgen, der Link zeigt gerade nichts. barred: Dieser Stand verletzt eine Regel. closed: Das Team hat ihn nach einer Meldung
+ *   abgeschaltet (sperre.js), für jeden Stand, bis es ihn wieder zulässt. Dagegen geht ein Einspruch bis can_object_until
  *   named: ob der Name dabeisteht. Nach einem Widerruf fehlt er, bis die Person wieder einwilligt
  */
 export async function linkOf(id) {
   const row = await db.one("SELECT d.*, s.is_paused, s.is_named FROM document d JOIN link_state s ON s.document_id = d.id WHERE d.id = ?", id);
+  const named = row.is_named === 1;
+  const gate = await db.one("SELECT closed_at, closed_by, rule, reason FROM link_gate WHERE document_id = ?", id);
+  if (gate && gate.closed_by !== "system")
+    return { state: "closed", named, rule: gate.rule, reason: gate.reason, can_object_until: clock.plus(OBJECT, gate.closed_at) };
   const bar = await barOn(row);
-  const state = bar ? "barred" : row.is_paused ? "paused" : row.share_token === null ? "off" : "open";
-  return { state, named: row.is_named === 1, rule: bar?.rule ?? null, reason: bar?.reason ?? null };
+  const state = bar ? "barred" : gate || row.is_paused ? "paused" : row.share_token === null ? "off" : "open";
+  return { state, named, rule: bar?.rule ?? null, reason: bar?.reason ?? null };
 }
 
 /** Zeigt der Link zu diesem Code gerade jemandem etwas? */
