@@ -1,6 +1,7 @@
 // Suche mit ganzen Fragen: für das Fenster «Suchen», die Hilfe, die Seite «Fragen», die Bibliothek der Grafiken und das Melden.
 //
 //   const hits = await searchSite("Wann ist die AHV leer?", "rechner", { count: 5 });
+//   const charts = rankedCharts(await knowledge(), "Wer bezahlt das alles?"); // nur die Bibliothek der Grafiken
 //
 // Der Index entsteht beim Bau (web/wissen/) und bringt alle Regeln mit, mit denen er die Wörter zerlegt hat. Hier werden nur die Gewichte der Wörter
 // zusammengezählt. ../../suchlogik.js ist die einfache Suche der heutigen Seite, sie läuft auch ohne Plattform.
@@ -186,6 +187,88 @@ function addTo(scores, pairs, weight) {
     scores.set(place, (scores.get(place) ?? 0) + weight * pairs[i + 1]);
   }
 }
+
+// ---- Nur unter den Grafiken ----------------------------------------------------------------------------------------------------------------------------------
+//
+// Unter 1500 Stellen ist eine Grafik eine von vielen. Unter gut 50 Grafiken zählt anderes: Wie selten ein Wort ist, misst sich nur an ihnen. Auch kleine Wörter
+// unterscheiden («Woher kommt das Geld?», «Wie viele kommen und wie viele gehen?»). Und Stücke von vier Buchstaben führen «Pensionskässeli» zu «Pensionskasse».
+// Die Zahlen hier und jene in suchindex.py (CHART_FIELDS) sind an den eigenen Fragen der Grafiken eingestellt: Jede fehlte einmal im Index, dann suchten wir sie.
+
+const OFTEN = 100; // Ab so viel Gewicht zählt ein Wort halb so viel, wie es höchstens zählen kann
+const SMALL_WEIGHT = 0.7; // ein kleines Wort: «mehr», «kommen», «wer»
+const PIECE = 4; // Buchstaben eines Wortstücks
+const PIECE_WEIGHT = 0.5;
+const SITE_WEIGHT = 0.4; // so viel zählt daneben, wie gut die Grafik in der Suche der ganzen Seite passt
+
+const piecesOf = (word) => Array.from({ length: word.length + 3 - PIECE }, (_, at) => `~${`<${word}>`.slice(at, at + PIECE)}`);
+
+// Aus dem Index der Grafiken: Wort oder Wortstück -> { rarity, counts: Nummer der Grafik -> Gewicht }. Einmal je Index, die Seite braucht es für jede Suche.
+const weighed = new WeakMap();
+function chartWords({ rules, charts }) {
+  if (weighed.has(charts)) return weighed.get(charts);
+  const small = new Set(rules.stop.map((word) => stem(word, rules)));
+  const words = new Map();
+  const add = (word, chart, count) => {
+    if (!words.has(word)) words.set(word, { rarity: 0, counts: new Map() });
+    const { counts } = words.get(word);
+    counts.set(chart, (counts.get(chart) ?? 0) + count);
+  };
+  for (const [word, pairs] of Object.entries(charts.terms))
+    for (let i = 0; i < pairs.length; i += 2) {
+      add(word, pairs[i], pairs[i + 1]);
+      if (!small.has(word)) for (const piece of piecesOf(word)) add(piece, pairs[i], pairs[i + 1]);
+    }
+  for (const one of words.values()) one.rarity = Math.log(1 + (charts.at.length - one.counts.size + 0.5) / (one.counts.size + 0.5));
+  weighed.set(charts, words);
+  return words;
+}
+
+// Was eine Frage unter den Grafiken sucht: Wort oder Wortstück -> Gewicht. answer: die fertige Antwort, die am besten passt
+function wantedOfCharts(index, text, answer) {
+  const { rules, charts } = index;
+  const known = chartWords(index);
+  const weights = new Map();
+  const add = (word, weight) => known.has(word) && weights.set(word, Math.max(weights.get(word) ?? 0, weight));
+  for (const word of askingWordsOf(text, rules)) add(stem(word, rules), SMALL_WEIGHT);
+  for (const word of wordsOf(text, rules)) {
+    for (const [one, weight] of meant({ rules, terms: charts.terms }, word)) add(one, weight);
+    for (const piece of piecesOf(stem(word, rules))) add(piece, PIECE_WEIGHT);
+  }
+  // Die Antwort sagt dasselbe in anderen Worten. Zusammen zählen ihre Wörter ungefähr so viel wie ein getipptes.
+  const said = new Set(
+    [answer?.title, ...(answer?.also ?? []), answer?.text].flatMap((one) => wordsOf(one ?? "", rules)).map((word) => stem(word, rules)),
+  );
+  for (const word of said) if (known.has(word)) weights.set(word, (weights.get(word) ?? 0) + 1 / Math.sqrt(said.size));
+  return weights;
+}
+
+// Punkte im Verhältnis zu den besten: Schlüssel -> 0 bis 1
+function shares(scores) {
+  const most = Math.max(...scores.values());
+  return new Map([...scores].map(([key, score]) => [key, score / most]));
+}
+
+// Die Grafiken zu einer Frage, die beste zuerst: [{ place, score }]. Für die Bibliothek der Grafiken. Die Suche der ganzen Seite stimmt mit, denn die beiden
+// irren sich an verschiedenen Stellen.
+export function rankedCharts(index, question) {
+  const text = question.slice(0, LONGEST);
+  const onSite = ranked(index, text);
+  const known = chartWords(index);
+  const own = new Map();
+  for (const [word, weight] of wantedOfCharts(index, text, onSite.find(({ place }) => place.kind === "answer")?.place)) {
+    const { rarity, counts } = known.get(word);
+    for (const [chart, count] of counts) {
+      const place = index.places[index.charts.at[chart]];
+      own.set(place, (own.get(place) ?? 0) + (weight * rarity * count) / (count + OFTEN));
+    }
+  }
+  const scores = shares(own);
+  const charts = new Map(onSite.filter(({ place }) => place.kind === "chart").map(({ place, score }) => [place, score]));
+  for (const [place, share] of shares(charts)) scores.set(place, (scores.get(place) ?? 0) + SITE_WEIGHT * share);
+  return [...scores].map(([place, score]) => ({ place, score })).sort((a, b) => b.score - a.score);
+}
+
+// ---- Auf der ganzen Seite ----------------------------------------------------------------------------------------------------------------------------------
 
 // Die Stellen, die am besten zu einer Frage passen, die beste zuerst: [{ place, score, subject }]. subject: die Punkte nur der
 // Wörter, die sagen, worum es geht. Eine Karte mit Zahlen passt auch darin besser, wenn die Frage ein Jahr nennt.

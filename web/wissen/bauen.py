@@ -853,9 +853,9 @@ def asked_about(
     asked: dict[str, dict[str, list[str]]] = {}
 
     def add(place_id: str, entry: Mapping[str, Iterable[str]]) -> None:
-        own = asked.setdefault(place_id, {"questions": [], "words": []})
-        own["questions"] += entry.get("questions", ())
-        own["words"] += entry.get("words", ())
+        own = asked.setdefault(place_id, {"questions": [], "words": [], "core": []})
+        for name, texts in own.items():
+            texts += entry.get(name, ())
 
     content = work.content
     for entries in (content["alltag"]["places"], others):
@@ -905,6 +905,7 @@ def index_of(
     # Other ways to ask for a ready answer or a chart: who types one nearly word for word means it.
     also = {f"antwort.{key}": entry["also"] for key, entry in answers.items() if entry.get("also")}
     also |= {key: list(entry["questions"]) for key, entry in others.items() if "questions" in entry}
+    terms = suchindex.SearchIndex.of(places, asked).written()
     return {
         "commit": work.commit,
         "rules": suchindex.rules(
@@ -929,8 +930,9 @@ def index_of(
             }
             for place in places
         ],
-        "terms": suchindex.SearchIndex.of(places, asked).written(),
+        "terms": terms,
         "asking": suchindex.SearchIndex.of_asking(places, asked).written(),
+        "charts": suchindex.chart_index(places, asked, terms),
     }
 
 
@@ -1212,7 +1214,8 @@ def build(
         files in ``daten/`` are read, which hold the same.
     asked : Mapping, optional
         Everyday questions and words of places another part of the build made, for the search:
-        ``{"grafiken.wer-bezahlt-die-ahv": {"questions": […], "words": […]}}``. The id is the
+        ``{"grafiken.wer-bezahlt-die-ahv": {"questions": […], "words": […], "core": […]}}``.
+        ``core`` are the few of the words that say best what a chart shows. The id is the
         address of the page with full stops for the slashes (:func:`stellen.place_id`).
 
     Returns

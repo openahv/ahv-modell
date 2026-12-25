@@ -310,7 +310,8 @@ def build(
     -------
     dict[str, dict[str, list[str]]]
         Everyday words and questions of every chart for the search, by the id of its page:
-        ``{"grafiken.wer-bezahlt-die-ahv": {"questions": […], "words": […]}}``.
+        ``{"grafiken.wer-bezahlt-die-ahv": {"questions": […], "words": […], "core": […]}}``.
+        ``core`` are the words of its own file, which count more than ``alltagswoerter.yaml``.
 
     Raises
     ------
@@ -364,6 +365,7 @@ def build(
         f"{FOLDER}.{name}": {
             "questions": list(chart.fact.about.questions),
             "words": [*chart.fact.about.words, *everyday[name]],
+            "core": list(chart.fact.about.words),
         }
         for name, chart in charts.items()
     }

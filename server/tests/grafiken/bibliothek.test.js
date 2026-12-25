@@ -52,12 +52,12 @@ globalThis.play = {
     await search.before[text];
     return FITS.includes(text) ? [{ id: "irgendeine", kind: "chart" }] : [];
   },
-  ranked(index, text) {
+  rankedCharts(index, text) {
     assert.equal(index.places, 1520, "der Index von knowledge()");
     return Object.entries(RANKED[text] ?? {}).map(([name, score]) => ({ place: { id: name === "gesetz" ? "gesetz" : `grafiken.${name}` }, score }));
   },
 };
-const PLAYED = `data:text/javascript,${encodeURIComponent("export const { knowledge, ranked, searchSite } = globalThis.play;")}`;
+const PLAYED = `data:text/javascript,${encodeURIComponent("export const { knowledge, rankedCharts, searchSite } = globalThis.play;")}`;
 registerHooks({
   resolve(name, context, next) {
     if (name === "../fragen/suchlogik.js") {

@@ -30,9 +30,9 @@ const themes = [...list.querySelectorAll(".gf-theme")].map((section) => ({
 /** Die Suche der ganzen Seite, sobald jemand sucht. Lädt sie oder ihr Index nicht, ist das null. */
 async function siteSearch() {
   try {
-    const { knowledge, ranked, searchSite } = await import("../fragen/suchlogik.js");
+    const { knowledge, rankedCharts, searchSite } = await import("../fragen/suchlogik.js");
     const index = await knowledge();
-    return { searchSite, ranked: (text) => ranked(index, text) };
+    return { searchSite, ranked: (text) => rankedCharts(index, text) };
   } catch {
     return null;
   }
