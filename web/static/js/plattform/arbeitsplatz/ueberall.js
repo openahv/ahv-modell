@@ -18,6 +18,7 @@ import { newsOfPlace, newsOfQuote } from "./zettel.js";
 
 const PLACES = "h1, h2[id], h3[id], details[id], [data-anker]";
 const LONGEST = 160; // Zeichen im Namen eines Orts
+const OWN_KIND = { grafik: "chart", folien: "deck" }; // Was diese Seiten bearbeiten, zeigen sie in ihrer Liste. Dort geht es mit dem Öffnen ins Konto
 const short = (text) => {
   const words = text.replace(/\s+/g, " ").trim();
   return words.length > LONGEST ? `${words.slice(0, LONGEST - 2).trimEnd()} …` : words;
@@ -71,7 +72,7 @@ export async function start(member, { go = (address) => location.assign(address)
   });
   const device = await openDevice(member.id, { own: isOwnDevice(), preview: isPreview() });
   const notebook = await startNotebook(member, { device });
-  sendLeft(member, device);
+  sendLeft(member, device, { except: OWN_KIND[pageName()] });
   const mayWrite = member.can.includes("save");
   let panel = null;
   let touched = null; // wo die Person zuletzt hingriff

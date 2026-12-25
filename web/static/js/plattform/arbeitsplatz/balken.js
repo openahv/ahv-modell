@@ -9,6 +9,11 @@ export const sized = (node, style) => {
   Object.assign(node.style, style);
   return node;
 };
+/** Eine Zahl am Ende ihres Balkens. Wo sie steht, entscheidet das Stylesheet: Bei grosser Schrift ist neben dem Balken kein Platz mehr. */
+const placedAt = (node, end) => {
+  node.style.setProperty("--at", end);
+  return node;
+};
 
 /** Wo ein Wert auf der Fläche liegt, in Prozent der Breite. Rechts bleibt Platz für die Zahl am Balken. */
 export function scaleOf(values, { left, right }) {
@@ -52,10 +57,11 @@ export function fallCell(ctx, { from, to, value, later, isTotal = false, classNa
     last ? null : mark("r-link r-out", x, to),
     bar(x, start, to, className),
     first && values.target !== null ? sized(el("span", { class: "r-target" }, t("ziel.wort")), { left: x(values.target) }) : null,
-    sized(el("strong", {}, say(value), el("span", { class: "nur-vorlesen" }, ` ${t("wirkung.jahr", { jahr: values.year })}`)), { left: end }),
-    sized(el("small", {}, later.map((one) => `${one.year}: ${one.months === null ? t("lesen.nicht_gerechnet") : say(one.months)}`).join(", ")), {
-      left: end,
-    }),
+    placedAt(el("strong", {}, say(value), el("span", { class: "nur-vorlesen" }, ` ${t("wirkung.jahr", { jahr: values.year })}`)), end),
+    placedAt(
+      el("small", {}, later.map((one) => `${one.year}: ${one.months === null ? t("lesen.nicht_gerechnet") : say(one.months)}`).join(", ")),
+      end,
+    ),
   );
 }
 

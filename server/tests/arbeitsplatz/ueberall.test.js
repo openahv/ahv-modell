@@ -13,6 +13,7 @@ const { forgetSignIn, session } = await import(`${modules}sitzung.js`);
 const { openDevice } = await import(`${modules}arbeitsplatz/geraet.js`);
 const { CALM } = await import(`${modules}arbeitsplatz/markieren.js`);
 const { pageName, placesHere, start } = await import(`${modules}arbeitsplatz/ueberall.js`);
+const { emptyChart, emptyDeck } = await import(`${modules}grafiken/regeln.js`);
 Object.assign(PACE, { device: 5, account: 20, foreign: 20 });
 const N = textsOf("notizen");
 
@@ -251,4 +252,32 @@ test("was von hier hinausgeht, trägt die Kennung der Person, bis sie sich abmel
   await start(await session({ renew: true }), {});
   await until(async () => (await call("GET", `/documents/${id}`)).draft.summary === "Im Zug geschrieben.", "Es kommt nie im Konto an");
   await until(async () => (await device.list("document")).length === 0, "Es bleibt auf dem Gerät");
+});
+
+/** Was ein Fenster ohne Leitung auf dem Gerät zurückliess. Es ist das Neuste, auch nach der Uhr der Vorschau. */
+const leave = (device, id, kind, mine, base = null) =>
+  device.write("document", id, { kind, base, mine, sent: null, aside: null, conflicts: [], changedAt: Date.parse("2999-01-01") });
+const chart = (from, to) => ({ ...emptyChart(), x: { from, to } });
+
+test("auch eine Grafik, die auf dem Gerät liegen blieb, geht von hier ins Konto, und ihr Zeitraum bleibt dabei ein Stück", async () => {
+  const device = await openDevice("beispiel-g", { own: true, preview: true });
+  await openPage();
+  const id = "liegengebliebenegrafik";
+  const title = "Kurve";
+  const { revision, updated_at } = await call("POST", "/documents", { id, kind: "chart", title, draft: chart(1990, 2025) });
+  await call("PUT", `/documents/${id}`, { title, draft: chart(2000, 2025), revision }); // inzwischen am Handy
+  await leave(device, id, "chart", { title, draft: chart(1990, 2010) }, { revision, updated_at, state: { title, draft: chart(1990, 2025) } });
+  await start(await session({ renew: true }), {});
+  await until(async () => (await call("GET", `/documents/${id}`)).draft.x.to === 2010, "Sie kommt nie im Konto an");
+  assert.deepEqual((await call("GET", `/documents/${id}`)).draft.x, { from: 1990, to: 2010 }, "halb von hier und halb vom Handy wollte niemand");
+});
+
+test("auf der Seite der Grafiken kümmert sich ihre Liste darum: Der Kopf nimmt ihr nichts weg", async () => {
+  await openPage("/grafik");
+  const device = await openDevice("beispiel-g", { own: true, preview: true });
+  await leave(device, "grafikdieserseitebeispiel", "chart", { title: "Kurve", draft: chart(1990, 2010) });
+  await leave(device, "vortragvonnebenanbeispiel", "deck", { title: "Vortrag", draft: emptyDeck() });
+  await start(await session({ renew: true }), {});
+  await until(async () => (await device.list("document")).length === 1, "Der Vortrag kommt nie im Konto an");
+  assert.deepEqual(await device.list("document"), ["grafikdieserseitebeispiel"]);
 });

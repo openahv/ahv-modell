@@ -27,6 +27,12 @@ const situation = mistakesIn("lage", "worte");
 export const WORKPLACE = [
   // ---- Das Bild
   values("was fehlt, heisst null Monate", "(isKnown(ratio) ? monthsOf(ratio) : null)", "monthsOf(ratio ?? 0)", "steht dort nichts|alles unbekannt"),
+  parts(
+    "«nie aufgebraucht» steht da, als gälte es immer",
+    'isComputed ? el("span", { class: "p-hint" }, t("ziel.womit")) : null',
+    "null",
+    "dieselben Zahlen",
+  ),
   values("knapp verfehlt heisst erreicht", "const met = ratio >= test.min - NOISE;", "const met = ratio >= test.min - 1;", "Ziel erreicht"),
   values(
     "nicht gerechnet heisst «nie»",

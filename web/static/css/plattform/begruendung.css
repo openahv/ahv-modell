@@ -93,7 +93,7 @@
 .r-fall .r-out { top: calc(var(--middle) + 11px); bottom: 0; }
 .r-fall .r-bar { top: calc(var(--middle) - 11px); height: 22px; background: var(--c); border-radius: 0 4px 4px 0; }
 .r-fall .r-left { border-radius: 4px 0 0 4px; }
-.r-row .r-fall > :is(strong, small) { position: absolute; margin-left: 0.4rem; padding-right: 0.2rem; font-variant-numeric: tabular-nums; white-space: nowrap; background: #fff; }
+.r-row .r-fall > :is(strong, small) { position: absolute; left: var(--at); margin-left: 0.4rem; padding-right: 0.2rem; font-variant-numeric: tabular-nums; white-space: nowrap; background: #fff; }
 .r-row .r-fall > strong { top: var(--middle); font-size: 0.875rem; transform: translateY(-50%); }
 .r-row .r-fall > small { top: calc(var(--middle) + 0.62rem); font-size: 0.75rem; color: var(--tinte-2); }
 .r-target { position: absolute; top: calc(var(--middle) - 1.25rem); margin-left: 0.35rem; padding-right: 0.2rem; font-size: 0.8125rem; font-weight: 600; background: #fff; transform: translateY(-50%); }
@@ -119,7 +119,7 @@
 .p-reason .r-list > li + li { border-top: 1px solid var(--p-person-edge); }
 .p-reason .r-cases > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.1rem 0.6rem; align-items: center; padding: 0.3rem 0; }
 .r-cases .r-fall { --middle: 50%; grid-column: 1 / -1; grid-row: 2; min-height: 2.1rem; }
-.r-cases .r-fall .r-bar { top: calc(50% - 7px); height: 14px; border-radius: 4px; }
+.r-cases .r-fall .r-bar { top: calc(var(--middle) - 7px); height: 14px; border-radius: 4px; }
 .r-cases .r-fall .r-misses { background: repeating-linear-gradient(135deg, var(--c) 0 1.5px, transparent 1.5px 5px); border-radius: 4px 0 0 4px; box-shadow: inset 0 0 0 1px var(--c); }
 .r-cases .r-fall .r-rest-of { border-radius: 0 4px 4px 0; }
 .r-cases .r-fall b { position: absolute; top: 50%; margin-left: 0.3rem; font-size: 0.75rem; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; background: #fff; transform: translateY(-50%); }
@@ -149,6 +149,19 @@
 .r-text .r-strong > * { font-weight: 700; }
 .r-text small { display: block; font-size: 0.75rem; font-weight: 400; }
 .r-text td .r-line, .r-text th .r-line { display: block; }
+
+/* Grosse Schrift auf schmalem Schirm: Neben den Balken schnitte der Rand die Zahlen ab, darum stehen sie darüber. Das Melden bekommt eine eigene Zeile. */
+@container (max-width: 17rem) {
+  .r-tag, .r-sure { flex-wrap: wrap; white-space: normal; }
+  .p-reason .r-report { position: static; background: none; }
+  .r-row > .r-fall { --middle: calc(100% - 1rem); padding-bottom: 2.1rem; }
+  .r-row > .r-fall:has(.r-target) { padding-bottom: 3.3rem; }
+  .r-row .r-fall > :is(strong, small) { position: relative; z-index: 1; top: 0; left: 0; display: block; width: fit-content; margin: 0; padding-left: 0.8rem; white-space: normal; transform: none; }
+  .p-reason .r-cases > li, .p-reason .r-cases:has(.r-judge) > li { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+  .r-cases .r-fall { --middle: calc(100% - 0.7rem); justify-self: stretch; padding-bottom: 1.4rem; }
+  .r-cases .r-fall > [aria-hidden] { display: flex; justify-content: space-between; }
+  .r-cases .r-fall b, .r-cases .r-fall .r-low { position: static; margin: 0; transform: none; }
+}
 
 @container (min-width: 44rem) {
   .r-front { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); padding: 0.7rem 1rem; }
