@@ -180,8 +180,8 @@ export function answerProblems(form, value) {
 
 /**
  * Sucht in einem gelesenen JSON nach Dingen, die nie hineingehören, egal in welches Feld:
- * das Zeichen NUL (danach zählt SQLite nicht weiter, eine Längengrenze liesse sich so umgehen), halbe Zeichen, «__proto__» und eine Verschachtelung,
- * die später jemanden zum Stolpern bringt.
+ * das Zeichen NUL (danach zählt SQLite nicht weiter, eine Längengrenze liesse sich so umgehen), halbe Zeichen, Steuerzeichen im Namen eines Feldes,
+ * «__proto__» und eine Verschachtelung, die später jemanden zum Stolpern bringt.
  * @returns {string | null} der Weg zur Stelle oder null
  */
 export function foreignIn(value) {
@@ -192,7 +192,7 @@ export function foreignIn(value) {
     if (typeof entry === "string" && (entry.includes("\0") || !entry.isWellFormed())) return path;
     if (entry === null || typeof entry !== "object") continue;
     for (const [name, inner] of Object.entries(entry)) {
-      if (name === "__proto__" || name.includes("\0") || !name.isWellFormed()) return join(path, "?");
+      if (name === "__proto__" || /\p{Cc}/u.test(name) || !name.isWellFormed()) return join(path, "?");
       open.push([inner, join(path, name), depth + 1]);
     }
   }

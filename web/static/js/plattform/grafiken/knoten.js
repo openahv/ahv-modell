@@ -1,6 +1,8 @@
 // Ein Bild als einfache Liste von Formen. Im Browser werden daraus Knoten, beim Bau der Seite und für eine Datei wird daraus Text. So gibt es jede
 // Zeichnung nur einmal. Attribute stehen als Attribute da und nie in «style», denn das sperrt die Sicherheitsregel der Seite.
 
+import { cleanText } from "../zeichen.js";
+
 const SVG = "http://www.w3.org/2000/svg";
 
 /** @typedef {{ tag: string, attributes: object, children: (Shape | string)[] }} Shape */
@@ -28,7 +30,7 @@ export function toNode(item) {
 }
 
 const SAFE = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
-const safe = (text) => String(text).replace(/[&<>"]/g, (sign) => SAFE[sign]);
+const safe = (text) => cleanText(String(text)).replace(/[&<>"]/g, (sign) => SAFE[sign]);
 
 /** Als Text für eine Datei oder für die gebaute Seite. */
 export function toMarkup(item) {

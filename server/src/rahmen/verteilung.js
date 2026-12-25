@@ -11,6 +11,7 @@
 //   8. Grenze       aus x-limits
 //   9. Baustein     und danach die Form der Antwort
 
+import { cleanAll } from "../../../web/static/js/plattform/zeichen.js";
 import { count, may, who } from "../kern/index.js";
 import { brake, setup } from "../plattform/index.js";
 import { reasonOf } from "../plattform/aufgaben.js";
@@ -112,9 +113,10 @@ async function readBody(call, request) {
   }
   const foreign = foreignIn(body);
   if (foreign !== null) throw new ApiError("invalid", { field: foreign.slice(0, 100) || null });
-  const [problem] = problemsOf(call.body, body);
+  const clean = cleanAll(body); // vor der Prüfung der Form, denn die Längen gelten für das, was gespeichert wird
+  const [problem] = problemsOf(call.body, clean);
   if (problem) throw new ApiError("invalid", { field: problem.field.slice(0, 100) || null });
-  return body;
+  return clean;
 }
 
 // Eine fremde Webseite kann im Browser einer angemeldeten Person Anfragen auslösen. Sie kann aber weder diese Kopfzeile noch unsere Herkunft setzen.
