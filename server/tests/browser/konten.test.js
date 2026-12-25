@@ -457,13 +457,13 @@ test("alles herunterladen gibt eine Datei mit allem", async () => {
 test("eine Einwilligung zurückziehen nimmt den Vorschlag von der Seite, der Wortlaut steht dabei", async () => {
   const page = await openPage("konto", { who: "beispiel-g", fresh: true });
   await page.press("Ansehen");
-  await page.see("Alle dürfen diesen Vorschlag mit meinem Namen");
+  await page.see(TEXTS["einwilligung.publish"]);
   await page.press("Einwilligung zurückziehen");
   await page.see("verschwinden von der Seite");
   await page.press("Einwilligung zurückziehen");
-  await page.says("Der Vorschlag ist nicht mehr öffentlich");
-  await page.vanishes("Alle dürfen diesen Vorschlag");
-  await page.see("Ich bin einverstanden, dass OpenAHV meine Vorschläge, Notizen und Folien speichert");
+  await page.says("Andere sehen es nicht mehr");
+  await page.vanishes(TEXTS["einwilligung.publish"]);
+  await page.see(TEXTS["einwilligung.account"]);
   await page.see("Die zwei Personen, die den Server betreiben, könnten sie technisch lesen"); // der ganze Wortlaut, nicht nur der erste Satz
   await page.press("Konto löschen");
   await page.see("Das lässt sich nicht rückgängig machen");

@@ -162,6 +162,11 @@ export const SAVING = [
     tests: ["tests/arbeitsplatz/ueberall.test.js"],
   },
   {
+    ...saving("eine Grafik vom Gerät wartet auf ihrer eigenen Seite, bis jemand sie öffnet", "found === kind", "false", "geht mit der Liste"),
+    file: "../web/static/js/plattform/grafiken/werkbank.js",
+    tests: ["tests/arbeitsplatz/liste-grafiken.test.js"],
+  },
+  {
     ...saving("der Kopf nimmt der Seite der Grafiken ihr Dokument weg", "    if (kind === except) continue;\n", "", "nimmt ihr nichts weg"),
     tests: ["tests/arbeitsplatz/ueberall.test.js"],
   },

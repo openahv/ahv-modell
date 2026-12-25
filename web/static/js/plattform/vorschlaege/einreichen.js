@@ -6,13 +6,13 @@ import { interestInWords } from "../konten/interessen.js";
 import { can, session } from "../sitzung.js";
 import { textsOf } from "../texte.js";
 import { formatDay } from "../zahlen.js";
+import { editLink, publicLink, spotOf, submitWords } from "./arten.js";
 import { leverName, leversKnown, rulesKnown } from "./worte.js";
 
 const LICENSE = "CC-BY-4.0";
 const REASONS = new Set(["new", "title", "person", "numbers", "after_decision", "open_report"]);
 
 const pathOf = (item) => `/documents/${encodeURIComponent(item.id)}`;
-const workplace = (item, view = "") => `/arbeitsplatz#${item.id}${view}`;
 const hasText = (text) => Boolean(text?.trim());
 const published = (doc) => doc.editions.filter((edition) => edition.published_at);
 const waitingOf = (doc) => doc.editions.find((edition) => edition.state === "waiting") ?? null;
@@ -34,7 +34,7 @@ const barred = (member) => {
 export async function showSubmit(host, item, { onDone = null, onChange = null, level = 3 } = {}) {
   const load = async () => {
     const [t, konten, rules, doc, member] = await Promise.all([
-      textsOf("einreichen"),
+      submitWords(item.kind),
       textsOf("konten"),
       rulesKnown(),
       call("GET", pathOf(item)),
@@ -50,9 +50,10 @@ export async function showSubmit(host, item, { onDone = null, onChange = null, l
 function build(data, { item, onDone, onChange, level }) {
   const { t, konten, rules, why } = data;
   let { doc, profile, proofs } = data;
+  const isProposal = item.kind === "proposal";
   const heading = (text, more = {}) => el(`h${level}`, more, text);
   const card = (title, ...content) => el("section", { class: "p-card" }, heading(title), ...content);
-  const workLink = (text = t("seite.zum_arbeitsplatz")) => el("a", { href: workplace(item), target: "_blank" }, text);
+  const workLink = (text = t("seite.zum_arbeitsplatz")) => el("a", { href: editLink(item), target: "_blank" }, text);
   const accountLink = () => el("a", { class: "knopf-leise p-small", href: "/konto", target: "_blank" }, t("wer.aendern"));
   const fieldError = () => el("p", { class: "p-error", hidden: true });
 
@@ -85,6 +86,14 @@ function build(data, { item, onDone, onChange, level }) {
     editions.querySelector("[tabindex]")?.focus();
   }
 
+  /** Das Fenster «Hilfe» läge hinter dem Formular, wenn dieses in einem Fenster steht, und liesse sich nicht bedienen. Darum geht jenes zuerst zu. */
+  async function object(edition) {
+    const { openHelp } = await import("../hilfe/fenster.js"); // lädt erst, wenn es jemand braucht
+    root.closest("dialog[open]")?.close();
+    await openHelp("appeal", spotOf(doc, edition.number));
+  }
+  const canObject = ({ can_object_until: until }) => until && until > new Date().toISOString();
+
   function editionRow(edition) {
     const rule = rules.find(({ id }) => id === edition.reason_code);
     const n = { nummer: edition.number };
@@ -110,9 +119,14 @@ function build(data, { item, onDone, onChange, level }) {
       ),
       edition.reason ? el("p", {}, t("fassung.grund", { grund: edition.reason })) : null,
       rule ? el("p", {}, el("a", { href: rule.link }, t("fassung.regel", { regel: rule.name }))) : null,
-      edition.can_object_until ? el("p", { class: "p-hint" }, t("fassung.einspruch", { datum: formatDay(edition.can_object_until) })) : null,
+      ...(canObject(edition)
+        ? [
+            el("p", { class: "p-hint" }, t("fassung.einspruch", { datum: formatDay(edition.can_object_until) })),
+            el("p", {}, el("button", { type: "button", class: "knopf-leise p-small", onclick: () => object(edition) }, konten("einspruch.erheben"))),
+          ]
+        : []),
       edition.published_at && edition.state !== "hidden"
-        ? el("p", {}, el("a", { href: `/vorschlag/${doc.code}/${edition.number}`, target: "_blank" }, t("fassung.ansehen", n)))
+        ? el("p", {}, el("a", { href: publicLink(doc, edition.number), target: "_blank" }, t("fassung.ansehen", n)))
         : null,
       edition.state === "waiting"
         ? el(
@@ -180,7 +194,7 @@ function build(data, { item, onDone, onChange, level }) {
   let speaksFor = null;
 
   const summary = el("textarea", { maxlength: 400 });
-  summary.value = doc.draft.summary ?? "";
+  summary.value = doc.draft.summary ?? ""; // Grafik und Vortrag haben im Entwurf keine
   const change = el("textarea", { maxlength: 400 });
   const counted = (label, input, name) => {
     const count = () => t("worte.zahl", { zahl: input.value.length });
@@ -210,7 +224,8 @@ function build(data, { item, onDone, onChange, level }) {
     "form",
     { novalidate: true },
     card(t("ansicht.titel"), seen),
-    card(t("leer.titel"), gaps),
+    // Was einer Grafik oder Folie fehlt, sagt schon die Werkstatt (grafiken/teilen.js)
+    isProposal ? card(t("leer.titel"), gaps) : null,
     card(t("wer.titel"), who, behalf),
     card(t("worte.titel"), summaryField, changeField),
     card(t("dann.titel"), next),
@@ -222,7 +237,7 @@ function build(data, { item, onDone, onChange, level }) {
     clear(seen).append(
       el("p", {}, t("ansicht.karte")),
       el("div", { dataset: { field: "title" } }, el("p", {}, `${t("ansicht.titel_feld")}: `, el("strong", {}, doc.title)), fieldError()),
-      el("p", {}, el("a", { href: workplace(item, "/text"), target: "_blank" }, t("ansicht.vorschau"))),
+      isProposal ? el("p", {}, el("a", { href: editLink(item, "/text"), target: "_blank" }, t("ansicht.vorschau"))) : "",
     );
   }
 
@@ -354,7 +369,7 @@ function build(data, { item, onDone, onChange, level }) {
 
   function paint() {
     paintSeen();
-    paintGaps();
+    if (isProposal) paintGaps();
     paintWho();
     paintBehalf();
     paintNext();
@@ -390,7 +405,7 @@ function build(data, { item, onDone, onChange, level }) {
       { class: "p-card", role: "status" },
       el("p", { tabindex: -1 }, sentence),
       when ? el("p", {}, when) : null,
-      waits ? null : el("p", {}, el("a", { href: `/vorschlag/${doc.code}` }, t("danach.ansehen"))),
+      waits ? null : el("p", {}, el("a", { href: publicLink(doc) }, t("danach.ansehen"))),
       onDone
         ? el("div", { class: "p-buttons" }, el("button", { type: "button", class: "knopf", onclick: () => onDone(edition) }, t("danach.fertig")))
         : null,
@@ -476,7 +491,7 @@ function whoReads(t, doc) {
 /** «Wer kann das lesen?» mit dem geheimen Link: ein, aus, neuer Link. */
 export async function showShare(host, item) {
   const load = async () => {
-    const [t, doc, member] = await Promise.all([textsOf("einreichen"), call("GET", pathOf(item)), session()]);
+    const [t, doc, member] = await Promise.all([submitWords(item.kind), call("GET", pathOf(item)), session()]);
     return { t, doc, member };
   };
   await patiently(host, load, ({ t, doc, member }) => {

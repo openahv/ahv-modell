@@ -18,7 +18,16 @@ const DECK = {
     { id: "f2", layout: "chart", title: "", chart: { ...FUND, opinion: SECRET }, notes: SECRET },
   ],
 };
-const VALUES = { s1: { x: [2025, 2026], y: [13.6, 12.1], label: "Fonds", unit: "Monate", sources: ["Beispiel."] } };
+const VALUES = {
+  s1: {
+    x: [2025, 2026],
+    y: [13.6, 12.1],
+    label: "Fonds",
+    unit: "Monate",
+    sources: ["Beispiel, Version 2.0.0, Stand aaaaaaaaaa."],
+    as_of: "3.12.2026",
+  },
+};
 const TEAM = { id: "team" };
 let count = 0;
 
@@ -44,8 +53,8 @@ async function make(person, kind, draft, title = "Mein Titel") {
   return { id, code: made.body.code, read, submit };
 }
 
-/** Rechnet nach und gibt frei, wie es der Browser des Teams tut. */
-async function approve(server, team, { code }, number = 1) {
+/** Legt gerechnete Werte ab, wie es der Browser des Teams tut. */
+async function keepResult(server, team, { code }, { number = 1, series = VALUES } = {}) {
   const row = await db.one(
     "SELECT e.*, d.kind FROM edition e JOIN document d ON d.id = e.document_id WHERE d.code = ? AND e.number = ?",
     code,
@@ -57,11 +66,16 @@ async function approve(server, team, { code }, number = 1) {
     basis: await basisOf(inputOf(row.kind, JSON.parse(row.content), row.summary)),
     calibration: NUMBERS,
     card: null,
-    result: { model, series: VALUES, computed_at: "2027-03-01T10:00:00.000Z" },
+    result: { model, series, computed_at: "2027-03-01T10:00:00.000Z" },
   });
   assert.equal(saved.status, 204, saved.text);
   advanceClock({ minutes: 1 });
+}
+/** Rechnet nach und gibt frei. */
+async function approve(server, team, { code }, number = 1) {
+  await keepResult(server, team, { code }, { number });
   await decideEdition(code, number, { decision: "approve" }, TEAM);
+  advanceClock({ minutes: 1 }); // Was danach gerechnet wird, ist nie das Ergebnis von der Freigabe
 }
 const titleOf = ({ text }) => /<title>([^<]*)<\/title>/.exec(text)[1];
 
@@ -110,4 +124,22 @@ test("Verborgenes, Zurückgezogenes und Gelöschtes nennt beim Teilen niemanden"
     [200, "Zurückgezogen · OpenAHV"],
     [410, "Gelöscht · OpenAHV"],
   ]);
+});
+
+test("Neues Modell, dieselben Zahlen: Nur Quelle und Abrufdatum sind anders, und die Seite spricht nicht von neueren Zahlen", async () => {
+  const server = await start();
+  const [person, team] = [await server.member("p1"), await server.team()];
+  const chart = await make(person, "chart", FUND);
+  await chart.submit();
+  await approve(server, team, chart);
+  const seen = async () => (await server.call("GET", `/public/documents/${chart.code}`)).body;
+  server.newModel("b", "2.1.0");
+  const text = { sources: ["Beispiel, Version 2.1.0, Stand bbbbbbbbbb."], as_of: "3.1.2027" };
+  await keepResult(server, team, chart, { series: { s1: { ...VALUES.s1, ...text } } });
+  const same = await seen();
+  assert.deepEqual([same.result_now, same.same_with?.version], [null, "2.1.0"]);
+  server.newModel("c", "2.2.0");
+  await keepResult(server, team, chart, { series: { s1: { ...VALUES.s1, y: [13.6, 12.2] } } });
+  const other = await seen();
+  assert.deepEqual([other.result.series.s1.y[1], other.result_now.series.s1.y[1]], [12.1, 12.2]);
 });

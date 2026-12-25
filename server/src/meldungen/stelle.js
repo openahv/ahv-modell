@@ -9,7 +9,7 @@ import { forOthers } from "../grafiken/oeffentlich.js";
 import { db } from "../plattform/index.js";
 
 const ABOUT = /^(person|vorschlag|grafik|folien|entwurf):([^/]+)(?:\/([1-9]\d{0,5}))?$/;
-const KIND = { vorschlag: "proposal", grafik: "chart", folien: "deck" };
+const NAME = { proposal: "vorschlag", chart: "grafik", deck: "folien" };
 
 /**
  * Bei einer Person merkt sich der Server nur ihre zufällige Kennung, nie den Namen aus der Adresse. Löscht sie ihr Konto, verschwindet damit auch, was über sie
@@ -29,14 +29,16 @@ export async function aboutOf(subject, shareToken = null) {
     const known = "SELECT id FROM document WHERE code = ? AND share_token = ? AND hidden_at IS NULL AND deleted_at IS NULL";
     return { ...nothing, document: shareToken ? await db.value(known, name, shareToken) : null };
   }
+  // Die Kennung allein bestimmt das Dokument. Nennt die Seite die falsche Art, hinge die Meldung sonst an nichts, und nach 24 Stunden geschähe nichts
   const row = await db.one(
-    `SELECT d.id, e.number FROM document d JOIN edition e ON e.document_id = d.id AND e.published_at IS NOT NULL
-     WHERE d.code = ?1 AND d.kind = ?2 AND e.number = coalesce(?3, d.public_edition)`,
+    `SELECT d.id, d.kind, e.number FROM document d JOIN edition e ON e.document_id = d.id AND e.published_at IS NOT NULL
+     WHERE d.code = ?1 AND e.number = coalesce(?2, d.public_edition)`,
     name,
-    KIND[what],
     number === null ? null : Number(number),
   );
-  return row ? { ...nothing, subject: `${what}:${name}/${row.number}`, document: row.id, number: row.number } : nothing;
+  if (!row) return nothing;
+  const spot = `${NAME[row.kind]}:${name}/${row.number}`;
+  return { ...nothing, subject: spot, group: spot, document: row.id, number: row.number };
 }
 
 /** Die Kopie der gemeldeten Stelle als Text, oder null. Nur bei Gründen, die einen Inhalt oder eine Person betreffen. */

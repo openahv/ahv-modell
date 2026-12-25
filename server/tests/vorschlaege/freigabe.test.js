@@ -191,7 +191,7 @@ test("alle neu rechnen: Jeder Vorschlag wird abgelegt, und einer, der nicht geht
   };
   const { showRecompute } = await import("../../../web/static/js/plattform/vorschlaege/freigabe.js");
   await showRecompute(first.place);
-  await first.page.see("3 Vorschläge sind mit dem heutigen Modell noch nicht gerechnet.");
+  await first.page.see("3 Fassungen sind mit dem heutigen Modell noch nicht gerechnet.");
   await first.page.press("Jetzt rechnen");
   await first.page.see("2 gerechnet und abgelegt. 1 gingen nicht.");
   assert.deepEqual(kept, ["AAAAAA", "CCCCCC"]);

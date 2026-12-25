@@ -8,6 +8,6 @@ style: konten
 
 # Konto erstellen
 
-<p class="vorspann">Mit einem Konto speichern Sie eigene Vorschläge zur AHV, Notizen und Folien. Zum Lesen und Rechnen brauchen Sie keines.</p> <!--ab 3-->
+<p class="vorspann">Mit einem Konto speichern Sie eigene Vorschläge zur AHV, Grafiken, Folien und Notizen. Zum Lesen und Rechnen brauchen Sie keines.</p> <!--ab 3-->
 
 <div data-platz></div>

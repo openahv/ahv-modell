@@ -410,6 +410,13 @@ export const REPORTS = [
     '["hidden"].includes((await',
     "gegen eine Sperre",
   ),
+  hide(
+    "eine Grafik findet nur, wer die richtige Art nennt",
+    "meldungen/stelle",
+    "WHERE d.code = ?1 AND e.number",
+    "WHERE d.code = ?1 AND d.kind = 'proposal' AND e.number",
+    "geschützt wie ein Vorschlag",
+  ),
   object(
     "Sperre und Profil liegen im selben Fall",
     "meldungen/einspruch",

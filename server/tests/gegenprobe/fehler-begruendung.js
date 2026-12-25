@@ -118,7 +118,7 @@ export const WORKPLACE = [
       "eine Grafik, die nur hier liegt, geht nicht zuerst ins Konto",
       "const entry = one.isWaiting ? await bring(one.id) : entryOf(one.id);",
       "const entry = entryOf(one.id);",
-      "noch nie im Konto",
+      "noch nicht an der Reihe",
     ),
     tests: ["tests/arbeitsplatz/liste-grafiken.test.js"],
   },
