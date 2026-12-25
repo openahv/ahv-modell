@@ -162,6 +162,7 @@ const message = (id, ticket, body, author = "sender") => [
 
 const EXPIRED = ["UPDATE verification SET status = 'expired'"];
 const SHARE = ["UPDATE document SET share_token = 'geheim' WHERE id = ?", DOC];
+const NEW_LINK = ["UPDATE document SET share_token = 'neu' WHERE id = ?", DOC];
 const TRASH = ["UPDATE document SET deleted_at = ? WHERE id = ?", NOW, DOC];
 const FIRST = [submit(1), compute(1), approve(1)];
 const TEXT_ONLY = [submit(2), compute(2, { copyOf: 1 }), publishAlone(2)];
@@ -719,19 +720,46 @@ const RELEASED = ["UPDATE precaution SET released_at = ?", LATER];
 works("verborgen, danach alles zurückgenommen: Der Link zeigt weiterhin nichts", [SHARE, ...FIRST, hide(1), TAKEN_BACK], [[LINK, null]]);
 works("verborgen, dann durch den Papierkorb: Auch ein neuer Link zeigt nichts", [...FIRST, hide(1), TRASH, RESTORED, SHARE], [[LINK, null]]);
 works(
-  "verborgen, eine neue Fassung frei und später zurückgezogen: Der Link geht",
-  [SHARE, ...FIRST, hide(1), submit(2), compute(2), approve(2), withdraw(2)],
-  [[LINK, "geheim"]],
+  "verborgen, eine neue Fassung frei und später zurückgezogen: Der Link ist weg, ein neuer geht",
+  [SHARE, ...FIRST, hide(1), submit(2), compute(2), approve(2), withdraw(2), NEW_LINK],
+  [[LINK, "neu"]],
 );
 works(
-  "verborgen, eine neue Fassung frei, dann die alte zurückgezogen: Der Link geht",
-  [SHARE, ...FIRST, hide(1), submit(2), compute(2), approve(2), withdraw(1)],
-  [[LINK, "geheim"]],
+  "verborgen, eine neue Fassung frei, dann die alte zurückgezogen: Der Link ist weg, ein neuer geht",
+  [SHARE, ...FIRST, hide(1), submit(2), compute(2), approve(2), withdraw(1), NEW_LINK],
+  [[LINK, "neu"]],
 );
 works(
-  "vorläufig verborgen, alles zurückgenommen, das Team sagt «bleibt sichtbar»: Der Link geht wieder",
-  [SHARE, ...FIRST, hide(1, { by: "system" }), PRECAUTION, TAKEN_BACK, RELEASED],
-  [[LINK, "geheim"]],
+  "vorläufig verborgen, alles zurückgenommen: Ein neuer Link zeigt erst etwas, wenn das Team «bleibt sichtbar» sagt",
+  [...FIRST, hide(1, { by: "system" }), PRECAUTION, TAKEN_BACK, NEW_LINK, RELEASED],
+  [[LINK, "neu"]],
+);
+works(
+  "vorläufig verborgen, alles zurückgenommen: Bis dahin zeigt auch ein neuer Link nichts",
+  [...FIRST, hide(1, { by: "system" }), PRECAUTION, TAKEN_BACK, NEW_LINK],
+  [[LINK, null]],
+);
+works("zurückgezogen: Der Link ist sofort weg", [SHARE, ...FIRST, withdraw(1)], [[LINK, null]]);
+works("Einwilligung widerrufen: Der Link ist sofort weg", [SHARE, ...FIRST, TAKEN_BACK], [[LINK, null]]);
+works("wartende Fassung zurückgenommen: Der Link bleibt", [SHARE, submit(1), withdraw(1)], [[LINK, "geheim"]]);
+const LINK_NAME =
+  "SELECT author_name || '/' || public_label || '/' || author_headline || '/' || coalesce(author_interests, 'nichts') FROM shared_draft";
+works("nach dem Widerruf steht hinter einem neuen Link kein Name", [WITH_PROFILE, ...FIRST, TAKEN_BACK, NEW_LINK], [[LINK_NAME, "///nichts"]]);
+works(
+  "neu eingewilligt, steht der Name wieder da",
+  [...FIRST, TAKEN_BACK, NEW_LINK, consent("e9")],
+  [["SELECT author_name FROM shared_draft", "Beispielperson p1"]],
+);
+const BAR = (at) => ["INSERT INTO link_bar (document_id, seal, because, rule, at) VALUES (?, ?, 'hidden', 'regel', ?)", DOC, "a".repeat(64), at];
+works(
+  "ein Mensch hat verborgen: Den gesperrten Stand vergleicht der Server, alles andere darf wieder hinter einen Link",
+  [...FIRST, hide(1), BAR(LATER), NEW_LINK],
+  [[LINK, "neu"]],
+);
+works(
+  "ein älterer Entscheid öffnet nicht, was seither vorläufig verborgen ist",
+  [...FIRST, BAR(NOW), hide(1, { by: "system" }), NEW_LINK],
+  [[LINK, null]],
 );
 works(
   "«bleibt sichtbar» allein öffnet den Link nicht, solange die Fassung verborgen ist",
