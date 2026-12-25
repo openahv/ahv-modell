@@ -3,9 +3,10 @@
 
 import { formatSigned } from "../../format.js";
 import { call } from "../api.js";
-import { clear, el, monthsInWords, notOurs, patiently, startPage } from "../bausteine.js";
+import { clear, el, fromStage, monthsInWords, notOurs, patiently, startPage } from "../bausteine.js";
 import { textsOf } from "../texte.js";
 import { formatMonths, monthsOf, OTHER_FROM, PAYERS, PERIODS } from "../zahlen.js";
+import { talkLink } from "./arten.js";
 import { legalText, startsText } from "./karten.js";
 import { leverName, leversKnown, settingText } from "./worte.js";
 
@@ -253,6 +254,8 @@ function show({ t, place }) {
     const shown = entries.filter((entry) => entry.document);
     const add = el("a", { href: "/vorschlaege", class: "knopf-leise p-small" }, t("vergleich.dazu"));
     add.addEventListener("click", () => sessionStorage.setItem(CHOSEN_KEY, shown.map((entry) => entry.code).join(",")));
+    const computed = shown.filter((entry) => entry.result).map((entry) => entry.document);
+    const talk = computed.length && fromStage(3) ? el("a", { href: talkLink(computed), class: "knopf-leise p-small" }, t("vergleich.vortrag")) : null;
     return el(
       "div",
       {},
@@ -273,7 +276,7 @@ function show({ t, place }) {
         ),
       codesFromHash().length > MOST ? el("p", { class: "hinweis" }, t("vergleich.hoechstens")) : null,
       shown.length < 2 ? el("p", { class: "hinweis" }, t("vergleich.zu_wenig")) : null,
-      el("p", {}, add),
+      el("p", { class: "p-buttons" }, add, talk),
       shown.length
         ? [
             shown.some((entry) => isFromOther(law, entry))

@@ -149,3 +149,4 @@ body:has(> .gd-show) { overflow: hidden; }
 
 /* Die Sätze der Person unter dem Bild, so liest sie das Team vor der Freigabe (pruefung.js) */
 .gw-sentences { margin-top: 1.25rem; }
+.gw-open .gw-about { display: none; }

@@ -458,15 +458,10 @@ test("hängt die Leitung, zählen nach einer Weile die Wörter auf den Karten", 
   }
 });
 
-test("mit einem Konto steht da, wo man Eigenes baut, ohne Konto und vor der dritten Stufe nicht", async () => {
+test("wo man Eigenes baut, steht auch ohne Konto da, aber erst ab der dritten Stufe", async () => {
   const makers = () => document.querySelector(".gf-make");
   await open();
-  assert.ok(makers().hidden, "ohne Konto wäre der Link eine Sackgasse");
-  // biome-ignore lint/suspicious/noDocumentCookie: Jetzt ist jemand angemeldet.
-  document.cookie = "__Host-openahv-da=1; Path=/; Secure";
-  account = [];
-  await open();
-  await until(() => !makers().hidden);
+  assert.ok(!makers().hidden, "Was es dafür braucht, sagt die Seite selbst");
   assert.deepEqual(
     [...makers().querySelectorAll("a")].map((link) => link.getAttribute("href")),
     ["/grafik", "/folien"],
@@ -474,7 +469,6 @@ test("mit einem Konto steht da, wo man Eigenes baut, ohne Konto und vor der drit
   const { stufe } = document.body.dataset;
   document.body.dataset.stufe = "2";
   await open();
-  await pause(50);
   assert.ok(makers().hidden, "Die Seiten gibt es erst mit der dritten Stufe");
   document.body.dataset.stufe = stufe;
 });

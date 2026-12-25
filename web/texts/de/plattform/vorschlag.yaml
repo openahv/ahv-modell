@@ -15,6 +15,7 @@ vorschlag.stand: "Daten bis {daten}. Gerechnet am {tag}, Modell {modell} ({stand
 
 knopf.rechner: "Selbst weiterrechnen"
 knopf.vergleich: "Vergleichen"
+knopf.vortrag: "In einen Vortrag"
 knopf.teilen: "Teilen"
 
 # --- Vier Antworten ---

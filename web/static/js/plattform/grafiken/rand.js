@@ -4,7 +4,8 @@
 import { describeSettings } from "../../beschreibung.js";
 import { loadData } from "../daten.js";
 import { textsOf } from "../texte.js";
-import { isRun, turnedSeries } from "./regeln.js";
+import { isProposal, isRun, turnedSeries } from "./regeln.js";
+import { shownDay } from "./saetze.js";
 
 const MOST_WORDS = 4; // so viele Einstellungen stehen ausgeschrieben da
 
@@ -54,9 +55,12 @@ export async function aroundOwn(content, resolved, { axis, author, address }) {
   if (plain.length) notes.push(t("eigen.geltendes_recht"));
   for (const { name, setting } of runs.filter((one) => !plain.includes(one)))
     notes.push(t("eigen.gerechnet_mit", { name, worte: await settingWords(t, setting) }));
+  const foreign = content.series.filter(isProposal);
+  if (foreign.length) notes.push(t("eigen.vorschlaege_mit", { szenario: t(`bfs.${foreign[0].scenario ?? "base"}`) }));
+  for (const { proposal } of Object.values(resolved.whole.series)) if (proposal) notes.push(...aboutProposal(t, proposal));
   if (Object.values(resolved.whole.series).some((one) => one.year_end)) notes.push(t("eigen.jahresende"));
   const last = (await loadData("laeufe")).model.last_year_of_bsv_comparison;
-  if (runs.length && content.x.to > last) notes.push(t("eigen.nach_bsv", { jahr: last }));
+  if (runs.length + foreign.length && content.x.to > last) notes.push(t("eigen.nach_bsv", { jahr: last }));
   for (const index of turnedSeries(resolved.content, resolved.whole)) {
     const { x, y } = resolved.whole.series[`s${index + 1}`];
     const end = Math.min(content.x.to, Math.floor(x.at(-1)));
@@ -65,6 +69,15 @@ export async function aroundOwn(content, resolved, { axis, author, address }) {
   }
   return { author, address, measure: measureOf(t, resolved, axis), note: notes.join(" ") };
 }
+
+/** Was die Seite des Vorschlags selbst auch sagt: zurückgezogen, berichtigt, schon eine neuere Fassung, anderes Modell. */
+const aboutProposal = (t, { kennung, withdrawn, newest, corrected, isOther }) =>
+  [
+    withdrawn && t("eigen.vorschlag_zurueck", { kennung, tag: shownDay(withdrawn) }),
+    corrected && t("eigen.vorschlag_berichtigt", { kennung, tag: shownDay(corrected) }),
+    newest && t("eigen.vorschlag_neuer", { kennung, nummer: newest }),
+    isOther && t("eigen.vorschlag_modell", { kennung }),
+  ].filter(Boolean);
 
 function isRising(x, y, { from, to }) {
   const shown = x.flatMap((year, index) => (year >= from && year <= to && y[index] !== null ? [y[index]] : []));

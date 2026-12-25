@@ -1,7 +1,7 @@
 // Die eigenen Vorschläge: öffnen, neu beginnen, kopieren, weglegen und zurückholen. Was erst auf diesem Gerät liegt, steht auch da, mit seinem jetzigen Titel.
 
 import { ApiError, call, callAll } from "../api.js";
-import { announce, askYesNo, clear, el, errorText, patiently } from "../bausteine.js";
+import { announce, askYesNo, clear, el, errorText, fromStage, patiently } from "../bausteine.js";
 import { can } from "../sitzung.js";
 import { TITLE_LENGTH } from "./inhalt.js";
 import { showNews } from "./neues.js";
@@ -265,6 +265,7 @@ export function showList({ t, member, place, device, notebook, open, forget, kin
       : el("p", { class: "hinweis" }, t("liste.gesperrt")),
     list,
     ...(offer ? [offer.node] : []),
+    ...(kind === "proposal" && fromStage(3) ? [el("p", {}, t("liste.vortraege"), " ", el("a", { href: "/folien" }, t("liste.vortraege_link")))] : []),
     trash,
   );
   function arrived({ id, state, card }) {

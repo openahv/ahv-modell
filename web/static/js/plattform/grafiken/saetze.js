@@ -80,6 +80,12 @@ export function allDays(texts) {
 export const dateLine = ({ as_of, computed }, t) =>
   [as_of && t("bild.abgerufen", { datum: as_of }), computed && t("bild.gerechnet", { datum: computed })].filter(Boolean).join(" ");
 
+/** Ein Zeitpunkt als Tag, geschrieben wie in den Quellen: «3.12.2026» */
+export function shownDay(time) {
+  const date = new Date(time);
+  return `${date.getDate()}.${date.getMonth() + 1}.${date.getFullYear()}`;
+}
+
 /** Ein Tag als Zahl zum Vergleichen, 20261224 für «24.12.2026». 0: Das ist kein Tag */
 export function dayNumber(text) {
   const [day, month, year] = (/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(text) ?? []).slice(1).map(Number);

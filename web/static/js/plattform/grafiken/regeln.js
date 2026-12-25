@@ -7,7 +7,7 @@
 export const MOST = { series: 6, marks: 6, slides: 60, points: 7, runs: 12 };
 
 /** Wie viele Zeichen in jedes Feld passen, das die Person schreibt. */
-export const LENGTH = { title: 160, statement: 240, label: 60, mark: 120, opinion: 1200, text: 600, point: 160, notes: 4000 };
+export const LENGTH = { title: 160, statement: 240, label: 60, mark: 120, opinion: 1200, text: 600, source: 240, point: 160, notes: 4000 };
 
 const LETTER = { series: "r", marks: "p", slides: "f" };
 
@@ -39,12 +39,12 @@ const withoutOpinion = (chart) => (isOwn(chart) ? (({ opinion: _opinion, ...rest
 /** Folien ohne Notizen. So geht ein Vortrag an andere. Was von einer früheren Vorlage liegen blieb, fehlt darin auch. */
 export function withoutNotes(content) {
   const FIELDS = {
-    title: ["text"],
-    chart: ["text", "chart"],
-    two_charts: ["charts"],
-    number: ["text", "number"],
-    text: ["text", "points"],
-    sources: [],
+    title: ["text", "source"],
+    chart: ["text", "source", "chart"],
+    two_charts: ["source", "charts"],
+    number: ["text", "source", "number"],
+    text: ["text", "source", "points"],
+    sources: ["source"],
   };
   const shown = (slide, name) =>
     name === "chart" ? withoutOpinion(slide.chart) : name === "charts" ? slide.charts.map(withoutOpinion) : slide[name];
@@ -69,7 +69,7 @@ export const rules = { whole: (path) => WHOLE.has(path.at(-1)), quiet: () => fal
 
 /**
  * @typedef {object} Offer eine Reihe zur Wahl
- * @property {string} ref «fakt:<name>/<reihe>» oder «lauf:<grösse>»
+ * @property {string} ref «fakt:<name>/<reihe>», «lauf:<grösse>» oder «vorschlag:<kennung>/<fassung>»
  * @property {string} name steht für sich, ohne die Grafik, aus der sie stammt
  * @property {string} axis nur Reihen mit demselben Wort teilen sich eine Achse
  * @property {number} from
@@ -88,8 +88,25 @@ export function offersOf({ facts, model }, { from, to }) {
   return offers;
 }
 
-const known = (content, offers) => content.series.map(({ ref }) => offers.get(ref)).filter(Boolean);
+const PROPOSAL = /^vorschlag:([2-9A-HJKMNP-TV-Z]{6})\/([1-9]\d{0,3})$/;
+const LAST_YEAR = 2070; // so weit reichen die abgelegten Zahlen eines Vorschlags
 export const isRun = ({ ref }) => ref.startsWith("lauf:");
+export const isProposal = ({ ref }) => ref.startsWith("vorschlag:");
+/** @returns {{ code: string, edition: string }} */
+export const proposalOf = ({ ref }) => {
+  const [, code, edition] = PROPOSAL.exec(ref);
+  return { code, edition };
+};
+
+/** Der Fonds in Monaten. Ihn zeigt eine Reihe aus einem Vorschlag. @returns {Offer} */
+export const fundOf = (offers) => [...offers.values()].find(({ column }) => column === "fund_ratio");
+/** Was es zu einer Reihe gibt. Ein Vorschlag steht nie in der Auswahl. Er hat dieselbe Achse wie der Fonds im Modell, so kommen beide in ein Bild. */
+export function offerOf(offers, ref) {
+  if (!PROPOSAL.test(ref)) return offers.get(ref);
+  const fund = fundOf(offers);
+  return { ...fund, ref, to: Math.min(fund.to, LAST_YEAR) };
+}
+const known = (content, offers) => content.series.map(({ ref }) => offerOf(offers, ref)).filter(Boolean);
 
 /** Die Wörter für die Achse. Mehr als eines heisst: So geht es nicht in ein Bild, ausser als Index. */
 export const axesOf = (content, offers) => [...new Set(known(content, offers).map(({ axis }) => axis))];
@@ -123,10 +140,47 @@ export function blockedBy(content, offers) {
 // ---- Hinweise ----------------------------------------------------------------------------------------------------------------------------------------
 
 const NUMBER = /(?<!\w)\d+(?:[.,’']\d+)*(?!\w)/g;
-/** Zahlen, die jemand von Hand in einen Satz schrieb. Jahre sind keine. Marken wie {1@2040} auch nicht. */
+const MONTH = "Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember";
+// Marken wie {1@2040}, ein Tag wie «3.12.2026» oder «25. Januar» und der Name «13. Altersrente»
+const NO_NUMBER = [
+  /\{[a-z0-9_-]+@\d{4}\}/g,
+  new RegExp(`\\b\\d{1,2}\\.\\s?(?:\\d{1,2}\\.\\s?\\d{4}|(?:${MONTH})\\b)`, "g"),
+  /\b13\.\s(?=\S*[Rr]ente\b)/g,
+];
+/** Zahlen, die jemand von Hand in einen Satz schrieb. Jahre sind keine. */
 export function typedNumbers(text) {
-  const plain = (text ?? "").replace(/\{[a-z0-9_-]+@\d{4}\}/g, "");
+  const plain = NO_NUMBER.reduce((rest, pattern) => rest.replace(pattern, " "), text ?? "");
   return (plain.match(NUMBER) ?? []).filter((number) => !/^(?:1[89]|2[01])\d\d$/.test(number));
+}
+
+// Heisst eine Linie «Rentenalter 66» und rechnet das Modell mit 66, hat die Zahl eine Quelle
+const typedInName = ({ label, setting }) =>
+  typedNumbers(label).filter((number) => !JSON.stringify(setting?.values ?? {}).includes(number.replaceAll(/[’']/g, "").replace(",", ".")));
+
+/**
+ * Dasselbe für alles, was auf dieser Folie zu lesen ist, jede Zahl einmal. Titel und Satz einer fertigen Grafik stammen von uns, sie zählen nicht.
+ * @param {string} [deckTitle] er steht auf einer Titelfolie ohne eigenen Titel
+ */
+export function typedOn(slide, deckTitle = "") {
+  const { layout, title, text } = slide;
+  const [first] = [slide.chart].filter((one) => layout === "chart" && isOwn(one));
+  const two = layout === "two_charts" ? (slide.charts ?? []).filter(isOwn) : [];
+  const texts = [
+    title || first?.title || (layout === "title" ? deckTitle : ""),
+    ["sources", "two_charts"].includes(layout) ? "" : text || first?.statement,
+    ...(layout === "text" ? (slide.points ?? []) : []),
+    ...two.map((chart) => chart.title), // für den Satz unter dem Titel hat es neben einer zweiten Grafik keinen Platz
+    ...[first, ...two].flatMap((chart) => chart?.marks.map((mark) => mark.text) ?? []),
+  ];
+  const named = [...[first, ...two].flatMap((chart) => chart?.series ?? []), ...(layout === "number" && slide.number ? [slide.number.series] : [])];
+  return [...new Set([...texts.flatMap(typedNumbers), ...named.flatMap(typedInName)])];
+}
+
+/** Wie viele Läufe des Modells und fremde Vorschläge ein Vortrag braucht. Der Server nimmt höchstens MOST.runs (pruefen.js). */
+export function runsIn({ slides }) {
+  const charts = slides.flatMap(({ chart, charts: two = [] }) => [chart, ...two]).filter((one) => one && isOwn(one));
+  const series = [...charts.flatMap((chart) => chart.series), ...slides.flatMap(({ number }) => (number ? [number.series] : []))];
+  return new Set(series.filter((one) => isRun(one) || isProposal(one)).map((one) => (isRun(one) ? JSON.stringify(one.setting) : one.ref))).size;
 }
 
 const pointsIn = ({ x, y }, from, to) =>

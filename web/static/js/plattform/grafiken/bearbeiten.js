@@ -8,7 +8,22 @@ import { announce, clear, el, errorText, field, icon, switcher } from "../bauste
 import { kernelState, onKernel } from "../arbeitsplatz/rechenwerk.js";
 import { fileName } from "./mitnehmen.js";
 import { aroundOwn } from "./rand.js";
-import { axesOf, blockedBy, canStack, flatSeries, isRun, LENGTH, MOST, newPart, spanOf, turnedSeries, typedNumbers } from "./regeln.js";
+import {
+  axesOf,
+  blockedBy,
+  canStack,
+  flatSeries,
+  isProposal,
+  isRun,
+  LENGTH,
+  MOST,
+  newPart,
+  offerOf,
+  proposalOf,
+  spanOf,
+  turnedSeries,
+  typedNumbers,
+} from "./regeln.js";
 import { COLOURS } from "./reihen.js";
 import { MissingSeries, resolve } from "./stand.js";
 import { pickSeries } from "./wahl.js";
@@ -180,7 +195,7 @@ export function editChart(host, { t, offers, author, address, isWritable, conten
 
   /** Das erste gezeigte Jahr, zu dem jede Reihe etwas hat. */
   function firstShared(draft) {
-    const list = draft.series.map(({ ref }) => offers.get(ref)).filter(Boolean);
+    const list = draft.series.map(({ ref }) => offerOf(offers, ref)).filter(Boolean);
     const from = Math.max(draft.x.from, ...list.map((one) => one.from));
     return from <= Math.min(...list.map((one) => one.to)) ? from : null;
   }
@@ -247,6 +262,9 @@ export function editChart(host, { t, offers, author, address, isWritable, conten
     return select;
   }
 
+  /** Wie eine Reihe in den Angaben heisst. Bei einem Vorschlag genügt die Kennung, sein Titel steht im Bild. */
+  const nameOf = (one) => (isProposal(one) ? t("reihen.vorschlag", proposalOf(one)) : (offers.get(one.ref)?.name ?? null));
+
   function seriesRow(one, index, isLast) {
     const offer = offers.get(one.ref);
     const move = (by) =>
@@ -261,7 +279,7 @@ export function editChart(host, { t, offers, author, address, isWritable, conten
           type: "button",
           class: "a-icon",
           title: label,
-          "aria-label": `${label}: ${offer?.name ?? one.ref}`,
+          "aria-label": `${label}: ${nameOf(one) ?? one.ref}`,
           disabled: isOff,
           dataset: { key: `${name}.${one.id}` },
           onclick: run,
@@ -291,7 +309,10 @@ export function editChart(host, { t, offers, author, address, isWritable, conten
       el(
         "div",
         {},
-        el("b", {}, offer?.name ?? t("reihen.weg")),
+        el("b", {}, nameOf(one) ?? t("reihen.weg")),
+        isProposal(one)
+          ? el("a", { class: "p-hint", href: `/${one.ref.replace(":", "/")}`, target: "_blank", rel: "noopener" }, t("reihen.vorschlag_ansehen"))
+          : null,
         offer?.fact ? el("a", { class: "p-hint", href: `/grafiken/${offer.fact.name}`, target: "_blank", rel: "noopener" }, offer.fact.title) : null,
       ),
       el(
@@ -338,7 +359,7 @@ export function editChart(host, { t, offers, author, address, isWritable, conten
   function numberTool(input) {
     const now = content();
     // Die Marke nennt die Kennung und nicht den Platz. So bleibt sie richtig, wenn jemand die Reihen umordnet oder eine entfernt.
-    const list = now.series.map((one) => [one.id, [offers.get(one.ref)?.name ?? one.ref, one.label].filter(Boolean).join(", ")]);
+    const list = now.series.map((one) => [one.id, [nameOf(one) ?? one.ref, one.label].filter(Boolean).join(", ")]);
     const series = el(
       "select",
       { "aria-label": t("satz.reihe"), dataset: { key: "mark.series" } },
