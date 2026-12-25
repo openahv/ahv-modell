@@ -589,6 +589,40 @@ test("Meldet jemand eine veröffentlichte Grafik oder einen Vortrag, nennt die S
   }
 });
 
+test("Ohne Namen nach einem Widerruf: Nichts sieht aus wie von OpenAHV, und nirgends fehlt ein Wort", async () => {
+  const NOBODY = "einer bestätigten Person";
+  for (const [kind, foreign] of [
+    ["chart", `Auswahl und Titel stammen von ${NOBODY}, nicht von OpenAHV`],
+    ["deck", `Vortrag von ${NOBODY}, nicht von OpenAHV.`],
+  ]) {
+    await openPage("verwaltung", { who: PERSON, files: FILES });
+    const item = await make(kind);
+    await submit(item);
+    await publish(item);
+    be(PERSON);
+    await call("DELETE", "/consents/publish");
+    const { share_token: token } = await call("PUT", `/documents/${item.id}/share`, { on: true });
+    const page = await openPage("teilen", { hash: `#${token}`, files: FILES, keep: true });
+    await page.see(`${kind === "chart" ? "Grafik" : "Vortrag"} von ${NOBODY}, nicht von OpenAHV`);
+    await until(() => document.querySelector(".gf-plot svg, .gd-pages svg"), "Das Bild fehlt");
+    await page.see(foreign);
+    const said = document.querySelector("main").textContent;
+    assert.equal(/.{0,40}(?:\bvon\s*[,.]|in eigenem Namen|undefined).{0,20}/.exec(said)?.[0], undefined);
+    page.hides("Interessenbindungen");
+    if (kind === "chart") {
+      await page.press("Vektorbild (SVG)");
+      const text = await (await page.leaves()).text;
+      assert.ok(text.includes(foreign), "Im Bild zum Mitnehmen steht nicht, dass es nicht von uns ist");
+      assert.ok(!text.includes(">OpenAHV</"), "Im Bild steht unser Zeichen");
+    } else {
+      const pages = [...document.querySelectorAll(".gd-pages svg")];
+      for (const one of pages) assert.ok(one.textContent.includes(foreign), "Einer Folie fehlt der Satz");
+      const lines = [...pages[0].querySelectorAll("text")].map((node) => node.textContent.trim());
+      assert.ok(!lines.includes(NOBODY), "Auf der Titelfolie steht das Satzstück allein");
+    }
+  }
+});
+
 test("Hinter dem geheimen Link stehen Grafik und Vortrag, ohne Notizen, und der Schlüssel steht in keinem Bild und in keiner Stelle", async (t) => {
   const received = [];
   const real = HANDLERS.createTicket;

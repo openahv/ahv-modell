@@ -37,11 +37,13 @@ const stored = at("src/ergebnisse/staende.js", "oeffentlich");
 const bench = at("G/werkbank.js", "werkstatt");
 const check = at("G/pruefung.js", "freigabe");
 const values = at("G/stand.js", "freigabe");
+const slides = at("G/folienbau.js", "freigabe");
 const shownAs = at("G/veroeffentlicht.js", "freigabe");
 const approve = at("../web/static/js/plattform/vorschlaege/freigabe.js", "freigabe");
 const kinds = at("../web/static/js/plattform/vorschlaege/arten.js", "freigabe");
 const shared = at("../web/static/js/plattform/vorschlaege/geteilt.js", "freigabe");
 const submits = at("../web/static/js/plattform/vorschlaege/einreichen.js", "freigabe");
+const link = (...fault) => ({ ...submits(...fault), tests: ["tests/vorschlaege/einreichen.test.js"] });
 
 export const CHARTS = [
   // ---- Regeln gegen Täuschung
@@ -444,9 +446,13 @@ export const CHARTS = [
   approve("Zahlen aus der Tabelle gelten als getippt", "return node === reading ? [] : [...node.children].flatMap(partsToMark);", "return [node];"),
   approve("Grafiken fehlen nach einem neuen Modell", "await resultOf(item.kind, item.input,", 'await resultOf("proposal", item.input,'),
   approve("Ein anderes Ergebnis verschwindet ohne Frage", 'details.kind !== "proposal" && checks.some', "false && checks.some"),
+  shownAs("Ohne Namen sieht eine fremde Grafik aus wie von OpenAHV", "view.author.name ? view : {", "true ? view : {"),
+  slides("Auf der Titelfolie steht ein Satzstück statt eines Namens", "...(isUnnamed ? []", "...(false ? []"),
+  link("Ein gesperrter Stand bietet einen Link an", 'doc.link.state === "barred"', "false"),
+  link("Nach einem Verbergen durch das Team heisst es, der neue Link zeige nichts", 'link ? t("liest.alle_link") : doc.link', "doc.link"),
   kinds("Eine Meldung nennt jede Grafik «Vorschlag»", "`${PAGE[kind].slice(1)}:${code}", "`vorschlag:${code}"),
   submits("Der Knopf für den Einspruch bleibt nach der Frist stehen", "until && until > new Date().toISOString()", "true"),
   submits("Das Fenster für den Einspruch liegt hinter dem Formular", 'root.closest("dialog[open]")?.close();', ""),
   kinds("Bei Grafiken steht «Vorschlag»", 'if (kind === "proposal") return t;', "return t;"),
-  shared("Der geheime Schlüssel steht im Bild", "address: `${location.host}/teilen` }", "address: location.href }"),
+  shared("Der geheime Schlüssel steht im Bild", 'address: siteAddress("/teilen") }', "address: location.href }"),
 ];

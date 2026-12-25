@@ -472,9 +472,10 @@ function build(data, { item, onDone, onChange, level }) {
 
 /** Ein bis drei Sätze zum Stand. */
 function whoReads(t, doc) {
-  const link = Boolean(doc.share_token);
+  const link = doc.link.state === "open"; // vorläufig Verborgenes zeigt der Link nicht, auch wenn es ihn noch gibt
   const live = doc.editions.filter((edition) => edition.state === "public");
-  if (doc.status === "hidden") return [t("liest.verborgen"), link ? t("liest.verborgen_link") : null];
+  if (doc.status === "hidden")
+    return [t("liest.verborgen"), link ? t("liest.alle_link") : doc.link.state === "paused" ? t("liest.verborgen_link") : null];
   if (live.length) {
     const since = live.map((edition) => edition.published_at).sort()[0];
     return [
@@ -491,16 +492,16 @@ function whoReads(t, doc) {
 /** «Wer kann das lesen?» mit dem geheimen Link: ein, aus, neuer Link. */
 export async function showShare(host, item) {
   const load = async () => {
-    const [t, doc, member] = await Promise.all([submitWords(item.kind), call("GET", pathOf(item)), session()]);
-    return { t, doc, member };
+    const [t, doc, member, rules] = await Promise.all([submitWords(item.kind), call("GET", pathOf(item)), session(), rulesKnown()]);
+    return { t, doc, member, rules };
   };
-  await patiently(host, load, ({ t, doc, member }) => {
+  await patiently(host, load, ({ t, doc, member, rules }) => {
     const root = el("div", { class: "e-share" });
     const why = barred(member);
 
     async function set(body, said) {
       try {
-        doc.share_token = (await call("PUT", `${pathOf(item)}/share`, body)).share_token;
+        Object.assign(doc, await call("PUT", `${pathOf(item)}/share`, body));
       } catch (error) {
         showError(root, error);
         return;
@@ -521,10 +522,18 @@ export async function showShare(host, item) {
         const text = { "nicht.team": t("nicht.teilen_team"), "nicht.gesperrt": t("nicht.teilen_gesperrt") }[why] ?? t("nicht.teilen");
         return [el("div", { class: "hinweis" }, el("p", {}, text), el("a", { href: "/konto" }, t("weg.konto")))];
       }
+      if (doc.link.state === "barred") {
+        const rule = rules.find(({ id }) => id === doc.link.rule);
+        return [
+          el("p", { class: "hinweis" }, t("link.gesperrt")),
+          doc.link.reason ? el("p", {}, t("fassung.grund", { grund: doc.link.reason })) : null,
+          rule ? el("p", {}, el("a", { href: rule.link }, t("fassung.regel", { regel: rule.name }))) : null,
+        ];
+      }
       const address = doc.share_token ? `${location.origin}/teilen#${doc.share_token}` : null;
       const shown = address && el("input", { readonly: true, value: address, onfocus: (event) => event.target.select?.() });
       return [
-        el("p", {}, t("link.wer")),
+        el("p", {}, t(doc.link.named ? "link.wer" : "link.wer_ohne_name")),
         address ? field(t("link.adresse"), shown) : null,
         el(
           "div",

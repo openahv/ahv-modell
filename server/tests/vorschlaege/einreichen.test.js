@@ -324,10 +324,41 @@ test("geheimer Link: ein, erneuern mit Rückfrage, aus", async () => {
 });
 
 test("verborgen: Der Link zeigt nichts, und es steht da", async (t) => {
-  tweak(t, (doc) => ({ ...doc, status: "hidden", share_token: "abc", editions: [{ ...doc.editions[0], state: "hidden" }] }));
+  tweak(t, (doc) => ({
+    ...doc,
+    status: "hidden",
+    share_token: "abc",
+    link: { state: "paused", named: true, rule: null, reason: null },
+    editions: [{ ...doc.editions[0], state: "hidden" }],
+  }));
   const page = await open();
   await page.see("Zurzeit kann das niemand ausser Ihnen und dem Team lesen. Der geheime Link zeigt zurzeit nichts.");
   await page.see("Fassung 1: Verborgen,");
+});
+
+test("nach einem Verbergen durch das Team: Ein neuer Link zum geänderten Entwurf gilt, und es steht da", async (t) => {
+  const link = { state: "open", named: true, rule: null, reason: null };
+  tweak(t, (doc) => ({ ...doc, status: "hidden", share_token: "abc", link, editions: [{ ...doc.editions[0], state: "hidden" }] }));
+  const page = await open();
+  await page.see("Zurzeit kann das niemand ausser Ihnen und dem Team lesen. Den neusten Entwurf sieht auch, wer den geheimen Link hat.");
+  page.hides(WORDS["liest.verborgen_link"]);
+});
+
+test("gesperrter Stand: kein Link und kein Knopf, aber Grund, Regel und der Weg weiter", async (t) => {
+  const link = { state: "barred", named: true, rule: "respekt", reason: "Der erste Satz beschimpft jemanden." };
+  tweak(t, (doc) => ({ ...doc, link }));
+  const page = await open();
+  await page.see(WORDS["link.gesperrt"]);
+  await page.see("Grund: Der erste Satz beschimpft jemanden.");
+  assert.ok(document.querySelector('.e-share a[href="/regeln#respekt"]') !== null);
+  assert.ok(document.querySelector(".e-share button, .e-share input") === null);
+});
+
+test("nach einem Widerruf der Einwilligung sagt die Seite, dass der Name fehlt", async (t) => {
+  tweak(t, (doc) => ({ ...doc, link: { ...doc.link, named: false } }));
+  const page = await open();
+  await page.see(WORDS["link.wer_ohne_name"]);
+  page.hides(WORDS["link.wer"]);
 });
 
 test("ohne Bestätigung: kein Formular und kein Link, aber der Weg zum Konto", async () => {

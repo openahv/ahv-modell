@@ -162,6 +162,8 @@ liest.zurueckgezogen: "Die zurückgezogene Fassung bleibt für Zitate mit einem 
 # --- Geheimer Link ---
 link.adresse: "Geheimer Link"
 link.wer: "Wer den Link hat, sieht immer den neusten Stand des Entwurfs mit Ihrem Namen und kann ihn weitergeben."
+link.wer_ohne_name: "Wer den Link hat, sieht immer den neusten Stand des Entwurfs und kann ihn weitergeben. Ihr Name steht nicht dabei, denn Sie haben Ihre Einwilligung widerrufen. Er steht wieder da, sobald Sie wieder etwas einreichen."
+link.gesperrt: "Für diesen Stand gibt es keinen geheimen Link, denn er verletzt eine Regel. Ändern Sie die Wörter oder die Zahlen, um die es geht. Danach können Sie wieder einen Link erstellen."
 link.notizen: "Ihre Notizen sind nie dabei."
 link.ein: "Geheimen Link erstellen"
 link.kopieren: "Link kopieren"
