@@ -10,6 +10,15 @@ const mistake = (name, where, from, to, only, test = "person") => ({
   only,
 });
 
+const holidays = (name, where, from, to) => ({
+  name: `Ferien: ${name}`,
+  file: `src/${where}.js`,
+  from,
+  to,
+  tests: ["tests/konten/fristen.test.js"],
+  only: "jede Art von Fall",
+});
+
 export const PERSON = [
   // ---- Genügt der Beleg?
   mistake(
@@ -298,6 +307,24 @@ export const PERSON = [
     "        null,\n        person.id,\n",
     "verbergen und wieder zeigen",
   ),
+  // ---- Fristen in den Ferien des Teams
+  mistake(
+    "Ferien: nur die Frist der Nachweise rückt",
+    "fristen",
+    "=> shift(clock",
+    '=> (kind === "verification" ? shift : String)(clock',
+    "verschieben auch diese Frist",
+    "fristen",
+  ),
+  holidays(
+    "im Profil steht das alte Datum",
+    "konten/profil",
+    'await answerBy("profile", row.pending_since)',
+    "clock.plus({ days: 4 }, row.pending_since)",
+  ),
+  holidays("im Eingang rückt keine Fassung", "oeffentlich/faelle", "due_at: shift(clock", "due_at: String(clock"),
+  holidays("bei der Fassung steht das alte Datum", "oeffentlich/fassungen", "place === null ? shift(clock", "place === null ? String(clock"),
+  holidays("vor dem Einreichen steht das alte Datum", "oeffentlich/fassungen", "waits ? shift(clock", "waits ? String(clock"),
   mistake("Einspruch: gegen etwas Vorläufiges", "fristen", 'by === "system" || until', "until", "endgültig verbergen"),
   mistake("Einspruch: der Knopf bleibt nach sechs Monaten", "fristen", "|| until <= clock.now() ? null", "? null", "genau den Tag"),
   mistake(

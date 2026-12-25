@@ -88,6 +88,14 @@ export const MISTAKES = [
     to: "const FRESH = { minutes: 60 }",
     tests: RIGHTS,
   },
+  {
+    name: "Rechte: ohne zweiten Faktor geht jeder heikle Schritt",
+    file: "src/kern/rechte.js",
+    from: '!(right === "first_step" && member.noFactor)',
+    to: "!member.noFactor",
+    tests: RIGHTS,
+    only: "jede Lage",
+  },
   { name: "Grenzen: einer zu viel", file: "src/kern/grenzen.js", from: "AND period > ?) < ?", to: "AND period > ?) <= ?", tests: LIMIT },
   {
     name: "Grenzen: um Mitternacht beginnt alles neu",
@@ -118,6 +126,14 @@ export const MISTAKES = [
     from: "return used === 1;",
     to: "return used >= 1;",
     tests: ["tests/kern/raetsel.test.js"],
+  },
+  {
+    name: "Rechenaufgabe: gelöst öffnet sie auch eine feste Grenze",
+    file: "src/kern/grenzen.js",
+    from: 'if (rule.then === "puzzle" && (await checkPuzzle(puzzle))) continue;',
+    to: "if (await checkPuzzle(puzzle)) continue;",
+    tests: ["tests/kern/raetsel.test.js"],
+    only: "keine feste Grenze",
   },
   { name: "Entscheid über sich selbst", file: "src/konten/entscheide.js", from: "if (id === by.id)", to: "if (false)", tests: DECISIONS },
   {
