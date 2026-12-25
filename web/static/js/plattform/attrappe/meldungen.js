@@ -65,6 +65,7 @@ const EMPTY = {
 };
 
 const KIND = { vorschlag: "proposal", grafik: "chart", folien: "deck" };
+const NAME = { proposal: "vorschlag", chart: "grafik", deck: "folien" };
 const documentOf = (state, code) => state.documents.find((entry) => entry.code === code) ?? null;
 const lastPublic = (document) => document.editions.findLast(({ state, published_at: at }) => state === "public" && at);
 
@@ -78,9 +79,11 @@ function aboutOf(state, said, token = null) {
   }
   const document = what ? documentOf(state, name) : null;
   if (what === "entwurf") return { ...nothing, document: token && document?.share_token === token ? name : null };
-  if (!document || document.kind !== KIND[what]) return nothing;
+  if (!document) return nothing;
   const edition = number ? document.editions.find((one) => one.number === Number(number) && one.published_at) : lastPublic(document);
-  return edition ? { ...nothing, document: name, number: edition.number, subject: `${what}:${name}/${edition.number}` } : nothing;
+  if (!edition) return nothing;
+  const subject = `${NAME[document.kind]}:${name}/${edition.number}`; // die Kennung zählt, nicht die Art, die jemand nennt
+  return { ...nothing, document: name, number: edition.number, subject, case_key: keyFor({ ...said, subject }) };
 }
 
 /** Wogegen sich ein Einspruch richtet. Wer hier zuerst entschied, ist immer die zweite Person im Team. */

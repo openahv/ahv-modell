@@ -50,9 +50,9 @@ export async function contentNodes(t, { target, evidence }) {
   );
 }
 
-/** Meldet jemand in einem Vorschlag eine falsche Zahl, rechnet dieser Browser sie nach. Gerechnet wird erst auf Klick. */
+/** Meldet jemand in einem Vorschlag, einer Grafik oder einem Vortrag eine falsche Zahl, rechnet dieser Browser sie nach. Gerechnet wird erst auf Klick. */
 export function correctionNode(t, { kind, subject }, signal) {
-  const [, ref] = /^vorschlag:([^/]+\/\d+)$/.exec(subject) ?? [];
+  const [, ref] = /^(?:vorschlag|grafik|folien):([^/]+\/\d+)$/.exec(subject) ?? [];
   if (kind !== "wrong_number" || !ref) return null;
   const place = el("div", {});
   const box = el("details", {}, el("summary", {}, t("inhalt.nachrechnen")), place);

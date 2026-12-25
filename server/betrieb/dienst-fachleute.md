@@ -13,7 +13,7 @@ Dieses Blatt gilt, sobald Fachpersonen Konten haben und Vorschläge einreichen. 
 | Neuer Text ohne neue Zahlen | Er steht schon da. Lesen und abhaken, oder verbergen | 7 Tage | 1 |
 | Beleidigung, andere Regel, Gesetz | «Bleibt sichtbar» oder «Verbergen» | 2 Arbeitstage | 3 bis 4 |
 | Drohung, private Angaben, falscher Name | Dasselbe, zuerst. Nach 24 Stunden verbirgt die Seite sonst von selbst | 24 Stunden | 4 |
-| Falsche Zahl in einem Vorschlag | «Zahlen dieser Fassung nachrechnen», dann antworten | 7 Tage | 3 |
+| Falsche Zahl in einem Vorschlag, einer Grafik oder einem Vortrag | «Zahlen dieser Fassung nachrechnen», dann antworten. Ist nur die Quelle falsch, braucht es eine neue Fassung | 7 Tage | 3 |
 | Einspruch | Alles neu anschauen. Dann «Einspruch gutheissen» oder «Entscheid bleibt», mit Grund | 14 Tage | 5 |
 
 Die Minuten sind geschätzt, bis ein Mensch sie gemessen hat.

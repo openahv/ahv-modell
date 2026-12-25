@@ -255,6 +255,7 @@ test("Hinweise: kleine Reihen und selbst getippte Zahlen", async () => {
   assert.deepEqual(flatSeries(two.content, two.whole), [1]);
   assert.deepEqual(typedNumbers("Seit 1990 sind es 3,5 Millionen, also {r1@2020} und 12’000 mehr als 2040."), ["3,5", "12’000"]);
   assert.deepEqual(typedNumbers("Kein Wort zu viel {2@2040}"), []);
+  assert.deepEqual(typedNumbers("Es fehlen {99 Milliarden} oder {12}."), ["99", "12"], "In Klammern steht es wörtlich im Bild");
   assert.deepEqual(typedNumbers(undefined), []);
 });
 
