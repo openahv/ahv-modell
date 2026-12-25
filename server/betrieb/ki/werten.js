@@ -13,7 +13,8 @@ const stems = (text) => new Set((text.toLowerCase().match(/\p{L}{3,}/gu) ?? []).
 /** Was die Person liest, ohne die Zahlen zur Stelle. */
 export const readable = (shown) =>
   shown
-    .map(({ type, parts, text, values, ids }) => {
+    .map(({ type, parts, text, values, ids, places }) => {
+      if (type === "article") return `[Artikel: ${places[0].title}]`;
       if (type === "sentence")
         return parts.map((part) => (typeof part === "string" ? part : part.label + (part.note ? ` (${part.note})` : ""))).join("");
       if (type === "run")
@@ -96,6 +97,7 @@ export function judge(entry, { plan, places, shown }) {
   } else {
     if (fixed && plan.case !== "legal") say("bad", "fester Satz statt einer Antwort");
     else if (isUnknown && !sentences.length) say("bad", "sagt, sie wisse es nicht");
+    else if (!sentences.length && of("article").length) say("read", "nur der Artikel mit Link");
     else if (!sentences.length) say("bad", "keine Antwort");
     else {
       for (const fact of entry.facts ?? []) {

@@ -20,6 +20,15 @@ export const mails = {
       "Ohne Antwort schliessen wir die Meldung in 14 Tagen. Sie können sie danach jederzeit wieder öffnen.",
     ),
 
+  ticket_code: ({ code, secret, digits }) =>
+    letter(
+      `${digits} ist Ihr Code zur Meldung ${code}`,
+      `Sie haben OpenAHV etwas Dringendes gemeldet. Geben Sie diesen Code auf der Seite ein, dann ist Ihre Mail-Adresse bestätigt: ${digits}`,
+      "Ein Mensch schaut Ihre Meldung innert 24 Stunden an, auch ohne den Code. Mit ihm darf die Seite den Inhalt vorläufig verbergen, falls es länger dauert.",
+      `Haben Sie die Seite schon geschlossen? Hier steht Ihre Meldung mit dem Feld für den Code:\n${ticketUrl({ code, secret })}`,
+      "Haben Sie nichts gemeldet, tun Sie nichts. Ohne den Code geschieht mit dieser Adresse nichts, und wir löschen sie wieder.",
+    ),
+
   team_alarm: ({ count }) =>
     letter(
       count === 1 ? "OpenAHV: 1 dringender Fall" : `OpenAHV: ${count} dringende Fälle`,

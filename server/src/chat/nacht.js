@@ -22,7 +22,8 @@ const TOO_MANY = 1 / 3;
 const ENOUGH = 5; // ab so vielen Fragen oder Sätzen sagt ein Anteil etwas
 
 const origins = (shown) => new Set(shown.flatMap(({ parts = [] }) => parts.map((part) => part.origin).filter(Boolean)));
-const cited = (shown) => new Set(shown.flatMap(({ places = [] }) => places.map(({ id }) => id)));
+// Auch die Stellen, auf die sich eine fertige Antwort stützt
+const cited = (shown) => new Set(shown.flatMap(({ places = [] }) => places.flatMap(({ id, read = [] }) => [id, ...read.map((one) => one.id)])));
 const AGE = { reference_age_men: 66, reference_age_women: 66 };
 const isRun = ({ type, values = {} }) => type === "run" && Object.entries(AGE).every(([id, value]) => values[id]?.value === value);
 

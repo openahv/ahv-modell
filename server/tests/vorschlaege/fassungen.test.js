@@ -454,6 +454,58 @@ test("die Seite selbst darf nur vorläufig verbergen, dagegen braucht es keinen 
   assert.equal(await db.value("SELECT template FROM mail_queue ORDER BY id DESC LIMIT 1"), "edition_paused");
 });
 
+test("vorläufig Verborgenes verbirgt ein Mensch endgültig, für alle Fassungen, mit Regel, Mail und Einspruch", async () => {
+  const { server, one } = await published();
+  await server.team("team2");
+  await one.edit((now) => {
+    now.draft.turning_point = "Neu.";
+  });
+  await one.submit();
+  advanceClock({ minutes: 1 });
+  await decideEdition(one.code, 2, { decision: "hide", rule: "respekt" }, "system");
+  await assert.rejects(decideEdition(one.code, 2, { decision: "hide", rule: "respekt" }, "system"), fails("conflict"));
+  await assert.rejects(decideEdition(one.code, 2, { decision: "hide" }, TEAM), fails("invalid", "rule"));
+  advanceClock({ hours: 2 });
+  const hide = (by, rule) => decideEdition(one.code, 2, { decision: "hide", rule, reason: "Ein Satz." }, by);
+  // Zwei zugleich: Der erste Entscheid gilt, der zweite überschreibt ihn nicht
+  const done = await Promise.allSettled([hide(TEAM, "taeuschung"), hide({ id: "team2" }, "werbung")]);
+  assert.deepEqual(done.map(({ status }) => status).sort(), ["fulfilled", "rejected"]);
+  const [by, rule] = done[0].status === "fulfilled" ? [TEAM.id, "taeuschung"] : ["team2", "werbung"];
+  assert.deepEqual(await db.all("SELECT DISTINCT state, decided_by, decided_at, reason_code, reason FROM edition"), [
+    { state: "hidden", decided_by: by, decided_at: clock.now(), reason_code: rule, reason: "Ein Satz." },
+  ]);
+  for (const edition of await editionsOf(one.id)) assert.ok(edition.can_object_until > clock.now());
+  assert.deepEqual(await db.all("SELECT actor_id, reason FROM audit_log WHERE action = 'edition.hide' ORDER BY at"), [
+    { actor_id: "system", reason: "respekt" },
+    { actor_id: by, reason: rule },
+  ]);
+  assert.deepEqual(await db.all("SELECT template FROM mail_queue WHERE template IN ('edition_paused', 'edition_hidden') ORDER BY id"), [
+    { template: "edition_paused" },
+    { template: "edition_hidden" },
+  ]);
+  advanceClock({ minutes: 1 });
+  await assert.rejects(hide(TEAM, "respekt"), fails("conflict"));
+  await assert.rejects(hide("system", "respekt"), fails("conflict"));
+  assert.equal(await goneBefore(one.id, "hidden"), true);
+});
+
+test("ist eine neuere Fassung schon frei, verbirgt der endgültige Entscheid auch sie", async () => {
+  const { server, team, one } = await published();
+  await decideEdition(one.code, 1, { decision: "hide", rule: "respekt" }, "system");
+  await one.edit((now) => {
+    now.title = "Zweiter Titel";
+  });
+  await one.submit();
+  await approve(server, team, one.code, 2);
+  assert.equal((await one.read()).status, "public");
+  advanceClock({ minutes: 1 });
+  await decideEdition(one.code, 1, { decision: "hide", rule: "taeuschung" }, TEAM);
+  assert.deepEqual(await db.all("SELECT DISTINCT state, decided_by, reason_code FROM edition"), [
+    { state: "hidden", decided_by: TEAM.id, reason_code: "taeuschung" },
+  ]);
+  assert.equal((await one.read()).status, "hidden");
+});
+
 test("Entscheid und Rückzug zugleich: Es steht nie etwas im Protokoll, das nicht geschah", async () => {
   const server = await start();
   const [person, team] = [await server.member("p1"), await server.team()];

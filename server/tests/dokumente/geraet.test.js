@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
-import { claim, countUnsent, openDevice } from "../../../web/static/js/plattform/arbeitsplatz/geraet.js";
+import { claim, countUnsent, keepOthers, openDevice } from "../../../web/static/js/plattform/arbeitsplatz/geraet.js";
 import { forgetSignIn, isOwnDevice, rememberSignIn } from "../../../web/static/js/plattform/sitzung.js";
 import { fakeIndexedDb } from "../hilfe/browserdatenbank.js";
 
@@ -10,7 +10,7 @@ const quiet = async () => {
   for (let index = 0; index < 20; index += 1) await new Promise((resolve) => setImmediate(resolve));
 };
 beforeEach(async () => {
-  globalThis.indexedDB?.deleteDatabase?.("openahv.konto");
+  for (const name of ["openahv.konto", "openahv.konto.andere"]) globalThis.indexedDB?.deleteDatabase?.(name);
   await quiet();
   globalThis.indexedDB = fakeIndexedDb();
   let cookie = "";
@@ -70,6 +70,32 @@ test("wer sich abmeldet, nimmt alles mit, auch wenn der Arbeitsplatz noch offen 
   assert.deepEqual(await indexedDB.databases(), []);
   await device.write("document", "b", { text: "Neu" });
   assert.deepEqual(await device.list("document"), ["b"], "danach geht es von vorn");
+});
+
+test("meldet sich jemand ab, bleibt liegen, was einer anderen Person gehört, bis sie wieder da ist", async () => {
+  const names = async () => (await indexedDB.databases()).map(({ name }) => name);
+  await (await openDevice("p1", { own: true })).write("document", "a", { text: "Von der ersten" });
+  forgetSignIn(); // ihre Sitzung ist nur abgelaufen
+  const second = await openDevice("p2", { own: true });
+  await second.write("document", "b", { text: "Von der zweiten" });
+  await second.erase("document", "b"); // inzwischen im Konto
+  await second.write("note", "c", { text: "Auch von der zweiten" });
+  await second.erase("note", "c");
+  globalThis.fetch = async () => Response.json({ signed_in: true, stage: "full", member: { id: "p2", can: [], notices: [] } });
+  rememberSignIn(true);
+  const { mayLeave } = await import("../../../web/static/js/plattform/arbeitsplatz/abmelden.js"); // braucht eine Seite, darum erst hier
+  assert.equal(await mayLeave(), true);
+  forgetSignIn({ signedOut: true });
+  await quiet();
+  assert.deepEqual(await (await openDevice("p2", { own: true })).list("document"), []);
+  const again = await openDevice("p1", { own: true });
+  assert.deepEqual([await again.list("document"), await again.read("document", "a")], [["a"], { text: "Von der ersten" }]);
+  await quiet();
+  assert.deepEqual(await names(), ["openahv.konto"], "umgezogen ist nichts mehr");
+  await again.write("document", "a", { text: "Weitergeschrieben" });
+  await keepOthers("p2");
+  await again.write("document", "a", { text: "Noch weiter" });
+  assert.deepEqual(await (await openDevice("p1", { own: true })).read("document", "a"), { text: "Noch weiter" }, "das Neuere gilt");
 });
 
 test("ob es das eigene Gerät ist, hat die Person beim Anmelden gesagt", () => {

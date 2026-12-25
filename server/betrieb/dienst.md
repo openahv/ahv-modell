@@ -1,6 +1,6 @@
 # Dienst: Meldungen beantworten
 
-Für alle im Team, die Meldungen und Rückmeldungen beantworten. Sie brauchen nichts vom Code zu wissen. Eine normale Woche hat etwa fünf Fälle und kostet zehn Minuten.
+Für alle im Team, die Meldungen und Rückmeldungen beantworten. Sie brauchen nichts vom Code zu wissen. Eine normale Woche hat etwa fünf Fälle und kostet zehn Minuten. Sobald Fachleute Vorschläge einreichen, gilt dazu [dienst-fachleute.md](dienst-fachleute.md).
 
 ## So läuft es
 

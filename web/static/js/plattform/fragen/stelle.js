@@ -167,8 +167,7 @@ function passagesOf(piece, nth, { title: heading, kind }, title, rules) {
     const sentences = sentencesOf(line);
     const isItem = ITEM.test(line);
     if (!isItem) intro = "";
-    // Beim Gesetz gehört ein Absatz mit seiner Liste zusammen. Hat ein Artikel keine Absätze, ist er selbst einer.
-    if (kind !== "law" || /^(?:Abs\. |Übergangsbestimmung)/u.test(line)) block += 1;
+    block += 1;
     if (/^Übergangsbestimmung/u.test(line)) paragraph = "";
     if (kind === "law") paragraph = /^Abs\. (\d+\p{L}*)/u.exec(line)?.[1] ?? paragraph;
     for (const sentence of sentences) {
@@ -257,7 +256,8 @@ export function readPlace(place, { rules }) {
     id: place.id,
     heading: `${place.title} ${place.page}`,
     earlier: Boolean(place.earlier),
-    alone: Boolean(place.alone),
+    isLaw: place.kind === "law",
+    restsOn: (place.read ?? []).map((one) => one.id),
     isCard: place.kind === "number",
     all: evenly(all).toLowerCase().replace(/\s+/g, " "),
     passages,

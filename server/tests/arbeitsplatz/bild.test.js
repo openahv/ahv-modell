@@ -117,8 +117,22 @@ test("beide Ansichten nennen dieselben Zahlen des Modells", async () => {
     for (const [view, shown] of Object.entries({ picture, text })) assert.ok(shown.includes(number), `${view}: ${number}`);
   for (const [view, shown] of Object.entries({ picture, text })) {
     assert.ok(shown.includes("Das Ziel ist erreicht."), view);
-    assert.ok(shown.includes("Von 2027 bis 2045 reicht der Fonds für weniger als 12 Monate. Am tiefsten steht er 2037 mit 10,4 Monaten."), view);
+    assert.ok(
+      shown.includes("Zwischendurch, von 2027 bis 2045, reicht der Fonds für weniger als 12 Monate. Am tiefsten steht er 2037 mit 10,4 Monaten."),
+      view,
+    );
     assert.ok(shown.includes("Sie sinken langsamer."), view);
+  }
+});
+
+test("rechnet die Person mit eigenen Annahmen, steht ihre Zahl dabei, und welche Annahmen es sind", async () => {
+  const computed = result();
+  computed.runs.own = structuredClone(computed.runs.base);
+  computed.runs.own.yearly.fund_ratio[2050 - computed.runs.own.years.from] = 90; // 10,8 Monate
+  const describeOwn = () => "Einwanderungen pro Jahr 2055: 130’000 statt 165’000.";
+  for (const [view, shown] of Object.entries(await both(example(), computed, { describeOwn }))) {
+    assert.ok(shown.includes("Das Ziel ist erreicht."), view);
+    assert.ok(shown.includes(`Mit den eigenen Annahmen von Beispielperson A sind es 10,8 Monate. ${describeOwn()}`), view);
   }
 });
 
@@ -159,6 +173,18 @@ test("was das Modell nicht rechnet, heisst «nicht gerechnet», nie null und nie
   }
   await showReasoning(host, content, null);
   assert.doesNotMatch(all(), /\d,\d Monat/);
+});
+
+test("solange das Modell rechnet, steht nirgends, es rechne etwas nicht", async () => {
+  const waiting = await both(example(), null, { isBusy: true });
+  const without = await both(example(), null);
+  for (const view of ["picture", "text"]) {
+    assert.ok(waiting[view].includes(T["lesen.wird_gerechnet"]), view);
+    const rest = waiting[view].replaceAll("noch nicht gerechnet", "");
+    for (const never of [T["lesen.nicht_gerechnet"], T["ziel.ungerechnet"]]) assert.ok(!rest.includes(never), `${view}: ${never}`);
+    assert.ok(without[view].includes(T["lesen.nicht_gerechnet"]), view);
+  }
+  assert.ok(waiting.text.includes(T["ziel.wird_gerechnet"]) && without.text.includes(T["ziel.nicht_gerechnet"]));
 });
 
 test("ein Text ist nie Code, und ein Link führt nur zu einer Quelle oder zu einer Adresse mit https", async () => {

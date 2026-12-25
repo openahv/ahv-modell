@@ -237,6 +237,9 @@ function show({ t, member, place }) {
   }
   // Schon angemeldet, zum Beispiel über einen alten Link. Kommt das Abmelden nicht an, ist die Person noch angemeldet, und das soll sie wissen
   const leave = async () => {
+    // Mit dem Abmelden verschwindet vom Gerät, was noch nicht im Konto ist. Darum zuerst fragen, wie beim Knopf oben auf jeder Seite
+    const { mayLeave } = await import("../arbeitsplatz/abmelden.js").catch(() => ({ mayLeave: () => true })); // ohne Leitung meldet sich gleich das Abmelden
+    if (!(await mayLeave())) return;
     try {
       await signOut();
     } catch (error) {

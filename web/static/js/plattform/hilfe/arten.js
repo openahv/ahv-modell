@@ -29,8 +29,12 @@ export const URGENT = new Set(Object.keys(KINDS).filter((name) => KINDS[name].ur
 export const ALARMING = 3;
 /** Gründe, die einen Inhalt oder eine Person betreffen. Zum selben Inhalt gibt es immer nur einen Fall. */
 export const ABOUT_CONTENT = new Set(["insult", "threat", "private_data", "identity", "rule", "unlawful"]);
+/** Drohung, private Angaben, falsche Identität: Dauert der Entscheid länger als 24 Stunden, verbirgt die Seite den Inhalt vorläufig (W-22). */
+export const MAY_PAUSE = new Set([...ABOUT_CONTENT].filter((name) => URGENT.has(name)));
 /** Ihr Text ist ein Beleg. Zurückziehen geht erst, wenn der Fall ohne Verbergen endet. */
 export const LEGAL = new Set(["insult", "threat", "private_data", "identity", "unlawful"]);
+/** So endet ein Einspruch: gutgeheissen, oder der Entscheid bleibt. */
+export const APPEAL_RESULTS = new Set(["fixed", "as_intended"]);
 /** Nur daraus wird je ein Eintrag auf GitHub oder eine Zeile in «Was wurde daraus?». Dieselbe Liste prüft die Datenbank. */
 export const FOR_ALL_TO_READ = new Set(["feedback", "wrong_number", "wrong_answer", "broken", "barrier"]);
 /** Ihr Text bleibt drei Jahre, denn so lange lassen sich Ansprüche geltend machen (Art. 60 OR). */
@@ -82,6 +86,7 @@ const sameWords = (text) => text.toLowerCase().replace(/\s+/g, " ").trim();
 export function caseOf({ kind: name, subject, body, context, wants_reply: wantsReply }) {
   if (name === "feedback") return wantsReply ? { group: name, words: sameWords(body) } : { group: "lesen" }; // was niemand beantwortet haben will, zusammen
   if (ABOUT_CONTENT.has(name)) return subject ? { group: `inhalt ${subject.split("/")[0]}` } : null; // alle Fassungen eines Vorschlags zusammen
+  if (name === "appeal") return { group: `einspruch ${subject}` };
   if (name === "security") return { group: name, words: sameWords(body) }; // dieselbe Warnung aus einem Werkzeug, vielfach verschickt
   if (!FOR_ALL_TO_READ.has(name)) return null;
   // Bei einer Antwort der KI zählt die Frage. Hat jemand die Stelle entfernt, zählt der Text

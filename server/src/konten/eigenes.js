@@ -30,7 +30,7 @@ export async function exportFor(memberId) {
     ),
     db.one(
       `SELECT handle, link_code, display_name, headline, speaks_for, speaks_for_confirmed_at, pending, pending_since, answer, about, website, interests,
-              interests_updated_at, visible, hidden_at, hidden_rule, updated_at FROM profile WHERE member_id = ?`,
+              interests_updated_at, visible, hidden_at, hidden_rule, hidden_reason, updated_at FROM profile WHERE member_id = ?`,
       memberId,
     ),
     db.all("SELECT name, createdAt AS added_at FROM auth_passkey WHERE userId = ? ORDER BY createdAt, rowid", memberId),

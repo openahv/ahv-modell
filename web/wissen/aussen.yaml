@@ -13,9 +13,6 @@
 #   checked bis zu diesem Tag gilt der Vergleich, höchstens gut ein halbes Jahr. Gesetze und Verordnungen ändern meist auf den 1. Januar oder den
 #           1. Juli, und was bis dahin noch beschlossen wird, steht heute nicht bei Fedlex. Danach sagt die Seite von selbst, dass sie ihn nicht mehr
 #           nachgelesen hat, die KI nimmt ihn nicht mehr, und ein Test verlangt das Nachlesen
-#   alone   true: Der Artikel darf als Antwort der KI allein dastehen. Jemand hat ihn mit dem ganzen Gesetz und den Verordnungen verglichen, und es fehlt nichts,
-#           was ihn einschränkt, auch nicht in einem ausgelassenen Absatz oder in einem anderen Artikel. Ohne diese Zeile führt nur ein Link zu ihm
-#           (Gegenprüfung am 24. Dezember 2026: 14 Auszüge hätten jemanden in die Irre geführt)
 #   dated   was nur bis zu einem Tag gilt (until) oder erst ab einem Tag (from), zum Beispiel ein Betrag, der sich mit den
 #           Renten ändert. source nennt die Datei, wenn es eine andere ist. Vor und nach diesem Tag nennt die KI es nur
 #           zusammen mit dem Jahr, und ist es vorbei, fällt es von selbst weg
@@ -61,13 +58,11 @@ laws:
           - "b. Versicherten, die im Betrieb ihres Ehegatten mitarbeiten, soweit sie keinen Barlohn beziehen."
       "4":
         title: Bemessung der Beiträge
-        alone: true
         text:
           - "Abs. 1: Die Beiträge der erwerbstätigen Versicherten werden in Prozenten des Einkommens aus unselbständiger und
             selbständiger Erwerbstätigkeit festgesetzt."
       "5":
         title: Beiträge von Einkommen aus unselbständiger Erwerbstätigkeit
-        alone: true
         text:
           - "Abs. 1: Vom Einkommen aus unselbständiger Erwerbstätigkeit, im folgenden massgebender Lohn genannt, wird ein
             Beitrag von 4,35 Prozent erhoben."
@@ -77,13 +72,11 @@ laws:
           - "Abs. 1: Vom Einkommen aus selbstständiger Erwerbstätigkeit wird ein Beitrag von 8,1 Prozent erhoben."
       "9bis":
         title: Anpassung der sinkenden Beitragsskala und des Mindestbeitrages
-        alone: true
         text:
           - "Der Bundesrat kann die Grenzen der sinkenden Beitragsskala nach Artikel 8 sowie den Mindestbeitrag nach den
             Artikeln 2, 8 und 10 dem Rentenindex nach Artikel 33ter anpassen."
       "10":
         title: Beiträge der nichterwerbstätigen Versicherten
-        alone: true
         text:
           - "Abs. 1: Nichterwerbstätige bezahlen einen Beitrag nach ihren sozialen Verhältnissen. … der Höchstbeitrag
             entspricht dem 50-fachen Mindestbeitrag."
@@ -101,7 +94,6 @@ laws:
                 festgesetzt."
       "13":
         title: Höhe des Arbeitgeberbeitrages
-        alone: true
         text:
           - "Der Arbeitgeberbeitrag beträgt 4,35 Prozent der Summe der an beitragspflichtige Personen bezahlten massgebenden
             Löhne."
@@ -130,7 +122,6 @@ laws:
             rückvergütet werden."
       "21":
         title: Referenzalter und Altersrente
-        alone: true
         text:
           - "Abs. 1: Personen, die das 65. Altersjahr vollendet haben (Referenzalter), haben Anspruch auf eine Altersrente ohne
             Abzüge und Zuschläge."
@@ -177,7 +168,6 @@ laws:
             bis zum vollendeten 25. Altersjahr."
       "29":
         title: Bezügerkreis, Voll- und Teilrenten
-        alone: true
         text:
           - "Abs. 1: Anspruch auf eine ordentliche Alters- oder Hinterlassenenrente haben die rentenberechtigten Personen,
             denen für mindestens ein volles Jahr Einkommen, Erziehungs- oder Betreuungsgutschriften angerechnet werden können,
@@ -187,7 +177,6 @@ laws:
           - "b. Teilrenten für Versicherte mit unvollständiger Beitragsdauer."
       "29bis":
         title: Allgemeine Bestimmungen für die Rentenberechnung
-        alone: true
         text:
           - "Abs. 1: Die Rente wird bei Erreichen des Referenzalters berechnet."
           - "Abs. 2: Für die Rentenberechnung werden Beitragsjahre, Erwerbseinkommen sowie Erziehungs- oder
@@ -202,7 +191,6 @@ laws:
           - "b. Beiträge aus diesem Einkommen einzahlt, die dem jährlichen Mindestbeitrag entsprechen."
       "29ter":
         title: Vollständige Beitragsdauer
-        alone: true
         text:
           - "Abs. 1: Die Beitragsdauer ist vollständig, wenn eine Person gleich viele Beitragsjahre aufweist wie ihr Jahrgang."
           - "Abs. 2: Als Beitragsjahre gelten Zeiten:"
@@ -211,7 +199,6 @@ laws:
           - "c. für die Erziehungs- oder Betreuungsgutschriften angerechnet werden können."
       "29quater":
         title: Durchschnittliches Jahreseinkommen
-        alone: true
         text:
           - "Die Rente wird nach Massgabe des durchschnittlichen Jahreseinkommens berechnet. Dieses setzt sich zusammen aus:"
           - "a. den Erwerbseinkommen;"
@@ -243,7 +230,6 @@ laws:
             Artikel 34 im Zeitpunkt der Entstehung des Rentenanspruchs."
       "33ter":
         title: Anpassung der Renten an die Lohn- und Preisentwicklung
-        alone: true
         text:
           - "Abs. 1: Der Bundesrat passt die ordentlichen Renten in der Regel alle zwei Jahre auf Beginn des Kalenderjahres der
             Lohn- und Preisentwicklung an, indem er auf Antrag der Eidgenössischen Kommission für die Alters-, Hinterlassenen-
@@ -254,7 +240,6 @@ laws:
             eines Jahres um mehr als 4 Prozent angestiegen ist."
       "34":
         title: Berechnung und Höhe der Altersrente
-        alone: true
         text:
           - "Abs. 3: Der Höchstbetrag der Altersrente entspricht dem doppelten Mindestbetrag."
           - "Abs. 4: Der Mindestbetrag wird gewährt, wenn das massgebende durchschnittliche Jahreseinkommen höchstens zwölfmal
@@ -262,7 +247,6 @@ laws:
             zweiundsiebzigmal grösser ist als der Mindestbetrag."
       "34ter":
         title: 13. Altersrente
-        alone: true
         text:
           - "Abs. 1: Versicherte, die im Monat Dezember Anspruch auf eine Altersrente haben, erhalten eine 13. Altersrente."
           - "Abs. 2: Die 13. Altersrente wird als Zuschlag zur jährlichen Altersrente ausgerichtet. Sie entspricht einem
@@ -270,7 +254,6 @@ laws:
           - "Abs. 3: Sie wird im Dezember ausbezahlt."
       "35":
         title: Summe der beiden Renten für Ehepaare
-        alone: true
         text:
           - "Abs. 1: Die Summe der beiden Renten eines Ehepaares beträgt maximal 150 Prozent des Höchstbetrages der Altersrente,
             wenn:"
@@ -280,19 +263,16 @@ laws:
           - "Abs. 2: Die Kürzung entfällt bei Ehepaaren, deren gemeinsamer Haushalt richterlich aufgehoben wurde."
       "35bis":
         title: Zuschlag für verwitwete Bezügerinnen und Bezüger von Altersrenten
-        alone: true
         text:
           - "Verwitwete Bezügerinnen und Bezüger von Altersrenten haben Anspruch auf einen Zuschlag von 20 Prozent zu ihrer
             Rente. Rente und Zuschlag dürfen den Höchstbetrag der Altersrente nicht übersteigen."
       "36":
         title: Höhe der Witwen- oder Witwerrente
-        alone: true
         text:
           - "Die Witwen- oder Witwerrente beträgt 80 Prozent der dem massgebenden durchschnittlichen Jahreseinkommen
             entsprechenden Altersrente."
       "38":
         title: Berechnung der Teilrenten
-        alone: true
         text:
           - "Abs. 1: Die Teilrente entspricht einem Bruchteil der gemäss den Artikeln 34–37 zu ermittelnden Vollrente."
           - "Abs. 2: Bei der Berechnung des Bruchteils werden das Verhältnis zwischen den vollen Beitragsjahren des Versicherten
@@ -328,7 +308,6 @@ laws:
           - "Bei einem mittleren Einkommen sind es 2,5, 4,5 und 6,5 Prozent, bei einem höheren 3,5, 6,5 und 10,5 Prozent."
       "43bis":
         title: Hilflosenentschädigung
-        alone: true
         text:
           - "Abs. 1: Anspruch auf eine Hilflosenentschädigung haben Personen, die ihre ganze Altersrente beziehen, oder Bezüger
             von Ergänzungsleistungen mit Wohnsitz und gewöhnlichem Aufenthalt (Art. 13 ATSG) in der Schweiz, die in schwerem,
@@ -340,7 +319,6 @@ laws:
             mindestens sechs Monaten bestanden hat."
       "102":
         title: Grundsatz der Finanzierung
-        alone: true
         text:
           - "Abs. 1: Die Leistungen der Alters- und Hinterlassenenversicherung werden finanziert durch:"
           - "a. die Beiträge der Versicherten und der Arbeitgeber;"
@@ -352,20 +330,17 @@ laws:
           - "f. den Ertrag aus der Spielbankenabgabe."
       "103":
         title: Bundesbeitrag
-        alone: true
         text:
           - "Der Bundesbeitrag beläuft sich auf 20,2 Prozent der jährlichen Ausgaben der Versicherung; davon wird der Beitrag an
             die Hilflosenentschädigung nach Artikel 102 Absatz 2 abgezogen."
       "104":
         title: Finanzierung des Bundesbeitrags
-        alone: true
         text:
           - "Abs. 1: Zur Finanzierung des Bundesbeitrags werden zuerst die Erträge aus der Belastung des Tabaks und der
             gebrannten Wasser verwendet."
           - "Abs. 2: Der fehlende Betrag wird mit allgemeinen Mitteln gedeckt."
       "107":
         title: Bildung des AHV-Ausgleichsfonds
-        alone: true
         text:
           - "Abs. 3: Der AHV-Ausgleichsfonds darf in der Regel nicht unter den Betrag einer Jahresausgabe sinken."
 
@@ -379,7 +354,6 @@ laws:
             (Freizügigkeitsabkommen) anwendbar:"
       "154":
         title: Inkrafttreten und Vollzug
-        alone: true
         text:
           - "Abs. 1: Dieses Gesetz tritt am 1. Januar 1948 in Kraft."
   ahvv:
@@ -407,7 +381,6 @@ laws:
             von 16 800 Franken im Jahr übersteigt."
       "21":
         title: Sinkende Beitragsskala für Selbstständigerwerbende
-        alone: true
         table: true
         text:
           - "Für kleinere Einkommen aus selbstständiger Erwerbstätigkeit gilt ein tieferer Beitragssatz: von 4,35 Prozent
@@ -424,20 +397,17 @@ laws:
                 Jahr."
       "28":
         title: Bemessung der Beiträge der Nichterwerbstätigen
-        alone: true
         text:
           - "Abs. 1: Die Beiträge der Nichterwerbstätigen, für die nicht der jährliche Mindestbeitrag … vorgesehen ist,
             bemessen sich aufgrund ihres Vermögens und ihres Renteneinkommens."
       "39":
         title: Nachzahlung geschuldeter Beiträge
-        alone: true
         text:
           - "Abs. 1: Erhält eine Ausgleichskasse Kenntnis davon, dass ein Beitragspflichtiger keine Beiträge oder zu niedrige
             Beiträge bezahlt hat, so hat sie die Nachzahlung der geschuldeten Beiträge zu verlangen und nötigenfalls durch
             Verfügung festzusetzen. Vorbehalten bleibt die Verjährung nach Artikel 16 Absatz 1 AHVG."
       "50g":
         title: Einkommensteilung, Verfahren bei Rentenbezug
-        alone: true
         text:
           - "Bezieht ein Ehegatte bereits eine Rente, so ist das Verfahren auf Einkommensteilung von Amtes wegen durch die
             Ausgleichskasse einzuleiten, welche die Rente ausrichtet."
@@ -455,19 +425,16 @@ laws:
             Dazwischen zählen die Monate."
       "67":
         title: Geltendmachung des Anspruchs
-        alone: true
         text:
           - "Abs. 1bis: Der Anspruch auf den Vorbezug der ordentlichen Altersrente kann nur durch den Rentenansprecher oder
             dessen gesetzlichen Vertreter angemeldet werden. Der Anspruch kann nicht rückwirkend geltend gemacht werden."
       "72":
         title: Termine
-        alone: true
         text:
           - "Die Ausgleichskassen erteilen die Zahlungsaufträge der Post oder der Bank rechtzeitig, so dass die Auszahlung bis
             zum 20. Tag des Monats erfolgen kann."
       "141":
         title: Kontenauszüge
-        alone: true
         text:
           - "Abs. 1: Der Versicherte hat das Recht, bei jeder Ausgleichskasse, die für ihn ein individuelles Konto führt, einen
             Auszug über die darin gemachten Eintragungen unter Angabe allfälliger Arbeitgeber zu verlangen. Der Kontoauszug wird
@@ -487,13 +454,11 @@ laws:
     articles:
       "2":
         title: Mindestbeitrag für Selbstständigerwerbende und Nichterwerbstätige
-        alone: true
         text:
           - "Abs. 2: Der Mindestbeitrag für Selbstständigerwerbende nach Artikel 8 Absatz 2 AHVG und für Nichterwerbstätige nach
             Artikel 10 Absatz 1 AHVG wird auf 444 Franken im Jahr festgesetzt."
       "3":
         title: Ordentliche Renten
-        alone: true
         text:
           - "Abs. 1: Der Mindestbetrag der vollen Altersrente nach Artikel 34 Absatz 5 AHVG wird auf 1280 Franken festgesetzt."
           - "Abs. 2: Die laufenden Voll- und Teilrenten werden angepasst, indem das bisher massgebende durchschnittliche
@@ -566,12 +531,10 @@ laws:
     articles:
       "99":
         title: Geld- und Währungspolitik
-        alone: true
         text:
           - "Abs. 4: Der Reingewinn der Schweizerischen Nationalbank geht zu mindestens zwei Dritteln an die Kantone."
       "111":
         title: Alters-, Hinterlassenen- und Invalidenvorsorge
-        alone: true
         text:
           - "Abs. 1: Der Bund trifft Massnahmen für eine ausreichende Alters-, Hinterlassenen- und Invalidenvorsorge. Diese
             beruht auf drei Säulen, nämlich der eidgenössischen Alters-, Hinterlassenen- und Invalidenversicherung, der
@@ -591,13 +554,11 @@ laws:
           - "Abs. 4: Die Leistungen des Bundes betragen höchstens die Hälfte der Ausgaben."
       "113":
         title: Berufliche Vorsorge
-        alone: true
         text:
           - "a. Die berufliche Vorsorge ermöglicht zusammen mit der Alters-, Hinterlassenen- und Invalidenversicherung die
             Fortsetzung der gewohnten Lebenshaltung in angemessener Weise."
       "130":
         title: Mehrwertsteuer
-        alone: true
         text:
           - "Abs. 1: Der Bund kann auf Lieferungen von Gegenständen und auf Dienstleistungen einschliesslich Eigenverbrauch
             sowie auf Einfuhren eine Mehrwertsteuer … erheben."
@@ -622,7 +583,6 @@ laws:
           - "a. Bundesgesetze;"
       "197":
         title: Übergangsbestimmung zur 13. Altersrente
-        alone: true
         text:
           - "Bezügerinnen und Bezüger einer Altersrente haben Anspruch auf einen jährlichen Zuschlag in der Höhe eines Zwölftels
             ihrer jährlichen Rente."
@@ -660,7 +620,6 @@ laws:
     articles:
       "1":
         title: Rechtsform und Sitz
-        alone: true
         text:
           - "Abs. 1: Für die Verwaltung der Ausgleichsfonds der AHV, der IV und der EO besteht eine öffentlich-rechtliche Anstalt
             des Bundes mit eigener Rechtspersönlichkeit."
@@ -670,7 +629,6 @@ laws:
             eingetragen."
       "3":
         title: Vermögensverwaltung
-        alone: true
         text:
           - "Abs. 1: Die Ausgleichsfonds bilden innerhalb der Anstalt getrennte Vermögen."
           - "Abs. 6: Eine Querfinanzierung zwischen den Ausgleichsfonds ist untersagt; ausgenommen sind kurzfristige Geldflüsse in
@@ -695,7 +653,7 @@ offices:
     read_on: 2026-12-24
     text: >-
       Die Seite zählt auf, worüber in den letzten Jahren abgestimmt wurde. Am 3. März 2024 haben Volk und Stände die Initiative
-      für eine 13. AHV-Rente angenommen. Am gleichen Tag haben sie die Renteninitiative abgelehnt. Diese wollte das Rentenalter
+      für eine 13. AHV-Rente angenommen und die Renteninitiative abgelehnt. Diese wollte das Rentenalter
       auf 66 Jahre erhöhen und danach an die Lebenserwartung binden. Am 25. September 2022 haben sie die Reform AHV 21
       angenommen. Sie gilt seit dem 1. Januar 2024. Am 19. Mai 2019 wurde die Vorlage zur Steuerreform und zur AHV angenommen.
       Am 24. September 2017 wurde die Reform «Altersvorsorge 2020» abgelehnt.
@@ -752,10 +710,10 @@ offices:
     read_on: 2026-12-24
     text: >-
       Der Bundesrat will das Referenzalter mit dieser Reform nicht erhöhen. Für eine spätere Reform lässt er Modelle dazu
-      prüfen. Er will das Arbeiten nach dem Referenzalter fördern: Der Freibetrag soll von 16’800 auf 22’680 Franken steigen,
+      prüfen. Nach dem Stand von 2026 will er das Arbeiten nach dem Referenzalter fördern. Der Freibetrag soll von 16’800 auf 22’680 Franken steigen,
       und die Rente soll sich auch über 70 hinaus aufschieben lassen. Selbständige mit höherem Einkommen sollen 8,7 statt 8,1
-      Prozent zahlen, auf Krankentaggeldern und sehr hohen Dividenden soll es Beiträge geben. Diese Massnahmen brächten rund
-      600 Millionen Franken im Jahr. Dazu kommt, je nach Entscheid des Parlaments zur 13. Altersrente, mehr Mehrwertsteuer:
+      Prozent zahlen, auf Krankentaggeldern und sehr hohen Dividenden soll es Beiträge geben. Diese Massnahmen brächten nach dem Stand
+      von 2026 rund 600 Millionen Franken im Jahr. Dazu kommt, je nach Entscheid des Parlaments zur 13. Altersrente, mehr Mehrwertsteuer:
       0,7 oder 0,9 Prozentpunkte, bei 0,7 Punkten vielleicht zusammen mit 0,2 Punkten Lohnbeitrag. Die Vernehmlassung endete
       am 11. September 2026. Als Nächstes geht der Entwurf ans Parlament, danach ist ein Referendum möglich. Wann die Reform
       gelten könnte, ist noch offen.
@@ -901,8 +859,8 @@ offices:
       Initiativkomitee war dafür: Die Menschen leben länger, immer weniger Erwerbstätige bezahlen die Renten von immer mehr
       Pensionierten, und so brauche es weder tiefere Renten noch höhere Steuern. Bundesrat und Parlament waren dagegen: Eine
       Formel sei zu starr, denn auch die Wirtschaft, der Arbeitsmarkt und die Gesundheit müssten zählen. Ein höheres
-      Rentenalter gehöre in eine Reform mit anderen Massnahmen. Die Invalidenversicherung hätte es rund 200 Millionen Franken im
-      Jahr mehr gekostet.
+      Rentenalter gehöre in eine Reform mit anderen Massnahmen. Die Invalidenversicherung hätte es nach der
+      Rechnung von 2024 rund 200 Millionen Franken im Jahr mehr gekostet.
   grosse-jahrgaenge:
     title: "AHV 21: demografische Herausforderungen und finanzielle Lage"
     publisher: Bundesamt für Sozialversicherungen

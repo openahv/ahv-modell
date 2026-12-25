@@ -2,6 +2,7 @@
 // Namen und der Adresse.
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { compareLists } from "../../src/kern/loeschliste.js";
 import { caseOf } from "../../src/konten/faelle.js";
@@ -134,11 +135,13 @@ async function rich({ codes = false } = {}) {
   const legal = ticket({ kind: "threat", about_id: id, document_id: document, evidence: `Drohung von ${NAME}` });
   const own = ticket({ member_id: id, reporter_name: NAME, reply_email: MAIL });
   const quiet = ticket({ reply_email: MAIL.toUpperCase(), body: `Ohne Anmeldung geschrieben, ${NAME}`, kind: "broken" });
+  const quietLegal = ticket({ reply_email: MAIL, reporter_name: NAME, body: "Ohne Anmeldung eine Drohung gemeldet", kind: "threat" });
   await db.batch([
     ["INSERT INTO shelf (member_id, ref, position, added_at) VALUES (?, 'vorschlag:K7M2QX', 1, ?)", id, clock.now()],
     legal.step,
     own.step,
     quiet.step,
+    quietLegal.step,
     ["INSERT INTO ticket_message (id, ticket_id, author, body, created_at) VALUES (?, ?, 'sender', ?, ?)", random.id(), own.id, NAME, clock.now()],
     ["INSERT INTO precaution (member_id, ticket_id, hidden_at) VALUES (?, ?, ?)", id, legal.id, clock.now()],
     // Ein erster Versuch zu eröffnen, nie zu Ende geführt. Er hängt noch an keinem Konto
@@ -156,11 +159,11 @@ async function rich({ codes = false } = {}) {
   await call("POST", "/session/code", { email: MAIL, purpose: "recovery" });
   await server.settle();
   await invitationTo(MAIL);
-  return { server, id, call, document, legal: legal.id, quiet: quiet.id, cookie };
+  return { server, id, call, document, legal: legal.id, quiet: quiet.id, quietLegal: quietLegal.id, cookie };
 }
 
 test("nach dem Löschen steht in keiner Tabelle mehr Name oder Adresse, ausser im offenen Rechtsfall", async () => {
-  const { server, id, call, legal, quiet } = await rich({ codes: true });
+  const { server, id, call, legal, quiet, quietLegal } = await rich({ codes: true });
   // Zuerst: Der Test taugt nur, wenn wirklich in jeder Tabelle etwas steht, die an einer Person hängt. Kommt eine neue dazu, fällt es hier auf.
   for (const { name } of await db.all("SELECT name FROM sqlite_master WHERE type = 'table'"))
     for (const link of await db.all('SELECT "from" AS field, "table" AS target FROM pragma_foreign_key_list(?)', name))
@@ -189,6 +192,11 @@ test("nach dem Löschen steht in keiner Tabelle mehr Name oder Adresse, ausser i
     { kind: "broken", body: null, reply_email: null },
     "auch was ohne Anmeldung, aber mit derselben Adresse kam, ist leer",
   );
+  assert.deepEqual(
+    { ...(await db.one("SELECT body, reporter_name, reply_email FROM ticket WHERE id = ?", quietLegal)) },
+    { body: "Ohne Anmeldung eine Drohung gemeldet", reporter_name: null, reply_email: null },
+    "im offenen Rechtsfall bleibt der Text, aber nicht, wer ihn schrieb",
+  );
   assert.deepEqual({ ...(await db.one("SELECT code, number FROM tombstone")) }, { code: "K7M2QX", number: 1 });
   assert.equal(lastMail(server, MAIL).template, "account_deleted");
   assert.equal(code(await call("GET", "/profile")), "not_signed_in");
@@ -200,6 +208,21 @@ test("auch wer im Team war, hinterlässt nichts, nicht einmal die Domain der eig
   assert.ok(hits(await everything(), /quittenbaum-beratung/i).length);
   assert.equal((await browser.call("DELETE", "/account")).status, 204);
   assert.deepEqual(hits(await everything(), /quittenbaum/i), []);
+});
+
+test("eine frühere Mail-Adresse kennt der Server nicht mehr. Darum sagt die Datenschutzseite, was mit alten Meldungen ohne Anmeldung ist", async () => {
+  const server = await newServer({ stage: 2 });
+  const { browser } = await newAccount(server, "frueher@beispiel.test", { app: true });
+  await browser.call("PATCH", "/account", { email: "jetzt@beispiel.test" });
+  const { code: email_code } = lastMail(server, "jetzt@beispiel.test", "code").data;
+  assert.equal((await browser.call("PATCH", "/account", { email: "jetzt@beispiel.test", email_code })).status, 200);
+  await server.settle();
+  assert.deepEqual(hits(await everything(), /frueher@/i), []);
+  const page = readFileSync(new URL("../../../web/texts/de/plattform/seiten/datenschutz.md", import.meta.url), "utf8");
+  assert.match(
+    page,
+    /ohne Anmeldung gemeldet haben, löschen wir mit, solange Ihre jetzige Mail-Adresse noch dabei steht\. Sonst löschen Sie es selbst über den Link/,
+  );
 });
 
 test("das Konto lässt sich danach neu eröffnen, und nichts von früher ist da", async () => {

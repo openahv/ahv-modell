@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { answer, preview } from "../../../web/static/js/plattform/attrappe.js";
+import { sample } from "../../../web/static/js/plattform/attrappe/dokumente.js";
 import { MODEL, PROPOSALS } from "../../../web/static/js/plattform/beispiele.js";
 import { setOutside } from "../../src/plattform/abruf.js";
 import { db } from "../../src/plattform/index.js";
@@ -126,7 +127,7 @@ async function realServer() {
   return {
     own: await idOf("Q5KB9T"),
     foreign: await idOf("K7M2QX"),
-    mailCode: () => server.mail.box.at(-1)?.data.code,
+    mailCode: () => server.mail.box.at(-1)?.data.digits ?? server.mail.box.at(-1)?.data.code,
     async send(who, [method, path, body = null]) {
       if (who) cookies[who] ??= await signIn(who);
       const result = await server.call(method, path, body, { cookie: cookies[who] ?? null });
@@ -137,6 +138,7 @@ async function realServer() {
   };
 }
 function fakeServer() {
+  sample.isModelNew = false;
   preview.reset();
   return {
     own: "dokument-q5kb9t-beispiel",

@@ -1,13 +1,16 @@
 // Die KI wählt aus, die Seite spricht. Kein Wort der KI erscheint. Ihr Satz sagt nur, welcher Text gemeint ist, und die Seite zeigt diesen ganz: eine fertige
-// Antwort mit ihrer Frage, einen Absatz des Gesetzes mit seinem Artikel, einen Abschnitt dieser Seite oder eine Zeile mit den Zahlen des Modells.
+// Antwort mit ihrer Frage, einen Abschnitt dieser Seite oder eine Zeile mit den Zahlen des Modells.
 //
 // Warum: Ein Prüfer erkennt nie jede falsche Formulierung. «Frauen mit Jahrgang 1962 …», «Die AHV braucht …» oder «Ab 2045 …» lässt sich auf hundert Arten
 // sagen, und jede Zahl darin kann stimmen (24.12.2026, nach der Abnahme und zwei Runden Gegenlesen). Und warum ganz: Ein Satz allein verliert seine
 // Bedingung. Geprüft hat die Texte jemand als Ganzes.
+//
+// Aus einem Gesetz erscheint nie ein Wort, denn die Ausnahme steht oft in einem anderen Artikel. Gibt es keine fertige Antwort, nennt die Seite nur den
+// Artikel, mit Link zum Bund (freigabe.js).
 
 import { sentencesOf } from "./lesen.js";
 
-// Diese Texte sind für alle geschrieben. Entscheide, Quellen, Regler und Tabellen sind es für Fachleute, dorthin führt nur der Link.
+// Diese Texte sind für alle geschrieben. Entscheide, Quellen, Regler, Tabellen und Gesetze sind es für Fachleute, dorthin führt nur der Link.
 const WHOLE_PLACE = new Set(["answer", "term", "office", "uncertain"]); // ganz
 // Von diesen Seiten stehen nur Absätze da, die allein zu verstehen sind. Auf den anderen beschreibt ein Absatz oft, was gerade eingestellt ist: «Der Fonds
 // bleibt in jedem Jahr über null» steht auf der Startseite neben einem Beispiel mit einer Reform.
@@ -17,53 +20,23 @@ const LONGEST = 1100; // Zeichen. Mehr liest hier niemand
 const CODE_NAME = /\p{Ll}_\p{Ll}|\.(?:py|js|yaml|csv)(?!\p{L})/u; // «bfs_ahv_renten», «financing.py»
 const ENDS = /[.!?»)]$/u;
 
-const letterOf = ({ text }) => /^(\p{Ll}|\d{1,2})(?:bis|ter|quater)?\.\s/u.exec(text)?.[1] ?? "";
-const placeOf = (letter) => (/\d/.test(letter) ? Number(letter) : letter.charCodeAt(0) - 96);
-
-// Von einem Gesetz stehen hier nur Auszüge. Fehlt der Anfang einer Liste, eine Zeile oder das Ende, sagt der Rest etwas anderes als das Gesetz.
-function isCut(unit) {
-  return [...new Set(unit.map(({ block }) => block))].some((block) => {
-    const lines = unit.filter((one) => one.block === block);
-    const letters = lines.map(letterOf).filter(Boolean).map(placeOf);
-    return !ENDS.test(lines.at(-1).text.trimEnd()) || letters.some((letter, i) => letter !== i + 1 && letter !== letters[i - 1]);
-  });
-}
-
 // Eine Zeile, die ohne die davor nicht zu verstehen ist oder die selbst nur etwas ankündigt.
 const isFragment = (text) => !/^[\p{Lu}\d«]/u.test(text) || !ENDS.test(text.trimEnd()) || leans(sentencesOf(text)[0] ?? "");
 
-/**
- * Der ganze Text, zu dem dieser Satz gehört, als Sätze der Stelle. Leer, wenn er nicht für alle geschrieben oder allein nicht zu verstehen ist.
- * Ein Artikel steht nur da, wenn ihn jemand dafür freigegeben hat (alone), und dann ganz. Was ihn einschränkt, steht oft in einem ausgelassenen Absatz oder
- * in einer Verordnung. Die anderen erklärt nur eine fertige Antwort.
- */
-export function unitOf(passage, { id, passages, alone = false }) {
-  const { kind, span, block } = passage;
-  const same = passages.filter((one) => one.block === block && one.text !== span);
-  let unit = [];
-  if (WHOLE_PLACE.has(kind)) unit = passages;
-  else if (kind === "law" && alone) unit = span ? same : passages.filter((one) => !one.span);
-  else if (EVERY_BLOCK.test(id) || (FIRST_BLOCK.test(id) && block === passages[0].block)) unit = same;
+/** Der ganze Text, zu dem dieser Satz gehört, als Sätze der Stelle. Leer, wenn er nicht für alle geschrieben oder allein nicht zu verstehen ist. */
+export function unitOf({ kind, block }, { id, passages }) {
+  const isWhole = WHOLE_PLACE.has(kind);
+  if (!isWhole && !EVERY_BLOCK.test(id) && !(FIRST_BLOCK.test(id) && block === passages[0].block)) return [];
+  const unit = isWhole ? passages : passages.filter((one) => one.block === block);
   const text = unit.map((one) => one.text).join(" ");
   if (!text || text.length > LONGEST || CODE_NAME.test(text)) return [];
-  if (kind === "law" ? isCut(unit) : kind === "page" && isFragment(text)) return [];
-  return unit;
+  return kind === "page" && isFragment(text) ? [] : unit;
 }
 
-const isOneParagraph = (unit) => new Set(unit.map(({ block }) => block)).size === 1;
-
-// «Art. 24 AHVG: Besondere Bestimmungen» und Absatz 1 geben «Art. 24 Abs. 1 AHVG, Besondere Bestimmungen:».
-function titleOf(unit) {
-  const [{ kind, heading, paragraph }] = unit;
-  if (kind !== "law") return /[?!.]$/u.test(heading) ? heading : `${heading}:`;
-  const [, article, law, about] = /^(Art\. \w+) (.+?): (.+)$/u.exec(heading) ?? [];
-  return article ? `${article}${paragraph && isOneParagraph(unit) ? ` Abs. ${paragraph}` : ""} ${law}, ${about}:` : `${heading}:`;
-}
-
-// Der Satz mit den Zahlen der Seite: Text und { label, origin, note }. skips: so viele Zeichen am Anfang stehen schon im Titel
-function partsOf({ text, spots }, skips) {
+// Der Satz mit den Zahlen der Seite: Text und { label, origin, note }.
+function partsOf({ text, spots }) {
   const parts = [];
-  let from = skips;
+  let from = 0;
   for (const { at, end, label, origin } of spots) {
     parts.push(text.slice(from, at), { label, origin, note: "" });
     from = end;
@@ -74,12 +47,11 @@ function partsOf({ text, spots }, skips) {
 
 const title = (label) => ({ label, origin: "", note: "", isTitle: true });
 
-/** Was die Seite zeigt: der Titel, dann der ganze Text. Gilt er nur bis zu einem Tag oder erst ab einem, sagt er es. */
+/** Was die Seite zeigt: der Titel, dann der ganze Text. */
 export function ownWords(unit) {
-  const [first] = unit;
-  const skipped = isOneParagraph(unit) ? (/^Abs\. \w+: /u.exec(first.text)?.[0].length ?? 0) : 0;
-  const body = unit.flatMap((one, i) => [...(i ? [" "] : []), ...partsOf(one, i ? 0 : skipped)]);
-  return [title(titleOf(unit)), " ", ...(first.span ? [`${first.span} `] : []), ...body];
+  const [{ heading }] = unit;
+  const body = unit.flatMap((one, i) => [...(i ? [" "] : []), ...partsOf(one)]);
+  return [title(/[?!.]$/u.test(heading) ? heading : `${heading}:`), " ", ...body];
 }
 
 const RUN = { low: " (wenn die Bevölkerung weniger wächst)", high: " (wenn die Bevölkerung mehr wächst)", beobachtet: " (gemessen)" };

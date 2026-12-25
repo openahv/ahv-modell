@@ -15,7 +15,36 @@ const isNamed = (t, profile) => profile.display_name !== t("profil.noch_ohne_nam
 const fact = (label, value, more = null) =>
   value ? el("div", {}, el("dt", {}, label), el("dd", {}, value, more ? el("span", { class: "p-hint" }, " ", more) : null)) : null;
 
+/**
+ * Der Weg gegen einen Entscheid des Teams. Er öffnet sich im Fenster «Hilfe», und eine andere Person entscheidet. Ob er noch geht, prüft der Server nochmals.
+ * @param {string | null} until bis dahin geht ein Einspruch, null: hier geht keiner
+ */
+const objection = (t, until) =>
+  until && hasPage("/meldung")
+    ? [
+        el(
+          "p",
+          {},
+          quietButton(t("einspruch.erheben"), async () => (await import("../hilfe/fenster.js")).openHelp("appeal", "person")),
+        ),
+        el("p", { class: "p-hint" }, t("einspruch.bis", { datum: formatDay(until) })),
+      ]
+    : null;
+
 // ---- Profil -------------------------------------------------------------------------------------------------------------------------------------------
+
+/** Verborgen: vorläufig von der Seite, oder vom Team mit einer Regel und einem Satz. */
+function showHidden(t, { preliminary, rule, reason, can_object_until: until }) {
+  if (preliminary) return el("p", { class: "hinweis" }, t("profil.vorlaeufig"));
+  return el(
+    "div",
+    { class: "hinweis" },
+    el("p", {}, t("profil.verborgen_satz")),
+    reason ? el("p", {}, t("profil.verborgen_grund", { grund: reason })) : null,
+    rule ? el("p", {}, el("a", { href: `/regeln#${rule}` }, t("profil.verborgen_regel"))) : null,
+    objection(t, until),
+  );
+}
 
 function showProfile(t, profile, edit) {
   const { pending, answer } = profile;
@@ -31,6 +60,7 @@ function showProfile(t, profile, edit) {
           )
         : t("interessen.keine");
   return [
+    profile.hidden ? showHidden(t, profile.hidden) : null,
     answer
       ? el(
           "p",
@@ -141,7 +171,7 @@ function showProof(t, proof, { answerBy, giveName, refresh }) {
       el("p", {}, proof.public_label),
       el("p", { class: "p-hint" }, t("beleg.gilt_bis", { datum: formatDay(proof.expires_at) })),
     );
-  if (status !== "pending") return row(t(`beleg.${status}`), proof.reason ? el("p", {}, proof.reason) : null);
+  if (status !== "pending") return row(t(`beleg.${status}`), proof.reason ? el("p", {}, proof.reason) : null, objection(t, proof.can_object_until));
   const finish = async (form, body = {}) => {
     const after = await call("POST", `/verifications/${encodeURIComponent(proof.id)}/complete`, body);
     if (after.next?.do === "set_link") showError(form, { code: "invalid" }, t("beleg.link_fehlt"));

@@ -141,17 +141,19 @@ test("die Liste legt übereinander, was im Konto steht und was hier noch wartet"
     { id: "zwei", title: "Zwei", status: "private", updated_at: "2027-01-01T00:00:00.000Z" },
   ];
   const waiting = [
-    { id: "eins", title: "Neu hier", changedAt: 1 },
-    { id: "drei", title: "Nur hier", changedAt: Date.parse("2027-01-02T00:00:00.000Z") },
+    { id: "eins", title: "Neu hier", changedAt: 1, isNew: false },
+    { id: "drei", title: "Nur hier", changedAt: Date.parse("2027-01-02T00:00:00.000Z"), isNew: true },
+    { id: "vier", title: "Ohne Leitung", changedAt: 1, isNew: false },
   ];
   const list = joined(cards, waiting);
   assert.deepEqual(
     list.map(({ id, title, status, isWaiting, isNew }) => [id, title, status, isWaiting, isNew]),
     [
       ["drei", "Nur hier", "private", true, true],
+      ["vier", "Ohne Leitung", null, true, false], // er steht im Konto, aber das Konto antwortet nicht
       ["eins", "Neu hier", "public", true, false],
       ["zwei", "Zwei", "private", false, false],
     ],
   );
-  assert.equal(list[1].changed_since_edition, true);
+  assert.equal(list[2].changed_since_edition, true);
 });

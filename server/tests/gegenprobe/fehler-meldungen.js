@@ -17,6 +17,10 @@ const alone = server("tests/meldungen/aufgaben.test.js");
 const admin = server("tests/verwaltung/verwaltung.test.js");
 const help = page("tests/browser/hilfe.test.js");
 const team = page("tests/browser/verwaltung.test.js");
+const hide = server("tests/meldungen/verbergen.test.js");
+const object = server("tests/meldungen/einspruch.test.js");
+const editions = server("tests/verwaltung/fassungen.test.js");
+const content = page("tests/browser/melden-inhalte.test.js");
 
 export const REPORTS = [
   // ---- Senden und lesen
@@ -111,7 +115,7 @@ export const REPORTS = [
     "dreissig Tagen",
   ),
   alone("der Text bleibt", "meldungen/aufgaben", "UPDATE ticket SET body = NULL, context", "UPDATE ticket SET context", "dreissig Tagen"),
-  alone("eine Frage wartet ewig", "meldungen/aufgaben", "forgetOld(), closeUnanswered(), ", "forgetOld(), ", "vierzehn Tagen"),
+  alone("eine Frage wartet ewig", "meldungen/aufgaben", "bringBackUndecided().then(closeUnanswered)", "bringBackUndecided()", "vierzehn Tagen"),
   alone(
     "GitHub jede Stunde",
     "meldungen/aufgaben",
@@ -208,9 +212,9 @@ export const REPORTS = [
   ),
   cases(
     "der Name aus der Adresse steht in der Datenbank",
-    "meldungen/eingang",
-    'return { subject: "person", group',
-    "return { subject, group",
+    "meldungen/stelle",
+    '...nothing, subject: "person", group',
+    "...nothing, group",
     "nur die zufällige",
   ),
   alone(
@@ -324,5 +328,117 @@ export const REPORTS = [
     "COLLATE NOCASE AND member_id IS NULL`",
     "COLLATE NOCASE`",
     "eine fremde Adresse angibt",
+  ),
+  // ---- Vorläufig verbergen: Jede der vier Bedingungen hält für sich allein auf
+  hide(
+    "es verbirgt schon nach einem halben Tag",
+    "meldungen/vorsorge",
+    "const PATIENCE = { hours: -24 }",
+    "const PATIENCE = { hours: -12 }",
+    "nach 24 Stunden",
+  ),
+  hide(
+    "die Frist beginnt vor dem Code",
+    "meldungen/vorsorge",
+    "max(created_at, coalesce(email_confirmed_at, created_at))",
+    "created_at",
+    "Bedingung 1",
+  ),
+  hide(
+    "eine Adresse ohne Code genügt",
+    "meldungen/vorsorge",
+    "reporter_name IS NOT NULL AND email_confirmed_at IS NOT NULL",
+    "reporter_name IS NOT NULL",
+    "Bedingung 1",
+  ),
+  hide(
+    "nach «bleibt sichtbar» geht es nochmals",
+    "meldungen/vorsorge",
+    "|| (await known(ticket)) !== null) continue",
+    ") continue",
+    "Bedingung 2 und 3",
+  ),
+  hide("über eine ältere Fassung geht es nochmals", "meldungen/vorsorge", "number >= ?2", "number = ?2", "zuerst 2, dann 1"),
+  hide("mehr als dreimal am Tag", "meldungen/vorsorge", "const PER_DAY = 3", "const PER_DAY = 30", "Bedingung 4"),
+  hide(
+    "auch eine Beleidigung verbirgt von selbst",
+    "../../web/static/js/plattform/hilfe/arten",
+    "ABOUT_CONTENT].filter((name) => URGENT.has(name))",
+    "ABOUT_CONTENT]",
+    "harmlose Gründe",
+  ),
+  hide(
+    "jeder Anschluss hat fünf Versuche für sich",
+    "meldungen/bestaetigen",
+    "code: `ticket ${row.id}` }",
+    "code: `ticket ${row.id}${body.code}` }",
+    "errät niemand",
+  ),
+  hide(
+    "«verborgen» gilt, ohne zu verbergen",
+    "meldungen/entscheide",
+    'target.state === "public" || target.paused : ',
+    "false : ",
+    "wirklich verborgen",
+  ),
+  hide(
+    "ein falscher Link genügt für die Kopie",
+    "meldungen/stelle",
+    "code = ? AND share_token = ?",
+    "code = ? AND share_token <> ?",
+    "aus einem Entwurf",
+  ),
+  // ---- Einspruch und Fassungen
+  object(
+    "wer zuerst entschied, entscheidet nochmals",
+    "meldungen/entscheide",
+    "[row.member_id, row.not_by].includes",
+    "[row.member_id].includes",
+    "wer zuerst entschied",
+  ),
+  object(
+    "jemand anderes erhebt Einspruch",
+    "meldungen/einspruch",
+    "e.number = ? AND d.owner_id = ?",
+    "e.number = ? AND d.owner_id <> ?",
+    "wen es betrifft",
+  ),
+  object("Einspruch geht auch nach Jahren", "meldungen/einspruch", "clock.plus(OBJECT, found.at) <= clock.now()", "false", "nach sechs Monaten"),
+  object(
+    "gutgeheissen, obwohl es verborgen bleibt",
+    "meldungen/entscheide",
+    'result === "fixed" && (await',
+    "false && (await",
+    "wer zuerst entschied",
+  ),
+  editions("jede erfundene Regel gilt", "verwaltung/index", "!RULES.includes(", "false && RULES.includes(", "eine Regel gibt es"),
+  content(
+    "der geheime Link liegt im Browser",
+    "hilfe/formular",
+    "keepDraft({ ...place, from: from(),",
+    "keepDraft({ ...place, shareToken, from: from(),",
+    "ein Entwurf",
+  ),
+  content("ein Grund ist vorgewählt", "hilfe/formular", "content ? null : kinds[0].kind", "kinds[0].kind", "einen Vorschlag melden"),
+  hide(
+    "eine alte Rückmeldung wird zur Drohung",
+    "meldungen/eingang",
+    "const isNewReason = MAY_PAUSE.has(row.kind) &&",
+    "const isNewReason = false &&",
+    "alten Rückmeldung",
+  ),
+  hide(
+    "die Bestätigung gilt auch für eine andere Adresse",
+    "meldungen/eingang",
+    "iif(reply_email IS ?, email_confirmed_at, NULL)",
+    "iif(? IS NULL, NULL, email_confirmed_at)",
+    "wechselt die Adresse",
+  ),
+  hide(
+    "vorläufig Verborgenes schliesst sich von selbst",
+    "meldungen/aufgaben",
+    "e.decided_by = 'system')",
+    "e.decided_by = 'niemand')",
+    "niemand antwortet",
   ),
 ];
