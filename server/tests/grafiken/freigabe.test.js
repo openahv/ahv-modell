@@ -426,6 +426,7 @@ test("Hinter dem geheimen Link stehen Grafik und Vortrag, ohne Notizen, und der 
     assert.ok(!document.querySelector("main").innerHTML.includes(token), "Der Schlüssel steht auf der Seite");
     assert.ok(!document.querySelector("main").innerHTML.includes("GEHEIM"));
     await page.press("Stimmt etwas nicht?");
+    page.fieldOf("Gegen eine andere Regel").click();
     await page.fill("Was stimmt nicht?", "Zu hoch.");
     await page.press("Senden");
     await page.see("Danke, das hilft.");

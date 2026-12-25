@@ -34,6 +34,7 @@ const seen = at("G/veroeffentlicht.js", "werkstatt");
 const sharing = at("G/teilen.js", "eigene");
 const links = at("src/grafiken/seiten.js", "oeffentlich");
 const check = at("G/pruefung.js", "freigabe");
+const values = at("G/stand.js", "freigabe");
 const approve = at("../web/static/js/plattform/vorschlaege/freigabe.js", "freigabe");
 const kinds = at("../web/static/js/plattform/vorschlaege/arten.js", "freigabe");
 const shared = at("../web/static/js/plattform/vorschlaege/geteilt.js", "freigabe");
@@ -350,8 +351,8 @@ export const CHARTS = [
   state("Das falsche Szenario", `.runs[scenario].yearly`, `.runs.base.yearly`),
   state(
     "Eine Fassung legt nur den Ausschnitt ab",
-    "if (!content.slides) return valuesOf(content);",
-    "if (!content.slides) return (await resolve(content)).values;",
+    "    checkSentence(content, found.series);\n    return found;",
+    "return (await resolve(content)).values;",
   ),
   beside("Unter der Grafik fehlt, womit gerechnet ist", `if (plain.length) notes.push(t("eigen.geltendes_recht"));`, ""),
   beside("Nach 2040 fehlt der Hinweis", "content.x.to > last", "content.x.to > 9999"),
@@ -418,7 +419,13 @@ export const CHARTS = [
   // ---- Freigeben im Team
   check("Eine andere Reihe unter derselben Kennung fällt nicht auf", "[ref, setting ?? null]", "[setting ?? null]"),
   check("Vertauschte Folien fallen nicht auf", 'other("reihenfolge", order(old.slides, now.slides), order(now.slides, old.slides));', ""),
-  check("Die Deutung fehlt in der Liste für das Team", "  chart.opinion,\n", ""),
+  check("Die Deutung fehlt in der Liste für das Team", '{ field: "deutung", texts: [chart.opinion] },', ""),
+  check("Text in geschweiften Klammern gilt als Zahl aus der Reihe", ": texts)),", ": texts.flatMap((text) => text.split(/\\{[^{}]+\\}/)))),"),
+  check("Ein Name an der falschen Reihe fällt nicht auf", '[bild ?? "", field, nummer].join(" ")', '[bild ?? "", field].join(" ")'),
+  check("Wartet derselbe Inhalt, heisst es zu Unrecht «noch nicht öffentlich»", "same(sorted(one), sorted(other))", "same(one, other)"),
+  values("Ein Satz verschwindet im Bild, und niemand merkt es", "if (present(chart, { series }).isIncomplete)", "if (false)"),
+  values("In einer Marke lässt sich rechnen", 'if (!onlyPlainMarks(content.statement ?? "")) throw', "if (false) throw"),
+  approve("Die Nachkontrolle zeigt etwas anderes als die Seite", "found?.result && !stop", "found?.result_now && !stop"),
   check("Eine andere Zahl fällt im Vergleich nicht auf", ".filter((one) => !isNear(one.before, one.after));", ".filter(() => false);"),
   check("Eine andere Einheit fällt im Vergleich nicht auf", " || old.unit !== now.unit", ""),
   approve("Das Team sieht beim Berichtigen nicht, welche Zahl anders ist", 'before ? numberTable(words, details, before, result) : ""', '""'),
