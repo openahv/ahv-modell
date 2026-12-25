@@ -578,19 +578,22 @@ def test_amounts_and_age_limits_need_a_year() -> None:
     assert found("Der Mindestbeitrag beträgt 541 Franken.", kind="office") == 1
     assert found("2026 beträgt der Mindestbeitrag 530 Franken, ab 2027 sind es 541.") == 0
     assert found("Der Mindestbeitrag beträgt 530 Franken.", until="2026-12-31") == 0
-    # Every other amount and every age limit: there or in the sentence before.
+    # Every other amount: there or in the sentence before.
+    for undated in ("Der Freibetrag beträgt 16’800 Franken.", "Das kostet 4,2 Mrd. Fr. im Jahr."):
+        assert found(undated) == 1, undated
+        assert found(f"Das galt 2026. {undated}") == 0, undated
+        assert found(f"Das galt 2026. Es ist so. {undated}") == 1, undated
+    # An age limit needs it in the same sentence.
     for undated in (
-        "Der Freibetrag beträgt 16’800 Franken im Jahr.",
-        "Das kostet 4,2 Mrd. Fr. im Jahr.",
         "Man kann die Rente ab 63 vorbeziehen.",
+        "Das Referenzalter liegt bei 64 Jahren.",
         "Eine Rente bekommen Kinder bis 18 Jahre.",
         "Sie müssen mindestens 45 Jahre alt sein.",
         "Es gilt Rentenalter 65.",
         "Beiträge zahlt man ab dem Jahr nach dem 20. Geburtstag.",
     ):
         assert found(undated) == 1, undated
-        assert found(f"Das galt 2026. {undated}") == 0, undated
-        assert found(f"Das galt 2026. Es ist so. {undated}") == 1, undated
+        assert found(f"Das galt 2026. {undated}") == 1, undated
         assert found(f"{undated} Mehr weiss niemand. {bauen.AS_OF} 24. Dezember 2026.") == 0
         assert found(undated, kind="decision") == 0
     for harmless in (
@@ -600,6 +603,24 @@ def test_amounts_and_age_limits_need_a_year() -> None:
         "Der Fonds steht bei 66 Prozent.",
     ):
         assert found(harmless) == 0, harmless
+
+
+def test_no_text_forgets_the_women_born_before_1964() -> None:
+    """A date does not help here, the acceptance found one with a date in the sentence before."""
+
+    def found(text: str) -> int:
+        return len(bauen.forgotten_women(bauen.Place("a", "office", "", "", [bauen.Piece(text)])))
+
+    vote = "Volk und Stände haben die Reform am 25. September 2022 angenommen."
+    assert found(f"{vote} Frauen und Männer haben damit das gleiche Referenzalter von 65.") == 1
+    assert found("2026 gilt für alle das Rentenalter 65.") == 1
+    assert found("Für Männer und für Frauen ab Jahrgang 1964 gilt das Referenzalter 65.") == 0
+    assert found("Für Männer gilt das Referenzalter 65.") == 0
+    # Women born in 1960 or before got their pension at 64.
+    some = "Für Frauen mit Jahrgang 1961 bis 1963 liegt es etwas tiefer."
+    assert found(f"Das Referenzalter ist 65. {some}") == 1
+    assert found(f"Für Frauen bis Jahrgang 1960 ist es 64. {some}") == 0
+    assert found("Frauen leben länger. Das Referenzalter der Männer ist 65.") == 0
 
 
 def test_an_answer_about_a_law_ends_with_the_day_it_was_compared(

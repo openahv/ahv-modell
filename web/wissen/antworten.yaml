@@ -994,7 +994,7 @@ answers:
       - Mindestbeitrag
     text: >-
       Sie zahlen ab dem Jahr nach dem 20. Geburtstag bis zum Rentenalter Beiträge nach Ihrem Vermögen und Ihrem
-      Renteneinkommen. Ab 2027 sind es mindestens 444 Franken im Jahr für die AHV und höchstens das Fünfzigfache.
+      Renteneinkommen. Sind Sie verheiratet, zählt die Hälfte dessen, was Sie zusammen haben. Ab 2027 sind es mindestens 444 Franken im Jahr für die AHV und höchstens das Fünfzigfache.
       Dazu kommt ein Teil für IV und EO. Studierende zahlen bis zum Jahr, in dem sie 25 werden, nur den
       Mindestbeitrag. Der Bundesrat kann ihn mit den Renten erhöhen. Wie viel er in Zukunft beträgt, zeigt diese
       Seite nicht. Arbeitet Ihr Ehepartner und zahlt mindestens den doppelten Mindestbeitrag, zahlen Sie nichts. Den
@@ -1302,9 +1302,9 @@ answers:
       - Età di pensionamento
       - Retirement age
     text: >-
-      65 Jahre für Männer und für Frauen ab Jahrgang 1964. Das Gesetz nennt es Referenzalter. Für Frauen mit Jahrgang
-      1961 bis 1963 liegt es etwas tiefer, zwischen 64,25 und 64,75 Jahren. Ein höheres Alter steht heute nicht im
-      Gesetz. Ob es einmal steigt, entscheidet die Politik.
+      65 Jahre für Männer und für Frauen ab Jahrgang 1964. Das Gesetz nennt es Referenzalter. Für Frauen bis Jahrgang
+      1960 ist es 64. Für die Jahrgänge 1961 bis 1963 liegt es dazwischen, zwischen 64,25 und 64,75 Jahren. Ein höheres
+      Alter steht heute nicht im Gesetz. Ob es einmal steigt, entscheidet die Politik.
     read: [c-1.1, p.reference_age_women]
     holds:
       - p reference_age_men base = 65
@@ -1416,10 +1416,11 @@ answers:
       - Sind bestehende Renten geschützt?
       - Kann die AHV die Renten senken?
     text: >-
-      Das heutige Gesetz kürzt keine laufenden Renten, und das Modell rechnet auch nicht damit. Laufende Renten
-      folgen der Minimalrente, und diese fällt in der Rechnung nie unter den Betrag des Vorjahres. Ob das Gesetz
-      einmal geändert wird, entscheidet die Politik.
-    read: [c-4.5, c-3.1, c-3.9]
+      Eine Kürzung für alle sieht das heutige Gesetz nicht vor, und das Modell rechnet auch nicht damit. Die eigene
+      Rente kann aber kleiner werden, zum Beispiel wenn der Ehepartner auch eine Rente bekommt. Zusammen erhalten
+      Ehepaare höchstens 150 Prozent der höchsten Rente. In der Rechnung folgen laufende Renten der Minimalrente, und
+      diese fällt nie unter den Betrag des Vorjahres. Ob das Gesetz einmal geändert wird, entscheidet die Politik.
+    read: [c-4.5, c-3.1, c-3.9, gesetz.ahvg-35]
 
   witwen:
     question: Sind Witwen- und Kinderrenten eingerechnet?
@@ -1660,9 +1661,10 @@ answers:
     text: >-
       Ja. Für jedes Jahr mit Kindern unter 16 Jahren rechnet die AHV ein zusätzliches Einkommen an, das Dreifache
       der jährlichen Minimalrente. Ausbezahlt wird es nicht, aber es macht später die Rente höher. Dasselbe gilt,
-      wenn jemand Angehörige mit einer Hilflosenentschädigung betreut. Mit Kindern sind es nach dem Bericht des
+      wenn jemand nahe Angehörige mit einer Hilflosenentschädigung betreut und sie leicht erreichen kann. Das muss man
+      jedes Jahr schriftlich anmelden. Beide Gutschriften zugleich gibt es nicht. Mit Kindern sind es nach dem Bericht des
       Bundes von 2025 im Mittel 50 bis 100 Franken mehr Rente im Monat. Bei Ehepaaren wird die Gutschrift geteilt.
-    read: [annahmen.gutschriften, c-3.4, gesetz.ahvg-29sexies]
+    read: [annahmen.gutschriften, c-3.4, gesetz.ahvg-29sexies, gesetz.ahvg-29septies]
 
   pflege:
     # Sechs Monate und ganze Altersrente: Art. 43bis Abs. 1 und 2 AHVG, Stand 1.1.2026
@@ -1674,8 +1676,8 @@ answers:
     text: >-
       Nur zu einem kleinen Teil, denn sie zahlt vor allem Renten. Wer eine ganze Altersrente hat, in der Schweiz wohnt
       und seit mindestens sechs Monaten bei alltäglichen Dingen Hilfe braucht, kann von der AHV eine
-      Hilflosenentschädigung bekommen. Reicht das eigene Geld für das Heim oder die Pflege nicht, helfen unter
-      Bedingungen die Ergänzungsleistungen von Bund und Kantonen.
+      Hilflosenentschädigung bekommen. Wer nur leicht hilflos ist und im Heim lebt, bekommt keine. Reicht das eigene
+      Geld für das Heim oder die Pflege nicht, helfen unter Bedingungen die Ergänzungsleistungen von Bund und Kantonen.
     read: [gesetz.ahvg-43bis, c-7.1, amt.ahv-statistik, d-6.1]
 
   ergaenzungsleistungen:
@@ -2206,9 +2208,10 @@ answers:
     text: >-
       Artikel 112 nennt keine Beträge, aber Regeln. Die Renten müssen den Existenzbedarf angemessen decken. Die höchste
       Rente darf nicht mehr als doppelt so hoch sein wie die kleinste. Alle Renten müssen mindestens mit den Preisen
-      steigen. Bezahlt wird die AHV vor allem aus Beiträgen und vom Bund, und der Bund trägt höchstens die Hälfte der Ausgaben. Wie
-      hoch die Renten sind, regelt das Gesetz.
-    read: [gesetz.bv-112, gesetz.bv-111]
+      steigen. Bezahlt wird die AHV vor allem aus Beiträgen und vom Bund, und der Bund trägt höchstens die Hälfte der
+      Ausgaben. Eine Übergangsbestimmung in Artikel 197 gibt dazu Anspruch auf die 13. Altersrente. Wie hoch die Renten
+      sind, regelt das Gesetz.
+    read: [gesetz.bv-112, gesetz.bv-111, gesetz.bv-197]
 
   drei_saeulen:
     question: Was sind die drei Säulen?
@@ -2324,7 +2327,7 @@ answers:
     text: >-
       Am 29. November 2026 haben Volk und Stände mehr Mehrwertsteuer für die 13. Altersrente abgelehnt. Am 3. März
       2024 haben sie die 13. Altersrente angenommen und Rentenalter 66 abgelehnt. Am 25. September 2022 haben sie die
-      Reform AHV 21 angenommen, mit Rentenalter 65 auch für Frauen. Am 19. Mai 2019 wurde die Vorlage zur Steuerreform
+      Reform AHV 21 angenommen, mit Rentenalter 65 auch für Frauen ab Jahrgang 1964. Am 19. Mai 2019 wurde die Vorlage zur Steuerreform
       und zur AHV angenommen. Am 24. September 2017 wurde die Reform «Altersvorsorge 2020» abgelehnt.
     read: [amt.abstimmungen-bisher, amt.abstimmung-2026, amt.ahv-21]
 
@@ -2364,12 +2367,12 @@ answers:
       - Bekommt jeder AHV?
       - Habe ich ein Recht auf AHV?
     text: >-
-      Alle, die das Referenzalter erreicht und mindestens ein volles Jahr lang Beiträge bezahlt haben. Das
-      Referenzalter ist 65 Jahre, für Frauen mit Jahrgang 1961 bis 1963 etwas tiefer. Als Beitragsjahr zählt auch
-      eines mit einer Gutschrift für Kinder oder für gepflegte Angehörige. Von den Beiträgen selbst befreit eine
-      Gutschrift nicht. Dazu gibt es Renten für Witwen, Witwer und Waisen. Wer keinen Schweizer Pass hat und im
-      Ausland wohnt, bekommt die Rente nur, wenn ein Abkommen es vorsieht. Wie hoch sie ist, hängt von den
-      Beitragsjahren und vom Einkommen ab.
+      Alle, die das Referenzalter erreicht und mindestens ein volles Jahr lang Beiträge bezahlt haben. Das Referenzalter
+      ist 65 Jahre für Männer und für Frauen ab Jahrgang 1964. Für Frauen bis Jahrgang 1960 ist es 64, für die Jahrgänge
+      1961 bis 1963 liegt es dazwischen. Als Beitragsjahr zählt auch eines mit einer Gutschrift für Kinder oder für
+      gepflegte Angehörige. Von den Beiträgen selbst befreit eine Gutschrift nicht. Dazu gibt es Renten für Witwen,
+      Witwer und Waisen. Wer keinen Schweizer Pass hat und im Ausland wohnt, bekommt die Rente nur, wenn ein Abkommen es
+      vorsieht. Wie hoch sie ist, hängt von den Beitragsjahren und vom Einkommen ab.
     read: [gesetz.ahvg-21, gesetz.ahvg-29, amt.beitraege-ohne-arbeit, gesetz.ahvg-18, c-1.1]
     holds:
       - p reference_age_men base = 65
@@ -2499,12 +2502,12 @@ answers:
     text: >-
       Das hängt davon ab, wie gross die Änderung ist und welches Jahr man anschaut. Hier eine Auswahl, die Änderungen
       gelten ab 2030. Ohne Reform stehen Ende 2040 noch [[q fund_ratio base 2040]] der Ausgaben eines Jahres im Fonds
-      und Ende 2070 [[q fund_ratio base 2070]]. Mit Rentenalter 66 sind es
-      [[q fund_ratio beispiel-referenzalter_66 2040]] und [[q fund_ratio beispiel-referenzalter_66 2070]]. Mit einem
-      halben Punkt mehr Lohnbeitrag sind es [[q fund_ratio beispiel-lohnbeitraege 2040]] und
+      und Ende 2070 [[q fund_ratio base 2070]]. Mit Rentenalter 66 sind es 2040
+      [[q fund_ratio beispiel-referenzalter_66 2040]] und 2070 [[q fund_ratio beispiel-referenzalter_66 2070]]. Mit
+      einem halben Punkt mehr Lohnbeitrag sind es [[q fund_ratio beispiel-lohnbeitraege 2040]] und
       [[q fund_ratio beispiel-lohnbeitraege 2070]], mit einem Punkt mehr Mehrwertsteuer
-      [[q fund_ratio beispiel-mehrwertsteuer 2040]] und [[q fund_ratio beispiel-mehrwertsteuer 2070]]. Folgen die
-      Renten weniger stark den Löhnen, sind es [[q fund_ratio beispiel-mischindex_viertel 2040]] und
+      [[q fund_ratio beispiel-mehrwertsteuer 2040]] und [[q fund_ratio beispiel-mehrwertsteuer 2070]]. Folgen die Renten
+      weniger stark den Löhnen, sind es [[q fund_ratio beispiel-mischindex_viertel 2040]] und
       [[q fund_ratio beispiel-mischindex_viertel 2070]]. Hätte es die 13. Altersrente nie gegeben, wären es
       [[q fund_ratio beispiel-ohne_13_altersrente 2040]] und [[q fund_ratio beispiel-ohne_13_altersrente 2070]]. Eine
       Empfehlung ist das nicht.
@@ -2971,10 +2974,10 @@ answers:
       - Reicht ein halbes Jahr länger arbeiten?
       - Welches Rentenalter wäre nötig?
     text: >-
-      Es kommt auf das Ziel an. Damit das Geld im Fonds bis 2130 nicht ausgeht, genügen nach dieser Rechnung 65
-      Jahre und neun Monate für Frauen und Männer. Das Rentenalter steigt dabei ab 2030 in Schritten. Mit 65 Jahren
-      und sechs Monaten ist das Geld [[m fund_used_up_first beispiel-rentenalter_65_5]] aufgebraucht. Damit der Fonds
-      Ende 2050 so gross ist wie die Ausgaben eines Jahres, braucht es mehr als 66 Jahre. Mit 66 steht er dann bei
+      Es kommt auf das Ziel an. Damit das Geld im Fonds bis 2130 nicht ausgeht, genügen nach dieser Rechnung 65 Jahre
+      und neun Monate für Frauen und Männer. Das Rentenalter steigt dabei ab 2030 in Schritten. Mit 65 Jahren und sechs
+      Monaten ist das Geld [[m fund_used_up_first beispiel-rentenalter_65_5]] aufgebraucht. Damit der Fonds Ende 2050 so
+      gross ist wie die Ausgaben eines Jahres, braucht es mehr als 66 Jahre. Mit 66 steht er Ende 2050 bei
       [[q fund_ratio beispiel-referenzalter_66 2050]], mit 67 bei [[q fund_ratio beispiel-rentenalter_67 2050]]. Eine
       Empfehlung ist das nicht.
     setting: beispiel-rentenalter_65_75
