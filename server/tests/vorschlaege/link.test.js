@@ -8,6 +8,8 @@ import { exportFor } from "../../src/oeffentlich/index.js";
 import { closeLink, isLinkOpen, sharedDocument } from "../../src/oeffentlich/link.js";
 import { clock, db } from "../../src/plattform/index.js";
 import { advanceClock } from "../../src/plattform/uhr.js";
+import { sendQueued } from "../../src/plattform/warteliste.js";
+import { mailText } from "../../src/rahmen/bausteine.js";
 import { FUND } from "../grafiken/zahlen.js";
 import { approve, contentOf, propose, start } from "./hilfe.js";
 
@@ -227,7 +229,11 @@ test("das Team schliesst den Link zu einem gemeldeten Entwurf: Protokoll, Mail, 
     { actor_id: "team", action: "draft.close", object: `entwurf:${one.code}`, reason: "privat" },
   ]);
   await server.settle();
-  assert.equal(await db.value("SELECT count(*) FROM mail_queue WHERE template = 'link_closed'"), 1);
+  await sendQueued();
+  const [mail] = server.mail.box.filter(({ template }) => template === "link_closed");
+  const text = Object.values(mailText(mail.template, mail.data)).join("\n");
+  assert.match(text, new RegExp(`${one.code}[^]*/regeln#privat`));
+  assert.doesNotMatch(text, /Beispielperson|Ein Vorschlag|Adresse weglassen|undefined|–|;/, "Titel, Name und Satz stehen nie in der Mail");
   assert.equal(await goneBefore(one.id, "hidden"), true, "eine ältere Sicherung öffnet ihn nicht wieder");
   assert.deepEqual((await exportFor("p1")).closed_links, [
     { code: one.code, because: "draft", rule: "privat", reason: "Bitte die Adresse weglassen.", at: clock.now() },

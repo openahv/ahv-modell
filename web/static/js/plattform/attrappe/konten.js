@@ -399,7 +399,7 @@ export const handlers = {
       (entry) => entry.owner === member.id && entry.editions.length && (query.document === undefined || entry.id === query.document),
     );
     if (query.document !== undefined && !given.length) throw new Refusal("not_found");
-    for (const document of given) document.editions = []; // Widerrufen heisst löschen
+    for (const document of given) Object.assign(document, { editions: [], share_token: null, is_unnamed: true }); // Widerrufen heisst löschen, und der Link ist zu
   },
   forgotPassword: () => null,
   resetPassword({ body }) {
