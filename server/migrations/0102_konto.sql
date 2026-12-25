@@ -33,6 +33,7 @@ CREATE TABLE profile (
   hidden_at             TEXT,                                -- vom Team verborgen, oder vorläufig von der Seite
   hidden_by             TEXT,                                -- member.id des Teams oder «system»
   hidden_rule           TEXT,
+  hidden_reason         TEXT CHECK (hidden_reason IS NULL OR (hidden_at IS NOT NULL AND length(hidden_reason) <= 1000)), -- Satz des Teams an die Person, sieht nur sie. NULL = vorläufig verborgen
   revision              INTEGER NOT NULL DEFAULT 1,
   updated_at            TEXT NOT NULL,
   CHECK ((speaks_for = '') = (speaks_for_confirmed_at IS NULL)), -- unbestätigt steht es nur in «pending»

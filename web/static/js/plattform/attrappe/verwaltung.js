@@ -74,8 +74,9 @@ const PERSON = {
   revoke: (member) => member.verified && Object.assign(member, { verified: false }),
   end_sessions: () => true,
   reset_factors: (member) => !member.reset && Object.assign(member, { reset: true }),
-  hide: (member, { rule }) => !member.hidden && Object.assign(member, { hidden: true, hidden_rule: rule }),
-  show: (member) => member.hidden && Object.assign(member, { hidden: false, hidden_rule: null }),
+  hide: (member, { rule, reason }) =>
+    !member.hidden && Object.assign(member, { hidden: true, hidden_rule: rule, hidden_reason: reason?.trim() || null }),
+  show: (member) => member.hidden && Object.assign(member, { hidden: false, hidden_rule: null, hidden_reason: null }),
 };
 
 function decidePerson({ state, path, body, member: by }) {

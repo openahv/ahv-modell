@@ -233,24 +233,21 @@ function confirm(state, member, body) {
   if (chosen.some(({ proof, strength }) => !proof || (strength === "strong" && !canBeStrong(proof)))) throw invalid("proofs");
   const sources = new Set(chosen.map(({ proof }) => (proof.method === "call" ? "call" : rootOf(domainOf(proof))))).size;
   if (!chosen.some(({ strength }) => strength === "strong") && sources < 2) throw invalid("proofs");
-  const made = [];
-  for (const { proof, strength } of chosen) {
-    const isPage = proof.method === "back_link";
-    if (proof.method === "call" || (isPage && (proof.place !== "org_page" || strength === "weak"))) continue;
-    const given = body.organisation?.name?.trim() && body.organisation.audience ? body.organisation : null;
-    const organisation = given ?? known(state, proof);
-    if (!organisation) throw invalid("organisation");
-    if (proof.method === "org_email" && strength === "strong" && !proof.invited && !organisation.staff_page) throw invalid("organisation.staff_page");
-    if (given)
-      made.push({
-        domain: isPage ? rootOf(domainOf(proof)) : domainOf(proof),
-        name: given.name.trim(),
-        audience: given.audience,
-        staff_page: given.staff_page ?? null,
-        checked_at: now(),
-      });
+  // Was mitkommt, gilt nur für die eine Domain, zu der noch etwas fehlt
+  const needsPage = ({ proof, strength }) => proof.method === "org_email" && strength === "strong" && !proof.invited;
+  const open = chosen
+    .filter(({ proof, strength }) => proof.method === "org_email" || (proof.place === "org_page" && strength === "strong"))
+    .map((entry) => ({ ...entry, known: known(state, entry.proof) }))
+    .filter((entry) => !entry.known || (needsPage(entry) && !entry.known.staff_page));
+  if (open.length) {
+    const [domain, ...others] = open.map(({ proof }) => (proof.method === "back_link" ? rootOf(domainOf(proof)) : domainOf(proof)));
+    if (others.some((other) => other !== domain)) throw invalid("organisation");
+    const { name = "", audience, staff_page: page = null } = body.organisation ?? {};
+    if (!name.trim() || !audience) throw invalid(open[0].known ? "organisation.staff_page" : "organisation");
+    if (!page && open.some(needsPage)) throw invalid("organisation.staff_page");
+    const made = { domain, name: name.trim(), audience, staff_page: page, checked_at: now() };
+    state.orgDomains = [...(state.orgDomains ?? []).filter((old) => old.domain !== domain), made];
   }
-  state.orgDomains = [...(state.orgDomains ?? []).filter((old) => !made.some((entry) => entry.domain === old.domain)), ...made];
   const label = `Person bestätigt über ${chosen
     .map(({ proof }) => (proof.method === "call" ? "ein Gespräch" : domainOf(proof)))
     .join(" und ")}, ${month.format(new Date(now()))}`;

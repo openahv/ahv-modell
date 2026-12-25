@@ -4,10 +4,23 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { openPage, preview, textsOf } from "../hilfe/seite.js";
 
+const { answer, HANDLERS } = await import("../../../web/static/js/plattform/attrappe.js");
+
 const CODE = "123456";
 const PASSWORD = "vier Velos im Regen";
 const MAIL = "beispiel-g@beispiel.test";
 const TEXTS = textsOf("konten");
+const HELP = textsOf("hilfe");
+
+/** Das Team tut dazwischen etwas. Gibt zurück, was der Server antwortet. */
+async function byTeam(method, path, body = null) {
+  const before = preview.who;
+  preview.be("beispiel-team", { freshUntil: "2999-01-01T00:00:00.000Z" });
+  const { status, body: content } = await answer(method, path, body);
+  assert.ok(status < 300, `${path}: ${status} ${JSON.stringify(content)}`);
+  preview.be(before);
+  return content;
+}
 
 // ---- Eröffnen -----------------------------------------------------------------------------------------------------------------------------------------
 
@@ -362,6 +375,46 @@ test("ein Gerät abmelden, und überall", async () => {
   await page.press("Überall abmelden");
   assert.equal(await page.leaves(), "/");
   assert.equal(preview.who, "");
+});
+
+/** Schreibt den Einspruch im Fenster «Hilfe» und schickt ihn ab. */
+async function object(page) {
+  await page.press("Einspruch erheben");
+  await page.fill(HELP["einspruch.text"], "Die Angabe stimmt, siehe Webseite.");
+  await page.press(HELP["senden.knopf"]);
+  await page.see(HELP["gesendet.titel"]);
+}
+
+test("verborgenes Profil: Die Person liest Regel und Satz, und der Einspruch geht mit einem Klick", async () => {
+  let page = await openPage("konto", { who: "beispiel-g" });
+  await page.see("Interessenbindungen");
+  page.hides("verborgen");
+  await byTeam("POST", "/admin/people/beispiel-g", { decision: "hide", rule: "taeuschung", reason: "Die Stelle gibt es nicht." });
+  page = await openPage("konto", { who: "beispiel-g", keep: true });
+  await page.see("Das Team hat Ihr Profil verborgen");
+  await page.see("Grund: Die Stelle gibt es nicht.");
+  assert.equal(document.querySelector('a[href="/regeln#taeuschung"]')?.textContent, "Diese Regel ist gemeint");
+  await page.see("Möglich bis");
+  await object(page);
+});
+
+test("abgelehnter Nachweis: Der Grund steht da, und ein Einspruch geht auch hier", async () => {
+  await openPage("konto", { who: "beispiel-h" });
+  const { details } = await byTeam("GET", "/admin/verifications/beispiel-h");
+  await byTeam("POST", "/admin/verifications/beispiel-h", { decision: "reject", seen: details.seen, reason: "Das Gespräch kam nicht zustande." });
+  const page = await openPage("konto", { who: "beispiel-h", keep: true });
+  await page.see("Das Gespräch kam nicht zustande.");
+  await object(page);
+});
+
+test("vorläufig verborgen: Es gibt noch nichts, wogegen sich ein Einspruch richtet", async (t) => {
+  t.mock.method(HANDLERS, "getProfile", ({ state }) => ({
+    ...state.profiles["beispiel-g"],
+    hidden: { preliminary: true, rule: null, reason: null, can_object_until: null },
+  }));
+  const page = await openPage("konto", { who: "beispiel-g" });
+  await page.see("Ihr Profil ist vorläufig verborgen, bis ein Mensch im Team es angeschaut hat");
+  page.hides("Einspruch erheben");
 });
 
 test("die Ereignisse stehen in Worten da", async () => {

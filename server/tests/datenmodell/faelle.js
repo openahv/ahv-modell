@@ -416,6 +416,7 @@ blocks("eigenes Profil wieder verbergen oder zeigen", [
   NOW,
 ]);
 blocks("Profil verbergen ohne Regel", ["UPDATE profile SET hidden_at = ?, hidden_by = 't1' WHERE member_id = 'p1'", NOW]);
+blocks("Satz zu einem Profil, das niemand verborgen hat", ["UPDATE profile SET hidden_reason = 'Darum' WHERE member_id = 'p1'"]);
 blocks(
   "vorläufig verborgen, zweimal dieselbe Fassung",
   ...FIRST,
