@@ -18,6 +18,8 @@ Kleine Verbesserungen an der Webseite. Am Modell und an seinen Zahlen ändert si
   Annahme, und die Folien gelten alle für den gewählten Zeitraum.
 - **Grafiken und Tabellen.** Jede Grafik lässt sich als Bild mit Quelle sichern. Die Tabelle darunter zeigt ihre Beschreibung ganz.
   CSV-Dateien zeigen in Excel die Umlaute richtig.
+- **Achsen.** Neben jedem Strich steht genau sein Wert. Bisher rundete die Seite manche Zahl an der Achse, zum Beispiel stand «13» beim
+  Strich für 12,5. Linien, Tabellen und Ergebnisse waren davon nicht betroffen.
 - **Texte.** Die Startseite sagt im ersten Absatz nur noch, wann das Geld im Fonds aufgebraucht ist. Seiten heissen überall gleich,
   und Fachwörter wie Mischindex oder Vorbezug sind beim Antippen erklärt.
 
