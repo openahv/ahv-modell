@@ -14,6 +14,7 @@ CREATE TABLE stop_list (
                        'erased',                             -- Konto, Dokument, Notiz oder eigene Meldung gelöscht
                        'editions_erased',                    -- Einwilligung widerrufen oder im Papierkorb: alle Fassungen bis zu diesem Zeitpunkt weg
                        'hidden', 'withdrawn',                -- alle erschienenen Fassungen verborgen oder zurückgezogen
+                       'link_closed',                        -- geheimer Link zu einem gemeldeten Entwurf geschlossen. Was erschienen ist, bleibt sichtbar
                        'blocked', 'team_ended',              -- Konto gesperrt, Rolle im Team beendet
                        'revoked',                            -- Bestätigung der Person entzogen
                        'renamed',                            -- neuer Name. Den Namen kennt die Liste nicht, darum bleibt nach dem Zurückspielen alles zu, bis das Team ihn neu einträgt

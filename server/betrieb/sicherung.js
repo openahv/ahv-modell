@@ -11,6 +11,7 @@ import { BY_ITSELF } from "../src/konten/aufraeumen.js";
 import { OPERATOR } from "../src/konten/entscheide.js";
 import { copyNow, noteCopy } from "../src/konten/nachtkopie.js";
 import { applyList } from "../src/konten/wiederherstellen.js";
+import { openLink } from "../src/oeffentlich/sperre.js";
 import { clock, db, secondDb } from "../src/plattform/index.js";
 import { sqliteDriver } from "../src/plattform/sqlite.js";
 import { Refused } from "./abbruch.js";
@@ -44,6 +45,7 @@ const NAMES = {
   editions_erased: "Fassungen gelöscht",
   hidden: "verborgen",
   withdrawn: "zurückgezogen",
+  link_closed: "geheimer Link geschlossen",
   blocked: "gesperrt",
   team_ended: "nicht mehr im Team",
   revoked: "Bestätigung entzogen",
@@ -69,6 +71,12 @@ async function cleanUp({ say, closedAt }) {
   const people = await db.value("SELECT count(*) FROM profile WHERE hidden_rule = 'zurueckgespielt'");
   if (hidden.length) say(`Wieder verborgen, das Team entscheidet neu: ${hidden.map((row) => row.code).join(", ")}`);
   if (people) say(`Verborgene Profile, das Team entscheidet neu: ${people}`);
+  const links = await db.all(
+    "SELECT d.code FROM link_gate g JOIN document d ON d.id = g.document_id WHERE g.rule = 'zurueckgespielt' ORDER BY d.code",
+  );
+  if (links.length)
+    say(`Geheime Links, die das Team geschlossen hatte: ${links.map((row) => row.code).join(", ")}. Sie bleiben zu, bis jemand neu entscheidet.
+Steht die Meldung dazu nicht mehr in der Verwaltung, öffnet «link-zulassen» den Link wieder.`);
   const renamed = (await goneEntries("renamed")).length;
   if (renamed) say(`Neuer Name: ${renamed} Personen. War er noch nicht in der Kopie, bekommen sie eine Mail und bestätigen sich neu.`);
   const lost = await db.all(
@@ -292,6 +300,18 @@ export const commands = {
       for (const id of back) await forgetGone(id, "erased");
       await db.batch([audit(OPERATOR, "list.forget", "loeschliste", `${back.length} Einträge seit ${from}`)]);
       say(`${back.length} Einträge gestrichen. Jetzt zurücksetzen, sonst sind sie weiterhin weg.`);
+    },
+  },
+  "link-zulassen": {
+    args: "<kennung des entwurfs>",
+    what: "lässt den geheimen Link zu einem Entwurf wieder zu, wenn nach dem Zurückspielen die Meldung dazu fehlt",
+    async run({ args: [code = ""], say }) {
+      await openLink(code.toUpperCase(), OPERATOR).catch((error) => {
+        if (error.code === "not_found")
+          throw new Refused("Diesen Entwurf gibt es nicht. Es fehlt die Kennung, zum Beispiel K7M2QX, oder sie stimmt nicht.");
+        throw error.code === "conflict" ? new Refused("Dieser Link ist nicht geschlossen.") : error;
+      });
+      say("Der Link ist wieder zugelassen. Die Person bekommt eine Mail und schaltet ihn an ihrem Arbeitsplatz ein.");
     },
   },
   "nach-ruecksprung": {
