@@ -124,8 +124,8 @@ export const SAVING = [
   },
   saving(
     "was nur im Fenster steht, ist weg, sobald es anderswo im Papierkorb liegt",
-    '!(gone && place === "device")',
-    "!gone",
+    '!(isStuck && place === "device")',
+    "!isStuck",
     "fremden Gerät steht es nur",
   ),
   saving("nach dem Übernehmen hört das alte Fenster zu früh auf", "!draft.isClosed &&", "!draft.state.readOnly &&", "auch das Letzte unterwegs"),
