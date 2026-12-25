@@ -161,6 +161,7 @@
   .r-cases .r-fall { --middle: calc(100% - 0.7rem); justify-self: stretch; padding-bottom: 1.4rem; }
   .r-cases .r-fall > [aria-hidden] { display: flex; justify-content: space-between; }
   .r-cases .r-fall b, .r-cases .r-fall .r-low { position: static; margin: 0; transform: none; }
+  .r-cases .r-fall :is(.r-zero, .r-goal) { top: calc(100% - 1.4rem); } /* sonst liefen die Linien durch die Zahlen */
 }
 
 @container (min-width: 44rem) {
