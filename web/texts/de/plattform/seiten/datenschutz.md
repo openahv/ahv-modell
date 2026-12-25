@@ -36,7 +36,7 @@ Nach dem Senden ohne Konto steht ein Haken bei «Auf diesem Gerät merken». Las
 <dl class="p-facts">
 <div><dt>Mail-Adresse</dt><dd>Zum Anmelden und für wichtige Nachrichten. Sie erscheint nirgends auf der Seite. <strong>Bis Sie das Konto löschen</strong></dd></div>
 <div><dt>Zugang</dt><dd>Fingerabdruck, Gesicht und PIN bleiben auf Ihrem Gerät. Wir haben davon nur einen öffentlichen Schlüssel, den Namen und die Art des Geräts. Der Schlüssel Ihrer App liegt verschlüsselt bei uns. Passwort und Ersatzcodes stehen nur als Prüfwert da, nie im Wortlaut. Dazu speichern wir, seit wann ein Zugang gilt und welche Ersatzcodes schon gebraucht sind. Ob ein Passwort in einem bekannten Datenleck vorkommt, fragen wir beim Dienst Have I Been Pwned. Dorthin gehen nur fünf Zeichen eines Prüfwerts, nie das Passwort und nie Ihre Adresse. <strong>Bis Sie den Zugang entfernen</strong></dd></div>
-<div><dt>Vorschläge, Notizen, Folien, Merkliste</dt><dd>Ihre Arbeit. Privat, bis Sie sie teilen oder veröffentlichen. <strong>Bis Sie sie löschen.</strong> Notizen sind dann sofort weg. Vorschläge, Grafiken und Folien liegen noch 30 Tage im Papierkorb, nur für Sie</dd></div> <!--ab 2-->
+<div><dt>Vorschläge, Grafiken, Folien, Notizen, Merkliste</dt><dd>Ihre Arbeit. Privat, bis Sie sie teilen oder veröffentlichen. <strong>Bis Sie sie löschen.</strong> Notizen sind dann sofort weg. Vorschläge, Grafiken und Folien liegen noch 30 Tage im Papierkorb, nur für Sie</dd></div> <!--ab 2-->
 <div><dt>Name, Tätigkeit, Interessenbindungen</dt><dd>Ihr Profil. Dazu gehören die Adresse Ihrer Webseite, für wen Sie sprechen und was Sie über sich schreiben. Schaut das Team eine neue Angabe zuerst an, speichern wir auch diese und seine Antwort. Andere sehen das Profil nur, solange ein Vorschlag von Ihnen öffentlich ist. <strong>Bis Sie das Konto löschen</strong></dd></div>
 <div><dt>Ihr Ja</dt><dd>Wozu Sie Ja gesagt haben, zu welchem Wortlaut und wann, auch wann Sie es zurückgezogen haben. So lässt es sich später nachweisen. <strong>Bis Sie das Konto löschen</strong></dd></div>
 <div><dt>Angaben zum Konto</dt><dd>Wann Sie es eröffnet haben, der Tag Ihres letzten Besuchs, welche Hinweise Sie schon kennen und ob es gesperrt ist, zum Team gehört oder Dienst hat. <strong>Bis Sie das Konto löschen</strong></dd></div>
@@ -93,12 +93,12 @@ Vorschläge zur AHV können politische Ansichten zeigen. Solche Daten schützt d
 
 **Beim Eröffnen des Kontos**
 
-> Ich bin einverstanden, dass OpenAHV meine Vorschläge, Notizen und Folien speichert. Darin kann stehen, was ich politisch denke. Solche Daten schützt das Gesetz besonders. Auf der Plattform sieht sie niemand ausser mir, bis ich sie teile oder veröffentliche. Die zwei Personen, die den Server betreiben, könnten sie technisch lesen und tun das nur, wenn es für den Betrieb nötig ist. Ich kann mein Konto jederzeit löschen.
+> Ich bin einverstanden, dass OpenAHV meine Vorschläge, Grafiken, Folien und Notizen speichert. Darin kann stehen, was ich politisch denke. Solche Daten schützt das Gesetz besonders. Auf der Plattform sieht sie niemand ausser mir, bis ich sie teile oder veröffentliche. Die zwei Personen, die den Server betreiben, könnten sie technisch lesen und tun das nur, wenn es für den Betrieb nötig ist. Ich kann mein Konto jederzeit löschen.
 
 Ziehen Sie dieses Ja zurück, löschen Sie damit Ihr Konto.
 
 **Vor jedem Veröffentlichen** <!--ab 2-->
 
-> Alle dürfen diesen Vorschlag mit meinem Namen, meiner Tätigkeit und meinen Interessenbindungen lesen. Ziehe ich ihn zurück, bleibt er mit einem Vermerk lesbar, damit Zitate stimmen. Lösche ich ihn, ist er weg. Was andere bis dahin kopiert haben, kann OpenAHV nicht zurückholen. <!--ab 2-->
+> Alle dürfen sehen, was ich hier einreiche, zusammen mit meinem Namen, meiner Tätigkeit und meinen Interessenbindungen. Ziehe ich es zurück, bleibt es mit einem Vermerk sichtbar, damit Zitate stimmen. Lösche ich es, ist es weg. Was andere bis dahin kopiert haben, kann OpenAHV nicht zurückholen. <!--ab 2-->
 
-Ziehen Sie dieses Ja zurück, verschwindet der Vorschlag mit allen Fassungen von der Seite. <!--ab 2-->
+Ziehen Sie dieses Ja zurück, verschwindet alles dazu von der Seite, auch ältere Fassungen. <!--ab 2-->
