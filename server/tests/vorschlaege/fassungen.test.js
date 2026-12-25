@@ -9,7 +9,7 @@ import { clock, db } from "../../src/plattform/index.js";
 import { advanceClock } from "../../src/plattform/uhr.js";
 import { sendQueued } from "../../src/plattform/warteliste.js";
 import { mailText } from "../../src/rahmen/bausteine.js";
-import { approve, contentOf, propose, resultFor, start } from "./hilfe.js";
+import { approve, contentOf, moreMonths, propose, resultFor, start } from "./hilfe.js";
 
 const TEAM = { id: "team" };
 // Spätere Stufen einer Reform stehen im Rechner unter «then». Als Name in einem Objekt verbietet es die Prüfung des Codes, darum so.
@@ -653,7 +653,7 @@ test("Hinweise: jeder Entscheid und jedes neue Ergebnis hat einen eigenen Code",
   );
   server.newModel("c", "2.2.0");
   const other = await resultFor(server, one.code, 1);
-  other.card.fund_months["2050"] += 1;
+  moreMonths(other, 1);
   await team("PUT", `/admin/results/${one.code}/1`, other);
   assert.deepEqual(
     (await noticesFor("p1")).filter(({ kind }) => kind === "new_model"),

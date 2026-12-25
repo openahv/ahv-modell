@@ -22,6 +22,8 @@ const notes = (name, from, to, only) => ({
 });
 const link = script("src/oeffentlich/link.js", "link");
 const allowed = script("src/oeffentlich/einreichen.js", "link");
+const side = script("../web/static/js/plattform/vorschlaege/vergleich.js", "liste");
+const single = script("../web/static/js/plattform/vorschlaege/vorschlag.js", "vorschlag");
 const preview = script("src/oeffentlich/seiten.js", "lesen");
 const compare = script("../web/static/js/plattform/vorschlaege/abgleich.js", "abgleich");
 const approval = script("../web/static/js/plattform/vorschlaege/freigabe.js", "freigabe");
@@ -211,9 +213,26 @@ export const EDITIONS = [
     'partsToMark(host.querySelector(".r-words"))) markTyped',
     "überall umrandet",
   ),
-  compare("ein Unterschied fällt nicht auf", "if (!isClose(here, stored)) return", "if (false) return", "andere Zahl"),
+  compare(
+    "ein Unterschied fällt nicht auf",
+    "if (!isNear(here, stored, tolerance)) return { quantity, year",
+    "if (false) return { quantity, year",
+    "nur die Karte",
+  ),
   compare("ohne gemeinsame Reihe heisst es «gleich»", "if (!compared) throw", "if (false) throw", "ohne gemeinsame"),
   compare("er vergleicht verschobene Jahre", "own[index + shift]", "own[index]", "andern Jahr"),
+  compare("eine falsche Karte fällt beim Weiterrechnen nicht auf", "if (!card || !ON_CARD[name]) continue;", "continue;", "nur die Karte"),
+  compare("er vergleicht immer mit dem mittleren Verlauf", "runs[scenario]", "runs.base", "anderes Szenario"),
+  compare("er rechnet nur die Einstellung der Person", '...["base", "low", "high"].map(', "...[].map(", "anderes Szenario"),
+  store("die Karte darf etwas anderes sagen als das Ergebnis", "const wrong = card && wrongOnCard(card, result);", "const wrong = null;", "."),
+  side("im Vergleich fehlen Bund und Kantone neben der AHV", '"other", "outside_federal", "outside_cantons"', '"other"', "Topf"),
+  side("der Vergleich verspricht immer dasselbe Modell", "shown.some((entry) => isFromOther(law, entry))", "false", "andere Fassung"),
+  single(
+    "niemand erfährt, dass ein Vorschlag noch nicht nachgerechnet ist",
+    "doc.result.model.fingerprint !== ctx.today.fingerprint",
+    "false",
+    "noch nicht gerechnet",
+  ),
   compare("ein neues Modell gilt als Fehler", "if (same || !sameModel) {", "if (same) {", "neueres Modell"),
   approval("das Team legt ab, ohne den Browser zu eichen", "const calibration = await calibrate({ signal });", "const calibration = [];", "."),
   form(

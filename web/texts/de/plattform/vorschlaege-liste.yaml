@@ -80,6 +80,8 @@ fehlt.fragen: "Häufige Fragen"
 fehlt.annahmen: "Annahmen"
 
 # --- Vergleich ---
+vergleich.gleiches_modell: "Alle mit demselben Modell gerechnet."
+vergleich.gemischt: "Nicht alle Zahlen hier kommen vom selben Stand des Modells. An der Spalte steht, wo er anders ist. Ein Unterschied kann auch daher kommen."
 vergleich.schieben: "Die Tabelle lässt sich nach rechts schieben."
 vergleich.tabelle: "Vorschläge im Vergleich"
 vergleich.frage: "Frage"

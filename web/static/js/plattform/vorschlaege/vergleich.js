@@ -16,6 +16,10 @@ const YEARS = [2050, 2070];
 const PENSION_YEAR = "2050";
 
 const known = (value) => typeof value === "number";
+// Was nicht zu den fünf Gruppen gehört, steht nur da, wenn es bei einem der Vorschläge auffällt. Bund und Kantone zahlen bei den zwei Töpfen auch neben der
+// AHV, das zählt nicht zur Summe
+const RARE = ["other", "outside_federal", "outside_cantons"];
+const paidBy = (entry, payer) => (payer.startsWith("outside_") ? (entry.outside?.[payer.slice("outside_".length)] ?? 0) : entry[payer]);
 
 function codesFromHash() {
   const parts = location.hash
@@ -148,9 +152,15 @@ function show({ t, place }) {
     );
   }
 
+  /** Ist eine Spalte mit einem anderen Stand des Modells gerechnet als das geltende Recht daneben? */
+  const isFromOther = (law, { document, result }) => {
+    const model = document.same_with ?? result?.model;
+    return Boolean(model && law?.model && model.fingerprint !== law.model.fingerprint);
+  };
+
   function table(law, shown) {
     const whoPays = [law?.who_pays, ...shown.map((entry) => entry.result?.who_pays)].filter(Boolean);
-    const values = whoPays.flatMap((data) => PERIODS.flatMap((period) => [...PAYERS, "other"].map((payer) => data[period][payer])));
+    const values = whoPays.flatMap((data) => PERIODS.flatMap((period) => [...PAYERS, ...RARE].map((payer) => paidBy(data[period], payer))));
     const scale = [Math.min(0, ...values), Math.max(0, ...values)];
     const row = (label, lawCell, cell) =>
       el(
@@ -167,8 +177,8 @@ function show({ t, place }) {
         el("th", { scope: "colgroup", colspan: shown.length + 2 }, el("span", {}, label, hint ? el("span", { class: "p-hint" }, ` ${hint}`) : null)),
       );
     const marker = (entry) => {
-      const model = entry.document.same_with ?? entry.result?.model;
-      if (!model || !law?.model || model.fingerprint === law.model.fingerprint) return null;
+      if (!isFromOther(law, entry)) return null;
+      const model = entry.document.same_with ?? entry.result.model;
       const key = model.version === law.model.version ? "vergleich.frueherer_stand" : "vergleich.andere_fassung";
       return el("span", { class: "v-andere" }, t(key, { version: model.version, heute: law.model.version }));
     };
@@ -198,8 +208,8 @@ function show({ t, place }) {
         );
       }),
     );
-    const rare = PERIODS.some((period) => whoPays.some((data) => Math.abs(data[period].other) >= OTHER_FROM));
-    const pick = (data, payer) => data && Object.fromEntries(PERIODS.map((period) => [period, data[period][payer]]));
+    const rare = RARE.filter((payer) => PERIODS.some((period) => whoPays.some((data) => Math.abs(paidBy(data[period], payer)) >= OTHER_FROM)));
+    const pick = (data, payer) => data && Object.fromEntries(PERIODS.map((period) => [period, paidBy(data[period], payer)]));
     const body = [
       group(t("karte.fonds"), t("karte.fonds_hinweis")),
       YEARS.map((year) =>
@@ -209,7 +219,7 @@ function show({ t, place }) {
         }),
       ),
       group(t("traeger.titel"), t("traeger.einheit")),
-      [...PAYERS, ...(rare ? ["other"] : [])].map((payer) =>
+      [...PAYERS, ...rare].map((payer) =>
         row(t(`traeger.${payer}`), payerCell(pick(law?.who_pays, payer), scale), (entry) => payerCell(pick(entry.result?.who_pays, payer), scale)),
       ),
       group(t("vergleich.weiter")),
@@ -266,6 +276,9 @@ function show({ t, place }) {
       el("p", {}, add),
       shown.length
         ? [
+            shown.some((entry) => isFromOther(law, entry))
+              ? el("p", { class: "hinweis" }, t("vergleich.gemischt"))
+              : el("p", { class: "p-hint" }, t("vergleich.gleiches_modell")),
             el("p", { class: "p-hint v-schieben" }, t("vergleich.schieben")),
             table(law, shown),
             together(shown, levers, leverWords),

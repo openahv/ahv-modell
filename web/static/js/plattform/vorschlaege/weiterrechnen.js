@@ -6,7 +6,7 @@ import { Rechenkern } from "../../rechenkern.js";
 import { call } from "../api.js";
 import { el, ready } from "../bausteine.js";
 import { textsOf } from "../texte.js";
-import { showComparison } from "./abgleich.js";
+import { runsToCheck, showComparison } from "./abgleich.js";
 import { settingsOf } from "./weiteradresse.js";
 import { leversKnown } from "./worte.js";
 
@@ -68,6 +68,11 @@ export async function start(spot, opened = location.hash) {
       ),
     );
   if (!isSame) return;
-  const answer = await (await kernel).nebenbei(settings.scenario, settings.values);
-  if (answer.ok) await showComparison(place, `${code}/${found.edition}`, { years: { from: laeufe.model.base_year }, yearly: answer.result.yearly });
+  const page = await kernel;
+  const mine = {};
+  for (const [name, scenario, values] of runsToCheck(known, settings)) {
+    const answer = await page.nebenbei(scenario, values);
+    mine[name] = answer.ok ? { years: { from: laeufe.model.base_year }, yearly: answer.result.yearly } : null;
+  }
+  if (Object.values(mine).some(Boolean)) await showComparison(place, `${code}/${found.edition}`, mine);
 }
