@@ -61,7 +61,9 @@ test("gemeldet und gleich danach gelöscht: Die Meldung bleibt offen, das Team s
   const { code } = await send(server, { kind: "threat", subject, body: "Das ist eine Drohung.", with_account: true }, { cookie: await signIn("p2") });
   await trash();
   await erase();
-  const reports = await db.all("SELECT kind, state, document_id, about_id, body IS NOT NULL AS told, evidence IS NOT NULL AS copied FROM ticket ORDER BY kind");
+  const reports = await db.all(
+    "SELECT kind, state, document_id, about_id, body IS NOT NULL AS told, evidence IS NOT NULL AS copied FROM ticket ORDER BY kind",
+  );
   assert.deepEqual(
     reports.map((row) => Object.values(row)),
     [
