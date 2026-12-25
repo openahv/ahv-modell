@@ -64,6 +64,47 @@ test("was nie im Konto ankam, muss dort niemand löschen, und eine leere Notiz g
   assert.deepEqual(await inAccount(), ["Jetzt schon"]);
 });
 
+test("ist das Konto voll, wartet nur die neue Notiz. Gelöschte gehen zuerst und machen ihr Platz", async () => {
+  const { browser } = await start();
+  const laptop = await browser();
+  const notebook = await opened(laptop.window());
+  const [long, short] = ["x".repeat(3000), "Kurz"].map((body) => notebook.write(noteAt(body)));
+  await pass(PACE.account);
+  await db.run("UPDATE space SET used = (SELECT allowed FROM own_space o WHERE o.owner_id = space.owner_id)");
+  notebook.write(noteAt("Eine mehr"));
+  notebook.write({ id: short, body: "Kurz, geändert" });
+  await pass(PACE.account);
+  const { problem, place, busy } = notebook.state;
+  assert.deepEqual([problem.code, problem.field, place, busy], ["too_large", "space", "device", false]);
+  assert.deepEqual(await inAccount(), ["Kurz, geändert", "x".repeat(3000)], "was nicht grösser wird, geht trotzdem");
+  const { asked } = laptop;
+  await pass(120_000, 10_000);
+  assert.equal(laptop.asked, asked, "dasselbe nochmals zu senden nützt nichts");
+  notebook.remove(long);
+  await pass(PACE.account);
+  assert.deepEqual(await inAccount(), ["Eine mehr", "Kurz, geändert"]);
+  assert.deepEqual([notebook.state.problem, notebook.state.place, laptop.entries.size], [null, "account", 0]);
+});
+
+test("im vollen Konto fragt es nicht alle zehn Sekunden wieder, auch wenn eine andere Notiz noch auf ihren Vorschlag wartet", async () => {
+  const { browser } = await start();
+  const laptop = await browser();
+  const notebook = await opened(laptop.window(), { isThere: async () => false });
+  await db.run("UPDATE space SET used = (SELECT allowed FROM own_space o WHERE o.owner_id = space.owner_id)");
+  const id = notebook.write(noteAt("Kein Platz"));
+  notebook.write(noteAt("Wartet auf ihren Vorschlag", { document: "vorschlag-nur-hier-beispiel" }));
+  await pass(PACE.account);
+  assert.equal(notebook.state.problem.field, "space");
+  const { asked } = laptop;
+  await pass(120_000, 10_000);
+  assert.equal(laptop.asked, asked);
+  await notebook.resume();
+  assert.ok(laptop.asked > asked, "wer es selbst nochmals versucht, bekommt eine Antwort");
+  notebook.remove(id);
+  await pass(PACE.account);
+  assert.equal(notebook.state.problem, null, "ohne diese Notiz ist auch das Problem weg");
+});
+
 test("fünfhundert Notizen lädt es einmal, danach holt es nur, was sich änderte", async () => {
   const { browser } = await start();
   const [laptop, phone] = [await browser(), await browser()];
@@ -241,6 +282,52 @@ test("zu einem neuen Vorschlag wartet die Notiz, bis er im Konto steht, und weis
   const late = notebook.write(noteAt("Zu spät", { document: "gibtesnichtgibtesnicht" }));
   await pass(PACE.account);
   assert.deepEqual([notebook.get(late).document, notebook.state.problem, (await inAccount()).length], [null, null, 3]);
+});
+
+test("wer weiterschreibt, während die Seite nach dem Vorschlag schaut, verliert keinen Buchstaben", async () => {
+  const { browser } = await start();
+  const window = (await browser()).window();
+  const draft = newDraft("proposal", { title: "Neu", draft: proposal() }, window);
+  draft.change((now) => void Object.assign(now.draft, { summary: "Los" }));
+  await draft.send();
+  let meanwhile = () => {};
+  const isThere = async () => {
+    meanwhile();
+    meanwhile = () => {};
+    return true;
+  };
+  const notebook = await opened(window, { isThere });
+  const id = notebook.write(noteAt("Erst", { document: draft.id }));
+  meanwhile = () => notebook.write({ id, body: "Erst und mehr" });
+  await pass(PACE.account);
+  await pass(PACE.account);
+  assert.deepEqual([await inAccount(), notebook.get(id).body, notebook.state.place], [["Erst und mehr"], "Erst und mehr", "account"]);
+});
+
+test("ist ein Vorschlag endgültig gelöscht, geht auch von seinen Notizen nichts mehr hinaus, was hier wartet oder gerade unterwegs ist", async () => {
+  const { browser } = await start();
+  const document = "vorschlag-weg-beispiel-1";
+  // Der Vorschlag geht, während die Notiz wartet, während die Seite nach ihm schaut und während die Notiz unterwegs ist
+  for (const moment of ["waiting", "looking", "sending"]) {
+    const laptop = await browser();
+    const window = laptop.window();
+    let notebook = null;
+    const goes = (now) => now === moment && notebook?.forget(document);
+    const isThere = async () => goes("looking") || moment !== "waiting";
+    const ask = async (method, ...rest) => {
+      if (method === "PUT") goes("sending");
+      return window.ask(method, ...rest);
+    };
+    notebook = await opened(window, { isThere, ask });
+    const problems = [];
+    notebook.subscribe(() => notebook.state.problem && problems.push(notebook.state.problem.code));
+    const id = notebook.write(noteAt("Zum gelöschten Vorschlag", { document }));
+    await pass(PACE.account);
+    goes("waiting");
+    await pass(PACE.account);
+    assert.deepEqual([notebook.get(id), notebook.all.length, notebook.state], [null, 0, { place: "account", busy: false, problem: null }], moment);
+    assert.deepEqual([laptop.entries.size, await inAccount(), problems], [0, [], []], moment);
+  }
 });
 
 test("auf einem fremden Gerät bleibt nichts liegen, und die Seite weiss, was noch fehlt", async () => {

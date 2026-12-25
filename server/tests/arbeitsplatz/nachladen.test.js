@@ -8,7 +8,7 @@ import { parse } from "yaml";
 import { bodyWith } from "../browser/rahmen.js";
 
 const window = new Window({ url: "https://openahv.test/rechner" });
-for (const name of ["document", "location", "Node", "CSS", "MutationObserver"])
+for (const name of ["document", "location", "Node", "CSS", "MutationObserver", "ResizeObserver"])
   Object.defineProperty(globalThis, name, { value: window[name], configurable: true });
 globalThis.addEventListener = window.addEventListener.bind(window);
 Object.assign(document.body.dataset, { page: "rechner", root: "/", plattform: "an", stufe: "3" });

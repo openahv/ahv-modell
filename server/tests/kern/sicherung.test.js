@@ -64,17 +64,21 @@ test("hin und zurück ist alles gleich, in beiden Datenbanken, mit allen Regeln"
 
 test("grosse Tabellen kommen in mehreren Stücken, und keine Zeile fehlt oder kommt doppelt", async (t) => {
   const { place } = await start(t, { filled: false });
-  await db.batch([
-    ["INSERT INTO auth_user (id, email, createdAt, updatedAt) VALUES ('p1', 'a@beispiel.test', 'x', 'x')"],
-    ["INSERT INTO member (id, created_at) VALUES ('p1', 'x')"],
-  ]);
+  // In ein Konto passen drei davon, mehr lässt die Datenbank nicht zu
+  await db.batch(
+    Array.from({ length: 20 }, (_, index) => [
+      ["INSERT INTO auth_user (id, email, createdAt, updatedAt) VALUES (?, ?, 'x', 'x')", `p${index}`, `p${index}@beispiel.test`],
+      ["INSERT INTO member (id, created_at) VALUES (?, 'x')", `p${index}`],
+    ]).flat(),
+  );
   const text = (index) => JSON.stringify("ä".repeat(150_000) + index);
   for (let i = 0; i < 60; i += 1)
     await db.batch([
       [
-        "INSERT INTO document (id, code, kind, owner_id, draft, created_at, updated_at) VALUES (?, ?, 'proposal', 'p1', ?, 'x', 'x')",
+        "INSERT INTO document (id, code, kind, owner_id, draft, created_at, updated_at) VALUES (?, ?, 'proposal', ?, ?, 'x', 'x')",
         `dokument-nummer-${1000 + i}-xx`,
         `C${10000 + i}`,
+        `p${i % 20}`,
         text(i),
       ],
     ]);

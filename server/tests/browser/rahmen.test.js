@@ -9,9 +9,23 @@ import { fakeIndexedDb } from "../hilfe/browserdatenbank.js";
 import { bodyWith } from "./rahmen.js";
 
 const window = new Window({ url: "https://openahv.test/rechner" });
-for (const name of ["document", "location", "Node", "CSS", "KeyboardEvent", "MouseEvent", "FocusEvent"])
+for (const name of ["document", "location", "Node", "CSS", "KeyboardEvent", "MouseEvent", "FocusEvent", "MutationObserver"])
   Object.defineProperty(globalThis, name, { value: window[name], configurable: true });
 globalThis.addEventListener = window.addEventListener.bind(window);
+// Ohne Bildschirm hat nichts eine Grösse. Darum sagt der Test, wann sich die Masse ändern: sizes.changed()
+let sizes = null;
+globalThis.ResizeObserver = class {
+  constructor(run) {
+    Object.assign(this, { run, seen: new Set() });
+    sizes = this;
+  }
+  observe(node) {
+    this.seen.add(node);
+  }
+  changed() {
+    this.run([...this.seen].map((target) => ({ target })));
+  }
+};
 // Ohne «page» lädt der Rahmen keine Notizen. Sonst fragte er in jeder Prüfung noch nach anderem.
 Object.assign(document.body.dataset, { root: "/", plattform: "an", stufe: "3" });
 
@@ -312,17 +326,56 @@ test("eine Formel oder Tabelle, die breiter ist als ihr Platz, ist mit der Tasta
     Object.defineProperty(node, "clientWidth", { get: () => width });
   }
   await openPage();
+  sizes.changed();
   assert.deepEqual(
     [wide, narrow, table].map((node) => node.getAttribute("tabindex")),
     [null, null, null],
   );
   width = 320; // das Fenster wird schmal
-  window.dispatchEvent(new window.Event("resize"));
+  sizes.changed();
   assert.deepEqual(
     [wide, narrow, table].map((node) => node.getAttribute("tabindex")),
     ["0", null, "0"],
   );
+  assert.equal(wide.getAttribute("role"), null, "eine Formel bleibt eine Formel");
   width = 900;
-  window.dispatchEvent(new window.Event("resize"));
+  sizes.changed();
   assert.equal(wide.getAttribute("tabindex") ?? table.getAttribute("tabindex"), null);
+});
+
+test("was erst später erscheint, ist auch erreichbar, sobald es zu breit ist, und heisst wie seine Tabelle", async () => {
+  await openPage();
+  const later = document.createElement("section");
+  later.innerHTML = '<div class="v-slide"><table><caption>Wer zahlt? <span>Milliarden Franken</span></caption></table></div>';
+  const field = later.firstElementChild;
+  let needs = 600;
+  Object.defineProperty(field, "scrollWidth", { get: () => Math.max(needs, 288) });
+  Object.defineProperty(field, "clientWidth", { get: () => 288 });
+  const state = () => ["tabindex", "role", "aria-label"].map((name) => field.getAttribute(name));
+  document.body.append(later);
+  await until(() => sizes.seen.has(field));
+  sizes.changed();
+  assert.deepEqual(state(), ["0", "region", "Wer zahlt? Milliarden Franken"]);
+  needs = 200; // das Handy liegt quer
+  sizes.changed();
+  assert.deepEqual(state(), [null, null, null]);
+  const other = document.createElement("table"); // im selben Feld steht etwas Neues
+  field.replaceChildren(other);
+  await until(() => sizes.seen.has(other));
+  needs = 700;
+  sizes.changed();
+  assert.deepEqual(state(), ["0", null, null]);
+});
+
+test("ein Feld, das schon selbst einen Namen hat, bleibt unberührt", async () => {
+  await openPage();
+  const named = document.createElement("div");
+  for (const [name, value] of Object.entries({ class: "tabellenrahmen", tabindex: "0", role: "group", "aria-labelledby": "t1" }))
+    named.setAttribute(name, value);
+  const plain = document.createElement("div");
+  plain.className = "tabellenrahmen";
+  document.body.append(named, plain);
+  await until(() => sizes.seen.has(plain));
+  sizes.changed();
+  assert.deepEqual([named.getAttribute("tabindex"), named.getAttribute("role"), sizes.seen.has(named)], ["0", "group", false]);
 });

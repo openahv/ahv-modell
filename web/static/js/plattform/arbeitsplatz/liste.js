@@ -5,7 +5,8 @@ import { announce, askYesNo, clear, el, errorText, patiently } from "../baustein
 import { can } from "../sitzung.js";
 import { TITLE_LENGTH } from "./inhalt.js";
 import { showNews } from "./neues.js";
-import { isUnsent, newDraft, PASSING } from "./speichern.js";
+import { reasonOf } from "./lage.js";
+import { isUnsent, leftOn, newDraft, PASSING, sendOpen } from "./speichern.js";
 import { offerVariants } from "./uebernehmen.js";
 import { momentInWords } from "./verlauf.js";
 
@@ -106,7 +107,7 @@ export function showList({ t, member, place, device, notebook, open, forget, kin
       if (said !== null) await refresh(said);
       if (said !== null) document.querySelector("main h1").focus({ preventScroll: true });
     } catch (error) {
-      announce(errorText(error));
+      announce(reasonOf(t, error));
     } finally {
       button.removeAttribute("aria-disabled");
     }
@@ -185,6 +186,27 @@ export function showList({ t, member, place, device, notebook, open, forget, kin
     await call("POST", `/documents/${id}/restore`);
     return { text: t("liste.wieder_da", { titel: title || t("liste.ohne_titel") }) };
   };
+  // Danach hat vielleicht wieder Platz, was im vollen Konto keinen mehr fand
+  const erase = async ({ id, title }) => {
+    const name = title || t("liste.ohne_titel");
+    if (!(await askYesNo(t("liste.endgueltig_titel", { titel: name }), t("liste.endgueltig_text"), { yes: t("liste.endgueltig"), danger: true })))
+      return null;
+    try {
+      await call("POST", `/documents/${id}/erase`);
+    } catch (error) {
+      // Diese Liste ist von vorhin, und ein anderes Gerät holte es inzwischen zurück. Dann bleibt auch hier alles davon.
+      if (error.code === "not_found") return { text: t("liste.nicht_im_papierkorb", { titel: name }) };
+      throw error;
+    }
+    const entry = entryOf(id);
+    if (entry) forget(entry);
+    await device.erase("document", id).catch(() => {});
+    notebook?.forget(id);
+    notebook?.resume();
+    sendOpen();
+    for (const left of await leftOn(device)) if (left.kind === kind) bring(left.id).catch(() => {});
+    return { text: t("liste.endgueltig_weg", { titel: name }) };
+  };
   const showTrash = (gone) =>
     clear(trash).append(
       gone.length
@@ -216,6 +238,16 @@ export function showList({ t, member, place, device, notebook, open, forget, kin
                             onclick: doing(() => restore(one)),
                           },
                           t("lage.zurueckholen"),
+                        ),
+                        el(
+                          "button",
+                          {
+                            type: "button",
+                            class: "p-link",
+                            "aria-label": `${t("liste.endgueltig")}: ${one.title || t("liste.ohne_titel")}`,
+                            onclick: doing(() => erase(one)),
+                          },
+                          t("liste.endgueltig"),
                         ),
                       )
                     : null,

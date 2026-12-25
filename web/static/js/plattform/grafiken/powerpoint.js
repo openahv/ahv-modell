@@ -6,6 +6,7 @@
 //   · Gemessen und gerechnet hätten denselben Strich und dieselbe Fläche.
 //   · Ein einzelnes Jahr ohne Nachbarn bliebe unsichtbar.
 
+import { cleanAll } from "../zeichen.js";
 import { INK, ticksFor } from "./aufbau.js";
 import { PAGE, partsOf, spokenText } from "./folienbau.js";
 import { isGuessed, isMeasured, kindAfter, seriesOf } from "./reihen.js";
@@ -302,12 +303,14 @@ async function patch(file, charts, JSZip) {
 
 /**
  * Schreibt die Datei.
- * @param {object[]} pages aus composeDeck()
+ * @param {object[]} given Seiten aus composeDeck()
  * @param {{ t: (key: string, values?: object) => string, title: string, author: string, withNotes?: boolean, load?: () => Promise<object> }} about
  *   t: Sätze aus grafiken.yaml. withNotes: Notizen mitnehmen, nur wenn die Person das ausdrücklich wählt. load: nur für Tests
  * @returns {Promise<Blob>}
  */
-export async function deckFile(pages, { t, title, author, withNotes = false, load = loadLibrary }) {
+export async function deckFile(given, { t, withNotes = false, load = loadLibrary, ...about }) {
+  // Ein einziges Zeichen, das XML nicht kennt, und PowerPoint öffnet die ganze Datei nicht
+  const { pages, title, author } = cleanAll({ pages: given, title: about.title, author: about.author });
   const { PptxGenJS, JSZip } = await load();
   const deck = new PptxGenJS();
   deck.defineLayout({ name: "FOLIE", width: PAGE.width / INCH, height: PAGE.height / INCH });

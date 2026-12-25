@@ -103,7 +103,7 @@ test("was wegfällt: zuerst Zwischenstände der ältesten Tage, dann ganze Tage,
     revision,
     name: "",
     created_at: `2027-03-${String(day).padStart(2, "0")}T10:00:00.000Z`,
-    size: 10,
+    kb: 10,
     ...more,
   });
   const full = Array.from({ length: MOST.states - 3 }, (_, index) => state(100 - index, 28 - (index % 20))).sort((a, b) =>
@@ -111,12 +111,8 @@ test("was wegfällt: zuerst Zwischenstände der ältesten Tage, dann ganze Tage,
   );
   assert.deepEqual(surplus([...full, state(3, 2), state(2, 2), state(1, 1)]), []);
   assert.deepEqual(surplus([state(200, 28), ...full, state(3, 2), state(2, 2), state(1, 1)]), [2]);
-  assert.deepEqual(
-    surplus([state(3, 3, { size: 400_000 }), state(2, 2, { size: 400_000 }), state(1, 1, { size: 400_000 })]),
-    [1],
-    "auch wenn es zu viel Text ist",
-  );
-  assert.deepEqual(surplus([state(3, 3, { size: 600_000 }), state(2, 2, { size: 1 }), state(1, 1, { size: 600_000, name: "x" })]), [2, 3]);
+  assert.deepEqual(surplus([state(3, 3, { kb: 400 }), state(2, 2, { kb: 400 }), state(1, 1, { kb: 400 })]), [1], "auch wenn es zu viel Text ist");
+  assert.deepEqual(surplus([state(3, 3, { kb: 600 }), state(2, 2, { kb: 1 }), state(1, 1, { kb: 600, name: "x" })]), [2, 3]);
 });
 
 test("mehr Namen als erlaubt gehen nicht, sonst fände kein neuer Stand mehr Platz", async () => {

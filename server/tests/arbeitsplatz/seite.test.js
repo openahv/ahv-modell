@@ -347,6 +347,50 @@ test("weglegen lässt sich gleich zurücknehmen, und der Papierkorb gibt alles w
   assert.ok(document.querySelector(".a-list").textContent.includes("Erste Idee"));
 });
 
+test("endgültig löschen: erst im Papierkorb, erst nach einer Rückfrage, und im vollen Konto hat danach das Liegengebliebene Platz", async (t) => {
+  await open();
+  await page.see("Erste Idee");
+  await page.press("Weglegen: Erste Idee");
+  await until(() => document.querySelector(".a-trash"), "Der Papierkorb fehlt");
+  const other = "vorschlag-ohne-platz-beispiel";
+  const device = await leave(other, "Ohne Platz", "Wartet.", { isKnown: false });
+  const { HANDLERS, Refusal } = await import(`${modules}attrappe.js`);
+  const { mock } = t.mock.method(HANDLERS, "createDocument", () => {
+    throw new Refusal("too_large", { field: "space" });
+  });
+  await open("", { keep: true });
+  await until(() => rows().some((text) => text.includes("Ohne Platz") && text.includes(T["liste.nur_hier"])), "Es steht nicht in der Liste");
+  document.querySelector(".a-trash").open = true;
+  await page.press(`${T["liste.endgueltig"]}: Erste Idee`);
+  await page.see(T["liste.endgueltig_text"]);
+  await page.press("Abbrechen");
+  assert.ok(document.querySelector(".a-trash").textContent.includes("Erste Idee"));
+  mock.restore();
+  document.querySelector(".a-trash").open = true;
+  await page.press(`${T["liste.endgueltig"]}: Erste Idee`);
+  await page.press(T["liste.endgueltig"]);
+  await until(() => document.querySelector(".a-trash") === null, "Es liegt noch im Papierkorb");
+  await assert.rejects(call("POST", `/documents/${FIRST}/restore`), { code: "not_found" });
+  await until(async () => (await inAccount(other).catch(() => null))?.summary === "Wartet.", "Das Liegengebliebene kommt nie im Konto an");
+  assert.deepEqual(await device.list("document"), []);
+});
+
+test("endgültig löschen aus einer alten Liste: Was ein anderes Gerät zurückholte, bleibt, auch das noch nicht Gesendete", async () => {
+  await open();
+  await page.see("Erste Idee");
+  await page.press("Weglegen: Erste Idee");
+  await until(() => document.querySelector(".a-trash"), "Der Papierkorb fehlt");
+  await call("POST", `/documents/${FIRST}/restore`);
+  await leave(FIRST, "Erste Idee", "Noch nicht gesendet.", { isKnown: true });
+  document.querySelector(".a-trash").open = true;
+  await page.press(`${T["liste.endgueltig"]}: Erste Idee`);
+  await page.press(T["liste.endgueltig"]);
+  await page.says(T["liste.nicht_im_papierkorb"].replace("{titel}", "Erste Idee, noch nichts gerechnet"));
+  await until(() => rows().some((text) => text.includes("Erste Idee")), "Er steht nicht wieder in der Liste");
+  await open("", { keep: true });
+  await until(async () => (await inAccount(FIRST)).summary === "Noch nicht gesendet.", "Das nicht Gesendete ist weg");
+});
+
 test("etwas Öffentliches verschwindet erst nach einer Rückfrage", async () => {
   await open();
   await page.see("Rentenalter 66");

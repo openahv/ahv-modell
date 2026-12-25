@@ -9,7 +9,7 @@ import { openPage, preview, refuse, textsOf, until } from "../hilfe/seite.js";
 const modules = "../../../web/static/js/plattform/";
 const { PACE } = await import(`${modules}arbeitsplatz/speichern.js`);
 const { openDevice } = await import(`${modules}arbeitsplatz/geraet.js`);
-const { emptyChart } = await import(`${modules}grafiken/regeln.js`);
+const { emptyChart, emptyDeck } = await import(`${modules}grafiken/regeln.js`);
 const { call, callAll } = await import(`${modules}api.js`);
 const { HANDLERS, Refusal } = await import(`${modules}attrappe.js`);
 Object.assign(PACE, { device: 5, account: 40, foreign: 40, retry: [60, 60, 60, 60] });
@@ -104,4 +104,31 @@ test("die Kopie einer Grafik, die beim ersten Mal nicht ankommt, bleibt und geht
   const title = T["liste.kopie_von"].replace("{titel}", "Vorlage");
   await until(() => rows().some((text) => text.startsWith(title)), "Die Kopie steht nicht da");
   await until(async () => (await charts()).some((one) => one.title === title), "Die Kopie kommt nie ins Konto");
+});
+
+test("eine Grafik und einen Vortrag endgültig löschen: nur sie, und was danach noch wartet, bekommt seinen Platz", async (t) => {
+  for (const [name, kind, draft] of [
+    ["grafik", "chart", emptyChart()],
+    ["folien", "deck", emptyDeck()],
+  ]) {
+    await openPage(name, { who: WHO, files: FILES });
+    for (const [id, title] of Object.entries({ [`${kind}wegbeispielbeispiel`]: "Kann weg", [`${kind}bleibtbeispielbeispiel`]: "Bleibt" }))
+      await call("POST", "/documents", { id, kind, title, draft });
+    await call("DELETE", `/documents/${kind}wegbeispielbeispiel`);
+    const goOn = refuseAll(t);
+    if (kind === "chart") await leave("Ohne Platz");
+    const page = await openPage(name, { who: WHO, files: FILES, keep: true });
+    await until(() => document.querySelector(".a-trash"), "Der Papierkorb fehlt");
+    goOn();
+    document.querySelector(".a-trash").open = true;
+    await page.press(`${T["liste.endgueltig"]}: Kann weg`);
+    await page.see(T["liste.endgueltig_text"]);
+    await page.press(T["liste.endgueltig"]);
+    await page.says(T["liste.endgueltig_weg"].replace("{titel}", "Kann weg"));
+    const titles = async (more = "") => (await callAll(`/documents?kind=${kind}${more}`)).map(({ title }) => title);
+    if (kind === "chart") await until(async () => (await titles()).includes("Ohne Platz"), "Was wartet, kommt nie im Konto an");
+    assert.ok((await titles()).includes("Bleibt"), "nur sie");
+    assert.deepEqual(await titles("&trash=1"), []);
+    await assert.rejects(call("POST", `/documents/${kind}wegbeispielbeispiel/restore`), { code: "not_found" });
+  }
 });

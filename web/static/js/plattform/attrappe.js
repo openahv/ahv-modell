@@ -18,6 +18,7 @@ import * as meldungen from "./attrappe/meldungen.js";
 import * as notizen from "./attrappe/notizen.js";
 import * as oeffentlich from "./attrappe/oeffentlich.js";
 import * as verwaltung from "./attrappe/verwaltung.js";
+import { cleanAll } from "./zeichen.js";
 
 const PARTS = [konten, dokumente, notizen, oeffentlich, grafiken, ergebnisse, chat, meldungen, verwaltung];
 export const HANDLERS = Object.assign({}, ...PARTS.map((part) => part.handlers));
@@ -178,11 +179,13 @@ function checkInput(call, { query, twice }, body) {
   for (const [name, entry] of Object.entries(call.query)) if (entry.required && !(name in query)) throw new Refusal("invalid", { field: name });
   if (call.body === null) {
     if (body !== null) throw new Refusal("invalid");
-    return;
+    return null;
   }
   if (new TextEncoder().encode(JSON.stringify(body)).length > call.maxBytes) throw new Refusal("too_large");
-  const field = foreignIn(body) ?? problemsOf(call.body, body)[0]?.field ?? null;
+  const clean = cleanAll(body);
+  const field = foreignIn(body) ?? problemsOf(call.body, clean)[0]?.field ?? null;
   if (field !== null) throw new Refusal("invalid", { field: field || null });
+  return clean;
 }
 const asWanted = (form, text) => ([form.type].flat().includes("integer") && /^-?\d+$/.test(text) ? Number(text) : text);
 
@@ -207,8 +210,8 @@ export async function answer(method, address, body = null, stage = Number(global
     check(call, member, stage);
     const input = body === null ? null : JSON.parse(JSON.stringify(body)); // wie über das Netz: was JSON nicht kennt, fällt weg
     const path = readPath(call, found.raw);
-    checkInput(call, found, input);
-    const result = (await HANDLERS[call.id]({ state: all, member, path, query: found.query, body: input })) ?? null;
+    const clean = checkInput(call, found, input);
+    const result = (await HANDLERS[call.id]({ state: all, member, path, query: found.query, body: clean })) ?? null;
     const status = Number(Object.keys(call.answers).find((entry) => entry.startsWith("2")));
     if (result?.events) {
       keep();

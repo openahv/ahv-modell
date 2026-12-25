@@ -43,7 +43,7 @@ export const NOTES = [
   ),
   notebook(
     "sie geht hinaus, bevor es ihren Vorschlag gibt",
-    "if (entry.note?.document && !(await this.#isThere(entry.note.document))) return false;",
+    "if (note?.document && !(await this.#isThere(note.document))) return false;",
     "",
     "neuen Vorschlag",
   ),

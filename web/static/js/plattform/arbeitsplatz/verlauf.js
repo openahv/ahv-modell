@@ -3,6 +3,7 @@
 
 import { announce, el, field, icon, onSubmit, openDialog, patiently, showError } from "../bausteine.js";
 import { formatDay, formatMoment } from "../zahlen.js";
+import { isAccountFull, reasonOf } from "./lage.js";
 
 const DAY = 86_400_000;
 const MOST_LETTERS = 80; // so lang darf ein Name sein
@@ -33,7 +34,13 @@ export function askName({ t, draft, revision = null, name = "", onDone }) {
   );
   onSubmit(form, async () => {
     const wanted = input.value.trim();
-    await draft.name(wanted, revision);
+    try {
+      await draft.name(wanted, revision);
+    } catch (error) {
+      if (!isAccountFull(error)) throw error;
+      showError(form, error, reasonOf(t, error));
+      return;
+    }
     dialog.close();
     announce(wanted ? t("verlauf.benannt", { name: wanted }) : t("verlauf.festgehalten"));
     onDone?.(wanted);
@@ -116,7 +123,7 @@ export function pastBand({ t, draft, state, onBack, onTaken }) {
       onTaken();
     } catch (error) {
       take.removeAttribute("aria-disabled");
-      showError(problem, error);
+      showError(problem, error, reasonOf(t, error));
     }
   });
   const name = () => askName({ t, draft, revision: state.revision, name: state.name, onDone: (now) => Object.assign(state, { name: now }) });

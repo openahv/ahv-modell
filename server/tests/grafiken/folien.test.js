@@ -242,6 +242,75 @@ async function readBack(blob) {
 }
 const columnOf = (index) => (index < 26 ? "" : String.fromCharCode(64 + Math.floor(index / 26))) + String.fromCharCode(65 + (index % 26));
 
+// Was XML 1.0 nicht kennt. Ein einziges solches Zeichen, und PowerPoint öffnet die ganze Datei nicht mehr
+const FORBIDDEN = /[^\P{Cc}\t\n\r]|[\p{Cs}\ufffe\uffff]/u;
+/** Jeder Teil der Datei als Text, auch jene in den Tabellen hinter den Grafiken. Was kein gültiges UTF-8 ist, wirft. */
+async function partsIn(bytes, JSZip, path = "") {
+  const zip = await JSZip.loadAsync(bytes);
+  const parts = await Promise.all(
+    Object.values(zip.files)
+      .filter(({ dir }) => !dir)
+      .map(async (file) => {
+        const inside = await file.async("uint8array");
+        if (file.name.endsWith(".xlsx")) return partsIn(inside, JSZip, `${path}${file.name}/`);
+        return /\.(?:xml|rels)$/.test(file.name) ? [[path + file.name, new TextDecoder("utf-8", { fatal: true }).decode(inside)]] : [];
+      }),
+  );
+  return parts.flat();
+}
+
+test("Steuerzeichen und halbe Zeichen in einem alten Entwurf: Datei und Bild bleiben ganz, kein Wort klebt am andern", async () => {
+  const own = (text) => `${text}\u000bdanach\u0000\u0001\u0008\u000c\u001f\ud83d\ufffe\uffff`;
+  const chart = {
+    ...three,
+    title: own("Titel der Grafik"),
+    statement: own("Satz"),
+    opinion: own("Deutung"),
+    series: three.series.map((one, index) => ({ ...one, label: own(`Reihe${index}`) })),
+    marks: [{ id: "p1", x: 2040, text: own("Marke") }],
+  };
+  const content = deckOf([
+    { layout: "title", title: own("Titel"), text: own("Text"), notes: own("Notiz") },
+    { layout: "text", title: own("Titel"), text: own("Text"), points: [own("Punkt")], notes: own("Notiz") },
+    { layout: "chart", title: own("Titel"), chart, notes: own("Notiz") },
+    { layout: "number", title: own("Titel"), text: own("Text"), number: { series: run("fund", "r1"), x: 2040 } },
+  ]);
+  const author = own("Beispielperson A");
+  const pages = await composeDeck(content, { ...ABOUT, author });
+  // Beim Messen ist der Umbruch schon einer. Käme er erst in der Datei, hätte ein Text dort mehr Zeilen als berechnet und läge über dem nächsten
+  const lines = pages.flatMap(({ boxes }) => boxes.flatMap((box) => box.lines ?? []));
+  assert.ok(lines.includes("Titel") && lines.includes("danach"), lines.join(" | "));
+  const { JSZip } = await load();
+  const blob = await deckFile(pages, { t, title: own("Datei"), author, withNotes: true, load });
+  const parts = await partsIn(await blob.arrayBuffer(), JSZip);
+  for (const part of ["ppt/slides/slide3.xml", "ppt/notesSlides/notesSlide1.xml", "docProps/core.xml"])
+    assert.ok(
+      parts.some(([name]) => name === part),
+      part,
+    );
+  assert.ok(parts.some(([name]) => /\.xlsx\/xl\/sharedStrings\.xml$/.test(name)));
+  const pictures = pages.map((page, index) => [`Bild ${index + 1}`, toFile(drawPage(page, t))]);
+  for (const [name, text] of [...parts, ...pictures]) {
+    assert.ok(!FORBIDDEN.test(text), `${name}: ${JSON.stringify(FORBIDDEN.exec(text)?.[0])}`);
+    assert.doesNotMatch(text, /\p{L}danach|\p{N}danach/u, name);
+  }
+  // Auch was erst nach dem Zusammenstellen dazukäme, bleibt draussen
+  const late = pages.map((page) => ({
+    ...page,
+    notes: own("Spät"),
+    boxes: page.boxes.map((box) => (box.text ? { ...box, text: own("Spät"), lines: [own("Spät")] } : box)),
+  }));
+  const again = await partsIn(await (await deckFile(late, { t, title: "Datei", author: "A", withNotes: true, load })).arrayBuffer(), JSZip);
+  assert.deepEqual(
+    [...again, ...late.map((page, index) => [`Bild ${index + 1}`, toFile(drawPage(page, t))])]
+      .filter(([, text]) => FORBIDDEN.test(text))
+      .map(([name]) => name),
+    [],
+  );
+  const all = parts.map(([, text]) => text).join(" ");
+  for (const word of ["Titel", "Text", "Notiz", "Punkt", "Reihe2", "Marke", "Datei"]) assert.ok(all.includes(word), word);
+});
+
 for (const [name, slides] of Object.entries(DECKS))
   test(`PowerPoint «${name}»: gleiche Texte, gleiche Zahlen, nichts ragt hinaus`, async () => {
     const pages = await composeDeck(deckOf(slides), ABOUT);

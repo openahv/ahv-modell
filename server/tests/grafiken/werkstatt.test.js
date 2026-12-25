@@ -494,3 +494,18 @@ test("Eine veröffentlichte Grafik mit zwei Einheiten zeigt lieber nichts", asyn
   await page.see("Das lässt sich gerade nicht zeigen.");
   assert.ok(document.querySelector(".gf-plot svg") === null);
 });
+
+test("Aus PowerPoint eingefügt: Der Umbruch in der Zeile bleibt einer, und der Zeiger bleibt, wo er war", async (t) => {
+  const saves = watchSaves(t);
+  const page = await open("folien", { hash: "#neu" });
+  await page.fill("Notizen zum Sprechen", "Oben\u000bunten\u0001");
+  const notes = document.querySelector('[data-key="notes"]');
+  assert.equal(notes.value, "Oben\nunten");
+  const title = document.querySelector('.gw-form [data-key="title"], [data-key="title"]');
+  title.value = "\u0001Zwei\u000bZeilen und mehr";
+  title.setSelectionRange(12, 12);
+  title.dispatchEvent(new Event("input", { bubbles: true }));
+  assert.deepEqual([title.value, title.selectionStart], ["Zwei Zeilen und mehr", 11]);
+  await until(() => saves.at(-1)?.draft.slides[0].title === "Zwei Zeilen und mehr", "Gespeichert ist etwas anderes", 15_000);
+  assert.equal(saves.at(-1).draft.slides[0].notes, "Oben\nunten");
+});

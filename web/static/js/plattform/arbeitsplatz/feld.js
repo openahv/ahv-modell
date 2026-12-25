@@ -1,13 +1,16 @@
 // Ein Feld mitten im Bild. Es sieht aus wie Text, bis jemand hineinklickt. Leer zeigt es die Frage, auf die es antwortet. Zahlen des Modells stehen als feste
 // Marken im Satz: Man kann sie löschen und verschieben, aber nicht überschreiben.
 
+import { cleanText } from "../zeichen.js";
+
 const isBlock = (node) => node.localName === "div" || node.localName === "p";
 
 /** Der Text eines Feldes, so wie er gespeichert wird: Marken in eckigen Klammern, Zeilen mit \n. */
 export function readField(node) {
   let text = "";
   for (const child of node.childNodes) {
-    if (child.nodeType === 3) text += child.data;
+    if (child.nodeType === 3)
+      text += cleanText(child.data); // was der Server ohnehin wegräumt
     else if (child.dataset?.mark) text += `[[${child.dataset.mark}]]`;
     else if (child.localName === "br") text += "\n";
     else text += (text && isBlock(child) ? "\n" : "") + readField(child); // nur in alten Browsern, die «plaintext-only» nicht kennen
