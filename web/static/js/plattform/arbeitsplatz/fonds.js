@@ -4,7 +4,7 @@
 // Gerechnet hat das Modell. Hier werden nur Werte abgelesen, der Fonds steht in Monaten (100 Prozent einer Jahresausgabe sind zwölf).
 
 import { unfitting } from "../../einstellung.js";
-import { formatAxis, formatNumber, formatQuantity } from "../../format.js";
+import { axisLabels, axisPad, formatNumber, formatQuantity } from "../../format.js";
 import { t as say, texts, valueAt } from "../../kern.js";
 import { announce, clear, el, icon } from "../bausteine.js";
 import { label, ticksFor, yearsFor } from "../grafiken/aufbau.js";
@@ -216,8 +216,10 @@ export function showFund(host, { t, setting, levers, contentNow, notesAt, onNote
     const top = 12;
     const bottom = 26;
     const unit = isFund() ? "Monate" : "";
-    const { values: ticks } = ticksFor(Math.min(0, ...all), Math.max(guide ?? 0, goal?.months ?? 0, ...all), isShort ? 3 : 4, unit);
-    const words = ticks.map((value) => (isFund() ? formatNumber(value) : formatAxis(value, unitOf(setting.state.column))));
+    const [low, high] = [Math.min(0, ...all), Math.max(guide ?? 0, goal?.months ?? 0, ...all)];
+    const most = low === high ? axisPad(low, high, unitOf(setting.state.column)) : high; // alles null: bis 1 in der gezeigten Einheit
+    const { values: ticks } = ticksFor(low, most, isShort ? 3 : 4, unit);
+    const words = isFund() ? ticks.map((value) => formatNumber(value)) : axisLabels(ticks, unitOf(setting.state.column));
     const left = Math.max(...words.map((text) => textWidth(text, SIZE))) + 12;
     const lines = [
       own && { name: t("sehen.vorschlag"), points: own, strong: true },

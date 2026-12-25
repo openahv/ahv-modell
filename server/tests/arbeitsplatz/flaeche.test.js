@@ -58,6 +58,31 @@ test("Regler, Grafik und Begründung stehen nebeneinander, und die Zahlen gehör
   assert.ok(column().contains(field("goal.text")));
 });
 
+test("neben jedem Strich der Grafik steht genau sein Wert, auch bei Schritten von 2,5 und wenn alles null ist", async (context) => {
+  await openDesk(); // die Seite lädt die Läufe einmal und behält sie, darum gelten die Zahlen an beiden Orten
+  const { laeufe } = await import("../../../web/static/js/kern.js");
+  const { quantities, runs } = SAMPLE.laeufe;
+  const money = Object.keys(quantities).find((name) => quantities[name].unit === "chf_million");
+  const kept = [...Object.values(runs), ...Object.values(laeufe.runs)].map((run) => [run.yearly, run.yearly[money]]);
+  const setAll = (change) => {
+    for (const [yearly, values] of kept) yearly[money] = change(values);
+  };
+  context.after(() => setAll((values) => values));
+  const labels = () => [...document.querySelectorAll('.w-plot svg text[text-anchor="end"]')].map((node) => node.textContent);
+  for (const [value, expected] of [
+    [12000, ["0,0", "2,5", "5,0", "7,5", "10,0", "12,5"]], // 12 Milliarden Franken
+    [0, ["0,0", "0,2", "0,4", "0,6", "0,8", "1,0"]],
+  ]) {
+    setAll((values) => values.map(() => value));
+    await openDesk();
+    await isDone();
+    const choice = document.querySelector(`.w-see select[aria-label="${T["sehen.groesse"]}"]`);
+    choice.value = money;
+    choice.dispatchEvent(new Event("change", { bubbles: true }));
+    assert.deepEqual(labels(), expected);
+  }
+});
+
 test("ein geöffneter Regler kommt in der Spalte so zu liegen, dass sein Schieber zu sehen ist, und was schon ganz zu sehen ist, springt nicht", async (t) => {
   await openDesk();
   await isDone();

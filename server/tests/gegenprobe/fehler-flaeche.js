@@ -21,6 +21,18 @@ const news = mistakesIn("neues", "uebernehmen");
 const every = (file) => mistakesIn(file, "alle-regler");
 
 export const DESK = [
+  fund(
+    "die Achse rundet ihre Zahlen, und neben 2,5 steht «3»",
+    ": axisLabels(ticks, unitOf(setting.state.column))",
+    ": ticks.map((value) => formatNumber(value / 1000))",
+    "neben jedem Strich",
+  ),
+  fund(
+    "ist alles null, reicht die Achse nur bis eine Million Franken",
+    "low === high ? axisPad(low, high, unitOf(setting.state.column)) : high",
+    "high",
+    "neben jedem Strich",
+  ),
   levers("der Schieber eines geöffneten Reglers liegt unter dem Bildrand", "    bringUp(frame, row);\n", "", "Schieber zu sehen"),
   levers(
     "ein Regler geht über dem Bildrand auf, und niemand sieht ihn",
