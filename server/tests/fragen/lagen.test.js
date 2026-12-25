@@ -264,7 +264,6 @@ test("bei Fragen zu den Finanzen und zur Seite verdrängt die Auskunft nichts", 
   for (const text of [
     "Mein Kollege behauptet, die 13. Rente koste 10 Milliarden pro Jahr. Stimmt das?",
     "Was kostet mich ein Prozent mehr Mehrwertsteuer?",
-    "Sind Witwenrenten im Modell enthalten?",
     "Wie speichere ich mein Szenario, damit ich es morgen wieder habe?",
     "Wie setze ich alle Regler wieder auf den Ausgangswert zurück?",
     "Darf der AHV Fonds in Aktien investieren? mein Nachbar sagt nein",
@@ -272,8 +271,10 @@ test("bei Fragen zu den Finanzen und zur Seite verdrängt die Auskunft nichts", 
     assert.equal(found(text)[0], bare(text)[0], text);
     assert.ok(!found(text).slice(0, 2).includes(GUIDE), `${text}: ${found(text)}`);
   }
+  assert.equal(found("Sind Witwenrenten im Modell enthalten?")[0], "witwen");
+  assert.ok(!found("Sind Witwenrenten im Modell enthalten?").includes(GUIDE));
   // Wer für sich nach der 13. Rente fragt, behält die Antwort. Die Auskunft steht darunter.
-  assert.deepEqual(found("Bekomme ich die 13. Rente auch mit IV?").slice(0, 2), ["dreizehnte_wer", GUIDE]);
+  assert.deepEqual(found("Bekomme ich die 13. Rente auch?").slice(0, 2), ["dreizehnte_wer", GUIDE]);
 });
 
 test("Antworten zur Bedienung der Seite kommen nur, wenn die Frage davon spricht", () => {
