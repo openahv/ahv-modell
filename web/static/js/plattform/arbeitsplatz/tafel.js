@@ -9,6 +9,7 @@ import {
   gap,
   goalVerdict,
   inMonths,
+  ownInWords,
   paragraph,
   reportButton,
   swatch,
@@ -165,7 +166,7 @@ export function sheet(ctx) {
         t("teil.wirkung"),
         el("span", { class: "p-hint" }, t("wirkung.hinweis", { jahr: year, spaeter: values.others.join(t("wort.und")) })),
       ),
-      el("div", { class: "r-model" }, t("teil.zahlt"), el("span", { class: "p-hint" }, t("zahlt.hinweis"))),
+      el("div", { class: "r-model" }, t("teil.zahlt"), el("span", { class: "p-hint" }, `${t("zahlt.plus")} ${t("zahlt.hinweis")}`)),
       el("div", {}, t("teil.dagegen")),
     ),
     row(
@@ -217,9 +218,7 @@ export function sheet(ctx) {
           "div",
           { class: "r-model r-course" },
           whole.course ? el("p", {}, courseInWords(t, whole.course)) : null,
-          values.own === null
-            ? null
-            : el("p", {}, t("zeile.eigene", { name: ctx.author, monate: t("monate.einheit", { zahl: inMonths(values.own) }) })),
+          values.own === null ? null : el("p", {}, ownInWords(ctx, t("monate.einheit", { zahl: inMonths(values.own) }))),
         ),
       ),
     ),

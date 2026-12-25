@@ -1,6 +1,7 @@
 // Nachgestellt: Anmelden, Konto, Profil, Bestätigung, Einladungen. Gehört dem Baustein «konten» (129). Antwortet wie der Server, gleich.test.js vergleicht.
 
 import { CODE, inDays, list, newId, now, Refusal } from "../attrappe.js";
+import { noticesFor as noticesForDocuments } from "./dokumente.js";
 import { exportFor, noticesFor } from "./meldungen.js";
 
 const NEW_NAME = "Neue Person"; // wie auf dem Server
@@ -103,7 +104,7 @@ export function sessionOf(state) {
   if (!member) return { signed_in: false, stage: "none", needs: [], ends_at: null };
   if (state.step !== "full") return { signed_in: true, stage: "first_step", needs: state.needs, ends_at: inDays(1 / 24) };
   const can = member.blocked ? [] : ["save", ...(member.verified ? ["share", "publish"] : []), ...(member.role === "team" ? ["moderate"] : [])];
-  const notices = noticesFor(state, member.id).filter(({ code }) => !state.seenNotices.includes(code));
+  const notices = [...noticesFor(state, member.id), ...noticesForDocuments(state, member.id)].filter(({ code }) => !state.seenNotices.includes(code));
   const { display_name: name, handle } = state.profiles[member.id];
   return {
     signed_in: true,

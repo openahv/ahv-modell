@@ -62,7 +62,7 @@ export function fallCell(ctx, { from, to, value, later, isTotal = false, classNa
 /** Wer wegen einer Massnahme mehr oder weniger zahlt: für jeden Zeitraum ein Balken, der spätere nur umrandet. */
 export function payersCell(ctx, whoPays, color) {
   const { t } = ctx;
-  const label = el("b", { class: "r-label" }, `${t("teil.zahlt")}. ${t("zahlt.hinweis")}`);
+  const label = el("b", { class: "r-label" }, `${t("teil.zahlt")}. ${t("zahlt.plus")} ${t("zahlt.hinweis")}`);
   if (!whoPays) return [label, el("p", { class: "r-gap" }, t("lesen.nicht_gerechnet"))];
   const rows = payersOf(whoPays);
   if (!rows.length) return [label, el("p", { class: "r-gap" }, t("zahlt.niemand"))];

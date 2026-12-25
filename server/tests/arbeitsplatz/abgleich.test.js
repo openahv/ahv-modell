@@ -96,3 +96,24 @@ test("Masse in node.style wandern mit", () => {
   assert.ok(node.firstChild === firstChild);
   assert.equal(firstChild.style.width, "35%");
 });
+
+test("was jemand dazugestellt hat, bleibt direkt hinter seinem Nachbarn, auch wenn davor und danach etwas dazukommt", () => {
+  const node = show(list(["a", "b", "c"]));
+  const extra = el("button", { dataset: { extra: "" } }, "Zahl einfügen");
+  node.children[1].after(extra);
+  for (const ids of [
+    ["a", "b", "c"],
+    ["neu", "a", "b", "c"],
+    ["neu", "a", "b", "auch neu", "c", "d"],
+    ["b", "d"],
+  ]) {
+    adapt(node, list(ids));
+    assert.equal(extra.previousElementSibling.dataset.spot, "b", ids.join());
+    assert.deepEqual(
+      [...node.children].filter((child) => child !== extra).map((child) => child.dataset.spot),
+      ids,
+    );
+  }
+  adapt(node, list(["d"]));
+  assert.ok(!extra.isConnected, "ohne seinen Nachbarn hat es hier nichts mehr zu tun");
+});

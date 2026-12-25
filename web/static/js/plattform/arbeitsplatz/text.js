@@ -2,7 +2,18 @@
 
 import { el, notOurs } from "../bausteine.js";
 import { PERIODS } from "../zahlen.js";
-import { assumptionWords, change, courseInWords, goalVerdict, inMonths, nameOfEvidence, sourceLink, testInWords, wordsOf } from "./teile.js";
+import {
+  assumptionWords,
+  change,
+  courseInWords,
+  goalVerdict,
+  inMonths,
+  nameOfEvidence,
+  ownInWords,
+  sourceLink,
+  testInWords,
+  wordsOf,
+} from "./teile.js";
 import { payersOf } from "./werte.js";
 import { formatNumber } from "../../format.js";
 
@@ -65,7 +76,7 @@ export function showText(ctx) {
     const list = payersOf(whoPays);
     if (!list.length) return el("p", {}, `${t("teil.zahlt")}: ${t("zahlt.niemand")}`);
     return table(
-      [`${t("teil.zahlt")}, ${t("traeger.einheit")}`, ...PERIODS.map((period) => t(`traeger.${period}`))],
+      [`${t("teil.zahlt")}, ${t("traeger.einheit")}. ${t("zahlt.plus")}`, ...PERIODS.map((period) => t(`traeger.${period}`))],
       list.map(({ name, values: amounts }) => [name.startsWith("outside") ? t(`zahlt.${name}`) : t(`traeger.${name}`), ...amounts.map(change)]),
     );
   };
@@ -93,7 +104,7 @@ export function showText(ctx) {
               monate_spaeter: changeInUnits(part.later.at(-1).months),
             }),
           )
-        : el("p", {}, t(isInModel ? (values.isComputed ? "zeile.nur_zusammen" : "ziel.ungerechnet") : "zeile.nur_worte")),
+        : el("p", {}, isInModel && !values.isComputed ? `${t("teil.wirkung")}: ${none}.` : t(isInModel ? "zeile.nur_zusammen" : "zeile.nur_worte")),
       part.legal ? el("p", {}, t(`recht.${part.legal.path}_satz`), part.legal.articles.length ? ` ${part.legal.articles.join(". ")}.` : null) : null,
       payers(part.whoPays),
       step.alternatives.length
@@ -162,7 +173,7 @@ export function showText(ctx) {
     el(
       "p",
       {},
-      t(verdict ?? "ziel.ungerechnet"),
+      t(verdict ?? "ziel.nicht_gerechnet"),
       values.tests
         .map((test) => testInWords(t, test))
         .filter(Boolean)
@@ -178,7 +189,7 @@ export function showText(ctx) {
 
     heading(0, t("teil.wirkung")),
     table([t("text.tabelle"), ...[year, ...others].map((when) => t("text.ende", { jahr: when }))], effectRows(), { strong: [t("zeile.mit")] }),
-    values.own === null ? null : el("p", {}, t("zeile.eigene", { name: ctx.author, monate: inUnits(values.own) })),
+    values.own === null ? null : el("p", {}, ownInWords(ctx, inUnits(values.own))),
     content.steps.length === 1 ? null : payers(values.whoPays),
 
     heading(0, t("teil.anders")),

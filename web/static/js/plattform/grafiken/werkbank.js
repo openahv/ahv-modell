@@ -334,7 +334,7 @@ export async function startBench({ kind, member, place, empty, show }) {
     document.body.classList.toggle("gw-open", id !== null || isNew);
     heading.classList.toggle("nur-vorlesen", id !== null || isNew);
     heading.textContent = name;
-    if (id === null && !isNew) showList({ t, place, device, open, forget, kind });
+    if (id === null && !isNew) showList({ t, member, place, device, open, forget, kind, rules });
     else {
       const fresh = newId();
       if (isNew) history.replaceState(null, "", `#${fresh}`);

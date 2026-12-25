@@ -3,7 +3,25 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { call, callAll, column, FIRST, G, inHead, MODEL, N, open as openPage, pause, press, preview, screen, T, type, until } from "./werkbank.js";
+import {
+  call,
+  callAll,
+  column,
+  field,
+  FIRST,
+  G,
+  inHead,
+  MODEL,
+  N,
+  open as openPage,
+  pause,
+  press,
+  preview,
+  screen,
+  T,
+  type,
+  until,
+} from "./werkbank.js";
 
 let page = null;
 async function open(options) {
@@ -54,6 +72,27 @@ test("löschen lässt sich zurücknehmen, mit der Meldung und mit Strg Z", async
   await until(async () => !(await inAccount()).some(({ body }) => body === text), "Sie bleibt im Konto");
   document.querySelector(".p-toast button").click();
   await until(async () => (await inAccount()).some(({ body }) => body === text), "Sie kommt nicht zurück");
+});
+
+test("aus einer leer geschriebenen Notiz in ein anderes Feld klicken: Sie verschwindet erst nach dem Klick, und der Fokus bleibt im neuen Feld", async () => {
+  await open();
+  mark("goal").click();
+  const node = [...column().querySelectorAll("[data-key]")].find((one) => one.textContent.startsWith("Ohne Änderung ist hier"));
+  node.focus();
+  node.replaceChildren();
+  node.dispatchEvent(new Event("input", { bubbles: true }));
+  const next = field("goal.text");
+  assert.ok(!column().contains(next));
+  const fire = (name) => next.dispatchEvent(new window.MouseEvent(name, { bubbles: true, cancelable: true }));
+  fire("mousedown");
+  node.dispatchEvent(new window.FocusEvent("focusout", { bubbles: true, relatedTarget: next })); // so meldet es ein Browser
+  next.focus();
+  await pause();
+  assert.ok(node.isConnected, "solange die Taste unten ist, verrutscht nichts");
+  fire("mouseup");
+  next.click();
+  await until(() => !node.isConnected);
+  assert.ok(document.activeElement === next, "niemand nimmt der Person das Feld weg, in das sie geklickt hat");
 });
 
 test("ein leeres Blatt hinterlässt nichts, und wer eine Notiz leer schreibt, löscht sie", async () => {
