@@ -7,7 +7,7 @@ CREATE TABLE audit_log (
   actor_id           TEXT NOT NULL,
   action             TEXT NOT NULL,                                   -- «edition.approve», «ticket.show_contact», «switch.set»
   object             TEXT NOT NULL,                                   -- «vorschlag:K7M2QX/1», «konto:<member.id>», «meldung:<code>». Nie ein Name
-  reason             TEXT NOT NULL DEFAULT ''                         -- Kennung der Regel oder ein Satz ohne Namen
+  reason             TEXT NOT NULL CHECK (trim(reason) <> '')         -- Kennung der Regel oder ein Satz ohne Namen. Ohne Grund kein Eintrag, und ohne Eintrag geschieht nichts
 ) STRICT;
 CREATE INDEX audit_log_action ON audit_log (action, object, at);
 -- «INSERT OR REPLACE» löscht die alte Zeile, ohne dass eine der Regeln unten greift

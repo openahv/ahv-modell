@@ -51,7 +51,7 @@ async function decide(decision, [address, ...words], done, { say }) {
 async function setSwitch(on, { say }) {
   const before = await db.value("SELECT is_on FROM switch WHERE name = 'sign_in'");
   if (before === (on ? 1 : 0)) throw new Refused(`Die Anmeldung ist schon ${on ? "offen" : "zu"}.`);
-  await db.batch([switchStep("sign_in", on, OPERATOR.id), audit(OPERATOR, "switch.set", "schalter:sign_in", on ? "an" : "aus")]);
+  await db.batch([switchStep("sign_in", on, OPERATOR.id), audit(OPERATOR, "switch.set", "schalter:sign_in", `${on ? "an" : "aus"}, per Befehl`)]);
   say(on ? "Die Anmeldung ist offen. Wer vorher angemeldet war, ist es wieder." : "Die Anmeldung ist zu. Alle Sitzungen ruhen, lesen geht weiter.");
 }
 
@@ -108,7 +108,7 @@ export const commands = {
         ["UPDATE member SET role = 'member' WHERE id = ?", id],
         ["DELETE FROM auth_session WHERE userId = ?", id],
         event(id, "sessions_ended", "Team OpenAHV"),
-        audit(OPERATOR, "account.end_team", `konto:${id}`),
+        audit(OPERATOR, "account.end_team", `konto:${id}`, "Rolle beendet, per Befehl"),
         queueMail("team_ended", { member: id }),
       ]);
       await rememberGone(id, "team_ended");
@@ -158,7 +158,7 @@ export const commands = {
           ["DELETE FROM mail_code WHERE member_id = ?", id],
           ["DELETE FROM auth_token WHERE value = ?", id],
           event(id, "email_changed", "Team OpenAHV"),
-          audit(OPERATOR, "account.change_mail", `konto:${id}`),
+          audit(OPERATOR, "account.change_mail", `konto:${id}`, "nach einem Gespräch mit der Person, per Befehl"),
         ])
         .catch((error) => {
           throw error.kind === "unique" ? new Refused("Zu dieser neuen Adresse gibt es schon ein Konto.") : error;

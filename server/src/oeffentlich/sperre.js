@@ -4,26 +4,30 @@
 
 import { audit } from "../kern/index.js";
 import { forgetGone, rememberGone } from "../kern/loeschliste.js";
+import { displayNames } from "../konten/personen.js";
 import { clock, db, queueMail } from "../plattform/index.js";
 import { ApiError } from "../rahmen/fehler.js";
+import { openAppeal, reasonFor } from "../verwaltung/gruende.js";
 import { isLinkOpen } from "./link.js";
 
+// Auch im Papierkorb. Sonst legte die Person den Entwurf hinein, bis der Fall zu ist, und holte ihn danach mit einem neuen Link zurück
 const find = (code) =>
   db.one(
-    `SELECT d.id, d.owner_id, g.closed_at, g.closed_by, g.rule, g.reason FROM document d LEFT JOIN link_gate g ON g.document_id = d.id
-     WHERE d.code = ? AND d.deleted_at IS NULL`,
+    `SELECT d.id, d.owner_id, d.deleted_at, g.closed_at, g.closed_by, g.rule, g.reason FROM document d LEFT JOIN link_gate g ON g.document_id = d.id
+     WHERE d.code = ?`,
     code,
   );
 
 /**
  * Wie es um den Link steht, für das Team. open: Er zeigt gerade etwas. closed_* nur, wenn ihn jemand nach einer Meldung abgeschaltet hat.
- * @returns {Promise<{ open: boolean, closed_by: string | null, closed_at: string | null, rule: string | null, reason: string | null, owner_id: string } | null>}
+ * in_trash: Der Entwurf liegt im Papierkorb. Holt ihn die Person zurück, kann sie wieder einen Link erstellen, ausser er ist abgeschaltet.
+ * @returns {Promise<{ open: boolean, in_trash: boolean, closed_by: string | null, closed_at: string | null, rule: string | null, reason: string | null, owner_id: string } | null>}
  */
 export async function gateOf(code) {
   const row = await find(code);
   if (!row) return null;
   const { closed_by, closed_at, rule, reason, owner_id } = row;
-  return { open: await isLinkOpen(code), closed_by, closed_at, rule, reason, owner_id };
+  return { open: await isLinkOpen(code), in_trash: row.deleted_at !== null, closed_by, closed_at, rule, reason, owner_id };
 }
 
 /** Führt es aus, wenn noch gilt, was beim Nachsehen galt. Sonst bleibt der Zeitpunkt im Protokoll leer, und das nimmt die Datenbank nicht an. */
@@ -68,13 +72,15 @@ export async function closeLink(code, { rule, reason }, by) {
   await rememberGone(row.id, "link_closed");
 }
 
-/** Lässt ihn wieder zu. */
-export async function openLink(code, by) {
+/** Lässt ihn wieder zu. @param {{ reason?: string }} [decision] reason: ein eigener Satz fürs Protokoll */
+export async function openLink(code, by, { reason: own } = {}) {
   const row = await find(code);
   if (!row) throw new ApiError("not_found");
   if (row.owner_id === by.id) throw new ApiError("not_allowed");
   if (row.closed_at === null) throw new ApiError("conflict");
-  await decideOn(row, audit(by, "draft.open", `entwurf:${code}`), [
+  const names = [...(await displayNames([row.owner_id])).values()];
+  const reason = reasonFor("draft.open", { own, names, appeal: await openAppeal({ document: row.id, isDraft: true }) });
+  await decideOn(row, audit(by, "draft.open", `entwurf:${code}`, reason), [
     ["DELETE FROM link_gate WHERE document_id = ?", row.id],
     queueMail("link_reopened", { member: row.owner_id }, { code }),
   ]);

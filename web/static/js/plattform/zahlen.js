@@ -26,6 +26,8 @@ export function monthsPhrase(value) {
 
 /** Stand des Fonds in Prozent einer Jahresausgabe, umgerechnet in Monate. 100 Prozent sind zwölf Monate. */
 export const monthsOf = (fundRatio) => fundRatio * 0.12;
+/** Und zurück. */
+export const ratioOf = (months) => months / 0.12;
 
 /** «2027-03-12T09:00:00.000Z» -> «12.03.2027», in der Zeit der Schweiz. */
 export function formatDay(time) {

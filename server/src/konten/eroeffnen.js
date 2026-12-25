@@ -5,6 +5,7 @@ import { audit, count } from "../kern/index.js";
 import { clock, db, hash, random, setup } from "../plattform/index.js";
 import { reply } from "../rahmen/antwort.js";
 import { ApiError } from "../rahmen/fehler.js";
+import { reasonFor } from "../verwaltung/gruende.js";
 import { mailWorks, openSession } from "./bibliothek.js";
 import { askForMail, checkCode, cleanMail, freePlace, hint, MOST_WRONG, reuseLastCode, sendCode, useCode } from "./codes.js";
 import { proofFromInvitation } from "./belege.js";
@@ -84,7 +85,7 @@ async function newAccount(mailed) {
         : ["INSERT INTO member (id, created_at) VALUES (?, ?)", id, now],
       ["INSERT INTO profile (member_id, display_name, updated_at) VALUES (?, ?, ?)", id, NEW_NAME, now],
       consentStep({ memberId: id, purpose: "account", textVersion: text_version, givenAt: given_at }),
-      invitation && audit("system", "account.accept_invitation", `konto:${id}`),
+      invitation && audit("system", "account.accept_invitation", `konto:${id}`, reasonFor("account.accept_invitation")),
       domain && proofFromInvitation({ memberId: id, domain }),
       invitation && ["UPDATE invitation SET used_at = ?, email = NULL WHERE id = ?", now, invitation],
       ["UPDATE mail_code SET member_id = ? WHERE id = ?", id, mailed.id],

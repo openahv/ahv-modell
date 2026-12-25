@@ -264,7 +264,7 @@ export const commands = {
         throw new Refused(`${error.message}\nZuerst: npm run befehl -- nach-ruecksprung`);
       });
       await setGate(true, "");
-      await db.batch([audit(OPERATOR, "gate.open", "riegel")]);
+      await db.batch([audit(OPERATOR, "gate.open", "riegel", "die Löschliste passt zur Datenbank")]);
       say("Der Riegel ist offen.");
     },
   },
@@ -306,7 +306,7 @@ export const commands = {
     args: "<kennung des entwurfs>",
     what: "lässt den geheimen Link zu einem Entwurf wieder zu, wenn nach dem Zurückspielen die Meldung dazu fehlt",
     async run({ args: [code = ""], say }) {
-      await openLink(code.toUpperCase(), OPERATOR).catch((error) => {
+      await openLink(code.toUpperCase(), OPERATOR, { reason: "die Meldung dazu fehlt nach dem Zurückspielen, per Befehl" }).catch((error) => {
         if (error.code === "not_found")
           throw new Refused("Diesen Entwurf gibt es nicht. Es fehlt die Kennung, zum Beispiel K7M2QX, oder sie stimmt nicht.");
         throw error.code === "conflict" ? new Refused("Dieser Link ist nicht geschlossen.") : error;

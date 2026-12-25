@@ -32,15 +32,19 @@ test("jede Aufgabe, jede Menge, jeder Schalter und jede Einstellung hat einen Na
 });
 
 test("jede Handlung im Protokoll steht in Worten da", () => {
-  const source = readdirSync(new URL("../../src/", import.meta.url), { recursive: true })
-    .filter((name) => name.endsWith(".js"))
-    .map((name) => read(`../../src/${name.replaceAll("\\", "/")}`))
+  const source = ["src", "betrieb"]
+    .flatMap((folder) =>
+      readdirSync(new URL(`../../${folder}/`, import.meta.url), { recursive: true })
+        .filter((name) => name.endsWith(".js"))
+        .map((name) => read(`../../${folder}/${name.replaceAll("\\", "/")}`)),
+    )
     .join("\n");
   const written = [...source.matchAll(/audit\(\s*[^,]+(?:\{[^}]*\})?,\s*"([a-z]+\.[a-z_]+)"/g)].map(([, name]) => name);
   const decided = [...source.matchAll(/\blog\(by, "([a-z_]+)"/g)].map(([, name]) => `account.${name}`);
+  const editions = [...source.matchAll(/decideOn\(edition, "([a-z_]+)"/g)].map(([, name]) => `edition.${name}`);
   const tickets = ["answer", "ask", "close", "issue"].map((name) => `ticket.${name}`);
-  assert.ok(written.length >= 15 && decided.length >= 8, "Der Test findet die Handlungen im Quelltext nicht mehr");
-  for (const name of new Set([...written, ...decided, ...tickets])) has(`tat.${name}`);
+  assert.ok(written.length >= 20 && decided.length >= 8 && editions.length >= 5, "Der Test findet die Handlungen im Quelltext nicht mehr");
+  for (const name of new Set([...written, ...decided, ...editions, ...tickets, "edition.statement", "edition.statement_gone"])) has(`tat.${name}`);
 });
 
 test("jede Vorlage hat Namen und Text, und was danach geschieht, passt zur Art", () => {

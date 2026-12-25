@@ -523,8 +523,10 @@ test("fragt jemand nach dem Verbergen nochmals nach, bleibt der Beleg", async ()
   const server = await newServer({ stage: 1 });
   const team = await teamMember(server);
   await addMember("p1");
-  const sent = await send(server, { kind: "insult", subject: "vorschlag:K7M2QX/1", with_account: true }, { cookie: await signIn("p1") });
-  await team.decide(sent.code, { do: "close", result: "hidden", message: "Wir haben die Stelle verborgen." });
+  await addMember("p2", { verified: true, handle: "beispielperson-p2" });
+  const sent = await send(server, { kind: "insult", subject: "person:beispielperson-p2", with_account: true }, { cookie: await signIn("p1") });
+  assert.equal((await team.call("POST", "/admin/people/p2", { decision: "hide", rule: "respekt", reason: "Ein Satz." })).status, 204);
+  assert.equal((await team.decide(sent.code, { do: "close", result: "hidden", message: "Wir haben es verborgen." })).status, 200);
   await db.run("DELETE FROM member WHERE id = 'p1'");
   await write(server, sent, "Danke, aber warum?");
   await team.decide(sent.code, { do: "close", result: "explained", message: "Weil sie eine Person angreift." });

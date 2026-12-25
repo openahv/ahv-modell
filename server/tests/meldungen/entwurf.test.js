@@ -4,6 +4,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { FIXED } from "../../../web/static/js/plattform/verwaltung/gruende.js";
 import { goneBefore } from "../../src/kern/loeschliste.js";
 import { exportFor } from "../../src/oeffentlich/index.js";
 import { runTasks } from "../../src/plattform/aufgaben.js";
@@ -215,7 +216,7 @@ test("Punkt 5: Im Protokoll stehen Kennung und Regel, nie der Name, und die Mail
     rows.map((row) => ({ ...row })),
     [
       { actor_id: "team", action: "draft.close", object: `entwurf:${all.one.code}`, reason: "privat" },
-      { actor_id: "team", action: "draft.open", object: `entwurf:${all.one.code}`, reason: "" },
+      { actor_id: "team", action: "draft.open", object: `entwurf:${all.one.code}`, reason: FIXED["draft.open"] },
     ],
   );
   const sent = await mailsAbout(all);
@@ -253,6 +254,60 @@ test("Punkt 5: Gegen das vorläufige Abschalten braucht es keinen Einspruch, und
   advanceClock({ days: 184 });
   await all.person.signIn();
   assert.equal((await object()).status, 409);
+});
+
+/** Legt den Entwurf in den Papierkorb, holt ihn heraus oder schaltet nur den Link aus. */
+const hideAway = ({ person, one }) => person("DELETE", `/documents/${one.id}`);
+const bringBack = async ({ person, one }) => {
+  assert.equal((await person("POST", `/documents/${one.id}/restore`)).status, 200);
+};
+
+test("Papierkorb: Das Team schaltet den Link trotzdem ab, und nach dem Zurückholen bleibt er zu", async () => {
+  const all = await shared();
+  const { first, one, decide } = all;
+  const { code } = await all.send();
+  assert.equal((await hideAway(all)).status, 204);
+  assert.equal((await look(first, code)).target.state, "trash");
+  assert.deepEqual(await close(first, code, "hidden"), [422, "result"], "noch ist nichts abgeschaltet");
+  assert.equal((await decide(first, HIDE)).status, 204);
+  assert.equal((await look(first, code)).target.state, "hidden");
+  assert.deepEqual(await close(first, code, "hidden"), [200, null]);
+  await bringBack(all);
+  assert.equal((await one.share({ on: true })).body.error.code, "conflict");
+  assert.equal((await one.read()).link.state, "closed");
+  assert.equal((await decide(first, { decision: "show" })).status, 204, "das Team lässt ihn auch danach wieder zu");
+  assert.equal((await one.share({ on: true })).status, 200);
+});
+
+test("Papierkorb oder ausgeschaltet: Nach 24 Stunden geht der Link trotzdem vorläufig zu", async () => {
+  for (const [away, back] of [
+    [hideAway, bringBack],
+    [({ one }) => one.share({ on: false }), () => {}],
+  ]) {
+    const all = await shared();
+    const { code } = await confirmed(all);
+    await away(all);
+    await wait(24);
+    for (const one of [all.first, all.person]) await one.signIn();
+    assert.equal((await look(all.first, code)).target.paused, true);
+    await back(all);
+    assert.equal((await all.one.share({ on: true })).body.error.code, "conflict");
+    assert.equal((await all.one.read()).link.state, "paused");
+  }
+});
+
+test("ist der Entwurf endgültig gelöscht, steht es so im Fall, und niemand schliesst ihn als «verborgen» oder «bleibt sichtbar»", async () => {
+  const all = await shared();
+  const { code } = await all.send();
+  await hideAway(all);
+  advanceClock({ days: 31 });
+  await runTasks("night");
+  await all.first.signIn();
+  const { target, deleted } = await look(all.first, code);
+  assert.deepEqual([target, deleted], [null, true]);
+  assert.equal((await all.decide(all.first, HIDE)).status, 404);
+  for (const result of ["hidden", "kept"]) assert.deepEqual(await close(all.first, code, result), [422, "result"]);
+  assert.deepEqual(await close(all.first, code, "no_action"), [200, null]);
 });
 
 test("fehlte der ersten Meldung der gültige Link, zeigt der Fall trotzdem, worum es geht", async () => {

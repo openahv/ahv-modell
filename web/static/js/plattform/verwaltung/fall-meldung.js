@@ -11,7 +11,7 @@ import { ABOUT_CONTENT, FOR_ALL_TO_READ } from "../hilfe/arten.js";
 import { placeOfSpot } from "../hilfe/stellen.js";
 import { formatMoment } from "../zahlen.js";
 import { answerForm, issueForm, mergeForm, moveDrafts, outcomeForm } from "./antworten.js";
-import { acceptForm, canHide, contentNodes, correctionNode, hideForm, reopenNode } from "./inhalt.js";
+import { acceptForm, canHide, contentNodes, correctionNode, hideForm, isReadable, reopenNode } from "./inhalt.js";
 import { agoInWords, dueInWords } from "./zeit.js";
 
 // Was nach dem Entscheid geschah. Erledigt ist nur, was abgeschlossen ist
@@ -353,7 +353,7 @@ export async function showTicket(page, host, code, { now, quiet, items, titleOf,
           kind === "appeal"
             ? button(t("einspruch.bleibt"), () => step("answer", { text: t("vorlage.einspruch_nein_text"), result: "as_intended" }))
             : null,
-          isDecision ? button(t("inhalt.bleibt"), keepVisible) : null,
+          isDecision && isReadable(target) ? button(t("inhalt.bleibt"), keepVisible) : null,
           isDecision ? button(t(target.kind === "draft" ? "inhalt.link_zu" : "inhalt.verbergen"), () => step("hide")) : null,
           isReading
             ? button(t(reports.length === 1 ? "fall.gelesen_eine" : "fall.gelesen"), allRead, "knopf")
