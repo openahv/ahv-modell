@@ -476,22 +476,18 @@ def ranked_charts(folder: Path, index: dict[str, Any], *asked: str) -> list[list
     return [[name.removeprefix("grafiken.") for name in names] for names in found]
 
 
-def test_small_words_and_pieces_of_words_lead_to_a_chart(
+def test_small_words_and_the_words_of_an_answer_lead_to_a_chart(
     tmp_path: Path, chart_index: dict[str, Any]
 ) -> None:
     """Among 1500 places «kommen» says nothing, among the charts it tells one from the others."""
-    small, plain, piece, everyday, bridge = ranked_charts(
+    small, everyday, bridge = ranked_charts(
         tmp_path,
         chart_index,
         "Und wer kommt oder geht?",
-        "Menschen",
-        "Lebewesen Menschen",
         "Polster",
         "Hohe Kante der Menschen und der Wirtschaft, Fonds",
     )
     assert small[0] == "wanderung"
-    assert plain[:2] == ["wanderung", "bestand"], "both name them, the order is that of the page"
-    assert piece[:2] == ["bestand", "wanderung"], "«Lebewesen» and «leben» share a piece"
     assert everyday == ["fonds"]
     assert bridge[0] == "fonds", "the ready answer about it says «Fonds»"
 

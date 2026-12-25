@@ -16,7 +16,7 @@ const CHARTS = {
 };
 const places = [
   ...Object.entries(CHARTS).map(([name, title]) => ({ id: `grafiken.${name}`, kind: "chart", title, link: `grafiken/${name}.html`, text: "" })),
-  { id: "antwort.frei", kind: "answer", title: "Was heisst Freizügigkeit?", link: "ueber.html", text: "Menschen dürfen wandern." },
+  { id: "antwort.frei", kind: "answer", title: "Was heisst Freizügigkeit?", link: "ueber.html", text: "Wer will, darf wandern." },
 ];
 
 // Wort -> Paare: Abstand zur letzten Stelle (distance) oder ihre Nummer, dann das Gewicht
@@ -74,8 +74,8 @@ test("besteht eine Frage nur aus kleinen Wörtern, zählen diese", () => {
   assert.equal(found("Wie viele kommen und wie viele gehen?")[0], "wanderung");
 });
 
-test("Wortstücke und die passende Antwort ordnen, was ein ganzes Wort trifft", () => {
+test("Wortstücke und die passende Antwort ordnen, was die Suche der Seite findet", () => {
   assert.deepEqual(found("Menschen"), ["bestand", "wanderung"]);
   assert.deepEqual(found("Menschen beim Wandertag"), ["wanderung", "bestand"]);
-  assert.deepEqual(found("Menschen und Freizügigkeit"), ["wanderung", "bestand"]);
+  assert.deepEqual(found("Menschen, Freizügigkeit"), ["wanderung", "bestand"]);
 });

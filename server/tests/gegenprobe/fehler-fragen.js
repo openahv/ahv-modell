@@ -36,12 +36,11 @@ const grade = at("betrieb/ki/werten.js", "chat/messen");
 
 export const QUESTIONS = [
   // ---- Die Suche nach Grafiken
-  charts("eine Grafik steht da, die nur ein Wortstück gemeinsam hat", "    .filter(([place]) => shared.has(place) || charts.has(place))\n", ""),
-  charts("ein kleines Wort neben einem fremden bringt jede Grafik", "new Set(subject.length ? [] : small)", "new Set(small)"),
-  charts("eine Frage aus kleinen Wörtern findet keine Grafik", "new Set(subject.length ? [] : small)", "new Set()"),
-  charts("kleine Wörter ordnen die Grafiken nicht", "  for (const word of small) add(word, SMALL_WEIGHT);\n", ""),
+  charts("eine Grafik steht da, die nur ein Wortstück gemeinsam hat", "    .filter(([place]) => isSmall || charts.has(place))\n", ""),
+  charts("eine Frage aus kleinen Wörtern findet keine Grafik", "isSmall || charts.has(place)", "charts.has(place)"),
+  charts("kleine Wörter ordnen die Grafiken nicht", "  for (const word of askingWordsOf(text, rules)) add(stem(word, rules), SMALL_WEIGHT);\n", ""),
   charts("Wortstücke ordnen die Grafiken nicht", "    for (const piece of piecesOf(stem(word, rules))) add(piece, PIECE_WEIGHT);\n", ""),
-  charts("die passende Antwort hilft der Grafiksuche nicht", "for (const word of said) if (known.has(word))", "for (const word of []) if (known.has(word))"),
+  charts("die passende Antwort hilft der Grafiksuche nicht", "for (const word of said) if", "for (const word of []) if"),
   // ---- Der Prüfer: Zahlen
   checker(
     "eine erfundene Zahl kommt durch",
