@@ -107,8 +107,8 @@ async function sufficientProofs(person, chosen = []) {
 const profileOf = (id) => db.one("SELECT * FROM profile WHERE member_id = ?", id);
 
 /** Alle Namen, unter denen wir die Person kennen: der jetzige, ein neuer, der noch wartet, und die bestätigten. */
-async function namesOf(id) {
-  const { display_name, pending } = await profileOf(id);
+export async function namesOf(id) {
+  const { display_name, pending } = (await profileOf(id)) ?? {};
   const confirmed = await db.all("SELECT DISTINCT confirmed_name AS name FROM verification WHERE member_id = ? AND confirmed_name IS NOT NULL", id);
   return [display_name, JSON.parse(pending ?? "{}").display_name, ...confirmed.map((row) => row.name)].filter((name) => name && name !== NEW_NAME);
 }

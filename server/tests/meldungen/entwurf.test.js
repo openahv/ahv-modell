@@ -4,6 +4,8 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { goneBefore } from "../../src/kern/loeschliste.js";
+import { exportFor } from "../../src/oeffentlich/index.js";
 import { runTasks } from "../../src/plattform/aufgaben.js";
 import { clock, db } from "../../src/plattform/index.js";
 import { advanceClock } from "../../src/plattform/uhr.js";
@@ -260,6 +262,19 @@ test("fehlte der ersten Meldung der gültige Link, zeigt der Fall trotzdem, woru
   await all.send({ body: "Meine Adresse steht da." });
   const { target, reports } = await look(all.first, code);
   assert.deepEqual([reports.length, target?.state], [2, "public"]);
+});
+
+test("der Entscheid überlebt eine ältere Sicherung und steht in «Meine Daten», bis das Team den Link wieder zulässt", async () => {
+  const all = await shared();
+  await all.send();
+  const mine = async () => (await exportFor("p1")).closed_links;
+  assert.equal((await all.decide(all.first, HIDE)).status, 204);
+  assert.equal(await goneBefore(all.one.id, "link_closed"), true);
+  assert.deepEqual(await mine(), [{ code: all.one.code, because: "reported", rule: HIDE.rule, reason: HIDE.reason, at: clock.now() }]);
+  advanceClock({ minutes: 1 });
+  assert.equal((await all.decide(all.second, { decision: "show" })).status, 204);
+  assert.equal(await goneBefore(all.one.id, "link_closed"), false);
+  assert.deepEqual(await mine(), []);
 });
 
 test("entscheiden zwei im selben Augenblick, gilt nur der erste, und im Protokoll steht nur einer", async () => {

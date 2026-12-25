@@ -20,6 +20,7 @@ const team = page("tests/browser/verwaltung.test.js");
 const hide = server("tests/meldungen/verbergen.test.js");
 const object = server("tests/meldungen/einspruch.test.js");
 const draft = server("tests/meldungen/entwurf.test.js");
+const names = server("tests/meldungen/namen.test.js");
 const editions = server("tests/verwaltung/fassungen.test.js");
 const content = page("tests/browser/melden-inhalte.test.js");
 
@@ -111,8 +112,8 @@ export const REPORTS = [
   alone(
     "die Mail-Adresse bleibt",
     "meldungen/aufgaben",
-    "reply_email IS NOT NULL AND closed_at < ?",
-    "reply_email IS NOT NULL AND closed_at < '' AND ? <> ''",
+    "WHERE reply_email IS NOT NULL AND closed_at < ?",
+    "WHERE reply_email IS NOT NULL AND closed_at < '' AND ? <> ''",
     "dreissig Tagen",
   ),
   alone("der Text bleibt", "meldungen/aufgaben", "UPDATE ticket SET body = NULL, context", "UPDATE ticket SET context", "dreissig Tagen"),
@@ -388,6 +389,34 @@ export const REPORTS = [
     "shareToken ? await sharedDocument(name, shareToken) : null",
     'await db.value("SELECT id FROM document WHERE code = ?", name)',
     "nur mit dem gültigen Link",
+  ),
+  names(
+    "nach dem Zurückziehen steht der Name noch öffentlich da",
+    "meldungen/gespraech",
+    "await db.batch(await namesLeave([row.id]));",
+    "",
+    "zieht die Person die Meldung zurück",
+  ),
+  names(
+    "der Name im selben Fall bleibt",
+    "meldungen/offen",
+    "(o.id = t.id OR o.case_key = t.case_key)",
+    "o.id = t.id",
+    "einer anderen Person im selben Fall",
+  ),
+  names(
+    "nach Ablauf der Frist bleibt der Name für immer",
+    "meldungen/aufgaben",
+    "...(await namesLeave(last.map((row) => row.id))),",
+    "",
+    "läuft die Frist ab",
+  ),
+  draft(
+    "nach einer Sicherung geht ein abgeschalteter Link wieder",
+    "oeffentlich/sperre",
+    'await rememberGone(row.id, "link_closed");',
+    "",
+    "überlebt eine ältere Sicherung",
   ),
   // ---- Einspruch und Fassungen
   object(
