@@ -63,7 +63,7 @@ Schreiben Sie an einem Vorschlag, einer Grafik, einem Vortrag oder einer Notiz, 
 
 ## Wer es sehen kann
 
-Private Entwürfe und Notizen sieht auf der Plattform nur, wer sie geschrieben hat. Die zwei Personen, die den Server betreiben, könnten sie technisch lesen. Sie tun das nur, wenn es für den Betrieb nötig ist. <!--ab 2-->
+Private Entwürfe und Notizen sieht auf der Plattform nur, wer sie geschrieben hat. Zeigen Sie einen Entwurf mit einem geheimen Link und meldet ihn jemand, sieht das Team eine Kopie der gemeldeten Stelle. Wer im Team den Fall öffnet, halten wir fest. Die zwei Personen, die den Server betreiben, könnten sie technisch lesen. Sie tun das nur, wenn es für den Betrieb nötig ist. <!--ab 2-->
 
 Zwei Firmen arbeiten für uns. Sonst geben wir nichts weiter.
 
