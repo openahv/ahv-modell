@@ -326,8 +326,8 @@ test("Einspruch gegen eine Sperre: Die Stelle heisst so, und wer ihn gutheisst, 
   preview.be("beispiel-team-2", LATER);
   await call("POST", "/admin/people/beispiel-g", { decision: "block", reason: "Mehrere Drohungen." });
   preview.be("beispiel-g", LATER);
-  const page = await openPage("meldungen", { files: FILES, stage: 3, keep: true });
-  await openHelp("appeal", "konto");
+  const page = await openPage("konto", { files: FILES, stage: 3, keep: true });
+  await page.press("Einspruch erheben"); // der Knopf auf «Konto und Sicherheit», denn mehr sieht ein gesperrtes Konto nicht
   await page.see("Einen Einspruch senden Sie immer mit Ihrem Konto.");
   assert.ok(document.querySelector(".p-panel .h-attached").textContent.includes("Sperre Ihres Kontos"));
   await page.fill("Warum sind Sie nicht einverstanden?", "Das war nicht ich.");

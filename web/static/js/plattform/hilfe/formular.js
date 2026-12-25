@@ -41,17 +41,18 @@ function kindsFor(chat, content) {
 
 /**
  * @param {(key: string, values?: object) => string} t
- * @param {{ what: "report" | "feedback" | "appeal", spot?: string, shareToken?: string | null, chat?: object | null, text?: string, onSent: (sent: object) => void }} options
+ * @param {{ what: "report" | "feedback" | "appeal", spot?: string, shareToken?: string | null, chat?: object | null, text?: string, first?: string | null, onSent: (sent: object) => void }} options
  *   spot: worum es geht. shareToken: der geheime Link eines Entwurfs, er bleibt nirgends gemerkt. chat: Frage und Antwort der KI, Form chat in TicketContext. text: steht schon im Feld
+ *   first: diese Art ist schon gewählt. Der angefangene Text dazu hat einen eigenen Platz
  *   onSent: bekommt Kennung, Schlüssel, Frist und Art der angekommenen Meldung
  * @returns {HTMLFormElement} Das Formular ist sofort da. Was mitgeht, erscheint darin, sobald es geladen ist
  */
-export function ticketForm(t, { what, spot = "", shareToken = null, chat = null, text = "", onSent }) {
+export function ticketForm(t, { what, spot = "", shareToken = null, chat = null, text = "", first = null, onSent }) {
   const isFeedback = what === "feedback";
   const isReport = what === "report";
   const content = isReport ? contentAt(spot) : null;
   const kinds = what === "appeal" ? [] : kindsFor(chat, content); // wer in einer Rückmeldung eigene Daten meint, wechselt zu «data_request»
-  const place = { what, spot, chat };
+  const place = { what, spot, chat, first };
   const draft = draftFor(place);
   // Wer anderswo weiterschreibt, meint immer noch die Seite, auf der der Text begann
   const begunAt = draft?.from && draft.from.page !== pageHere().page ? draft.from : null;
@@ -60,7 +61,7 @@ export function ticketForm(t, { what, spot = "", shareToken = null, chat = null,
   let key = draft?.key ?? newId();
   // Bei einem Menschen wählt die Seite nichts vor. Sonst stünde schnell «Beleidigung» da, wo niemand sie meint
   let kind = isReport ? (content ? null : kinds[0].kind) : what;
-  if (kinds.some((one) => one.kind === draft?.kind)) kind = draft.kind;
+  for (const wanted of [first, draft?.kind]) if (kinds.some((one) => one.kind === wanted)) kind = wanted;
   let rows = [];
   let loading = null; // solange die Zeilen zu dem laden, was gewählt ist
 
