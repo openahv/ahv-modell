@@ -47,10 +47,10 @@ export const ANSWERED_ON_SITE = new Set(["feedback", "wrong_number", "wrong_answ
 
 const SETTLED = ["explained", "fixed", "as_intended", "no_action"];
 /** Mit welchen Ergebnissen ein Fall dieser Art endet. «Verborgen» steht nur da, wenn ein Mensch den Inhalt schon verborgen hat. */
-export function resultsFor(kind, isHidden = false) {
-  if (kind === "appeal") return isHidden ? ["as_intended"] : ["as_intended", "fixed"];
+export function resultsFor(kind, isClosed = false) {
+  if (kind === "appeal") return isClosed ? ["as_intended"] : ["as_intended", "fixed"];
   if (kind in FOR) return SETTLED;
-  return isHidden ? ["hidden", "no_action"] : ["kept", "no_action"];
+  return isClosed ? ["hidden", "no_action"] : ["kept", "no_action"];
 }
 
 const GAP = /\[[^\]\n]{1,40}\]/;

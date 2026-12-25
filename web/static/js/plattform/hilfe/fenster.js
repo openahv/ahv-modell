@@ -6,7 +6,7 @@
 //   openHelp("report", "ki:antwort", { chat })            eine Antwort der KI melden. chat: Form chat in TicketContext der Schnittstelle
 //   openHelp("feedback", "ki:antwort", { chat, text })    ans Team weitergeben, was die KI nicht wusste
 //   openHelp("report", "vorschlag:K7M2QX/2")              einen Vorschlag melden, ebenso «person:beispiel-a»
-//   openHelp("appeal", "vorschlag:K7M2QX/2")              Einspruch gegen einen Entscheid des Teams, nur mit Konto. «person» für das eigene Profil
+//   openHelp("appeal", "vorschlag:K7M2QX/2")              Einspruch gegen einen Entscheid des Teams, nur mit Konto. «person» für das eigene Profil, «konto» für eine Sperre
 //   openHelp("report", "entwurf:K7M2QX", { shareToken })  einen Entwurf melden, den jemand mit einem geheimen Link geteilt hat
 //
 // Welche Stellen es gibt, steht in stellen.js. Nie steht dort ein geheimer Link.
