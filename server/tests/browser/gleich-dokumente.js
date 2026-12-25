@@ -95,6 +95,7 @@ export const DOCUMENTS = [
   ["Dokumente: endgültig löschen, was nicht im Papierkorb liegt", G, [make()], erase],
   ["Dokumente: der Papierkorb danach", G, [make(), trash, erase], ["GET", "/documents?trash=1"]],
   ["Dokumente: endgültig Gelöschtes zurückholen", G, [make(), trash, erase], restore],
+  ["Dokumente: unter der Kennung von endgültig Gelöschtem neu anlegen", G, [make(), trash, erase], make()],
   [
     "Dokumente: Fremdes endgültig löschen",
     A,
