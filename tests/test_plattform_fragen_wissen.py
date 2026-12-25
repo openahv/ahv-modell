@@ -918,7 +918,8 @@ def test_the_rules_for_hard_situations_lead_to_answers_that_exist(
         "words": {"tod": ["Gestorben"]},
         "rules": [{"lage": "tod", "all": ["tod", "familie"], "answers": ["trost"]}],
         "guide": {"answer": "rat", "without": [], "self": ["ich"], "hard": ["tod"]}
-        | {"other": [], "general": [], "about": [], "many": "wir", "aside": "neben"},
+        | {"need": [], "other": [], "general": [], "factual": []}
+        | {"many": "wir", "aside": ["neben"]},
         "first": "tod",
         "own": ["trost"],
         "claims": ["anspruch"],
