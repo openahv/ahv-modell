@@ -993,6 +993,21 @@ works(
 );
 const SHARED = [report("m1", "threat", { evidence: "Kopie", case_key: "k" }), report("m2", "threat", { case_key: "k" })];
 works("eine zweite Meldung im selben Fall ist noch offen: Die Kopie bleibt für sie", [...SHARED, ...ERASED, close("no_action")], [[COPIES, "m1"]]);
+works(
+  "die erste Meldung war schon vor dem Löschen zu, die zweite ist offen: Die Kopie bleibt für sie",
+  [...SHARED, close("no_action"), ...ERASED],
+  [[COPIES, "m1"]],
+);
+works(
+  "beide waren vor dem Löschen zu: Die Kopie geht mit dem Vorschlag",
+  [...SHARED, close("no_action"), close("no_action", "m2"), ...ERASED],
+  [[COPIES, null]],
+);
+works(
+  "die zweite endet erst nach dem Löschen: Dann geht die Kopie",
+  [...SHARED, close("no_action"), ...ERASED, close("no_action", "m2")],
+  [[COPIES, null]],
+);
 works("endet auch die zweite, geht die Kopie", [...SHARED, ...ERASED, close("no_action"), close("no_action", "m2")], [[COPIES, null]]);
 works(
   "eine Meldung zu einem Profil hat nie ein Dokument: Ihre Kopie bleibt bis zum Löschtag",
