@@ -4,7 +4,7 @@
 import { audit } from "../kern/index.js";
 import { forgetGone, rememberGone } from "../kern/loeschliste.js";
 import { noCookie } from "../kern/sitzung.js";
-import { emptyTicketsFrom } from "../meldungen/offen.js";
+import { emptyTicketsFrom, nameLeavesOutcomes } from "../meldungen/offen.js";
 import { clock, db, mail, queueMail } from "../plattform/index.js";
 import { reply } from "../rahmen/antwort.js";
 import { exportOf } from "../rahmen/bausteine.js";
@@ -126,6 +126,7 @@ export async function eraseAccount(memberId, reason, { onlyIf = "1 = 1", listed 
     // Die eingelöste Einladung kennt keine Adresse mehr, aber den Augenblick, in dem das Konto entstand
     ["DELETE FROM invitation WHERE used_at = (SELECT created_at FROM member WHERE id = ?)", memberId],
     ...domains,
+    ...(await nameLeavesOutcomes(memberId)), // Nachher kennt niemand den Namen mehr, der vielleicht in einer öffentlichen Antwort steht
     ...(wished ? emptyTicketsFrom(email) : []), // Sie kamen ohne Anmeldung, aber mit derselben Adresse
     ...(await Promise.all(["code", "link", "other"].map((kind) => freePlace(kind, email)))), // Wer gleich neu beginnt, wartet nicht eine Stunde auf den Code
     ["DELETE FROM auth_user WHERE id = ?", memberId],
