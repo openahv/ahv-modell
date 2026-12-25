@@ -91,7 +91,17 @@ BEGIN
   UPDATE ticket SET body = NULL, evidence = NULL, context = '{}' WHERE id = NEW.id;
 END;
 
--- Vorläufig verborgen: höchstens einmal je Fassung oder Profil. Nach «bleibt sichtbar» (released_at) verbirgt die Seite dasselbe nie mehr von selbst.
+-- Der geheime Link zu einem Entwurf, den das Team nach einer Meldung abgeschaltet hat, oder vorläufig die Seite («system»). Solange die Zeile da ist, zeigt der
+-- Link nichts, und es gibt keinen neuen. document.hidden_at taugt dafür nicht, denn das setzt und löscht jede Fassung.
+CREATE TABLE link_gate (
+  document_id        TEXT PRIMARY KEY REFERENCES document (id) ON DELETE CASCADE,
+  closed_at          TEXT NOT NULL,
+  closed_by          TEXT NOT NULL,
+  rule               TEXT NOT NULL,                                   -- Kennung aus /regeln
+  reason             TEXT CHECK (length(reason) <= 1000)              -- Satz an die Person, sieht nur sie und das Team
+) STRICT;
+
+-- Vorläufig verborgen: höchstens einmal je Fassung, Profil oder Entwurf. Beim Entwurf geht nur der geheime Link zu, und als Nummer steht 0. Nach «bleibt sichtbar» (released_at) verbirgt die Seite dasselbe nie mehr von selbst.
 CREATE TABLE precaution (
   id                 INTEGER PRIMARY KEY AUTOINCREMENT,
   document_id        TEXT REFERENCES document (id) ON DELETE CASCADE,
@@ -106,7 +116,8 @@ CREATE TABLE precaution (
 ) STRICT;
 -- «Bleibt sichtbar», nachdem die Person schon alles zurückgenommen hat: Es gibt keine Fassung mehr, die das Team wieder zeigen könnte. Der geheime Link soll
 -- trotzdem wieder gehen, denn an der Meldung war nichts dran.
-CREATE TRIGGER precaution_released AFTER UPDATE OF released_at ON precaution WHEN NEW.released_at IS NOT NULL
+-- Beim Link zu einem Entwurf (number = 0) ist es ein anderer Entscheid. Er öffnet nichts, was an einer Fassung verborgen ist.
+CREATE TRIGGER precaution_released AFTER UPDATE OF released_at ON precaution WHEN NEW.released_at IS NOT NULL AND NEW.number > 0
 BEGIN
   UPDATE document SET hidden_at = NULL WHERE id = NEW.document_id AND NOT EXISTS (SELECT 1 FROM edition WHERE document_id = NEW.document_id AND state = 'hidden');
 END;

@@ -1191,6 +1191,7 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
         "413": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
@@ -1630,7 +1631,7 @@ paths:
     post:
       operationId: createTicket
       tags: [Meldungen]
-      summary: "Rückmeldung oder Meldung senden, mit und ohne Konto. Darin steht genau das, was die Person vor dem Senden gesehen hat. Mit demselben «client_key» entsteht nichts doppelt, und dieselbe Antwort kommt nochmals. Ist die Notbremse «tickets» gezogen, nimmt der Server nur noch, was eine Person, Daten oder die Sicherheit betrifft. «appeal» ist ein Einspruch: nur mit Konto, nur gegen einen Entscheid des Teams, der die Person selbst betrifft, und höchstens sechs Monate danach (sonst 404 oder 409). subject ist dann die Fassung, «person» (verborgenes Profil, abgelehnte oder entzogene Bestätigung) oder «konto» (Sperre)."
+      summary: "Rückmeldung oder Meldung senden, mit und ohne Konto. Darin steht genau das, was die Person vor dem Senden gesehen hat. Mit demselben «client_key» entsteht nichts doppelt, und dieselbe Antwort kommt nochmals. Ist die Notbremse «tickets» gezogen, nimmt der Server nur noch, was eine Person, Daten oder die Sicherheit betrifft. «appeal» ist ein Einspruch: nur mit Konto, nur gegen einen Entscheid des Teams, der die Person selbst betrifft, und höchstens sechs Monate danach (sonst 404 oder 409). subject ist dann die Fassung, «entwurf:K7M2QX» (abgeschalteter Link), «person» (verborgenes Profil, abgelehnte oder entzogene Bestätigung) oder «konto» (Sperre)."
       x-part: meldungen
       x-right: visitor
       x-stage: 1
@@ -1905,6 +1906,27 @@ paths:
       parameters:
         - { $ref: "#/components/parameters/code" }
         - { $ref: "#/components/parameters/number" }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Decision" } } } }
+      responses:
+        "204": { description: "Entschieden" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /admin/drafts/{code}:
+    post:
+      operationId: decideDraft
+      tags: [Verwaltung]
+      summary: "Den geheimen Link zu einem gemeldeten Entwurf abschalten (hide, mit Regel und Satz) oder wieder zulassen (show). Nur wenn jemand mit dem gültigen Link gemeldet hat, sonst 404. Der Entwurf bleibt der Person, und das Team sieht ihn auch danach nicht. Nie der eigene."
+      x-part: verwaltung
+      x-right: team
+      x-fresh: true
+      x-stage: 2
+      parameters:
+        - { $ref: "#/components/parameters/code" }
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Decision" } } } }
       responses:
         "204": { description: "Entschieden" }

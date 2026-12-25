@@ -154,6 +154,7 @@ export async function withdraw(id, number, what, member) {
 /** Schaltet den geheimen Link zur Arbeitsfassung ein, erneuert ihn oder schaltet ihn aus. */
 export async function share(id, { on, renew = false }, member) {
   const { shareToken } = await ownDraft(id, member);
+  if (on && (await db.value("SELECT 1 FROM link_gate WHERE document_id = ?", id)) !== null) throw new ApiError("conflict");
   const token = on ? ((renew ? null : shareToken) ?? random.token()) : null;
   // Zwei Fenster schalten zugleich ein: Es gilt der Link, der zuerst da war, sonst hätte eines einen toten kopiert.
   await db.run(

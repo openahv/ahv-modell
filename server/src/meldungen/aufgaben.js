@@ -100,6 +100,7 @@ export const bringBackUndecided = () =>
   db.run(
     `UPDATE ticket SET state = 'in_progress', due_at = iif(kind = 'appeal', ?, ?), updated_at = ? WHERE state = 'waiting' AND updated_at < ? AND (kind = 'appeal'
        OR EXISTS (SELECT 1 FROM edition e WHERE e.document_id = ticket.document_id AND e.state = 'hidden' AND e.decided_by = 'system')
+       OR EXISTS (SELECT 1 FROM precaution p WHERE p.ticket_id = ticket.id AND p.number = 0 AND p.released_at IS NULL)
        OR EXISTS (SELECT 1 FROM profile p WHERE p.member_id = ticket.about_id AND p.hidden_by = 'system'))`,
     dueAt("appeal", clock.now()),
     dueAt("threat", clock.now()),

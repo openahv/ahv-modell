@@ -6,6 +6,8 @@
 import { ABOUT_CONTENT } from "../../../web/static/js/plattform/hilfe/arten.js";
 import { copyOf, profileCopy } from "../../../web/static/js/plattform/hilfe/beleg.js";
 import { forOthers } from "../grafiken/oeffentlich.js";
+import { displayNames } from "../konten/personen.js";
+import { gateOf, sharedDocument } from "../oeffentlich/sperre.js";
 import { db } from "../plattform/index.js";
 
 const ABOUT = /^(person|vorschlag|grafik|folien|entwurf):([^/]+)(?:\/([1-9]\d{0,5}))?$/;
@@ -25,10 +27,7 @@ export async function aboutOf(subject, shareToken = null) {
     const person = (await db.value("SELECT member_id FROM profile WHERE handle = ?1 OR link_code = ?1", name)) ?? null;
     return { ...nothing, subject: "person", group: person === null ? "" : `person:${person}`, person };
   }
-  if (what === "entwurf") {
-    const known = "SELECT id FROM document WHERE code = ? AND share_token = ? AND hidden_at IS NULL AND deleted_at IS NULL";
-    return { ...nothing, document: shareToken ? await db.value(known, name, shareToken) : null };
-  }
+  if (what === "entwurf") return { ...nothing, document: shareToken ? await sharedDocument(name, shareToken) : null };
   // Die Kennung allein bestimmt das Dokument. Nennt die Seite die falsche Art, hinge die Meldung sonst an nichts, und nach 24 Stunden geschähe nichts
   const row = await db.one(
     `SELECT d.id, d.kind, e.number FROM document d JOIN edition e ON e.document_id = d.id AND e.published_at IS NOT NULL
@@ -57,6 +56,8 @@ export async function evidenceOf(kind, { document, number, person }) {
   return JSON.stringify(copyOf({ name: row.author_name, title: row.title }, [row.summary, JSON.parse(row.content)]));
 }
 
+/** Die Kennung in «entwurf:K7M2QX», sonst null. */
+export const draftIn = (subject) => /^entwurf:([^/]+)$/.exec(subject)?.[1] ?? null;
 /** Die Nummer der Fassung steht in der Stelle: «vorschlag:K7M2QX/2». */
 export const numberIn = (subject) => Number(/\/(\d+)$/.exec(subject)?.[1] ?? 0) || null;
 
@@ -79,9 +80,30 @@ async function accountOf(person) {
 }
 
 /**
+ * Ein Entwurf hinter einem geheimen Link. Es geht nur um den Link: Er ist an («public»), vom Team oder vorläufig von der Seite abgeschaltet («hidden») oder
+ * aus («private»). Den Entwurf selbst sieht das Team auch hier nicht.
+ */
+async function draftOf(code) {
+  const link = await gateOf(code);
+  if (!link) return null;
+  const isClosed = link.closed_at !== null;
+  return {
+    kind: "draft",
+    ref: code,
+    title: "",
+    state: isClosed ? "hidden" : link.open ? "public" : "private",
+    paused: link.closed_by === "system",
+    rule: isClosed ? link.rule : null,
+    reason: isClosed ? link.reason : null,
+    author: { id: link.owner_id, name: (await displayNames([link.owner_id])).get(link.owner_id) ?? "" },
+  };
+}
+
+/**
  * Worum es geht, für das Team: mit dem Stand von heute und dem Weg dorthin. ref ist die Fassung, über die sich entscheiden lässt.
  * paused: Die Seite hat es vorläufig verborgen, und noch kein Mensch hat entschieden. rule und reason: der Entscheid, der gerade gilt
- * @returns {Promise<null | { kind: "edition" | "draft" | "person", ref: string, title: string, state: string, paused: boolean, rule: string | null, reason: string | null }>}
+ * @returns {Promise<null | { kind: "edition" | "draft" | "person", ref: string, title: string, state: string, paused: boolean, rule: string | null, reason: string | null,
+ *   author?: { id: string, name: string } }>} author: nur beim Entwurf, denn dort nennt kein Titel und kein Link die Person
  */
 export async function targetOf({ kind, document_id: document, about_id: person, subject }) {
   if (person && kind === "appeal" && subject === "konto") return accountOf(person);
@@ -103,8 +125,7 @@ export async function targetOf({ kind, document_id: document, about_id: person, 
     };
   }
   if (!document) return null;
-  if (subject.startsWith("entwurf:"))
-    return { kind: "draft", ref: subject.slice("entwurf:".length), title: "", state: "private", paused: false, rule: null, reason: null };
+  if (draftIn(subject)) return draftOf(draftIn(subject));
   const row = await db.one(
     `SELECT d.code, e.number, e.title, e.state, e.decided_by, e.withdrawn_at, e.reason_code, e.reason FROM document d JOIN edition e ON e.document_id = d.id
      WHERE d.id = ?1 AND iif(?2 IS NULL, e.published_at IS NOT NULL, e.number = ?2) ORDER BY e.withdrawn_at IS NULL DESC, e.number DESC LIMIT 1`,
