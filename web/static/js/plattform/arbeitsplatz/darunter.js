@@ -2,9 +2,15 @@
 
 import { el } from "../bausteine.js";
 import { bar, mark, rangeScale, sized } from "./balken.js";
-import { assumptionWords, certainty, evidenceList, gap, inMonths, reportButton, swatch, words } from "./teile.js";
+import { assumptionWords, certainty, evidenceList, furtherJudged, gap, inMonths, reportButton, swatch, words } from "./teile.js";
 
 const FIRST_CASES = 6; // so viele Annahmen stehen sofort da, die stärksten zuerst
+
+/** Wie sicher sich die Person ist, und ihr Satz dazu. Beim Schreiben beides zum Ändern. */
+const judgedNodes = (ctx, { ref, name, certainty: sure, comment }) => [
+  ctx.write ? el("span", { class: "r-judged" }, ctx.write.judgeTool(ref, name, sure), ctx.write.noteTool(ref, name)) : certainty(ctx.t, sure),
+  comment || (ctx.write && sure) ? el("div", { class: "r-said" }, words(ctx, comment, "frage.because", `${ref}.comment`)) : null,
+];
 
 function caseRow(ctx, one, x) {
   const { t, content, values, uncertain } = ctx;
@@ -46,13 +52,22 @@ function caseRow(ctx, one, x) {
           )
         : el("span", { class: "r-none" }, t("lesen.nicht_gerechnet")),
     ),
-    ctx.write
-      ? el("span", { class: "r-judged" }, ctx.write.judgeTool(one.ref, name, judged?.certainty ?? null), ctx.write.noteTool(one.ref, name))
-      : certainty(t, judged?.certainty),
-    judged?.comment || (ctx.write && judged?.certainty)
-      ? el("div", { class: "r-said" }, words(ctx, judged.comment, "frage.because", `${one.ref}.comment`))
-      : null,
+    judgedNodes(ctx, { ref: one.ref, name, certainty: judged?.certainty ?? null, comment: judged?.comment ?? "" }),
   );
+}
+
+/** Warum die Person mit eigenen Annahmen rechnet, und was sie zu weiteren schreibt. Wie viel sie ausmachen, steht bei der Wirkung. */
+function furtherPart(ctx) {
+  const list = furtherJudged(ctx);
+  if (!list.length) return null;
+  return [
+    el("p", { class: "p-hint" }, ctx.t("anders.dazu", { person: ctx.author })),
+    el(
+      "ul",
+      { class: "r-cases r-further" },
+      list.map((one) => el("li", { dataset: { spot: one.ref } }, el("b", {}, one.name), judgedNodes(ctx, one))),
+    ),
+  ];
 }
 
 function casesPart(ctx) {
@@ -127,6 +142,7 @@ function casesPart(ctx) {
             : null,
         ]
       : el("p", { class: "r-gap" }, t("anders.nicht")),
+    furtherPart(ctx),
     el(
       "div",
       { class: "r-voice", dataset: { spot: "turning_point" } },

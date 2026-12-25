@@ -24,10 +24,12 @@ const UNCERTAIN = {
     },
   ],
 };
+const LEVERS = { levers: { immigration: { label: "Einwanderungen pro Jahr" }, real_wage_growth: { label: "Reales Lohnwachstum (pro Jahr)" } } };
 let hasUncertain = true;
 globalThis.fetch = async (address) => {
   const [, name] = /\/daten\/(.*)\.json$/.exec(address);
   if (name === "unsicher") return hasUncertain ? Response.json(UNCERTAIN) : new Response("", { status: 503 });
+  if (name === "recht/regler") return Response.json(LEVERS);
   return Response.json(yaml(name.replace("plattform/texte-", "")));
 };
 
@@ -87,6 +89,10 @@ test("Bild und Text enthalten jeden Satz der Person, keiner fällt weg", async (
     certainty: null,
     because: "Nur so.",
   });
+  content.assumptions.push(
+    { ref: "regler:immigration", certainty: null, comment: "Die Nachbarländer altern auch." },
+    { ref: "regler:real_wage_growth", certainty: 2, comment: "Die Löhne wuchsen lange schneller." },
+  );
   const shown = await both(content, result());
   const sentences = sentencesOf(content);
   assert.ok(sentences.length > 40, `${sentences.length} Sätze`);
@@ -135,6 +141,20 @@ test("rechnet die Person mit eigenen Annahmen, steht ihre Zahl dabei, und welche
     assert.ok(shown.includes("Das Ziel ist im mittleren Szenario erreicht."), view);
     assert.ok(shown.includes(`Mit den eigenen Annahmen von Beispielperson A sind es 10,8 Monate. ${describeOwn()}`), view);
   }
+});
+
+test("warum die Person mit einer eigenen Annahme rechnet und wie sicher sie sich ist, steht beim Namen der Annahme", async () => {
+  const content = example();
+  content.assumptions.push(
+    { ref: "regler:immigration", certainty: null, comment: "Die Nachbarländer altern auch." },
+    { ref: "regler:real_wage_growth", certainty: 2, comment: "" },
+    { ref: "regler:inflation", certainty: null, comment: "" },
+  );
+  const lead = T["anders.dazu"].replace("{person}", "Beispielperson A");
+  const { picture, text } = await both(content, result());
+  assert.ok(picture.includes(`${lead}Einwanderungen pro Jahrnicht beurteiltDie Nachbarländer altern auch.Reales Lohnwachstumunsicher`), picture);
+  assert.ok(text.includes(`${lead}Einwanderungen pro Jahr: Die Nachbarländer altern auch.Reales Lohnwachstum: unsicher.`), text);
+  for (const [view, shown] of Object.entries(await both(example(), result()))) assert.ok(!shown.includes(lead), `${view}: ohne Satz keine Liste`);
 });
 
 test("alle acht Teile stehen da, auch wenn noch nichts geschrieben ist, und jede Lücke nennt ihre Frage", async () => {
