@@ -10,7 +10,7 @@ import { composeDeck, drawPage } from "./folienbau.js";
 import { toNode } from "./knoten.js";
 import { aroundOwn } from "./rand.js";
 import { axesOf, blockedBy, withoutNotes } from "./regeln.js";
-import { loadOffers, MissingSeries, present as presentChart, resolve } from "./stand.js";
+import { completed, loadOffers, MissingSeries, present as presentChart, resolve } from "./stand.js";
 import { fileName, saveDeck, siteAddress } from "./mitnehmen.js";
 import { present, printPages } from "./vorfuehren.js";
 import { chartFile, drawChart, saveFile, tableOf } from "./zeichnen.js";
@@ -33,7 +33,7 @@ async function showChart(host, view, t, address) {
   const { content, result, title, author } = view;
   const offers = await loadOffers();
   if (blockedBy(content, offers)) throw new MissingSeries(view.code, "blocked"); // sonst stünden zwei Einheiten auf einer Achse
-  const shown = isDraft(view) ? await resolve(content) : presentChart(content, result);
+  const shown = isDraft(view) ? await resolve(content) : presentChart(content, await completed(content, result));
   const around = await aroundOwn(content, shown, { axis: axesOf(content, offers)[0] ?? "", author: author.name, address });
   const drawn = { ...shown.content, title };
   const picture = el("div", {});
@@ -69,7 +69,7 @@ function numbersOf({ content, values }, words) {
 async function showDeck(host, view, t, address) {
   const words = await textsOf("grafiken");
   const content = withoutNotes(view.content);
-  const about = { author: view.author.name, isUnnamed: view.isUnnamed, address, stored: isDraft(view) ? null : view.result };
+  const about = { author: view.author.name, isUnnamed: view.isUnnamed, title: view.title, address, stored: isDraft(view) ? null : view.result };
   const pages = await composeDeck(content, about);
   clear(host).append(
     el(

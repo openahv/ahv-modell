@@ -11,6 +11,12 @@ export const editLink = ({ kind, id }, view = "") => (kind === "proposal" ? `/ar
 /** Wo es andere lesen, auf Wunsch eine bestimmte Fassung. */
 export const publicLink = ({ kind, code }, number = null) => `${PAGE[kind]}/${code}${number ? `/${number}` : ""}`;
 
+/**
+ * «In einen Vortrag»: die Seite «Vorträge» mit diesen Vorschlägen (grafiken/uebernehmen.js). Mit gehen nur Kennung und Fassung, alles andere holt sie selbst.
+ * @param {{ code: string, edition: number }[]} proposals
+ */
+export const talkLink = (proposals) => `${PAGE.deck}#vorschlaege=${proposals.map(({ code, edition }) => `${code}/${edition}`).join(",")}`;
+
 /** Die Stelle für das Fenster «Hilfe»: «grafik:K7M2QX/2». Die Art muss stimmen, sonst heisst die Grafik dort «Vorschlag», und ein Einspruch findet nichts. */
 export const spotOf = ({ kind, code }, number = null) => `${PAGE[kind].slice(1)}:${code}${number ? `/${number}` : ""}`;
 

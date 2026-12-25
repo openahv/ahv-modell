@@ -2618,11 +2618,13 @@ components:
         Eine Reihe einer eigenen Grafik. Sie trägt nie einen Wert, nur woher er kommt.
         - «fakt:<name>/<reihe>»: eine Reihe einer Faktengrafik. Ihr Name stammt aus der Quelle, darum gibt es hier weder label noch setting
         - «lauf:<grösse>»: eine Grösse des Modells, immer mit ihrer Einstellung
+        - «vorschlag:<kennung>/<fassung>»: der Verlauf des Fonds mit diesem Vorschlag. Name, Titel und Zahlen holt der Browser jedes Mal aus der Fassung
+          selbst. Ist sie verborgen oder gelöscht, steht darum auch hier nichts mehr davon
       additionalProperties: false
       required: [id, ref]
       properties:
         id: { $ref: "#/components/schemas/PartId" }
-        ref: { type: string, maxLength: 120, pattern: "^(?:fakt:[a-z0-9]+(?:-[a-z0-9]+)*/[a-z0-9_]+|lauf:[a-z0-9_]+)$" }
+        ref: { type: string, maxLength: 120, pattern: "^(?:fakt:[a-z0-9]+(?:-[a-z0-9]+)*/[a-z0-9_]+|lauf:[a-z0-9_]+|vorschlag:[2-9A-HJKMNP-TV-Z]{6}/[1-9][0-9]{0,3})$" }
         label: { type: string, maxLength: 60, description: "nur bei «lauf:», zum Beispiel «mit meinem Vorschlag»" }
         setting: { $ref: "#/components/schemas/Settings", description: "nur bei «lauf:»" }
     ChartContent:
@@ -2676,6 +2678,7 @@ components:
         layout: { type: string, enum: [title, chart, two_charts, number, text, sources] }
         title: { type: string, maxLength: 160 }
         text: { type: string, maxLength: 600 }
+        source: { type: string, maxLength: 240, description: "Woher selbst getippte Zahlen stammen, nach Angabe der Person. Ohne diese Angabe steht auf der Folie, dass die Quelle fehlt" }
         points: { type: array, maxItems: 7, items: { type: string, maxLength: 160 } }
         notes: { type: string, maxLength: 4000, description: "Notizen zum Sprechen. Nur für die Person. Beim Veröffentlichen und Teilen fehlen sie" }
         chart: { $ref: "#/components/schemas/SlideChart" }
@@ -2963,6 +2966,7 @@ components:
           description: |
             Je Reihe ein Eintrag «s1», «s2», … in der Reihenfolge von content.series. Bei Folien steht die Kennung der Folie davor: «b.s1».
             Alles, was der Zeichner braucht, steht dabei. So sagt eine Fassung auch in zehn Jahren noch, woher ihre Zahlen stammen.
+            Zu einer Reihe «vorschlag:…» steht hier nichts. Ihre Zahlen bleiben beim Vorschlag.
           additionalProperties:
             type: object
             required: [x, y]

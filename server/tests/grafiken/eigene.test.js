@@ -124,10 +124,12 @@ test("Browser und Server haben dieselben Grenzen", () => {
     title: long(LENGTH.title),
     text: long(LENGTH.text),
     notes: long(LENGTH.notes),
+    source: long(LENGTH.source),
     points: Array(MOST.points).fill(long(LENGTH.point)),
   }; // prettier-ignore
   assert.equal(problemInDeck(deck(...Array(MOST.slides).fill(slide))), null);
-  for (const field of ["title", "text", "notes"]) assert.equal(problemInDeck(deck({ ...slide, [field]: `${slide[field]}x` })), `slides.0.${field}`);
+  for (const field of ["title", "text", "notes", "source"])
+    assert.equal(problemInDeck(deck({ ...slide, [field]: `${slide[field]}x` })), `slides.0.${field}`);
 });
 
 test("Zwei Einheiten kommen nie in ein Bild, ausser als Index", () => {
@@ -257,6 +259,8 @@ test("Hinweise: kleine Reihen und selbst getippte Zahlen", async () => {
   assert.deepEqual(typedNumbers("Kein Wort zu viel {2@2040}"), []);
   assert.deepEqual(typedNumbers("Es fehlen {99 Milliarden} oder {12}."), ["99", "12"], "In Klammern steht es wörtlich im Bild");
   assert.deepEqual(typedNumbers(undefined), []);
+  assert.deepEqual(typedNumbers("Bern, 3.12.2026 und 25. Januar 2027: Was kostet die 13. Altersrente?"), [], "Ein Tag und ein Name sind keine Zahl");
+  assert.deepEqual(typedNumbers("Es sind 1.5. Dann 13. Danach 2.5 Prozent."), ["1.5", "13", "2.5"]);
 });
 
 // Zwanzig Einstellungen, mit denen jemand eine Achse abschneiden möchte. Im Bild steht immer eine Null an der Achse, und Jahre haben gleiche Abstände.
@@ -333,6 +337,7 @@ test("Notizen und liegen Gebliebenes sieht nie jemand anderes", () => {
       title: "Titel",
       notes: secret,
       text: "Text",
+      source: "Quelle",
       points: ["Punkt"],
       chart: { ...FUND, title: "Rest" },
       charts: [null, null],
@@ -345,7 +350,7 @@ test("Notizen und liegen Gebliebenes sieht nie jemand anderes", () => {
   assert.ok(!JSON.stringify(shown).includes(secret));
   assert.deepEqual(
     shown.slides.map((slide) => Object.keys(slide).slice(3)),
-    [["text"], ["text", "chart"], ["charts"], ["text", "number"], ["text", "points"], []],
+    [["text", "source"], ["text", "source", "chart"], ["source", "charts"], ["text", "source", "number"], ["text", "source", "points"], []],
   ); // prettier-ignore
   assert.equal(problemInDeck(shown), null);
   assert.equal(content.slides[0].notes, secret, "Der Entwurf bleibt, wie er ist");

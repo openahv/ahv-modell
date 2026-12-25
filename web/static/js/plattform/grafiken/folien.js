@@ -6,7 +6,7 @@ import { textsOf } from "../texte.js";
 import { editChart } from "./bearbeiten.js";
 import { composeDeck, composeSlide, drawPage } from "./folienbau.js";
 import { toNode } from "./knoten.js";
-import { blockedBy, emptyChart, isRun, LENGTH, MOST, newPart, newSlide, typedNumbers } from "./regeln.js";
+import { blockedBy, emptyChart, isRun, LENGTH, MOST, newPart, newSlide, offerOf, typedOn } from "./regeln.js";
 import { MissingSeries } from "./stand.js";
 import { saveDeck, siteAddress } from "./mitnehmen.js";
 import { present, printPages } from "./vorfuehren.js";
@@ -19,13 +19,14 @@ const isOwn = (chart) => chart !== null && typeof chart === "object";
 
 /**
  * @param {HTMLElement} host
- * @param {{ t: Function, draft: object, member: object, isWritable: () => boolean, actions: HTMLElement, offers: Map<string, object> }} setup
+ * @param {{ t: Function, draft: object, member: object, isWritable: () => boolean, actions: HTMLElement, offers: Map<string, object>, first?: string | null }} setup
+ *   first: diese Folie ist zuerst gewählt, sonst die erste
  */
-export async function editDeck(host, { t, draft, member, isWritable, actions, offers }) {
+export async function editDeck(host, { t, draft, member, isWritable, actions, offers, first = null }) {
   const words = await textsOf("grafiken");
-  const about = () => ({ author: member.name, address: siteAddress("/grafiken") });
+  const about = () => ({ author: member.name, title: draft.title, address: siteAddress("/grafiken") });
   const slides = () => draft.content.slides;
-  let chosen = slides()[0].id;
+  let chosen = first ?? slides()[0].id;
   let isTyping = false;
   let stopped = false;
   let timer = null;
@@ -55,8 +56,13 @@ export async function editDeck(host, { t, draft, member, isWritable, actions, of
 
   // ---- Zeichnen ---------------------------------------------------------------------------------------------------------------------------------------------
 
-  /** Eine Folie mit Quellen hängt vom ganzen Vortrag ab, jede andere nur von sich. */
-  const keyOf = (slide) => JSON.stringify(slide.layout === "sources" ? slides().map(({ notes: _notes, ...one }) => one) : { ...slide, notes: "" });
+  /** Eine Folie mit Quellen hängt vom ganzen Vortrag ab, eine Titelfolie auch von seinem Titel, jede andere nur von sich. */
+  const keyOf = (slide) =>
+    JSON.stringify(
+      slide.layout === "sources"
+        ? slides().map(({ notes: _notes, ...one }) => one)
+        : { ...slide, notes: "", ...(slide.layout === "title" ? { of: draft.title } : {}) },
+    );
   async function pagesOf(slide) {
     const key = keyOf(slide);
     const found = known.get(slide.id);
@@ -348,6 +354,7 @@ export async function editDeck(host, { t, draft, member, isWritable, actions, of
       place === null ? null : el("p", { class: "p-hint" }, t(place ? "folie.rechts" : "folie.links")),
       el("p", {}, name),
       isOwn(chart) && blockedBy(chart, offers) ? el("p", { class: "p-error" }, t("folie.eigene_unfertig")) : null,
+      chart === null ? el("p", { class: "p-hint" }, t("folie.vorschlag"), " ", el("a", { href: "/vorschlaege" }, t("folie.vorschlag_link"))) : null,
       el(
         "div",
         { class: "p-buttons" },
@@ -360,7 +367,7 @@ export async function editDeck(host, { t, draft, member, isWritable, actions, of
 
   function numberFields() {
     const { number = null } = current();
-    const offer = number ? offers.get(number.series.ref) : null;
+    const offer = number ? offerOf(offers, number.series.ref) : null;
     const pick = async () => {
       const ref = await pickSeries(t, { offers, axis: null, taken: new Set() });
       if (!ref) return;
@@ -420,7 +427,7 @@ export async function editDeck(host, { t, draft, member, isWritable, actions, of
     );
     const fields = [
       field(t("folie.vorlage"), change),
-      line("title", t("folie.titel"), { max: LENGTH.title, hint: layout === "chart" ? t("titel_hinweis.chart") : t("titel_hinweis.andere") }),
+      line("title", t("folie.titel"), { max: LENGTH.title, hint: t(`titel_hinweis.${["chart", "title"].includes(layout) ? layout : "andere"}`) }),
     ];
     if (layout !== "sources" && layout !== "two_charts")
       fields.push(
@@ -447,14 +454,17 @@ export async function editDeck(host, { t, draft, member, isWritable, actions, of
             ),
         }),
       );
+    // Getippte Zahlen brauchen eine Quelle. Das Feld dafür erscheint erst, wenn eine dasteht.
     const typedHint = el("p", { class: "p-hint", role: "status" });
+    const source = layout === "sources" ? null : line("source", t("folie.quelle"), { rows: 2, max: LENGTH.source, hint: t("folie.quelle_hinweis") });
     showTyped = () => {
       const now = current();
-      const numbers = [...new Set([now.title, now.text, ...(now.points ?? [])].flatMap(typedNumbers))].slice(0, 5);
+      const numbers = typedOn(now).slice(0, 5);
       typedHint.textContent = numbers.length ? t("hinweis.getippt_folie", { zahlen: numbers.join(", ") }) : "";
+      if (source) source.hidden = !numbers.length && !now.source;
     };
     showTyped();
-    const parts = [group(t("folie.inhalt"), fields, typedHint)];
+    const parts = [group(t("folie.inhalt"), fields, typedHint, source)];
     if (layout === "chart") parts.unshift(group(t("folie.grafik"), chartFields(null)));
     if (layout === "two_charts") parts.unshift(group(t("folie.grafiken"), chartFields(0), chartFields(1)));
     if (layout === "number") parts.unshift(group(t("folie.zahl"), numberFields()));
@@ -492,14 +502,25 @@ export async function editDeck(host, { t, draft, member, isWritable, actions, of
     const hasNotes = slides().some((slide) => slide.notes);
     const check = el("input", { type: "checkbox" });
     const go = el("button", { type: "button", class: "knopf" }, t("datei_pp.holen"));
+    const gaps = el("div", { role: "status" });
+    const building = wholeDeck();
+    building.then((pages) => {
+      const numbers = slides().flatMap(({ id }, index) =>
+        pages?.some((page) => page.id === id && (page.isEmpty || page.isIncomplete)) ? [index + 1] : [],
+      );
+      if (!numbers.length) return;
+      const text = numbers.length === 1 ? t("datei_pp.leer_eine", { nummer: numbers[0] }) : t("datei_pp.leer", { nummern: numbers.join(", ") });
+      gaps.append(el("p", { class: "hinweis" }, text));
+    });
     go.addEventListener("click", async () => {
       go.disabled = true;
-      const pages = await wholeDeck();
+      const pages = (await building) ?? (await wholeDeck());
       if (pages) await saveDeck(pages, { t, words, title: draft.title, author: member.name, withNotes: check.checked });
       dialog.close();
     });
     const dialog = openDialog(t("datei_pp.titel"), [
       el("p", {}, t("datei_pp.text")),
+      gaps,
       hasNotes ? el("label", { class: "p-check" }, check, el("span", {}, t("datei_pp.notizen"))) : null,
       el("div", { class: "p-buttons" }, go),
     ]);

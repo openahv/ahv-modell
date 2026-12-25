@@ -40,6 +40,7 @@ const slideTexts = (slide) => [
   { field: "ueberschrift", texts: [slide.title] },
   { field: "text", texts: [slide.text] },
   { field: "punkte", texts: slide.points ?? [] },
+  { field: "quelle", texts: [slide.source] },
   ...(isOwn(slide.chart) ? chartTexts(slide.chart) : []),
   ...(slide.charts ?? []).flatMap((chart, index) => (isOwn(chart) ? chartTexts(chart, index + 1) : [])),
   { field: "zahl", texts: [slide.number?.series.label] },

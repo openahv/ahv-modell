@@ -6,7 +6,8 @@ import { siteAddress } from "./mitnehmen.js";
 import { emptyChart } from "./regeln.js";
 import { loadOffers } from "./stand.js";
 import { openPublished, publishedFrom } from "./veroeffentlicht.js";
-import { beginWith, startBench } from "./werkbank.js";
+import { tellVisitors } from "./uebernehmen.js";
+import { beginWith, startBench, wordsFor } from "./werkbank.js";
 
 const published = publishedFrom(location.pathname);
 const page = await startPage("grafiken", { needs: published ? null : "member" });
@@ -37,3 +38,4 @@ else if (page)
         }),
     }),
   );
+else tellVisitors(document.querySelector("[data-platz]"), await wordsFor("chart"));

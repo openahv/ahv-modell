@@ -1,15 +1,17 @@
-// Die Werte zu einer eigenen Grafik oder zu Folien. Im Inhalt stehen nur Verweise, hier werden daraus Zahlen: aus den Faktengrafiken der Seite und aus dem
-// Modell. Gerechnet wird nichts ausser dem Index, und den sagt das Bild.
+// Die Werte zu einer eigenen Grafik oder zu Folien. Im Inhalt stehen nur Verweise, hier werden daraus Zahlen: aus den Faktengrafiken der Seite, aus dem
+// Modell und aus veröffentlichten Vorschlägen. Gerechnet wird nichts ausser dem Index, und den sagt das Bild.
 
+import { call } from "../api.js";
 import { loadData } from "../daten.js";
 import { currentModel } from "../modell.js";
 import { textsOf } from "../texte.js";
-import { blockedBy, isRun, offersOf } from "./regeln.js";
-import { fillNumbers, lookupIn, onlyPlainMarks } from "./saetze.js";
+import { blockedBy, fundOf, isProposal, isRun, offersOf, proposalOf } from "./regeln.js";
+import { fillNumbers, lookupIn, onlyPlainMarks, shownDay } from "./saetze.js";
 
 /**
  * So lässt sich nichts zeichnen. reason: «gone», diese Reihe gibt es nicht (mehr). «year», zu diesem Jahr gibt es keine Zahl. «base», im Jahr des Index
- * ist die Reihe null oder kleiner. «blocked», diese Grafik darf es so nicht geben (blockedBy in regeln.js)
+ * ist die Reihe null oder kleiner. «blocked», diese Grafik darf es so nicht geben (blockedBy in regeln.js). «proposal», diesen Vorschlag kann niemand mehr
+ * lesen
  */
 export class MissingSeries extends Error {
   constructor(ref, reason = "gone") {
@@ -55,6 +57,104 @@ export function runOf(setting) {
     runs.set(key, run);
   }
   return runs.get(key);
+}
+
+// ---- Vorschläge ----------------------------------------------------------------------------------------------------------------------------------------
+//
+// Gespeichert sind nur Kennung und Fassung, auch in einem veröffentlichten Vortrag. Name, Titel und Zahlen kommen jedes Mal von der Seite des Vorschlags. Was
+// dort niemand mehr lesen kann, weil es verborgen oder gelöscht ist, steht darum auch auf keiner Folie mehr (server/README.md, «Lebenslauf»).
+
+const proposals = new Map(); // «vorschlag:K7M2QX/2» -> Versprechen der Fassung, Form PublicDocument
+function proposalAt(ref) {
+  if (!proposals.has(ref)) {
+    const { code, edition } = proposalOf({ ref });
+    const load = call("GET", `/public/documents/${code}?edition=${edition}`).then(
+      (view) => {
+        if (view.kind !== "proposal" || !view.result) throw new MissingSeries(ref, "proposal");
+        return view;
+      },
+      (error) => {
+        throw ["not_found", "gone"].includes(error.code) ? new MissingSeries(ref, "proposal") : error;
+      },
+    );
+    load.catch(() => proposals.delete(ref)); // der nächste Aufruf versucht es nochmals
+    proposals.set(ref, load);
+  }
+  return proposals.get(ref);
+}
+/** Nur für Tests: als wäre die Seite neu geladen. */
+export const forgetProposals = () => proposals.clear();
+
+const LONGEST = 40; // Zeichen. Mehr hat neben einer Linie keinen Platz, der ganze Titel steht über dem Bild
+function shortened(title) {
+  if (title.length <= LONGEST) return title;
+  const start = title.slice(0, LONGEST);
+  return `${start.slice(0, Math.max(start.lastIndexOf(" "), LONGEST / 2)).replace(/[\s,.;:]+$/, "")} …`;
+}
+
+/** @param {object | null} stored die Werte einer veröffentlichten Fassung, neben denen diese Reihe steht (Form ChartValues) */
+async function proposalSeries({ ref, scenario = "base" }, fund, stored) {
+  const [view, today, t] = await Promise.all([proposalAt(ref), currentModel(), textsOf("grafiken")]);
+  // Hat der Vorschlag inzwischen neuere Zahlen als der Vortrag, stehen dort die von damals
+  const isLater = view.result_now && (stored === null || view.result_now.computed_at <= stored.computed_at);
+  const { runs, model, computed_at: time } = isLater ? view.result_now : view.result;
+  const same = (!isLater && view.same_with) || model;
+  const { years, yearly } = runs[scenario];
+  const { code: kennung, edition: nummer } = proposalOf({ ref });
+  const { name } = view.author;
+  const more = scenario === "base" ? "" : `, ${t(`bfs.${scenario}`)}`;
+  return {
+    x: yearly.fund_ratio.map((_, index) => years.from + index),
+    y: yearly.fund_ratio.map((value) => (value === null ? null : value * fund.times)),
+    label: `${t("vorschlag.reihe", { groesse: fund.short, titel: view.title, kennung, name })}${more}`,
+    short: `«${shortened(view.title)}»${more}`,
+    unit: fund.unit,
+    decimals: fund.decimals,
+    kind: "computed",
+    measured_to: years.from,
+    sources: [t("vorschlag.quelle", { name, kennung, nummer, tag: shownDay(time), version: model.version, stand: model.commit.slice(0, 10) })],
+    proposal: {
+      kennung,
+      withdrawn: view.state === "withdrawn" ? view.state_since : null,
+      newest: view.newest,
+      corrected: view.corrected_at,
+      isOther: stored ? model.version !== stored.model.version : same.fingerprint !== today.fingerprint,
+    },
+  };
+}
+
+/**
+ * Abgelegte Werte, dazu die Reihen aus Vorschlägen.
+ * @param {object} content Form ChartContent
+ * @param {object} stored Form ChartValues
+ * @param {string} [place] wie bei present()
+ */
+export async function completed(content, stored, place = "") {
+  if (!content.series.some(isProposal)) return stored;
+  const fund = fundOf(await loadOffers());
+  const list = await Promise.all(
+    content.series.map(async (one, index) => {
+      if (!isProposal(one)) return stored.series[`${place}s${index + 1}`];
+      const series = await proposalSeries(one, fund, stored);
+      return content.index_year === undefined ? series : asIndex(series, content.index_year, one.ref);
+    }),
+  );
+  const named = distinct(list, content.series).flatMap((one, index) => (one ? [[`${place}s${index + 1}`, one]] : []));
+  return { ...stored, series: { ...stored.series, ...Object.fromEntries(named) } };
+}
+
+/** Zwei Reihen heissen nie gleich, sonst wüsste niemand, welche Linie welche ist. Bei Vorschlägen hilft die Kennung, sonst eine Nummer. */
+function distinct(list, refs) {
+  const unlike = (key) => {
+    const names = list.map((one) => one?.[key]);
+    return names.map((name, index) => {
+      const same = names.flatMap((other, place) => (other === name ? [place] : []));
+      if (name === undefined || same.length === 1) return name;
+      return `${name} (${isProposal(refs[index]) ? refs[index].ref.slice("vorschlag:".length) : same.indexOf(index) + 1})`;
+    });
+  };
+  const [labels, shorts] = [unlike("label"), unlike("short")];
+  return list.map((one, index) => one && { ...one, label: labels[index], short: shorts[index] });
 }
 
 // ---- Reihen ---------------------------------------------------------------------------------------------------------------------------------------------
@@ -117,15 +217,18 @@ function asIndex(series, year, ref) {
   return { ...series, y: series.y.map((value) => (value === null ? null : (100 * value) / base)), unit: "", decimals: 0, guide: undefined };
 }
 
+const seriesFor = (one, offer, offers, stored = null) =>
+  isRun(one) ? runSeries(one, offer) : isProposal(one) ? proposalSeries(one, fundOf(offers), stored) : factSeries(one);
+
 /** Alle Jahre jeder Reihe in der Form ChartValues. Das legt die Freigabe ab, und daraus zeichnet present(). */
 async function valuesOf(content) {
   const [offer, offers, model] = await Promise.all([loadOffer(), loadOffers(), currentModel("chart")]);
   const reason = blockedBy(content, offers);
   if (reason) throw new MissingSeries(reason, "blocked"); // auch bei der Freigabe: So kommt keine Grafik mit zwei Einheiten auf einer Achse heraus
-  const loaded = await Promise.all(content.series.map((one) => (isRun(one) ? runSeries(one, offer) : factSeries(one))));
+  const loaded = await Promise.all(content.series.map((one) => seriesFor(one, offer, offers)));
   // Haben alle Reihen Stufen, zeichnet das Bild Stufen. Das wählt niemand, es folgt aus den Daten.
   const isStepped = content.form === "line" && content.index_year === undefined && loaded.every(({ steps }) => steps);
-  const list = loaded.map((one, index) => {
+  const list = distinct(loaded, content.series).map((one, index) => {
     const whole = isStepped ? one : everyYear(one);
     return content.index_year === undefined ? whole : asIndex(whole, content.index_year, content.series[index].ref);
   });
@@ -181,10 +284,14 @@ export function present(content, values, place = "") {
  */
 export const resolve = async (content) => present(content, await valuesOf(content));
 
-/** Der Wert für eine grosse Zahl auf einer Folie. @returns {Promise<{ value: number, series: object }>} */
-export async function resolveNumber({ series: one, x }) {
-  const offer = await loadOffer();
-  const series = everyYear(await (isRun(one) ? runSeries(one, offer) : factSeries(one)));
+/**
+ * Der Wert für eine grosse Zahl auf einer Folie.
+ * @param {object | null} [stored] die Werte der veröffentlichten Fassung, zu der die Folie gehört. Nur für eine Zahl aus einem Vorschlag
+ * @returns {Promise<{ value: number, series: object }>}
+ */
+export async function resolveNumber({ series: one, x }, stored = null) {
+  const [offer, offers] = await Promise.all([loadOffer(), loadOffers()]);
+  const series = everyYear(await seriesFor(one, offer, offers, stored));
   const value = series.y[series.x.indexOf(x)];
   if (typeof value !== "number") throw new MissingSeries(`${one.ref}@${x}`, "year");
   return { value, series };
@@ -209,11 +316,13 @@ async function valuesOfChart(chart) {
 function checkSentence(chart, series) {
   if (present(chart, { series }).isIncomplete) throw new MissingSeries(chart.statement, "mark");
 }
+/** Was abgelegt wird. Ein Vorschlag fehlt darin, seine Zahlen gehören zu seiner eigenen Fassung. */
+const kept = (chart, series) => Object.fromEntries(Object.entries(series).filter(([key]) => !isProposal(chart.series[Number(key.slice(1)) - 1])));
 
 /**
  * Die gezeigten Werte einer Grafik oder von Folien, je Reihe. Die Freigabe legt sie ab, damit eine Fassung bleibt, wie sie war.
  * Bei einer Grafik heissen die Reihen «s1», «s2», …, bei Folien steht die Kennung der Folie davor: «f48213.s1», bei zwei Grafiken «f48213.a.s1».
- * Eine grosse Zahl ist eine Reihe mit einem einzigen Jahr.
+ * Eine grosse Zahl ist eine Reihe mit einem einzigen Jahr. Zu einer Reihe aus einem Vorschlag steht nichts darin, completed() holt sie jedes Mal.
  * @param {object} content Form ChartContent oder DeckContent
  * @returns {Promise<object>} Form ChartValues
  * @throws {MissingSeries} auch wenn nur im Satz unter dem Titel eine Zahl fehlt («mark»). Im Bild fehlte sonst der ganze Satz, und niemand merkte es
@@ -222,18 +331,18 @@ export async function computeValues(content) {
   if (!content.slides) {
     const found = await valuesOf(content);
     checkSentence(content, found.series);
-    return found;
+    return { ...found, series: kept(content, found.series) };
   }
   const series = {};
   for (const slide of content.slides) {
     for (const [place, chart] of placesOf(slide)) {
       const found = await valuesOfChart(chart);
       if (isOwn(chart) && Object.keys(found).length) checkSentence(chart, found);
-      for (const [key, one] of Object.entries(found)) series[`${slide.id}.${place}${key}`] = one;
+      for (const [key, one] of Object.entries(isOwn(chart) ? kept(chart, found) : found)) series[`${slide.id}.${place}${key}`] = one;
     }
     if (slide.layout === "number" && slide.number) {
       const { value, series: one } = await resolveNumber(slide.number);
-      series[`${slide.id}.s1`] = { ...one, x: [slide.number.x], y: [value], breaks: undefined };
+      if (!isProposal(slide.number.series)) series[`${slide.id}.s1`] = { ...one, x: [slide.number.x], y: [value], breaks: undefined };
     }
   }
   return { model: await currentModel("chart"), series, computed_at: new Date().toISOString() };

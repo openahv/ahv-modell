@@ -2,13 +2,14 @@
 // geheimen Link. Weiss rechnet OpenAHV, sandfarben schreibt die Person. Gerechnet wird hier nichts.
 
 import { call } from "../api.js";
-import { byline, copyText, el, patiently, payerScale, startPage, whoPays } from "../bausteine.js";
+import { byline, copyText, el, fromStage, patiently, payerScale, startPage, whoPays } from "../bausteine.js";
 import { loadData } from "../daten.js";
 import { currentModel } from "../modell.js";
 import { textsOf } from "../texte.js";
 import { formatDay, monthsOf, PAYERS, PERIODS } from "../zahlen.js";
 import { formatNumber, formatSigned } from "../../format.js";
 import { ANSWER_YEARS, fourAnswers, fundMonths, lateNote, monthsText, payersText } from "./antworten.js";
+import { talkLink } from "./arten.js";
 import { shorten } from "./kuerzen.js";
 import { openShare } from "./teilen.js";
 import { trendPicture } from "./verlauf-bild.js";
@@ -550,6 +551,7 @@ export function proposalView(ctx, doc) {
           { class: "p-buttons" },
           el("a", { class: "knopf", href: calculatorAddress(ctx.known, content, isDraft ? null : `${doc.code}/${doc.edition}`) }, t("knopf.rechner")),
           isDraft ? null : el("a", { class: "knopf-leise", href: `/vergleich#${doc.code}` }, t("knopf.vergleich")),
+          doc.state === "public" && doc.result && fromStage(3) ? el("a", { class: "knopf-leise", href: talkLink([doc]) }, t("knopf.vortrag")) : null,
           isDraft
             ? null
             : el("button", { type: "button", class: "knopf-leise", onclick: () => openShare(t, { name, title: doc.title, url }) }, t("knopf.teilen")),

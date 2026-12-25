@@ -13,6 +13,7 @@ import { problemsOf } from "../rahmen/formen.js";
 export const MOST = { runs: 12, settings: 20_000 };
 
 const isRun = ({ ref }) => ref.startsWith("lauf:");
+const isFact = ({ ref }) => ref.startsWith("fakt:");
 const factOf = ({ ref }) => ref.slice("fakt:".length).split("/")[0];
 
 function problemInSeries(one) {
@@ -21,7 +22,8 @@ function problemInSeries(one) {
   return JSON.stringify(one.setting).length > MOST.settings ? "setting" : null;
 }
 
-const runsIn = (series) => series.filter(isRun).map(({ setting }) => JSON.stringify(setting));
+// Auch ein fremder Vorschlag zählt: Jeden holt der Browser einzeln
+const runsIn = (series) => series.filter((one) => !isFact(one)).map((one) => (isRun(one) ? JSON.stringify(one.setting) : one.ref));
 
 // Der Weg zum ersten Feld einer Grafik, das nicht stimmt. Die Form stimmt schon.
 function problemInRules({ form, x, index_year: indexYear, series, marks }) {
@@ -32,7 +34,7 @@ function problemInRules({ form, x, index_year: indexYear, series, marks }) {
   if (x.from >= x.to) return "x.to";
   if (indexYear !== undefined && form !== "line") return "index_year";
   // Übereinander steht nur, was zusammen ein Ganzes ist. Das wissen wir nur bei Reihen aus derselben Faktengrafik.
-  if (form === "stacked" && series.some((one) => isRun(one) || factOf(one) !== factOf(series[0]))) return "form";
+  if (form === "stacked" && series.some((one) => !isFact(one) || factOf(one) !== factOf(series[0]))) return "form";
   for (const [list, entries] of Object.entries({ series, marks })) {
     const ids = entries.map(({ id }) => id);
     const twice = ids.findIndex((id, index) => ids.indexOf(id) !== index);

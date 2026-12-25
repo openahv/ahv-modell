@@ -3,11 +3,11 @@
 
 /** Welche Felder eine Folie je Vorlage zeigt. Alles andere bleibt bei der Person, auch was von einer früheren Vorlage liegen blieb. */
 const SHOWN = {
-  title: ["text"],
-  chart: ["text", "chart"],
-  two_charts: ["charts"],
-  number: ["text", "number"],
-  text: ["text", "points"],
+  title: ["text", "source"],
+  chart: ["text", "source", "chart"],
+  two_charts: ["source", "charts"],
+  number: ["text", "source", "number"],
+  text: ["text", "source", "points"],
   sources: [],
 };
 // Auf einer Folie steht nie eine Deutung unter der Grafik. Blieb in ihr eine liegen, sieht sie auch niemand.

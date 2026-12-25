@@ -9,11 +9,11 @@ import { cleanAll } from "../zeichen.js";
 import { buildPlot, INK, label } from "./aufbau.js";
 import { shape } from "./knoten.js";
 import { aroundOwn } from "./rand.js";
-import { axesOf, blockedBy, isRun } from "./regeln.js";
+import { axesOf, blockedBy, isProposal, isRun, typedOn } from "./regeln.js";
 import { isGuessed, isMeasured, kindAfter, seriesOf, valueText, yearText } from "./reihen.js";
-import { allDays, dateLine, originLine } from "./saetze.js";
+import { allDays, dateLine, originLine, shownDay } from "./saetze.js";
 import { FONTS, textWidth, wrapText } from "./schrift.js";
-import { factNamed, loadOffers, MissingSeries, present, resolve, resolveNumber } from "./stand.js";
+import { completed, factNamed, loadOffers, MissingSeries, present, resolve, resolveNumber } from "./stand.js";
 import { badgesOf, drawBadges, drawLegend, plotTexts } from "./tafel.js";
 import { aroundOf } from "./zeichnen.js";
 
@@ -55,7 +55,8 @@ const PLOT = 17; // Schriftgrösse in der Grafik
  * @property {number} size
  * @property {[string, string][]} badges
  * @typedef {{ id: string, title: string, boxes: (TextBox | ChartBox | BadgeBox)[], notes: string, hints: string[], scenario: string | null,
- *   sources: string[] }} Page hints: Lesehilfe zu den Grafiken, für die Person, die spricht
+ *   sources: string[], isIncomplete: boolean, isEmpty: boolean }} Page hints: Lesehilfe zu den Grafiken, für die Person, die spricht.
+ *   isIncomplete: Eine Grafik oder Zahl fehlt. isEmpty: Es steht gar nichts von der Person darauf
  */
 
 /** Ein Wort, das breiter ist als die Zeile, bekommt Bruchstellen. Sonst ragte es hinaus. */
@@ -103,7 +104,7 @@ async function chartOf(chart, place, { author, address, scenario, stored, offers
   }
   if (blockedBy(chart, offers)) return null;
   const content = scenario ? { ...chart, series: chart.series.map((one) => withScenario(one, scenario)) } : chart;
-  const resolved = stored ? present(content, stored, place) : await resolve(content);
+  const resolved = stored ? present(content, await completed(content, stored, place), place) : await resolve(content);
   const around = await aroundOwn(content, resolved, { axis: axesOf(content, offers)[0], author, address });
   return { content: { ...resolved.content, title: content.title ?? "" }, values: resolved.values, around, author };
 }
@@ -123,7 +124,8 @@ function asStored(fact, series, stored) {
 }
 const seriesAt = ({ series }, place) =>
   Object.fromEntries(Object.entries(series).flatMap(([key, one]) => (key.startsWith(place) ? [[key.slice(place.length), one]] : [])));
-const withScenario = (one, scenario) => (isRun(one) ? { ...one, setting: { ...one.setting, scenario } } : one);
+const withScenario = (one, scenario) =>
+  isRun(one) ? { ...one, setting: { ...one.setting, scenario } } : isProposal(one) ? { ...one, scenario } : one;
 
 const chartsIn = (slide) => (slide.layout === "chart" ? [slide.chart ?? null] : slide.layout === "two_charts" ? (slide.charts ?? [null, null]) : []);
 /**
@@ -137,17 +139,13 @@ export function scenarioOf(slide) {
       .filter(isOwn)
       .flatMap((chart) => chart.series),
     ...number,
-  ].filter(isRun);
-  const names = new Set(runs.map(({ setting }) => setting.scenario));
+  ].filter((one) => isRun(one) || isProposal(one));
+  const names = new Set(runs.map(({ setting }) => setting?.scenario ?? "base")); // ein Vorschlag zeigt immer die Referenz, bis jemand wechselt
   return names.size === 1 ? [...names][0] : null;
 }
 
 const sourcesIn = ({ values, around }) => around.sources ?? [...new Set(Object.values(values.series).flatMap((one) => one.sources ?? []))];
 const daysIn = ({ values, around }) => around.as_of ?? allDays(Object.values(values.series).map((one) => one.as_of));
-const shownDay = (time) => {
-  const date = new Date(time);
-  return `${date.getDate()}.${date.getMonth() + 1}.${date.getFullYear()}`;
-};
 const computedIn = ({ content, values, around }) =>
   around.computed || (content.series.some(isRun) && values.computed_at ? shownDay(values.computed_at) : null);
 
@@ -208,8 +206,13 @@ function footOf(origin, { author, address, t }) {
 const chartBox = (chart, box) => ({ kind: "chart", ...box, content: chart.content, values: chart.values, author: chart.author });
 
 const LAYOUTS = {
-  title(slide, { foot, author, isUnnamed, t }) {
-    const title = fitted(slide.title || t("folienbild.ohne_titel"), { y: 0, height: 230, sizes: [60, 52, 44, 38, 32, 26, 22], face: "title" });
+  title(slide, { foot, author, isUnnamed, deckTitle, t }) {
+    const title = fitted(slide.title || deckTitle || t("folienbild.ohne_titel"), {
+      y: 0,
+      height: 230,
+      sizes: [60, 52, 44, 38, 32, 26, 22],
+      face: "title",
+    });
     title.y = 300 - title.height;
     const text = fitted(slide.text ?? "", { y: 330, height: foot.top - 410, sizes: [28, 24, 20, 17], colour: INK.soft });
     // Ohne Namen sagt es der Fuss jeder Folie («Vortrag von einer bestätigten Person»), allein stehend ergäbe das keinen Satz
@@ -312,7 +315,7 @@ const empty = (slide, missing, t) => [
 const PLACES = { chart: ["chart"], two_charts: ["a", "b"] };
 
 async function pageOf(slide, about) {
-  const { t, author, isUnnamed, address, scenario, stored, offers } = about;
+  const { t, author, isUnnamed, deckTitle, address, scenario, stored, offers } = about;
   const wanted = chartsIn(slide);
   const places = (PLACES[slide.layout] ?? []).map((name) => `${slide.id}.${name === "chart" ? "" : `${name}.`}`);
   let why = null; // warum hier nichts steht
@@ -330,11 +333,13 @@ async function pageOf(slide, about) {
     const asked = { ...slide.number, series: scenario ? withScenario(slide.number.series, scenario) : slide.number.series };
     const known = stored?.series[`${slide.id}.s1`];
     if (known) number = { series: known, value: known.y[0] };
-    else if (!stored) number = await resolveNumber(asked).catch(whenGone); // Neben abgelegten Zahlen steht nie eine von heute
+    // Neben abgelegten Zahlen steht nie eine von heute. Nur jene aus einem Vorschlag kommt immer von dort
+    else if (!stored || isProposal(slide.number.series)) number = await resolveNumber(asked, stored).catch(whenGone);
     if (number) number.year = slide.number.x;
   }
   const there = charts.filter(Boolean);
-  const origin = number
+  const own = ownSource(slide, about);
+  const found = number
     ? [
         originLine(number.series.sources ?? [], t),
         dateLine({ as_of: number.series.as_of, computed: isRun(slide.number.series) ? shownDay(about.now) : null }, t),
@@ -344,21 +349,32 @@ async function pageOf(slide, about) {
     : there.length
       ? originOf(there, t)
       : "";
-  const foot = footOf(origin, { author, address, t });
+  const foot = footOf([found, own ?? unsourced(slide, t)].filter(Boolean).join("\n"), { author, address, t });
   const missing = why ? t(`folie_fehlt.${why}`) : slide.layout === "number" ? t("folienbild.zahl_fehlt") : t("folienbild.grafik_fehlt");
-  const boxes = LAYOUTS[slide.layout](slide, { charts, number, foot, author, isUnnamed, missing, t }).filter(
+  const boxes = LAYOUTS[slide.layout](slide, { charts, number, foot, author, isUnnamed, deckTitle, missing, t }).filter(
     (box) => box.kind !== "text" || box.lines.length,
   );
+  const isIncomplete = there.length < wanted.length || (slide.layout === "number" && number === null);
+  const words = [slide.title, slide.text, ...(slide.layout === "text" ? (slide.points ?? []) : [deckTitle])];
   return {
     id: slide.id,
-    title: slide.title || there[0]?.content.title || "",
+    title: slide.title || there[0]?.content.title || (slide.layout === "title" ? deckTitle : ""),
     boxes: [...boxes, ...foot.boxes],
     notes: slide.notes ?? "",
-    isIncomplete: there.length < wanted.length || (slide.layout === "number" && number === null),
+    isIncomplete,
+    isEmpty: ["title", "text"].includes(slide.layout) && !words.some((text) => text?.trim()),
     hints: there.flatMap(({ around }) => [around.reading, around.misreading].filter(Boolean)),
     scenario: stored ? null : scenarioOf(slide), // in einer veröffentlichten Fassung gelten die Zahlen von damals, und die gibt es nur für ein Szenario
-    sources: [...there.flatMap(sourcesIn), ...(number?.series.sources ?? [])],
+    sources: [...there.flatMap(sourcesIn), ...(number?.series.sources ?? []), ...(own ? [own] : [])],
   };
+}
+
+/** Woher getippte Zahlen stammen, sagt nur die Person selbst. Darum steht ihr Name dabei. */
+const ownSource = ({ source }, { author, t }) => (source?.trim() ? t("folienbild.eigene_quelle", { name: author, quelle: source.trim() }) : null);
+/** Fehlt diese Angabe, steht es auf der Folie. Niemand soll eine getippte Zahl für eine geprüfte halten. */
+function unsourced(slide, t) {
+  const numbers = typedOn(slide);
+  return numbers.length ? t("folienbild.ohne_quelle", { zahlen: numbers.join(" · ") }) : "";
 }
 
 /** Alle Quellen des Vortrags. Haben sie auf einer Folie nicht Platz, werden es mehrere. */
@@ -393,15 +409,15 @@ function sourcePages(slide, sources, about) {
 /**
  * Baut einen ganzen Vortrag. Eine Folie mit Quellen kann mehrere Seiten geben.
  * @param {object} content Form DeckContent
- * @param {{ author: string, isUnnamed?: boolean, address: string, stored?: object | null, scenarios?: Record<string, string> }} about isUnnamed: author ist
- *   kein Name, sondern steht nur für jemanden ohne Namen. stored: Werte einer veröffentlichten
- *   Fassung (ChartValues). scenarios: beim Vorführen gewechseltes Szenario je Folie
+ * @param {{ author: string, isUnnamed?: boolean, title?: string, address: string, stored?: object | null, scenarios?: Record<string, string> }} about
+ *   isUnnamed: author ist kein Name, sondern steht nur für jemanden ohne Namen. title: Titel des Vortrags, er steht auf einer Titelfolie ohne eigenen.
+ *   stored: Werte einer veröffentlichten Fassung (ChartValues). scenarios: beim Vorführen gewechseltes Szenario je Folie
  * @returns {Promise<Page[]>}
  */
 export async function composeDeck(given, { isUnnamed = false, address, stored = null, scenarios = {}, ...rest }) {
-  const { content, author } = cleanAll({ content: given, author: rest.author }); // ältere Entwürfe: Aus U+000B wird ein Umbruch, bevor jemand die Breite misst
+  const { content, author, deckTitle } = cleanAll({ content: given, author: rest.author, deckTitle: rest.title ?? "" }); // ältere Entwürfe: Aus U+000B wird ein Umbruch, bevor jemand die Breite misst
   const [t, offers] = await Promise.all([textsOf("grafiken"), loadOffers()]);
-  const about = { t, author, isUnnamed, address, offers, now: stored?.computed_at ?? new Date().toISOString() };
+  const about = { t, author, isUnnamed, deckTitle, address, offers, now: stored?.computed_at ?? new Date().toISOString() };
   const single = await Promise.all(
     content.slides.map((slide) =>
       slide.layout === "sources"

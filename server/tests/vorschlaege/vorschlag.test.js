@@ -415,3 +415,16 @@ test("eigene Annahmen stehen getrennt, die Stellungnahme trägt den Namen", asyn
   assert.ok(main().includes("Ende 2050 mit diesen Annahmen: reicht für 6 Monate."));
   assert.ok(main().includes("Stellungnahme von Beispielperson BIch sehe das anders."));
 });
+
+test("«In einen Vortrag» nimmt genau diese Fassung mit, erst ab Stufe 3 und nie eine zurückgezogene", async (t) => {
+  const talks = () => [...document.querySelectorAll('main a[href^="/folien"]')].map((node) => node.getAttribute("href"));
+  let state = "public";
+  answerWith(t, (view) => ({ ...view, state }));
+  await open();
+  assert.deepEqual(talks(), ["/folien#vorschlaege=K7M2QX/2"]);
+  await open("/K7M2QX", { stage: 2 });
+  assert.deepEqual(talks(), []);
+  state = "withdrawn";
+  await open("/K7M2QX/2");
+  assert.deepEqual(talks(), []);
+});
