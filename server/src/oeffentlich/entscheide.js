@@ -108,14 +108,22 @@ const DECISIONS = {
     if (!isPaused) needsState(edition, "public");
     const rule = needsRule(decision);
     const values = [...decided(by), rule, decision.reason?.trim() || null, edition.document_id];
-    const set = "decided_by = ?, decided_at = ?, reason_code = ?, reason = ? WHERE document_id = ?";
     await decideOn(edition, "hide", { by, reason: rule }, [
       [
-        `UPDATE edition SET state = 'hidden', ${set} AND number = (SELECT max(number) FROM edition WHERE document_id = ? AND state = 'public')`,
+        `UPDATE edition SET state = 'hidden', decided_by = ?, decided_at = ?, reason_code = ?, reason = ?
+         WHERE document_id = ? AND number = (SELECT max(number) FROM edition WHERE document_id = ? AND state = 'public')`,
         ...values,
         edition.document_id,
       ],
-      ...(by === "system" ? [] : [[`UPDATE edition SET ${set} AND state = 'hidden' AND decided_by = 'system'`, ...values]]),
+      ...(by === "system"
+        ? []
+        : [
+            [
+              `UPDATE edition SET decided_by = ?, decided_at = ?, reason_code = ?, reason = ?
+               WHERE document_id = ? AND state = 'hidden' AND decided_by = 'system'`,
+              ...values,
+            ],
+          ]),
       by === "system" ? tell("edition_paused", edition) : tell("edition_hidden", edition, { rule }),
     ]);
     await rememberGone(edition.document_id, "hidden");
