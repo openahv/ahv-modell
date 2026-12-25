@@ -719,6 +719,71 @@ def number_cases() -> list[tuple[float, int]]:
     return cases
 
 
+AXIS_SCRIPT = """
+const [formatUrl, chartUrl] = process.argv.slice(2);
+const { UNIT_FORMATS, axisLabels } = await import(formatUrl);
+const { ticksFor } = await import(chartUrl);
+const read = (text) => Number(text.replaceAll("’", "").replace(",", ".").replace("−", "-"));
+const problems = [];
+let labels = 0;
+let quarters = 0;
+for (const [unit, [factor]] of Object.entries(UNIT_FORMATS))
+  for (const wanted of [4, 5])
+    for (let power = -2; power <= 7; power += 1)
+      for (let digits = 1; digits < 10; digits += 0.37)
+        for (const share of [0, 0.3, 1]) {
+          const top = digits * 10 ** power;
+          const ticks = ticksFor(-share * top, top, wanted);
+          const said = axisLabels(ticks, unit);
+          if (new Set(said.map((text) => text.split(",")[1]?.length ?? 0)).size > 1) problems.push([unit, said]);
+          for (const [place, tick] of ticks.entries()) {
+            const exact = tick * factor;
+            labels += 1;
+            if (/[27]?5$/.test(said[place])) quarters += 1;
+            const isSame = Math.abs(read(said[place]) - exact) <= 1e-9 * Math.max(Math.abs(exact), factor * top);
+            if (!isSame) problems.push([unit, tick, said[place]]);
+          }
+        }
+console.log(JSON.stringify({
+  labels, quarters, problems: problems.slice(0, 5),
+  example: axisLabels(ticksFor(0, 12000, 5), "chf_million"),
+  small: axisLabels(ticksFor(0, 1, 4), "percent_of_expenditure"),
+}));
+"""
+
+
+def test_every_label_at_an_axis_says_the_value_of_its_line(tmp_path: Path) -> None:
+    """Steps may be 2,5 or 0,25. Rounded, «13» stood at the line for 12,5."""
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    source = (JS_DIR / "grafik.js").read_text(encoding="utf-8")
+    ticks = re.search(r"^export function ticksFor\(.*?^}$", source, re.M | re.S)
+    assert ticks, "grafik.js: ticksFor is gone"
+    assert "axisLabels(ticks, config.unit)" in source, "the chart must use the tested labels"
+    chart = tmp_path / "ticks.mjs"
+    chart.write_text(ticks.group(), encoding="utf-8")
+    module = tmp_path / "format.mjs"
+    module.write_text((JS_DIR / "format.js").read_text(encoding="utf-8"), encoding="utf-8")
+    script = tmp_path / "axis.mjs"
+    script.write_text(AXIS_SCRIPT, encoding="utf-8")
+    done = subprocess.run(
+        [node, str(script), module.as_uri(), chart.as_uri()],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=120,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr
+    answer = json.loads(done.stdout)
+    assert answer["problems"] == []
+    assert answer["labels"] > 10_000
+    assert answer["quarters"] > 1_000
+    assert answer["example"] == ["0,0", "2,5", "5,0", "7,5", "10,0", "12,5"]
+    assert answer["small"] == ["0,00", "0,25", "0,50", "0,75", "1,00"]
+
+
 def test_the_notation_of_the_build_and_of_the_browser_are_the_same(tmp_path: Path) -> None:
     node = shutil.which("node")
     if node is None:

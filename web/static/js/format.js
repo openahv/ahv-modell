@@ -50,19 +50,19 @@ export function formatTenths(share, texts) {
   return texts["faecher.zehntel_zwischen"].replace("{von}", Math.floor(exact)).replace("{bis}", Math.floor(exact) + 1);
 }
 
-// Nur die Zahl in der Anzeigeeinheit, für Achsen.
-export function formatAxis(value, unit) {
+// Die Zahlen neben den Strichen einer Achse, in der Anzeigeeinheit. Alle haben gleich viele Nachkommastellen, nämlich so
+// viele, wie der genaueste Strich braucht. Sonst stünde bei 12,5 «13».
+export function axisLabels(ticks, unit) {
   const [factor] = UNIT_FORMATS[unit];
-  const shown = value * factor;
-  const decimals = Math.abs(shown) < 10 && !Number.isInteger(Number(shown.toFixed(6))) ? 1 : 0;
-  return formatNumber(shown, decimals);
+  const shown = ticks.map((value) => Number((value * factor).toPrecision(12))); // ohne den Rest, den der Faktor lässt
+  const decimals = Math.max(0, ...shown.map(decimalsOf));
+  return shown.map((value) => formatNumber(value, decimals));
 }
 
-// Nachkommastellen, die eine Schrittweite braucht (0.0005 -> 4).
+// Nachkommastellen, die eine Schrittweite braucht (0.0005 -> 4, 2.5e-7 -> 8).
 export function decimalsOf(step) {
-  const text = step.toString();
-  if (text.includes("e-")) return Number(text.split("e-")[1]);
-  return text.includes(".") ? text.split(".")[1].length : 0;
+  const [digits, exponent = "0"] = step.toString().split("e-");
+  return Number(exponent) + (digits.split(".")[1]?.length ?? 0);
 }
 
 // Eingabe lesen: «1,42», «1.42», «165’000», «−1». Gibt NaN zurück, wenn es keine Zahl ist.
