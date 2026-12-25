@@ -20,14 +20,16 @@ const fact = (label, value, more = null) =>
  * @param {string | null} until bis dahin geht ein Einspruch, null: hier geht keiner
  */
 const objection = (t, until) =>
-  until &&
-  hasPage("/meldung") &&
-  el(
-    "p",
-    {},
-    quietButton(t("einspruch.erheben"), async () => (await import("../hilfe/fenster.js")).openHelp("appeal", "person")),
-    el("span", { class: "p-hint" }, " ", t("einspruch.bis", { datum: formatDay(until) })),
-  );
+  until && hasPage("/meldung")
+    ? [
+        el(
+          "p",
+          {},
+          quietButton(t("einspruch.erheben"), async () => (await import("../hilfe/fenster.js")).openHelp("appeal", "person")),
+        ),
+        el("p", { class: "p-hint" }, t("einspruch.bis", { datum: formatDay(until) })),
+      ]
+    : null;
 
 // ---- Profil -------------------------------------------------------------------------------------------------------------------------------------------
 
