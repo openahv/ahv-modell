@@ -8,7 +8,7 @@ const SHOWN = {
   two_charts: ["source", "charts"],
   number: ["text", "source", "number"],
   text: ["text", "source", "points"],
-  sources: [],
+  sources: ["source"],
 };
 // Auf einer Folie steht nie eine Deutung unter der Grafik. Blieb in ihr eine liegen, sieht sie auch niemand.
 const withoutOpinion = (chart) => (chart !== null && typeof chart === "object" ? (({ opinion: _opinion, ...rest }) => rest)(chart) : chart);

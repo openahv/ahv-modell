@@ -7,7 +7,7 @@ import { editChart } from "./bearbeiten.js";
 import { composeDeck, composeSlide, drawPage } from "./folienbau.js";
 import { toNode } from "./knoten.js";
 import { blockedBy, emptyChart, isRun, LENGTH, MOST, newPart, newSlide, offerOf, typedOn } from "./regeln.js";
-import { MissingSeries } from "./stand.js";
+import { forgetProposals, MissingSeries } from "./stand.js";
 import { saveDeck, siteAddress } from "./mitnehmen.js";
 import { present, printPages } from "./vorfuehren.js";
 import { pickFact, pickSeries } from "./wahl.js";
@@ -456,12 +456,12 @@ export async function editDeck(host, { t, draft, member, isWritable, actions, of
       );
     // Getippte Zahlen brauchen eine Quelle. Das Feld dafür erscheint erst, wenn eine dasteht.
     const typedHint = el("p", { class: "p-hint", role: "status" });
-    const source = layout === "sources" ? null : line("source", t("folie.quelle"), { rows: 2, max: LENGTH.source, hint: t("folie.quelle_hinweis") });
+    const source = line("source", t("folie.quelle"), { rows: 2, max: LENGTH.source, hint: t("folie.quelle_hinweis") });
     showTyped = () => {
       const now = current();
-      const numbers = typedOn(now).slice(0, 5);
+      const numbers = typedOn(now, draft.title).slice(0, 5);
       typedHint.textContent = numbers.length ? t("hinweis.getippt_folie", { zahlen: numbers.join(", ") }) : "";
-      if (source) source.hidden = !numbers.length && !now.source;
+      source.hidden = !numbers.length && !now.source;
     };
     showTyped();
     const parts = [group(t("folie.inhalt"), fields, typedHint, source)];
@@ -480,6 +480,7 @@ export async function editDeck(host, { t, draft, member, isWritable, actions, of
 
   /** Baut den ganzen Vortrag. Geht etwas nicht, steht der Grund da. */
   async function wholeDeck() {
+    forgetProposals(); // Was andere bekommen, zeigt nur, was jetzt noch öffentlich ist
     try {
       return await composeDeck(draft.content, about());
     } catch (error) {

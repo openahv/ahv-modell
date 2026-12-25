@@ -4,7 +4,7 @@
 
 import { call, callAll } from "../api.js";
 import { announce, el, notOurs, patiently } from "../bausteine.js";
-import { fundOf, LENGTH, MOST, newPart, newSlide, offerOf } from "./regeln.js";
+import { fundOf, LENGTH, MOST, newPart, newSlide, offerOf, runsIn } from "./regeln.js";
 
 const WAY = /^#vorschlaege=([\w/,%-]+)$/i;
 const ONE = /^[2-9A-HJKMNP-TV-Z]{6}\/[1-9]\d{0,3}$/;
@@ -103,6 +103,11 @@ export function chooseDeck(place, { t, wanted, mayWrite }) {
 export function addSlide(t, draft, slide) {
   if (draft.content.slides.length >= MOST.slides) {
     announce(t("uebernehmen.voll", { zahl: MOST.slides }));
+    return null;
+  }
+  // Sonst nähme der Server den ganzen Vortrag nicht mehr an
+  if (runsIn({ slides: [...draft.content.slides, slide] }) > MOST.runs) {
+    announce(t("uebernehmen.zu_viele", { zahl: MOST.runs }));
     return null;
   }
   draft.change((now) => now.draft.slides.push(slide));

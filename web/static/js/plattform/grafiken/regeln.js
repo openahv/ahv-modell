@@ -44,7 +44,7 @@ export function withoutNotes(content) {
     two_charts: ["source", "charts"],
     number: ["text", "source", "number"],
     text: ["text", "source", "points"],
-    sources: [],
+    sources: ["source"],
   };
   const shown = (slide, name) =>
     name === "chart" ? withoutOpinion(slide.chart) : name === "charts" ? slide.charts.map(withoutOpinion) : slide[name];
@@ -153,19 +153,34 @@ export function typedNumbers(text) {
   return (plain.match(NUMBER) ?? []).filter((number) => !/^(?:1[89]|2[01])\d\d$/.test(number));
 }
 
-/** Dasselbe für alles, was auf dieser Folie zu lesen ist, jede Zahl einmal. Titel und Satz einer fertigen Grafik stammen von uns, sie zählen nicht. */
-export function typedOn(slide) {
+// Heisst eine Linie «Rentenalter 66» und rechnet das Modell mit 66, hat die Zahl eine Quelle
+const typedInName = ({ label, setting }) =>
+  typedNumbers(label).filter((number) => !JSON.stringify(setting?.values ?? {}).includes(number.replaceAll(/[’']/g, "").replace(",", ".")));
+
+/**
+ * Dasselbe für alles, was auf dieser Folie zu lesen ist, jede Zahl einmal. Titel und Satz einer fertigen Grafik stammen von uns, sie zählen nicht.
+ * @param {string} [deckTitle] er steht auf einer Titelfolie ohne eigenen Titel
+ */
+export function typedOn(slide, deckTitle = "") {
   const { layout, title, text } = slide;
   const [first] = [slide.chart].filter((one) => layout === "chart" && isOwn(one));
   const two = layout === "two_charts" ? (slide.charts ?? []).filter(isOwn) : [];
   const texts = [
-    title || first?.title,
+    title || first?.title || (layout === "title" ? deckTitle : ""),
     ["sources", "two_charts"].includes(layout) ? "" : text || first?.statement,
     ...(layout === "text" ? (slide.points ?? []) : []),
     ...two.map((chart) => chart.title), // für den Satz unter dem Titel hat es neben einer zweiten Grafik keinen Platz
     ...[first, ...two].flatMap((chart) => chart?.marks.map((mark) => mark.text) ?? []),
   ];
-  return [...new Set(texts.flatMap(typedNumbers))];
+  const named = [...[first, ...two].flatMap((chart) => chart?.series ?? []), ...(layout === "number" && slide.number ? [slide.number.series] : [])];
+  return [...new Set([...texts.flatMap(typedNumbers), ...named.flatMap(typedInName)])];
+}
+
+/** Wie viele Läufe des Modells und fremde Vorschläge ein Vortrag braucht. Der Server nimmt höchstens MOST.runs (pruefen.js). */
+export function runsIn({ slides }) {
+  const charts = slides.flatMap(({ chart, charts: two = [] }) => [chart, ...two]).filter((one) => one && isOwn(one));
+  const series = [...charts.flatMap((chart) => chart.series), ...slides.flatMap(({ number }) => (number ? [number.series] : []))];
+  return new Set(series.filter((one) => isRun(one) || isProposal(one)).map((one) => (isRun(one) ? JSON.stringify(one.setting) : one.ref))).size;
 }
 
 const pointsIn = ({ x, y }, from, to) =>

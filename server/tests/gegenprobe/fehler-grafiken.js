@@ -513,6 +513,14 @@ export const CHARTS = [
     ],
     ["G/folienbau.js", "Drehbuch", "Eine getippte Zahl steht ohne Hinweis da", "return numbers.length ?", "return false ?"],
     ["G/folienbau.js", "Drehbuch", "Auf der Titelfolie fehlt der Titel des Vortrags", "slide.title || deckTitle || t(", "slide.title || t("],
+    ["G/folien.js", "während der Vortrag offen ist", "Die Datei zeigt, was beim Laden noch öffentlich war", "forgetProposals(); // Was", "// Was"],
+    [
+      "G/uebernehmen.js",
+      "schon zu viele",
+      "Der Server nimmt den Vortrag nicht mehr an, und niemand sagt es",
+      "[...draft.content.slides, slide] }) > MOST.runs",
+      "[] }) > MOST.runs",
+    ],
     ["G/rand.js", "Zurückgezogen", "Dass ein Vorschlag zurückgezogen ist, steht nirgends", 'withdrawn && t("eigen', 'false && t("eigen'],
     [
       "G/uebernehmen.js",

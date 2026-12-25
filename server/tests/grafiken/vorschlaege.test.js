@@ -15,7 +15,7 @@ const { textsOf } = await import(`${J}texte.js`);
 const { completed, computeValues, forgetProposals, resolveNumber } = await import(`${J}grafiken/stand.js`);
 const { composeDeck, spokenText } = await import(`${J}grafiken/folienbau.js`);
 const { offersOf } = await import(`${J}grafiken/regeln.js`);
-const { proposalSlide, wantedFrom } = await import(`${J}grafiken/uebernehmen.js`);
+const { addSlide, proposalSlide, wantedFrom } = await import(`${J}grafiken/uebernehmen.js`);
 const { deckFile } = await import(`${J}grafiken/powerpoint.js`);
 const { document } = globalThis;
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
@@ -217,6 +217,32 @@ for (const name of ["verborgen", "gelöscht"])
     page.hides(TITLES[0]);
   });
 
+test("Verschwindet ein Vorschlag, während der Vortrag offen ist, geht er nicht mehr in die Datei", async (t) => {
+  let isGone = false;
+  answers(t, (view) => (isGone ? { code: view.code, kind: view.kind, state: "hidden", state_since: null, rule: null } : view));
+  const page = await open("folien", { hash: `#vorschlaege=${FIRST}` });
+  await page.press("Neuer Vortrag");
+  await onStage(TITLES[0]);
+  isGone = true;
+  await page.press("Für PowerPoint");
+  await page.see("Diese Folien sind noch leer oder unvollständig: 1, 2.");
+});
+
+test("Hat der Vortrag schon zu viele verschiedene Vorschläge, kommt keiner mehr dazu, und die Seite sagt es", async () => {
+  const page = await open("folien");
+  const words = await textsOf("werkstatt");
+  const five = (start) => Array.from({ length: 5 }, (_, index) => `K7M2QX/${start + index}`);
+  const content = deckWith(await slideFor(...five(1)), await slideFor(...five(6)));
+  const draft = { content, change: (work) => work({ draft: content }) };
+  assert.equal(problemInDeck(content), null);
+  assert.equal(addSlide(words, draft, await slideFor("R4TW8H/1", "R4TW8H/2")), null);
+  await page.says("höchstens 12 verschiedene Vorschläge");
+  assert.equal(content.slides.length, 2);
+  const fits = { ...(await slideFor("R4TW8H/1")), id: "f3" };
+  assert.equal(addSlide(words, draft, fits), "f3");
+  assert.equal(problemInDeck(content), null);
+});
+
 test("Zurückgezogen, berichtigt oder überholt: Die Zahlen bleiben, und es steht daneben", async (t) => {
   answers(t, (view) => ({
     ...view,
@@ -286,7 +312,7 @@ test("Server: Ein Vorschlag ist ein Verweis ohne eigenen Namen und ohne Einstell
   assert.equal(problemInDeck(withSeries({ label: "Mein Name dafür" })), "slides.0.chart.series.0.label");
   assert.equal(problemInDeck(withSeries({ setting: { scenario: "base", values: {} } })), "slides.0.chart.series.0.setting");
   for (const ref of ["vorschlag:K7M2QX", "vorschlag:K7M2QX/0", "vorschlag:../x/1"])
-    assert.equal(problemInDeck(withSeries({ ref })), "slides.0.chart.series.0.ref");
+    assert.equal(problemInDeck(withSeries({ ref })), "slides.0.chart");
   assert.equal(problemInDeck(deckWith({ ...ok, chart: { ...ok.chart, form: "stacked" } })), "slides.0.chart.form");
   const many = Array.from({ length: 13 }, (_, index) => ({
     ...ok,
@@ -310,7 +336,7 @@ test("Ohne Konto steht da, was es braucht, ohne bestätigte Person auch", async 
     );
   }
   const known = await open("folien");
-  await known.see("Ihr erster Vortrag");
+  await known.see("Neuer Vortrag");
   known.hides("muss Ihre Person bestätigt sein");
   const { getSession } = HANDLERS;
   t.mock.method(HANDLERS, "getSession", (request) => {
@@ -320,7 +346,7 @@ test("Ohne Konto steht da, was es braucht, ohne bestätigte Person auch", async 
   });
   const fresh = await open("folien");
   await fresh.see("Zum Teilen und Veröffentlichen muss Ihre Person bestätigt sein.");
-  await fresh.see("Ihr erster Vortrag");
+  await fresh.see("Neuer Vortrag");
 });
 
 test("Der Weg vom Vorschlag und vom Arbeitsplatz, beides erst ab Stufe 3", async () => {

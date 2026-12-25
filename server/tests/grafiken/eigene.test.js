@@ -10,8 +10,22 @@ import { openPage } from "../hilfe/seite.js";
 import { chart, FILES, FUND, setting } from "./zahlen.js";
 
 const J = "../../../web/static/js/plattform/grafiken/";
-const { axesOf, blockedBy, canStack, emptyChart, emptyDeck, flatSeries, LENGTH, MOST, newSlide, offersOf, turnedSeries, typedNumbers, withoutNotes } =
-  await import(`${J}regeln.js`);
+const {
+  axesOf,
+  blockedBy,
+  canStack,
+  emptyChart,
+  emptyDeck,
+  flatSeries,
+  LENGTH,
+  MOST,
+  newSlide,
+  offersOf,
+  turnedSeries,
+  typedNumbers,
+  typedOn,
+  withoutNotes,
+} = await import(`${J}regeln.js`);
 const { MissingSeries, computeValues, present, resolve, resolveNumber, runOf, useKernel } = await import(`${J}stand.js`);
 const { aroundOwn } = await import(`${J}rand.js`);
 const { problemInChart: previewChart, problemInDeck: previewDeck } = await import(`${J}pruefen.js`);
@@ -263,6 +277,27 @@ test("Hinweise: kleine Reihen und selbst getippte Zahlen", async () => {
   assert.deepEqual(typedNumbers("Es sind 1.5. Dann 13. Danach 2.5 Prozent."), ["1.5", "13", "2.5"]);
 });
 
+test("Getippte Zahlen auf einer Folie: überall dort, wo sie jemand liest, und nur dort", () => {
+  const spare = { chart: { ...FUND, title: "Rest 77" }, points: ["Rest 77"] }; // von einer früheren Vorlage liegen geblieben
+  assert.deepEqual(
+    typedOn({ layout: "title", title: "", ...spare }, "Es fehlen 40 Milliarden"),
+    ["40"],
+    "Der Titel des Vortrags steht auf der Titelfolie",
+  );
+  assert.deepEqual(typedOn({ layout: "title", title: "Anfang", ...spare }, "Es fehlen 40 Milliarden"), []);
+  assert.deepEqual(typedOn({ layout: "sources", title: "40 Belege", text: "Rest 77" }), ["40"]);
+  assert.deepEqual(typedOn({ layout: "chart", chart: "fakt:menschen", title: "", text: "" }), [], "Ein Titel von uns ist geprüft");
+  const own = { ...FUND, title: "Mit 5 Milliarden", statement: "Es sind {r1@2040}, also 5 oder 6.", marks: [{ id: "p1", x: 2040, text: "7" }] };
+  assert.deepEqual(typedOn({ layout: "chart", chart: own }), ["5", "6", "7"]);
+  assert.deepEqual(typedOn({ layout: "chart", chart: own, title: "Titel", text: "Satz" }), ["7"], "Was die Folie ersetzt, liest niemand");
+  const named = (label) => ({
+    layout: "number",
+    number: { series: run("fund", "r1", { label, setting: setting("base", { alter: 66, satz: 8.7 }) }), x: 2040 },
+  });
+  assert.deepEqual(typedOn(named("Rentenalter 66 und 8,7 Prozent")), [], "Damit rechnet das Modell");
+  assert.deepEqual(typedOn(named("spart 5 Milliarden")), ["5"]);
+});
+
 // Zwanzig Einstellungen, mit denen jemand eine Achse abschneiden möchte. Im Bild steht immer eine Null an der Achse, und Jahre haben gleiche Abstände.
 const TRICKS = [
   ...[1950, 1985, 2000, 2015, 2019].map((from) => chart({ x: { from, to: 2020 } })),
@@ -350,7 +385,7 @@ test("Notizen und liegen Gebliebenes sieht nie jemand anderes", () => {
   assert.ok(!JSON.stringify(shown).includes(secret));
   assert.deepEqual(
     shown.slides.map((slide) => Object.keys(slide).slice(3)),
-    [["text", "source"], ["text", "source", "chart"], ["source", "charts"], ["text", "source", "number"], ["text", "source", "points"], []],
+    [["text", "source"], ["text", "source", "chart"], ["source", "charts"], ["text", "source", "number"], ["text", "source", "points"], ["source"]],
   ); // prettier-ignore
   assert.equal(problemInDeck(shown), null);
   assert.equal(content.slides[0].notes, secret, "Der Entwurf bleibt, wie er ist");

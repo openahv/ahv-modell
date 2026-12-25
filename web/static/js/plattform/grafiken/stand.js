@@ -82,7 +82,7 @@ function proposalAt(ref) {
   }
   return proposals.get(ref);
 }
-/** Nur für Tests: als wäre die Seite neu geladen. */
+/** Vor dem Mitnehmen, Vorführen und Freigeben: Vielleicht ist seit dem Laden etwas verborgen oder gelöscht. */
 export const forgetProposals = () => proposals.clear();
 
 const LONGEST = 40; // Zeichen. Mehr hat neben einer Linie keinen Platz, der ganze Titel steht über dem Bild

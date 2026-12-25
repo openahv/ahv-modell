@@ -349,7 +349,7 @@ async function pageOf(slide, about) {
     : there.length
       ? originOf(there, t)
       : "";
-  const foot = footOf([found, own ?? unsourced(slide, t)].filter(Boolean).join("\n"), { author, address, t });
+  const foot = footOf([found, own ?? unsourced(slide, about)].filter(Boolean).join("\n"), { author, address, t });
   const missing = why ? t(`folie_fehlt.${why}`) : slide.layout === "number" ? t("folienbild.zahl_fehlt") : t("folienbild.grafik_fehlt");
   const boxes = LAYOUTS[slide.layout](slide, { charts, number, foot, author, isUnnamed, deckTitle, missing, t }).filter(
     (box) => box.kind !== "text" || box.lines.length,
@@ -372,15 +372,15 @@ async function pageOf(slide, about) {
 /** Woher getippte Zahlen stammen, sagt nur die Person selbst. Darum steht ihr Name dabei. */
 const ownSource = ({ source }, { author, t }) => (source?.trim() ? t("folienbild.eigene_quelle", { name: author, quelle: source.trim() }) : null);
 /** Fehlt diese Angabe, steht es auf der Folie. Niemand soll eine getippte Zahl für eine geprüfte halten. */
-function unsourced(slide, t) {
-  const numbers = typedOn(slide);
+function unsourced(slide, { t, deckTitle }) {
+  const numbers = typedOn(slide, deckTitle);
   return numbers.length ? t("folienbild.ohne_quelle", { zahlen: numbers.join(" · ") }) : "";
 }
 
 /** Alle Quellen des Vortrags. Haben sie auf einer Folie nicht Platz, werden es mehrere. */
 function sourcePages(slide, sources, about) {
   const { t, author, address } = about;
-  const foot = footOf("", { author, address, t });
+  const foot = footOf(ownSource(slide, about) ?? unsourced(slide, about), { author, address, t });
   const pages = [];
   const start = () => {
     const title = fitted(slide.title || t("folienbild.quellen"), { y: 60, height: 90, sizes: [36, 30, 26], face: "title" });
