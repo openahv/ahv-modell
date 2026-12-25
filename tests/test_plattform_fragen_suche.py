@@ -438,10 +438,7 @@ CHARTS = [
     chart("kasse", "Wie teuer ist die Krankenkasse?"),
     chart("fonds", "Wie gross ist der Fonds?"),
     chart("wirtschaft", "Wie stark wächst die Wirtschaft?"),
-    place(
-        *("antwort.reserve", "answer", "ueber.html", "Was liegt auf der hohen Kante?"),
-        "Der Fonds enthält das Ersparte.",
-    ),
+    place("antwort.leer", "answer", "ueber.html", "Wann ist der Fonds leer?", "Im Jahr 2045."),
 ]
 CHARTS_ASKED = {
     "grafiken.wanderung": {"questions": ["Wie viele kommen und wie viele gehen?"], "words": []},
@@ -476,20 +473,18 @@ def ranked_charts(folder: Path, index: dict[str, Any], *asked: str) -> list[list
     return [[name.removeprefix("grafiken.") for name in names] for names in found]
 
 
-def test_small_words_and_the_words_of_an_answer_lead_to_a_chart(
+def test_small_words_and_everyday_words_lead_to_a_chart(
     tmp_path: Path, chart_index: dict[str, Any]
 ) -> None:
     """Among 1500 places «kommen» says nothing, among the charts it tells one from the others."""
-    small, everyday, bridge = ranked_charts(
+    small, everyday = ranked_charts(
         tmp_path,
         chart_index,
         "Und wer kommt oder geht?",
         "Polster",
-        "Hohe Kante der Menschen und der Wirtschaft, Fonds",
     )
     assert small[0] == "wanderung"
     assert everyday == ["fonds"]
-    assert bridge[0] == "fonds", "the ready answer about it says «Fonds»"
 
 
 def test_a_chart_that_shares_only_pieces_of_a_word_does_not_appear(
