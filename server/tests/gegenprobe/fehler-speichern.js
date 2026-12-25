@@ -195,6 +195,21 @@ export const SAVING = [
     "in ein anderes Feld",
   ),
   leaving("abmelden fragt nicht nach", "if (!(await mayLeave())) return;", "", "noch nicht im Konto"),
+  // ---- Das Konto ist voll
+  inBook("eine Notiz ohne Platz hält alle anderen auf", '|| error.code !== "too_large") throw error;', "|| true) throw error;", "ist das Konto voll"),
+  inBook(
+    "Gelöschtes wartet hinter dem, dem es Platz machen würde",
+    "next.find((one) => this.#waiting.get(one).note === null) ?? next[0]",
+    "next[0]",
+    "ist das Konto voll",
+  ),
+  saving("ein Fenster hält fest, was im Konto keinen Platz hat", 'gone || problem?.code === "too_large"', "gone", "ist das Konto voll"),
+  {
+    ...saving("bei vollem Konto heisst es nur «zu gross»", "error.field in FULL", "false", "jede Störung"),
+    file: "../web/static/js/plattform/arbeitsplatz/lage.js",
+    tests: ["tests/arbeitsplatz/worte.test.js"],
+  },
+  inNotes("ohne Platz sagt die Notiz nichts", 'if (problem?.code !== "too_large") return null;', "return null;", "keinen Platz mehr"),
   {
     ...mistakesIn("api", "browser/api")("die Seite sagt nicht, für wen sie steht", '{ "X-Person": person }', "{}", "trägt jede Anfrage"),
   },

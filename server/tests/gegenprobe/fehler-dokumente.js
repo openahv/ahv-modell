@@ -14,6 +14,10 @@ const seam = mistakesIn("src/dokumente/arbeitsfassung.js", "vorschlag");
 const history = mistakesIn("src/dokumente/verlauf.js", "verlauf");
 const saving = mistakesIn("src/dokumente/index.js", "verlauf");
 const content = mistakesIn("src/dokumente/vorschlag.js", "vorschlag");
+const room = mistakesIn("src/dokumente/platz.js", "platz");
+const order = mistakesIn("src/dokumente/platz.js", "verlauf");
+const roomInSaving = mistakesIn("src/dokumente/index.js", "platz");
+const counting = mistakesIn("migrations/0203_platz.sql", "platz");
 
 const notes = (name, from, to, only) => ({
   name: `Notizen: ${name}`,
@@ -120,20 +124,20 @@ export const DOCUMENTS = [
   // ---- Verlauf
   history("jeder Stand kommt hinein", "keptAt === null || keptAt <= clock.plus(APART)", "true", "eine Stunde schreiben"),
   history("nur der erste Stand kommt hinein", "keptAt === null || keptAt <= clock.plus(APART)", "keptAt === null", "eine Stunde schreiben"),
-  history(
+  order(
     "Benannte fallen weg",
     'const oldest = states.filter(({ name }) => name === "").reverse();',
     "const oldest = [...states].reverse();",
     "was wegfällt",
   ),
-  history(
+  order(
     "die ältesten Tage fallen zuerst weg",
-    "[...oldest.filter(({ revision }) => !last.has(revision)), ...oldest.filter(({ revision }) => last.has(revision))]",
+    "[...oldest.filter((state) => !last.has(state)), ...oldest.filter((state) => last.has(state))]",
     "oldest",
     "höchstens 40",
   ), // prettier-ignore
-  history("der Verlauf wächst ohne Ende", "count > MOST.states || size > MOST.size", "size > MOST.size", "höchstens 40"),
-  history("zu viel Text zählt nicht", "count > MOST.states || size > MOST.size", "count > MOST.states", "was wegfällt"),
+  history("der Verlauf wächst ohne Ende", "count > MOST.states || size > MOST.kb", "size > MOST.kb", "höchstens 40"),
+  history("zu viel Text zählt nicht", "count > MOST.states || size > MOST.kb", "count > MOST.states", "was wegfällt"),
   history("beliebig viele Namen", "named.length >= MOST.named ||", "", "mehr Namen"),
   history("den jetzigen Stand kann niemand festhalten", "revision === document.revision &&", "false &&", "festhalten"),
   history(
@@ -142,4 +146,52 @@ export const DOCUMENTS = [
     "         AND ?3 > 0`",
     "ist der Verlauf voll",
   ), // prettier-ignore
+  // ---- Platz im Konto
+  {
+    ...counting(
+      "der Platz zählt Zeichen statt Bytes",
+      "length(CAST(title AS BLOB)) + length(CAST(draft AS BLOB))",
+      "length(title) + length(draft)",
+      "zählen Bytes",
+    ),
+    file: "migrations/0201_dokumente.sql",
+  },
+  counting(
+    "läuft die Bestätigung ab, ist das Konto plötzlich übervoll",
+    "('confirmed', 'expired', 'revoked')",
+    "('confirmed')",
+    "die Werte in der Datenbank",
+  ),
+  counting(
+    "ein gelöschtes Dokument zählt mit seinem Verlauf weiter",
+    " - (SELECT coalesce(sum(kb), 0) FROM document_snapshot WHERE document_id = OLD.id)",
+    "",
+    "die mitgeführte Zahl",
+  ),
+  room("ist das Konto voll, räumt niemand auf", "if (must > 0 && most < must) return null;", "return null;", "fallen alte Stände weg"),
+  room("der lebende Verlauf fällt vor dem im Papierkorb", ".sort((a, b) => b.is_trashed - a.is_trashed)", "", "fallen alte Stände weg"),
+  room("was der Browser eben festhielt, fällt weg", "states.filter((state) => state !== newest)", "states", "eben festhielt"),
+  room(
+    "nach dem Zurückspielen bleibt die Zahl falsch",
+    "AND (right.used <> space.used OR right.notes <> space.notes)",
+    "AND false",
+    "die nächste Nacht",
+  ),
+  room("ein Konto ohne Zeile zählt nie", 'WHERE id NOT IN (SELECT owner_id FROM space)"', 'WHERE false"', "die nächste Nacht"),
+  roomInSaving(
+    "ohne Platz für den Zwischenstand gibt es ein Nein",
+    "{ must: growth, extra: states }",
+    "{ must: () => growth() + states() }",
+    "nicht grösser wird",
+  ),
+  roomInSaving(
+    "nach einem Streit fehlt still ein Stand",
+    ": { must: () => growth() + states() }",
+    ": { must: growth, extra: states }",
+    "nach einem Streit",
+  ),
+  {
+    ...notes("gelöschte Notizen machen nie Platz", "if (!isFreed)", "if (true)", "mehr als tausend"),
+    tests: ["tests/dokumente/platz.test.js"],
+  },
 ];
