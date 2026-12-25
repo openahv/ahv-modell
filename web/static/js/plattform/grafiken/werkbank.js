@@ -10,7 +10,7 @@ import { openDevice } from "../arbeitsplatz/geraet.js";
 import { savedWords } from "../arbeitsplatz/kopf.js";
 import { showSituation, situationOf } from "../arbeitsplatz/lage.js";
 import { showList } from "../arbeitsplatz/liste.js";
-import { claimDraft, keepOpen, newDraft, openDraft, own } from "../arbeitsplatz/speichern.js";
+import { claimDraft, keepOpen, leftOn, newDraft, openDraft, own } from "../arbeitsplatz/speichern.js";
 import { valueAt } from "../arbeitsplatz/zusammenfuehren.js";
 import { LENGTH, rules } from "./regeln.js";
 
@@ -349,4 +349,6 @@ export async function startBench({ kind, member, place, empty, show }) {
   }
   addEventListener("hashchange", () => go());
   await go(true);
+  // Was von einem früheren Besuch noch auf dem Gerät liegt, geht jetzt ins Konto, auch wenn es niemand öffnet (130)
+  for (const { id, kind: found } of await leftOn(device)) if (found === kind) await bring(id).catch(() => {});
 }

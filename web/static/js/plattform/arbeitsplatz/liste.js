@@ -5,7 +5,7 @@ import { announce, askYesNo, clear, el, errorText, patiently } from "../baustein
 import { can } from "../sitzung.js";
 import { TITLE_LENGTH } from "./inhalt.js";
 import { showNews } from "./neues.js";
-import { isUnsent, keepOpen, newDraft, PASSING } from "./speichern.js";
+import { isUnsent, newDraft, PASSING } from "./speichern.js";
 import { offerVariants } from "./uebernehmen.js";
 import { momentInWords } from "./verlauf.js";
 
@@ -33,17 +33,14 @@ export function joined(cards, waiting) {
 
 /**
  * @param {{ t: Function, member: object, place: HTMLElement, device: object, notebook?: object, open: Set<{ draft: object }>, forget: (entry: object) => void,
- *   kind?: "proposal" | "chart" | "deck", rules?: object, bring?: (id: string) => Promise<{ draft: object } | null>,
- *   keep?: (draft: object) => Promise<{ drop: () => void }> }} setup
+ *   kind?: "proposal" | "chart" | "deck", rules?: object, bring: (id: string) => Promise<{ draft: object } | null>,
+ *   keep: (draft: object) => Promise<{ drop: () => void }> }} setup
  *   open: was in diesem Fenster noch nicht ins Konto kam. Auf einem fremden Gerät liegt es nur dort. forget: beendet eines davon. kind: welche Art Dokumente.
  *   Für eine andere bringt `t` die passenden Sätze mit und `rules` ihre Regeln fürs Zusammenführen. bring: holt eines vom Gerät dazu. keep: legt eines dazu,
- *   das niemand anschaut, und behält es, bis es im Konto ist. Ohne die beiden erledigt es die Liste selbst
+ *   das niemand anschaut, und behält es, bis es im Konto ist. Beides kommt aus keepOpen()
  * @returns {{ arrived: (draft: object) => void }} arrived: Das ist jetzt im Konto
  */
-export function showList({ t, member, place, device, notebook, open, forget, kind = "proposal", rules, ...own }) {
-  const { bring, keep } = own.bring
-    ? own
-    : keepOpen({ open, member, device, rules, forget, isSeen: ({ id }) => location.hash.includes(id), onSaved: arrived });
+export function showList({ t, member, place, device, notebook, open, forget, kind = "proposal", rules, bring, keep }) {
   const list = el("div", {});
   const trash = el("div", {});
   const mayWrite = can("save");

@@ -18,7 +18,7 @@ import { newsOfPlace, newsOfQuote } from "./zettel.js";
 
 const PLACES = "h1, h2[id], h3[id], details[id], [data-anker]";
 const LONGEST = 160; // Zeichen im Namen eines Orts
-const OWN_KIND = { grafik: "chart", folien: "deck" }; // Was diese Seiten bearbeiten, zeigen sie in ihrer Liste. Dort geht es mit dem Öffnen ins Konto
+const OWN_KIND = { grafik: "chart", folien: "deck" }; // Was diese Seiten bearbeiten, schicken sie selbst (grafiken/werkbank.js)
 const short = (text) => {
   const words = text.replace(/\s+/g, " ").trim();
   return words.length > LONGEST ? `${words.slice(0, LONGEST - 2).trimEnd()} …` : words;
