@@ -7,7 +7,7 @@ import { inputOf } from "../oeffentlich/grundlage.js";
 import { clock, db } from "../plattform/index.js";
 import { ApiError } from "../rahmen/fehler.js";
 import { isCalibrated } from "./eichung.js";
-import { sameNumbers, siteModel } from "./staende.js";
+import { IS_TODAY, sameNumbers, siteModel, todaysFingerprints } from "./staende.js";
 
 const PAGE = 20; // Ein Eintrag trägt eine ganze Einstellung. Der Browser rechnet ohnehin einen nach dem andern
 
@@ -28,7 +28,7 @@ async function saveResult({ path, body, member }) {
   if (!edition) throw new ApiError("not_found");
   if (edition.owner_id === member.id) throw new ApiError("not_allowed");
   if (!["waiting", "public"].includes(edition.state) || edition.withdrawn_at !== null) throw new ApiError("conflict");
-  const model = await siteModel();
+  const model = await siteModel(edition.kind);
   await checkResult(edition, body, model);
   // Version und Commit nennt der Server. Der Browser kann noch eine Seite offen haben, die mit demselben Modell früher gebaut wurde
   const named = (one) => JSON.stringify(one && { ...one, model });
@@ -100,8 +100,9 @@ async function store(edition, model, { card, result, by }) {
 
 /** Was mit dem heutigen Modell noch niemand gerechnet hat, Wartendes zuerst. Haben mehrere Fassungen dieselbe Grundlage, genügt eine. */
 async function getComputeQueue({ query }) {
-  const { fingerprint } = await siteModel();
-  if (query.model_fingerprint !== fingerprint) throw new ApiError("outdated");
+  // Der Prüfwert der Grafiken ändert sich auch mit dem Modell. Er sagt darum für alle Arten, ob der Browser denselben Stand hat
+  const fingerprints = await todaysFingerprints();
+  if (query.model_fingerprint !== fingerprints[1]) throw new ApiError("outdated");
   const start = query.cursor === undefined ? 0 : Number(/^\d{1,6}$/.exec(query.cursor)?.[0] ?? Number.NaN);
   if (Number.isNaN(start)) throw new ApiError("invalid", { field: "cursor" });
   // Der Zeiger zählt übersprungene Einträge. Was abgelegt ist, fällt weg, darum beginnt der Browser nach jedem Durchgang wieder vorn.
@@ -112,9 +113,9 @@ async function getComputeQueue({ query }) {
        SELECT d.code, d.kind, e.*, row_number() OVER (PARTITION BY e.document_id, e.basis ORDER BY e.number DESC) AS place
        FROM edition e JOIN document d ON d.id = e.document_id JOIN member m ON m.id = d.owner_id AND m.status = 'active'
        WHERE e.withdrawn_at IS NULL AND e.state IN ('waiting', 'public')
-         AND NOT EXISTS (SELECT 1 FROM edition_result r WHERE r.document_id = e.document_id AND r.number = e.number AND r.model_fingerprint = ?)
+         AND NOT EXISTS (SELECT 1 FROM edition_result r WHERE r.document_id = e.document_id AND r.number = e.number AND ${IS_TODAY})
      ) q WHERE place = 1 ORDER BY state = 'waiting' DESC, submitted_at, document_id, number LIMIT ? OFFSET ?`,
-    fingerprint,
+    ...fingerprints,
     PAGE + 1,
     start,
   );

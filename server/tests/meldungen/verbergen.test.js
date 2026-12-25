@@ -369,7 +369,7 @@ async function publishedChart() {
   const sent = await person("POST", `/documents/${id}/editions`, { revision, summary: "Kurz gesagt.", on_behalf: false, consent, license });
   assert.equal(sent.status, 201, sent.text);
   const row = await db.one("SELECT e.content, e.summary FROM edition e JOIN document d ON d.id = e.document_id WHERE d.code = ?", code);
-  const model = server.model();
+  const model = server.model("chart");
   const series = { s1: { x: [2025], y: [13.6], label: "Fonds", unit: "Monate", sources: ["Beispiel."], as_of: "3.12.2026" } };
   const saved = await team("PUT", `/admin/results/${code}/1`, {
     model_fingerprint: model.fingerprint,
