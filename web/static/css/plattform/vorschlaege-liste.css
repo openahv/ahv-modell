@@ -185,6 +185,11 @@
 .v-schieben {
   display: none;
 }
+/* Wie in vorschlaege.css, das diese Seiten nicht laden: Mit sehr grosser Schrift lässt sich nur die Tabelle schieben, nicht die ganze Seite */
+.v-slide {
+  max-width: 100%;
+  overflow-x: auto;
+}
 .v-zeile {
   display: block;
   margin: 0;

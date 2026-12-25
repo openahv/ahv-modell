@@ -1,5 +1,5 @@
 // /teilen#<token>: der Entwurf hinter einem geheimen Link. Der Token geht nur im Inhalt der Anfrage zum Server und steht nirgends sonst,
-// weder in einer Meldung noch in einem Link auf der Seite.
+// weder in einem Link auf der Seite noch in einem Titel. Nur wer den Entwurf meldet, schickt ihn dem Team mit, sonst fände es ihn nicht.
 
 import { call } from "../api.js";
 import { el, patiently, startPage } from "../bausteine.js";
@@ -13,7 +13,7 @@ function show({ t, place }) {
       if (!token) return { doc: null };
       try {
         const doc = await call("POST", "/public/shared", { token });
-        return { doc, ctx: await contextFor(t) };
+        return { doc: { ...doc, share_token: token }, ctx: await contextFor(t) }; // braucht nur, wer den Entwurf meldet
       } catch (error) {
         // Ein abgeschalteter oder falscher Link: dieselbe Antwort, ohne «Nochmals versuchen»
         if (!["not_found", "invalid"].includes(error.code)) throw error;

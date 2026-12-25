@@ -119,7 +119,7 @@ export function cardOf(item, { t, scale, words = (one) => one.summary, heading =
     el("p", { class: "v-summary" }, words(item)),
     full ? fundTable(t, card) : compactFund(t, card),
     isOlder(card, today) ? el("p", { class: "p-hint v-andere" }, olderText(t, card, today)) : null,
-    card?.who_pays ? whoPays(card.who_pays, { scale }) : el("p", { class: "p-hint" }, t("karte.traeger_nicht")),
+    card?.who_pays ? el("div", { class: "v-slide" }, whoPays(card.who_pays, { scale })) : el("p", { class: "p-hint" }, t("karte.traeger_nicht")),
     full
       ? el(
           "dl",

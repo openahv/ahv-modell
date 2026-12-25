@@ -7,6 +7,7 @@ regler.schrittweise: "{wert}, schrittweise ab {jahr}"
 regler.dann: ", dann "
 regler.punkt: "{wert} im Jahr {jahr}"
 regler.anders: "anders als im Modell"
+regler.statt: "{name}: {neu} statt {heute}."
 regler.wie_heute: "wie heute"
 
 # --- Unterschied zwischen zwei Fassungen ---

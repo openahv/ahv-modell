@@ -86,6 +86,20 @@ Niemand kann diese Regeln abschalten, auch nicht für eine eigene Grafik.
 
 Eine Zahl weicht vom Prüfwert aus einer zweiten Quelle ab. Eine Bedingung unter `holds` stimmt nicht mehr. Eine getippte Zahl ist nicht erklärt. Eine Marke zeigt auf ein Jahr ohne Wert. Eine Quelle ist genannt und nicht gebraucht, oder gebraucht und nicht genannt. Eine Grafik verweist auf eine, die es nicht gibt. Im Bild fehlt der Platz.
 
+## PowerPoint-Dateien prüfen
+
+Die Tests lesen jede Datei zurück und vergleichen die Zahlen. Ob ein Programm sie auch öffnet, prüft man von Hand, wenn sich `powerpoint.js`, `folienbau.js` oder die mitgelieferte PptxGenJS geändert hat. Auf GitHub läuft das nicht, weil es jeden Lauf verlängern würde.
+
+**Mit LibreOffice**, im Ordner `server/`:
+
+```
+node --disable-warning=ExperimentalWarning tests/grafiken/in-libreoffice.js
+```
+
+Liegt LibreOffice nicht im Suchpfad, kommt der ganze Pfad dahinter, unter Windows meist `"C:/Program Files/LibreOffice/program/soffice.com"`. Zu jedem Testvortrag steht danach «gut» oder «FALSCH» mit der Zahl der Seiten. Das zeigt, dass die Datei aufgeht und keine Folie fehlt. Wie die Folien aussehen, zeigt es nicht.
+
+**Mit PowerPoint:** in der Werkstatt einen Vortrag mit Linien, Balken und Flächen bauen, mit dem Knopf «Für PowerPoint» speichern und öffnen. PowerPoint darf keine Reparatur anbieten, und hinter jeder Grafik müssen unter «Daten bearbeiten» die Zahlen stehen.
+
 ## Neue Zahlen vom Amt
 
 1. Die Originaldatei wie im Repo üblich erneuern (`docs/aktualisieren.md`).
