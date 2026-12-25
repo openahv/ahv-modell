@@ -39,7 +39,7 @@ function showHidden(t, { preliminary, rule, reason, can_object_until: until }) {
   return el(
     "div",
     { class: "hinweis" },
-    el("p", {}, t("profil.verborgen")),
+    el("p", {}, t("profil.verborgen_satz")),
     reason ? el("p", {}, t("profil.verborgen_grund", { grund: reason })) : null,
     rule ? el("p", {}, el("a", { href: `/regeln#${rule}` }, t("profil.verborgen_regel"))) : null,
     objection(t, until),
