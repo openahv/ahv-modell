@@ -7,6 +7,7 @@ import { editionAt, objectOf } from "../oeffentlich/entscheide.js";
 import { inputOf } from "../oeffentlich/grundlage.js";
 import { clock, db } from "../plattform/index.js";
 import { ApiError } from "../rahmen/fehler.js";
+import { reasonFor } from "../verwaltung/gruende.js";
 import { isCalibrated } from "./eichung.js";
 import { sameNumbers, siteModel, todaysFingerprints } from "./staende.js";
 
@@ -83,10 +84,11 @@ async function saveResult({ path, body, member }) {
       clock.now(),
       ...key,
     ],
-    audit(member, "result.correct", objectOf(edition), reason),
+    audit(member, "result.correct", objectOf(edition), reasonFor("result.correct", { own: reason, names: [edition.author_name] })),
   ]);
 }
 
+/** Legt die Zahlen ab. Zu jeder Fassung, die sie bekommt, steht im Protokoll, wer sie gerechnet hat und mit welchem Modell. */
 async function store(edition, model, { card, result, by }) {
   const { document_id, number, basis } = edition;
   try {
@@ -114,6 +116,17 @@ async function store(edition, model, { card, result, by }) {
         document_id,
         number,
         model.fingerprint,
+      ],
+      [
+        `INSERT INTO audit_log (at, actor_id, action, object, reason)
+         SELECT r.computed_at, r.computed_by, 'result.store', ? || r.number,
+           iif(EXISTS (SELECT 1 FROM edition_result o WHERE o.document_id = r.document_id AND o.number = r.number AND o.model_fingerprint <> r.model_fingerprint), 'neu ', '') || ?
+         FROM edition_result r WHERE r.document_id = ? AND r.model_fingerprint = ? AND ? IN (r.number, r.copied_from) ORDER BY r.number`,
+        objectOf({ ...edition, number: "" }),
+        `gerechnet mit Modell ${model.version} (${model.commit.slice(0, 7)})`,
+        document_id,
+        model.fingerprint,
+        number,
       ],
     ]);
   } catch (error) {

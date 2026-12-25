@@ -121,8 +121,29 @@ test("dasselbe nochmals ist kein Fehler, etwas anderes schon, und berichtigen br
   assert.deepEqual({ ...row }, { computed_at: "2027-03-01T10:00:00.000Z", corrected_at: "2027-03-01T11:00:00.000Z" });
   assert.deepEqual(
     (await db.all("SELECT action, reason FROM audit_log")).map((entry) => ({ ...entry })),
-    [{ action: "result.correct", reason: "Falscher Browser" }],
+    [
+      { action: "result.store", reason: "gerechnet mit Modell 2.0.0 (aaaaaaa)" },
+      { action: "result.correct", reason: "Falscher Browser" },
+    ],
+    "auch das erste Ablegen steht da, und wer dasselbe nochmals schickt, schreibt keine zweite Zeile",
   );
+});
+
+test("im Protokoll steht zu jeder Fassung, wer sie mit welchem Modell gerechnet hat, auch wenn zwei dieselben Zahlen bekommen", async () => {
+  const { server, team, one, save } = await waiting();
+  const log = async () =>
+    (await db.all("SELECT actor_id, object, reason FROM audit_log WHERE action = 'result.store' ORDER BY id")).map((row) =>
+      Object.values(row).join(" | "),
+    );
+  const about = (number) => `team | vorschlag:${one.code}/${number} | `;
+  await save();
+  await decideEdition(one.code, 1, { decision: "approve" }, { id: "team" });
+  assert.equal((await one.submit({ summary: "Anders gesagt." })).status, 201);
+  assert.deepEqual(await log(), [`${about(1)}gerechnet mit Modell 2.0.0 (aaaaaaa)`], "den neuen Text hat niemand gerechnet, er übernahm die Zahlen");
+  server.newModel("b", "2.1.0");
+  await team("PUT", `/admin/results/${one.code}/2`, await resultFor(server, one.code, 2));
+  const again = "neu gerechnet mit Modell 2.1.0 (bbbbbbb)";
+  assert.deepEqual((await log()).slice(1), [`${about(1)}${again}`, `${about(2)}${again}`]);
 });
 
 test("die Liste zum Nachrechnen nennt jede Grundlage einmal und nie einen Satz der Person", async () => {

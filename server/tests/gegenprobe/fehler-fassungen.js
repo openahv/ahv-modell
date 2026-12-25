@@ -120,7 +120,19 @@ export const EDITIONS = [
   store("ohne Eichung geht es auch", "if (!(await isCalibrated(calibration)))", "if (false)", "nicht zur Seite"),
   store("eine andere Zahl ersetzt die alte still", 'if (!isSame) throw new ApiError("conflict");', "", "dasselbe nochmals"),
   store("eine Berichtigung braucht keinen Grund", 'if (!reason) throw new ApiError("invalid", { field: "correction" });', "", "dasselbe nochmals"),
-  store("eine Berichtigung steht nicht im Protokoll", '    audit(member, "result.correct", objectOf(edition), reason),\n', "", "dasselbe nochmals"),
+  store(
+    "eine Berichtigung steht nicht im Protokoll",
+    'audit(member, "result.correct", objectOf(edition), ',
+    'audit(member, "result.x", objectOf(edition), ',
+    "dasselbe nochmals",
+  ),
+  store(
+    "wer mitgerechnete Zahlen ablegt, steht nicht im Protokoll",
+    "AND ? IN (r.number, r.copied_from)",
+    "AND ? = r.number",
+    "im Protokoll steht zu jeder Fassung",
+  ),
+  store("neu gerechnet sieht aus wie zum ersten Mal", "'neu ', '')", "'', '')", "im Protokoll steht zu jeder Fassung"),
   // ---- Öffentlich lesen
   read(
     "die Liste zeigt auch alte Fassungen",

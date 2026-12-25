@@ -5,7 +5,8 @@ import { beginningOf, FOR_ALL_TO_READ, minutesOf, URGENT, urgencyOf } from "../.
 import { displayNames } from "../konten/personen.js";
 import { clock, db } from "../plattform/index.js";
 import { shiftedByHolidays } from "../verwaltung/einstellungen.js";
-import { targetAmong, wasDeleted } from "./stelle.js";
+import { reasonFor } from "../verwaltung/gruende.js";
+import { draftIn, targetAmong, wasDeleted } from "./stelle.js";
 import { messagesOf } from "./zugang.js";
 
 /** So lange gilt ein Fall als offen bei jemandem. Danach darf ihn jede andere Person im Team nehmen. */
@@ -92,10 +93,26 @@ const reportOf = (row, messages) => ({
 });
 
 /**
+ * Einen Entwurf hat die Person nie veröffentlicht. Wer im Team die Kopie daraus liest, steht darum zuerst im Protokoll, dann erst kommt sie heraus. Einmal je
+ * Person und Kopie genügt, sonst stünde bei jedem Neuladen eine Zeile da.
+ */
+const noteReading = ({ code }, by) =>
+  db.run(
+    `INSERT INTO audit_log (at, actor_id, action, object, reason) SELECT ?1, ?2, ?3, ?4, ?5
+     WHERE NOT EXISTS (SELECT 1 FROM audit_log WHERE action = ?3 AND object = ?4 AND actor_id = ?2)`,
+    clock.now(),
+    by.id,
+    "draft.read",
+    `meldung:${code}`,
+    reasonFor("draft.read"),
+  );
+
+/**
  * Ein Fall mit allen offenen Meldungen, dem Verlauf und dem, was es zur selben Stelle schon gibt. Eine erledigte Meldung zeigt nur sich selbst.
  * `seen` ist der Stand. Wer entscheidet, nennt ihn wieder, und der Entscheid gilt nur für Meldungen, die seither gleich geblieben sind.
+ * @param {{ id: string }} by wer im Team liest
  */
-export async function caseOf(kind, ref) {
+export async function caseOf(kind, ref, by) {
   if (kind !== "ticket") return null;
   const row = await db.one("SELECT * FROM ticket WHERE code = ?", ref);
   if (!row) return null;
@@ -113,6 +130,8 @@ export async function caseOf(kind, ref) {
   const held = rows.find(({ handled_by, handled_at }) => handled_by !== null && handled_at > heldSince());
   const today = rows.filter(({ created_at }) => created_at > clock.plus({ hours: -24 })).length;
   const due = rows.map(({ due_at }) => due_at).sort()[0];
+  const copy = rows.find(({ evidence }) => evidence !== null);
+  if (copy && draftIn(copy.subject) !== null) await noteReading(copy, by);
   return {
     kind: "ticket",
     ref: first.code,
@@ -141,7 +160,7 @@ export async function caseOf(kind, ref) {
       may_publish: FOR_ALL_TO_READ.has(first.kind) && rows.every(({ person_gone }) => person_gone < 2),
       target, // worum es geht, mit dem Stand von heute
       deleted: target === null && rows.some(wasDeleted),
-      evidence: JSON.parse(rows.find(({ evidence }) => evidence !== null)?.evidence ?? "null"), // die Kopie von damals
+      evidence: JSON.parse(copy?.evidence ?? "null"), // die Kopie von damals
       reports: rows.map((one) => reportOf(one, talks.get(one.id))),
       alike: known.map(({ outcome_public, ...one }) => ({ ...one, outcome_public: outcome_public === 1 })),
     },

@@ -459,6 +459,13 @@ const alike = (state, ticket) =>
         }))
     : [];
 
+/** Die Meldung, an der eine Kopie aus einem privaten Entwurf hängt. Wer den Fall liest, liest auch sie. */
+export function draftCopyIn(state, code) {
+  const ticket = state.tickets.find((entry) => entry.code === code);
+  const [first] = ticket && isOpen(ticket) ? inCase(state, ticket) : [ticket];
+  return first?.evidence && first.subject.startsWith("entwurf:") ? first.code : null;
+}
+
 /** Ein Fall mit allem, was das Team dazu braucht. Null, wenn es ihn nicht gibt. */
 export function ticketCase(state, code) {
   const ticket = state.tickets.find((entry) => entry.code === code);

@@ -110,6 +110,8 @@ export const TICKETS = [
   ["gelöscht und «bleibt sichtbar»", TEAM, [...MINE, [G, TRASH]], decide({ ...close, result: "kept" })],
   ["gelöscht und «verborgen»", TEAM, [...MINE, [G, TRASH]], decide({ ...close, result: "hidden" })],
   ["Rückmeldung als «verborgen» schliessen", TEAM, seen(), decide({ ...close, result: "hidden" })],
+  ["Protokoll, wenn nur der Kopie wegen jemand liest", TEAM, [...REPORTED, [TEAM2, look()], [TEAM, look()]], log],
+  ["Protokoll nach dem Kontakt zu einem gemeldeten Entwurf", TEAM2, [...REPORTED, [TEAM2, look(undefined, "?contact=law")]], log],
   ["Protokoll nach dem Zulassen des Links", TEAM, [...REPORTED, [TEAM, CLOSE_LINK], [TEAM, gate({ decision: "show" })]], log],
   [
     "Protokoll nach einem Einspruch gegen den Link",

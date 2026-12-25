@@ -7,7 +7,7 @@
 //   export const exportFor = async (memberId) => ({ … });     eigene Daten einer Person, für «Meine Daten»
 //   export const noticesFor = async (memberId) => [ … ];      Hinweise nach dem Anmelden, Form notices in Session
 //   export const cases = async () => [ … ];                   was auf das Team wartet, Form Case
-//   export const caseOf = async (kind, ref) => ({ … });       ein einzelner Fall, null wenn er nicht hierher gehört
+//   export const caseOf = async (kind, ref, by) => ({ … });   ein einzelner Fall, null wenn er nicht hierher gehört. by: wer im Team ihn liest
 //   export const amounts = async () => [ … ];                 Mengen für alle zusammen, { name, used, of }, zum Beispiel die Mails eines Tages
 //   export const mails = { code: (data) => ({ subject, text }) };   Texte der Mails, die er verschickt. Der Name ist die Vorlage
 //
@@ -47,9 +47,9 @@ export const allCases = async () =>
   (await Promise.all(offering("cases").map(([, part]) => part.cases()))).flat().sort((a, b) => a.due_at.localeCompare(b.due_at));
 
 /** Ein Fall, egal aus welchem Baustein. */
-export async function findCase(kind, ref) {
+export async function findCase(kind, ref, by) {
   for (const [, part] of offering("caseOf")) {
-    const found = await part.caseOf(kind, ref);
+    const found = await part.caseOf(kind, ref, by);
     if (found) return found;
   }
   return null;
