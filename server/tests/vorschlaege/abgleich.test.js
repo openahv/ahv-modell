@@ -159,6 +159,7 @@ test("stimmt nur die Karte nicht, oder nur ein Verlauf, gilt nichts als gleich",
     [({ card }) => (card.fund_low_high["2070"][0] += 1), ["low", 2070]],
     [({ card }) => (card.fund_low_high["2070"][1] = null), ["high", 2070]],
     [({ result }) => offBy(1.01)(result.runs.high), ["high", 2050]],
+    [({ result }) => (result.runs.base.yearly.expenditure_2025_prices[at(result.runs.base, 2035)] *= 1.01), ["base", 2035]],
     [({ result }) => delete result.runs.low, ["low", 2050]],
     [({ result }) => result.runs.base.yearly.fund_ratio.splice(30), ["base", 2070]],
   ]) {

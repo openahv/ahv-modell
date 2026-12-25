@@ -217,7 +217,7 @@ export const EDITIONS = [
     "ein Unterschied fällt nicht auf",
     "if (!isNear(here, stored, tolerance)) return { quantity, year",
     "if (false) return { quantity, year",
-    "andere Zahl",
+    "nur die Karte",
   ),
   compare("ohne gemeinsame Reihe heisst es «gleich»", "if (!compared) throw", "if (false) throw", "ohne gemeinsame"),
   compare("er vergleicht verschobene Jahre", "own[index + shift]", "own[index]", "andern Jahr"),
