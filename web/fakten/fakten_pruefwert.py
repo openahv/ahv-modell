@@ -34,7 +34,7 @@ COUNTED = {
 }
 """The fields of a series that are its numbers, years, unit and names."""
 PARTLY = {"guide": ("y",), "breaks": ("from", "to", "kind")}
-"""A line for a target and spans of years. They are drawn, but the words next to them do not count."""
+"""A target line and spans of years. They are drawn, but the words next to them do not count."""
 LEFT_OUT = {"sources", "as_of", "axis"}
 """Where the numbers are from, and the axis. They change without a new number."""
 FROM_THE_MODEL = {"id", "column", "times", "unit", "decimals", "alone", "alone_short"}
