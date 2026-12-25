@@ -48,7 +48,9 @@ So arbeitet die Suche dafür, die Angaben stehen in `lagen.yaml`:
 
 Die Antworten `todesfall`, `invaliditaet` und `rueckkehr` sagen nur, wer entscheidet und wo man sich meldet. Beträge, Altersgrenzen und Bedingungen gehören nicht hinein, das prüft ein Test.
 
-Wer etwas daran ändert, misst mit neuen Fragen von jemandem, der die Datei nicht kennt: persönliche, gewöhnliche und solche zur Bedienung, auch in Mundart und als Stichworte. Dazu gehören immer alle eigenen Alltagsfragen (`alltag.yaml`), denn neue Fragen zeigen nicht, was vorher ging. Bei der letzten Messung am 25. Dezember 2026 waren 60 persönliche Fragen innerhalb der Grenzen und keine zuoberst falsch. Die Messung davor, mit 45 Fragen, verfehlte sie zweimal.
+Wer etwas daran ändert, misst mit neuen Fragen von jemandem, der die Datei nicht kennt: persönliche, gewöhnliche und solche zur Bedienung, auch in Mundart und als Stichworte. Neue Fragen zeigen aber nicht, was vorher ging. Darum zählt ein Test (`test_no_more_everyday_questions_miss_their_answer_than_before`), wie viele der eigenen Alltagsfragen ihre Antwort unter den ersten drei verfehlen. Es dürfen nie mehr sein als vor diesen Regeln.
+
+Bei der letzten Messung am 25. Dezember 2026 stand bei allen 50 persönlichen Fragen die Auskunft oder die richtige Antwort unter den ersten zwei, zuoberst falsch waren zwei. Von 80 übrigen Fragen rutschte bei zwei die richtige Antwort vom ersten auf den zweiten Platz.
 
 ## Die Suche nach Grafiken
 
