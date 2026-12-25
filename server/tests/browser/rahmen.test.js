@@ -366,3 +366,16 @@ test("was erst später erscheint, ist auch erreichbar, sobald es zu breit ist, u
   sizes.changed();
   assert.deepEqual(state(), ["0", null, null]);
 });
+
+test("ein Feld, das schon selbst einen Namen hat, bleibt unberührt", async () => {
+  await openPage();
+  const named = document.createElement("div");
+  for (const [name, value] of Object.entries({ class: "tabellenrahmen", tabindex: "0", role: "group", "aria-labelledby": "t1" }))
+    named.setAttribute(name, value);
+  const plain = document.createElement("div");
+  plain.className = "tabellenrahmen";
+  document.body.append(named, plain);
+  await until(() => sizes.seen.has(plain));
+  sizes.changed();
+  assert.deepEqual([named.getAttribute("tabindex"), named.getAttribute("role"), sizes.seen.has(named)], ["0", "group", false]);
+});

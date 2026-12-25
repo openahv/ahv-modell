@@ -1,7 +1,8 @@
 // Was breiter ist als sein Platz, lässt sich seitlich schieben, zum Beispiel eine Tabelle auf dem Handy. Mit der Tastatur geht das nur, wenn das Feld
 // erreichbar ist. Passt alles hinein, bleibt es aus dem Weg. Es gilt auch für Inhalte, die erst später erscheinen oder aufklappen.
 
-const WIDE = ".gleichung math, .tabellenrahmen, .v-slide, .v-scroll, .v-numbers";
+// Was schon selbst einen Namen hat, ist immer erreichbar (die Zahlen zu einer Grafik in grafik.js). Das bleibt, wie es ist
+const WIDE = ".gleichung math, .tabellenrahmen:not([aria-labelledby]), .v-slide, .v-scroll, .v-numbers";
 
 function reach(node) {
   const isWide = node.scrollWidth > node.clientWidth;
