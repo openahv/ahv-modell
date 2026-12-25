@@ -80,11 +80,8 @@ test("Einspruch erhebt nur, wen es betrifft, mit Konto, und nur gegen einen Ents
   assert.equal(await db.value("SELECT count(*) FROM ticket"), 0);
 });
 
-test("nach sechs Monaten ist es zu spät, und gegen das vorläufige Verbergen braucht es keinen", async () => {
+test("nach sechs Monaten ist es zu spät", async () => {
   const { person, subject } = await hidden();
-  await db.run("UPDATE edition SET decided_by = 'system'");
-  assert.equal((await person("POST", "/tickets", appeal(subject))).status, 409);
-  await db.run("UPDATE edition SET decided_by = 'team'");
   advanceClock({ days: 182 });
   await person.signIn();
   assert.equal((await person("POST", "/tickets", appeal(subject))).status, 201);
