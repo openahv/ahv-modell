@@ -33,6 +33,10 @@ const show = at("G/vorfuehren.js", "werkstatt");
 const seen = at("G/veroeffentlicht.js", "werkstatt");
 const sharing = at("G/teilen.js", "eigene");
 const links = at("src/grafiken/seiten.js", "oeffentlich");
+const check = at("G/pruefung.js", "freigabe");
+const approve = at("../web/static/js/plattform/vorschlaege/freigabe.js", "freigabe");
+const kinds = at("../web/static/js/plattform/vorschlaege/arten.js", "freigabe");
+const shared = at("../web/static/js/plattform/vorschlaege/geteilt.js", "freigabe");
 
 export const CHARTS = [
   // ---- Regeln gegen Täuschung
@@ -411,4 +415,14 @@ export const CHARTS = [
   seen("Zurückgezogenes trägt keinen Vermerk", 'view.state === "withdrawn" ? band', "false ? band"),
   links("Unter /folien steht auch eine Grafik", "!== kind) return null", "=== null) return null"),
   links("Der Link nennt die Person nicht", "${noun} von ${name}: ${title}", "${title}"),
+  // ---- Freigeben im Team
+  check("Eine andere Reihe unter derselben Kennung fällt nicht auf", "[ref, setting ?? null]", "[setting ?? null]"),
+  check("Vertauschte Folien fallen nicht auf", 'other("reihenfolge", order(old.slides, now.slides), order(now.slides, old.slides));', ""),
+  check("Die Deutung fehlt in der Liste für das Team", "  chart.opinion,\n", ""),
+  approve("Freigeben geht ohne eine Zahl", 'if (!result) throw new ResultError("missing");', ""),
+  approve("Zahlen aus der Tabelle gelten als getippt", "return node === reading ? [] : [...node.children].flatMap(partsToMark);", "return [node];"),
+  approve("Grafiken fehlen nach einem neuen Modell", "await resultOf(item.kind, item.input,", 'await resultOf("proposal", item.input,'),
+  approve("Ein anderes Ergebnis verschwindet ohne Frage", 'details.kind !== "proposal" && checks.some', "false && checks.some"),
+  kinds("Bei Grafiken steht «Vorschlag»", 'if (kind === "proposal") return t;', "return t;"),
+  shared("Der geheime Schlüssel steht im Bild", "address: `${location.host}/teilen` }", "address: location.href }"),
 ];

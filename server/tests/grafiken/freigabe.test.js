@@ -1,0 +1,286 @@
+// Einreichen, nachrechnen, freigeben und hinter dem geheimen Link zeigen: derselbe Weg wie bei einem Vorschlag, aber für Grafik und Vortrag. Mit dem
+// nachgestellten Server und einem gespielten Rechner.
+
+import assert from "node:assert/strict";
+import { beforeEach, test } from "node:test";
+import { openPage, preview, textsOf, until } from "../hilfe/seite.js";
+import { FILES as FACTS, FUND } from "./zahlen.js";
+
+const J = "../../../web/static/js/plattform/";
+const { HANDLERS } = await import(`${J}attrappe.js`);
+const { call } = await import(`${J}api.js`);
+const { MODEL } = await import(`${J}beispiele.js`);
+const { changesBetween, sentencesIn } = await import(`${J}grafiken/pruefung.js`);
+
+const NUMBERS = [90.5, 0.25, 0];
+const FILES = {
+  ...FACTS,
+  "plattform/modell": MODEL,
+  "recht/huerden": {},
+  "recht/eichung": { cases: [{ scenario: "base", values: {} }], numbers: NUMBERS },
+  "recht/regler": { levers: {}, assumptions: {} },
+  unsicher: { assumptions: [] },
+};
+globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
+let calibrated = NUMBERS;
+globalThis.Worker = class extends EventTarget {
+  terminate() {}
+  postMessage({ type, id }) {
+    const data = type === "start" ? { type: "bereit" } : { type: "zusatz", id, answer: { ok: true, numbers: calibrated } };
+    setImmediate(() => this.onmessage({ data }));
+  }
+};
+beforeEach(() => {
+  calibrated = NUMBERS;
+});
+
+const PERSON = "beispiel-g";
+const CHART = { ...FUND, statement: "Ende 2040 sind es {r1@2040} Monate, nicht 24.", opinion: "Das sind 7 Milliarden zu wenig." };
+const DECK = {
+  format: 1,
+  slides: [
+    { id: "f1", layout: "title", title: "Anfang", text: "Ein Drittel, also 33 Prozent.", notes: "GEHEIM" },
+    { id: "f2", layout: "chart", title: "Fonds", chart: FUND, notes: "GEHEIM" },
+  ],
+};
+const PERSON_TITLE = { chart: "Reicht das Geld?", deck: "Mein Vortrag" };
+const be = (who) => preview.be(who, { freshUntil: "2999-01-01T00:00:00.000Z" });
+let count = 0;
+
+/** Legt eine Grafik oder einen Vortrag an. */
+async function make(kind, draft = kind === "chart" ? CHART : DECK) {
+  be(PERSON);
+  count += 1;
+  const id = `freigabe-beispiel-${String(count).padStart(6, "0")}`;
+  return call("POST", "/documents", { id, kind, title: PERSON_TITLE[kind], draft });
+}
+/** Reicht ein, wie es das Formular tut. */
+async function submit({ id }, more = {}) {
+  be(PERSON);
+  const { revision } = await call("GET", `/documents/${id}`);
+  const consent = { text_version: "2027-01" };
+  return call("POST", `/documents/${id}/editions`, { revision, summary: "Kurz gesagt.", on_behalf: false, consent, license: "CC-BY-4.0", ...more });
+}
+const shown = () => {
+  const place = document.createElement("div");
+  document.querySelector("main").replaceChildren(place);
+  return place;
+};
+const approval = () => import(`${J}vorschlaege/freigabe.js`);
+const caseOf = async ({ code }, number = 1) => {
+  be("beispiel-team");
+  return call("GET", `/admin/editions/${code}/${number}`);
+};
+/** Eine Person reicht ein, danach öffnet das Team den Fall. */
+async function openCase(kind, draft) {
+  const page = await openPage("verwaltung", { who: "beispiel-team", fresh: true, files: FILES });
+  const made = await make(kind, draft);
+  await submit(made);
+  const item = await caseOf(made);
+  const place = shown();
+  let done = 0;
+  const { showApproval } = await approval();
+  await showApproval(place, item, { onDone: () => (done += 1) });
+  return { page, made, item, place, done: () => done };
+}
+/** Legt ein Ergebnis ab und gibt frei, ohne die Seite. change: So sieht es aus, wenn ein Browser einmal etwas Falsches ablegte. */
+async function publish(made, change = () => {}) {
+  const { details, ref } = await caseOf(made);
+  const { computeValues } = await import(`${J}grafiken/stand.js`);
+  const result = structuredClone(await computeValues(details.content));
+  change(result);
+  const body = { model_fingerprint: MODEL.fingerprint, basis: details.basis, calibration: NUMBERS, card: null, result };
+  await call("PUT", `/admin/results/${ref}`, body);
+  await call("POST", `/admin/editions/${ref}`, { decision: "approve" });
+}
+const publicOf = ({ code }) => call("GET", `/public/documents/${code}`);
+const marked = (place) => [...place.querySelectorAll(".v-typed")].map((node) => node.textContent);
+
+test("Grafik: lesen, rechnen, freigeben. Öffentlich sind genau die Zahlen, die das Team sah", async () => {
+  const { page, made, place, done } = await openCase("chart");
+  await page.see("Zahlen ablegen und freigeben");
+  assert.ok(place.querySelector(".gf-plot svg") !== null, "Das Bild fehlt");
+  await page.see("Zahl aus der Reihe");
+  assert.deepEqual(marked(place).sort(), ["24", "7 Milliarden"], "Nur Getipptes ist umrandet, auch wenn dieselbe Zahl in der Tabelle steht");
+  await page.see("2 umrandete Zahlen hat die Person selbst geschrieben");
+  await page.press("Zahlen ablegen und freigeben");
+  await page.says("Freigegeben");
+  assert.equal(done(), 1);
+  const { result, card, state } = await publicOf(made);
+  const { computeValues } = await import(`${J}grafiken/stand.js`);
+  assert.deepEqual([state, card, result.series], ["public", null, (await computeValues(CHART)).series]);
+  assert.equal(result.model.fingerprint, MODEL.fingerprint);
+});
+
+test("Vortrag: Die Sätze auf den Folien stehen auch als Text da, Notizen nirgends", async () => {
+  const { page, made, place } = await openCase("deck");
+  await page.see("Zahlen ablegen und freigeben");
+  assert.equal(place.querySelectorAll(".gd-pages svg").length, 2);
+  await page.see("Folie 1");
+  assert.deepEqual(marked(place), ["33 Prozent"]);
+  assert.ok(!place.innerHTML.includes("GEHEIM"));
+  await page.press("Zahlen ablegen und freigeben");
+  await page.says("Freigegeben");
+  const { result } = await publicOf(made);
+  assert.deepEqual(Object.keys(result.series), ["f2.s1"]);
+});
+
+test("Rechnet der Browser nicht genau oder fehlt eine Zahl, geht freigeben nicht", async () => {
+  calibrated = [90.6, 0.25, 0];
+  const first = await openCase("chart");
+  await first.page.see("Dieser Browser rechnet nicht genau genug");
+  first.page.hides("Zahlen ablegen und freigeben");
+  calibrated = NUMBERS;
+  const number = { series: { id: "r1", ref: "fakt:menschen/alt" }, x: 1961 };
+  const second = await openCase("deck", { format: 1, slides: [{ id: "f1", layout: "number", title: "Zahl", number }] });
+  await second.page.see("Zu einer Reihe oder einem Jahr gibt es keine Zahl.");
+  second.page.hides("Zahlen ablegen und freigeben");
+  second.page.hides("Reglern");
+});
+
+test("Der Unterschied zur Fassung davor: Wort für Wort, und eine andere Reihe unter derselben Kennung fällt auf", () => {
+  const edition = (content, title = "Titel") => ({ title, summary: "Kurz.", content });
+  const seen = (kind, before, after) =>
+    changesBetween(kind, before, after).map(({ place, is, nummer }) => [place, is, nummer].filter(Boolean).join(" "));
+  assert.deepEqual(seen("chart", edition(CHART), edition(CHART)), []);
+  const swapped = { ...CHART, series: [{ ...CHART.series[0], ref: "lauf:money" }] };
+  assert.deepEqual(seen("chart", edition(CHART), edition(swapped)), ["bild other"]);
+  const lever = { ...CHART, series: [{ ...CHART.series[0], setting: { scenario: "low", values: {} } }] };
+  assert.deepEqual(seen("chart", edition(CHART), edition(lever)), ["bild other"]);
+  assert.deepEqual(seen("chart", edition(CHART), edition({ ...CHART, opinion: "Anders." }, "Neu")), ["titel text", "texte text"]);
+  const [first, second] = DECK.slides;
+  const extra = { id: "f3", layout: "text", title: "Schluss", points: ["Eins"] };
+  assert.deepEqual(seen("deck", edition(DECK), edition({ format: 1, slides: [second, first] })), ["reihenfolge other"]);
+  assert.deepEqual(seen("deck", edition(DECK), edition({ format: 1, slides: [first, extra] })), ["folie new 2", "folie gone 2"]);
+  const other = { ...second, chart: "fakt:menschen" };
+  assert.deepEqual(seen("deck", edition(DECK), edition({ format: 1, slides: [{ ...first, text: "Neu" }, other] })), [
+    "folie text 1",
+    "folie text 2",
+    "folie_bild other 2",
+  ]);
+});
+
+test("Kein Satz der Person fehlt in der Liste für das Team", () => {
+  const words = ["Titel", "Satz", "Marke", "Reihe", "Deutung"];
+  const [title, statement, text, label, opinion] = words;
+  const chart = { ...FUND, title, statement, opinion, marks: [{ id: "m1", x: 2040, text }], series: [{ ...FUND.series[0], label }] };
+  assert.deepEqual(sentencesIn("chart", chart)[0].texts.sort(), [...words].sort());
+  const { opinion: _opinion, ...onSlide } = chart;
+  const slides = [
+    { id: "f1", layout: "two_charts", title: "A", charts: [onSlide, "fakt:menschen"] },
+    { id: "f2", layout: "number", title: "B", text: "C", number: { series: { ...FUND.series[0], label: "D" }, x: 2040 } },
+    { id: "f3", layout: "text", title: "E", points: ["F", "G"] },
+    { id: "f4", layout: "sources" },
+  ];
+  assert.deepEqual(
+    sentencesIn("deck", { format: 1, slides }).map(({ place, texts }) => [place, texts.length]),
+    [
+      [1, 5],
+      [2, 3],
+      [3, 3],
+    ],
+  );
+});
+
+test("Nach einem neuen Modell rechnet das Team auch Grafiken und Vorträge neu", async (t) => {
+  const page = await openPage("verwaltung", { who: "beispiel-team", fresh: true, files: FILES });
+  const { showRecompute } = await approval();
+  const kept = [];
+  const gone = { ...FUND, series: [{ ...FUND.series[0], ref: "lauf:weg" }] };
+  const queue = [
+    ["AAAAAA", "chart", FUND],
+    ["BBBBBB", "chart", gone],
+    ["CCCCCC", "deck", { format: 1, slides: [DECK.slides[1]] }],
+  ].map(([code, kind, input]) => ({ code, number: 1, kind, basis: "b".repeat(64), card_before: null, input }));
+  t.mock.method(HANDLERS, "getComputeQueue", ({ query }) => ({
+    items: queue.filter(({ code }) => !kept.some((one) => one.code === code)).slice(Number(query.cursor ?? 0)),
+    next: null,
+  }));
+  t.mock.method(HANDLERS, "saveResult", ({ path, body }) => {
+    kept.push({ code: path.code, card: body.card, keys: Object.keys(body.result.series) });
+  });
+  await showRecompute(shown());
+  await page.see("3 Fassungen sind mit dem heutigen Modell noch nicht gerechnet.");
+  await page.press("Jetzt rechnen");
+  await page.see("2 gerechnet und abgelegt. 1 gingen nicht.");
+  assert.deepEqual(kept, [
+    { code: "AAAAAA", card: null, keys: ["s1"] },
+    { code: "CCCCCC", card: null, keys: ["f2.s1"] },
+  ]);
+  await page.see("Vortrag");
+  await page.see("Zu einer Reihe oder einem Jahr gibt es keine Zahl.");
+});
+
+test("Berichtigen: gleiche Zahlen ändern nichts, andere ersetzt nur, wer den Grund sagt", async () => {
+  const page = await openPage("verwaltung", { who: "beispiel-team", fresh: true, files: FILES });
+  const made = await make("chart");
+  await submit(made);
+  await publish(made, ({ series }) => {
+    series.s1.y[0] += 1;
+  });
+  const { showCorrection } = await approval();
+  const again = async () => {
+    await showCorrection(shown(), await caseOf(made));
+    await page.press("Nochmals rechnen");
+  };
+  await again();
+  await page.see("Eines von beiden ist falsch");
+  await page.press("Berichtigen");
+  await page.see("Bitte schreiben Sie, warum die abgelegte Zahl falsch ist.");
+  await page.fill("Warum ist die abgelegte Zahl falsch?", "Falsch gerechnet.");
+  await page.press("Berichtigen");
+  await page.says("Berichtigt.");
+  const { corrected_at: when, result } = await publicOf(made);
+  const { computeValues } = await import(`${J}grafiken/stand.js`);
+  assert.ok(when);
+  assert.deepEqual(result.series, (await computeValues(CHART)).series);
+  await again();
+  await page.see("Es kommen dieselben Zahlen heraus wie abgelegt.");
+});
+
+test("Einreichen: Bei Grafik und Vortrag steht nirgends «Vorschlag», und die Links führen an den richtigen Ort", async () => {
+  const [own, consent] = [textsOf("werkstatt"), textsOf("konten")["einwilligung.publish"]];
+  for (const [kind, path] of [
+    ["chart", "/grafik"],
+    ["deck", "/folien"],
+  ]) {
+    const page = await openPage("veroeffentlichen", { who: PERSON, files: FILES });
+    const item = await make(kind);
+    const { showShare, showSubmit } = await import(`${J}vorschlaege/einreichen.js`);
+    const place = shown();
+    const [share, form] = [place.appendChild(document.createElement("div")), place.appendChild(document.createElement("div"))];
+    await Promise.all([showShare(share, item), showSubmit(form, item)]);
+    await page.see(own["absenden.seite"]);
+    const said = place.textContent.replace(consent, "");
+    assert.ok(!/Vorschlag|Arbeitsplatz|Regler|Massnahme/.test(said), /.{0,40}(?:Vorschlag|Arbeitsplatz|Regler|Massnahme).{0,20}/.exec(said)?.[0]);
+    await page.fill("Zusammenfassung in ein oder zwei Sätzen", "Kurz gesagt.");
+    await page.fill(consent, true);
+    await page.fill(own["absenden.lizenz"], true);
+    await page.press("Einreichen");
+    await page.see("Fassung 1 wartet auf das Team.");
+    const { state } = (await call("GET", `/documents/${item.id}`)).editions[0];
+    assert.equal(state, "waiting");
+    // Nach der Freigabe führt «ansehen» zur Seite der Grafik und nicht zu einem Vorschlag
+    await publish(item);
+    be(PERSON);
+    await showSubmit(form, item);
+    await until(() => form.querySelector(`a[href="${path}/${item.code}/1"]`), "Der Link zur Fassung fehlt");
+    assert.ok(form.querySelector('a[href^="/vorschlag"], a[href^="/arbeitsplatz"]') === null);
+  }
+});
+
+test("Hinter dem geheimen Link stehen Grafik und Vortrag, ohne Notizen, und der Schlüssel steht in keinem Bild", async () => {
+  for (const kind of ["chart", "deck"]) {
+    await openPage("verwaltung", { who: PERSON, files: FILES });
+    const item = await make(kind);
+    const { share_token: token } = await call("PUT", `/documents/${item.id}/share`, { on: true });
+    const page = await openPage("teilen", { hash: `#${token}`, files: FILES, keep: true });
+    await page.see("Entwurf. Nur wer den Link hat, sieht ihn.");
+    await page.see(PERSON_TITLE[kind]);
+    await until(() => document.querySelector(".gf-plot svg, .gd-pages svg"), "Das Bild fehlt");
+    assert.ok(!document.querySelector("main").innerHTML.includes(token), "Der Schlüssel steht auf der Seite");
+    assert.ok(!document.querySelector("main").innerHTML.includes("GEHEIM"));
+    await page.press("Stimmt etwas nicht?");
+    await page.see("Was stimmt nicht?");
+  }
+});

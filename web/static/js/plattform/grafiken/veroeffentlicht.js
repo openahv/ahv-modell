@@ -118,8 +118,10 @@ async function showPerson(host, view, t) {
     : el("p", {}, interests ? t("oeffentlich.keine_interessen") : t("oeffentlich.interessen_offen"));
   const report = async () => {
     const { openHelp } = await import("../hilfe/fenster.js");
-    // So findet der Server das Dokument zu einer Meldung, gleich welcher Art es ist. Bei einem Entwurf steht keine Nummer dabei
-    await openHelp("report", `vorschlag:${view.code}${view.edition ? `/${view.edition}` : ""}`);
+    // So findet der Server das Dokument zu einer Meldung, gleich welcher Art es ist. Einen Entwurf findet das Team nur mit dem geheimen Schlüssel. Er geht als
+    // eigene Angabe mit und steht nie in der Stelle, denn die bleibt gespeichert.
+    if (isDraft(view)) await openHelp("report", `entwurf:${view.code}`, { shareToken: view.share_token });
+    else await openHelp("report", `vorschlag:${view.code}${view.edition ? `/${view.edition}` : ""}`);
   };
   const link = `${location.origin}${addressOf(view)}`;
   clear(host).append(
@@ -144,6 +146,23 @@ async function showPerson(host, view, t) {
   );
 }
 
+const STYLES = ["arbeitsplatz", "grafiken", "werkstatt"];
+/** Auf Seiten, die sonst keine Grafik zeigen, zum Beispiel in der Verwaltung, laden die Stile erst jetzt. */
+function needStyles() {
+  const known = document.head.querySelector('link[href$="/plattform.css"]')?.getAttribute("href");
+  if (!known) return;
+  for (const name of STYLES) {
+    const href = known.replace(/plattform\.css$/, `${name}.css`);
+    if (!document.head.querySelector(`link[href="${href}"]`)) document.head.append(el("link", { rel: "stylesheet", href }));
+  }
+}
+
+/** Nur die Grafik oder die Folien, ohne Absender. So liest sie das Team vor der Freigabe, mit den Zahlen in view.result. */
+export async function showContent(host, view, { t, address }) {
+  needStyles();
+  await (view.kind === "chart" ? showChart : showDeck)(host, view, t, address);
+}
+
 /**
  * Zeigt, was andere sehen: auf der öffentlichen Seite und hinter einem geheimen Link.
  * @param {HTMLElement} host
@@ -166,7 +185,7 @@ export async function showView(host, view, { t, address }) {
     person,
   );
   // Fehlen die Sätze zum Konto, steht trotzdem die Grafik da.
-  await Promise.all([(view.kind === "chart" ? showChart : showDeck)(body, view, t, address), showPerson(person, view, t).catch(console.error)]);
+  await Promise.all([showContent(body, view, { t, address }), showPerson(person, view, t).catch(console.error)]);
 }
 
 /** Die ganze Seite zu einem Code. */
