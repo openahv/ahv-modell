@@ -6,6 +6,9 @@ import { solveChallenge } from "altcha-lib";
 import { deriveKey } from "altcha-lib/algorithms/web/pbkdf2";
 import { count } from "../../src/kern/index.js";
 import { checkPuzzle, newPuzzle } from "../../src/kern/raetsel.js";
+import { clock, db } from "../../src/plattform/index.js";
+import { advanceClock } from "../../src/plattform/uhr.js";
+import { LIMITS } from "../../src/rahmen/aufrufe.js";
 import { newServer } from "../hilfe/server.js";
 
 const refusesLater = (promise, code) => assert.rejects(promise, (error) => error.code === code);
@@ -28,6 +31,27 @@ test("Rechenaufgabe: nach fünf Meldungen verlangt, einmal gelöst gilt sie einm
   assert.ok(solution.length <= 1500, `${solution.length} Zeichen`);
   await count("ticket", { connection: "a" }, { puzzle: solution });
   await refusesLater(count("ticket", { connection: "a" }, { puzzle: solution }), "task_needed");
+});
+
+test("Rechenaufgabe: Sie öffnet keine feste Grenze der Schnittstelle, auch wenn jede Anfrage eine neue Lösung mitbringt", async () => {
+  await newServer();
+  const puzzle = await solve(await newPuzzle());
+  for (const [limit, { rules }] of Object.entries(LIMITS))
+    for (const { per, max, seconds } of rules.filter((rule) => rule.then !== "puzzle")) {
+      const passed = [];
+      while (passed.length <= max) {
+        await db.run("DELETE FROM counter WHERE name LIKE 'puzzle:%'"); // so gilt dieselbe Lösung wieder als neu, und niemand muss tausendmal rechnen
+        await count(limit, { [per]: `${limit} ${seconds}` }, { puzzle }).then(
+          () => passed.push(Date.parse(clock.now())),
+          (error) => {
+            assert.equal(error.code, "too_many", limit);
+            advanceClock({ seconds: error.retryAfter });
+          },
+        );
+      }
+      const span = (passed.at(-1) - passed[0]) / 1000;
+      assert.ok(span >= seconds, `${limit}: ${max + 1} Anfragen in ${span} Sekunden, erlaubt sind ${max} in ${seconds}`);
+    }
 });
 
 test("Rechenaufgabe: Gefälschtes, Leichteres und Fremdes gilt nicht", async () => {

@@ -6,8 +6,10 @@ import { audit, count, may, who } from "../../src/kern/index.js";
 import { forgetGone, rememberGone } from "../../src/kern/loeschliste.js";
 import { db, secondDb } from "../../src/plattform/index.js";
 import { advanceClock } from "../../src/plattform/uhr.js";
+import { CALLS } from "../../src/rahmen/aufrufe.js";
 import { ApiError } from "../../src/rahmen/fehler.js";
 import { addMember, signIn } from "../hilfe/anmeldung.js";
+import { expected } from "../hilfe/rechte.js";
 import { newServer } from "../hilfe/server.js";
 
 const asking = (cookie) => new Request("https://openahv.test/api/v1/session", { headers: cookie ? { Cookie: cookie } : {} });
@@ -73,6 +75,31 @@ test("may: gibt nichts zurück oder wirft das richtige Wort", () => {
   refuses(() => may({ ...base, fresh: false }, { right: "member", fresh: true }), "fresh_factor_needed");
   refuses(() => may({ ...base, status: "blocked" }, { right: "member" }), "blocked");
   assert.equal(may({ ...base, status: "blocked" }, { right: "member", whenBlocked: true }), undefined);
+});
+
+test("may: jede Lage, in der ein Konto sein kann, bei jedem Aufruf der Schnittstelle", () => {
+  const outcome = (member, call) => {
+    try {
+      return may(member, call) ?? "erreicht";
+    } catch (error) {
+      return error.code;
+    }
+  };
+  const either = (name, values, situations) => situations.flatMap((one) => values.map((value) => ({ ...one, [name]: value })));
+  let situations = [
+    { full: true, fresh: true },
+    { full: true, fresh: false },
+    { full: false, fresh: false },
+  ];
+  situations = either("role", ["member", "team"], situations);
+  situations = either("status", ["active", "blocked"], situations);
+  situations = either("verified", [true, false], situations);
+  situations = either("noFactor", [true, false], situations);
+  for (const one of situations) {
+    const { full, fresh, noFactor, ...member } = one;
+    const person = { member: { ...member, factor: noFactor ? "none" : "passkey" }, session: { full, fresh } };
+    for (const call of CALLS) assert.equal(outcome({ id: "p1", ...one }, call), expected(call, person, 3), `${call.id} mit ${JSON.stringify(one)}`);
+  }
 });
 
 test("count: zählt je Anschluss und je Konto, und nach dem Fenster beginnt es neu", async () => {
