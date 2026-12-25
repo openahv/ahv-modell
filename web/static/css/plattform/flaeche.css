@@ -70,6 +70,8 @@
 .w-lever .prognose-zeile input[type="range"] { grid-column: 1 / -1; grid-row: 2; }
 .w-lever .prognose-zeile .regler-feld { justify-self: end; }
 .w-lever .regler-skala { font-size: 0.75rem; }
+/* Aus der Suche oder dem Kasten zu einem Regler, der weiter unten auf einer Karte steht: Seine Zeile ist umrandet. Mit der Tastatur zeigt es schon der Fokus */
+.w-lever .w-here:focus-within:not(:has(:focus-visible)) { outline: 2px solid var(--akzent); outline-offset: 3px; border-radius: 4px; }
 
 /* ---- Mitte ---- */
 .w-see { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.8rem; }
@@ -130,7 +132,7 @@
   .w-under { order: 5; }
   .w-middle > .a-situation { order: 2; }
   .w-left { order: 6; }
-  .w-own, .w-middle > :last-child { order: 7; }
+  .w-own, .w-percent, .w-middle > .weiterrechnen { order: 7; }
   .w-chart-head { margin: 0; }
 }
 @media (max-width: 47.99rem) and (min-height: 36rem) {

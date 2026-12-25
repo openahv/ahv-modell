@@ -17,6 +17,7 @@ import { swatch } from "./teile.js";
 import { steadySwitcher } from "./umschalter.js";
 
 const NARROW = "(max-width: 40rem)";
+const PHONE = "(max-width: 47.99rem)"; // hier rollt die ganze Seite und nicht diese Spalte, wie in css/plattform/flaeche.css
 
 /** Ordnet Knoten, ohne die zu bewegen, die schon richtig stehen. Muss eine Karte doch an einen anderen Platz, behält sie den Fokus. */
 function arrange(host, nodes) {
@@ -45,6 +46,7 @@ export function showLevers(host, { t, draft, setting, levers, notesAt, onNote, o
   const { state } = setting;
   const pending = new Set(); // aus der Liste geholt, aber noch nicht verstellt
   let opened = null; // die offene Karte
+  let aimed = null; // der Regler, zu dem jemand wollte. Er kann auf der Karte eines anderen stehen
   let selected = { step: null, lever: null };
   let everyday = {}; // Alltagswörter: «Rentenalter» findet auch «Referenzalter»
 
@@ -135,7 +137,7 @@ export function showLevers(host, { t, draft, setting, levers, notesAt, onNote, o
     const why = el("button", { type: "button", class: "knopf-leise p-small w-why", onclick: onWhy }, t("stellen.warum"));
     const node = el("div", { class: "w-lever", dataset: { lever: id } }, card.node, note, el("div", { class: "w-lever-foot" }, chain, why));
     card.node.addEventListener("toggle", () => {
-      if (card.node.open) openCard(id);
+      if (card.node.open) openCard(opened === id ? aimed : id);
       else if (opened === id) {
         opened = null;
         draw();
@@ -156,12 +158,24 @@ export function showLevers(host, { t, draft, setting, levers, notesAt, onNote, o
     openCard(isOn ? levers.pairOf(id).lead : id, { focus: true });
   }
 
+  /**
+   * Die Zeile eines Reglers, der auf der Karte eines anderen steht, sonst null. Gilt sie gerade nicht, zum Beispiel weil der Bund die Einlagen zahlt, ist es die
+   * erste ihrer Gruppe: Dort schaltet man sie ein.
+   */
+  function rowIn({ node }, id) {
+    if (!levers.inside.includes(id)) return null;
+    const year = String(annahmen.parameters[id].slider.support_year);
+    const isRow = (one) => one.dataset.einstellung === id || one.querySelector(".regler-jahr")?.value === year;
+    const row = [...node.querySelectorAll("[data-einstellung], .prognose-zeile")].find(isRow);
+    return (row?.hidden ? row.parentElement.querySelector("[data-einstellung]:not([hidden])") : row) ?? null;
+  }
   /** Öffnet eine Karte und schliesst die andere. Steht sie noch nicht im Vorschlag, kommt sie oben dazu. */
-  function openCard(wanted, { focus = false, reveal = false } = {}) {
+  function openCard(wanted, { focus = false } = {}) {
     const id = cardFor(wanted);
     if (!levers.cards.includes(id)) return false;
     const before = opened;
     opened = id;
+    aimed = wanted;
     if (!isUsed(id)) pending.add(id);
     for (const other of [...pending]) if (other !== id) pending.delete(other); // wer weitergeht, ohne etwas zu verstellen, nimmt nichts mit
     if (before !== null && before !== id) for (const { node, card } of cards.values()) if (node.dataset.lever === before) card.node.open = false;
@@ -171,23 +185,34 @@ export function showLevers(host, { t, draft, setting, levers, notesAt, onNote, o
     if (!frame.card.node.open) frame.card.node.open = true;
     frame.card.draw();
     select({ step: stepOf(id), lever: id });
-    if (reveal) frame.node.scrollIntoView?.({ block: "nearest" });
-    bringUp(frame);
-    if (focus || reveal) frame.card.node.querySelector("summary").focus({ preventScroll: true });
+    const row = rowIn(frame, wanted);
+    for (const old of host.querySelectorAll(".w-here")) old.classList.remove("w-here");
+    row?.classList.add("w-here");
+    bringUp(frame, row);
+    if (focus) (row?.querySelector(":is(input, button):not(:disabled)") ?? frame.card.node.querySelector("summary")).focus({ preventScroll: true });
     return true;
   }
+  /** Der Teil des Bildschirms, in dem die Regler rollen. Auf dem Handy bleiben Kopf und Grafik darüber stehen und decken zu, was dort liegt. */
+  function viewNow() {
+    if (!globalThis.matchMedia?.(PHONE).matches) {
+      const { top, bottom } = host.getBoundingClientRect();
+      return { scroller: host, top, bottom };
+    }
+    const fixed = [...document.querySelectorAll(".a-head, .w-frame")].filter((one) => getComputedStyle(one).position === "sticky");
+    return { scroller: document.scrollingElement, top: fixed.reduce((sum, one) => sum + one.offsetHeight, 0), bottom: innerHeight };
+  }
   /**
-   * Die linke Spalte rollt für sich. Nach dem Öffnen ist der Schieber der Karte zu sehen, neben der Grafik und der Notiz, und wenn es Platz hat, auch ihr Kopf.
-   * Was schon ganz zu sehen ist, bleibt, wo es ist.
+   * Nach dem Öffnen ist der Schieber der Karte zu sehen, neben der Grafik und der Notiz, und wenn es Platz hat, auch ihr Kopf. Was schon ganz zu sehen ist,
+   * bleibt, wo es ist. @param {Element | null} row Geht es um eine Zeile weiter unten, zählt sie statt des ersten Schiebers
    */
-  function bringUp({ node, card }) {
-    const view = host.getBoundingClientRect();
-    const slider = card.node.querySelector('input[type="range"]') ?? node;
+  function bringUp({ node, card }, row) {
+    const view = viewNow();
+    const slider = row ?? card.node.querySelector('input[type="range"]') ?? node;
     const above = node.getBoundingClientRect().top - view.top;
     const below = slider.getBoundingClientRect().bottom - view.bottom;
     if (above >= 0 && below <= 0) return;
     const isCalm = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    host.scrollTo?.({ top: host.scrollTop + Math.max(above, below + 8), behavior: isCalm ? "auto" : "smooth" });
+    view.scroller.scrollTo?.({ top: view.scroller.scrollTop + Math.max(above, below + 8), behavior: isCalm ? "auto" : "smooth" });
   }
   const isUsed = (id) => Object.keys(draft.content.settings.values).some((one) => cardFor(one) === id);
   const stepOf = (id) => draft.content.steps.find((step) => step.levers.some((lever) => cardFor(lever) === id))?.id ?? null;
@@ -300,11 +325,11 @@ export function showLevers(host, { t, draft, setting, levers, notesAt, onNote, o
       const isBoth = pair !== null && isPaired(id);
       if (isBoth && pair.lead !== id) return null;
       if (!made.has(id)) {
-        const open = () => openCard(id, { reveal: true });
+        const open = () => openCard(id, { focus: true });
         made.set(id, el("button", { type: "button", class: "w-row", onclick: open }, el("span", {}), el("span", { class: "p-hint" })));
       }
       const node = made.get(id);
-      node.classList.toggle("w-in", isUsed(cardFor(id)));
+      node.classList.toggle("w-in", levers.inside.includes(id) ? id in draft.content.settings.values : isUsed(cardFor(id)));
       write(node.firstElementChild, levers.titleOf(id, isBoth));
       write(node.lastElementChild, officialText(annahmen, id, state.scenario));
       return node;
@@ -342,9 +367,8 @@ export function showLevers(host, { t, draft, setting, levers, notesAt, onNote, o
   function drawFound() {
     const typed = search.value.trim();
     groups.hidden = typed !== "";
-    // Gesucht wird im Namen auf der Zeile und in dem aus den Annahmen, denn die beiden sind bei einem Paar nicht gleich
-    const fits = (id) => matches(fold(`${levers.titleOf(id, true)} ${annahmen.parameters[id].label} ${id}`), typed, everyday);
-    const rows = typed ? foundRows(levers.cards.filter(fits)) : [];
+    const fits = (id) => matches(fold(levers.wordsOf(id, isPaired(id))), typed, everyday);
+    const rows = typed ? foundRows([...levers.cards, ...levers.inside].filter(fits)) : [];
     arrange(found, typed && !rows.length ? [nothing] : rows);
     write(told, !typed ? "" : rows.length ? t("finden.anzahl", { zahl: rows.length }) : t("finden.nichts"));
   }
@@ -364,7 +388,7 @@ export function showLevers(host, { t, draft, setting, levers, notesAt, onNote, o
   // ---- Szenario und unsichere Annahmen ---------------------------------------------------------------------------------------------------------------------
 
   const scenario = steadySwitcher(
-    ["base", "low", "high"].map((name) => [name, say(`lauf.${name}`)]),
+    runs.model.official.map((name) => [name, say(`lauf.${name}`)]),
     setting.setScenario,
     t("stellen.szenario"),
   );
@@ -373,7 +397,7 @@ export function showLevers(host, { t, draft, setting, levers, notesAt, onNote, o
     state,
     set: (id, alternative) => setting.change(id, alternative),
     setAll: setting.setAssumptions,
-    showCard: (id) => openCard(id, { reveal: true }),
+    showCard: (id) => openCard(id, { focus: true }),
   });
   function openAssumption(name) {
     const part = uncertain.open(`u-${name}`);
@@ -425,7 +449,7 @@ export function showLevers(host, { t, draft, setting, levers, notesAt, onNote, o
     drawOpen() {
       if (opened !== null) frameOf(opened).card.draw();
     },
-    open: (id) => openCard(id, { reveal: true }),
+    open: (id) => openCard(id, { focus: true }),
     openAssumption,
     select,
     get selected() {

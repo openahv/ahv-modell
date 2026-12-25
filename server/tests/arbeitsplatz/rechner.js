@@ -10,7 +10,7 @@ const { annahmen, regler, unsicher, laeufe, stand } = JSON.parse(here("modell.js
 const whole = JSON.parse(here("ergebnis.json")); // das Ergebnis eines ganzen Vorschlags
 const { settingNumber } = await import("../../../web/static/js/einstellung.js");
 
-export const SAMPLE = { annahmen, regler, unsicher, laeufe };
+export const SAMPLE = { annahmen, regler, unsicher, laeufe, result: whole };
 export const FILES = {
   "/daten/annahmen.json": annahmen,
   "/daten/regler.json": regler,

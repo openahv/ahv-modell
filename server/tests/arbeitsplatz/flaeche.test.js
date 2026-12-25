@@ -86,6 +86,41 @@ test("ein geöffneter Regler kommt in der Spalte so zu liegen, dass sein Schiebe
   }
 });
 
+test("auf dem Handy rollt die ganze Seite, und ein Regler aus der Liste kommt unter der Grafik zu liegen, die oben stehen bleibt", async (t) => {
+  Object.assign(screen, { isWide: false, isPhone: true });
+  await openDesk();
+  await isDone();
+  for (const [name, height] of [
+    [".a-head", 97],
+    [".w-frame", 205],
+  ]) {
+    const node = document.querySelector(name);
+    node.style.position = "sticky";
+    Object.defineProperty(node, "offsetHeight", { value: height });
+  }
+  const place = {};
+  t.mock.method(window.Element.prototype, "getBoundingClientRect", function () {
+    return this.matches('input[type="range"]') ? { bottom: place.slider } : { top: place.top };
+  });
+  const asked = [];
+  Object.assign(document.scrollingElement, { scrollTop: 900, scrollTo: ({ top }) => asked.push(top) });
+  for (const [name, top, slider, expected] of [
+    ["Einwanderungen", -492, -100, 900 - 492 - 302], // der Kopf kommt gleich unter die Grafik
+    ["Kapital der AHV", 350, 1100, 900 + 300 + 8], // hat nicht beides Platz, zählt der Schieber
+  ]) {
+    Object.assign(place, { top, slider });
+    asked.length = 0;
+    take(name);
+    await pause();
+    assert.deepEqual([...new Set(asked)], [expected], name);
+  }
+  Object.assign(place, { top: 400, slider: 700 });
+  asked.length = 0;
+  take("Einwanderungen");
+  await pause();
+  assert.deepEqual(asked, [], "Was schon frei zu sehen ist, springt nicht");
+});
+
 test("eine Auswahl steuert alle drei Spalten", async () => {
   await openDesk();
   openLever(MEN);

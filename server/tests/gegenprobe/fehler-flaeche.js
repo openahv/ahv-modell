@@ -18,25 +18,94 @@ const levers = mistakesIn("stellen", "flaeche");
 const why = mistakesIn("warum", "flaeche");
 const taking = mistakesIn("uebernehmen", "uebernehmen");
 const news = mistakesIn("neues", "uebernehmen");
+const every = (file) => mistakesIn(file, "alle-regler");
 
 export const DESK = [
-  levers("der Schieber eines geöffneten Reglers liegt unter dem Bildrand", "    bringUp(frame);\n", "", "Schieber zu sehen"),
+  levers("der Schieber eines geöffneten Reglers liegt unter dem Bildrand", "    bringUp(frame, row);\n", "", "Schieber zu sehen"),
   levers(
     "ein Regler geht über dem Bildrand auf, und niemand sieht ihn",
     "if (above >= 0 && below <= 0) return;",
     "if (below <= 0) return;",
     "Schieber zu sehen",
   ),
-  levers("wer den Namen von der Zeile sucht, findet den Regler nicht", "levers.titleOf(id, true)}", "''}", "neuer Regler"),
+  levers("auf dem Handy verschwindet der geöffnete Regler unter der Grafik", "sum + one.offsetHeight, 0)", "sum, 0)", "auf dem Handy rollt"),
+  levers("auf dem Handy rollt zum geöffneten Regler nichts", "{ scroller: document.scrollingElement,", "{ scroller: host,", "auf dem Handy rollt"),
+  mistakesIn("hebel", "flaeche")(
+    "wer den Namen von der Zeile sucht, findet den Regler nicht",
+    "return [pair ? t(",
+    "return [null ? t(",
+    "neuer Regler",
+  ),
   {
     ...desk(
       "in der Suche heisst ein Regler anders als auf seiner Zeile",
-      "name: levers.titleOf(id, setting.isCoupled(id)), text",
+      "name: levers.titleOf(id, both), text",
       "name: levers.nameOf(id), text",
       "Strg K findet",
     ),
     tests: ["tests/arbeitsplatz/finden.test.js"],
   },
+  // ---- Alles, was der Rechner stellen kann
+  every("hebel")(
+    "was nach 2040 und 2055 gilt, findet niemand",
+    "inside: offered.filter((id) => ownCard(id) !== id)",
+    "inside: offered.filter((id) => ownCard(id) !== id && !parameters[id].continues)",
+    "jeden Regler",
+  ),
+  every("hebel")(
+    "die Einstellungen eines Topfs findet niemand",
+    "inside: offered.filter((id) => ownCard(id) !== id)",
+    "inside: offered.filter((id) => parameters[id].continues)",
+    "jeden Regler",
+  ),
+  every("hebel")("wer den zweiten eines Paars sucht, findet nichts", "pair && both ? [pair.lead, pair.partner] : [id]", "[id]", "jeden Regler"),
+  every("stellen")("ein Szenario fehlt", "runs.model.official.map(", "runs.model.official.slice(1).map(", "jeden Regler"),
+  every("stellen")("die Karte geht auf, die gesuchte Zeile zeigt niemand", "const row = rowIn(frame, wanted);", "const row = null;", "jeden Regler"),
+  every("stellen")("die gesuchte Zeile ist nach dem Aufklappen nicht mehr umrandet", "opened === id ? aimed : id", "id", "Zuwanderung nach 2055"),
+  every("stellen")(
+    "die Suche führt zu einer Zeile, die verborgen ist",
+    '(row?.hidden ? row.parentElement.querySelector("[data-einstellung]:not([hidden])") : row)',
+    "row",
+    "gerade nicht",
+  ),
+  every("stellen")(
+    "in der Liste sieht eine verstellte Annahme aus wie eine unberührte",
+    "levers.inside.includes(id) ? id in draft.content.settings.values : isUsed(cardFor(id))",
+    "isUsed(id)",
+    "Zuwanderung nach 2055",
+  ),
+  every("flaeche")("der Kasten mit den Annahmen nach 2040 und 2055 fehlt", "  middle.append(later.node);\n", "", "der Kasten"),
+  every("flaeche")(
+    "ein Knopf im Kasten führt nur zur Karte",
+    "onclick: () => stellen.open(id)",
+    "onclick: () => stellen.open(levers.cardOf(id))",
+    "der Kasten",
+  ),
+  every("flaeche")(
+    "eine Notiz merkt nicht, dass nach 2055 etwas anderes gilt",
+    "values[continuationOf(annahmen, id)] ?? null",
+    "null",
+    "eine Notiz dort",
+  ),
+  every("flaeche")("Strg K kennt nur die Karten", "[...levers.cards, ...levers.inside]", "levers.cards", "Strg K führt"),
+  every("hebel")(
+    "was nach 2055 gilt, wird eine Massnahme",
+    "parameters[id]?.slider?.reform === true ||",
+    "parameters[id]?.slider?.reform === true || Boolean(parameters[id]?.continues) ||",
+    "niemand beschliessen",
+  ),
+  every("hebel")(
+    "die Kosten eines Topfs gelten als Massnahme",
+    "nominal_return|inflation|cost_rate",
+    "nominal_return|inflation",
+    "niemand beschliessen",
+  ),
+  every("bearbeiten")(
+    "beim Übernehmen geht verloren, was auf der Karte eines anderen Reglers steht",
+    "values: structuredClone(values) };",
+    "values: Object.fromEntries(Object.entries(values).filter(([id]) => levers.cardOf(id) === id)) };",
+    "eine Variante mit allem",
+  ),
   // ---- Stellen und rechnen
   setting("eine alte Zahl gilt als fertig", "(state.result !== null && shown === idNow())", "state.result !== null", "zwei schnelle"),
   setting(
