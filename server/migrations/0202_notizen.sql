@@ -4,6 +4,8 @@ CREATE TABLE note (
   id                 TEXT PRIMARY KEY CHECK (length(id) BETWEEN 20 AND 40), -- im Browser erzeugt
   owner_id           TEXT NOT NULL REFERENCES member (id) ON DELETE CASCADE,
   document_id        TEXT REFERENCES document (id) ON DELETE CASCADE, -- NULL = Notiz zum Modell, nicht zu einem Vorschlag
+  kb                 INTEGER NOT NULL GENERATED ALWAYS AS (CASE WHEN deleted_at IS NOT NULL THEN 0 ELSE (length(CAST(anchor AS BLOB)) + coalesce(length(CAST(anchor_detail AS BLOB)), 0)
+                       + length(CAST(anchor_label AS BLOB)) + length(CAST(body AS BLOB)) + coalesce(length(CAST(seen AS BLOB)), 0) + 1023) / 1024 END) STORED, -- Grösse für den Platz im Konto (0203_platz.sql). Gelöscht braucht sie keinen mehr
   anchor             TEXT NOT NULL CHECK (length(anchor) <= 200),     -- «regler:reference_age_men», «jahr:fund_ratio@2045», «quelle:…», «entscheid:C-2.1», «fakt:…»
   anchor_detail      TEXT CHECK (anchor_detail IS NULL OR json_valid(anchor_detail)), -- Textstelle mit Umgebung, zum Wiederfinden
   anchor_label       TEXT NOT NULL DEFAULT '' CHECK (length(anchor_label) <= 200), -- was dort stand, falls es den Anker nicht mehr gibt

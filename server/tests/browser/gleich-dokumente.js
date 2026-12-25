@@ -1,9 +1,10 @@
 // Die Fälle des Bausteins «dokumente» für gleich.test.js. EIGEN hat eine öffentliche Fassung, FREMD gehört jemand anderem.
 
-import { proposal } from "../dokumente/vorschlag-beispiel.js";
+import { filled, proposal } from "../dokumente/vorschlag-beispiel.js";
 
 const G = "beispiel-g";
 const A = "beispiel-a";
+const H = "beispiel-h"; // noch nicht bestätigt, also mit dem kleinen Platz
 const ID = "neue-notiz-beispiel-1"; // dieselbe Kennung wie dort, damit der Vergleich sie stehen lässt
 const make = (more = {}) => ["POST", "/documents", { id: ID, kind: "proposal", title: "Neu", draft: proposal(), ...more }];
 const save = (summary, revision, more = {}) => ["PUT", `/documents/${ID}`, { title: "Neu", draft: proposal({ summary }), revision, ...more }];
@@ -20,6 +21,15 @@ const others = (count) => [
 const RUN = { id: "r1", ref: "lauf:fund_months", setting: { scenario: "base", values: {} } };
 const chart = (more = {}) => ({ format: 1, form: "line", x: { from: 2025, to: 2060 }, series: [RUN], marks: [], ...more });
 const deck = (...slides) => ({ format: 1, slides: slides.map((slide, index) => ({ id: `f${index + 1}`, ...slide })) });
+
+const many = (count, letters) =>
+  Array.from({ length: count }, (_, n) => make({ id: `viele-dokumente-beispiel-${n}`, title: "", draft: filled(letters) }));
+const put = (letters, revision, more = {}) => ["PUT", `/documents/${ID}`, { title: "Neu", draft: filled(letters), revision, ...more }];
+const note = (id, body) => [
+  "PUT",
+  `/notes/${id}`,
+  { anchor: "entscheid:C-1.4", body, model: { version: "1.1.0", commit: "a".repeat(40) }, revision: 0 },
+];
 
 export const DOCUMENTS = [
   ["Dokumente: Liste", G, [], ["GET", "/documents"]],
@@ -91,4 +101,25 @@ export const DOCUMENTS = [
     [make(), ...Array.from({ length: 20 }, (_, n) => [name(n + 1, "Name"), save(`Stand ${n}`, n + 1)]).flat()],
     name(21, "Noch einer"),
   ], // prettier-ignore
+  ["Platz: ein Dokument mehr, als hineingeht", H, many(5, 180_000), make({ draft: filled(180_000) })],
+  ["Platz: bestätigt geht es hinein", G, many(5, 180_000), make({ draft: filled(180_000) })],
+  ["Platz: im vollen Konto länger speichern", H, [make({ draft: filled(60_000) }), ...many(5, 180_000)], put(120_000, 1)],
+  ["Platz: im vollen Konto kürzer speichern", H, [make({ draft: filled(60_000) }), ...many(5, 180_000)], put(50_000, 1)],
+  ["Platz: der Zwischenstand fehlt dann im Verlauf", H, [make({ draft: filled(60_000) }), ...many(5, 180_000), put(50_000, 1)], states],
+  ["Platz: im vollen Konto einen Stand benennen", H, [make({ draft: filled(60_000) }), ...many(5, 180_000)], name(1, "Vorher")],
+  [
+    "Platz: im vollen Konto zwei Stände zusammenführen",
+    H,
+    [make({ draft: filled(60_000) }), ...many(5, 180_000)],
+    put(60_000, 1, { aside: filled(60_000) }),
+  ],
+  ["Platz: alter Verlauf fällt weg", H, [make({ draft: filled(90_000) }), put(91_000, 1), ...many(4, 180_000)], many(5, 180_000)[4]],
+  ["Platz: und ist danach fort", H, [make({ draft: filled(90_000) }), put(91_000, 1), ...many(4, 180_000), many(5, 180_000)[4]], states],
+  ["Platz: ein benannter fällt nicht weg", H, [make({ draft: filled(90_000) }), name(1, "Bleibt"), ...many(4, 180_000)], many(5, 180_000)[4]],
+  [
+    "Platz: eine Notiz mehr, als hineingeht",
+    H,
+    [make({ draft: filled(100_000) }), ...many(5, 180_000), note("viele-notizen-beispiel-1", "🙂".repeat(3900))],
+    note("viele-notizen-beispiel-2", "🙂".repeat(3900)),
+  ],
 ];

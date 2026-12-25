@@ -172,4 +172,6 @@ export const LIMITS = {
   invite: {"countedBy":"part","rules":[{"per":"all","max":20,"seconds":604800}]},
 };
 
+export const SPACE = {"new":1024,"confirmed":10240,"notes":1000};
+
 export const STATUS = {"not_signed_in":401,"factor_missing":401,"sign_in_failed":401,"code_wrong":401,"code_expired":401,"fresh_factor_needed":403,"not_verified":403,"not_allowed":403,"blocked":403,"wrong_origin":403,"not_found":404,"conflict":409,"outdated":409,"result_missing":409,"gone":410,"too_large":413,"invalid":422,"consent_missing":422,"interests_missing":422,"invitation_needed":422,"too_many":429,"task_needed":429,"paused":503,"unavailable":503};

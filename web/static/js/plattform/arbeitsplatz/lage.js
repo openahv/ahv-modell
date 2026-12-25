@@ -2,9 +2,21 @@
 // die wichtigste zuerst. Solange alles in Ordnung ist, sieht man sie nicht.
 
 import { clear, el, errorText } from "../bausteine.js";
+import { can } from "../sitzung.js";
 
 const SIGN_IN = new Set(["not_signed_in", "factor_missing"]);
 const REFUSED = new Set(["invalid", "too_large"]);
+const FULL = { space: "voll.platz", documents: "voll.dokumente", notes: "voll.notizen" }; // Feld aus der Antwort -> was jetzt hilft
+
+/** Hat im Konto nichts mehr Platz? Sonst meint «too_large», dass ein einzelner Text zu lang ist. */
+export const isAccountFull = (error) => error?.code === "too_large" && error.field in FULL;
+
+/** Warum lässt sich etwas nicht speichern? Ist das Konto voll, steht da, was man löschen kann. */
+export function reasonOf(t, error) {
+  if (!isAccountFull(error)) return errorText(error);
+  const more = error.field === "space" && !can("publish") ? ` ${t("voll.bestaetigen")}` : "";
+  return t(FULL[error.field]) + more;
+}
 
 /** Speichert den Vorschlag als Datei, zum Beispiel wenn er lange nicht ins Konto kommt. */
 export function downloadCopy({ title, content }) {
@@ -40,6 +52,16 @@ export function situationOf(t, draft, { takeOver, revive, toList, compare }) {
       title: t("lage.sitzung"),
       text: t(`lage_sitzung.${where}`),
       actions: [{ label: t("lage.anmelden"), href: "/anmelden" }],
+    };
+  if (isAccountFull(problem))
+    return {
+      name: `voll_${problem.field}_${where}`,
+      title: t("lage.voll"),
+      text: `${t(`lage_voll.${where}`)} ${reasonOf(t, problem)}`,
+      actions: [
+        { label: t("lage.versuchen"), run: () => draft.resume() },
+        { label: t("lage.zur_liste"), run: toList },
+      ],
     };
   if (REFUSED.has(problem?.code)) return { name: "abgelehnt", title: t("lage.abgelehnt"), text: errorText(problem), actions: [copy] };
   if (problem && ["blocked", "not_allowed"].includes(problem.code))

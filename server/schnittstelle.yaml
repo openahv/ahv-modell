@@ -131,6 +131,20 @@ x-limits:
     text: 20 je Woche.
     counted_by: part
     rules: [{ per: all, max: 20, seconds: 604800 }]
+# Platz je Konto, in Kilobytes zu 1024 Bytes. Arbeitsfassungen, Papierkorb, Verlauf und Notizen zählen zusammen, jede Zeile der Datenbank aufgerundet.
+# Die Datenbank führt die Zahl selbst nach und sagt Nein, wenn ein Konto voll ist (migrations/0203_platz.sql, dort stehen dieselben Werte).
+#
+# So sind die Werte gerechnet:
+# - Ein ausführlicher Vorschlag braucht 5 bis 30 kB, der grösste erlaubte rund 200. In 1024 kB haben also zehn grosse Vorschläge Platz und dazu ein Verlauf
+#   von zwanzig Ständen. In 10 240 kB haben 200 grosse Vorschläge Platz, mehr darf ein Konto ohnehin nicht haben, und 4 MB Verlauf.
+# - Die Datenbank fasst im Gratisplan 500 MB (developers.cloudflare.com/d1/platform/limits/, abgerufen am 25.12.2026). Davon bleiben 100 für alles
+#   Öffentliche und die Konten. Neue Konten gibt es höchstens 40 am Tag (x-limits, signup), das sind 40 MB. Wer die Datenbank füllen will, braucht also
+#   mindestens zehn Tage und jeden Tag 40 neue Postfächer, und so lange kommt sonst niemand hinein. Das fällt auf.
+# - Bestätigte Personen kennt das Team mit Namen. Vierzig von ihnen müssten ihren ganzen Platz brauchen, bis die 400 MB voll sind.
+x-space:
+  new: 1024 # solange noch kein Mensch im Team die Person bestätigt hat
+  confirmed: 10240 # ab der ersten Bestätigung, auch wenn sie später abläuft
+  notes: 1000 # so viele Notizen, bei jedem Konto. Der Browser lädt sie alle, das sind zwanzig Anfragen
 security:
   - session: []
   - {}
@@ -974,7 +988,7 @@ paths:
       summary: "Neues Dokument, auch als Übernahme einer Variante aus dem Browser. Die Kennung kommt aus dem Browser. Zweimal senden gibt dasselbe Dokument."
       description: |
         409 heisst, die Kennung ist vergeben oder gehörte etwas Gelöschtem. Dann nimmt der Browser eine neue. 413 mit dem Feld «documents» heisst, das Konto hat
-        schon 200 Dokumente, der Papierkorb zählt mit.
+        schon 200 Dokumente, der Papierkorb zählt mit. Mit dem Feld «space» ist der Platz des Kontos voll (x-space).
       x-part: dokumente
       x-right: member
       x-own: true
@@ -1025,7 +1039,8 @@ paths:
       summary: "Arbeitsfassung speichern. «revision» ist die Nummer, auf der die Änderung beruht."
       description: |
         Dasselbe nochmals senden gibt den gültigen Stand mit 200. «aside» kommt mit, wenn der Browser zwei Stände zusammengeführt hat: der eigene, wie er
-        vorher war. Er und der Stand des anderen Geräts liegen danach beide im Verlauf, und die Nummer steigt um zwei.
+        vorher war. Er und der Stand des anderen Geräts liegen danach beide im Verlauf, und die Nummer steigt um zwei. 413 mit dem Feld «space» heisst, der
+        Platz des Kontos ist voll (x-space), auch wenn der Server alte Stände ohne Namen wegräumt. Was nicht grösser wird, lässt sich immer speichern.
       x-part: dokumente
       x-right: member
       x-own: true
@@ -1310,7 +1325,9 @@ paths:
       operationId: saveNote
       tags: [Notizen]
       summary: "Notiz anlegen (revision 0) oder ändern. Die Kennung kommt aus dem Browser."
-      description: "Was die Anfrage nicht nennt, bleibt beim Ändern, wie es war. Eine gelöschte Kennung lässt sich nicht neu anlegen, sie gibt 404."
+      description: |
+        Was die Anfrage nicht nennt, bleibt beim Ändern, wie es war. Eine gelöschte Kennung lässt sich nicht neu anlegen, sie gibt 404. 413 mit dem Feld «space»
+        oder «notes» heisst, der Platz des Kontos ist voll, oder es hat schon so viele Notizen, wie eines haben darf (x-space).
       x-part: notizen
       x-right: member
       x-own: true

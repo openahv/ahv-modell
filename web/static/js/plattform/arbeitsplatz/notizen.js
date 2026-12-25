@@ -210,9 +210,18 @@ export function showNotes(
               list.length > most ? button("more", t("notizen.mehr"), { kind: "knopf-leise p-small" }) : null,
               !others.length && !chosen ? el("p", { class: "p-empty" }, t("notizen.leer")) : null,
             ),
+        fullNode(),
         el("p", { class: "p-hint" }, t("notizen.privat")),
       ),
     );
+  }
+
+  /** Hat eine Notiz im Konto keinen Platz mehr, steht hier, wo sie jetzt liegt und was hilft. */
+  function fullNode() {
+    const { problem, place } = notebook.state;
+    if (problem?.code !== "too_large") return null;
+    const where = t(place === "device" ? "voll.geraet" : "voll.fenster");
+    return el("p", { class: "hinweis", role: "status" }, `${t(problem.field === "notes" ? "voll.notizen" : "voll.platz")} ${where}`);
   }
 
   // ---- Schreiben ------------------------------------------------------------------------------------------------------------------------------

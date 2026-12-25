@@ -514,12 +514,16 @@ export async function isInAccount(device, id) {
   return known === null || known.base !== null;
 }
 
-/** Wartet, bis dieses Fenster nichts mehr davon braucht: Alles ist im Konto, oder es liegt sicher auf dem Gerät, und hier geht es nicht weiter. */
+/**
+ * Wartet, bis dieses Fenster nichts mehr davon braucht: Alles ist im Konto, oder es liegt sicher auf dem Gerät, und hier geht es nicht weiter. So auch,
+ * wenn das Konto voll ist. Dann schickt es die nächste Seite nochmals, und bis dahin hält kein Fenster es besetzt.
+ */
 export const whenSaved = (draft) =>
   new Promise((resolve) => {
     const check = () => {
-      const { place, gone } = draft.state;
-      if (place !== "account" && !draft.isClosed && !(gone && place === "device")) return;
+      const { place, gone, problem } = draft.state;
+      const isStuck = gone || problem?.code === "too_large";
+      if (place !== "account" && !draft.isClosed && !(isStuck && place === "device")) return;
       stop();
       resolve();
     };

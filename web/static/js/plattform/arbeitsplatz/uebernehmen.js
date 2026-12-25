@@ -5,12 +5,13 @@
 // auch im Papierkorb, bietet die Seite die Variante nicht nochmals an. Nimmt sie dieselbe Person zweimal, gibt es trotzdem nur einen Vorschlag.
 
 import { checked, settingKey, solutions } from "../../speicher.js";
-import { clear, el, errorText } from "../bausteine.js";
+import { clear, el } from "../bausteine.js";
 import { currentModel } from "../modell.js";
 import { isOwnDevice } from "../sitzung.js";
 import { setSettings } from "./bearbeiten.js";
 import { loadLevers } from "./hebel.js";
 import { emptyProposal, TITLE_LENGTH } from "./inhalt.js";
+import { reasonOf } from "./lage.js";
 import { nameOfPart } from "./namen.js";
 import { MOST_LETTERS } from "./notizbuch.js";
 import { newDraft, PASSING } from "./speichern.js";
@@ -97,7 +98,7 @@ export function offerVariants({ t, member, device, notebook, keep, onTaken }) {
       try {
         onTaken({ text: await takeAll(wanted) });
       } catch (error) {
-        problem.textContent = error.field === "documents" ? t("varianten.konto_voll") : errorText(error);
+        problem.textContent = reasonOf(t, error);
       } finally {
         take.removeAttribute("aria-disabled");
       }

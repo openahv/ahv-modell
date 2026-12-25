@@ -5,6 +5,7 @@ import { announce, askYesNo, clear, el, errorText, patiently } from "../baustein
 import { can } from "../sitzung.js";
 import { TITLE_LENGTH } from "./inhalt.js";
 import { showNews } from "./neues.js";
+import { reasonOf } from "./lage.js";
 import { isUnsent, newDraft, PASSING } from "./speichern.js";
 import { offerVariants } from "./uebernehmen.js";
 import { momentInWords } from "./verlauf.js";
@@ -106,7 +107,7 @@ export function showList({ t, member, place, device, notebook, open, forget, kin
       if (said !== null) await refresh(said);
       if (said !== null) document.querySelector("main h1").focus({ preventScroll: true });
     } catch (error) {
-      announce(errorText(error));
+      announce(reasonOf(t, error));
     } finally {
       button.removeAttribute("aria-disabled");
     }

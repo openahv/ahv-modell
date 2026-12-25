@@ -131,6 +131,8 @@ export const LIMITS = {
 ${lines(Object.entries(document["x-limits"]).map(([name, limit]) => `${name}: ${JSON.stringify({ countedBy: limit.counted_by ?? "frame", rules: limit.rules })}`))}
 };
 
+export const SPACE = ${JSON.stringify(document["x-space"])};
+
 export const STATUS = ${JSON.stringify(document.components.schemas.Error["x-status"])};
 `;
 }
