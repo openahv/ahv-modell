@@ -933,10 +933,11 @@ works(
 // Was aus Meldungen wird, wenn die Person ihr Konto löscht (W-41)
 const DELETED = ["DELETE FROM auth_user WHERE id = 'p1'"];
 const ANSWERED = message("n1", "m1", "Beispielperson p1 sagt …");
-const close = (result) => [
-  "UPDATE ticket SET state = 'closed', result = ?, decided_by = 't1', closed_at = ?, delete_on = '2030-03-01' WHERE id = 'm1'",
+const close = (result, id = "m1") => [
+  "UPDATE ticket SET state = 'closed', result = ?, decided_by = 't1', closed_at = ?, delete_on = '2030-03-01' WHERE id = ?",
   result,
   NOW,
+  id,
 ];
 const LEFT = [
   "SELECT group_concat(id, ' ') FROM ticket WHERE body IS NOT NULL OR evidence IS NOT NULL OR context <> '{}' OR outcome <> '' OR outcome_public = 1",
@@ -974,6 +975,25 @@ works(
     [LEFT[0], null],
     [LEFT[1], 0],
   ],
+);
+const COPIES = "SELECT group_concat(id, ' ') FROM ticket WHERE evidence IS NOT NULL";
+const ERASED = [TRASH, ["DELETE FROM document"]];
+works(
+  "nur der Vorschlag ist gelöscht, und der Rechtsfall endet danach ohne Verbergen: Die Kopie der Stelle geht, die Meldung bleibt",
+  [THREAT, ...ERASED, close("no_action")],
+  [
+    [COPIES, null],
+    ["SELECT body FROM ticket", "Text"],
+  ],
+);
+works("nur der Vorschlag ist gelöscht, und der Rechtsfall endet mit Verbergen: Die Kopie bleibt", [THREAT, ...ERASED, close("hidden")], [[COPIES, "m1"]]);
+const SHARED = [report("m1", "threat", { evidence: "Kopie", case_key: "k" }), report("m2", "threat", { case_key: "k" })];
+works("eine zweite Meldung im selben Fall ist noch offen: Die Kopie bleibt für sie", [...SHARED, ...ERASED, close("no_action")], [[COPIES, "m1"]]);
+works("endet auch die zweite, geht die Kopie", [...SHARED, ...ERASED, close("no_action"), close("no_action", "m2")], [[COPIES, null]]);
+works(
+  "eine Meldung zu einem Profil hat nie ein Dokument: Ihre Kopie bleibt bis zum Löschtag",
+  [report("m1", "threat", { subject: "person", doc: null, evidence: "Kopie" }), close("kept")],
+  [[COPIES, "m1"]],
 );
 works(
   "der Rechtsfall endet ohne Verbergen: Wer gemeldet hat, liest trotzdem noch, was das Team danach schrieb",

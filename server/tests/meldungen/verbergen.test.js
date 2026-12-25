@@ -293,6 +293,20 @@ test("der Beleg bleibt, auch wenn die Person ihren Vorschlag löscht, und steht 
   assert.ok(details.evidence.text.length > 100, "die Sätze der Begründung");
 });
 
+test("ist der Vorschlag endgültig gelöscht, geht die Kopie der Stelle, sobald der Fall ohne Verbergen endet", async () => {
+  const { server, person, team, one, spot } = await published();
+  const { code } = (await send(server, { kind: "insult", subject: spot })).body;
+  const copies = () => db.value("SELECT count(*) FROM ticket WHERE evidence IS NOT NULL");
+  assert.equal((await person("DELETE", `/documents/${one.id}`)).status, 204);
+  advanceClock({ days: 31 });
+  await runTasks("night");
+  assert.deepEqual([await db.value("SELECT count(*) FROM document"), await copies()], [0, 1], "solange der Fall offen ist, braucht sie das Team");
+  await team.signIn();
+  assert.deepEqual(await closeAs(team, code, "no_action"), [200, null]);
+  assert.equal(await copies(), 0, "so steht es auf der Datenschutzseite");
+  assert.ok(await db.value("SELECT body FROM ticket"), "was die meldende Person schrieb, bleibt bis zum Löschtag");
+});
+
 test("aus einem Entwurf kopiert der Server nur mit dem gültigen Link, und den Link speichert er nie", async () => {
   const server = await start();
   const team = await server.team();
