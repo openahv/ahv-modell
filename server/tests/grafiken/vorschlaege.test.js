@@ -75,9 +75,9 @@ test("Drehbuch: zwei Vorschläge vergleichen, fünf Folien bauen, mitnehmen", as
   assert.ok(places[0] >= 0 && places[0] < places[1] && places[1] < places[2], `In der Reihenfolge des Vergleichs: ${places}\n${words}`);
   assert.match(
     words,
-    /Beispielperson A, Vorschlag K7M2QX, Fassung 2, nicht von OpenAHV, gerechnet am \d+\.\d+\.\d{4} mit OpenAHV [\d.]+, Stand \w+\. openahv\.test\/vorschlag\/K7M2QX\/2/,
+    /Beispielperson A, Vorschlag K7M2QX, Fassung 2 \(openahv\.test\/vorschlag\/K7M2QX\/2\), nicht von OpenAHV, gerechnet am \d+\.\d+\.\d{4} mit OpenAHV [\d.]+, Stand \w+\./,
   );
-  assert.match(words, /Beispielperson B, Vorschlag R4TW8H, Fassung 1, nicht von OpenAHV/);
+  assert.match(words, /Beispielperson B, Vorschlag R4TW8H, Fassung 1 \(openahv\.test\/vorschlag\/R4TW8H\/1\), nicht von OpenAHV/);
   assert.ok(!words.includes("Zahlen im Text ohne Quelle"));
 
   // Noch vier Folien: eine leere, eine mit getippter Zahl und eine mit allen Quellen. Die Titelfolie ist schon da
@@ -115,7 +115,7 @@ test("Drehbuch: zwei Vorschläge vergleichen, fünf Folien bauen, mitnehmen", as
   const slide = async (number) =>
     (await zip.file(`ppt/slides/slide${number}.xml`).async("string")).replaceAll(/<[^>]+>/g, " ").replaceAll(/\s+/g, " ");
   assert.ok((await slide(1)).includes("Zwei Wege"), "Der Titel des Vortrags steht auf der Titelfolie");
-  assert.ok((await slide(2)).includes("Vorschlag K7M2QX, Fassung 2, nicht von OpenAHV"), await slide(2));
+  assert.ok((await slide(2)).includes("Vorschlag K7M2QX, Fassung 2 (openahv.test/vorschlag/K7M2QX/2), nicht von OpenAHV"), await slide(2));
   assert.ok((await slide(3)).includes("nach Angabe von Beispielperson G"));
 });
 

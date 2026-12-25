@@ -109,7 +109,7 @@ async function proposalSeries({ ref, scenario = "base" }, fund, stored) {
   return {
     x: yearly.fund_ratio.map((_, index) => years.from + index),
     y: yearly.fund_ratio.map((value) => (value === null ? null : value * fund.times)),
-    label: `${t("vorschlag.reihe", { groesse: fund.short, titel: view.title, kennung, name })}${more}`,
+    label: `${t("vorschlag.reihe", { groesse: fund.name, titel: view.title, kennung, name })}${more}`,
     short: `«${shortened(view.title)}»${more}`,
     unit: fund.unit,
     decimals: fund.decimals,
