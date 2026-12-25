@@ -220,8 +220,9 @@ class Notebook {
 
   /** @returns {Promise<boolean>} false, wenn sie noch warten muss */
   async #sendOne(id) {
-    let entry = this.#waiting.get(id);
-    if (entry.note?.document && !(await this.#isThere(entry.note.document))) return false;
+    const { note } = this.#waiting.get(id);
+    if (note?.document && !(await this.#isThere(note.document))) return false;
+    let entry = this.#waiting.get(id); // erst jetzt, denn inzwischen schrieb vielleicht jemand weiter
     // Bevor etwas hinausgeht, steht auf dem Gerät, dass es unterwegs war. Sonst hielte sich dieses Gerät später für ein anderes.
     const body = entry.note?.body ?? null;
     if (!entry.tried.includes(body)) entry = { ...entry, tried: [...entry.tried, body].slice(-MOST_TRIED) };

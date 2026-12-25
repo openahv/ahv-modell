@@ -284,6 +284,26 @@ test("zu einem neuen Vorschlag wartet die Notiz, bis er im Konto steht, und weis
   assert.deepEqual([notebook.get(late).document, notebook.state.problem, (await inAccount()).length], [null, null, 3]);
 });
 
+test("wer weiterschreibt, während die Seite nach dem Vorschlag schaut, verliert keinen Buchstaben", async () => {
+  const { browser } = await start();
+  const window = (await browser()).window();
+  const draft = newDraft("proposal", { title: "Neu", draft: proposal() }, window);
+  draft.change((now) => void Object.assign(now.draft, { summary: "Los" }));
+  await draft.send();
+  let meanwhile = () => {};
+  const isThere = async () => {
+    meanwhile();
+    meanwhile = () => {};
+    return true;
+  };
+  const notebook = await opened(window, { isThere });
+  const id = notebook.write(noteAt("Erst", { document: draft.id }));
+  meanwhile = () => notebook.write({ id, body: "Erst und mehr" });
+  await pass(PACE.account);
+  await pass(PACE.account);
+  assert.deepEqual([await inAccount(), notebook.get(id).body, notebook.state.place], [["Erst und mehr"], "Erst und mehr", "account"]);
+});
+
 test("auf einem fremden Gerät bleibt nichts liegen, und die Seite weiss, was noch fehlt", async () => {
   const { browser } = await start();
   const cafe = await browser({ own: false });

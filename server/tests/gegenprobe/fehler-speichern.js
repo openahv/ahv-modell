@@ -204,6 +204,12 @@ export const SAVING = [
     "ist das Konto voll",
   ),
   inBook(
+    "was jemand schreibt, während die Seite nach dem Vorschlag schaut, geht verloren",
+    "let entry = this.#waiting.get(id); // erst",
+    "let entry = { ...this.#waiting.get(id), note }; // erst",
+    "verliert keinen Buchstaben",
+  ),
+  inBook(
     "ohne Platz fragt es alle zehn Sekunden wieder",
     "      const later = new Set();\n",
     "      const later = new Set();\n      this.#refused.clear();\n",
