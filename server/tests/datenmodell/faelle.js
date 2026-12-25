@@ -986,7 +986,11 @@ works(
     ["SELECT body FROM ticket", "Text"],
   ],
 );
-works("nur der Vorschlag ist gelöscht, und der Rechtsfall endet mit Verbergen: Die Kopie bleibt", [THREAT, ...ERASED, close("hidden")], [[COPIES, "m1"]]);
+works(
+  "nur der Vorschlag ist gelöscht, und der Rechtsfall endet mit Verbergen: Die Kopie bleibt",
+  [THREAT, ...ERASED, close("hidden")],
+  [[COPIES, "m1"]],
+);
 const SHARED = [report("m1", "threat", { evidence: "Kopie", case_key: "k" }), report("m2", "threat", { case_key: "k" })];
 works("eine zweite Meldung im selben Fall ist noch offen: Die Kopie bleibt für sie", [...SHARED, ...ERASED, close("no_action")], [[COPIES, "m1"]]);
 works("endet auch die zweite, geht die Kopie", [...SHARED, ...ERASED, close("no_action"), close("no_action", "m2")], [[COPIES, null]]);
