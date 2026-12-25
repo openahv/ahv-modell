@@ -104,7 +104,7 @@ async function proposalSeries({ ref, scenario = "base" }, fund, stored) {
   const isToday = stored === null || stored.model.fingerprint === charts.fingerprint;
   const { years, yearly } = runs[scenario];
   const { code: kennung, edition: nummer } = proposalOf({ ref });
-  const { name } = view.author;
+  const { name, speaks_for: organisation } = view.author;
   const more = scenario === "base" ? "" : `, ${t(`bfs.${scenario}`)}`;
   return {
     x: yearly.fund_ratio.map((_, index) => years.from + index),
@@ -117,7 +117,7 @@ async function proposalSeries({ ref, scenario = "base" }, fund, stored) {
     measured_to: years.from,
     sources: [
       t("vorschlag.quelle", {
-        name,
+        name: organisation ? t("vorschlag.fuer", { name, organisation }) : name,
         kennung,
         nummer,
         tag: shownDay(time),

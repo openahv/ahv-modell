@@ -560,6 +560,14 @@ export const CHARTS = [
       'kind === "proposal"',
     ],
     [
+      "../web/static/js/plattform/arbeitsplatz/liste.js",
+      "weist nicht auf sich selbst hin",
+      "Auch die Liste der Vorträge führt zu den Vorträgen",
+      'kind === "proposal" && fromStage(3)',
+      "fromStage(3)",
+    ],
+    ["G/stand.js", "für eine Organisation", "Für wen eine Person spricht, fehlt auf der Folie", "name: organisation ? t(", "name: false ? t("],
+    [
       "src/grafiken/pruefen.js",
       "Server: Ein Vorschlag",
       "Ein Vorschlag lässt sich stapeln",

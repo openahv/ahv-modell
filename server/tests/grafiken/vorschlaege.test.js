@@ -168,6 +168,13 @@ test("Zwei Vorschläge mit demselben Titel heissen auf der Folie verschieden, zw
   assert.equal(new Set(names).size, 2, names.join(" | "));
 });
 
+test("Spricht die Person für eine Organisation, steht es in der Quelle", async (t) => {
+  answers(t, (view) => ({ ...view, author: { ...view.author, speaks_for: "Beispielverband" } }));
+  await open("folien");
+  const text = spokenText((await composeDeck(deckWith(await slideFor(FIRST)), ABOUT))[0], await textsOf("grafiken"));
+  assert.ok(text.includes("Beispielperson A (für Beispielverband), Vorschlag K7M2QX, Fassung 2"), text);
+});
+
 test("Ein langer Titel ist nur neben der Linie gekürzt", async (t) => {
   const title = `Ein Titel, der ${"immer noch weiter ".repeat(6)}geht`;
   answers(t, (view) => ({ ...view, title }));
@@ -394,7 +401,15 @@ test("Ohne Konto steht da, was es braucht, ohne bestätigte Person auch", async 
   await fresh.see("Neuer Vortrag");
 });
 
-test("Der Weg vom Vorschlag und vom Arbeitsplatz, beides erst ab Stufe 3", async () => {
+test("Die Liste der eigenen Grafiken und Vorträge weist nicht auf sich selbst hin, das tut nur der Arbeitsplatz", async () => {
+  for (const name of ["grafik", "folien"]) {
+    await open(name);
+    await until(() => document.querySelector("main a[href='#neu']"), `Die Liste auf /${name} erscheint nicht`);
+    assert.equal(document.querySelectorAll('main a[href="/folien"]').length, 0, name);
+  }
+});
+
+test("Der Weg vom Vergleich und vom Arbeitsplatz, beides erst ab Stufe 3", async () => {
   const talks = () => [...document.querySelectorAll('main a[href^="/folien"]')].map((node) => node.getAttribute("href"));
   for (const stage of [2, 3]) {
     const desk = await open("arbeitsplatz", { stage });
