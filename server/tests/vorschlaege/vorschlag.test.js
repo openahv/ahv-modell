@@ -269,9 +269,34 @@ test("Entwurf hinter geheimem Link: nicht gerechnet, kein Zitat, kein Teilen, To
   assert.ok(document.title.startsWith("Vorschlag von Beispielperson A"));
 });
 
+test("hat die Person ihre Einwilligung widerrufen, steht hinter dem Link kein Name, aber weiterhin, dass es nicht von OpenAHV ist", async (t) => {
+  t.mock.method(HANDLERS, "getShared").mock.mockImplementation(() => ({
+    code: ONE.code,
+    kind: "proposal",
+    state: "shared_draft",
+    edition: null,
+    newest: null,
+    title: ONE.title,
+    summary: ONE.summary,
+    author: { name: "", handle: "", headline: "", speaks_for: "", verification: "", verified_until: null },
+    interests: null,
+    content: ONE.content,
+    result: null,
+    editions: [],
+  }));
+  const page = await openPage("teilen", { hash: "#geheimertoken1234567890", files: FILES });
+  await page.see("Vorschlag von einer bestätigten Person, nicht von OpenAHV.");
+  await page.see("Sandfarben schreibt die Person.");
+  assert.ok(document.title.startsWith("Vorschlag von einer bestätigten Person: "));
+  page.hides("Von wem?");
+  page.hides("Interessenbindungen");
+  assert.ok(!/von ?[,.:]|undefined|null/.test(main()), "kein leerer Name");
+});
+
 test("ein abgeschalteter Link sagt das, ohne den Token zu nennen", async () => {
   const page = await openPage("teilen", { hash: "#gibtesnicht12345", files: FILES });
-  await page.see("Dieser Link führt zu keinem Entwurf.");
+  await page.see("Dieser Link gilt nicht mehr.");
+  assert.equal(document.querySelector("main [role=status]").textContent, "Dieser Link gilt nicht mehr.", "ohne Grund und ohne Namen");
   page.hides("gibtesnicht12345");
   preview.reset();
 });

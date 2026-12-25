@@ -115,10 +115,48 @@ function begin(host) {
   return stop;
 }
 
+const checking = () => import("../grafiken/pruefung.js"); // lädt erst mit der ersten Grafik oder dem ersten Vortrag
+
+/** Rechnet eine Fassung. Grafik und Vortrag haben keine Karte, ihre Werte kommen aus den Fakten und dem Modell. */
+async function resultOf(kind, input, { signal, onProgress }) {
+  if (kind === "proposal") return computeResult(input, { signal, onProgress });
+  const result = await (await checking()).valuesFor(input);
+  signal.throwIfAborted();
+  if (!result) throw new ResultError("missing");
+  return { card: null, result };
+}
+
 /** Eicht den Browser und rechnet. */
-async function compute(input, { signal, onProgress }) {
+async function compute({ kind, input }, { signal, onProgress }) {
   const calibration = await calibrate({ signal });
-  return { calibration, ...(await computeResult(input, { signal, onProgress })) };
+  return { calibration, ...(await resultOf(kind, input, { signal, onProgress })) };
+}
+
+/** Liegt schon ein Ergebnis zu dieser Fassung? Bei Grafik und Vortrag sagt es nur die Prüfliste, denn eine Karte haben sie nie. */
+const isStored = ({ details, checks }) =>
+  Boolean(details.card) || (details.kind !== "proposal" && checks.some(({ label, ok }) => ok && label === "Nachgerechnet"));
+
+/** Eine erschienene Fassung, ohne Nummer die öffentliche. null: Es ist nichts erschienen */
+async function publishedOf(code, number = null) {
+  try {
+    return await call("GET", `/public/documents/${code}${number ? `?edition=${number}` : ""}`);
+  } catch (error) {
+    if (["not_found", "gone"].includes(error.code)) return null;
+    throw error;
+  }
+}
+
+/** Die Zahlen, die zuletzt zu einer erschienenen Fassung abgelegt wurden. */
+const publishedNumbers = async (code, number) => {
+  const found = await publishedOf(code, number);
+  return found?.result_now ?? found?.result ?? null;
+};
+/** Womit sich eine neue Rechnung vergleichen lässt. Wartet derselbe Inhalt nochmals, gilt sein Ergebnis auch für die öffentliche Fassung (store im Server). */
+async function numbersToCompare({ code, number, input }) {
+  const own = await publishedNumbers(code, number);
+  if (own) return own;
+  const [found, { isSameContent }] = await Promise.all([publishedOf(code), checking()]);
+  return found?.content && isSameContent(found.content, input) ? (found.result_now ?? found.result ?? null) : null;
 }
 
 function progressBar(t) {
@@ -142,34 +180,50 @@ export async function showApproval(host, item, { onDone = null } = {}) {
   const [t, name, known, uncertain] = await Promise.all([textsOf("vorschlaege"), textsOf("arbeitsplatz"), leversKnown(), loadData("unsicher")]);
   if (stop.signal.aborted) return { stop: () => {} };
   const { details } = item;
+  const isProposal = details.kind === "proposal";
+  const own = isProposal ? null : await checking();
+  const say = await own?.checkWords(details.kind); // die Sätze zu Grafik und Vortrag
+  if (stop.signal.aborted) return { stop: () => {} };
   const reading = el("div", { class: "v-reading" });
   const typed = el("p", { class: "p-hint" });
   const place = el("section", { class: "v-computed" });
   // Bei einem Vorschlag beginnt die Begründung schon mit der Zusammenfassung
-  const summary = details.kind === "proposal" ? null : el("p", { class: "r-words" }, details.summary);
+  const summary = isProposal ? null : el("p", { class: "r-words" }, details.summary);
+  const sentences = own?.sentenceList(say, details.kind, details.content) ?? null;
+  const changes = () =>
+    own
+      ? own.changeList(say, details.kind, details.previous, details, wording)
+      : showChanges({ t, name, known, uncertain }, details.previous, details);
   clear(host).append(
     ...[
-      details.previous
-        ? el(
-            "section",
-            {},
-            el("h3", {}, t("unterschied.titel", { nummer: details.previous.number })),
-            showChanges({ t, name, known, uncertain }, details.previous, details),
-          )
-        : null,
+      details.previous ? el("section", {}, el("h3", {}, t("unterschied.titel", { nummer: details.previous.number })), changes()) : null,
       details.change_note ? el("p", {}, el("b", {}, t("unterschied.sagt")), " ", details.change_note) : null,
-      el("section", {}, el("h3", {}, t("freigabe.lesen")), typed, el("p", {}, el("b", { class: "r-words" }, details.title)), summary, reading),
+      el(
+        "section",
+        {},
+        el("h3", {}, t("freigabe.lesen")),
+        typed,
+        el("p", {}, el("b", { class: "r-words" }, details.title)),
+        summary,
+        reading,
+        sentences,
+      ),
       place,
     ].filter(Boolean),
   );
-  const isProposal = details.kind === "proposal";
   // Gezählt wird im Inhalt selbst. Stünde ein Satz in der Anzeige einmal anders da, hiesse es sonst zu Unrecht «keine getippten Zahlen».
-  const texts = personTexts(details);
+  const texts = personTexts(own ? { ...details, content: own.typedParts(details.kind, details.content) } : details);
   const all = allTyped(texts);
+  // In den Tabellen einer Grafik stehen nur Zahlen aus den Reihen. Dieselbe Zahl kann auch in einem Satz vorkommen, darum bleibt das Bild aussen vor.
+  const partsToMark = (node) => {
+    if (!own || !node.contains(reading)) return [node];
+    return node === reading ? [] : [...node.children].flatMap(partsToMark);
+  };
   const mark = () => {
-    markTyped(host, texts, t("getippt.titel"));
+    for (const part of partsToMark(host)) markTyped(part, texts, t("getippt.titel"));
     // Was nur im Unterschied zur alten Fassung umrandet ist, zählt nicht: Es muss dort stehen, wo die Seite es zeigt
-    const marked = [...host.querySelectorAll(".v-typed")].filter((node) => !node.closest(".v-diff")).map((node) => node.textContent);
+    const isOld = (node) => node.closest(".v-diff") && !sentences?.contains(node);
+    const marked = [...host.querySelectorAll(".v-typed")].filter((node) => !isOld(node)).map((node) => node.textContent);
     const lost = missing(all, marked);
     if (!all.length) typed.textContent = t("getippt.keine");
     else if (lost.length) typed.textContent = t("getippt.teils", { zahl: all.length, fehlen: lost.join(", ") });
@@ -185,6 +239,17 @@ export async function showApproval(host, item, { onDone = null } = {}) {
     if (stop.signal.aborted) return;
     onDone?.();
   };
+  /**
+   * Hier ist schon entschieden. Erschienenes steht mit genau den Zahlen da, die öffentlich sind. Zu Abgelehntem und Verborgenem gibt der Server keine heraus,
+   * dort rechnet der Browser mit dem Stand von heute und sagt es. Abgelegt wird nichts.
+   */
+  const showDecided = async () => {
+    const stored = (await publishedOf(...item.ref.split("/")))?.result ?? null;
+    const values = stored ?? (await own.valuesFor(details.content));
+    if (stop.signal.aborted) return;
+    if (values) await own.showResult(reading, item, values, say);
+    if (!stored && !stop.signal.aborted) reading.append(el("p", { class: "p-hint" }, t(values ? "freigabe.heute" : "freigabe.ohne_bild")));
+  };
   if (item.kind === "text_check") {
     const form = el("form", { class: "p-buttons" }, el("button", { type: "submit", class: "knopf" }, t("nachkontrolle.knopf")));
     onSubmit(form, async () => {
@@ -192,6 +257,10 @@ export async function showApproval(host, item, { onDone = null } = {}) {
       announce(t("nachkontrolle.fertig"));
     });
     place.append(form);
+    if (own)
+      showDecided().catch((error) => {
+        if (!stop.signal.aborted) reading.append(el("p", { class: "p-form-error", role: "alert" }, whyNot(t, error, known)));
+      });
     return { stop: () => stop.abort() };
   }
 
@@ -199,10 +268,16 @@ export async function showApproval(host, item, { onDone = null } = {}) {
     const progress = progressBar(t);
     clear(place).append(el("h3", {}, t("freigabe.gerechnet")), progress.node);
     try {
-      const { calibration, card, result } = await compute(details.input, { signal: stop.signal, onProgress: progress.set });
-      view.update(details.content, result);
+      const { calibration, card, result } = await compute(details, { signal: stop.signal, onProgress: progress.set });
+      const before = own && details.previous ? await publishedNumbers(item.ref.split("/")[0], details.previous.number) : null;
+      if (!own) view.update(details.content, result);
+      else if (!(await own.showResult(reading, item, result, say))) throw new ResultError("missing");
+      if (stop.signal.aborted) return;
       mark();
-      place.lastChild.replaceWith(numbers(t, card, details.card_before), approveForm({ calibration, card, result }));
+      const shown = own
+        ? [el("p", {}, t("freigabe.grafik")), before && own.numberTable(say, details, before, result, details.previous.content)]
+        : [numbers(t, card, details.card_before)];
+      place.lastChild.replaceWith(...shown.filter(Boolean), approveForm({ calibration, card, result }));
     } catch (error) {
       if (stop.signal.aborted) return;
       progress.node.replaceWith(
@@ -228,7 +303,7 @@ export async function showApproval(host, item, { onDone = null } = {}) {
         await call("PUT", `/admin/results/${item.ref}`, reason.value.trim() ? { ...body, correction: reason.value.trim() } : body);
       } catch (error) {
         // Es liegt schon ein anderes Ergebnis da. Eines von beiden ist falsch, und das entscheidet nie der Knopf allein.
-        if (error.code !== "conflict" || !details.card) throw error;
+        if (error.code !== "conflict" || !isStored(item)) throw error;
         correction.hidden = false;
         showError(form, error, t("berichtigung.anders"));
         reason.focus();
@@ -247,8 +322,7 @@ export async function showApproval(host, item, { onDone = null } = {}) {
     return form;
   };
 
-  if (isProposal) run();
-  else place.append(el("p", { class: "p-empty" }, t("freigabe.grafik")));
+  run();
   return { stop: () => stop.abort() };
 }
 
@@ -295,13 +369,20 @@ export async function showCorrection(host, item, { onDone = null } = {}) {
     const progress = progressBar(t);
     clear(place).append(progress.node);
     try {
-      const { calibration, card, result } = await compute(details.input, { signal: stop.signal, onProgress: progress.set });
+      const { calibration, card, result } = await compute(details, { signal: stop.signal, onProgress: progress.set });
       const body = { model_fingerprint: result.model.fingerprint, basis: details.basis, calibration, card, result };
-      clear(place).append(numbers(t, card, details.card, t("zahlen.abgelegt")));
+      if (card) clear(place).append(numbers(t, card, details.card, t("zahlen.abgelegt")));
+      else {
+        const { checkWords, numberTable, showResult } = await checking();
+        const [words, before] = await Promise.all([checkWords(details.kind), publishedNumbers(...item.ref.split("/"))]);
+        const shown = el("div", {});
+        await showResult(shown, item, result, words);
+        clear(place).append(shown, before ? numberTable(words, details, before, result) : "");
+      }
       try {
         // Ohne «correction» nimmt der Server nur dasselbe Ergebnis an, oder das erste mit diesem Modell. So merkt man, ob etwas falsch ist
         await call("PUT", path, body);
-        place.append(say(t(details.card ? "berichtigung.gleich" : "berichtigung.erstes")));
+        place.append(say(t(isStored(item) ? "berichtigung.gleich" : "berichtigung.erstes")));
       } catch (error) {
         if (error.code !== "conflict") throw error;
         place.append(el("p", { role: "alert" }, t("berichtigung.anders")), form(body));
@@ -323,7 +404,8 @@ export async function showCorrection(host, item, { onDone = null } = {}) {
  */
 export async function showRecompute(host) {
   const stop = begin(host);
-  const [t, known, model] = await Promise.all([textsOf("vorschlaege"), leversKnown(), currentModel()]);
+  const [t, known, model] = await Promise.all([textsOf("vorschlaege"), leversKnown(), currentModel("chart")]);
+  // Dieser Prüfwert ändert sich mit dem Modell und mit den Faktengrafiken. Er sagt darum für alle Arten, ob diese Seite noch zum Server passt
   const next = (skip) => call("GET", `/admin/compute?model_fingerprint=${model.fingerprint}${skip ? `&cursor=${skip}` : ""}`);
   const body = el("tbody", {});
   const status = el("p", { class: "p-hint", role: "status" });
@@ -345,7 +427,8 @@ export async function showRecompute(host) {
   );
   clear(host).append(status, el("div", { class: "p-buttons" }, button), progress, table);
 
-  const line = (item, card, text) => {
+  /** Ohne Karte steht «text» da und dahinter «outcome»: bei Grafiken, bei Vorträgen und bei allem, was nicht ging. */
+  const line = (item, card, text, outcome) => {
     const change = (year) => {
       const [old, now] = [item.card_before, card].map((one) => (one ? monthsInWords(one.fund_months[year]) : null));
       return old === null || old === now ? now : t("alle.statt", { neu: now, alt: old });
@@ -358,7 +441,7 @@ export async function showRecompute(host) {
         {},
         el("th", { scope: "row" }, `${item.code}/${item.number}`),
         card ? YEARS.map((year) => el("td", {}, change(year))) : el("td", { colspan: 2 }, text),
-        el("td", {}, card ? t(item.card_before ? (isSame ? "alle.gleich" : "alle.neu") : "alle.erstes") : t("alle.nicht")),
+        el("td", {}, card ? t(item.card_before ? (isSame ? "alle.gleich" : "alle.neu") : "alle.erstes") : outcome),
       ),
     );
   };
@@ -374,22 +457,31 @@ export async function showRecompute(host) {
         for (const item of page.items) {
           status.textContent = t("alle.laeuft", { zahl: done + left + 1 });
           try {
-            if (item.kind !== "proposal") throw new ResultError("failed");
-            const { card, result } = await computeResult(item.input, { signal: stop.signal, onProgress: (share) => (progress.value = share) });
+            const before = item.kind === "proposal" ? null : await numbersToCompare(item); // vor dem Ablegen, sonst wäre es das neue
+            const { card, result } = await resultOf(item.kind, item.input, { signal: stop.signal, onProgress: (share) => (progress.value = share) });
             await call("PUT", `/admin/results/${item.code}/${item.number}`, {
-              model_fingerprint: model.fingerprint,
+              model_fingerprint: result.model.fingerprint,
               basis: item.basis,
               calibration,
               card,
               result,
             });
             done += 1;
-            line(item, card);
+            if (card) line(item, card);
+            else {
+              const { numberChanges } = await checking();
+              line(
+                item,
+                null,
+                t(`alle.${item.kind}`),
+                t(!before ? "alle.nicht_oeffentlich" : numberChanges(before, result).length ? "alle.neu" : "alle.gleich"),
+              );
+            }
           } catch (error) {
             // Nur dieser Vorschlag geht nicht. Alles andere, zum Beispiel keine Leitung oder eine neue Seite, hält an.
             if (!(error instanceof ResultError) && error.code !== "conflict") throw error;
             left += 1;
-            line(item, null, error instanceof ResultError ? whyNot(t, error, known) : t("alle.geaendert"));
+            line(item, null, error instanceof ResultError ? whyNot(t, error, known) : t("alle.geaendert"), t("alle.nicht"));
           }
         }
       }

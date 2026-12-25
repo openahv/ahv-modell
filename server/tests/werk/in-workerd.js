@@ -32,10 +32,14 @@ const folder = mkdtempSync(join(tmpdir(), "openahv-workerd-"));
 const site = join(folder, "dist");
 mkdirSync(join(site, "daten", "plattform"), { recursive: true });
 mkdirSync(join(site, "daten", "recht"), { recursive: true });
-writeFileSync(
-  join(site, "daten", "plattform", "modell.json"),
-  JSON.stringify({ version: "2.0.0", commit: "a".repeat(40), fingerprint: "a".repeat(64), data_as_of: "2025-12-31" }),
-);
+for (const [name, letter] of [
+  ["modell.json", "a"],
+  ["modell-grafiken.json", "c"],
+])
+  writeFileSync(
+    join(site, "daten", "plattform", name),
+    JSON.stringify({ version: "2.0.0", commit: "a".repeat(40), fingerprint: letter.repeat(64), data_as_of: "2025-12-31" }),
+  );
 writeFileSync(join(site, "daten", "recht", "referenz.json"), JSON.stringify({ card: REFERENCE.card }));
 writeFileSync(join(site, "index.html"), "<!doctype html><title>Start</title>");
 writeFileSync(join(site, "404.html"), "<!doctype html><title>Nicht gefunden</title>");

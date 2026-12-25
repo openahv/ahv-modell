@@ -68,6 +68,13 @@ test("was der Server liest, steht in beiden Umgebungen, sonst fiele es erst nach
 
 test("nur diese Wege starten den Server, und Cloudflare hält zu keiner Anfrage die Adresse fest", () => {
   assert.deepEqual(config.assets.run_worker_first, ["/api/*", "/vorschlag/*", "/person/*", "/grafik/*", "/folien/*"]);
+  const local = readFileSync(new URL("../../src/node.js", import.meta.url), "utf8");
+  const names = /DYNAMIC = \/\^\\\/\(\?:([a-z|]+)\)\\\/\//.exec(local)?.[1].split("|");
+  assert.deepEqual(
+    names?.map((name) => `/${name}/*`),
+    config.assets.run_worker_first,
+    "auf dem Laptop dieselben",
+  );
   assert.equal(config.assets.not_found_handling, "404-page");
   assert.equal(config.observability.logs.invocation_logs, false);
   assert.equal(config.observability.redact_query_string, true);

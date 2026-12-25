@@ -8,6 +8,7 @@ const deadline = mistakesIn("src/konten/aufraeumen.js", "konten/aufraeumen");
 const again = mistakesIn("src/konten/wiederherstellen.js", "konten/wiederherstellen");
 const night = mistakesIn("src/konten/nachtkopie.js", "konten/wiederherstellen");
 const list = mistakesIn("src/kern/loeschliste.js", "konten/wiederherstellen");
+const gate = mistakesIn("src/kern/loeschliste.js", "kern/loeschliste");
 const copy = mistakesIn("src/kern/sicherung.js", "kern/sicherung");
 const during = mistakesIn("src/kern/sicherung.js", "kern/sicherung-stoerungen");
 const place = mistakesIn("src/plattform/ablage.js", "kern/sicherung");
@@ -64,6 +65,12 @@ export const DATA = [
   own("Löschen: Codes aus Mails bleiben", '    ["DELETE FROM mail_code WHERE email = ?", email],\n', "", "nach dem Löschen"),
   own("Löschen: die Einladung behält die Adresse", '    ["DELETE FROM invitation WHERE email = ? COLLATE NOCASE", email],\n', "", "nach dem Löschen"),
   own("Löschen: die Firma mit dem Namen bleibt", "    ...domains,\n", "", "nach dem Löschen"),
+  own(
+    "Löschen: Der Name bleibt in einer öffentlichen Antwort stehen",
+    "    ...(await nameLeavesOutcomes(memberId)),",
+    "",
+    "keiner Tabelle mehr Name",
+  ),
   own("Löschen: Meldungen ohne Anmeldung behalten Name und Adresse", "...(wished ? emptyTicketsFrom(email) : []),", "", "nach dem Löschen"),
   own(
     "Löschen: wer gleich neu beginnt, bekommt keinen Code",
@@ -570,4 +577,42 @@ export const DATA = [
     ...command("konten", "Befehl: bestätigt eine Person", "? ACCESS.has(decision.decision)", "? true", "eine Person bestätigen"),
     file: "src/konten/entscheide.js",
   },
+  // ---- Geschlossene geheime Links
+  again(
+    "Geheimer Link: nach dem Zurückspielen geht er wieder",
+    "SELECT id, ?, 'system', ? FROM document WHERE id = ? ON",
+    "SELECT id, ?, 'system', ? FROM document WHERE id = ? AND 0 ON",
+    "ein geheimer Link, den das Team",
+  ),
+  again(
+    "Geheimer Link: ein früherer Entscheid des Teams geht verloren",
+    "ON CONFLICT (document_id) DO NOTHING",
+    "ON CONFLICT (document_id) DO UPDATE SET closed_by = 'system', rule = excluded.rule",
+    "ein geheimer Link, den das Team",
+  ),
+  list(
+    "Geheimer Link: dass er wieder ginge, fällt in der Nacht nicht auf",
+    "WHERE NOT EXISTS (SELECT 1 FROM link_gate g WHERE g.document_id = gone_id)",
+    "WHERE 0",
+    EACH,
+  ),
+  gate(
+    "Geheimer Link: was beim ersten Mal nicht ankam, fehlt am Morgen",
+    '  link_closed: (since) => db.all("SELECT document_id AS subject, closed_at AS at FROM link_gate WHERE closed_at > ?", since),\n',
+    "",
+    "steht am Morgen da",
+  ),
+  gate(
+    "Geheimer Link: wieder zugelassen, und trotzdem auf der Liste",
+    "WHERE a.action = 'draft.open' AND",
+    "WHERE a.action = 'draft.nie' AND",
+    "einen geheimen Link wieder zu",
+  ),
+  command(
+    "sicherung",
+    "Geheimer Link: niemand erfährt, welcher zu blieb",
+    "WHERE g.rule = 'zurueckgespielt'",
+    "WHERE g.rule = 'nie'",
+    "geschlossener geheimer Link",
+  ),
 ];

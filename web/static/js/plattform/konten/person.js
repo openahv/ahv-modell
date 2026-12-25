@@ -16,20 +16,23 @@ const fact = (label, value, more = null) =>
   value ? el("div", {}, el("dt", {}, label), el("dd", {}, value, more ? el("span", { class: "p-hint" }, " ", more) : null)) : null;
 
 /**
- * Der Weg gegen einen Entscheid des Teams. Er öffnet sich im Fenster «Hilfe», und eine andere Person entscheidet. Ob er noch geht, prüft der Server nochmals.
- * @param {string | null} until bis dahin geht ein Einspruch, null: hier geht keiner
+ * Der Weg gegen einen Entscheid des Teams. Er öffnet sich im Fenster «Hilfe», und eine andere Person entscheidet. Ob er noch geht, prüft der Server.
+ * @param {string} hint bis wann es geht
+ * @param {"person" | "konto"} against «konto» gilt der Sperre, «person» dem verborgenen Profil oder dem Nein zum Nachweis. Das sind zwei Entscheide
  */
-const objection = (t, until) =>
-  until && hasPage("/meldung")
+export const objection = (t, hint, against = "person") =>
+  hasPage("/meldung")
     ? [
         el(
           "p",
           {},
-          quietButton(t("einspruch.erheben"), async () => (await import("../hilfe/fenster.js")).openHelp("appeal", "person")),
+          quietButton(t("einspruch.erheben"), async () => (await import("../hilfe/fenster.js")).openHelp("appeal", against)),
         ),
-        el("p", { class: "p-hint" }, t("einspruch.bis", { datum: formatDay(until) })),
+        el("p", { class: "p-hint" }, hint),
       ]
     : null;
+/** @param {string | null} until bis dahin geht ein Einspruch, null: hier geht keiner */
+const objectionUntil = (t, until) => until && objection(t, t("einspruch.bis", { datum: formatDay(until) }));
 
 // ---- Profil -------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -42,7 +45,7 @@ function showHidden(t, { preliminary, rule, reason, can_object_until: until }) {
     el("p", {}, t("profil.verborgen_satz")),
     reason ? el("p", {}, t("profil.verborgen_grund", { grund: reason })) : null,
     rule ? el("p", {}, el("a", { href: `/regeln#${rule}` }, t("profil.verborgen_regel"))) : null,
-    objection(t, until),
+    objectionUntil(t, until),
   );
 }
 
@@ -171,7 +174,8 @@ function showProof(t, proof, { answerBy, giveName, refresh }) {
       el("p", {}, proof.public_label),
       el("p", { class: "p-hint" }, t("beleg.gilt_bis", { datum: formatDay(proof.expires_at) })),
     );
-  if (status !== "pending") return row(t(`beleg.${status}`), proof.reason ? el("p", {}, proof.reason) : null, objection(t, proof.can_object_until));
+  if (status !== "pending")
+    return row(t(`beleg.${status}`), proof.reason ? el("p", {}, proof.reason) : null, objectionUntil(t, proof.can_object_until));
   const finish = async (form, body = {}) => {
     const after = await call("POST", `/verifications/${encodeURIComponent(proof.id)}/complete`, body);
     if (after.next?.do === "set_link") showError(form, { code: "invalid" }, t("beleg.link_fehlt"));

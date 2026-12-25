@@ -45,7 +45,7 @@ const environment = nodeEnvironment({
 useEnvironment(environment);
 if (!options.leer && (await db.value("SELECT count(*) FROM member")) === 0) await seed();
 
-const DYNAMIC = /^\/(?:api|vorschlag|person|grafik|folien)(?:\/|$)/;
+const DYNAMIC = /^\/(?:api|vorschlag|person|grafik|folien)\//; // wie run_worker_first in wrangler.jsonc. /grafik ohne Code ist eine gebaute Seite
 const HEADERS = {
   "Content-Security-Policy": PAGE_POLICY,
   "Referrer-Policy": "no-referrer",

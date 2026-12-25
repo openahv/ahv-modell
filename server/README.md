@@ -134,7 +134,8 @@ mit `new ApiError("not_found")`, die Wörter stehen in der Schnittstelle unter `
 - **Ein Abgleich mit `since` greift 30 Sekunden zurück,** sonst fehlt für immer, was genau dazwischen gespeichert wurde. Der Browser übergeht, was er
   schon hat.
 - **Welches Modell die Seite zeigt,** steht in `daten/plattform/modell.json`. Der Server liest es mit `files.json(…)`, der Browser mit
-  `currentModel()`.
+  `currentModel()`. Für Grafiken und Vorträge gibt es `modell-grafiken.json` mit einem eigenen Prüfwert, weil sie auch Reihen der
+  Faktengrafiken zeigen: `siteModel("chart")` und `currentModel("chart")`.
 - **Was zusammengehört, geschieht zusammen.** Es gibt keine Transaktion mit Fragen dazwischen, nur Bündel: `db.batch([step, step])`. Wer
   etwas schreibt, das zu einer fremden Handlung gehört, gibt darum einen Schritt zurück, zum Beispiel `audit(…)` und `queueMail(…)`.
 - **Nichts Persönliches ins Protokoll.** Kein Name, keine Mail, kein Schlüssel, keine IP-Adresse. Die steht dem Baustein gar nicht zur

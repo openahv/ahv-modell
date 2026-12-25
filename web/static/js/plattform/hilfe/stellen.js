@@ -7,6 +7,7 @@
 //   ki:antwort, suche          eine Antwort der KI, die Suche
 //   vorschlag:K7M2QX/2         ein Vorschlag, ebenso grafik:… und folien:… mit einer solchen Kennung. Dahinter die Fassung
 //   person:beispiel-a          ein Profil. Der Server merkt sich davon nur «person»
+//   konto                      das eigene Konto, nur beim Einspruch gegen eine Sperre
 //   entwurf:K7M2QX             ein Entwurf hinter einem geheimen Link. Der Link steht hier nie
 //
 // Die Titel stehen im Index der Suche. Er lädt nur, wenn die Stelle nicht auf der Seite liegt, die gerade offen ist.
@@ -48,7 +49,7 @@ function placeOfContent(t, { what, code, number }) {
   return { label, link: what === "entwurf" ? null : `/${what}/${code}${number ? `/${number}` : ""}` };
 }
 
-const PLAIN = new Set(["ki", "suche"]);
+const PLAIN = new Set(["ki", "suche", "konto"]);
 const NAMED = new Set(["seite", "grafik", "antwort", "zahl"]);
 
 /**

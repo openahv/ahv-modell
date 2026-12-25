@@ -191,9 +191,11 @@ const modelInWords = (t, text) => {
   return t("anhang.modell_wert", { version, commit });
 };
 
-/** Beim Einspruch gegen den Entscheid über das eigene Profil liest die Person «Ihr Profil», das Team «Profil einer Person». */
-const placeFor = async (t, { kind, subject, isOwn }) =>
-  isOwn && kind === "appeal" && subject === "person" ? { label: t("stelle.ihr_profil"), link: null } : placeOfSpot(subject);
+/** Beim Einspruch gegen einen Entscheid über sie selbst liest die Person «Ihr Profil» oder «Sperre Ihres Kontos», das Team «Profil einer Person». */
+async function placeFor(t, { kind, subject, isOwn }) {
+  const own = { person: t("stelle.ihr_profil"), konto: t("stelle.ihre_sperre") }[subject];
+  return isOwn && kind === "appeal" && own ? { label: own, link: null } : placeOfSpot(subject);
+}
 
 /** Was an einer gesendeten Meldung hängt, in denselben Worten wie beim Senden. */
 async function attachedOf(t, { kind, subject, context }, isOwn) {

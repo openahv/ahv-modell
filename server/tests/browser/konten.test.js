@@ -222,6 +222,19 @@ test("Gerät verloren: Code aus der Mail und ein Ersatzcode, danach ein neuer Zu
   await page.see("Mit einem Ersatzcode angemeldet");
 });
 
+test("gesperrt und Gerät verloren: Die Seite verspricht nichts, wofür man angemeldet sein müsste, und zeigt den Weg zum Team", async () => {
+  const page = await openPage("anmelden");
+  await page.press("Ich komme nicht mehr hinein");
+  await page.fill("Mail-Adresse", "beispiel-j@beispiel.test");
+  await page.press("Mail schicken");
+  await page.fill("Code aus der Mail", CODE);
+  await page.fill("Ersatzcode", "beisp-iel03");
+  await page.press("Weiter");
+  await page.see("Solange das so ist, gibt es keinen neuen Zugang");
+  page.hides("weiterhin herunterladen");
+  assert.equal(document.querySelector('.p-place a[href="/meldung"], main a[href="/meldung"]')?.textContent, "Dem Team schreiben");
+});
+
 test("auch ohne Ersatzcode zurück: Wer schon einen Namen hat, liest nicht, das Konto sei neu", async () => {
   const again = async (who) => {
     preview.be(who, { step: "first_step", needs: ["set_up_factor"] }); // das Team hat den Zugang zurückgesetzt, oder das Einrichten brach ab
@@ -398,6 +411,13 @@ test("verborgenes Profil: Die Person liest Regel und Satz, und der Einspruch geh
   await object(page);
 });
 
+test("gesperrtes Konto: Auch hier geht der Einspruch mit einem Klick", async () => {
+  const page = await openPage("konto", { who: "beispiel-j" });
+  await page.see("Den Grund haben wir Ihnen per Mail geschrieben");
+  await page.see("Dann entscheidet eine andere Person im Team");
+  await object(page);
+});
+
 test("abgelehnter Nachweis: Der Grund steht da, und ein Einspruch geht auch hier", async () => {
   await openPage("konto", { who: "beispiel-h" });
   const { details } = await byTeam("GET", "/admin/verifications/beispiel-h");
@@ -437,13 +457,13 @@ test("alles herunterladen gibt eine Datei mit allem", async () => {
 test("eine Einwilligung zurückziehen nimmt den Vorschlag von der Seite, der Wortlaut steht dabei", async () => {
   const page = await openPage("konto", { who: "beispiel-g", fresh: true });
   await page.press("Ansehen");
-  await page.see("Alle dürfen diesen Vorschlag mit meinem Namen");
+  await page.see(TEXTS["einwilligung.publish"]);
   await page.press("Einwilligung zurückziehen");
   await page.see("verschwinden von der Seite");
   await page.press("Einwilligung zurückziehen");
-  await page.says("Der Vorschlag ist nicht mehr öffentlich");
-  await page.vanishes("Alle dürfen diesen Vorschlag");
-  await page.see("Ich bin einverstanden, dass OpenAHV meine Vorschläge, Notizen und Folien speichert");
+  await page.says("Andere sehen es nicht mehr");
+  await page.vanishes(TEXTS["einwilligung.publish"]);
+  await page.see(TEXTS["einwilligung.account"]);
   await page.see("Die zwei Personen, die den Server betreiben, könnten sie technisch lesen"); // der ganze Wortlaut, nicht nur der erste Satz
   await page.press("Konto löschen");
   await page.see("Das lässt sich nicht rückgängig machen");

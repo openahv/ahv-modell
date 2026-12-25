@@ -180,6 +180,13 @@ test("die Texte sind vollständig, ohne Gedankenstrich und Semikolon, und verspr
   assert.throws(() => mailText("gibt_es_nicht", {}), /keinen Text/);
 });
 
+test("wer gesperrt wird, liest beide Wege: den Einspruch im Konto, und die Meldung für alle, die nicht mehr hineinkommen", async () => {
+  await newServer();
+  const { text } = mailText("account_blocked", SAMPLES.account_blocked[0]);
+  assert.match(text, /herunterladen und löschen: https:\/\/openahv\.test\/konto\n\n.*Sechs Monate lang können Sie dort Einspruch erheben/);
+  assert.match(text, /nicht mehr in Ihr Konto\? Dann schreiben Sie uns: https:\/\/openahv\.test\/meldung\n/);
+});
+
 test("Geheimes steht im Link nach dem «#», und Zeiten sind Schweizer Zeit", async () => {
   await newServer();
   assert.match(mailText("password_reset", SAMPLES.password_reset[0]).text, /https:\/\/openahv\.test\/passwort#geheimer-teil\n/);

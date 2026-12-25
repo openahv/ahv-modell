@@ -8,7 +8,8 @@ import { RULES } from "../../../web/static/js/plattform/verwaltung/regeln.js";
 import { decidePerson, findPeople } from "../konten/personen.js";
 import { decideTicket, isForOthers, linkIssue, showContact } from "../meldungen/entscheide.js";
 import { decideEdition, editionAt } from "../oeffentlich/entscheide.js";
-import { clock } from "../plattform/index.js";
+import { closeLink, openLink } from "../oeffentlich/sperre.js";
+import { clock, db } from "../plattform/index.js";
 import { allCases, findCase } from "../rahmen/bausteine.js";
 import { ApiError } from "../rahmen/fehler.js";
 import "./aufgaben.js";
@@ -71,6 +72,18 @@ function withKnownRule(decision) {
   return decision;
 }
 
+/**
+ * Den geheimen Link zu einem Entwurf abschalten oder wieder zulassen. Das geht nur, wenn jemand den Entwurf gemeldet hat, der den Link kannte. Sonst sähe das
+ * Team hier, welche privaten Entwürfe es gibt.
+ */
+async function decideDraft(code, { decision, ...more }, by) {
+  const about = "SELECT 1 FROM ticket t JOIN document d ON d.id = t.document_id WHERE d.code = ? AND t.subject = 'entwurf:' || d.code LIMIT 1";
+  if ((await db.value(about, code)) === null) throw new ApiError("not_found");
+  if (decision === "hide") return closeLink(code, more, by);
+  if (decision === "show") return openLink(code, by);
+  throw new ApiError("invalid", { field: "decision" });
+}
+
 const nothing = async (promise) => {
   await promise;
 };
@@ -88,6 +101,7 @@ export const routes = {
   decideVerification: ({ path, body, member }) => nothing(decidePerson(path.id, withKnownRule(body), member)),
   getEditionCase,
   decideEdition: ({ path, body, member }) => nothing(decideEdition(path.code, Number(path.number), withKnownRule(body), member)),
+  decideDraft: ({ path, body, member }) => nothing(decideDraft(path.code, withKnownRule(body), member)),
   getStatus,
   setSwitch,
   setSetting: ({ path, body, member }) => nothing(changeSetting(path.name, body, member)),

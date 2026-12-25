@@ -3,12 +3,14 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { basisOf, inputOf } from "../../src/oeffentlich/grundlage.js";
 import { db } from "../../src/plattform/index.js";
 import { runTasks } from "../../src/plattform/aufgaben.js";
 import { advanceClock } from "../../src/plattform/uhr.js";
 import { addMember, signIn } from "../hilfe/anmeldung.js";
 import { report } from "../hilfe/meldung.js";
-import { approve, propose, start } from "../vorschlaege/hilfe.js";
+import { FUND } from "../grafiken/zahlen.js";
+import { approve, NUMBERS, propose, start } from "../vorschlaege/hilfe.js";
 
 const NAMED = { reporter_name: "Beispielperson M", reply_email: "person-m@beispiel.test" };
 let last = 0;
@@ -355,3 +357,40 @@ async function hideForGood(kind) {
 }
 test("was vorläufig zu ist, kann ein Mensch endgültig verbergen, mit Regel und Einspruch: ein Vorschlag", () => hideForGood("edition"));
 test("was vorläufig zu ist, kann ein Mensch endgültig verbergen, mit Regel und Einspruch: ein Profil", () => hideForGood("person"));
+
+/** Eine erschienene eigene Grafik. Ihre Zahlen legt sonst der Browser des Teams ab. */
+async function publishedChart() {
+  const server = await start();
+  const [person, team] = [await server.member("p1"), await server.team()];
+  const id = "grafik-beispiel-00000001";
+  const { code } = (await person("POST", "/documents", { id, kind: "chart", title: "Reicht das Geld?", draft: FUND })).body;
+  const { revision } = (await person("GET", `/documents/${id}`)).body;
+  const [consent, license] = [{ text_version: "2027-01" }, "CC-BY-4.0"];
+  const sent = await person("POST", `/documents/${id}/editions`, { revision, summary: "Kurz gesagt.", on_behalf: false, consent, license });
+  assert.equal(sent.status, 201, sent.text);
+  const row = await db.one("SELECT e.content, e.summary FROM edition e JOIN document d ON d.id = e.document_id WHERE d.code = ?", code);
+  const model = server.model("chart");
+  const series = { s1: { x: [2025], y: [13.6], label: "Fonds", unit: "Monate", sources: ["Beispiel."], as_of: "3.12.2026" } };
+  const saved = await team("PUT", `/admin/results/${code}/1`, {
+    model_fingerprint: model.fingerprint,
+    basis: await basisOf(inputOf("chart", JSON.parse(row.content), row.summary)),
+    calibration: NUMBERS,
+    card: null,
+    result: { model, series, computed_at: "2027-03-01T10:00:00.000Z" },
+  });
+  assert.equal(saved.status, 204, saved.text);
+  advanceClock({ minutes: 1 });
+  assert.equal((await team("POST", `/admin/editions/${code}/1`, { decision: "approve" })).status, 204);
+  advanceClock({ minutes: 1 });
+  return { server, team, code };
+}
+for (const name of ["grafik", "vorschlag"])
+  test(`eine Grafik ist geschützt wie ein Vorschlag, auch wenn die Seite sie «${name}» nennt`, async () => {
+    const { server, team, code } = await publishedChart();
+    const ticket = await confirmed(server, `${name}:${code}/1`);
+    const { details } = (await team("GET", `/admin/tickets/${ticket.code}`)).body;
+    assert.deepEqual([details.subject, details.target.kind, details.target.state], [`grafik:${code}/1`, "edition", "public"]);
+    assert.equal(details.evidence.title, "Reicht das Geld?");
+    await wait(24);
+    assert.equal(await stateOf(server, code), "hidden");
+  });

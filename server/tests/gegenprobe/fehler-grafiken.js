@@ -33,6 +33,17 @@ const show = at("G/vorfuehren.js", "werkstatt");
 const seen = at("G/veroeffentlicht.js", "werkstatt");
 const sharing = at("G/teilen.js", "eigene");
 const links = at("src/grafiken/seiten.js", "oeffentlich");
+const stored = at("src/ergebnisse/staende.js", "oeffentlich");
+const bench = at("G/werkbank.js", "werkstatt");
+const check = at("G/pruefung.js", "freigabe");
+const values = at("G/stand.js", "freigabe");
+const slides = at("G/folienbau.js", "freigabe");
+const shownAs = at("G/veroeffentlicht.js", "freigabe");
+const approve = at("../web/static/js/plattform/vorschlaege/freigabe.js", "freigabe");
+const kinds = at("../web/static/js/plattform/vorschlaege/arten.js", "freigabe");
+const shared = at("../web/static/js/plattform/vorschlaege/geteilt.js", "freigabe");
+const submits = at("../web/static/js/plattform/vorschlaege/einreichen.js", "freigabe");
+const link = (...fault) => ({ ...submits(...fault), tests: ["tests/vorschlaege/einreichen.test.js"] });
 
 export const CHARTS = [
   // ---- Regeln gegen Täuschung
@@ -346,8 +357,8 @@ export const CHARTS = [
   state("Das falsche Szenario", `.runs[scenario].yearly`, `.runs.base.yearly`),
   state(
     "Eine Fassung legt nur den Ausschnitt ab",
-    "if (!content.slides) return valuesOf(content);",
-    "if (!content.slides) return (await resolve(content)).values;",
+    "    checkSentence(content, found.series);\n    return found;",
+    "return (await resolve(content)).values;",
   ),
   beside("Unter der Grafik fehlt, womit gerechnet ist", `if (plain.length) notes.push(t("eigen.geltendes_recht"));`, ""),
   beside("Nach 2040 fehlt der Hinweis", "content.x.to > last", "content.x.to > 9999"),
@@ -411,4 +422,47 @@ export const CHARTS = [
   seen("Zurückgezogenes trägt keinen Vermerk", 'view.state === "withdrawn" ? band', "false ? band"),
   links("Unter /folien steht auch eine Grafik", "!== kind) return null", "=== null) return null"),
   links("Der Link nennt die Person nicht", "${noun} von ${name}: ${title}", "${title}"),
+  bench("Übernimmt ein anderes Fenster beim Laden, schreiben beide", "rules, onMade: hold.watch }", "rules }"),
+  // ---- Freigeben im Team
+  stored("Eine neue Quellenangabe gilt als neue Zahl", '"computed_at", "sources", "as_of"', '"computed_at"'),
+  stored("Ein neuer Satz neben den Zahlen gilt als neue Zahl", '{ guide: "text", breaks: "short" }', "{}"),
+  stored("Ein anderer Richtwert gilt nicht als neue Zahl", '"sources", "as_of"]);', '"sources", "as_of", "guide"]);'),
+  link("Ein vorläufig abgeschalteter Link bietet einen Knopf an, den der Server ablehnt", 'doc.link.state === "paused"', "false"),
+  stored("Eine neue Faktengrafik bleibt unbemerkt", 'kind === "proposal" ? "daten/plattform/modell.json"', 'kind ? "daten/plattform/modell.json"'),
+  stored("Neue Faktendaten lassen Vorschläge neu rechnen", '[siteModel(), siteModel("chart")]', '[siteModel("chart"), siteModel("chart")]'),
+  check("Eine andere Reihe unter derselben Kennung fällt nicht auf", "[ref, setting ?? null]", "[setting ?? null]"),
+  check("Vertauschte Folien fallen nicht auf", 'other("reihenfolge", order(old.slides, now.slides), order(now.slides, old.slides));', ""),
+  check("Die Deutung fehlt in der Liste für das Team", '{ field: "deutung", texts: [chart.opinion] },', ""),
+  check("Text in geschweiften Klammern gilt als Zahl aus der Reihe", ": texts)),", ": texts.flatMap((text) => text.split(/\\{[^{}]+\\}/)))),"),
+  check("Ein Name an der falschen Reihe fällt nicht auf", '[bild ?? "", field, nummer].join(" ")', '[bild ?? "", field].join(" ")'),
+  check("Wartet derselbe Inhalt, heisst es zu Unrecht «noch nicht öffentlich»", "same(sorted(one), sorted(other))", "same(one, other)"),
+  values("Ein Satz verschwindet im Bild, und niemand merkt es", "if (present(chart, { series }).isIncomplete)", "if (false)"),
+  values("In einer Marke lässt sich rechnen", 'if (!onlyPlainMarks(content.statement ?? "")) throw', "if (false) throw"),
+  approve("Die Nachkontrolle zeigt etwas anderes als die Seite", 'split("/")))?.result ?? null', 'split("/")))?.result_now ?? null'),
+  approve("Bei Abgelehntem fehlt dem Team das Bild", "stored ?? (await own.valuesFor(details.content))", "stored"),
+  shownAs("Eine Lücke im Bild fällt beim Zeichnen nicht auf", "return !pages.some(({ isIncomplete }) => isIncomplete);", "return true;"),
+  check("Eine Folie mit einer Lücke lässt sich freigeben", "unfinished(content.slides, await loadOffers()).length", "false"),
+  check("Eine andere Zahl fällt im Vergleich nicht auf", ".filter((one) => !isNear(one.before, one.after));", ".filter(() => false);"),
+  check("Eine andere Einheit fällt im Vergleich nicht auf", " || old.unit !== now.unit", ""),
+  check("Ein neuer Name versteckt eine andere Zahl", "isOther ? isOther(key) : old.label !== now.label", "old.label !== now.label"),
+  check("Eine andere Einstellung gilt als dieselbe Reihe", "sorted([ref, setting ?? null, chart.index_year ?? null])", "[ref]"),
+  approve("Das Team sieht beim Berichtigen nicht, welche Zahl anders ist", 'before ? numberTable(words, details, before, result) : ""', '""'),
+  approve("Freigeben geht ohne eine Zahl", 'if (!result) throw new ResultError("missing");', ""),
+  approve("Zahlen aus der Tabelle gelten als getippt", "return node === reading ? [] : [...node.children].flatMap(partsToMark);", "return [node];"),
+  approve("Grafiken fehlen nach einem neuen Modell", "await resultOf(item.kind, item.input,", 'await resultOf("proposal", item.input,'),
+  approve("Ein anderes Ergebnis verschwindet ohne Frage", 'details.kind !== "proposal" && checks.some', "false && checks.some"),
+  shownAs("Ohne Namen sieht eine fremde Grafik aus wie von OpenAHV", "view.author.name ? view : {", "true ? view : {"),
+  slides("Auf der Titelfolie steht ein Satzstück statt eines Namens", "...(isUnnamed ? []", "...(false ? []"),
+  link("Ein gesperrter Stand bietet einen Link an", '["barred", "closed"].includes', '["closed"].includes'),
+  link("Ein abgeschalteter Link lässt sich neu erstellen", '["barred", "closed"].includes', '["barred"].includes'),
+  link(
+    "Nach einem Verbergen durch das Team heisst es, der neue Link zeige nichts",
+    'link ? [t("liest.verborgen_fassung"), t("liest.alle_link")] : ',
+    "",
+  ),
+  kinds("Eine Meldung nennt jede Grafik «Vorschlag»", "`${PAGE[kind].slice(1)}:${code}", "`vorschlag:${code}"),
+  submits("Der Knopf für den Einspruch bleibt nach der Frist stehen", "!until || until <= new Date().toISOString()", "!until"),
+  submits("Das Fenster für den Einspruch liegt hinter dem Formular", "dialog?.close();", ""),
+  kinds("Bei Grafiken steht «Vorschlag»", 'if (kind === "proposal") return t;', "return t;"),
+  shared("Der geheime Schlüssel steht im Bild", 'address: siteAddress("/teilen") }', "address: location.href }"),
 ];

@@ -3,7 +3,7 @@
 
 import { forOthers } from "../grafiken/oeffentlich.js";
 import { authorDetails } from "../konten/personen.js";
-import { sameNumbers, siteModel } from "../ergebnisse/staende.js";
+import { sameNumbers, siteModel, todaysFingerprints } from "../ergebnisse/staende.js";
 import { urgentOpen } from "../meldungen/offen.js";
 import { clock, db } from "../plattform/index.js";
 import { shiftedByHolidays } from "../verwaltung/einstellungen.js";
@@ -133,10 +133,9 @@ export async function changedDecks(ids) {
 
 /** Wie viele öffentliche Fassungen mit dem heutigen Modell noch nicht gerechnet sind. Die Verwaltung zeigt es. */
 export async function waitingResults() {
-  const model = await siteModel();
   return db.value(
-    `SELECT count(*) FROM edition e WHERE e.state = 'public' AND e.withdrawn_at IS NULL
-       AND NOT EXISTS (SELECT 1 FROM edition_result r WHERE r.document_id = e.document_id AND r.number = e.number AND r.model_fingerprint = ?)`,
-    model.fingerprint,
+    `SELECT count(*) FROM edition e JOIN document d ON d.id = e.document_id WHERE e.state = 'public' AND e.withdrawn_at IS NULL
+       AND NOT EXISTS (SELECT 1 FROM edition_result r WHERE r.document_id = e.document_id AND r.number = e.number AND r.model_fingerprint = CASE d.kind WHEN 'proposal' THEN ? ELSE ? END)`,
+    ...(await todaysFingerprints()),
   );
 }

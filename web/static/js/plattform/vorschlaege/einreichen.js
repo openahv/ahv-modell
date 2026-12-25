@@ -6,13 +6,13 @@ import { interestInWords } from "../konten/interessen.js";
 import { can, session } from "../sitzung.js";
 import { textsOf } from "../texte.js";
 import { formatDay } from "../zahlen.js";
+import { editLink, publicLink, spotOf, submitWords } from "./arten.js";
 import { leverName, leversKnown, rulesKnown } from "./worte.js";
 
 const LICENSE = "CC-BY-4.0";
 const REASONS = new Set(["new", "title", "person", "numbers", "after_decision", "open_report"]);
 
 const pathOf = (item) => `/documents/${encodeURIComponent(item.id)}`;
-const workplace = (item, view = "") => `/arbeitsplatz#${item.id}${view}`;
 const hasText = (text) => Boolean(text?.trim());
 const published = (doc) => doc.editions.filter((edition) => edition.published_at);
 const waitingOf = (doc) => doc.editions.find((edition) => edition.state === "waiting") ?? null;
@@ -34,7 +34,7 @@ const barred = (member) => {
 export async function showSubmit(host, item, { onDone = null, onChange = null, level = 3 } = {}) {
   const load = async () => {
     const [t, konten, rules, doc, member] = await Promise.all([
-      textsOf("einreichen"),
+      submitWords(item.kind),
       textsOf("konten"),
       rulesKnown(),
       call("GET", pathOf(item)),
@@ -50,9 +50,10 @@ export async function showSubmit(host, item, { onDone = null, onChange = null, l
 function build(data, { item, onDone, onChange, level }) {
   const { t, konten, rules, why } = data;
   let { doc, profile, proofs } = data;
+  const isProposal = item.kind === "proposal";
   const heading = (text, more = {}) => el(`h${level}`, more, text);
   const card = (title, ...content) => el("section", { class: "p-card" }, heading(title), ...content);
-  const workLink = (text = t("seite.zum_arbeitsplatz")) => el("a", { href: workplace(item), target: "_blank" }, text);
+  const workLink = (text = t("seite.zum_arbeitsplatz")) => el("a", { href: editLink(item), target: "_blank" }, text);
   const accountLink = () => el("a", { class: "knopf-leise p-small", href: "/konto", target: "_blank" }, t("wer.aendern"));
   const fieldError = () => el("p", { class: "p-error", hidden: true });
 
@@ -110,9 +111,9 @@ function build(data, { item, onDone, onChange, level }) {
       ),
       edition.reason ? el("p", {}, t("fassung.grund", { grund: edition.reason })) : null,
       rule ? el("p", {}, el("a", { href: rule.link }, t("fassung.regel", { regel: rule.name }))) : null,
-      edition.can_object_until ? el("p", { class: "p-hint" }, t("fassung.einspruch", { datum: formatDay(edition.can_object_until) })) : null,
+      ...objection(t, konten, edition.can_object_until, spotOf(doc, edition.number)),
       edition.published_at && edition.state !== "hidden"
-        ? el("p", {}, el("a", { href: `/vorschlag/${doc.code}/${edition.number}`, target: "_blank" }, t("fassung.ansehen", n)))
+        ? el("p", {}, el("a", { href: publicLink(doc, edition.number), target: "_blank" }, t("fassung.ansehen", n)))
         : null,
       edition.state === "waiting"
         ? el(
@@ -180,7 +181,7 @@ function build(data, { item, onDone, onChange, level }) {
   let speaksFor = null;
 
   const summary = el("textarea", { maxlength: 400 });
-  summary.value = doc.draft.summary ?? "";
+  summary.value = doc.draft.summary ?? ""; // Grafik und Vortrag haben im Entwurf keine
   const change = el("textarea", { maxlength: 400 });
   const counted = (label, input, name) => {
     const count = () => t("worte.zahl", { zahl: input.value.length });
@@ -210,7 +211,8 @@ function build(data, { item, onDone, onChange, level }) {
     "form",
     { novalidate: true },
     card(t("ansicht.titel"), seen),
-    card(t("leer.titel"), gaps),
+    // Was einer Grafik oder Folie fehlt, sagt schon die Werkstatt (grafiken/teilen.js)
+    isProposal ? card(t("leer.titel"), gaps) : null,
     card(t("wer.titel"), who, behalf),
     card(t("worte.titel"), summaryField, changeField),
     card(t("dann.titel"), next),
@@ -222,7 +224,7 @@ function build(data, { item, onDone, onChange, level }) {
     clear(seen).append(
       el("p", {}, t("ansicht.karte")),
       el("div", { dataset: { field: "title" } }, el("p", {}, `${t("ansicht.titel_feld")}: `, el("strong", {}, doc.title)), fieldError()),
-      el("p", {}, el("a", { href: workplace(item, "/text"), target: "_blank" }, t("ansicht.vorschau"))),
+      isProposal ? el("p", {}, el("a", { href: editLink(item, "/text"), target: "_blank" }, t("ansicht.vorschau"))) : "",
     );
   }
 
@@ -354,7 +356,7 @@ function build(data, { item, onDone, onChange, level }) {
 
   function paint() {
     paintSeen();
-    paintGaps();
+    if (isProposal) paintGaps();
     paintWho();
     paintBehalf();
     paintNext();
@@ -390,7 +392,7 @@ function build(data, { item, onDone, onChange, level }) {
       { class: "p-card", role: "status" },
       el("p", { tabindex: -1 }, sentence),
       when ? el("p", {}, when) : null,
-      waits ? null : el("p", {}, el("a", { href: `/vorschlag/${doc.code}` }, t("danach.ansehen"))),
+      waits ? null : el("p", {}, el("a", { href: publicLink(doc) }, t("danach.ansehen"))),
       onDone
         ? el("div", { class: "p-buttons" }, el("button", { type: "button", class: "knopf", onclick: () => onDone(edition) }, t("danach.fertig")))
         : null,
@@ -457,9 +459,9 @@ function build(data, { item, onDone, onChange, level }) {
 
 /** Ein bis drei Sätze zum Stand. */
 function whoReads(t, doc) {
-  const link = Boolean(doc.share_token);
+  const link = doc.link.state === "open"; // vorläufig Verborgenes zeigt der Link nicht, auch wenn es ihn noch gibt
   const live = doc.editions.filter((edition) => edition.state === "public");
-  if (doc.status === "hidden") return [t("liest.verborgen"), link ? t("liest.verborgen_link") : null];
+  if (doc.status === "hidden") return link ? [t("liest.verborgen_fassung"), t("liest.alle_link")] : [t("liest.verborgen")];
   if (live.length) {
     const since = live.map((edition) => edition.published_at).sort()[0];
     return [
@@ -473,19 +475,41 @@ function whoReads(t, doc) {
   return [gone ? t("liest.zurueckgezogen") : null, ...rest];
 }
 
+/** Bis wann ein Einspruch geht, und der Knopf dazu. Danach steht nichts mehr da. @param {string} spot der Entscheid, zum Beispiel «grafik:K7M2QX/2» */
+function objection(t, konten, until, spot) {
+  if (!until || until <= new Date().toISOString()) return [];
+  async function object({ currentTarget }) {
+    const dialog = currentTarget.closest("dialog[open]");
+    const { openHelp } = await import("../hilfe/fenster.js"); // lädt erst, wenn es jemand braucht
+    // Das Fenster «Hilfe» läge hinter dem Formular, wenn dieses in einem Fenster steht, und liesse sich nicht bedienen. Darum geht jenes zuerst zu.
+    dialog?.close();
+    await openHelp("appeal", spot);
+  }
+  return [
+    el("p", { class: "p-hint" }, t("fassung.einspruch", { datum: formatDay(until) })),
+    el("p", {}, el("button", { type: "button", class: "knopf-leise p-small", onclick: object }, konten("einspruch.erheben"))),
+  ];
+}
+
 /** «Wer kann das lesen?» mit dem geheimen Link: ein, aus, neuer Link. */
 export async function showShare(host, item) {
   const load = async () => {
-    const [t, doc, member] = await Promise.all([textsOf("einreichen"), call("GET", pathOf(item)), session()]);
-    return { t, doc, member };
+    const [t, konten, doc, member, rules] = await Promise.all([
+      submitWords(item.kind),
+      textsOf("konten"),
+      call("GET", pathOf(item)),
+      session(),
+      rulesKnown(),
+    ]);
+    return { t, konten, doc, member, rules };
   };
-  await patiently(host, load, ({ t, doc, member }) => {
+  await patiently(host, load, ({ t, konten, doc, member, rules }) => {
     const root = el("div", { class: "e-share" });
     const why = barred(member);
 
     async function set(body, said) {
       try {
-        doc.share_token = (await call("PUT", `${pathOf(item)}/share`, body)).share_token;
+        Object.assign(doc, await call("PUT", `${pathOf(item)}/share`, body));
       } catch (error) {
         showError(root, error);
         return;
@@ -506,10 +530,21 @@ export async function showShare(host, item) {
         const text = { "nicht.team": t("nicht.teilen_team"), "nicht.gesperrt": t("nicht.teilen_gesperrt") }[why] ?? t("nicht.teilen");
         return [el("div", { class: "hinweis" }, el("p", {}, text), el("a", { href: "/konto" }, t("weg.konto")))];
       }
+      // Vorläufig zu, bis das Team entschieden hat. Bis dahin lehnt der Server jede Änderung am Link ab
+      if (doc.link.state === "paused") return [el("p", { class: "hinweis" }, t("link.pause"))];
+      if (["barred", "closed"].includes(doc.link.state)) {
+        const rule = rules.find(({ id }) => id === doc.link.rule);
+        return [
+          el("p", { class: "hinweis" }, t(doc.link.state === "closed" ? "link.abgeschaltet" : "link.gesperrt")),
+          doc.link.reason ? el("p", {}, t("fassung.grund", { grund: doc.link.reason })) : null,
+          rule ? el("p", {}, el("a", { href: rule.link }, t("fassung.regel", { regel: rule.name }))) : null,
+          ...objection(t, konten, doc.link.can_object_until, `entwurf:${doc.code}`),
+        ];
+      }
       const address = doc.share_token ? `${location.origin}/teilen#${doc.share_token}` : null;
       const shown = address && el("input", { readonly: true, value: address, onfocus: (event) => event.target.select?.() });
       return [
-        el("p", {}, t("link.wer")),
+        el("p", {}, t(doc.link.named ? "link.wer" : "link.wer_ohne_name")),
         address ? field(t("link.adresse"), shown) : null,
         el(
           "div",

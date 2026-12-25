@@ -145,7 +145,9 @@ const TABLES = {
   shelf: [2, { [WORK]: "*" }],
   edition: [2, { [WORK]: "*" }],
   edition_result: [2, { [WORK]: "*" }],
+  link_bar: [2, { [WORK]: "*" }], // wie bei der Fassung die Regel und der Satz des Teams, dazu ein Prüfwert statt des Textes
   precaution: [2, { "Wurde die Stelle verborgen": "*" }],
+  link_gate: [2, { [WORK]: "document_id", [TEAM]: "closed_at closed_by rule reason" }],
   tombstone: [2, { nichts: "*" }], // nur die Kennung eines gelöschten Vorschlags
 };
 /** Diese Tabellen erklärt die Seite noch nicht. Bis dahin darf auch die Stufe nicht offen sein, in der sie sich füllen. */

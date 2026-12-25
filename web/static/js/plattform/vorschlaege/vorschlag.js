@@ -261,7 +261,7 @@ function reasoning(ctx, doc) {
     "section",
     { class: "v-section v-screen" },
     el("h2", {}, t("begruendung.titel")),
-    el("p", { class: "klein" }, t("begruendung.farben", { name: doc.author.name })),
+    el("p", { class: "klein" }, doc.author.name ? t("begruendung.farben", { name: doc.author.name }) : t("begruendung.farben_ohne")),
     host,
   );
 }
@@ -491,6 +491,7 @@ const band = (text, ...more) => el("div", { class: "hinweis wichtig v-band", rol
 function head(ctx, doc) {
   const { t } = ctx;
   const { author } = doc;
+  if (!author.name) return el("p", { class: "v-from" }, `${t("teilen.beschreibung", { name: t("vorschlag.ohne_name") })}`);
   const name = author.handle ? el("a", { href: `/person/${author.handle}` }, author.name) : author.name;
   const speaks = author.speaks_for ? t("absender.fuer", { name: author.speaks_for }) : t("absender.eigener_name");
   return el("p", { class: "v-from" }, t("vorschlag.von"), " ", el("strong", {}, name), `, ${speaks}. ${t("vorschlag.nicht_von_uns")}`);
@@ -519,7 +520,8 @@ export function proposalView(ctx, doc) {
   document.querySelector("main .v-back")?.remove();
   heading.textContent = doc.title;
   heading.before(head(ctx, doc));
-  document.title = t("vorschlag.reiter", { name: doc.author.name, titel: doc.title });
+  const name = doc.author.name || t("vorschlag.ohne_name"); // hinter einem geheimen Link, nachdem die Person ihre Einwilligung widerrufen hat
+  document.title = t("vorschlag.reiter", { name, titel: doc.title });
   const url = addressOf(doc.code, doc.edition);
   // Das Ergebnis geht bis 2130, das Bild zeigt bei jedem Vorschlag dieselben Jahre wie die vier Antworten. Die späteren stehen in der Tabelle zum Laden.
   const years = result && { from: result.runs.base.years.from, to: ANSWER_YEARS.at(-1) };
@@ -542,11 +544,7 @@ export function proposalView(ctx, doc) {
           isDraft ? null : el("a", { class: "knopf-leise", href: `/vergleich#${doc.code}` }, t("knopf.vergleich")),
           isDraft
             ? null
-            : el(
-                "button",
-                { type: "button", class: "knopf-leise", onclick: () => openShare(t, { name: doc.author.name, title: doc.title, url }) },
-                t("knopf.teilen"),
-              ),
+            : el("button", { type: "button", class: "knopf-leise", onclick: () => openShare(t, { name, title: doc.title, url }) }, t("knopf.teilen")),
         ),
       ),
       result ? trendPicture(t, years, months("base", false), months("base", true)) : el("p", {}, t("verlaufsbild.fehlt")),
@@ -556,13 +554,13 @@ export function proposalView(ctx, doc) {
     comparison(ctx, doc),
     reasoning(ctx, doc),
     statement(ctx, doc),
-    person(ctx, doc),
+    doc.author.name ? person(ctx, doc) : null,
     isDraft ? null : cite(ctx, doc),
     el("p", { class: "v-screen" }, reportLink(ctx, doc)),
     el(
       "div",
       { class: "nur-druck" },
-      el("p", {}, el("strong", {}, t("teilen.beschreibung", { name: doc.author.name }))), // auch wenn nur die letzte Seite weiterwandert
+      el("p", {}, el("strong", {}, t("teilen.beschreibung", { name }))), // auch wenn nur die letzte Seite weiterwandert
       el("p", {}, t("druck.mehr", { adresse: isDraft ? "" : url })),
       el(
         "p",

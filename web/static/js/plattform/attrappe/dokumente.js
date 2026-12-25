@@ -121,6 +121,29 @@ function cardOf(document) {
   };
 }
 
+// Wie auf dem Server (oeffentlich/link.js): Ein Komma, ein Abstand oder grosse Buchstaben machen aus demselben Text keinen anderen.
+const bare = (_name, value) => (typeof value === "string" ? value.toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, "") : value);
+const sealOf = (title, content) => JSON.stringify([title, content], bare);
+
+/** Merkt sich den heutigen Entwurf: Für diesen Stand gibt es keinen geheimen Link mehr, und der alte ist weg. */
+export function barDraft(document, rule) {
+  document.share_token = null;
+  document.bars = [...(document.bars ?? []), { seal: sealOf(document.title, forOthers(document)), rule }];
+}
+
+/** Wie es um den geheimen Link steht, Form Link. Was abgelehnt oder verborgen ist, bekommt keinen, bis sich Wörter oder Zahlen geändert haben. */
+export function linkOf(document) {
+  const [named, gate] = [!document.is_unnamed, document.link_gate];
+  if (gate) return { state: "closed", named, rule: gate.rule, reason: gate.reason, can_object_until: inDays(183, gate.at) };
+  const refused = document.editions
+    .filter(({ state, reason_code }) => (state === "rejected" || state === "hidden") && reason_code)
+    .map(({ title, content, reason_code }) => ({ seal: sealOf(title, content), rule: reason_code }));
+  const seal = sealOf(document.title, forOthers(document));
+  const bar = [...refused, ...(document.bars ?? [])].find((one) => one.seal === seal);
+  const state = bar ? "barred" : document.share_token ? "open" : "off";
+  return { state, named, rule: bar?.rule ?? null, reason: null };
+}
+
 /** Hinweise nach dem Anmelden, für die Sitzung. */
 export const noticesFor = (state, memberId) =>
   state.documents
@@ -142,6 +165,7 @@ export function documentView(document) {
     draft: document.draft,
     revision: document.revision,
     share_token: document.share_token,
+    link: linkOf(document),
     editions: document.editions.map(editionView).reverse(),
     next_edition: { waits, because, answer_by: waits ? inDays(4) : null },
   };

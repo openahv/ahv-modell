@@ -29,6 +29,27 @@ export const mails = {
       "Haben Sie nichts gemeldet, tun Sie nichts. Ohne den Code geschieht mit dieser Adresse nichts, und wir löschen sie wieder.",
     ),
 
+  link_gated: ({ code, rule }) =>
+    letter(
+      `Der geheime Link zu Ihrem Entwurf ${code} ist abgeschaltet`,
+      `Das Team von OpenAHV hat den Link nach einer Meldung abgeschaltet. Es geht um diese Regel: ${pageUrl(`/regeln#${rule}`)}`,
+      `Ihr Entwurf ist unverändert, und Sie können daran weiterschreiben. Mehr dazu steht an Ihrem Arbeitsplatz: ${pageUrl("/arbeitsplatz")}`,
+      "Sind Sie nicht einverstanden? Sechs Monate lang können Sie dort Einspruch erheben. Dann entscheidet eine andere Person.",
+    ),
+
+  link_paused: ({ code }) =>
+    letter(
+      `Der geheime Link zu Ihrem Entwurf ${code} ist vorläufig abgeschaltet`,
+      "Dazu ist eine dringende Meldung eingegangen. Bis ein Mensch im Team sie gelesen hat, zeigt der Link nichts. Das heisst nicht, dass Sie etwas falsch gemacht haben.",
+      "Ihr Entwurf ist unverändert. Sie bekommen in jedem Fall nochmals eine Mail.",
+    ),
+
+  link_reopened: ({ code }) =>
+    letter(
+      `Der geheime Link zu Ihrem Entwurf ${code} geht wieder`,
+      `Das Team von OpenAHV lässt den Link wieder zu. Sie finden ihn an Ihrem Arbeitsplatz: ${pageUrl("/arbeitsplatz")}`,
+    ),
+
   team_alarm: ({ count }) =>
     letter(
       count === 1 ? "OpenAHV: 1 dringender Fall" : `OpenAHV: ${count} dringende Fälle`,

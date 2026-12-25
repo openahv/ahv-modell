@@ -8,6 +8,7 @@ import { clock, db, files, hash, random } from "../plattform/index.js";
 import { reply } from "../rahmen/antwort.js";
 import { ApiError } from "../rahmen/fehler.js";
 import { marksIn, shownContent } from "./grundlage.js";
+import { draftBehind } from "./link.js";
 
 const PAGE = 20;
 const LOTS = 9999;
@@ -194,8 +195,8 @@ export async function stateAt(code, number = null) {
 }
 
 /** Das Ergebnis von der Freigabe, und das heutige, wenn das Modell inzwischen etwas anderes ergibt. */
-async function resultsOf({ code, number, published_at }) {
-  const model = await siteModel();
+async function resultsOf({ code, kind, number, published_at }) {
+  const model = await siteModel(kind);
   const rows = await db.all("SELECT * FROM visible_result WHERE code = ? AND number = ? ORDER BY computed_at DESC", code, number);
   const first = rows.find(({ computed_at }) => computed_at <= published_at) ?? rows.at(-1);
   const now = rows.find(({ model_fingerprint }) => model_fingerprint === model.fingerprint);
@@ -246,7 +247,7 @@ export async function getPublished({ path, query }) {
 
 /** Der Entwurf hinter einem geheimen Link. Der Schlüssel steht nie in einer Adresse und nie in einer Meldung. */
 export async function getShared({ body }) {
-  const row = await db.one("SELECT * FROM shared_draft WHERE share_token = ?", body.token);
+  const row = await draftBehind(body.token);
   if (!row) throw new ApiError("not_found");
   const content = forOthers(row.kind, JSON.parse(row.draft));
   return {

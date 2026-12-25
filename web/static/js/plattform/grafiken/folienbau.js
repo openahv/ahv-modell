@@ -207,11 +207,12 @@ function footOf(origin, { author, address, t }) {
 const chartBox = (chart, box) => ({ kind: "chart", ...box, content: chart.content, values: chart.values, author: chart.author });
 
 const LAYOUTS = {
-  title(slide, { foot, author, t }) {
+  title(slide, { foot, author, isUnnamed, t }) {
     const title = fitted(slide.title || t("folienbild.ohne_titel"), { y: 0, height: 230, sizes: [60, 52, 44, 38, 32, 26, 22], face: "title" });
     title.y = 300 - title.height;
     const text = fitted(slide.text ?? "", { y: 330, height: foot.top - 410, sizes: [28, 24, 20, 17], colour: INK.soft });
-    return [title, text, fitted(author, { y: foot.top - 60, height: 40, sizes: [24, 18], face: "strong" })];
+    // Ohne Namen sagt es der Fuss jeder Folie («Vortrag von einer bestätigten Person»), allein stehend ergäbe das keinen Satz
+    return [title, text, ...(isUnnamed ? [] : [fitted(author, { y: foot.top - 60, height: 40, sizes: [24, 18], face: "strong" })])];
   },
   chart(slide, { charts: [chart], foot, missing, t }) {
     if (!chart) return empty(slide, missing, t);
@@ -310,7 +311,7 @@ const empty = (slide, missing, t) => [
 const PLACES = { chart: ["chart"], two_charts: ["a", "b"] };
 
 async function pageOf(slide, about) {
-  const { t, author, address, scenario, stored, offers } = about;
+  const { t, author, isUnnamed, address, scenario, stored, offers } = about;
   const wanted = chartsIn(slide);
   const places = (PLACES[slide.layout] ?? []).map((name) => `${slide.id}.${name === "chart" ? "" : `${name}.`}`);
   let why = null; // warum hier nichts steht
@@ -327,7 +328,8 @@ async function pageOf(slide, about) {
   if (slide.layout === "number" && slide.number) {
     const asked = { ...slide.number, series: scenario ? withScenario(slide.number.series, scenario) : slide.number.series };
     const known = stored?.series[`${slide.id}.s1`];
-    number = known ? { series: known, value: known.y[0] } : await resolveNumber(asked).catch(whenGone);
+    if (known) number = { series: known, value: known.y[0] };
+    else if (!stored) number = await resolveNumber(asked).catch(whenGone); // Neben abgelegten Zahlen steht nie eine von heute
     if (number) number.year = slide.number.x;
   }
   const there = charts.filter(Boolean);
@@ -343,12 +345,15 @@ async function pageOf(slide, about) {
       : "";
   const foot = footOf(origin, { author, address, t });
   const missing = why ? t(`folie_fehlt.${why}`) : slide.layout === "number" ? t("folienbild.zahl_fehlt") : t("folienbild.grafik_fehlt");
-  const boxes = LAYOUTS[slide.layout](slide, { charts, number, foot, author, missing, t }).filter((box) => box.kind !== "text" || box.lines.length);
+  const boxes = LAYOUTS[slide.layout](slide, { charts, number, foot, author, isUnnamed, missing, t }).filter(
+    (box) => box.kind !== "text" || box.lines.length,
+  );
   return {
     id: slide.id,
     title: slide.title || there[0]?.content.title || "",
     boxes: [...boxes, ...foot.boxes],
     notes: slide.notes ?? "",
+    isIncomplete: there.length < wanted.length || (slide.layout === "number" && number === null),
     hints: there.flatMap(({ around }) => [around.reading, around.misreading].filter(Boolean)),
     scenario: stored ? null : scenarioOf(slide), // in einer veröffentlichten Fassung gelten die Zahlen von damals, und die gibt es nur für ein Szenario
     sources: [...there.flatMap(sourcesIn), ...(number?.series.sources ?? [])],
@@ -387,13 +392,14 @@ function sourcePages(slide, sources, about) {
 /**
  * Baut einen ganzen Vortrag. Eine Folie mit Quellen kann mehrere Seiten geben.
  * @param {object} content Form DeckContent
- * @param {{ author: string, address: string, stored?: object | null, scenarios?: Record<string, string> }} about stored: Werte einer veröffentlichten
+ * @param {{ author: string, isUnnamed?: boolean, address: string, stored?: object | null, scenarios?: Record<string, string> }} about isUnnamed: author ist
+ *   kein Name, sondern steht nur für jemanden ohne Namen. stored: Werte einer veröffentlichten
  *   Fassung (ChartValues). scenarios: beim Vorführen gewechseltes Szenario je Folie
  * @returns {Promise<Page[]>}
  */
-export async function composeDeck(content, { author, address, stored = null, scenarios = {} }) {
+export async function composeDeck(content, { author, isUnnamed = false, address, stored = null, scenarios = {} }) {
   const [t, offers] = await Promise.all([textsOf("grafiken"), loadOffers()]);
-  const about = { t, author, address, offers, now: stored?.computed_at ?? new Date().toISOString() };
+  const about = { t, author, isUnnamed, address, offers, now: stored?.computed_at ?? new Date().toISOString() };
   const single = await Promise.all(
     content.slides.map((slide) =>
       slide.layout === "sources"

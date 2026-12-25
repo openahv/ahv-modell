@@ -29,7 +29,9 @@ const UNSURE = new Set(["offline", "unavailable"]);
 // Hier nützt auch ein neuer Versuch nach der nächsten Änderung nichts.
 export const STOPPED = new Set(["not_signed_in", "factor_missing", "blocked", "not_allowed"]);
 
-const RULES = { proposal: { whole: wholeInProposal, quiet: quietInProposal } };
+const PROPOSAL = { whole: wholeInProposal, quiet: quietInProposal };
+/** Die Regeln fürs Zusammenführen einer Art. Jene der Grafiken und Vorträge gehören 132 und laden erst, wenn hier so etwas liegt. */
+const rulesOf = async (kind) => (kind === "proposal" ? PROPOSAL : (await import("../grafiken/regeln.js")).rules);
 const stateOf = ({ title, draft }) => ({ title, draft });
 
 class Draft {
@@ -63,7 +65,7 @@ class Draft {
     this.#kind = kind;
     this.#device = device;
     this.#ask = ask;
-    this.#rules = rules ?? RULES[kind] ?? {};
+    this.#rules = rules ?? (kind === "proposal" ? PROPOSAL : {});
     this.#base = base;
     this.#mine = mine;
     this.#sent = sent;
@@ -480,8 +482,8 @@ export function newDraft(kind, start, { device, id = newId(), keep = false, ask 
  */
 export async function openDraft(id, { device, ask = call, rules, onMade = () => {} }) {
   const known = await device.read("document", id).catch(() => null);
-  const make = (setup) => {
-    const draft = new Draft({ id, device, ask, rules, ...setup });
+  const make = async (setup) => {
+    const draft = new Draft({ id, device, ask, rules: rules ?? (await rulesOf(setup.kind)), ...setup });
     onMade(draft);
     return draft;
   };
@@ -490,14 +492,14 @@ export async function openDraft(id, { device, ask = call, rules, onMade = () => 
     document = await ask("GET", `/documents/${id}`);
   } catch (error) {
     if (!(error instanceof ApiError) || known === null) throw error;
-    const draft = make(known);
+    const draft = await make(known);
     // Gibt es das Dokument im Konto noch gar nicht, wird es jetzt angelegt. Alles andere klärt der nächste Versuch.
     draft.resume();
     return draft;
   }
   const base = { revision: document.revision, updated_at: document.updated_at, state: stateOf(document) };
   if (known === null) return make({ kind: document.kind, base, mine: base.state, document });
-  const draft = make(known);
+  const draft = await make(known);
   draft.arrive(document);
   await draft.resume();
   return draft;
@@ -630,16 +632,20 @@ export function keepOpen({ open, member, device, rules, forget, isSeen, onSaved 
   };
 }
 
-/** Die Vorschläge, von denen auf diesem Gerät noch etwas auf das Konto wartet. Grafiken und Folien schickt die Seite, die ihre Regeln kennt. */
+/** Vorschläge, eigene Grafiken und Vorträge, von denen auf diesem Gerät noch etwas auf das Konto wartet. */
 export async function leftOn(device) {
   const ids = await device.list("document").catch(() => []);
   const known = await Promise.all(ids.map((id) => device.read("document", id).catch(() => null)));
-  return ids.map((id, index) => ({ id, ...known[index] })).filter((entry) => entry.mine && entry.kind in RULES && isUnsent(entry));
+  return ids.map((id, index) => ({ id, ...known[index] })).filter((entry) => entry.mine && isUnsent(entry));
 }
 
-/** Schickt das alles ins Konto, ohne dass es jemand öffnen muss. Für jede Seite ausser dem Arbeitsplatz selbst. */
-export async function sendLeft(member, device) {
-  for (const { id } of await leftOn(device)) {
+/**
+ * Schickt das alles ins Konto, ohne dass es jemand öffnen muss. Für jede Seite ausser dem Arbeitsplatz selbst.
+ * @param {{ except?: string | null }} [more] except: Um diese Art kümmert sich die Seite selbst. Schickten es beide, hiesse es dort «anderswo offen»
+ */
+export async function sendLeft(member, device, { except = null } = {}) {
+  for (const { id, kind } of await leftOn(device)) {
+    if (kind === except) continue;
     const entry = await holdDraft(id, member, device).catch(() => null);
     if (entry) whenSaved(entry.draft).then(entry.release);
   }

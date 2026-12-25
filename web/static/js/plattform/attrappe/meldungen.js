@@ -65,6 +65,7 @@ const EMPTY = {
 };
 
 const KIND = { vorschlag: "proposal", grafik: "chart", folien: "deck" };
+const NAME = { proposal: "vorschlag", chart: "grafik", deck: "folien" };
 const documentOf = (state, code) => state.documents.find((entry) => entry.code === code) ?? null;
 const lastPublic = (document) => document.editions.findLast(({ state, published_at: at }) => state === "public" && at);
 
@@ -77,10 +78,12 @@ function aboutOf(state, said, token = null) {
     return { ...nothing, about, subject: "person", case_key: keyFor({ ...said, subject: about ? `person:${about}` : "" }) };
   }
   const document = what ? documentOf(state, name) : null;
-  if (what === "entwurf") return { ...nothing, document: token && document?.share_token === token ? name : null };
-  if (!document || document.kind !== KIND[what]) return nothing;
+  if (what === "entwurf") return { ...nothing, document: token && document?.share_token === token && !document.link_gate ? name : null };
+  if (!document) return nothing;
   const edition = number ? document.editions.find((one) => one.number === Number(number) && one.published_at) : lastPublic(document);
-  return edition ? { ...nothing, document: name, number: edition.number, subject: `${what}:${name}/${edition.number}` } : nothing;
+  if (!edition) return nothing;
+  const subject = `${NAME[document.kind]}:${name}/${edition.number}`; // die Kennung zählt, nicht die Art, die jemand nennt
+  return { ...nothing, document: name, number: edition.number, subject, case_key: keyFor({ ...said, subject }) };
 }
 
 /** Wogegen sich ein Einspruch richtet. Wer hier zuerst entschied, ist immer die zweite Person im Team. */
@@ -88,12 +91,16 @@ function appealAgainst(state, said, member) {
   if (!member) throw new Refusal("not_signed_in");
   const [, what, name, number] = /^(vorschlag|grafik|folien):([^/]+)\/(\d+)$/.exec(said.subject) ?? [];
   const about = { document: null, number: null, about: null, subject: said.subject, not_by: "beispiel-team-2" };
+  const isBlocked = state.members.find(({ id }) => id === member.id).blocked;
+  if (said.subject === "konto" && isBlocked) return { ...about, about: member.id, case_key: keyFor({ ...said, subject: `konto:${member.id}` }) };
   if (said.subject === "person") {
     const proofs = state.verifications.filter((entry) => entry.member === member.id).map(({ status }) => status);
     const isRefused = !proofs.includes("confirmed") && (proofs.includes("rejected") || proofs.includes("revoked"));
     if (!state.members.find(({ id }) => id === member.id).hidden && !isRefused) throw new Refusal("not_found");
     return { ...about, about: member.id, case_key: keyFor({ ...said, subject: `person:${member.id}` }) };
   }
+  const draft = documentOf(state, /^entwurf:([^/]+)$/.exec(said.subject)?.[1]);
+  if (draft?.link_gate && draft.owner === member.id) return { ...about, document: draft.code, case_key: keyFor(said) };
   const document = what ? documentOf(state, name) : null;
   const isOwnWork = document?.owner === member.id && document.kind === KIND[what];
   const edition = isOwnWork ? document.editions.find((one) => one.number === Number(number)) : null;
@@ -114,6 +121,13 @@ function evidenceOf(state, kind, { document: code, number, about }) {
 
 /** Worum es geht, mit dem Stand von heute. Vorläufig verborgen ist hier nie etwas, denn die Zeit steht still. */
 function targetOf(state, { kind, document: code, number, about, subject }) {
+  if (about && kind === "appeal" && subject === "konto") {
+    const isBlocked = state.members.find(({ id }) => id === about)?.blocked;
+    const block = state.log.find(({ action, object }) => action === "account.block" && object === `konto:${about}`);
+    const { display_name: title } = state.profiles[about];
+    const today = isBlocked ? { state: "blocked", reason: block?.reason || null } : { state: "active", reason: null };
+    return { kind: "person", ref: about, title, paused: false, rule: null, ...today };
+  }
   if (about) {
     const { display_name: title, visible } = state.profiles[about];
     const { hidden: isHidden = false, hidden_rule: rule = null, hidden_reason: reason = null } = state.members.find(({ id }) => id === about) ?? {};
@@ -129,7 +143,11 @@ function targetOf(state, { kind, document: code, number, about, subject }) {
   }
   const document = documentOf(state, code);
   if (!document) return null;
-  if (subject.startsWith("entwurf:")) return { kind: "draft", ref: code, title: "", state: "private", paused: false, rule: null, reason: null };
+  if (subject.startsWith("entwurf:")) {
+    const { link_gate: gate, share_token: token, owner } = document;
+    const [today, author] = [gate ? "hidden" : token ? "public" : "private", { id: owner, name: state.profiles[owner].display_name }];
+    return { kind: "draft", ref: code, title: "", state: today, paused: false, rule: gate?.rule ?? null, reason: gate?.reason ?? null, author };
+  }
   const shown = document.editions.filter((one) => (kind === "appeal" ? one.number === number : one.published_at));
   const edition = shown.findLast((one) => one.state !== "withdrawn") ?? shown.at(-1);
   const { title, state: today, reason_code: rule = null, reason = null } = edition;
@@ -558,7 +576,8 @@ const DECISIONS = {
 
 /** «Verborgen» gilt erst, wenn der Inhalt wirklich verborgen ist, und «bleibt sichtbar» nur, solange er es ist. */
 function checkContent(state, tickets, { result }) {
-  if (tickets[0].kind === "appeal" && result === "fixed" && targetOf(state, tickets[0])?.state === "hidden") throw invalid("result");
+  if (tickets[0].kind === "appeal" && result === "fixed" && ["hidden", "blocked"].includes(targetOf(state, tickets[0])?.state))
+    throw invalid("result");
   for (const ticket of tickets.filter(({ kind }) => ABOUT_CONTENT.has(kind))) {
     const today = targetOf(state, ticket)?.state;
     if ((result === "hidden" && today === "public") || (result === "kept" && today === "hidden")) throw invalid("result");
