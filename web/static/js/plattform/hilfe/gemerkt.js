@@ -50,7 +50,8 @@ export const addressOf = ({ code, secret }) => `/meldung#${code}.${secret}`;
 const DRAFTS = "openahv.entwuerfe";
 const MOST_DRAFTS = 5;
 
-const isSame = (a, b) => a.what === b.what && a.spot === b.spot && (a.chat?.question ?? "") === (b.chat?.question ?? "");
+const isSame = (a, b) =>
+  a.what === b.what && a.spot === b.spot && (a.first ?? "") === (b.first ?? "") && (a.chat?.question ?? "") === (b.chat?.question ?? "");
 
 /** Alle angefangenen Texte, der neuste zuerst. */
 export function drafts() {
@@ -61,7 +62,7 @@ export function drafts() {
     return [];
   }
 }
-/** @param {{ what: string, spot: string, chat?: object | null }} place Weg und Stelle, bei einer Antwort der KI auch die Frage */
+/** @param {{ what: string, spot: string, chat?: object | null, first?: string | null }} place Weg und Stelle, bei einer Antwort der KI auch die Frage */
 export const draftFor = (place) => drafts().find((entry) => isSame(entry, place)) ?? null;
 
 /** Ein leerer Text gibt nur seinen eigenen Platz frei. */

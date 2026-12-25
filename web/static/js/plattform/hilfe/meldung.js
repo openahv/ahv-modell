@@ -3,7 +3,7 @@
 // Wege, dem Team zu schreiben.
 
 import { ApiError, call, callAll } from "../api.js";
-import { announce, askYesNo, clear, el, errorText, field, icon, onSubmit, patiently, showError, startPage } from "../bausteine.js";
+import { announce, askYesNo, clear, el, errorText, field, fromStage, icon, onSubmit, patiently, showError, startPage } from "../bausteine.js";
 import { loadData } from "../daten.js";
 import { onSessionChange } from "../sitzung.js";
 import { formatDay, formatMoment } from "../zahlen.js";
@@ -266,6 +266,8 @@ const ways = (t) =>
     { class: "h-ways", "aria-label": t("hilfe.wege") },
     wayTo("warning", t("hilfe.melden"), t("hilfe.melden_satz"), () => openHelp("report")),
     wayTo("speech", t("hilfe.rueckmeldung"), t("hilfe.rueckmeldung_satz"), () => openHelp("feedback")),
+    // Hierher schicken auch die Mails an Leute, die nicht mehr in ihr Konto kommen
+    fromStage(2) ? wayTo("lock", t("melden.konto"), t("melden.konto_satz"), () => openHelp("report", "", { first: "data_request" })) : null,
   );
 
 // ---- Beginn ---------------------------------------------------------------------------------------------------------------------------------
