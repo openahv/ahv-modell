@@ -122,10 +122,10 @@ export function blockedBy(content, offers) {
 
 // ---- Hinweise ----------------------------------------------------------------------------------------------------------------------------------------
 
-const NUMBER = /(?<![\w@{|])\d+(?:[.,’']\d+)*(?![\w}])/g;
+const NUMBER = /(?<!\w)\d+(?:[.,’']\d+)*(?!\w)/g;
 /** Zahlen, die jemand von Hand in einen Satz schrieb. Jahre sind keine. Marken wie {1@2040} auch nicht. */
 export function typedNumbers(text) {
-  const plain = (text ?? "").replace(/\{[^}]*\}/g, "");
+  const plain = (text ?? "").replace(/\{[a-z0-9_-]+@\d{4}\}/g, "");
   return (plain.match(NUMBER) ?? []).filter((number) => !/^(?:1[89]|2[01])\d\d$/.test(number));
 }
 

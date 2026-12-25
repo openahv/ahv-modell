@@ -136,15 +136,27 @@ async function compute({ kind, input }, { signal, onProgress }) {
 const isStored = ({ details, checks }) =>
   Boolean(details.card) || (details.kind !== "proposal" && checks.some(({ label, ok }) => ok && label === "Nachgerechnet"));
 
-/** Die Zahlen einer erschienenen Grafik, wie sie heute abgelegt sind. null: Es ist nichts erschienen, oder es liegt nichts vor */
-async function publishedNumbers(code, number) {
+/** Eine erschienene Fassung, ohne Nummer die öffentliche. null: Es ist nichts erschienen */
+async function publishedOf(code, number = null) {
   try {
-    const { result, result_now: today } = await call("GET", `/public/documents/${code}?edition=${number}`);
-    return today ?? result ?? null;
+    return await call("GET", `/public/documents/${code}${number ? `?edition=${number}` : ""}`);
   } catch (error) {
     if (["not_found", "gone"].includes(error.code)) return null;
     throw error;
   }
+}
+
+/** Die Zahlen, die zuletzt zu einer erschienenen Fassung abgelegt wurden. */
+const publishedNumbers = async (code, number) => {
+  const found = await publishedOf(code, number);
+  return found?.result_now ?? found?.result ?? null;
+};
+/** Womit sich eine neue Rechnung vergleichen lässt. Wartet derselbe Inhalt nochmals, gilt sein Ergebnis auch für die öffentliche Fassung (store im Server). */
+async function numbersToCompare({ code, number, input }) {
+  const own = await publishedNumbers(code, number);
+  if (own) return own;
+  const [found, { isSameContent }] = await Promise.all([publishedOf(code), checking()]);
+  return found?.content && isSameContent(found.content, input) ? (found.result_now ?? found.result ?? null) : null;
 }
 
 function progressBar(t) {
@@ -234,11 +246,10 @@ export async function showApproval(host, item, { onDone = null } = {}) {
       announce(t("nachkontrolle.fertig"));
     });
     place.append(form);
-    // Eine Grafik steht hier mit den Zahlen von heute. Abgelegt wird nichts, und fehlt eine Zahl, bleibt der Text zum Lesen
+    // Sie ist schon erschienen. Das Team sieht darum genau die Zahlen, die öffentlich sind, und rechnet nichts
     if (own)
-      own
-        .valuesFor(details.content)
-        .then((values) => values && own.showResult(reading, item, values, say))
+      publishedOf(...item.ref.split("/"))
+        .then((found) => found?.result && !stop.signal.aborted && own.showResult(reading, item, found.result, say))
         .catch(console.error);
     return { stop: () => stop.abort() };
   }
@@ -435,7 +446,7 @@ export async function showRecompute(host) {
         for (const item of page.items) {
           status.textContent = t("alle.laeuft", { zahl: done + left + 1 });
           try {
-            const before = item.kind === "proposal" ? null : await publishedNumbers(item.code, item.number); // vor dem Ablegen, sonst wäre es das neue
+            const before = item.kind === "proposal" ? null : await numbersToCompare(item); // vor dem Ablegen, sonst wäre es das neue
             const { card, result } = await resultOf(item.kind, item.input, { signal: stop.signal, onProgress: (share) => (progress.value = share) });
             await call("PUT", `/admin/results/${item.code}/${item.number}`, {
               model_fingerprint: model.fingerprint,
@@ -452,7 +463,7 @@ export async function showRecompute(host) {
                 item,
                 null,
                 t(`alle.${item.kind}`),
-                t(!before ? "alle.erstes" : numberChanges(before, result).length ? "alle.neu" : "alle.gleich"),
+                t(!before ? "alle.nicht_oeffentlich" : numberChanges(before, result).length ? "alle.neu" : "alle.gleich"),
               );
             }
           } catch (error) {

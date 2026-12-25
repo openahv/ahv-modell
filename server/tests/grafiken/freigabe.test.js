@@ -45,6 +45,7 @@ const DECK = {
 };
 const PERSON_TITLE = { chart: "Reicht das Geld?", deck: "Mein Vortrag" };
 const be = (who) => preview.be(who, { freshUntil: "2999-01-01T00:00:00.000Z" });
+const raw = (key, values = {}) => [key, ...Object.values(values)].join(" "); // ein Satz als Name mit seinen Angaben
 let count = 0;
 
 /** Legt eine Grafik oder einen Vortrag an. */
@@ -100,7 +101,7 @@ test("Grafik: lesen, rechnen, freigeben. Öffentlich sind genau die Zahlen, die 
   const { page, made, place, done } = await openCase("chart");
   await page.see("Zahlen ablegen und freigeben");
   assert.ok(place.querySelector(".gf-plot svg") !== null, "Das Bild fehlt");
-  await page.see("Zahl aus der Reihe");
+  await page.see("Ende 2040 sind es [Reihe 1 im Jahr 2040] Monate, nicht 24.");
   assert.deepEqual(marked(place).sort(), ["24", "7 Milliarden"], "Nur Getipptes ist umrandet, auch wenn dieselbe Zahl in der Tabelle steht");
   await page.see("2 umrandete Zahlen hat die Person selbst geschrieben");
   await page.press("Zahlen ablegen und freigeben");
@@ -133,7 +134,7 @@ test("Rechnet der Browser nicht genau oder fehlt eine Zahl, geht freigeben nicht
   calibrated = NUMBERS;
   const number = { series: { id: "r1", ref: "fakt:menschen/alt" }, x: 1961 };
   const second = await openCase("deck", { format: 1, slides: [{ id: "f1", layout: "number", title: "Zahl", number }] });
-  await second.page.see("Zu einer Reihe oder einem Jahr gibt es keine Zahl.");
+  await second.page.see("Zu einer Reihe, einem Jahr oder einer Zahl im Satz gibt es keinen Wert.");
   second.page.hides("Zahlen ablegen und freigeben");
   second.page.hides("Reglern");
 });
@@ -141,30 +142,87 @@ test("Rechnet der Browser nicht genau oder fehlt eine Zahl, geht freigeben nicht
 test("Der Unterschied zur Fassung davor: Wort für Wort, und eine andere Reihe unter derselben Kennung fällt auf", () => {
   const edition = (content, title = "Titel") => ({ title, summary: "Kurz.", content });
   const seen = (kind, before, after) =>
-    changesBetween(kind, before, after).map(({ place, is, nummer }) => [place, is, nummer].filter(Boolean).join(" "));
+    changesBetween(raw, kind, before, after).map(({ place, field, nummer, is, folie }) =>
+      [place === "worte" ? field : place, nummer, is, folie].filter(Boolean).join(" "),
+    );
   assert.deepEqual(seen("chart", edition(CHART), edition(CHART)), []);
   const swapped = { ...CHART, series: [{ ...CHART.series[0], ref: "lauf:money" }] };
   assert.deepEqual(seen("chart", edition(CHART), edition(swapped)), ["bild other"]);
   const lever = { ...CHART, series: [{ ...CHART.series[0], setting: { scenario: "low", values: {} } }] };
   assert.deepEqual(seen("chart", edition(CHART), edition(lever)), ["bild other"]);
-  assert.deepEqual(seen("chart", edition(CHART), edition({ ...CHART, opinion: "Anders." }, "Neu")), ["titel text", "texte text"]);
+  assert.deepEqual(seen("chart", edition(CHART), edition({ ...CHART, opinion: "Anders." }, "Neu")), ["titel text", "deutung text"]);
   const [first, second] = DECK.slides;
   const extra = { id: "f3", layout: "text", title: "Schluss", points: ["Eins"] };
   assert.deepEqual(seen("deck", edition(DECK), edition({ format: 1, slides: [second, first] })), ["reihenfolge other"]);
   assert.deepEqual(seen("deck", edition(DECK), edition({ format: 1, slides: [first, extra] })), ["folie new 2", "folie gone 2"]);
   const other = { ...second, chart: "fakt:menschen" };
   assert.deepEqual(seen("deck", edition(DECK), edition({ format: 1, slides: [{ ...first, text: "Neu" }, other] })), [
-    "folie text 1",
-    "folie text 2",
+    "text text 1",
+    "titel text 2",
     "folie_bild other 2",
   ]);
+  // Derselbe Text an einem anderen Ort sagt etwas anderes: Der Name gehört dann zur falschen Linie, die Worte stehen beim falschen Jahr
+  const chart = (one, two, first = "", second = "Krise", more = {}) => ({
+    ...FUND,
+    series: [
+      { ...FUND.series[0], label: one },
+      { ...FUND.series[0], id: "r2", label: two },
+    ],
+    marks: [
+      { id: "m1", x: 2030, text: first },
+      { id: "m2", x: 2040, text: second },
+    ],
+    ...more,
+  });
+  const base = chart("Mit Reform", "");
+  assert.deepEqual(seen("chart", edition(base), edition(chart("", "Mit Reform"))), ["reihe 1 text", "reihe 2 text"]);
+  assert.deepEqual(seen("chart", edition(base), edition(chart("Mit Reform", "", "Krise", ""))), ["marke 1 text", "marke 2 text"]);
+  const [low, high] = [{ statement: "Es reicht." }, { opinion: "Es reicht." }].map((more) => chart("Mit Reform", "", "", "Krise", more));
+  assert.deepEqual(seen("chart", edition(low), edition(high)), ["satz text", "deutung text"]);
+  const slide = (more) => ({ format: 1, slides: [{ id: "f1", layout: "text", title: "Titel", ...more }] });
+  assert.deepEqual(seen("deck", edition(slide({ text: "Eins" })), edition(slide({ points: ["Eins"] }))), ["text text 1", "punkte text 1"]);
+});
+
+test("Was im Bild wörtlich steht, sieht das Team wörtlich, auch in geschweiften Klammern", async () => {
+  const text = "Es fehlen {99 Milliarden Franken} bis {r1@2040}.";
+  const { page, place } = await openCase("deck", { format: 1, slides: [{ id: "f1", layout: "text", title: "Schluss", text }] });
+  await page.see("Zahlen ablegen und freigeben");
+  assert.ok(place.querySelector(".gd-pages svg").textContent.replace(/\s/g, "").includes("{99Milliarden"), "So steht es auf der Folie");
+  assert.ok(place.querySelector(".gw-sentences").textContent.includes(text));
+  assert.ok(marked(place).includes("99 Milliarden"), marked(place).join(" | "));
+});
+
+test("Fehlt eine Zahl im Satz oder rechnet die Marke, geht freigeben nicht, und die Person erfährt es vor dem Einreichen", async () => {
+  await openPage("verwaltung", { who: PERSON, files: FILES });
+  const { computeValues } = await import(`${J}grafiken/stand.js`);
+  const { obstacle } = await import(`${J}grafiken/teilen.js`);
+  const { valuesFor } = await import(`${J}grafiken/pruefung.js`);
+  const own = textsOf("werkstatt");
+  const chart = (statement) => ({ ...FUND, statement });
+  const deck = (statement) => ({ format: 1, slides: [{ id: "f1", layout: "chart", title: "Fonds", chart: chart(statement) }] });
+  for (const [kind, build] of [
+    ["chart", chart],
+    ["deck", deck],
+  ]) {
+    assert.notEqual(await valuesFor(build("Es sind {r1@2040} Monate.")), null);
+    assert.equal(await obstacle((key) => own[key], { kind, content: build("Es sind {r1@2040} Monate.") }), null);
+    for (const mark of ["{r1@2099}", "{weg@2040}", "{r1@2040*9}", "{r1@2040|abs}"]) {
+      const content = build(`Es sind ${mark} Monate.`);
+      await assert.rejects(computeValues(content), { reason: "mark" }, mark);
+      assert.equal(await valuesFor(content), null);
+      assert.equal(await obstacle((key) => own[key], { kind, content }), own["weitergeben.fehlt"]);
+    }
+  }
 });
 
 test("Kein Satz der Person fehlt in der Liste für das Team", () => {
   const words = ["Titel", "Satz", "Marke", "Reihe", "Deutung"];
   const [title, statement, text, label, opinion] = words;
   const chart = { ...FUND, title, statement, opinion, marks: [{ id: "m1", x: 2040, text }], series: [{ ...FUND.series[0], label }] };
-  assert.deepEqual(sentencesIn("chart", chart)[0].texts.sort(), [...words].sort());
+  assert.deepEqual(
+    sentencesIn("chart", chart)[0].entries.flatMap(({ texts }) => texts),
+    words,
+  );
   const { opinion: _opinion, ...onSlide } = chart;
   const slides = [
     { id: "f1", layout: "two_charts", title: "A", charts: [onSlide, "fakt:menschen"] },
@@ -173,7 +231,7 @@ test("Kein Satz der Person fehlt in der Liste für das Team", () => {
     { id: "f4", layout: "sources" },
   ];
   assert.deepEqual(
-    sentencesIn("deck", { format: 1, slides }).map(({ place, texts }) => [place, texts.length]),
+    sentencesIn("deck", { format: 1, slides }).map(({ folie, entries }) => [folie, entries.flatMap(({ texts }) => texts).length]),
     [
       [1, 5],
       [2, 3],
@@ -208,8 +266,52 @@ test("Nach einem neuen Modell rechnet das Team auch Grafiken und Vorträge neu",
     { code: "CCCCCC", card: null, keys: ["f2.s1"] },
   ]);
   await page.see("Vortrag");
-  await page.see("zum ersten Mal gerechnet");
-  await page.see("Zu einer Reihe oder einem Jahr gibt es keine Zahl.");
+  await page.see("noch nicht öffentlich");
+  await page.see("Zu einer Reihe, einem Jahr oder einer Zahl im Satz gibt es keinen Wert.");
+});
+
+test("Neu rechnen: Wartet derselbe Inhalt nochmals, vergleicht das Team mit dem, was öffentlich ist", async (t) => {
+  const page = await openPage("verwaltung", { who: "beispiel-team", fresh: true, files: FILES });
+  const made = await make("chart");
+  await submit(made);
+  await publish(made, ({ series }) => {
+    series.s1.y[0] += 1;
+  });
+  const { content, ...rest } = await publicOf(made);
+  assert.equal(rest.edition, 1);
+  const mixed = Object.fromEntries(Object.entries(content).reverse()); // Die Reihenfolge der Felder zählt nicht
+  const other = { ...content, x: { from: 2025, to: 2050 } };
+  const kept = [];
+  t.mock.method(HANDLERS, "saveResult", ({ path }) => {
+    kept.push(path.number);
+  });
+  const { showRecompute } = await approval();
+  for (const [input, outcome] of [
+    [mixed, "neue Zahlen"],
+    [other, "noch nicht öffentlich"],
+  ]) {
+    kept.length = 0;
+    const entry = { code: made.code, number: 2, kind: "chart", basis: "b".repeat(64), card_before: null, input };
+    t.mock.method(HANDLERS, "getComputeQueue", () => ({ items: kept.length ? [] : [entry], next: null }));
+    await showRecompute(shown());
+    await page.press("Jetzt rechnen");
+    await page.see(outcome);
+  }
+});
+
+test("Nachkontrolle: Das Team sieht die Zahlen, die öffentlich sind, und nicht jene von heute", async () => {
+  const page = await openPage("verwaltung", { who: "beispiel-team", fresh: true, files: FILES });
+  const made = await make("chart", { ...CHART, statement: "Es sind {r1@2025} Monate." });
+  await submit(made);
+  await publish(made, ({ series }) => {
+    series.s1.y[0] = 77;
+  });
+  const item = { ...(await caseOf(made)), kind: "text_check" };
+  const { showApproval } = await approval();
+  await showApproval(shown(), item);
+  await page.see("Es sind 77,0 Monate.");
+  await page.see("Gelesen, in Ordnung");
+  page.hides("Zahlen ablegen und freigeben");
 });
 
 test("Berichtigen: gleiche Zahlen ändern nichts, andere ersetzt nur, wer den Grund sagt", async () => {
@@ -270,6 +372,7 @@ test("Eine zweite Fassung: Was sich seit der ersten geändert hat, steht Wort f�
     [...document.querySelectorAll("main del, main ins")].map((node) => node.textContent.trim()),
     ["Geld?", "Geld noch?", "7", "9"],
   );
+  await page.see("Deutung");
   await page.see("Reihen, Zeitraum, Form oder Marken");
   await page.see("Jede Zahl ist gleich wie vorher.");
 });
@@ -305,7 +408,13 @@ test("Einreichen: Bei Grafik und Vortrag steht nirgends «Vorschlag», und die L
   }
 });
 
-test("Hinter dem geheimen Link stehen Grafik und Vortrag, ohne Notizen, und der Schlüssel steht in keinem Bild", async () => {
+test("Hinter dem geheimen Link stehen Grafik und Vortrag, ohne Notizen, und der Schlüssel steht in keinem Bild und in keiner Stelle", async (t) => {
+  const received = [];
+  const real = HANDLERS.createTicket;
+  t.mock.method(HANDLERS, "createTicket", (request) => {
+    received.push(request.body);
+    return real(request);
+  });
   for (const kind of ["chart", "deck"]) {
     await openPage("verwaltung", { who: PERSON, files: FILES });
     const item = await make(kind);
@@ -317,6 +426,13 @@ test("Hinter dem geheimen Link stehen Grafik und Vortrag, ohne Notizen, und der 
     assert.ok(!document.querySelector("main").innerHTML.includes(token), "Der Schlüssel steht auf der Seite");
     assert.ok(!document.querySelector("main").innerHTML.includes("GEHEIM"));
     await page.press("Stimmt etwas nicht?");
-    await page.see("Was stimmt nicht?");
+    await page.fill("Was stimmt nicht?", "Zu hoch.");
+    await page.press("Senden");
+    await page.see("Danke, das hilft.");
+    const { share_token: sent, ...rest } = received.at(-1);
+    assert.equal(sent ?? rest.context?.share_token, token, "Ohne den Schlüssel findet das Team den Entwurf nicht");
+    if (rest.context) delete rest.context.share_token;
+    assert.ok(!JSON.stringify(rest).includes(token), "Der Schlüssel steht in der Stelle");
+    assert.ok(JSON.stringify(rest).includes(`entwurf:${item.code}`));
   }
 });

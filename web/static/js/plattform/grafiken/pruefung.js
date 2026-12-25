@@ -4,11 +4,11 @@
 import { formatNumber } from "../../format.js";
 import { clear, el } from "../bausteine.js";
 import { siteAddress } from "./mitnehmen.js";
+import { piecesOf } from "./saetze.js";
 import { computeValues, MissingSeries } from "./stand.js";
 import { showContent } from "./veroeffentlicht.js";
 import { wordsFor } from "./werkbank.js";
 
-const MARK = /\{[^{}]+\}/; // {r1@2040}, eine Zahl aus einer Reihe (saetze.js)
 const isOwn = (chart) => chart !== null && typeof chart === "object";
 
 /**
@@ -26,50 +26,70 @@ export async function valuesFor(content) {
 
 // ---- Die Sätze der Person --------------------------------------------------------------------------------------------------------------------------------
 
-const chartTexts = (chart) => [
-  chart.title,
-  chart.statement,
-  ...chart.marks.map(({ text }) => text),
-  ...chart.series.map(({ label }) => label),
-  chart.opinion,
-];
-const chartsOf = (slide) => [slide.chart, ...(slide.charts ?? [])].filter((chart) => chart !== undefined);
+const chartTexts = (chart, bild = null) =>
+  [
+    { field: "titel", texts: [chart.title] },
+    { field: "satz", texts: [chart.statement], chart },
+    ...chart.marks.map(({ text }, index) => ({ field: "marke", nummer: index + 1, texts: [text] })),
+    ...chart.series.map(({ label }, index) => ({ field: "reihe", nummer: index + 1, texts: [label] })),
+    { field: "deutung", texts: [chart.opinion] },
+  ].map((one) => ({ ...one, bild }));
 const slideTexts = (slide) => [
-  slide.title,
-  slide.text,
-  ...(slide.points ?? []),
-  ...chartsOf(slide).filter(isOwn).flatMap(chartTexts),
-  slide.number?.series.label,
+  { field: "ueberschrift", texts: [slide.title] },
+  { field: "text", texts: [slide.text] },
+  { field: "punkte", texts: slide.points ?? [] },
+  ...(isOwn(slide.chart) ? chartTexts(slide.chart) : []),
+  ...(slide.charts ?? []).flatMap((chart, index) => (isOwn(chart) ? chartTexts(chart, index + 1) : [])),
+  { field: "zahl", texts: [slide.number?.series.label] },
 ];
-const given = (texts) => texts.filter((text) => text?.trim());
+const given = (entries) => entries.map((one) => ({ ...one, texts: one.texts.filter((text) => text?.trim()) })).filter(({ texts }) => texts.length);
 
-/** Jeder Satz mit seinem Ort: [{ place, texts }]. place ist die Nummer der Folie, null bei einer Grafik. */
+/**
+ * Jeder Satz mit seinem Ort. Auch jene, die nach einem Wechsel der Vorlage nur noch im Inhalt liegen, denn der ist öffentlich.
+ * @returns {{ folie: number | null, entries: { field: string, nummer?: number, bild?: number | null, texts: string[], chart?: object }[] }[]}
+ *   field: was es ist (Sätze unter «worte»). bild: 1 oder 2 bei zwei Grafiken auf einer Folie. chart: nur dieser Satz hat Marken, sie gehören zu dieser Grafik
+ */
 export function sentencesIn(kind, content) {
-  if (kind === "chart") return [{ place: null, texts: given(chartTexts(content)) }];
-  return content.slides.map((slide, index) => ({ place: index + 1, texts: given(slideTexts(slide)) })).filter(({ texts }) => texts.length);
+  if (kind === "chart") return [{ folie: null, entries: given(chartTexts(content)) }];
+  return content.slides.map((slide, index) => ({ folie: index + 1, entries: given(slideTexts(slide)) })).filter(({ entries }) => entries.length);
 }
 
 /** Dieselben Sätze in Stücken, ohne die Marken für Zahlen aus einer Reihe. Daran erkennt das Team, was jemand getippt hat. */
-export const typedParts = (kind, content) => sentencesIn(kind, content).flatMap(({ texts }) => texts.flatMap((text) => text.split(MARK)));
+export const typedParts = (kind, content) =>
+  sentencesIn(kind, content).flatMap(({ entries }) =>
+    entries.flatMap(({ texts, chart }) => (chart ? texts.flatMap((text) => piecesOf(text).filter((_, index) => index % 2 === 0)) : texts)),
+  );
 
-function sentence(t, text) {
-  const pieces = text.split(MARK);
-  return pieces.flatMap((piece, index) => (index ? [el("span", { class: "r-number" }, t("pruefen.zahl")), piece] : [piece]));
+/** Was eine Marke meint: «[Reihe 1 im Jahr 2040]». Eine, die es nicht gibt, bleibt, wie sie dasteht. */
+function markInWords(t, chart, mark) {
+  const [, id, jahr] = /^\{([a-z0-9_-]+)@(\d{4})\}$/.exec(mark) ?? [];
+  const reihe = chart.series.findIndex((one) => one.id === id) + 1;
+  return reihe ? t("pruefen.zahl", { reihe, jahr }) : mark;
 }
+const inWords = (t, { texts, chart }) =>
+  texts.map((text) =>
+    chart
+      ? piecesOf(text)
+          .map((piece, index) => (index % 2 ? markInWords(t, chart, piece) : piece))
+          .join("")
+      : text,
+  );
+const sentence = (t, text, chart) =>
+  chart ? piecesOf(text).map((piece, index) => (index % 2 ? el("span", { class: "r-number" }, markInWords(t, chart, piece)) : piece)) : [text];
 
 /** Auf Folien stehen die Sätze im Bild. Hier lassen sie sich vorlesen, durchsuchen und auf getippte Zahlen prüfen. */
 export function sentenceList(t, kind, content) {
   const found = sentencesIn(kind, content);
-  if (!found.some(({ texts }) => texts.length)) return el("p", { class: "p-hint" }, t("pruefen.ohne_text"));
+  if (!found.some(({ entries }) => entries.length)) return el("p", { class: "p-hint" }, t("pruefen.ohne_text"));
   return el(
     "dl",
     { class: "v-diff gw-sentences" },
-    found.flatMap(({ place, texts }) => [
-      el("dt", {}, place ? t("pruefen.folie", { nummer: place }) : t("pruefen.texte")),
+    found.flatMap(({ folie, entries }) => [
+      el("dt", {}, folie ? t("pruefen.folie", { nummer: folie }) : t("pruefen.texte")),
       el(
         "dd",
         {},
-        texts.map((text) => el("p", { class: "r-words" }, sentence(t, text))),
+        entries.flatMap(({ texts, chart }) => texts.map((text) => el("p", { class: "r-words" }, sentence(t, text, chart)))),
       ),
     ]),
   );
@@ -90,62 +110,95 @@ const drawnOf = (chart) =>
     : chart;
 const same = (one, other) => JSON.stringify(one ?? null) === JSON.stringify(other ?? null);
 
+/** Alle Sätze zweier Stände, Ort für Ort verglichen. So fällt auch auf, wenn ein Name von einer Reihe zur andern wandert. */
+function textChanges(t, before, after, more = {}) {
+  const nameOf = ({ bild, field, nummer = "" }) => [bild ?? "", field, nummer].join(" ");
+  const flat = (entries) => new Map(entries.map((one) => [nameOf(one), { ...one, texts: one.texts.filter((text) => text?.trim()) }]));
+  const [old, now] = [flat(before), flat(after)];
+  const said = (one) => (one ? inWords(t, one).join("\n") : "");
+  return [...new Set([...now.keys(), ...old.keys()])]
+    .map((name) => ({ ...(now.get(name) ?? old.get(name)), before: said(old.get(name)), after: said(now.get(name)) }))
+    .filter((one) => one.before !== one.after)
+    .map(({ field, nummer, bild, before: gone, after: fresh }) => ({
+      place: "worte",
+      is: "text",
+      field,
+      nummer,
+      bild,
+      before: gone,
+      after: fresh,
+      ...more,
+    }));
+}
+
 /**
+ * @param {(key: string, values?: object) => string} t aus checkWords()
  * @param {"chart" | "deck"} kind
  * @param {{ title: string, summary: string, content: object }} before
  * @param {{ title: string, summary: string, content: object }} after
- * @returns {{ place: string, nummer?: number, before?: string, after?: string, is: "text" | "other" | "new" | "gone" }[]} place: Name eines Satzes unter «pruefen»
+ * @returns {{ place: string, is: "text" | "other" | "new" | "gone", folie?: number, field?: string, nummer?: number, bild?: number | null,
+ *   before?: string, after?: string }[]} place: Name eines Satzes unter «pruefen», bei «worte» sagt field, welcher Satz der Person es ist
  */
-export function changesBetween(kind, before, after) {
+export function changesBetween(t, kind, before, after) {
   const found = [];
-  const text = (place, old, now, more = {}) => {
-    if ((old ?? "") !== (now ?? "")) found.push({ place, is: "text", before: old ?? "", after: now ?? "", ...more });
-  };
   const other = (place, old, now, more = {}) => {
     if (!same(old, now)) found.push({ place, is: "other", ...more });
   };
-  text("titel", before.title, after.title);
-  text("zusammenfassung", before.summary, after.summary);
+  for (const [place, name] of [
+    ["titel", "title"],
+    ["zusammenfassung", "summary"],
+  ]) {
+    const [old, now] = [before[name] ?? "", after[name] ?? ""];
+    if (old !== now) found.push({ place, is: "text", before: old, after: now });
+  }
   const [old, now] = [before.content, after.content];
   if (kind === "chart") {
-    text("texte", given(chartTexts(old)).join("\n"), given(chartTexts(now)).join("\n"));
+    found.push(...textChanges(t, chartTexts(old), chartTexts(now)));
     other("bild", drawnOf(old), drawnOf(now));
     return found;
   }
   const known = new Map(old.slides.map((slide) => [slide.id, slide]));
   for (const [index, slide] of now.slides.entries()) {
-    const [last, more] = [known.get(slide.id), { nummer: index + 1 }];
+    const [last, more] = [known.get(slide.id), { folie: index + 1 }];
     known.delete(slide.id);
     if (!last) {
       found.push({ place: "folie", is: "new", ...more });
       continue;
     }
-    text("folie", given(slideTexts(last)).join("\n"), given(slideTexts(slide)).join("\n"), more);
+    found.push(...textChanges(t, slideTexts(last), slideTexts(slide), more));
     const drawn = (one) => [
       one.layout,
-      chartsOf(one).map(drawnOf),
+      isOwn(one.chart) ? drawnOf(one.chart) : (one.chart ?? null),
+      (one.charts ?? []).map(drawnOf),
       one.number ? [one.number.series.ref, one.number.series.setting ?? null, one.number.x] : null,
     ];
     other("folie_bild", drawn(last), drawn(slide), more);
   }
-  for (const slide of known.values()) found.push({ place: "folie", is: "gone", nummer: old.slides.indexOf(slide) + 1 });
+  for (const slide of known.values()) found.push({ place: "folie", is: "gone", folie: old.slides.indexOf(slide) + 1 });
   const order = (slides, among) => slides.map(({ id }) => id).filter((id) => among.some((one) => one.id === id));
   other("reihenfolge", order(old.slides, now.slides), order(now.slides, old.slides));
   return found;
 }
 
+function placeInWords(t, { place, field, nummer, bild, folie }) {
+  if (place !== "worte") return t(`pruefen.${place}`, { nummer: folie });
+  const parts = [
+    folie ? t("pruefen.folie", { nummer: folie }) : "",
+    bild ? t("pruefen.bild_nummer", { nummer: bild }) : "",
+    t(`worte_in.${field}`, { nummer }),
+  ];
+  return parts.filter(Boolean).join(", ");
+}
+
 /** @param {(before: string, after: string) => Node} wording zeigt zwei Texte Wort für Wort verglichen (vorschlaege/freigabe.js) */
 export function changeList(t, kind, before, after, wording) {
-  const list = changesBetween(kind, before, after);
+  const list = changesBetween(t, kind, before, after);
   if (!list.length) return el("p", { class: "p-hint" }, t("pruefen.gleich"));
   const says = { other: t("pruefen.anders"), new: t("pruefen.neu"), gone: t("pruefen.weg") };
   return el(
     "dl",
     { class: "v-diff" },
-    list.flatMap((one) => [
-      el("dt", {}, t(`pruefen.${one.place}`, { nummer: one.nummer })),
-      el("dd", {}, one.is === "text" ? wording(one.before, one.after) : says[one.is]),
-    ]),
+    list.flatMap((one) => [el("dt", {}, placeInWords(t, one)), el("dd", {}, one.is === "text" ? wording(one.before, one.after) : says[one.is])]),
   );
 }
 
@@ -224,6 +277,19 @@ export function numberTable(t, { kind, content }, before, after) {
     ),
   );
 }
+
+// Die Reihenfolge der Felder ändert nichts am Inhalt, dieselbe Regel hat der Server (sorted in server/src/oeffentlich/grundlage.js).
+const sorted = (value) => {
+  if (Array.isArray(value)) return value.map(sorted);
+  if (value === null || typeof value !== "object") return value;
+  return Object.fromEntries(
+    Object.keys(value)
+      .sort()
+      .map((key) => [key, sorted(value[key])]),
+  );
+};
+/** Ist das derselbe Inhalt? Dann gehört dasselbe Ergebnis dazu, auch bei einer anderen Fassung. */
+export const isSameContent = (one, other) => same(sorted(one), sorted(other));
 
 // ---- Das Bild -------------------------------------------------------------------------------------------------------------------------------------------------
 
