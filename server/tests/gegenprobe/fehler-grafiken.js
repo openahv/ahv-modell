@@ -34,6 +34,7 @@ const seen = at("G/veroeffentlicht.js", "werkstatt");
 const sharing = at("G/teilen.js", "eigene");
 const links = at("src/grafiken/seiten.js", "oeffentlich");
 const stored = at("src/ergebnisse/staende.js", "oeffentlich");
+const bench = at("G/werkbank.js", "werkstatt");
 const check = at("G/pruefung.js", "freigabe");
 const values = at("G/stand.js", "freigabe");
 const shownAs = at("G/veroeffentlicht.js", "freigabe");
@@ -418,6 +419,7 @@ export const CHARTS = [
   seen("Zurückgezogenes trägt keinen Vermerk", 'view.state === "withdrawn" ? band', "false ? band"),
   links("Unter /folien steht auch eine Grafik", "!== kind) return null", "=== null) return null"),
   links("Der Link nennt die Person nicht", "${noun} von ${name}: ${title}", "${title}"),
+  bench("Übernimmt ein anderes Fenster beim Laden, schreiben beide", "rules, onMade: hold.watch }", "rules }"),
   // ---- Freigeben im Team
   stored("Eine neue Quellenangabe gilt als neue Zahl", '"computed_at", "sources", "as_of"', '"computed_at"'),
   check("Eine andere Reihe unter derselben Kennung fällt nicht auf", "[ref, setting ?? null]", "[setting ?? null]"),
