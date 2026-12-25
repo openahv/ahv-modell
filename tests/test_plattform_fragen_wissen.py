@@ -882,6 +882,31 @@ def hits_of(
     return run_node(tmp_path, script, {"index": index, "asked": asked})
 
 
+def test_who_writes_i_still_finds_how_to_use_the_site(
+    dist: Path, tmp_path: Path, result: dict[str, Any], work: Any
+) -> None:
+    """The advice for personal questions once took away one in seven answers about the website.
+
+    «Wo ändere ich einen Wert?» showed nothing but the compensation office. Every fifth of our own
+    everyday questions about the website has to find its answer among the first three.
+    """
+    places = work.content["alltag"]["places"]
+    asked = [
+        (question, f"antwort.{key}")
+        for key in work.content["lagen"]["site"]["answers"]
+        for question in places.get(f"antwort.{key}", {}).get("questions", [])
+    ][::5]
+    index = read_json(dist / "daten" / "wissen" / f"index-{result['commit']}.json")
+    script = """
+      const only = { today: "2026-12-24", kinds: ["answer"] };
+      answer(data.asked.map((q) => logic.hitsFor(data.index, q, "", only).map((h) => h.id)));
+    """
+    found = run_node(tmp_path, script, {"index": index, "asked": [q for q, _ in asked]})
+    missed = [q for (q, place), hits in zip(asked, found, strict=True) if place not in hits]
+    assert len(asked) >= 200
+    assert len(missed) <= len(asked) * 0.03, missed
+
+
 def test_a_single_word_leads_to_its_main_place(
     dist: Path, tmp_path: Path, result: dict[str, Any]
 ) -> None:

@@ -43,11 +43,12 @@ So arbeitet die Suche dafür, die Angaben stehen in `lagen.yaml`:
 - **Feste Regeln** (`rules`) führen bei Tod, Scheidung, Krankheit, Pflege, Vorbezug und Rückkehr zu ihrer Antwort. Zuoberst steht sie nur, wenn nichts anderes in der Frage steckt und die Suche nach Punkten zur selben Antwort kommt. Beim Tod reicht die Regel, wenn jemand nach Leistungen oder der Anmeldung fragt.
 - **Antworten zu einem Anspruch** (`claims`) stehen bei einer persönlichen Frage nie zuoberst, nur weil ihre Wörter passen.
 - **Mundart** erkennt die Suche am Klang: «gschtorbä», «gstorbe» und «gestorben» sind dasselbe.
-- **Antworten zur Bedienung** (`site`) kommen nur, wenn die Frage davon spricht oder deutlich passt.
+- **Antworten zur Bedienung** (`site`) bleiben auch bei «ich» stehen: «Wo ändere ich einen Wert?». Passt eine nur ungefähr und nennt niemand die Seite, steht die Auskunft darüber.
+- **Ist unklar, ob jemand für sich fragt,** steht die Auskunft wenigstens an zweiter Stelle: «Stelle verloren mit 61, AHV Beiträge weiter?». Bei klaren Finanzwörtern (`anderes`) nicht.
 
 Die Antworten `todesfall`, `invaliditaet` und `rueckkehr` sagen nur, wer entscheidet und wo man sich meldet. Beträge, Altersgrenzen und Bedingungen gehören nicht hinein, das prüft ein Test.
 
-Wer etwas daran ändert, misst mit neuen Fragen von jemandem, der die Datei nicht kennt, mit persönlichen und gewöhnlichen, auch in Mundart und als Stichworte. Bekannte Fragen sagen nichts mehr. Am 25. Dezember 2026 waren von 60 solchen persönlichen Fragen alle innerhalb der Grenzen und keine zuoberst falsch. Von 40 gewöhnlichen war eine schlechter als vorher, sie ist behoben.
+Wer etwas daran ändert, misst mit neuen Fragen von jemandem, der die Datei nicht kennt: persönliche, gewöhnliche und solche zur Bedienung, auch in Mundart und als Stichworte. Dazu gehören immer alle eigenen Alltagsfragen (`alltag.yaml`), denn neue Fragen zeigen nicht, was vorher ging. Bei der letzten Messung am 25. Dezember 2026 waren 60 persönliche Fragen innerhalb der Grenzen und keine zuoberst falsch. Die Messung davor, mit 45 Fragen, verfehlte sie zweimal.
 
 ## Die Suche nach Grafiken
 

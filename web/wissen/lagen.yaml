@@ -184,7 +184,7 @@ words:
   selbst: [
     ich, i bi, i ha, i han, i cha, i chan, i muess, i mues, i wott, i wett, i wird, i wirde, i soll, i darf, i mag, i mocht, i schaffe, i hatt, bi i, ha i, han i, cha i, chan i, muess i, mues i,
     bin i, chum i, soll i, darf i, wird i, will i, wenn i, dass i, wo i, ob i, ig, ech, mir, mer, mier, miar, mich, mi, mein, meine, meinem, meiner, meinen, meines, min, mini, mine, minere, minera, minem, mis, mim, my, mys, mym, myni, myne, bini,
-    hani, chani, muessi
+    hani, chani, muessi, me, moi, mon, je, mio, mia, io
   ]
   # Eine nahe Person. «Mann», «Frau» und «Kinder» allein stehen auch in Fragen zur Statistik.
   nahe: [
@@ -195,7 +195,7 @@ words:
   anliegen: [
     pfand*, betreibung*, ausgesteuert*, aussteuerung*, uberbruckung*, alimente*, einsprache*, verfugung*, beistand*, vormund*, vollmacht*, kinderrent*, kinderzulag*, sozialhilf*, sozialamt*,
     stempel*, freizugig*, nicht gekommen, nicht bekommen, nicht erhalten, nicht ausbezahlt, zu wenig, vergessen, beantragen, anmelden, anmeldung, aamelde*, abmelden, nachzahlen, zuruckzahlen,
-    zuruckfordern, fehlt, fehlen, reicht nicht, nicht bezahlbar, hilfe, wer hilft, wo melden, wer zahlt mir, ausweis f, ausweis b, fluchtling, asyl
+    stelle verloren, job verloren, arbeit verloren, arbeitslos, entlassen, gekundigt, zuruckfordern, fehlt, fehlen, reicht nicht, nicht bezahlbar, hilfe, wer hilft, wo melden, wer zahlt mir, ausweis f, ausweis b, fluchtling, asyl
   ]
   # Ein zweites Anliegen. Steht eines davon in der Frage, weiss die Suche nicht, welches gemeint ist.
   neben: [
@@ -229,9 +229,10 @@ words:
     rendite*, zinsen, abstimm*, abgestimmt, volksabstimm*, volksinitiative*, initiative*, referendum, parlament*, nationalrat*, standerat*, bundesrat*, partei*, politik*,
     reform*, wirtschaft*, demogra*, modell*, rechner*, openahv, simulat*, grafik*, diagramm*, kurve*, regler*, webseite, website, homepage, eure seite, eurer seite, diese seite,
     dieser seite, herunterlad*, runterlad*, download*, csv, excel, pdf, link, links, einbett*, github, quellcode, geschichte, gegrundet, eingefuhrt, seit wann, einfuhrung, revision, ahv revision, grundung*, maturarbeit*, "1948", bsv, rentenalter 65, rentenalter 66, rentenalter 67, rentenalter 68, rentenalter 70, frauenrentenalter, hoheres rentenalter, mehrwarts*, mehrwarts, natel, pleite, bankrott, konkurs,
-    pro jahr, entwicklung*, hausaufgabe*, vortrag, referat, unterricht*, "13", dreizehnt*, dreizehnter, sanier*, saniert, speicher*, abspeicher*, sprache*, franzosisch*, englisch*,
+    pro jahr, entwicklung*, hausaufgabe*, vortrag, lohnwachstum*, referat, unterricht*, "13", dreizehnt*, dreizehnter, sanier*, saniert, speicher*, abspeicher*, sprache*, franzosisch*, englisch*,
     italienisch*, jahrhundert, zahl der, die zahl, welcher teil, aufteilung, zugenommen, abgenommen, im mittel, hochrechnung*, volkswirtschaft*, kantone, burokrat*,
-    verwaltungskosten, effizient*, ausgibt, ausgegeben, eingenommen, wie voll, die alten, hochbetagte*, senioren, seniorinnen, hundertjahrige*, taufen, abdankungen, beerdigungen, todesfalle, die jungen, den jungen, junge menschen, erwerbstatige*, pensionierte*, ausgaben, einnahmen, uberschuss, reserven
+    verwaltungskosten, effizient*, ausgibt, ausgegeben, eingenommen, wie voll, die alten, hochbetagte*, senioren, seniorinnen, hundertjahrige*, taufen, abdankungen, beerdigungen, todesfalle, die jungen, den jungen, junge menschen, erwerbstatige*, pensionierte*, ausgaben, einnahmen, uberschuss, reserven,
+    "*rendite", spielbank*, casino*, nationalbank*, schuldenbremse*, erbschaftssteuer*, finanztransaktion*, tabaksteuer*, alkoholsteuer*, babyboomer*, mischindex*, geburtenrate*, altersquotient*, bundesbeitrag*, lohnbeitrag*, compenswiss, andere lander, anderen landern, ausland vergleich, inflation
   ]
   # Wer die Seite bedient
   bedienung: [

@@ -73,11 +73,18 @@ export const QUESTIONS = [
     "(isGuessed && !claims.includes(top.id))",
   ),
   settled("wer nichts findet, bekommt auch keine Auskunft", "if (!top) return ", "if (!top) return 0; return "),
-  settled("Stichworte ohne «ich» führen zu einer geratenen Antwort", "&& !isPlain && !isTitle) return 1;", "&& !isPlain && !isTitle) return 0;"),
+  settled("Stichworte ohne «ich» führen zu einer geratenen Antwort", "return isOwn || share < UNSURE ? 1 : 2;", "return share < UNSURE ? 1 : 2;"),
+  settled("wer unklar fragt, bekommt keine Auskunft", "return isOwn || share < UNSURE ? 1 : 2;", "return isOwn ? 1 : 0;"),
   settled("die Auskunft verdrängt eine sachliche Frage", "!isBroad && !isPlain && !isTitle", "!isBroad && !isTitle"),
   settled("die Auskunft verdrängt eine Frage zu den Finanzen", "isHard ? isSelf || !names : isSelf && !names,", "isHard || isSelf,"),
-  settled("«Vom Gerüst gefallen» führt zu «Einstellung teilen»", "(personal || share < UNSURE)", "false"),
-  settled("wer die Seite nennt, findet ihre Bedienung nicht", " && !reads.says(situations.site.named)", ""),
+  settled("«Vom Gerüst gefallen» führt zu «Einstellung teilen»", "(reads.isHard || share < UNSURE)", "false"),
+  settled("wer «ich» schreibt, verliert die Antworten zur Bedienung", "(reads.isHard || share < UNSURE)", "(reads.isPersonal || share < UNSURE)"),
+  settled(
+    "eine ungefähre Antwort zur Bedienung verdrängt die Auskunft",
+    "  if (isPersonal && isSite && !namesSite && share < CLEAR) return 1;\n",
+    "",
+  ),
+  settled("wer die Seite nennt, findet ihre Bedienung nicht", " && !reads.namesSite", ""),
   settled("ein genauer Titel findet seine Stelle nicht mehr", "  if (exact.length && !answer.length) return [];\n", ""),
   // ---- Der Prüfer: Zahlen
   checker(
