@@ -28,6 +28,7 @@ Die Minuten sind geschätzt, bis ein Mensch sie gemessen hat.
 - **Entwurf hinter einem geheimen Link:** Sie sehen nur die Kopie der gemeldeten Stelle, nie den Entwurf. Mit «Link abschalten» zeigt der Link niemandem mehr etwas, und die Person kann keinen neuen erstellen. Ihre Arbeit behält sie. Ist alles in Ordnung gebracht, wählen Sie in derselben Meldung «Link wieder zulassen».
 - **Einspruch gegen eine Sperre:** War das Konto gestohlen, rufen Sie die Person an, bevor Sie es öffnen. Sonst schreibt vielleicht der Dieb.
 - **Vorläufig verborgen heisst: Es wartet auf Sie.** Entscheiden Sie als Erstes. Nach «Bleibt sichtbar» verbirgt die Seite dasselbe nie mehr von selbst.
+- **Zurückziehen, ausschalten oder in den Papierkorb legen beendet keinen Fall.** Zurückgezogenes bleibt mit einem Vermerk für alle lesbar, und einen Link oder ein Profil schaltet die Person jederzeit wieder ein. Verstösst es gegen eine Regel, verbergen Sie es trotzdem. Steht im Fall «endgültig gelöscht», gibt es nichts mehr zu verbergen.
 - **Private Entwürfe sehen Sie nicht.** Meldet jemand einen, sehen Sie nur die Kopie der gemeldeten Stelle.
 
 ## Einladen
