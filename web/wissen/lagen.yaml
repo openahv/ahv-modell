@@ -219,6 +219,7 @@ words:
     wer bekommt, wer zahlt, wer bezahlt, wer alles, was ist, was sind, was bekommt, was bezahlt, was zahlt, was heisst, was bedeutet, was schenkt, welches, welche, gibt es, seit wann, ab wann, ab welchem,
     wann ist, wovon, sind, ist die, ist das, ist es, wird die, werden, wurde, wurden, bekommt man, bekommen, bezieht man, kann man, muss man, darf man, mussen, zahlt man, zahlt die, dauert, gehen, fliesst,
     exportiert, nimmt, hat sich, minimal*, maximal*, hochste, hochster, kleinste, grosste, tiefste, hochst*, mindestrent*, mindestens, anzahl, prozent, altersgruppe*, gestiegen, lohne, preise,
+    zugewandert*, migration*, expats, im minus, rentenkasse, effekt, belasten, schuldet, kostet die ahv, brachten, bringt, unbefristet, beraten, kommt pension,
     teuerung, bip, lohnsumme, einzahler, bezuger, rentner, pensionierte, viele, alle, wohin, normaler, geschlechter, auswirkung, chance, beitragssatz, sozialabzug*, dauer, verheiratete
   ]
   # Fragen, die klar von etwas anderem handeln: Finanzen, Statistik, Politik, Modell, Bedienung. Hier stehen nur deutliche Wörter. «Prozent» und «zahlen» kommen auch
@@ -232,7 +233,7 @@ words:
     pro jahr, entwicklung*, hausaufgabe*, vortrag, lohnwachstum*, referat, unterricht*, "13", dreizehnt*, dreizehnter, sanier*, saniert, speicher*, abspeicher*, sprache*, franzosisch*, englisch*,
     italienisch*, jahrhundert, zahl der, die zahl, welcher teil, aufteilung, zugenommen, abgenommen, im mittel, hochrechnung*, volkswirtschaft*, kantone, burokrat*,
     verwaltungskosten, effizient*, ausgibt, ausgegeben, eingenommen, wie voll, die alten, hochbetagte*, senioren, seniorinnen, hundertjahrige*, taufen, abdankungen, beerdigungen, todesfalle, die jungen, den jungen, junge menschen, erwerbstatige*, pensionierte*, ausgaben, einnahmen, uberschuss, reserven,
-    "*rendite", spielbank*, casino*, nationalbank*, schuldenbremse*, erbschaftssteuer*, finanztransaktion*, tabaksteuer*, alkoholsteuer*, babyboomer*, mischindex*, geburtenrate*, altersquotient*, bundesbeitrag*, lohnbeitrag*, compenswiss, kosten die hilflosen*, fehlt der ahv, versicherung fur behinderte, andere lander, anderen landern, ausland vergleich, inflation
+    "*rendite", spielbank*, casino*, nationalbank*, schuldenbremse*, erbschaftssteuer*, finanztransaktion*, tabaksteuer*, alkoholsteuer*, babyboomer*, mischindex*, geburtenrate*, altersquotient*, bundesbeitrag*, lohnbeitrag*, compenswiss, seid ihr, ihr seid, macht ihr, habt ihr, rechnet ihr, ihr rechnet, rote zahlen, roten zahlen, darlehen, wo sehe ich, ausgabenposten, bundeskasse, eigene anderung, befristet oder, kosten die hilflosen*, fehlt der ahv, versicherung fur behinderte, andere lander, anderen landern, ausland vergleich, inflation
   ]
   # Wer Menschen zählt, fragt nicht für sich, auch wenn eine Witwe oder ein Ehemann vorkommt
   menge: [
@@ -266,7 +267,7 @@ words:
     stirbt die ahv, ahv stirbt, ahv tot, ahv ist tot, tod der ahv, ahv am sterben
   ]
   dreizehnte: ["13", dreizehnt*]
-  geld_des_staates: [kosten, kostet, milliarde*, million*, ausgaben, sparen, spart, reform*, abstimm*, abgestimmt, volksabstimm*, initiative*, budget*]
+  geld_des_staates: [ausgabenposten, kosten, kostet, milliarde*, million*, ausgaben, sparen, spart, reform*, abstimm*, abgestimmt, volksabstimm*, initiative*, budget*]
 
 rules:
   # Ob das Modell diese Renten enthält
@@ -307,7 +308,7 @@ rules:
   - {lage: ausland, all: [zuruckkehren], none: [weggehen, fremde, statistik], answers: [rueckkehr, beitragsluecke, zwei_laender]}
   - {lage: ausland, all: [zuruck, ausland], none: [weggehen, fremde, statistik, geld_des_staates], answers: [rueckkehr, beitragsluecke, zwei_laender]}
   - {lage: ausland, weak: true, all: [zuruck, schweiz, person], none: [weggehen, fremde, statistik, geld_des_staates], answers: [rueckkehr, beitragsluecke, zwei_laender]}
-  - {lage: ausland, all: [entsandt], none: [fremde, statistik, geld_des_staates], answers: [persoenliche_fragen, zwei_laender, auslandschweizer]}
+  - {lage: ausland, all: [entsandt], none: [fremde, statistik, geld_des_staates, dreizehnte], answers: [persoenliche_fragen, zwei_laender, auslandschweizer]}
   - {lage: ausland, all: [zuruck, land], none: [weggehen, fremde, statistik], answers: [rueckkehr, beitragsluecke, zwei_laender]}
   - {lage: ausland, all: [heim, land], none: [weggehen, fremde, statistik, geld_des_staates], answers: [rueckkehr, beitragsluecke, zwei_laender]}
   - {lage: ausland, weak: true, all: [land, frueher_dort, dauer, person], none: [weggehen, fremde, statistik], answers: [rueckkehr, beitragsluecke, zwei_laender]}
@@ -326,7 +327,7 @@ rules:
 # Modell). Ausgenommen sind Fragen, die klar von etwas anderem handeln (other), solange keines der Wörter für eine schwere Lage dasteht (hard).
 # Zuoberst steht er, wenn keine Antwort deutlich passt, wenn der Beleg einer Regel schwach ist (weak) oder zwei Lagen in Frage kommen. Es werden immer neue Wörter
 # kommen, an die niemand gedacht hat. Die Auskunft ist dann nie falsch, eine geratene Antwort schon. Klingt die Frage eher allgemein (general), bleibt sie an
-# zweiter Stelle.
+# zweiter Stelle. Wer Menschen zählt (count), fragt nie für sich.
 guide:
   answer: persoenliche_fragen
   without: [modell]

@@ -350,7 +350,9 @@ function hasOne(entries, { typed, spoken, odd }) {
     const start = entry.slice(0, -1);
     if (written.includes(` ${start}`)) return true;
     if (start.includes(" ")) return false;
-    if (start.length > SHORT_WORD && typed.some((word) => soundOf(word, true).startsWith(soundOf(start, true)))) return true;
+    // Ein kurzes Wort zählt nur so, wie es dasteht: «Seid ihr neutral?» klingt sonst wie «scheiden».
+    const sounds = (word) => word.length > SHORT_WORD && soundOf(word, true).startsWith(soundOf(start, true));
+    if (start.length > SHORT_WORD && typed.some(sounds)) return true;
     return start.length > SURE_TYPO && odd.some((word) => isTypo(word.slice(0, start.length), start));
   });
 }

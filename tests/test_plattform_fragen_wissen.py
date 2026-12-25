@@ -882,29 +882,75 @@ def hits_of(
     return run_node(tmp_path, script, {"index": index, "asked": asked})
 
 
-def test_who_writes_i_still_finds_how_to_use_the_site(
-    dist: Path, tmp_path: Path, result: dict[str, Any], work: Any
-) -> None:
-    """The advice for personal questions once took away one in seven answers about the website.
+BEFORE = {"use": 25, "facts": 148, "charts": 0}
+"""How many of our own everyday questions did not find their answer among the first three on
+c335c929, before the search became careful with personal questions. It may never be more."""
 
-    «Wo ändere ich einen Wert?» showed nothing but the compensation office. Every fifth of our own
-    everyday questions about the website has to find its answer among the first three.
+MEANT = {
+    "Expats und AHV",
+    "Rente sicher später",
+    "Bekomme ich die dreizehnte Rente trotzdem?",
+    "Zahlen Zugewanderte unsere Pensionen?",
+    "Wird gerade über eine Änderung bei Hinterlassenen beraten?",
+}
+"""Here the compensation office takes a place on purpose: they may ask for themselves."""
+
+
+CHARTS = bauen.WISSEN_DIR.parent / "fakten"
+
+
+@pytest.fixture(scope="module")
+def full_index(work: Any, known: dict[str, Any]) -> dict[str, Any]:
+    """The index as the website has it, with the everyday questions and words of the charts."""
+    everyday = read_yaml(CHARTS / "alltagswoerter.yaml")
+    asked = {}
+    for path in sorted(CHARTS.glob("*.yaml")):
+        if "about" in (chart := read_yaml(path)):
+            words, own = chart["about"]["words"], everyday[path.stem].split(",")
+            asked[f"grafiken.{path.stem}"] = {
+                "questions": chart["about"]["questions"],
+                "core": words,
+                "words": [*words, *(word.strip() for word in own)],
+            }
+    index: dict[str, Any] = bauen.index_of(fresh(work), list(known.values()), asked)
+    return index | {"charts_asked": {key: one["questions"] for key, one in asked.items()}}
+
+
+@pytest.mark.parametrize("group", BEFORE)
+def test_no_more_everyday_questions_miss_their_answer_than_before(
+    tmp_path: Path, work: Any, full_index: dict[str, Any], group: str
+) -> None:
+    """New questions do not show what a change takes away, only the old ones do.
+
+    The advice for personal questions once took away one in seven answers about the website:
+    «Wo ändere ich einen Wert?» showed nothing but the compensation office. Six measurements with
+    new questions had not noticed.
     """
-    places = work.content["alltag"]["places"]
-    asked = [
-        (question, f"antwort.{key}")
-        for key in work.content["lagen"]["site"]["answers"]
-        for question in places.get(f"antwort.{key}", {}).get("questions", [])
-    ][::5]
-    index = read_json(dist / "daten" / "wissen" / f"index-{result['commit']}.json")
+    lagen, everyday = work.content["lagen"], work.content["alltag"]["places"]
+    use = {f"antwort.{key}" for key in lagen["site"]["answers"]}
+    own = {f"antwort.{key}" for key in (*lagen["own"], *lagen["claims"], lagen["guide"]["answer"])}
+    answers = {key for key in everyday if key.startswith("antwort.")}
+    meant = {"use": answers & use, "facts": answers - use - own}
+    questions = (
+        full_index["charts_asked"]
+        if group == "charts"
+        else {key: everyday[key].get("questions", []) for key in meant[group]}
+    )
+    known = {place["id"] for place in full_index["places"]}
+    asked = [(q, key) for key, listed in sorted(questions.items()) if key in known for q in listed]
+    only = {"today": "2026-12-25"} | ({} if group == "charts" else {"kinds": ["answer"]})
     script = """
-      const only = { today: "2026-12-24", kinds: ["answer"] };
-      answer(data.asked.map((q) => logic.hitsFor(data.index, q, "", only).map((h) => h.id)));
+      const ids = (q) => logic.hitsFor(data.index, q, "", data.only).map((hit) => hit.id);
+      answer(data.asked.map((q) => ids(q)));
     """
-    found = run_node(tmp_path, script, {"index": index, "asked": [q for q, _ in asked]})
-    missed = [q for (q, place), hits in zip(asked, found, strict=True) if place not in hits]
-    assert len(asked) >= 200
-    assert len(missed) <= len(asked) * 0.03, missed
+    missed = []
+    for start in range(0, len(asked), 1000):
+        part = asked[start : start + 1000]
+        data = {"index": full_index, "asked": [q for q, _ in part], "only": only}
+        hits = run_node(tmp_path, script, data)
+        missed += [q for (q, key), ids in zip(part, hits, strict=True) if key not in ids[:3]]
+    assert len(asked) >= {"use": 1100, "facts": 5500, "charts": 400}[group]
+    assert len({*missed} - MEANT) <= BEFORE[group], missed
 
 
 def test_a_single_word_leads_to_its_main_place(
