@@ -188,6 +188,13 @@ WHEN (NEW.decided_by IS NOT OLD.decided_by OR NEW.decided_at IS NOT OLD.decided_
  AND NOT (NEW.decided_by = 'system' AND NEW.state = 'hidden')
  AND NOT EXISTS (SELECT 1 FROM member m WHERE m.id = NEW.decided_by AND m.role = 'team' AND m.status = 'active')
 BEGIN SELECT RAISE(ABORT, 'edition: nur das Team entscheidet'); END;
+-- Ein Entscheid steht, bis ein anderer den Zustand ändert. Nur was die Seite vorläufig verborgen hat, übernimmt ein Mensch, ohne dass es dazwischen wieder
+-- sichtbar wird. Umgekehrt macht die Seite aus dem Entscheid eines Menschen nie einen vorläufigen. Sonst wären Regel und Einspruch weg.
+CREATE TRIGGER edition_decision_stays BEFORE UPDATE OF decided_by, decided_at, reason_code, reason ON edition
+WHEN NEW.state = OLD.state
+ AND (NEW.decided_by IS NOT OLD.decided_by OR NEW.decided_at IS NOT OLD.decided_at OR NEW.reason_code IS NOT OLD.reason_code OR NEW.reason IS NOT OLD.reason)
+ AND NOT (OLD.state = 'hidden' AND OLD.decided_by = 'system' AND NEW.decided_by <> 'system')
+BEGIN SELECT RAISE(ABORT, 'edition: der Entscheid steht schon'); END;
 
 -- Ein Ergebnis rechnet jemand aus dem Team, oder es ist die unveränderte Kopie von einer Fassung mit gleicher «basis».
 CREATE TRIGGER edition_result_source BEFORE INSERT ON edition_result

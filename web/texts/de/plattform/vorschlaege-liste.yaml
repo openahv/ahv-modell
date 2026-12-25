@@ -113,7 +113,7 @@ gemeinsam.keine: "Keine."
 gemeinsam.hinweis: "Die Liste entsteht aus den Einstellungen. Sie wertet nicht."
 
 # --- Die Regeln unter /regeln, je Kennung ein kurzer Name ---
-regel.respekt: "Beleidigungen, Drohungen und Vorwürfe"
+regel.respekt: "Beleidigungen, Drohungen und Vorwürfe ohne Beleg"
 regel.herabsetzung: "Herabsetzung"
 regel.privat: "Private Angaben und fremde Inhalte"
 regel.taeuschung: "Täuschung"
