@@ -133,12 +133,15 @@ export function barDraft(document, rule) {
 
 /** Wie es um den geheimen Link steht, Form Link. Was abgelehnt oder verborgen ist, bekommt keinen, bis sich Wörter oder Zahlen geändert haben. */
 export function linkOf(document) {
+  const [named, gate] = [!document.is_unnamed, document.link_gate];
+  if (gate) return { state: "closed", named, rule: gate.rule, reason: gate.reason, can_object_until: inDays(183, gate.at) };
   const refused = document.editions
     .filter(({ state, reason_code }) => (state === "rejected" || state === "hidden") && reason_code)
     .map(({ title, content, reason_code }) => ({ seal: sealOf(title, content), rule: reason_code }));
   const seal = sealOf(document.title, forOthers(document));
   const bar = [...refused, ...(document.bars ?? [])].find((one) => one.seal === seal);
-  return { state: bar ? "barred" : document.share_token ? "open" : "off", named: !document.is_unnamed, rule: bar?.rule ?? null, reason: null };
+  const state = bar ? "barred" : document.share_token ? "open" : "off";
+  return { state, named, rule: bar?.rule ?? null, reason: null };
 }
 
 /** Hinweise nach dem Anmelden, für die Sitzung. */

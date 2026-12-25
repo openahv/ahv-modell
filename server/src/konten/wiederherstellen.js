@@ -48,6 +48,15 @@ const AGAIN = {
     ],
     ["UPDATE profile SET hidden_at = ?, hidden_by = 'system', hidden_rule = ? WHERE member_id = ? AND hidden_at IS NULL", at, RESTORED, subject],
   ],
+  // Nur der geheime Link. Was erschienen ist, bleibt sichtbar. Schloss ihn das Team schon vor der Kopie, gilt der Entscheid von damals
+  link_closed: (subject, at) => [
+    [
+      "INSERT INTO link_gate (document_id, closed_at, closed_by, rule) SELECT id, ?, 'system', ? FROM document WHERE id = ? ON CONFLICT (document_id) DO NOTHING",
+      at,
+      RESTORED,
+      subject,
+    ],
+  ],
   // Ob jemand die Einwilligung zurückzog oder den Vorschlag in den Papierkorb legte, sagt die Liste nicht. Im Zweifel braucht es ein neues Ja
   editions_erased: (subject, at) => [
     [

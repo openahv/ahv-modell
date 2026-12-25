@@ -9,6 +9,7 @@ import { listCopies, loadInto, newestList, newKeyPair, readCopy, secretKey, writ
 import { copyIfDue, copyListIfChanged, warnIfMissing } from "../../src/konten/nachtkopie.js";
 import { decidePerson } from "../../src/konten/personen.js";
 import { applyList } from "../../src/konten/wiederherstellen.js";
+import { closeLink } from "../../src/oeffentlich/sperre.js";
 import { setOutside } from "../../src/plattform/abruf.js";
 import { runTasks } from "../../src/plattform/aufgaben.js";
 import { clock, db, queueMail } from "../../src/plattform/index.js";
@@ -145,6 +146,43 @@ test("verborgen und danach zurückgenommen: Auch nach dem Zurückspielen öffnet
   await compareLists();
 });
 
+test("ein geheimer Link, den das Team nach einer Meldung schloss, bleibt zu, und was erschienen ist, bleibt sichtbar", async (t) => {
+  const { server, documents } = await start(t);
+  const [before, after, never] = Object.values(documents);
+  const close = async (id) => {
+    await closeLink(await db.value("SELECT code FROM document WHERE id = ?", id), { rule: "respekt", reason: "Ein Satz." }, TEAM);
+    await rememberGone(id, "link_closed");
+  };
+  const visible = async () => (await db.all("SELECT document_id FROM visible_edition ORDER BY 1")).map((row) => row.document_id);
+  await close(before);
+  const [editions, closedAt] = [await visible(), clock.now()];
+  assert.ok(editions.includes(after));
+  advanceClock({ hours: 1 });
+  const { folder } = await writeCopy();
+  advanceClock({ hours: 1 });
+  await close(after);
+  const later = clock.now();
+  advanceClock({ hours: 1 });
+  await goBack(server, folder);
+  for (let round = 0; round < 2; round += 1) {
+    await applyList(); // zweimal schadet nicht
+    assert.deepEqual(
+      (await db.all("SELECT * FROM link_gate")).map(Object.values).sort(),
+      [
+        [before, closedAt, TEAM.id, "respekt", "Ein Satz."], // der Entscheid von damals gilt weiter
+        [after, later, "system", "zurueckgespielt", null],
+      ].sort(),
+    );
+  }
+  for (const id of [before, after, never]) await db.run("UPDATE document SET share_token = ? WHERE id = ?", `neuer-link-${id}`, id);
+  assert.deepEqual(
+    (await db.all("SELECT id FROM shared_draft")).map((row) => row.id),
+    [never],
+  );
+  assert.deepEqual(await visible(), editions);
+  await compareLists();
+});
+
 // Je Art ein Eintrag zu etwas, das in der Datenbank noch da ist. So sieht es nach dem Zurückspielen aus.
 const publicDocument = "SELECT id FROM document WHERE public_edition IS NOT NULL ORDER BY code LIMIT 1";
 const KINDS = {
@@ -156,6 +194,7 @@ const KINDS = {
   "hidden, Vorschlag": publicDocument,
   "hidden, Profil": "SELECT member_id FROM profile WHERE hidden_at IS NULL ORDER BY member_id LIMIT 1",
   withdrawn: publicDocument,
+  link_closed: publicDocument,
   blocked: "SELECT id FROM member WHERE status = 'active' AND role = 'member' ORDER BY id LIMIT 1",
   team_ended: "SELECT id FROM member WHERE role = 'team'",
   "revoked, gültig": "SELECT member_id FROM verification WHERE status = 'confirmed' ORDER BY member_id LIMIT 1",

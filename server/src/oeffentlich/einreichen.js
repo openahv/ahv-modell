@@ -156,6 +156,8 @@ export async function withdraw(id, number, what, member) {
 export async function share(id, { on, renew = false }, member) {
   const { shareToken } = await ownDraft(id, member);
   if (on && (await linkOf(id)).state === "barred") throw new ApiError("not_allowed");
+  // Nach einer Meldung abgeschaltet (sperre.js): Bis das Team ihn wieder zulässt, gibt es für das ganze Dokument keinen neuen
+  if (on && (await db.value("SELECT 1 FROM link_gate WHERE document_id = ?", id)) !== null) throw new ApiError("conflict");
   const token = on ? ((renew ? null : shareToken) ?? random.token()) : null;
   // Zwei Fenster schalten zugleich ein: Es gilt der Link, der zuerst da war, sonst hätte eines einen toten kopiert.
   await db.run(

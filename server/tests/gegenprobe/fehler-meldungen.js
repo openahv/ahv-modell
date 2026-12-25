@@ -19,6 +19,8 @@ const help = page("tests/browser/hilfe.test.js");
 const team = page("tests/browser/verwaltung.test.js");
 const hide = server("tests/meldungen/verbergen.test.js");
 const object = server("tests/meldungen/einspruch.test.js");
+const draft = server("tests/meldungen/entwurf.test.js");
+const names = server("tests/meldungen/namen.test.js");
 const editions = server("tests/verwaltung/fassungen.test.js");
 const content = page("tests/browser/melden-inhalte.test.js");
 
@@ -110,8 +112,8 @@ export const REPORTS = [
   alone(
     "die Mail-Adresse bleibt",
     "meldungen/aufgaben",
-    "reply_email IS NOT NULL AND closed_at < ?",
-    "reply_email IS NOT NULL AND closed_at < '' AND ? <> ''",
+    "WHERE reply_email IS NOT NULL AND closed_at < ?",
+    "WHERE reply_email IS NOT NULL AND closed_at < '' AND ? <> ''",
     "dreissig Tagen",
   ),
   alone("der Text bleibt", "meldungen/aufgaben", "UPDATE ticket SET body = NULL, context", "UPDATE ticket SET context", "dreissig Tagen"),
@@ -354,8 +356,8 @@ export const REPORTS = [
   hide(
     "nach «bleibt sichtbar» geht es nochmals",
     "meldungen/vorsorge",
-    "|| (await known(ticket)) !== null) continue",
-    ") continue",
+    "if ((await known(ticket)) !== null) continue",
+    "await known(ticket)",
     "Bedingung 2 und 3",
   ),
   hide("über eine ältere Fassung geht es nochmals", "meldungen/vorsorge", "number >= ?2", "number = ?2", "zuerst 2, dann 1"),
@@ -384,9 +386,37 @@ export const REPORTS = [
   hide(
     "ein falscher Link genügt für die Kopie",
     "meldungen/stelle",
-    "code = ? AND share_token = ?",
-    "code = ? AND share_token <> ?",
-    "aus einem Entwurf",
+    "shareToken ? await sharedDocument(name, shareToken) : null",
+    'await db.value("SELECT id FROM document WHERE code = ?", name)',
+    "nur mit dem gültigen Link",
+  ),
+  names(
+    "nach dem Zurückziehen steht der Name noch öffentlich da",
+    "meldungen/gespraech",
+    "await db.batch(await namesLeave([row.id]));",
+    "",
+    "zieht die Person die Meldung zurück",
+  ),
+  names(
+    "der Name im selben Fall bleibt",
+    "meldungen/offen",
+    "(o.id = t.id OR o.case_key = t.case_key)",
+    "o.id = t.id",
+    "einer anderen Person im selben Fall",
+  ),
+  names(
+    "nach Ablauf der Frist bleibt der Name für immer",
+    "meldungen/aufgaben",
+    "...(await namesLeave(last.map((row) => row.id))),",
+    "",
+    "läuft die Frist ab",
+  ),
+  draft(
+    "nach einer Sicherung geht ein abgeschalteter Link wieder",
+    "oeffentlich/sperre",
+    'await rememberGone(row.id, "link_closed");',
+    "",
+    "überlebt eine ältere Sicherung",
   ),
   // ---- Einspruch und Fassungen
   object(
@@ -416,6 +446,41 @@ export const REPORTS = [
     "WHERE d.code = ?1 AND e.number",
     "WHERE d.code = ?1 AND d.kind = 'proposal' AND e.number",
     "geschützt wie ein Vorschlag",
+  ),
+  draft(
+    "das Team schaltet Links ab, die niemand gemeldet hat",
+    "verwaltung/index",
+    "(await db.value(about, code)) === null",
+    "false",
+    "ab und lässt",
+  ),
+  draft(
+    "ein Entwurf geht nach jedem Speichern nochmals zu",
+    "meldungen/vorsorge",
+    "iif(?2 = 0, number = 0, number >= ?2)",
+    "number > ?2",
+    "nie mehr von selbst",
+  ),
+  draft(
+    "«Bleibt sichtbar» beim Entwurf gilt auch für den Vorschlag",
+    "meldungen/vorsorge",
+    "iif(?2 = 0, number = 0, number >= ?2)",
+    "true",
+    "zählen getrennt",
+  ),
+  draft(
+    "ein fremder Mensch erhebt Einspruch gegen den Link",
+    "meldungen/einspruch",
+    "link?.owner_id !== member.id || ",
+    "",
+    "nur von der Person selbst",
+  ),
+  draft(
+    "ohne gültigen Link in der ersten Meldung sieht das Team nichts",
+    "meldungen/faelle",
+    "rows.find((one) => one.document_id !== null || one.about_id !== null) ?? first",
+    "first",
+    "der gültige Link",
   ),
   object(
     "Sperre und Profil liegen im selben Fall",

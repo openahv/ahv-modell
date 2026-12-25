@@ -71,4 +71,4 @@ JOIN link_state s ON s.document_id = d.id AND NOT s.is_paused
 JOIN member m ON m.id = d.owner_id AND m.status = 'active'
 JOIN verification v ON v.id = (SELECT id FROM verification WHERE member_id = m.id AND status = 'confirmed' ORDER BY decided_at DESC LIMIT 1)
 LEFT JOIN profile p ON p.member_id = m.id
-WHERE d.share_token IS NOT NULL AND d.deleted_at IS NULL;
+WHERE d.share_token IS NOT NULL AND d.deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM link_gate g WHERE g.document_id = d.id);

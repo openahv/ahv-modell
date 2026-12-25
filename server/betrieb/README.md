@@ -33,6 +33,7 @@ steht nachher im Protokoll der Verwaltung, mit «befehl» statt eines Namens. De
 | **Einmal im Monat:** Lässt sich die neuste Kopie wirklich einspielen? | `kopie-pruefen`. Dauert zwei Minuten, läuft nur im Arbeitsspeicher und ändert nichts. Es fragt nach dem Zugang zum Speicher, dem Geheimnis und einem der zwei Schlüssel |
 | Wie schnell ist das System, und verrät es etwas über fremde Konten? | `messen --wo test`, nach jedem grossen Umbau. Legt ein Konto an und räumt es wieder weg, darum nie auf der echten Seite |
 | Zurückspielen | [zurueckspielen.md](zurueckspielen.md), mit `nach-ruecksprung`, `zurueckspielen` und, falls der Server aus Versehen Konten löschte, `loeschungen-zuruecknehmen` |
+| Nach dem Zurückspielen bleibt ein geheimer Link zu, und die Meldung dazu fehlt | Zuerst mit der Person reden. Dann `link-zulassen K7M2QX`, mit der Kennung ihres Entwurfs |
 
 Zum Einrichten gibt es dazu `schluessel`, `ablage-einrichten` und `ueben-einrichten`.
 
