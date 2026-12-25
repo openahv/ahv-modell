@@ -9,8 +9,20 @@ import { FILES, machine, SAMPLE } from "./rechner.js";
 const modules = "../../../web/static/js/plattform/";
 const { PACE } = await import(`${modules}arbeitsplatz/speichern.js`);
 const { call, callAll } = await import(`${modules}api.js`);
-Object.assign(PACE, { device: 5, account: 40, foreign: 40, retry: [60, 60, 60, 60] });
+const FAST = { device: 5, account: 40, foreign: 40, retry: [60, 60, 60, 60] };
+Object.assign(PACE, FAST);
 export { call, callAll, machine, preview };
+/**
+ * Was die Person ab jetzt tippt, geht noch nicht ins Konto. So kommt ein anderes Gerät sicher dazwischen, auch auf einem vollen Laptop.
+ * @returns {() => void} Jetzt geht es hinein
+ */
+export function holdSaving() {
+  Object.assign(PACE, { account: 60_000, foreign: 60_000 });
+  return () => {
+    Object.assign(PACE, FAST);
+    window.dispatchEvent(new Event("online"));
+  };
+}
 // Was die Seite als unseren Fehler meldet, lässt die Prüfung scheitern, auch wenn die Person nur «lädt nicht» liest.
 const faults = [];
 globalThis.reportError = (error) => faults.push(error);
@@ -165,6 +177,7 @@ async function toList() {
 }
 // Jede Prüfung hinterlässt die Liste. So ist nichts mehr besetzt, was die nächste braucht.
 afterEach(async () => {
+  Object.assign(PACE, FAST);
   preview.break("");
   screen.isWide = true;
   lost.clear();

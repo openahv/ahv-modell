@@ -133,8 +133,10 @@ async function rich({ codes = false } = {}) {
 
   const document = await publish(id, NAME, "K7M2QX");
   const legal = ticket({ kind: "threat", about_id: id, document_id: document, evidence: `Drohung von ${NAME}` });
-  const own = ticket({ member_id: id, reporter_name: NAME, reply_email: MAIL });
-  const quiet = ticket({ reply_email: MAIL.toUpperCase(), body: `Ohne Anmeldung geschrieben, ${NAME}`, kind: "broken" });
+  // Auch in der öffentlichen Antwort nennt das Team sie, obwohl es das nicht soll
+  const said = { outcome: "Frau Quittenbaum hat recht, die Zahl ist berichtigt.", outcome_public: 1 };
+  const own = ticket({ member_id: id, reporter_name: NAME, reply_email: MAIL, ...said });
+  const quiet = ticket({ reply_email: MAIL.toUpperCase(), body: `Ohne Anmeldung geschrieben, ${NAME}`, kind: "broken", ...said });
   const quietLegal = ticket({ reply_email: MAIL, reporter_name: NAME, body: "Ohne Anmeldung eine Drohung gemeldet", kind: "threat" });
   await db.batch([
     ["INSERT INTO shelf (member_id, ref, position, added_at) VALUES (?, 'vorschlag:K7M2QX', 1, ?)", id, clock.now()],
@@ -196,6 +198,11 @@ test("nach dem Löschen steht in keiner Tabelle mehr Name oder Adresse, ausser i
     { ...(await db.one("SELECT body, reporter_name, reply_email FROM ticket WHERE id = ?", quietLegal)) },
     { body: "Ohne Anmeldung eine Drohung gemeldet", reporter_name: null, reply_email: null },
     "im offenen Rechtsfall bleibt der Text, aber nicht, wer ihn schrieb",
+  );
+  assert.deepEqual(
+    (await server.call("GET", "/public/outcomes")).body.items.map((item) => item.outcome),
+    Array(2).fill("Frau … hat recht, die Zahl ist berichtigt."),
+    "die öffentlichen Antworten bleiben, der Name nicht",
   );
   assert.deepEqual({ ...(await db.one("SELECT code, number FROM tombstone")) }, { code: "K7M2QX", number: 1 });
   assert.equal(lastMail(server, MAIL).template, "account_deleted");

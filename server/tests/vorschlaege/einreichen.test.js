@@ -324,10 +324,80 @@ test("geheimer Link: ein, erneuern mit Rückfrage, aus", async () => {
 });
 
 test("verborgen: Der Link zeigt nichts, und es steht da", async (t) => {
-  tweak(t, (doc) => ({ ...doc, status: "hidden", share_token: "abc", editions: [{ ...doc.editions[0], state: "hidden" }] }));
+  tweak(t, (doc) => ({
+    ...doc,
+    status: "hidden",
+    share_token: "abc",
+    link: { state: "paused", named: true, rule: null, reason: null },
+    editions: [{ ...doc.editions[0], state: "hidden" }],
+  }));
   const page = await open();
-  await page.see("Zurzeit kann das niemand ausser Ihnen und dem Team lesen. Der geheime Link zeigt zurzeit nichts.");
+  await page.see(WORDS["liest.verborgen"]);
   await page.see("Fassung 1: Verborgen,");
+});
+
+test("nach einem Verbergen durch das Team: Ein neuer Link zum geänderten Entwurf gilt, und es steht da", async (t) => {
+  const link = { state: "open", named: true, rule: null, reason: null };
+  tweak(t, (doc) => ({ ...doc, status: "hidden", share_token: "abc", link, editions: [{ ...doc.editions[0], state: "hidden" }] }));
+  const page = await open();
+  await page.see(
+    "Die erschienene Fassung kann zurzeit niemand ausser Ihnen und dem Team lesen. Den neusten Entwurf sieht auch, wer den geheimen Link hat.",
+  );
+  page.hides(WORDS["link.pause"]);
+});
+
+test("vorläufig abgeschalteter Link zu einem Entwurf: kein Knopf, den der Server ohnehin ablehnt, und es steht da, warum", async (t) => {
+  let share_token = null;
+  tweak(t, (doc) => ({ ...doc, share_token, link: { state: "paused", named: true, rule: null, reason: null } }));
+  for (share_token of ["abc", null]) {
+    const page = await open();
+    await page.see(WORDS["link.pause"]);
+    page.hides(WORDS["link.wer"]);
+    assert.ok(document.querySelector(".e-share button, .e-share input") === null);
+  }
+});
+
+test("gesperrter Stand: kein Link und kein Knopf, aber Grund, Regel und der Weg weiter", async (t) => {
+  const link = { state: "barred", named: true, rule: "respekt", reason: "Der erste Satz beschimpft jemanden." };
+  tweak(t, (doc) => ({ ...doc, link }));
+  const page = await open();
+  await page.see(WORDS["link.gesperrt"]);
+  await page.see("Grund: Der erste Satz beschimpft jemanden.");
+  assert.ok(document.querySelector('.e-share a[href="/regeln#respekt"]') !== null);
+  assert.ok(document.querySelector(".e-share button, .e-share input") === null);
+});
+
+test("vom Team abgeschalteter Link: kein neuer, aber Grund, Regel und Einspruch gegen genau diesen Entscheid", async (t) => {
+  const received = [];
+  const link = { state: "closed", named: true, rule: "respekt", reason: "Beschimpft jemanden.", can_object_until: "2999-01-01T00:00:00.000Z" };
+  tweak(t, (doc) => ({ ...doc, link }));
+  const page = await open();
+  await page.see(WORDS["link.abgeschaltet"]);
+  await page.see("Grund: Beschimpft jemanden.");
+  assert.ok(document.querySelector('.e-share a[href="/regeln#respekt"]') !== null);
+  assert.ok(document.querySelector(".e-share input") === null);
+  const buttons = [...document.querySelectorAll(".e-share button")];
+  assert.deepEqual(
+    buttons.map((node) => node.textContent),
+    [KONTEN["einspruch.erheben"]],
+  );
+  const real = HANDLERS.createTicket;
+  t.mock.method(HANDLERS, "createTicket", (request) => {
+    received.push([request.body.kind, request.body.subject]);
+    return real(request);
+  });
+  buttons[0].click();
+  await page.fill("Warum sind Sie nicht einverstanden?", "Das ist kein Vorwurf.");
+  await page.press("Senden");
+  await until(() => received.length, "Nichts gesendet");
+  assert.deepEqual(received, [["appeal", "entwurf:Q5KB9T"]]);
+});
+
+test("nach einem Widerruf der Einwilligung sagt die Seite, dass der Name fehlt", async (t) => {
+  tweak(t, (doc) => ({ ...doc, link: { ...doc.link, named: false } }));
+  const page = await open();
+  await page.see(WORDS["link.wer_ohne_name"]);
+  page.hides(WORDS["link.wer"]);
 });
 
 test("ohne Bestätigung: kein Formular und kein Link, aber der Weg zum Konto", async () => {

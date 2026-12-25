@@ -390,6 +390,9 @@ def write_model(dist: Path) -> None:
     Every note, draft and result names it. Browser and server read the same file. The commit is for
     people and changes with every build. ``fingerprint`` changes only with the model itself, so it
     alone says whether a proposal was computed with the model of today.
+
+    People's own charts and talks also show series of our charts, and those change without the
+    model. For them ``modell-grafiken.json`` holds the same with a fingerprint over both.
     """
     stand = json.loads((dist / "daten" / "stand.json").read_text(encoding="utf-8"))
     runs = json.loads((dist / "daten" / "laeufe.json").read_text(encoding="utf-8"))
@@ -400,6 +403,11 @@ def write_model(dist: Path) -> None:
         "data_as_of": f"{runs['model']['base_year']}-12-31",
     }
     write(dist / "daten" / FOLDER / "modell.json", json.dumps(model))
+    known = dist / "daten" / "fakten" / "pruefwert.json"
+    series = json.loads(known.read_text(encoding="utf-8"))["fingerprint"] if known.is_file() else ""
+    both = hashlib.sha256(f"{model['fingerprint']}\n{series}\n".encode()).hexdigest()
+    charts = json.dumps({**model, "fingerprint": both})
+    write(dist / "daten" / FOLDER / "modell-grafiken.json", charts)
 
 
 def write_moves(dist: Path) -> None:

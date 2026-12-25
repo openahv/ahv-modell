@@ -68,8 +68,8 @@ test("Ist der Vortrag erschienen, findet niemand die Notizen: Seite, Liste, Prof
       `INSERT INTO edition_result (document_id, number, model_fingerprint, model_version, data_as_of, card, result, computed_by, computed_at)
        VALUES (?, 1, ?, '2.0.0', '2025-12-31', 'null', ?, 'b', ?)`,
       id,
-      server.model().fingerprint,
-      JSON.stringify({ model: server.model(), series: {}, computed_at: now }),
+      server.model("chart").fingerprint,
+      JSON.stringify({ model: server.model("chart"), series: {}, computed_at: now }),
       now,
     ],
     ["UPDATE edition SET state = 'public', decided_by = 'b', decided_at = ?, published_at = ? WHERE document_id = ?", now, now, id],

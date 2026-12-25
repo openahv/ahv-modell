@@ -101,6 +101,13 @@ export function testInWords(t, { test, state, months, used }) {
   return state === "met" ? t("ziel.nie", { jahr: test.never_until }) : t("ziel.doch", { wann: used, jahr: test.never_until });
 }
 
+/** Dasselbe als kleine Schilder. Bild und Text rechnen für alle mit dem mittleren Szenario, und das steht davor. */
+export function goalChips(t, tests) {
+  const chips = tests.map((test) => testInWords(t, test)).filter(Boolean);
+  const isComputed = tests.some(({ state }) => state === "met" || state === "missed");
+  return [isComputed ? el("span", { class: "p-hint" }, t("ziel.womit")) : null, ...chips.map((text) => el("span", { class: "r-chip" }, text))];
+}
+
 /** Wie der Fonds mit dem Vorschlag verläuft: wann er unter den Richtwert des Gesetzes fällt und wo er am tiefsten steht. */
 /** Was mit den eigenen Annahmen der Person herauskäme, und welche das sind. Die übrigen Zahlen gelten für die Annahmen des Bundes. */
 export const ownInWords = (ctx, monate) => [ctx.t("zeile.eigene", { name: ctx.author, monate }), ctx.describeOwn?.()].filter(Boolean).join(" ");

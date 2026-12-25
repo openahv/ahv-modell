@@ -45,34 +45,79 @@ export const wordsOf = (text) =>
 /** Zwei Namen mit demselben Kern sehen gleich aus, auch in anderer Reihenfolge oder mit anderen Akzenten. */
 export const coreOf = (name) => wordsOf(name).sort().join(" ");
 
-/** «Anna-Maria Müller» -> «anna-maria-mueller». Umlaute werden ausgeschrieben, wie man es hier gewohnt ist. */
-export function slugOf(name) {
-  const spelled = name
-    .toLowerCase()
-    .normalize("NFC")
-    .replace(/[äöü]/g, (sign) => ({ ä: "ae", ö: "oe", ü: "ue" })[sign]);
-  const slug = plainText(spelled)
+/** So, wie der Name in einer Adresse steht: «Anna-Maria Müller» -> «anna-maria-mueller». Umlaute werden ausgeschrieben, wie man es hier gewohnt ist. */
+const dashed = (name) =>
+  plainText(
+    name
+      .toLowerCase()
+      .normalize("NFC")
+      .replace(/[äöü]/g, (sign) => ({ ä: "ae", ö: "oe", ü: "ue" })[sign]),
+  )
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^[^a-z]+|-+$/g, "")
-    .slice(0, 36)
-    .replace(/-+$/, "");
+    .replace(/^[^a-z]+|-+$/g, "");
+
+/** Der letzte Teil der Adresse des Profils. */
+export function slugOf(name) {
+  const slug = dashed(name).slice(0, 36).replace(/-+$/, "");
   return slug.length >= 3 ? slug : `person-${slug || "neu"}`;
 }
 
+const WORD = /[\p{L}\p{M}'’]+/gu;
+const isCapital = (word) => /^\p{Lu}/u.test(word);
+const plainWord = (word) => wordsOf(word).join("");
+
+// Zusätze in Namen: «Hans von der Au», «Anna de la Cruz». Klein geschrieben erkennt man daran niemanden, und sie stehen in jedem anderen Satz auch.
+// Eine feste Liste, denn wer «Anna muster» eintippt, heisst trotzdem Muster.
+const PARTICLES = new Set(
+  "von vom zu zum zur der den dem des und am an auf im in de del della delle dei di da do dos das du la le les el al y e van ten ter".split(" "),
+);
+/** Kurz oder ein Zusatz: «Xu», «De». Ein solches Wort gilt nur als Name, wo es gleich dasteht oder gross beginnt. */
+const isWeak = (plain) => plain.length <= 2 || PARTICLES.has(plain);
+
+/** Die Wörter eines Namens, so wie sie dastehen, ohne die Zusätze. Besteht er nur aus solchen, zählen sie doch. */
+function wordsOfName(name) {
+  const all = name.match(WORD) ?? [];
+  const own = all.filter((word) => !PARTICLES.has(word));
+  return own.length ? own : all;
+}
 // Wörter, an denen man eine Person erkennt, auch so, wie sie in einer Adresse stehen: «Müller» -> muller, mueller
 const tellingWords = (names) =>
-  [...new Set(names.flatMap((name) => [...wordsOf(name), ...slugOf(name).split("-")]))].filter((word) => word.length > 2);
+  new Set(
+    names
+      .flatMap(wordsOfName)
+      .flatMap((word) => [plainWord(word), ...dashed(word).split("-")])
+      .filter((word) => !isWeak(word)),
+  );
 
 /**
- * Ersetzt in einem Satz jeden dieser Namen und jede Mail-Adresse durch «…». Für das Protokoll, das drei Jahre bleibt: Löscht jemand das Konto, darf der
- * Name auch dort nirgends stehen.
+ * Ersetzt in einem Satz jeden dieser Namen und jede Mail-Adresse durch «…». Für Sätze, die länger bleiben als das Konto: das Protokoll und «Was wurde
+ * daraus?». Löscht jemand das Konto, darf der Name auch dort nirgends stehen.
  */
 export function withoutNames(text, names) {
-  const words = new Set(tellingWords(names));
-  return text.replace(/\S+@\S+/g, "…").replace(/[\p{L}\p{M}'’]+/gu, (word) => {
-    const plain = wordsOf(word).join("");
-    return words.has(plain) || words.has(plain.replace(/s$/, "")) ? "…" : word;
+  const words = tellingWords(names);
+  const weak = names.flatMap(wordsOfName).filter((word) => isWeak(plainWord(word)));
+  const [exact, plainWeak] = [new Set(weak), new Set(weak.map(plainWord).filter(Boolean))];
+  return text.replace(/\S+@\S+/g, "…").replace(WORD, (word) => {
+    const plain = plainWord(word);
+    const owner = plain.replace(/s$/, ""); // «Annas Beleg»
+    if (words.has(plain) || words.has(owner) || exact.has(word)) return "…";
+    return isCapital(word) && (plainWeak.has(plain) || (owner.length === 2 && plainWeak.has(owner))) ? "…" : word;
   });
+}
+
+/**
+ * Steht ein kurzer Name in diesen Wörtern einer Adresse? Nur neben seinem Nachbarn, auch zusammengeschrieben: «xu-bo», «von-der-au», «vonderau». «/de/»
+ * allein ist nichts, auch wenn jemand De Luca heisst.
+ */
+function isShortNameIn(words, name) {
+  const [all, own] = [name.match(WORD) ?? [], new Set(wordsOfName(name))];
+  const text = ` ${words.join(" ")} `;
+  const isThere = (part) => text.includes(` ${part.join(" ")} `) || words.includes(part.join(""));
+  const parts = all.flatMap((_, from) => all.slice(from).map((_, more) => all.slice(from, from + more + 1)));
+  return parts
+    .filter((part) => part.length >= Math.min(2, all.length) && part.some((word) => own.has(word) && isWeak(plainWord(word))))
+    .map((part) => part.map(plainWord))
+    .some((part) => isThere(part) || (all.length === 2 && isThere(part.toReversed())));
 }
 
 /** Steht einer dieser Namen in der Adresse, bleibt nur ihr vorderer Teil: «https://www.beispiel.ch/personen/anna-muster» -> «https://www.beispiel.ch/». */
@@ -83,8 +128,9 @@ export function addressWithoutNames(url, names) {
   } catch {
     // Kaputte Prozentzeichen, dann eben ohne
   }
-  const words = wordsOf(text).join(" ");
-  return tellingWords(names).some((word) => words.includes(word)) ? `${url.origin}/` : url.href;
+  const words = wordsOf(text);
+  const isNamed = [...tellingWords(names)].some((word) => words.join(" ").includes(word)) || names.some((name) => isShortNameIn(words, name));
+  return isNamed ? `${url.origin}/` : url.href;
 }
 
 /** Eine freie Adresse für das Profil. Gibt es den Namen schon, bekommt der neue eine Nummer. */

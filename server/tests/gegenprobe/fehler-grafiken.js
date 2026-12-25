@@ -37,11 +37,13 @@ const stored = at("src/ergebnisse/staende.js", "oeffentlich");
 const bench = at("G/werkbank.js", "werkstatt");
 const check = at("G/pruefung.js", "freigabe");
 const values = at("G/stand.js", "freigabe");
+const slides = at("G/folienbau.js", "freigabe");
 const shownAs = at("G/veroeffentlicht.js", "freigabe");
 const approve = at("../web/static/js/plattform/vorschlaege/freigabe.js", "freigabe");
 const kinds = at("../web/static/js/plattform/vorschlaege/arten.js", "freigabe");
 const shared = at("../web/static/js/plattform/vorschlaege/geteilt.js", "freigabe");
 const submits = at("../web/static/js/plattform/vorschlaege/einreichen.js", "freigabe");
+const link = (...fault) => ({ ...submits(...fault), tests: ["tests/vorschlaege/einreichen.test.js"] });
 
 export const CHARTS = [
   // ---- Regeln gegen Täuschung
@@ -423,6 +425,11 @@ export const CHARTS = [
   bench("Übernimmt ein anderes Fenster beim Laden, schreiben beide", "rules, onMade: hold.watch }", "rules }"),
   // ---- Freigeben im Team
   stored("Eine neue Quellenangabe gilt als neue Zahl", '"computed_at", "sources", "as_of"', '"computed_at"'),
+  stored("Ein neuer Satz neben den Zahlen gilt als neue Zahl", '{ guide: "text", breaks: "short" }', "{}"),
+  stored("Ein anderer Richtwert gilt nicht als neue Zahl", '"sources", "as_of"]);', '"sources", "as_of", "guide"]);'),
+  link("Ein vorläufig abgeschalteter Link bietet einen Knopf an, den der Server ablehnt", 'doc.link.state === "paused"', "false"),
+  stored("Eine neue Faktengrafik bleibt unbemerkt", 'kind === "proposal" ? "daten/plattform/modell.json"', 'kind ? "daten/plattform/modell.json"'),
+  stored("Neue Faktendaten lassen Vorschläge neu rechnen", '[siteModel(), siteModel("chart")]', '[siteModel("chart"), siteModel("chart")]'),
   check("Eine andere Reihe unter derselben Kennung fällt nicht auf", "[ref, setting ?? null]", "[setting ?? null]"),
   check("Vertauschte Folien fallen nicht auf", 'other("reihenfolge", order(old.slides, now.slides), order(now.slides, old.slides));', ""),
   check("Die Deutung fehlt in der Liste für das Team", '{ field: "deutung", texts: [chart.opinion] },', ""),
@@ -444,9 +451,18 @@ export const CHARTS = [
   approve("Zahlen aus der Tabelle gelten als getippt", "return node === reading ? [] : [...node.children].flatMap(partsToMark);", "return [node];"),
   approve("Grafiken fehlen nach einem neuen Modell", "await resultOf(item.kind, item.input,", 'await resultOf("proposal", item.input,'),
   approve("Ein anderes Ergebnis verschwindet ohne Frage", 'details.kind !== "proposal" && checks.some', "false && checks.some"),
+  shownAs("Ohne Namen sieht eine fremde Grafik aus wie von OpenAHV", "view.author.name ? view : {", "true ? view : {"),
+  slides("Auf der Titelfolie steht ein Satzstück statt eines Namens", "...(isUnnamed ? []", "...(false ? []"),
+  link("Ein gesperrter Stand bietet einen Link an", '["barred", "closed"].includes', '["closed"].includes'),
+  link("Ein abgeschalteter Link lässt sich neu erstellen", '["barred", "closed"].includes', '["barred"].includes'),
+  link(
+    "Nach einem Verbergen durch das Team heisst es, der neue Link zeige nichts",
+    'link ? [t("liest.verborgen_fassung"), t("liest.alle_link")] : ',
+    "",
+  ),
   kinds("Eine Meldung nennt jede Grafik «Vorschlag»", "`${PAGE[kind].slice(1)}:${code}", "`vorschlag:${code}"),
-  submits("Der Knopf für den Einspruch bleibt nach der Frist stehen", "until && until > new Date().toISOString()", "true"),
-  submits("Das Fenster für den Einspruch liegt hinter dem Formular", 'root.closest("dialog[open]")?.close();', ""),
+  submits("Der Knopf für den Einspruch bleibt nach der Frist stehen", "!until || until <= new Date().toISOString()", "!until"),
+  submits("Das Fenster für den Einspruch liegt hinter dem Formular", "dialog?.close();", ""),
   kinds("Bei Grafiken steht «Vorschlag»", 'if (kind === "proposal") return t;', "return t;"),
-  shared("Der geheime Schlüssel steht im Bild", "address: `${location.host}/teilen` }", "address: location.href }"),
+  shared("Der geheime Schlüssel steht im Bild", 'address: siteAddress("/teilen") }', "address: location.href }"),
 ];

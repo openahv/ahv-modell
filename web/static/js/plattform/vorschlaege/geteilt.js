@@ -10,8 +10,12 @@ async function showOwn(host, doc, t) {
   const body = el("div", {});
   host.append(el("h2", {}, doc.title), body);
   try {
-    const [{ showView }, { wordsFor }] = await Promise.all([import("../grafiken/veroeffentlicht.js"), import("../grafiken/werkbank.js")]);
-    await showView(body, doc, { t: await wordsFor(doc.kind), address: `${location.host}/teilen` });
+    const [{ showView }, { wordsFor }, { siteAddress }] = await Promise.all([
+      import("../grafiken/veroeffentlicht.js"),
+      import("../grafiken/werkbank.js"),
+      import("../grafiken/mitnehmen.js"),
+    ]);
+    await showView(body, doc, { t: await wordsFor(doc.kind), address: siteAddress("/teilen") });
   } catch (error) {
     console.error(error);
     clear(body).append(el("p", { class: "hinweis", role: "alert" }, t("zustand.unfertig")));

@@ -119,7 +119,7 @@ function asIndex(series, year, ref) {
 
 /** Alle Jahre jeder Reihe in der Form ChartValues. Das legt die Freigabe ab, und daraus zeichnet present(). */
 async function valuesOf(content) {
-  const [offer, offers, model] = await Promise.all([loadOffer(), loadOffers(), currentModel()]);
+  const [offer, offers, model] = await Promise.all([loadOffer(), loadOffers(), currentModel("chart")]);
   const reason = blockedBy(content, offers);
   if (reason) throw new MissingSeries(reason, "blocked"); // auch bei der Freigabe: So kommt keine Grafik mit zwei Einheiten auf einer Achse heraus
   const loaded = await Promise.all(content.series.map((one) => (isRun(one) ? runSeries(one, offer) : factSeries(one))));
@@ -236,5 +236,5 @@ export async function computeValues(content) {
       series[`${slide.id}.s1`] = { ...one, x: [slide.number.x], y: [value], breaks: undefined };
     }
   }
-  return { model: await currentModel(), series, computed_at: new Date().toISOString() };
+  return { model: await currentModel("chart"), series, computed_at: new Date().toISOString() };
 }

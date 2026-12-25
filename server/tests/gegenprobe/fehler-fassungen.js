@@ -104,8 +104,8 @@ export const EDITIONS = [
   // ---- Ergebnis ablegen
   store(
     "ein neuer Commit macht alle Ergebnisse alt",
-    "const { fingerprint } = await siteModel();",
-    "const { commit: fingerprint } = await siteModel();",
+    "const fingerprints = await todaysFingerprints();",
+    'const fingerprints = [(await siteModel()).commit, (await siteModel("chart")).commit];',
     "gleiches Modell",
   ),
   store("der Browser bestimmt, welcher Commit dasteht", "JSON.stringify(one && { ...one, model })", "JSON.stringify(one)", "glaubt der Server"),

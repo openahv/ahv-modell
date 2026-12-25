@@ -25,9 +25,13 @@ const LEVERS = {
 };
 const modelAt = (letter, version = "2.0.0") => ({ version, commit: letter.repeat(40), fingerprint: letter.repeat(64), data_as_of: "2025-12-31" });
 
+/** Dasselbe für Grafiken und Vorträge. Ihr Prüfwert hängt auch an den Reihen der Faktengrafiken. */
+const chartModel = (model, series) => ({ ...model, fingerprint: model.fingerprint.slice(0, 32) + series.repeat(32) });
+
 /** Was der Bau der Seite dem Server mitgibt. */
 export const FILES = {
   "daten/plattform/modell.json": JSON.stringify(modelAt("a")),
+  "daten/plattform/modell-grafiken.json": JSON.stringify(chartModel(modelAt("a"), "0")),
   "daten/recht/regler.json": JSON.stringify({
     levers: Object.fromEntries(Object.entries(LEVERS).map(([name, range]) => [name, { range }])),
     assumptions: { neue_renten: { names: ["andere"] } },
@@ -41,15 +45,20 @@ export const contentOf = (code = "K7M2QX") => structuredClone(PROPOSALS.find((on
 
 /**
  * @param {object} [options] wie bei newServer
- * @returns ein Server mit `member(id)`, `team(id)` und `newModel(letter, version)` und `newBuild(letter)`
+ * @returns ein Server mit `member(id)`, `team(id)`, `newModel(letter, version)`, `newSeries(letter)` und `newBuild(letter)`. model(kind): das Modell von heute
  */
 export async function start(options = {}) {
   const server = await newServer({ stage: 3, ...options, files: { ...FILES, ...options.files } });
   const known = {
     text: server.environment.files.text,
     model: modelAt("a"),
+    series: "0",
   };
-  server.environment.files.text = async (path) => (path === "daten/plattform/modell.json" ? JSON.stringify(known.model) : known.text(path));
+  const modelFor = (kind = "proposal") => (kind === "proposal" ? known.model : chartModel(known.model, known.series));
+  server.environment.files.text = async (path) => {
+    if (path === "daten/plattform/modell.json") return JSON.stringify(modelFor());
+    return path === "daten/plattform/modell-grafiken.json" ? JSON.stringify(modelFor("chart")) : known.text(path);
+  };
 
   const as = async (id, more) => {
     await addMember(id, more);
@@ -63,7 +72,11 @@ export async function start(options = {}) {
   };
   return {
     ...server,
-    model: () => known.model,
+    model: modelFor,
+    /** Eine Zahl in einer Faktengrafik ist anders, das Modell ist dasselbe. */
+    newSeries: (letter) => {
+      known.series = letter;
+    },
     newModel: (letter, version) => {
       known.model = modelAt(letter, version);
     },
