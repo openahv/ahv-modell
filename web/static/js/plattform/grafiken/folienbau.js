@@ -5,6 +5,7 @@
 //   host.append(toNode(drawPage(pages[0], t)));
 
 import { textsOf } from "../texte.js";
+import { cleanAll } from "../zeichen.js";
 import { buildPlot, INK, label } from "./aufbau.js";
 import { shape } from "./knoten.js";
 import { aroundOwn } from "./rand.js";
@@ -397,7 +398,8 @@ function sourcePages(slide, sources, about) {
  *   Fassung (ChartValues). scenarios: beim Vorführen gewechseltes Szenario je Folie
  * @returns {Promise<Page[]>}
  */
-export async function composeDeck(content, { author, isUnnamed = false, address, stored = null, scenarios = {} }) {
+export async function composeDeck(given, { isUnnamed = false, address, stored = null, scenarios = {}, ...rest }) {
+  const { content, author } = cleanAll({ content: given, author: rest.author }); // ältere Entwürfe: Aus U+000B wird ein Umbruch, bevor jemand die Breite misst
   const [t, offers] = await Promise.all([textsOf("grafiken"), loadOffers()]);
   const about = { t, author, isUnnamed, address, offers, now: stored?.computed_at ?? new Date().toISOString() };
   const single = await Promise.all(

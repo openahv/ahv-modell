@@ -129,6 +129,8 @@ mit `new ApiError("not_found")`, die Wörter stehen in der Schnittstelle unter `
   Dokument gehört, sagt `ownerOf(id)` aus `src/dokumente/arbeitsfassung.js`.
 - **Werte stehen nie im SQL-Text,** immer als Fragezeichen. Ein Test liest den Quelltext darauf durch. Gesucht wird mit
   `instr(lower(spalte), lower(?)) > 0`, denn D1 nimmt in `LIKE` höchstens 50 Bytes an.
+- **Steuerzeichen kommen nicht in die Datenbank.** Die Verteilung macht aus U+000B einen Umbruch und nimmt die übrigen weg, bevor sie die Form
+  prüft (`cleanAll()` in `web/static/js/plattform/zeichen.js`). Passwörter bleiben, wie sie sind. NUL und halbe Zeichen lehnt sie weiter ab.
 - **Zweimal dasselbe ist kein Fehler.** Geht eine Antwort verloren, sendet der Browser nochmals. Neues trägt darum eine Kennung vom Browser, und wer
   dasselbe nochmals speichert, bekommt den gültigen Stand mit 200. Nur ein anderer Inhalt mit altem Stand gibt 409.
 - **Ein Abgleich mit `since` greift 30 Sekunden zurück,** sonst fehlt für immer, was genau dazwischen gespeichert wurde. Der Browser übergeht, was er

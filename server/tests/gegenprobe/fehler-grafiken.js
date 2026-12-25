@@ -27,6 +27,10 @@ const state = at("G/stand.js", "eigene");
 const beside = at("G/rand.js", "eigene");
 const slide = at("G/folienbau.js", "folien");
 const office = at("G/powerpoint.js", "folien");
+const drawing = at("G/knoten.js", "folien");
+const signs = at("../web/static/js/plattform/zeichen.js", "folien");
+const pasted = at("G/werkbank.js", "werkstatt");
+const body = (name, from, to) => ({ ...at("src/rahmen/verteilung.js", "folien")(name, from, to), tests: ["tests/rahmen/zeichen.test.js"] });
 const editor = at("G/bearbeiten.js", "werkstatt");
 const decks = at("G/folien.js", "werkstatt");
 const show = at("G/vorfuehren.js", "werkstatt");
@@ -428,6 +432,12 @@ export const CHARTS = [
   stored("Ein neuer Satz neben den Zahlen gilt als neue Zahl", '{ guide: "text", breaks: "short" }', "{}"),
   stored("Ein anderer Richtwert gilt nicht als neue Zahl", '"sources", "as_of"]);', '"sources", "as_of", "guide"]);'),
   link("Ein vorläufig abgeschalteter Link bietet einen Knopf an, den der Server ablehnt", 'doc.link.state === "paused"', "false"),
+  office("Steuerzeichen machen die PowerPoint-Datei kaputt", "cleanAll({ pages: given,", "({ pages: given,"),
+  drawing("Steuerzeichen machen das Bild kaputt", "cleanText(String(text))", "String(text)"),
+  slide("U+000B eines alten Entwurfs wird erst nach dem Messen ein Umbruch", "cleanAll({ content: given,", "({ content: given,"),
+  signs("Zwei Wörter kleben aneinander", 'text.replaceAll("\\v", "\\n")', "text"),
+  body("Der Server speichert Steuerzeichen", "const clean = cleanAll(body);", "const clean = body;"),
+  pasted("Eingefügte Steuerzeichen bleiben im Feld", 'document.addEventListener("input", cleanField, true);', ""),
   stored("Eine neue Faktengrafik bleibt unbemerkt", 'kind === "proposal" ? "daten/plattform/modell.json"', 'kind ? "daten/plattform/modell.json"'),
   stored("Neue Faktendaten lassen Vorschläge neu rechnen", '[siteModel(), siteModel("chart")]', '[siteModel("chart"), siteModel("chart")]'),
   check("Eine andere Reihe unter derselben Kennung fällt nicht auf", "[ref, setting ?? null]", "[setting ?? null]"),
