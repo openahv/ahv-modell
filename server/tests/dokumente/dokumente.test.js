@@ -300,6 +300,45 @@ test("holt jemand etwas zurück, während sich der Papierkorb leert, bleibt es u
   assert.equal(await secondDb.value("SELECT count(*) FROM stop_list WHERE what = 'erased'"), 0);
 });
 
+test("endgültig löschen: nur eigene, nur aus dem Papierkorb, mit Verlauf und Notizen, und es steht auf der Löschliste", async () => {
+  const { server, p1, p2 } = await start();
+  await p1("POST", "/documents", fresh());
+  await p1("PUT", URL_ONE, text("Zwei", 1));
+  await p1("PUT", "/notes/notiz-eins-beispiel-1", {
+    document: ID,
+    anchor: "x",
+    body: "Dazu",
+    model: { version: "1", commit: "a".repeat(40) },
+    revision: 0,
+  });
+  const erase = (who = p1) => who("POST", `${URL_ONE}/erase`);
+  assert.equal((await erase()).status, 404, "was noch in der Liste steht, geht so nicht verloren");
+  await p1("DELETE", URL_ONE);
+  assert.equal((await erase(p2)).status, 404);
+  assert.equal(await db.value("SELECT count(*) FROM document"), 1);
+  // Genau dazwischen holt es ein anderes Gerät zurück
+  const { driver } = server.environment;
+  server.environment.driver = {
+    ...driver,
+    async query(step) {
+      if (step.sql.startsWith("DELETE FROM document WHERE")) await driver.query({ sql: "UPDATE document SET deleted_at = NULL", values: [] });
+      return driver.query(step);
+    },
+  };
+  const listed = () => secondDb.value("SELECT count(*) FROM stop_list WHERE subject = ? AND what = 'erased'", ID);
+  assert.deepEqual([(await erase()).status, (await p1("GET", URL_ONE)).status, await listed()], [404, 200, 0]);
+  server.environment.driver = driver;
+  await p1("DELETE", URL_ONE);
+  assert.equal((await erase()).status, 204);
+  for (const table of ["document", "document_snapshot", "note"]) assert.equal(await db.value(`SELECT count(*) FROM ${table}`), 0, table);
+  assert.equal(await db.value("SELECT used FROM space WHERE owner_id = 'p1'"), 0);
+  assert.equal(await listed(), 1);
+  assert.equal((await erase()).status, 404, "nochmals senden schadet nicht");
+  assert.equal(await listed(), 1);
+  assert.equal((await p1("POST", `${URL_ONE}/restore`)).status, 404);
+  assert.equal((await p1("POST", "/documents", fresh())).status, 409, "unter derselben Kennung kommt nichts zurück");
+});
+
 test("ein Code kommt nie zweimal vor, auch nicht der eines gelöschten Vorschlags", async () => {
   const { p1 } = await start();
   await p1("POST", "/documents", fresh());

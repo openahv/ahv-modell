@@ -1,6 +1,8 @@
 // Nachgestellt: private Notizen. Gehört dem Baustein «notizen» (130). Dieselben Regeln wie in server/src/notizen/index.js.
 
 import { newId, now, Refusal } from "../attrappe.js";
+import { SPACE } from "./aufrufe.js";
+import { makeRoom, sizeOfNote } from "./platz.js";
 
 const PAGE = 50;
 const CURSOR = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z~./;
@@ -79,6 +81,8 @@ export const handlers = {
     };
     check(state, member, note, known);
     if (state.goneNotes.some((entry) => entry.id === path.id)) throw new Refusal("not_found"); // gelöscht bleibt gelöscht
+    if (!known && state.notes.filter(({ owner }) => owner === member.id).length >= SPACE.notes) throw new Refusal("too_large", { field: "notes" });
+    makeRoom(state, member, { must: sizeOfNote(note) - sizeOfNote(known) });
     state.notes = [...state.notes.filter((entry) => entry !== known), note];
     return view(note);
   },

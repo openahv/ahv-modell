@@ -1047,3 +1047,100 @@ works("Stand: nach dem Papierkorb privat", [...FIRST, SHARE, TRASH, ["UPDATE doc
 works("seit der neusten Fassung nichts geändert", [...FIRST, submit(2), same(2)], [[CHANGED, 0]]);
 works("seit der neusten Fassung den Text geändert", [...FIRST, submit(2), same(1)], [[CHANGED, 1]]);
 works("seit der neusten Fassung den Titel geändert", [submit(1), same(1), ["UPDATE document SET title = 'Neu'"]], [[CHANGED, 1]]);
+
+// ---- Platz im Konto -------------------------------------------------------------------------------------------------------------------------
+// Gezählt wird in Kilobytes, jede Zeile aufgerundet. p1 ist bestätigt und hat schon ein Dokument mit einem Kilobyte, p2 ist nicht bestätigt.
+
+const words = (letters, sign = "x") => JSON.stringify(sign.repeat(letters));
+const big = (number, letters = 190_000, person = "p2") =>
+  insert("document", {
+    id: `dokument-nummer-${1000 + number}`,
+    code: `C${10_000 + number}`,
+    kind: "proposal",
+    owner_id: person,
+    draft: words(letters),
+    created_at: NOW,
+    updated_at: NOW,
+  });
+const state = (revision, letters, id = DOC) => insert("document_snapshot", { document_id: id, revision, content: words(letters), created_at: NOW });
+const noted = (id, body = "Text", more = {}) =>
+  insert("note", {
+    id: id.repeat(26),
+    owner_id: "p1",
+    anchor: "entscheid:C-1.4",
+    body,
+    model_version: "1",
+    model_commit: "a",
+    created_at: NOW,
+    updated_at: NOW,
+    ...more,
+  });
+const FULL = [1, 2, 3, 4, 5].map((number) => big(number)); // 5 mal 186 von 1024
+const EMPTIED = "UPDATE note SET deleted_at = ?, body = ' ', anchor = '', model_version = '', model_commit = ''";
+const usedBy = (person) => `SELECT used || ' kB, ' || notes || ' Notizen' FROM space WHERE owner_id = '${person}'`;
+
+works("Platz: Jedes Konto beginnt bei null", [], [[usedBy("p2"), "0 kB, 0 Notizen"]]);
+works(
+  "Platz: Arbeitsfassung und Verlauf zählen zusammen, in Bytes",
+  [["UPDATE document SET draft = ?", words(3000, "ä")], state(1, 2000), state(2, 4000), state(3, 9000)],
+  [[usedBy("p1"), "21 kB, 0 Notizen"]],
+);
+works(
+  "Platz: Im Papierkorb zählt alles weiter",
+  [["UPDATE document SET draft = ?", words(3000)], state(1, 2000), ["UPDATE document SET deleted_at = ?", NOW]],
+  [[usedBy("p1"), "5 kB, 0 Notizen"]],
+);
+works(
+  "Platz: Ein Stand weniger gibt seinen Platz frei",
+  [state(1, 2000), state(2, 9000), ["DELETE FROM document_snapshot WHERE revision = 2"]],
+  [[usedBy("p1"), "3 kB, 0 Notizen"]],
+);
+works(
+  "Platz: Ein Dokument ganz löschen gibt auch Verlauf und Notizen frei, und nichts zweimal",
+  [
+    document(DOC2, "K7M2QY"),
+    state(1, 2000),
+    state(2, 9000),
+    noted("m", "x".repeat(2000), { document_id: DOC }),
+    ["DELETE FROM document WHERE id = ?", DOC],
+  ],
+  [[usedBy("p1"), "1 kB, 0 Notizen"]],
+);
+works(
+  "Platz: Notizen zählen mit, auch wenn sie wachsen",
+  [noted("m"), noted("n"), ["UPDATE note SET body = ? WHERE id = ?", "x".repeat(3000), "n".repeat(26)]],
+  [[usedBy("p1"), "5 kB, 2 Notizen"]],
+);
+works(
+  "Platz: Eine gelöschte Notiz braucht keinen mehr, ihre leere Zeile zählt noch als Notiz",
+  [noted("m", "x".repeat(3000)), [EMPTIED, NOW]],
+  [[usedBy("p1"), "1 kB, 1 Notizen"]],
+);
+works(
+  "Platz: Ist auch die leere Zeile weg, zählt sie nicht mehr",
+  [noted("m"), noted("n"), ["DELETE FROM note WHERE id = ?", "m".repeat(26)]],
+  [[usedBy("p1"), "2 kB, 1 Notizen"]],
+);
+blocks("Platz: vor der Bestätigung mehr als 1024 kB", ...FULL, big(6));
+works("Platz: Das volle Konto darf kleiner werden und gleich bleiben", [
+  ...FULL,
+  big(6, 90_000),
+  ["UPDATE document SET draft = ? WHERE id = 'dokument-nummer-1001'", words(190_000, "y")],
+  ["UPDATE document SET draft = ? WHERE id = 'dokument-nummer-1001'", words(100)],
+  big(7, 180_000),
+]);
+blocks("Platz: im vollen Konto ein Stand mehr", ...FULL, big(6, 90_000), state(1, 9000, "dokument-nummer-1001"));
+works("Platz: nach der Bestätigung zehnmal so viel", [verified("p2"), ...Array.from({ length: 50 }, (_, index) => big(index))]);
+works("Platz: auch wenn sie danach abläuft", [verified("p2"), ["UPDATE verification SET status = 'expired'"], ...FULL, big(6), big(7)]);
+blocks("Platz: bestätigt sind es 10 240 kB", ...Array.from({ length: 56 }, (_, index) => big(index, 190_000, "p1")));
+const THOUSAND = [
+  `WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000)
+   INSERT INTO note (id, owner_id, anchor, body, model_version, model_commit, created_at, updated_at)
+   SELECT 'notiz-nummer-beispiel-' || i, 'p1', '', 'Text', '1', 'a', ?1, ?1 FROM n`,
+  NOW,
+];
+blocks("Platz: eine gelöschte Notiz, die ihren Text behält", noted("m"), [EMPTIED.replace("body = ' ', ", ""), NOW]);
+blocks("Platz: Text in der Version des Modells", noted("m", "Text", { model_version: "1".repeat(41) }));
+blocks("Platz: Text im Commit des Modells", noted("m", "Text", { model_commit: "a".repeat(65) }));
+works("Platz: tausend Notizen", [THOUSAND], [[usedBy("p1"), "1001 kB, 1000 Notizen"]]);
+blocks("Platz: eine Notiz mehr als tausend", THOUSAND, noted("m"));

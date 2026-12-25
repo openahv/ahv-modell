@@ -36,10 +36,12 @@ setOutside(async (_url, { body }) => {
   sent += body?.byteLength ?? 0;
   return new Response("");
 });
-await db.batch([
-  ["INSERT INTO auth_user (id, email, createdAt, updatedAt) VALUES ('p1', 'a@beispiel.test', 'x', 'x')"],
-  ["INSERT INTO member (id, created_at) VALUES ('p1', 'x')"],
-]);
+const EACH = 40; // so viele Vorschläge gehören zu einem Konto. Mehr als 1 MB nimmt die Datenbank von einem nicht an
+const addMember = (id) =>
+  db.batch([
+    ["INSERT INTO auth_user (id, email, createdAt, updatedAt) VALUES (?, ?, 'x', 'x')", id, `${id}@beispiel.test`],
+    ["INSERT INTO member (id, created_at) VALUES (?, 'x')", id],
+  ]);
 const spent = () => {
   const { user, system } = process.cpuUsage();
   return (user + system) / 1000;
@@ -57,13 +59,17 @@ console.log(
   `Erlaubt sind ${allowed} ms.\n${"Vorschläge".padStart(10)}${"Inhalt".padStart(10)}${"abgelegt".padStart(10)}${"Rechenzeit".padStart(12)}`,
 );
 for (const goal of [0, 500, 2000, 4000]) {
-  for (; count < goal; count += 1)
+  for (; count < goal; count += 1) {
+    const owner = `p${Math.floor(count / EACH)}`;
+    if (count % EACH === 0) await addMember(owner);
     await db.run(
-      "INSERT INTO document (id, code, kind, owner_id, draft, created_at, updated_at) VALUES (?, ?, 'proposal', 'p1', ?, 'x', 'x')",
+      "INSERT INTO document (id, code, kind, owner_id, draft, created_at, updated_at) VALUES (?, ?, 'proposal', ?, ?, 'x', 'x')",
       `dokument-nummer-${10_000 + count}`,
       `C${10_000 + count}`,
+      owner,
       JSON.stringify(text(20_000)),
     );
+  }
   sent = 0;
   elsewhere = 0;
   advanceClock({ days: 1 });

@@ -38,6 +38,7 @@ class Notebook {
   #sending = null;
   #failures = 0;
   #problem = null;
+  #refused = new Map(); // Kennung -> warum. Dafür ist im Konto kein Platz. Hinaus geht es erst wieder, wenn sich hier etwas geändert hat
   #closed = false;
 
   constructor({ device, ask, isThere }) {
@@ -118,6 +119,8 @@ class Notebook {
     if (revision > 0 || tried.length) this.#wait(id, null, revision);
     else {
       this.#waiting.delete(id); // sie kam noch nie im Konto an
+      this.#refused.delete(id);
+      if (!this.#waiting.size) this.#problem = null;
       this.#touch();
     }
     return () => {
@@ -132,6 +135,7 @@ class Notebook {
   }
 
   #wait(id, note, revision) {
+    this.#refused.clear();
     const before = this.#waiting.get(id);
     this.#waiting.set(id, { note, revision: before?.revision ?? revision, tried: before?.tried ?? [] });
     this.#touch();
@@ -184,13 +188,20 @@ class Notebook {
     try {
       // Was dazukommt, während etwas unterwegs ist, geht gleich mit. Was auf seinen Vorschlag wartet, kommt beim nächsten Mal dran.
       const later = new Set();
+      // Ist das Konto voll, wartet diese eine, und die anderen gehen trotzdem. Gelöschte gehen immer zuerst, denn sie machen Platz.
       for (;;) {
-        const id = [...this.#waiting.keys()].find((one) => !later.has(one));
+        const next = [...this.#waiting.keys()].filter((one) => !later.has(one) && !this.#refused.has(one));
+        const id = next.find((one) => this.#waiting.get(one).note === null) ?? next[0];
         if (id === undefined || this.#closed) break;
-        if (!(await this.#sendOne(id))) later.add(id);
+        try {
+          if (!(await this.#sendOne(id))) later.add(id);
+        } catch (error) {
+          if (!(error instanceof ApiError) || error.code !== "too_large") throw error;
+          this.#refused.set(id, error);
+        }
       }
       this.#failures = 0;
-      this.#problem = null;
+      this.#problem = [...this.#refused.values()].at(-1) ?? null;
       if (later.size) this.#touch();
     } catch (error) {
       if (!(error instanceof ApiError)) globalThis.reportError?.(error);
@@ -209,8 +220,10 @@ class Notebook {
 
   /** @returns {Promise<boolean>} false, wenn sie noch warten muss */
   async #sendOne(id) {
-    let entry = this.#waiting.get(id);
-    if (entry.note?.document && !(await this.#isThere(entry.note.document))) return false;
+    const { note } = this.#waiting.get(id);
+    if (note?.document && !(await this.#isThere(note.document))) return false;
+    let entry = this.#waiting.get(id); // erst jetzt, denn inzwischen schrieb vielleicht jemand weiter
+    if (!entry) return true; // oder ihr Vorschlag ist seither endgültig gelöscht
     // Bevor etwas hinausgeht, steht auf dem Gerät, dass es unterwegs war. Sonst hielte sich dieses Gerät später für ein anderes.
     const body = entry.note?.body ?? null;
     if (!entry.tried.includes(body)) entry = { ...entry, tried: [...entry.tried, body].slice(-MOST_TRIED) };
@@ -224,6 +237,7 @@ class Notebook {
       } else this.#arrived(await this.#ask("PUT", `/notes/${id}`, { ...contentOf(entry.note), revision: entry.revision }), entry);
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
+      if (!this.#waiting.has(id)) return true;
       if (error.code === "conflict") this.#keepBoth(error.current);
       else if (error.code === "not_found" && this.#waiting.get(id)?.note === null) this.#waiting.delete(id);
       else if (error.code === "not_found") this.#renew(id, { ...this.#notes.get(id), revision: 0 });
@@ -339,6 +353,17 @@ class Notebook {
     return isLoaded;
   }
 
+  /** Dieses Dokument ist endgültig gelöscht und mit ihm seine Notizen, auch was davon hier noch wartet. So steht es in der Rückfrage. */
+  forget(documentId) {
+    for (const [id, note] of this.#notes) {
+      if (note.document !== documentId) continue;
+      this.#gone.add(id);
+      for (const known of [this.#notes, this.#waiting, this.#refused]) known.delete(id);
+    }
+    if (!this.#waiting.size) this.#problem = null;
+    this.#touch();
+  }
+
   // ---- Von aussen, wie bei einem Dokument ------------------------------------------------------------------------------------------------------
 
   hurry() {
@@ -348,6 +373,7 @@ class Notebook {
   }
   async resume() {
     this.#failures = 0;
+    this.#refused.clear();
     await this.send();
     if (this.#problem === null && !this.#closed) await this.refresh();
   }

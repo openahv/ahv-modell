@@ -43,3 +43,15 @@ export const proposal = (more = {}) => ({
   turning_point: "",
   ...more,
 });
+
+const PART = 2000; // so lang darf ein Einwand höchstens sein, die Antwort darauf auch
+/** Ein gültiger Vorschlag mit so vielen Zeichen zusätzlich. @param {string} sign womit er gefüllt ist */
+export function filled(letters, sign = "x") {
+  const texts = [];
+  for (let left = letters; left > 0; left -= PART) texts.push(sign.repeat(Math.min(PART, left)));
+  const objections = [];
+  for (let i = 0; i < texts.length && objections.length < 30; i += 2)
+    objections.push({ id: `g${objections.length + 10}`, step: null, main: false, text: texts[i], evidence: [], answer: texts[i + 1] ?? "" });
+  const side_effects = texts.slice(60).map((text, index) => ({ id: `n${index + 10}`, step: null, text, evidence: [], in_model: false }));
+  return proposal({ objections, side_effects });
+}

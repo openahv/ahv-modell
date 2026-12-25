@@ -6,6 +6,7 @@ CREATE TABLE document (
   kind               TEXT NOT NULL CHECK (kind IN ('proposal', 'chart', 'deck')),
   owner_id           TEXT NOT NULL REFERENCES member (id) ON DELETE CASCADE,
   title              TEXT NOT NULL DEFAULT '' CHECK (length(title) <= 160),
+  kb                 INTEGER NOT NULL GENERATED ALWAYS AS ((length(CAST(title AS BLOB)) + length(CAST(draft AS BLOB)) + 1023) / 1024) STORED, -- Grösse für den Platz im Konto (0203_platz.sql)
   draft              TEXT NOT NULL CHECK (json_valid(draft) AND length(draft) <= 200000), -- Arbeitsfassung
   revision           INTEGER NOT NULL DEFAULT 1,             -- steigt bei jedem Speichern. Eine alte Nummer gibt einen Konflikt
   share_token        TEXT UNIQUE,                            -- 128 Bit, NULL = kein Link. Im Klartext, damit die Person ihn wieder sieht. Wer hier lesen kann, liest auch den Entwurf
@@ -24,6 +25,7 @@ CREATE TABLE document_snapshot (
   document_id        TEXT NOT NULL REFERENCES document (id) ON DELETE CASCADE,
   revision           INTEGER NOT NULL,
   name               TEXT NOT NULL DEFAULT '' CHECK (length(name) <= 80),
+  kb                 INTEGER NOT NULL GENERATED ALWAYS AS ((length(CAST(content AS BLOB)) + 1023) / 1024) STORED, -- steht vor dem Inhalt, so liest ihn eine Summe nicht mit
   content            TEXT NOT NULL CHECK (json_valid(content) AND length(content) <= 200000),
   created_at         TEXT NOT NULL,
   PRIMARY KEY (document_id, revision)
