@@ -21,6 +21,7 @@ const vetted = at("F/geprueft.js", "fragen/geprueft");
 const pick = at("F/pruefer.js", "fragen/geprueft");
 const day = at("F/gueltig.js", "fragen/zeit");
 const charts = at("F/suchlogik.js", "fragen/grafiken");
+const settled = at("F/suchlogik.js", "fragen/lagen");
 const talk = at("F/gespraech.js", "fragen/gespraech");
 const view = at("F/ansicht.js", "fragen/ki");
 const answer = at("F/antwort.js", "fragen/ki");
@@ -41,6 +42,12 @@ export const QUESTIONS = [
   charts("kleine Wörter ordnen die Grafiken nicht", "  for (const word of askingWordsOf(text, rules)) add(stem(word, rules), SMALL_WEIGHT);\n", ""),
   charts("Wortstücke ordnen die Grafiken nicht", "    for (const piece of piecesOf(stem(word, rules))) add(piece, PIECE_WEIGHT);\n", ""),
   charts("die passende Antwort hilft der Grafiksuche nicht", "for (const word of said) if", "for (const word of []) if"),
+  // ---- Lagen, in denen eine falsche Antwort weh tut
+  settled("die festen Antworten für schwere Lagen fehlen", "  found.push(...settled.slice(0, count).map(hitOf));\n", ""),
+  settled("neben der festen Antwort steht eine andere", '    if (settled.length && place.kind === "answer") continue;\n', ""),
+  settled("eine Frage zur Statistik gilt als Todesfall", " && !none.some(has)", ""),
+  settled("«behandelt» gilt als falsch geschriebenes «behindert»", "odd.some((word) =>", "typed.some((word) =>"),
+  settled("ein genauer Titel findet seine Stelle nicht mehr", "  if (exact.length && !answer.length) return [];\n", ""),
   // ---- Der Prüfer: Zahlen
   checker(
     "eine erfundene Zahl kommt durch",

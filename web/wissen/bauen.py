@@ -58,6 +58,7 @@ CONTENT = (
     "aussen",
     "begriffe",
     "faelle",
+    "lagen",
     "regler",
     "suchwoerter",
     "zahlen",
@@ -885,6 +886,28 @@ def everyday_words(work: Workshop) -> dict[str, list[str]]:
     return {**today, **own}
 
 
+def situations(work: Workshop, known: Iterable[str]) -> dict[str, Any]:
+    """The fixed rules of ``lagen.yaml`` for questions where a wrong answer hurts.
+
+    The browser compares the words as people type them, folded, but with their endings: «Mann» is
+    somebody's husband, «Männer» are a statistic.
+    """
+    content = work.content["lagen"]
+    words = {name: [str(word) for word in group] for name, group in content["words"].items()}
+    for name, group in words.items():
+        for word in group:
+            if not re.fullmatch(r"[a-z0-9]+(?: [a-z0-9]+)*\*?", word):
+                work.problems.append(f"lagen.yaml, {name}: «{word}» kommt so in keiner Frage vor")
+    rules = []
+    for rule in content["rules"]:
+        groups = [*rule["all"], *rule.get("none", ())]
+        answers = [f"antwort.{key}" for key in rule["answers"]]
+        for gone in sorted({*groups} - {*words}) + sorted({*answers} - {*known}):
+            work.problems.append(f"lagen.yaml: «{gone}» gibt es nicht")
+        rules.append({"all": rule["all"], "none": rule.get("none", []), "answers": answers})
+    return {"words": words, "rules": rules}
+
+
 def index_of(
     work: Workshop, places: list[Place], others: Mapping[str, Mapping[str, Iterable[str]]]
 ) -> dict[str, Any]:
@@ -933,6 +956,7 @@ def index_of(
         "terms": terms,
         "asking": suchindex.SearchIndex.of_asking(places, asked).written(),
         "charts": suchindex.chart_index(places, asked, terms),
+        "situations": situations(work, known),
     }
 
 
