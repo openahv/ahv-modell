@@ -13,6 +13,14 @@ const saving = mistakesIn("arbeitsplatz/speichern", "dokumente/speichern");
 const device = mistakesIn("arbeitsplatz/geraet", "dokumente/geraet");
 const session = mistakesIn("sitzung", "dokumente/geraet");
 const leaving = mistakesIn("rahmen", "browser/rahmen");
+const inBook = mistakesIn("arbeitsplatz/notizbuch", "dokumente/notizbuch");
+const waiting = mistakesIn("arbeitsplatz/speichern", "dokumente/notizbuch");
+const page = mistakesIn("arbeitsplatz/seite", "arbeitsplatz/seite");
+const list = mistakesIn("arbeitsplatz/liste", "arbeitsplatz/seite");
+const everywhere = mistakesIn("arbeitsplatz/ueberall", "arbeitsplatz/ueberall");
+const signingOut = mistakesIn("arbeitsplatz/abmelden", "dokumente/geraet");
+const writing = mistakesIn("arbeitsplatz/feld", "arbeitsplatz/schreiben");
+const inNotes = mistakesIn("arbeitsplatz/notizen", "arbeitsplatz/notizen");
 const RANDOM = "fünfhundert zufällige";
 
 export const SAVING = [
@@ -41,6 +49,12 @@ export const SAVING = [
   merging("umordnen wirkt nur auf einer Seite", "iMoved ? [mine2, theirs2] : [theirs2, mine2]", "[theirs2, mine2]", "Reihenfolge"),
   merging("weggenommene Belege kommen zurück", "t.filter((entry) => m.includes(entry) || !known.includes(entry))", "[...t]", "Listen von Namen"),
   // ---- Speichern
+  saving(
+    "«Gespeichert», obwohl im Konto vielleicht etwas anderes steht",
+    " || this.#aside !== null || this.#sent !== null;",
+    " || this.#aside !== null;",
+    "vielleicht schon im Konto",
+  ),
   saving("auf dem Gerät liegt es erst nach einer Minute", "device: 1000", "device: 60_000", "auf dem eigenen Gerät"),
   saving("auf einem fremden Gerät wartet es zehn Sekunden", "foreign: 3000", "foreign: 10_000", "auf einem fremden Gerät"),
   saving("jede Änderung geht sofort hinaus", "account: 10_000", "account: 100", "ununterbrochen schreibt"),
@@ -80,15 +94,91 @@ export const SAVING = [
     "für jede Person",
   ),
   device("auf einem fremden Gerät bleibt etwas liegen", "own ? deviceStore : windowStore()", "deviceStore", "auf einem fremden"),
-  device(
-    "Nachzählen legt eine Datenbank an",
-    "if ((await indexedDB.databases?.())?.every(({ name }) => name !== DATABASE)) return 0;",
-    "",
-    "auf einem fremden",
-  ),
+  device("Nachzählen legt eine Datenbank an", "if (!(await exists(DATABASE))) return 0;", "", "auf einem fremden"),
   device("ein offenes Fenster verhindert das Löschen", "        open.close();\n", "", "wer sich abmeldet"),
   session("nach dem Abmelden liegt noch alles da", "if (!isPreview()) forgetDevice();", "", "wer sich abmeldet"),
   session("jedes Gerät gilt als das eigene", 'markNow()?.startsWith("eigen") ?? false', "true", "ob es das eigene"),
+  device(
+    "wer sich abmeldet, nimmt das Ungesendete einer anderen Person mit",
+    "if (key[0] !== memberId) await othersStore.write",
+    "if (false) await othersStore.write",
+    "einer anderen Person",
+  ),
+  device("beim Umziehen gewinnt der ältere Stand", "if ((await deviceStore.read(key)) === null) await", "await", "einer anderen Person"),
+  signingOut("beim Abmelden zieht nichts um", "if (member && !isPreview()) await keepOthers(member.id).catch(() => {});", "", "einer anderen Person"),
+  // ---- Zweite Runde: übernehmen, während etwas noch lädt oder unterwegs ist
+  {
+    ...waiting(
+      "wer einen Vorschlag gerade holt, merkt nicht, dass ihn ein anderes Fenster übernimmt",
+      "    if (isLost) made.close();\n",
+      "",
+      "inzwischen auf das Gerät",
+    ),
+    tests: ["tests/dokumente/uebernehmen.test.js"],
+  },
+  {
+    ...waiting("das Dokument erfährt erst nach dem Speichern, wem es gehört", "    onMade(draft);\n", "", "inzwischen auf das Gerät"),
+    tests: ["tests/dokumente/uebernehmen.test.js"],
+  },
+  saving(
+    "was nur im Fenster steht, ist weg, sobald es anderswo im Papierkorb liegt",
+    '!(gone && place === "device")',
+    "!gone",
+    "fremden Gerät steht es nur",
+  ),
+  saving("nach dem Übernehmen hört das alte Fenster zu früh auf", "!draft.isClosed &&", "!draft.state.readOnly &&", "auch das Letzte unterwegs"),
+  inBook(
+    "nach vielen Versuchen vergisst eine gelöschte Notiz, dass der Text ihr eigener war",
+    "    if (!entry.tried.includes(body)) entry",
+    "    entry",
+    "gelöscht bleibt gelöscht",
+  ),
+  mistakesIn("arbeitsplatz/schreiben", "arbeitsplatz/schreiben")(
+    "nach einem Klick auf «Zurück» gibt es kein «Vor»",
+    "const isSame = edit.textAt(draft.content, place) === text;",
+    "const isSame = true;",
+    "geht «Vor»",
+  ),
+  // ---- Was vom letzten Besuch liegen blieb, und weglegen
+  inBook(
+    "eine gelöschte Notiz kommt nach dem Neuladen wieder",
+    " || waiting.tried.includes(note.body)) return;",
+    ") return;",
+    "gelöscht bleibt gelöscht",
+  ),
+  waiting("eine Notiz geht ihrem neuen Vorschlag voraus", "return known === null || known.base !== null;", "return true;", "nur auf dem Gerät"),
+  page(
+    "was liegen blieb, wartet, bis jemand es öffnet",
+    "for (const { id } of await leftOn(device)) await bring(id).catch(() => {});",
+    "",
+    "vom letzten Besuch",
+  ),
+  page("die Seite fragt nicht, ob der Vorschlag einer Notiz schon im Konto ist", ": isInAccount(device, id));", ": true);", "vom letzten Besuch"),
+  everywhere("auf anderen Seiten bleibt es liegen", "  sendLeft(member, device);\n", "", "Liegengebliebenes"),
+  everywhere("auf anderen Seiten steht nicht dabei, von wem es kommt", "  standFor(member.id);\n", "", "die Kennung der Person"),
+  everywhere("läuft die Sitzung ab, gehört Wartendes niemandem mehr", "if (now || elsewhere) standFor", "standFor", "die Kennung der Person"),
+  list("ohne Leitung gilt jeder Vorschlag als neu", "changedAt, isNew: base === null }", "changedAt, isNew: true }", "ohne Verbindung weglegen"),
+  list("weglegen nimmt Ungesendetes mit", "      await entry?.draft.send();\n", "", "ohne Verbindung weglegen|geht zuerst hinein"),
+  list(
+    "die Zeile sagt nach dem Speichern noch «nur auf diesem Gerät»",
+    "Object.assign(row.one, { isWaiting: false,",
+    "Object.assign(row.one, {",
+    "vom letzten Besuch",
+  ),
+  writing("beim Drücken der Maus verrutscht, was sie treffen will", "(isDown ? waiting.push(run) : run())", "run()", "aus einem Feld heraus"),
+  mistakesIn("arbeitsplatz/abgleich", "arbeitsplatz/abgleich")(
+    "«Zahl einfügen» rutscht ans Ende",
+    "(used.has(next) || isExtra(next))",
+    "used.has(next)",
+    "dazugestellt hat",
+  ),
+  inNotes("eine leere Notiz verschwindet unter der Maus", "    press.after(() => {", "    [() => {}].map(() => {", "in ein anderes Feld"),
+  inNotes(
+    "wer eine leere Notiz verlässt, verliert das Feld, in das er klickte",
+    "if (!next?.isConnected && !frame",
+    "if (!frame",
+    "in ein anderes Feld",
+  ),
   leaving("abmelden fragt nicht nach", "if (!(await mayLeave())) return;", "", "noch nicht im Konto"),
   {
     ...mistakesIn("api", "browser/api")("die Seite sagt nicht, für wen sie steht", '{ "X-Person": person }', "{}", "trägt jede Anfrage"),

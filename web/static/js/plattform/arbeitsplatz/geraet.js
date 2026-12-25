@@ -3,11 +3,13 @@
 // Drei Regeln:
 // - Auf einem fremden Gerät bleibt nichts liegen (W-14). Dann gibt es Ungesendetes nur im offenen Fenster.
 // - Was einem Konto gehört, bekommt nie ein anderes. Darum steht vor jedem Schlüssel die Kennung der Person.
-// - Wer sich abmeldet, nimmt alles mit. Das erledigt sitzung.js, es löscht die ganze Datenbank «openahv.konto».
+// - Wer sich abmeldet, nimmt alles mit. Das erledigt sitzung.js, es löscht die ganze Datenbank «openahv.konto». Wartet dort auch etwas von jemand anderem,
+//   dessen Sitzung nur abgelaufen ist, zieht es vorher um, bis diese Person wieder da ist.
 //
 // localStorage geht dafür nicht: Es hält die Seite bei jedem Schreiben an, und bei 5 MB ist Schluss.
 
 export const DATABASE = "openahv.konto";
+const OTHERS = "openahv.konto.andere";
 const STORE = "ungesendet";
 
 const asPromise = (request) =>
@@ -44,18 +46,17 @@ function previewStore() {
   };
 }
 
-let opening = null;
-function database() {
-  opening ??= new Promise((resolve, reject) => {
-    const request = indexedDB.open(DATABASE, 1);
+const opening = new Map(); // Name -> Versprechen der offenen Datenbank
+function database(name) {
+  if (opening.has(name)) return opening.get(name);
+  const forget = () => opening.delete(name);
+  const work = new Promise((resolve, reject) => {
+    const request = indexedDB.open(name, 1);
     request.addEventListener("upgradeneeded", () => request.result.createObjectStore(STORE));
     request.addEventListener("error", () => reject(request.error));
     request.addEventListener("blocked", () => reject(new Error("blocked")));
     request.addEventListener("success", () => {
       const open = request.result;
-      const forget = () => {
-        opening = null;
-      };
       // Meldet sich jemand in einem anderen Fenster ab, löscht es die Datenbank. Solange sie hier offen ist, ginge das nicht.
       open.addEventListener("versionchange", () => {
         open.close();
@@ -65,14 +66,17 @@ function database() {
       resolve(open);
     });
   }).catch((error) => {
-    opening = null;
+    forget();
     throw error;
   });
-  return opening;
+  opening.set(name, work);
+  return work;
 }
+/** Gibt es sie auf diesem Gerät? Sie nur zum Nachsehen zu öffnen, legte sie an. Sehr alte Browser sagen es nicht. */
+const exists = async (wanted) => (await indexedDB.databases?.())?.some(({ name }) => name === wanted) ?? true;
 
-async function run(mode, work) {
-  const open = await database();
+async function run(name, mode, work) {
+  const open = await database(name);
   const transaction = open.transaction(STORE, mode);
   const result = await asPromise(work(transaction.objectStore(STORE)));
   if (mode === "readonly") return result;
@@ -85,13 +89,31 @@ async function run(mode, work) {
   return result;
 }
 
-const deviceStore = {
+const storeIn = (name) => ({
   place: "device",
-  read: async (key) => (await run("readonly", (store) => store.get(key))) ?? null,
-  write: (key, value) => run("readwrite", (store) => store.put(value, key)),
-  erase: (key) => run("readwrite", (store) => store.delete(key)),
-  keys: () => run("readonly", (store) => store.getAllKeys()),
-};
+  read: async (key) => (await run(name, "readonly", (store) => store.get(key))) ?? null,
+  write: (key, value) => run(name, "readwrite", (store) => store.put(value, key)),
+  erase: (key) => run(name, "readwrite", (store) => store.delete(key)),
+  keys: () => run(name, "readonly", (store) => store.getAllKeys()),
+});
+const deviceStore = storeIn(DATABASE);
+const othersStore = storeIn(OTHERS);
+
+/** Vor dem Abmelden: Was einer anderen Person gehört, zieht um. Danach löscht sitzung.js den Rest. */
+export async function keepOthers(memberId) {
+  if (!(await exists(DATABASE))) return;
+  for (const key of await deviceStore.keys()) if (key[0] !== memberId) await othersStore.write(key, await deviceStore.read(key));
+}
+async function bringBack(memberId) {
+  if (!(await exists(OTHERS))) return;
+  const keys = await othersStore.keys();
+  const mine = keys.filter(([member]) => member === memberId);
+  for (const key of mine) {
+    if ((await deviceStore.read(key)) === null) await deviceStore.write(key, await othersStore.read(key));
+    await othersStore.erase(key);
+  }
+  if (mine.length === keys.length) indexedDB.deleteDatabase(OTHERS);
+}
 
 /**
  * Der Speicher für eine Person auf diesem Gerät.
@@ -104,9 +126,12 @@ export async function openDevice(memberId, { own, preview = false }) {
   if (preview) store = previewStore();
   else if (own)
     // Manche Browser sperren die Datenbank, zum Beispiel in einem privaten Fenster. Dann bleibt nur das Fenster selbst, und die Seite sagt es.
-    await deviceStore.keys().catch(() => {
-      store = windowStore();
-    });
+    await deviceStore.keys().then(
+      () => bringBack(memberId).catch(() => {}),
+      () => {
+        store = windowStore();
+      },
+    );
   const keyOf = (kind, id) => [memberId, kind, id];
   return {
     place: store.place,
@@ -121,7 +146,7 @@ export async function openDevice(memberId, { own, preview = false }) {
 /** Wie vieles einer Person auf diesem Gerät liegt und noch nicht im Konto ist. Vor dem Abmelden fragt die Seite danach. */
 export async function countUnsent(memberId) {
   try {
-    if ((await indexedDB.databases?.())?.every(({ name }) => name !== DATABASE)) return 0; // nicht extra dafür anlegen
+    if (!(await exists(DATABASE))) return 0;
     return (await deviceStore.keys()).filter(([member]) => member === memberId).length;
   } catch {
     return 0;

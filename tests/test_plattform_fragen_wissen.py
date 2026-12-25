@@ -564,47 +564,52 @@ def test_the_amounts_that_change_stand_in_the_law(
         assert new in later, one
 
 
-def test_an_amount_that_changes_needs_its_year() -> None:
+def test_amounts_and_age_limits_need_a_year() -> None:
     """«Eine volle Rente: 1’260 Franken» would be wrong from one day to the next."""
     amounts = [{"since": date(2027, 1, 1), "old": [435, 70, 25], "new": [444, 71, 26]}]
     work = SimpleNamespace(content={"aussen": {"amounts": amounts}})
 
     def found(text: str, kind: str = "answer", **more: str) -> int:
         piece = bauen.Piece(text, **more)
-        return len(bauen.undated_amounts(work, [bauen.Place("a", kind, "", "", [piece])]))
+        return len(bauen.date_problems(work, [bauen.Place("a", kind, "", "", [piece])]))
 
-    assert found("Der Mindestbeitrag beträgt 530 Franken. Das gilt 2026.") == 1
+    # An amount that changes on a day: the year stands in the same sentence.
+    assert found("2026 gilt etwas Neues. Der Mindestbeitrag beträgt 530 Franken.") == 1
     assert found("Der Mindestbeitrag beträgt 541 Franken.", kind="office") == 1
     assert found("2026 beträgt der Mindestbeitrag 530 Franken, ab 2027 sind es 541.") == 0
     assert found("Der Mindestbeitrag beträgt 530 Franken.", until="2026-12-31") == 0
-    assert found("Es waren 530 Personen.") == 0
-    assert found("Der Mindestbeitrag beträgt 530 Franken.", kind="decision") == 0
+    # Every other amount and every age limit: there or in the sentence before.
+    for undated in (
+        "Der Freibetrag beträgt 16’800 Franken im Jahr.",
+        "Das kostet 4,2 Mrd. Fr. im Jahr.",
+        "Man kann die Rente ab 63 vorbeziehen.",
+        "Eine Rente bekommen Kinder bis 18 Jahre.",
+        "Sie müssen mindestens 45 Jahre alt sein.",
+        "Es gilt Rentenalter 65.",
+        "Beiträge zahlt man ab dem Jahr nach dem 20. Geburtstag.",
+    ):
+        assert found(undated) == 1, undated
+        assert found(f"Das galt 2026. {undated}") == 0, undated
+        assert found(f"Das galt 2026. Es ist so. {undated}") == 1, undated
+        assert found(f"{undated} Mehr weiss niemand. {bauen.AS_OF} 24. Dezember 2026.") == 0
+        assert found(undated, kind="decision") == 0
+    for harmless in (
+        "Geburten wirken erst nach rund 20 Jahren.",
+        "Auf 100 Personen von 20 bis 64 Jahren kommen 33 Personen ab 65.",
+        "Es waren 530 Personen.",
+        "Der Fonds steht bei 66 Prozent.",
+    ):
+        assert found(harmless) == 0, harmless
 
 
-def test_only_checked_articles_stand_alone(known: dict[str, Any]) -> None:
-    """What limits these stands elsewhere (compared with the whole laws on 24 December 2026)."""
-    limited = [
-        "ahvg-8",
-        "ahvg-16",
-        "ahvg-23",
-        "ahvg-24",
-        "ahvg-24a",
-        "ahvg-25",
-        "ahvg-29quinquies",
-        "ahvg-29sexies",
-        "ahvg-39",
-        "ahvg-40",
-        "ahvg-40a",
-        "ahvg-40c",
-        "ahvv-55ter",
-        "ahvv-56bis",
-        "elg-12",
-        "elg-21",
-    ]
-    alone = {id_ for id_, place in known.items() if place.alone}
-    assert len(alone) >= 35
-    assert alone.isdisjoint(f"gesetz.{one}" for one in limited)
-    assert all(known[id_].kind == "law" for id_ in alone)
+def test_an_answer_about_a_law_ends_with_the_day_it_was_compared(
+    laws: Any, known: dict[str, Any]
+) -> None:
+    listed, _ = laws
+    day = bauen.day_in_words(listed["ahvg"]["compared"])
+    text = known["antwort.vorher_sterben"].pieces[0].text
+    assert text.endswith(f"{bauen.AS_OF} {day}.")
+    assert bauen.AS_OF not in known["antwort.fonds_leer"].pieces[0].text
 
 
 def test_somebody_has_read_every_law_for_today(laws: Any, known: dict[str, Any]) -> None:

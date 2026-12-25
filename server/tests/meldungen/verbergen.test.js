@@ -329,24 +329,29 @@ test("fragt das Team zurück und niemand antwortet, kommt vorläufig Verborgenes
   assert.equal(await stateOf(server, one.code), "hidden");
 });
 
-// Bis 131 und 129 das in ihren Entscheiden erlauben, steht es hier als offener Punkt und nicht als Fehler
-test("was vorläufig zu ist, kann ein Mensch endgültig verbergen, mit Regel und Einspruch", { todo: "wartet auf 131 und 129" }, async () => {
+/** Zuerst geht es nach 24 Stunden vorläufig zu, dann verbirgt es ein Mensch, die Meldung schliesst, und die Person kann Einspruch erheben. */
+async function hideForGood(kind) {
   const { server, person, team, one, spot } = await published();
   const { handle } = (await server.call("GET", `/public/documents/${one.code}`)).body.author;
-  const cases = [
-    [spot, `/admin/editions/${one.code}/1`, spot],
-    [`person:${handle}`, "/admin/people/p1", "person"],
-  ];
-  for (const [subject, path, against] of cases) {
-    const { code } = await confirmed(server, subject);
-    await wait(24);
-    await Promise.all([team.signIn(), person.signIn()]);
-    const { details } = (await team("GET", `/admin/tickets/${code}`)).body;
-    assert.equal(details.target.paused, true);
-    assert.equal((await team("POST", path, { decision: "hide", rule: "taeuschung", reason: "Ein Satz." })).status, 204);
-    const closed = { do: "close", result: "hidden", message: "Wir haben es verborgen.", seen: details.seen };
-    assert.equal((await team("POST", `/admin/tickets/${code}`, closed)).status, 200);
-    const objection = report({ kind: "appeal", subject: against, body: "Der Name stimmt." });
-    assert.equal((await person("POST", "/tickets", objection)).status, 201);
-  }
-});
+  const [subject, path, against] =
+    kind === "edition" ? [spot, `/admin/editions/${one.code}/1`, spot] : [`person:${handle}`, "/admin/people/p1", "person"];
+  const { code } = await confirmed(server, subject);
+  await wait(24);
+  advanceClock({ minutes: 1 });
+  await Promise.all([team.signIn(), person.signIn()]);
+  const objection = report({ kind: "appeal", subject: against, body: "Der Name stimmt." });
+  assert.equal((await person("POST", "/tickets", objection)).status, 409, "vorläufig ist noch kein Entscheid");
+  const look = async () => (await team("GET", `/admin/tickets/${code}`)).body.details;
+  const { target, seen } = await look();
+  assert.equal(target.paused, true);
+  assert.equal((await team("POST", path, { decision: "hide", rule: "taeuschung", reason: "Ein Satz." })).status, 204);
+  const after = (await look()).target;
+  assert.deepEqual([after.state, after.paused, after.rule, after.reason], ["hidden", false, "taeuschung", "Ein Satz."]);
+  const closed = { do: "close", result: "hidden", message: "Wir haben es verborgen.", seen };
+  assert.equal((await team("POST", `/admin/tickets/${code}`, closed)).status, 200);
+  const { status, body } = await person("POST", "/tickets", objection);
+  assert.equal(status, 201);
+  assert.equal(await db.value("SELECT not_by FROM ticket WHERE code = ?", body.code), "team");
+}
+test("was vorläufig zu ist, kann ein Mensch endgültig verbergen, mit Regel und Einspruch: ein Vorschlag", () => hideForGood("edition"));
+test("was vorläufig zu ist, kann ein Mensch endgültig verbergen, mit Regel und Einspruch: ein Profil", () => hideForGood("person"));

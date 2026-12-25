@@ -63,6 +63,7 @@ export function hitContent(t, hit) {
     hit.earlier ? el("span", { class: "q-earlier" }, t("fragen.frueher")) : null,
     hit.unread ? el("span", { class: "q-earlier" }, t("fragen.ungelesen")) : null,
     el("span", { class: "suche-zeile" }, hit.sentence),
+    hit.kind === "law" ? el("span", { class: "q-earlier" }, t("fragen.auszug")) : null,
   ];
 }
 

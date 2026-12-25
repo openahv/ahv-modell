@@ -8,6 +8,16 @@ import { FORMS } from "./aufrufe.js";
 import { problemsOf } from "./formen.js";
 
 const START = "2027-02-01T09:00:00.000Z";
+/**
+ * Ein Vorschlag zeigt in der Vorschau, wie es aussieht, wenn das Modell neu ist. Die Zahlen von heute sind echt, die von damals sind erfunden. Der Vergleich
+ * mit dem echten Server (gleich.test.js) schaltet es aus, denn dort hat sich das Modell nicht geändert.
+ */
+export const sample = { isModelNew: true };
+const RECOMPUTED = { code: "Q5KB9T", months: { 2050: 2, 2070: 1.5 } };
+const cardBefore = (card) => ({
+  ...card,
+  fund_months: Object.fromEntries(Object.entries(card.fund_months).map(([year, value]) => [year, value + RECOMPUTED.months[year]])),
+});
 
 export function seed(state, { MODEL, PEOPLE, PROPOSALS }) {
   state.documents = PROPOSALS.map((proposal) => ({
@@ -33,6 +43,7 @@ export function seed(state, { MODEL, PEOPLE, PROPOSALS }) {
       result: proposal.result,
       author: PEOPLE.find((person) => person.id === proposal.owner),
       newest: index === proposal.editions.length - 1,
+      is_recomputed: sample.isModelNew && proposal.code === RECOMPUTED.code && index === proposal.editions.length - 1,
     })),
   }));
   state.documents.push({
@@ -75,8 +86,8 @@ export function editionView(edition) {
     reason_code: edition.reason_code ?? null,
     reason: edition.reason ?? null,
     can_object_until: state === "rejected" || state === "hidden" ? inDays(180, edition.ended_at) : null,
-    card: card ?? null,
-    card_now: null,
+    card: edition.is_recomputed ? cardBefore(card) : (card ?? null),
+    card_now: edition.is_recomputed ? card : null,
   };
 }
 
@@ -110,6 +121,12 @@ function cardOf(document) {
   };
 }
 
+/** Hinweise nach dem Anmelden, für die Sitzung. */
+export const noticesFor = (state, memberId) =>
+  state.documents
+    .filter(({ owner, deleted_at, editions }) => owner === memberId && !deleted_at && editions.some((edition) => edition.is_recomputed))
+    .map(({ code, draft }) => ({ kind: "new_model", code: `${code} ${draft.model.version}` }));
+
 /** Ein Dokument für die Person, der es gehört. */
 export function documentView(document) {
   const isRefused = ({ state, published_at }) => state === "hidden" || state === "rejected" || (state === "withdrawn" && Boolean(published_at));
@@ -134,6 +151,7 @@ const MOST_LETTERS = 200_000;
 const MOST_DOCUMENTS = 200;
 const MOST_NAMED = 20;
 const MOST_STATES = 40;
+const PAGE = 50; // wie auf dem Server
 const TEN_MINUTES = 600_000;
 
 const PROBLEM = {
@@ -168,12 +186,9 @@ export const handlers = {
   listDocuments({ state, member, query: { kind, trash, cursor } }) {
     if (cursor !== undefined && !isCursor(cursor)) throw new Refusal("invalid", { field: "cursor" });
     const mine = (entry) => entry.owner === member.id && (!kind || entry.kind === kind) && (trash === "1") === (entry.deleted_at !== null);
-    return list(
-      state.documents
-        .filter((entry) => mine(entry) && (cursor === undefined || placeOf(entry) < cursor))
-        .sort(newestFirst)
-        .map(cardOf),
-    );
+    const found = state.documents.filter((entry) => mine(entry) && (cursor === undefined || placeOf(entry) < cursor)).sort(newestFirst);
+    const items = found.slice(0, PAGE);
+    return list(items.map(cardOf), { next: found.length > PAGE ? placeOf(items.at(-1)) : null });
   },
   createDocument({ state, member, body }) {
     check(body.kind, body.draft);

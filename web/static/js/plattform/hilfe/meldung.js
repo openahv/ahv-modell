@@ -56,7 +56,7 @@ async function issueLine(t, number) {
 /** Was mitging. Die Namen der Stellen stehen in einer grossen Datei, darum lädt sie erst, wenn es jemand sehen will. */
 function sentAlong(t, ticket) {
   const details = el("details", {}, el("summary", {}, t("meldung.dazu")));
-  details.addEventListener("toggle", () => details.append(attachedList(t, ticket)), { once: true });
+  details.addEventListener("toggle", () => details.append(attachedList(t, ticket, { isOwn: true })), { once: true });
   return ticket.subject || Object.keys(ticket.context).length ? details : null;
 }
 

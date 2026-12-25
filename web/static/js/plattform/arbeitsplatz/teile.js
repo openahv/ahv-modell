@@ -102,12 +102,16 @@ export function testInWords(t, { test, state, months, used }) {
 }
 
 /** Wie der Fonds mit dem Vorschlag verläuft: wann er unter den Richtwert des Gesetzes fällt und wo er am tiefsten steht. */
+/** Was mit den eigenen Annahmen der Person herauskäme, und welche das sind. Die übrigen Zahlen gelten für die Annahmen des Bundes. */
+export const ownInWords = (ctx, monate) => [ctx.t("zeile.eigene", { name: ctx.author, monate }), ctx.describeOwn?.()].filter(Boolean).join(" ");
+
 export function courseInWords(t, course) {
   const { lowest, below, last } = course;
   const span = { von: below.from, bis: below.to, zahl: below.count };
   let first = t("verlauf.nie", { bis: last });
   if (below.count === 1) first = t("verlauf.jahr", span);
-  else if (below.count && below.count < below.to - below.from + 1) first = t("verlauf.mit_luecken", span);
+  else if (below.count && below.count < below.to - below.from + 1)
+    first = t(below.to === last ? "verlauf.mit_luecken_bis" : "verlauf.mit_luecken", span);
   else if (below.count) first = t(below.to === last ? "verlauf.ab" : "verlauf.von_bis", span);
   const deepest =
     lowest.months < 0

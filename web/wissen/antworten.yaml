@@ -11,8 +11,8 @@
 #           2026 2050), ein Anteil in Prozent (share <Teil> <Ganzes> base 2040), das Mittel gemessener Werte (mean
 #           real_wage_growth 1996 2025) und der letzte gemessene Wert (last total_fertility_rate)
 # setting   was der Knopf «Im Rechner ansehen» einstellt: der Name einer Rechnung oder die Einstellung selbst
-# chart     die Faktengrafik darunter: ihr Name in web/fakten/. Nur, wenn sie dasselbe zeigt. Bei «verhaeltnis» fehlt sie
-#           mit Absicht: Die Antwort zählt Erwerbstätige, die Grafik Beitragszahlende, das sind zwei verschiedene Zahlen
+# chart     die Faktengrafik darunter: ihr Name in web/fakten/. Nur, wenn sie dasselbe zeigt oder der
+#           Text den Unterschied erklärt, wie bei «verhaeltnis» (Erwerbstätige und Beitragszahlende)
 # read      Stellen zum Nachlesen, die wichtigste zuerst. Zu ihr führt der Link
 # holds     was im Export gelten muss, damit die Antwort stimmt. Gilt es nicht mehr, bricht der Bau ab
 # only_if   Schalter in web/site.yaml, der an sein muss
@@ -171,9 +171,9 @@ answers:
       - Wie hoch ist das Vermögen der AHV?
     text: >-
       Ende [[j base_year]] waren [[q fund base 2025]] im AHV-Fonds. Das entspricht [[q fund_ratio base 2025]] der
-      Ausgaben eines Jahres. Darin steckt ein Darlehen an die Invalidenversicherung von [[a darlehen base 2025]].
-      Damit lassen sich keine Renten zahlen. Ein weiterer Teil steckt im laufenden Betrieb. Wirklich angelegt waren
-      [[q fund_invested base 2025]].
+      Ausgaben eines Jahres. Darin steckte Ende 2025 ein Darlehen an die Invalidenversicherung von
+      [[a darlehen base 2025]]. Damit lassen sich keine Renten zahlen. Ein weiterer Teil steckt im laufenden Betrieb.
+      Wirklich angelegt waren Ende 2025 [[q fund_invested base 2025]].
     chart: fonds-in-monaten
     read: [index.der-fonds-in-franken, d-2.1]
 
@@ -1326,7 +1326,7 @@ answers:
       sind es [[q fund_ratio base 2040]]. Wer schon mit 18 bis 20 gearbeitet hat, behält auch dann oft die volle
       Rente.
     setting: beispiel-beitragsjahre_45
-    read: [p.full_pension_contribution_years, c-3.9, index.was-ware-wenn]
+    read: [p.full_pension_contribution_years, c-3.9, index.was-ware-wenn, gesetz.ahvg-29ter]
 
   ahv21:
     question: Was hat die Reform AHV 21 geändert?
@@ -1345,7 +1345,8 @@ answers:
       - Gleiches Rentenalter für Frauen und Männer
       - Ist Rentenalter 65 für Frauen eingerechnet?
     text: >-
-      Sie bringt Frauen und Männern das gleiche Rentenalter. Jenes der Frauen steigt dafür in Schritten auf 65 Jahre.
+      Sie bringt Frauen und Männern das gleiche Rentenalter. Jenes der Frauen steigt dafür seit 2025 in
+      Schritten auf 65 Jahre.
       Volk und Stände haben die Reform am 25. September 2022 angenommen. Sie soll die Finanzen der AHV für rund zehn
       Jahre sichern. Frauen der Jahrgänge 1961 bis 1969 bekommen einen Zuschlag, wenn sie die Rente nicht früher
       beziehen. Alle können die Rente seither flexibler beziehen. Die Mehrwertsteuer für die AHV ist seit 2024 um 0,4
@@ -1643,11 +1644,11 @@ answers:
       - Arbeiten nach 65
       - Muss ich AHV-Beiträge zahlen, wenn ich nach der Pensionierung noch arbeite?
     text: >-
-      Auch sie zahlen AHV-Beiträge, auf dem Einkommen über dem Freibetrag von 16’800 Franken im Jahr. Wie viele nach
+      Auch sie zahlen AHV-Beiträge, auf dem Einkommen über dem Freibetrag von [[calc 1000000 0 p pensioner_allowance base 2026]] Franken im Jahr. Wie viele nach
       65 noch arbeiten, übernimmt das Modell vom Bundesamt für Statistik. Einen Regler dafür gibt es nicht. Wie viel
       es der AHV bringt, wenn mehr Pensionierte arbeiten, rechnet die Seite darum nicht. Den Freibetrag können Sie
       im Rechner ändern.
-    read: [b-4.5, b-4.2, b-2.1]
+    read: [b-4.5, b-4.2, b-2.1, gesetz.ahvv-6quater]
 
   gutschriften:
     question: Zählt die Erziehung von Kindern für die AHV?
@@ -1659,9 +1660,9 @@ answers:
     text: >-
       Ja. Für jedes Jahr mit Kindern unter 16 Jahren rechnet die AHV ein zusätzliches Einkommen an, das Dreifache
       der jährlichen Minimalrente. Ausbezahlt wird es nicht, aber es macht später die Rente höher. Dasselbe gilt,
-      wenn jemand Angehörige mit einer Hilflosenentschädigung betreut. Mit Kindern sind es im Mittel 50 bis 100
-      Franken mehr Rente im Monat. Bei Ehepaaren wird die Gutschrift geteilt.
-    read: [annahmen.gutschriften, c-3.4]
+      wenn jemand Angehörige mit einer Hilflosenentschädigung betreut. Mit Kindern sind es nach dem Bericht des
+      Bundes von 2025 im Mittel 50 bis 100 Franken mehr Rente im Monat. Bei Ehepaaren wird die Gutschrift geteilt.
+    read: [annahmen.gutschriften, c-3.4, gesetz.ahvg-29sexies]
 
   pflege:
     # Sechs Monate und ganze Altersrente: Art. 43bis Abs. 1 und 2 AHVG, Stand 1.1.2026
@@ -1858,7 +1859,7 @@ answers:
       - Kann ich nach 65 weiterarbeiten?
     text: >-
       So viel Sie wollen, die Altersrente wird deswegen nicht kleiner. Nach dem Rentenalter zahlen Sie AHV-Beiträge
-      nur auf dem Lohn über 16’800 Franken im Jahr, bei jedem Arbeitgeber einzeln. Auf Wunsch zahlen Sie auf dem
+      nur auf dem Lohn über [[calc 1000000 0 p pensioner_allowance base 2026]] Franken im Jahr, bei jedem Arbeitgeber einzeln. Auf Wunsch zahlen Sie auf dem
       ganzen Lohn. Sagen Sie das jedem Arbeitgeber spätestens beim ersten Lohn nach dem Rentenalter oder beim ersten
       Lohn eines neuen Jahres. Einmal können Sie verlangen, dass Ihre Rente mit diesen Beiträgen neu berechnet wird.
       Ist sie noch nicht die höchste, kann sie dadurch steigen.
@@ -2116,10 +2117,10 @@ answers:
       - Wie lange bekommt man die Rente?
       - Restliche Lebenserwartung mit 65
     text: >-
-      Wer 65 ist, lebt nach den Zahlen des Bundesamts für Statistik im Mittel noch rund
+      Wer im Jahr 2025 das Alter 65 erreichte, lebt nach den Zahlen des Bundesamts für Statistik im Mittel noch rund
       [[p life_expectancy_at_65_men base 2025 0]] Jahre als Mann und rund
-      [[p life_expectancy_at_65_women base 2025 0]] Jahre als Frau. So lange bezieht man die Rente, wenn man sie mit
-      65 beginnt. Weil die Menschen immer älter werden, dürften es eher etwas mehr sein. Für das Jahr 2050 rechnet
+      [[p life_expectancy_at_65_women base 2025 0]] Jahre als Frau. So lange bezieht man die Rente, wenn sie in
+      diesem Alter beginnt. Weil die Menschen immer älter werden, dürften es eher etwas mehr sein. Für das Jahr 2050 rechnet
       das Bundesamt mit rund [[p life_expectancy_at_65_men base 2050 0]] Jahren für Männer und
       [[p life_expectancy_at_65_women base 2050 0]] für Frauen.
     chart: lebenserwartung-mit-65
@@ -2191,9 +2192,23 @@ answers:
       - Muss der Bund einspringen, wenn die AHV kein Geld mehr hat?
     text: >-
       Einen festen Betrag garantiert er nicht. In der Bundesverfassung steht aber, dass der Bund dafür sorgt, dass
-      die AHV ihren Zweck dauernd erfüllen kann. Die Renten müssen mindestens mit den Preisen steigen. Das Gesetz
-      sagt nicht, woher das Geld kommt, wenn es im Fonds fehlt. Darüber müssten Parlament und Volk entscheiden.
+      die AHV ihren Zweck dauernd erfüllen kann. Die Renten sollen den Existenzbedarf angemessen decken und mindestens
+      mit den Preisen steigen. Das Gesetz sagt nicht, woher das Geld kommt, wenn es im Fonds fehlt. Darüber müssten Parlament und Volk entscheiden.
     read: [gesetz.bv-111, gesetz.bv-112, gesetz.ahvg-107]
+
+  verfassung_renten:
+    question: Was steht in der Bundesverfassung zur AHV?
+    also:
+      - Was sagt die Verfassung zur Höhe der Renten?
+      - Was steht in der Bundesverfassung zur Höhe der AHV-Rente?
+      - Welcher Artikel der Verfassung regelt die AHV?
+      - Existenzbedarf
+    text: >-
+      Artikel 112 nennt keine Beträge, aber Regeln. Die Renten müssen den Existenzbedarf angemessen decken. Die höchste
+      Rente darf nicht mehr als doppelt so hoch sein wie die kleinste. Alle Renten müssen mindestens mit den Preisen
+      steigen. Bezahlt wird die AHV vor allem aus Beiträgen und vom Bund, und der Bund trägt höchstens die Hälfte der Ausgaben. Wie
+      hoch die Renten sind, regelt das Gesetz.
+    read: [gesetz.bv-112, gesetz.bv-111]
 
   drei_saeulen:
     question: Was sind die drei Säulen?
@@ -2522,7 +2537,7 @@ answers:
       Jahr 2040 kostet das die AHV
       [[calc 0.001 1 q pay_as_you_go_result_2025_prices base 2040 - q pay_as_you_go_result_2025_prices beispiel-rentenalter_64 2040]]
       Milliarden Franken, zu Preisen von 2025. Neue Renten beginnen dann früher, und ein Teil der Menschen hört
-      früher auf zu arbeiten. Der Rechner rechnet jedes Rentenalter von 60 bis 70 Jahren.
+      früher auf zu arbeiten. Im Rechner können Sie auch ein anderes Rentenalter wählen.
     setting: beispiel-rentenalter_64
     read: [c-1.5, c-1.1]
     holds:
@@ -3187,7 +3202,6 @@ answers:
       - Was ist das Kapital pro Geburt?
       - Wie wirkt das Geburtenkapital?
       - Was ist der Topf für Kinder im Rechner?
-      - Was ist der Solidaritätsfonds?
     text: >-
       Das ist eine Idee zum Ausprobieren, kein Gesetz. Bei jeder Geburt käme Geld in einen eigenen Topf. Er zahlt
       später einen Teil der Rente dieses Jahrgangs und entlastet so die AHV. Mit den Vorgaben der Seite beginnt das
@@ -3200,6 +3214,19 @@ answers:
       - m fund_used_up_first beispiel-kapital_pro_geburt < m fund_used_up_first base
       - q fund_ratio beispiel-kapital_pro_geburt 2127 < q fund_ratio base 2127
       - q fund_ratio beispiel-kapital_pro_geburt 2128 > q fund_ratio base 2128
+
+  solidaritaetsfonds:
+    question: Was ist der Solidaritätsfonds?
+    also:
+      - Wofür ist der Solidaritätsfonds im Rechner?
+      - Was macht der zweite Topf im Rechner?
+      - Solidaritätsfonds
+    text: >-
+      Eine Idee zum Ausprobieren, kein Gesetz. Für jedes Kind, das zur Welt kommt, käme ein Betrag in einen gemeinsamen
+      Topf, der allen gehört. Er zahlt später einen Teil der Ergänzungsleistungen. Das entlastet Bund und Kantone, nicht
+      die AHV. Das Geld für den Topf zahlt in der Vorgabe aber die AHV. Im Rechner können Sie ihn einschalten und sehen,
+      was das ausmacht.
+    read: [fragen.wer-zahlt-was-ahv-erganzungsleistungen-und-die-zwei-topfe, d-6.4]
 
   nur_frauen:
     question: Kann ich das Rentenalter nur für Frauen oder nur für Männer ändern?
@@ -3649,8 +3676,8 @@ answers:
     text: >-
       Zum Teil. Steigt es um ein Jahr, beziehen im Modell alle ihre Rente ein Jahr später. Sie arbeiten aber im
       Mittel nur ein halbes Jahr länger, denn viele hören schon vorher auf. So rechnet auch das Bundesamt für
-      Sozialversicherungen. Eine Studie hat gemessen, was geschah, als das Rentenalter der Frauen von 62 auf 64
-      Jahre stieg. Sie hörten je Jahr 5 bis 8 Monate später auf. Arbeiten alle ein ganzes Jahr länger, steht der
+      Sozialversicherungen. Eine Studie hat gemessen, was geschah, als das Rentenalter der Frauen früher einmal
+      um zwei Jahre stieg. Sie hörten je Jahr 5 bis 8 Monate später auf. Arbeiten alle ein ganzes Jahr länger, steht der
       Fonds mit Rentenalter 66 Ende 2040 bei 76,7 statt 70,8 Prozent der Ausgaben eines Jahres. Im Rechner können
       Sie den Anteil ändern.
     read: [c-1.4, index.was-ware-wenn]

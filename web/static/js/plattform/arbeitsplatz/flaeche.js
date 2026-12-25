@@ -41,6 +41,15 @@ export async function openDesk(host, { t, draft, notes, isWritable, onSelect, on
     if (value === undefined) return officialText(annahmen, id, draft.content.settings.scenario);
     return valueText(annahmen, id, value);
   };
+  /** Eigene Annahmen in ganzen Sätzen, wie der Rechner sie beschreibt. Dazu gehört auch, bei welchem Wert die eigene Linie beginnt. */
+  const inSentences = (isWanted) => {
+    const { scenario, values } = draft.content.settings;
+    const chosen = Object.fromEntries(Object.entries(values).filter(([id]) => isWanted(id)));
+    return levers
+      .describe({ scenario, values: chosen })
+      .map(({ text }) => (/[.?!]$/.test(text) ? text : `${text}.`))
+      .join(" ");
+  };
   const write = (anchor) => onNote({ anchor, label: nameOf(anchor), document: draft.id, seen: valueAt(anchor) });
   const fund = showFund(middle, { t, setting, levers, contentNow: () => draft.content, notesAt: notes.countOf, onNote: write });
   const pots = createPots();
@@ -64,9 +73,10 @@ export async function openDesk(host, { t, draft, notes, isWritable, onSelect, on
   // Die Begründung und die Seite des Vorschlags rechnen immer mit den Annahmen des Bundes (W-42), die Grafik hier mit der Einstellung, wie sie ist.
   function drawOwn() {
     const { scenario, values } = draft.content.settings;
-    const isOwn = scenario !== "base" || Object.keys(values).some((id) => !levers.isMeasure(id));
-    own.hidden = !isOwn;
-    own.textContent = isOwn ? t("sehen.eigene_annahmen") : "";
+    const hasOwn = Object.keys(values).some((id) => !levers.isMeasure(id));
+    own.hidden = !hasOwn && scenario === "base";
+    if (own.hidden) own.textContent = "";
+    else own.textContent = hasOwn ? t("sehen.eigene_annahmen") : t("sehen.eigenes_szenario", { szenario: levers.nameOfScenario(scenario) });
   }
   function drawTrouble() {
     const { problem } = setting;
@@ -75,12 +85,13 @@ export async function openDesk(host, { t, draft, notes, isWritable, onSelect, on
     const lines = problem.problems
       ? problem.problems.map((one) => say(`problem.${one.code}`, { ...one, parameter: settingName(annahmen, one.parameter) }))
       : [t("sehen.unbekannter_fehler")];
+    lines.push(t(problem.isRestored ? "sehen.wieder_vorher" : "sehen.bleibt"));
     clear(trouble).append(el("b", {}, t("sehen.geht_nicht")), el("span", {}, lines.join(" ")));
   }
 
   const load = () =>
     startKernel().then(
-      (kernel) => setting.use(kernel),
+      (kernel) => kernel !== setting.kernel && setting.use(kernel),
       () => {}, // der Zustand steht in kernelState()
     );
   function drawStatus({ phase, share } = kernelState()) {
@@ -96,7 +107,11 @@ export async function openDesk(host, { t, draft, notes, isWritable, onSelect, on
     }
     progress.value = share;
   }
-  const stopKernel = onKernel(drawStatus);
+  // Nach einem Absturz startet ihn vielleicht jemand anderes, zum Beispiel die Rechnung für die Begründung. Auch dann gehört er den Reglern.
+  const stopKernel = onKernel((state) => {
+    drawStatus(state);
+    if (state.phase === "bereit") load();
+  });
 
   // ---- Orte und Namen ------------------------------------------------------------------------------------------------------------------------------------
 
@@ -140,12 +155,10 @@ export async function openDesk(host, { t, draft, notes, isWritable, onSelect, on
      */
     about(ref) {
       const id = idOf(ref);
-      const isSet = Object.keys(draft.content.settings.values).some((one) => levers.cardOf(one) === levers.cardOf(id));
-      return {
-        name: nameOf(ref),
-        now: valueAt(ref)?.words ?? null,
-        kind: levers.isMeasure(id) ? (isSet ? "frei" : "unberuehrt") : isSet ? "eigene" : "modell",
-      };
+      const isHere = (one) => levers.cardOf(one) === levers.cardOf(id);
+      const isSet = Object.keys(draft.content.settings.values).some(isHere);
+      const kind = levers.isMeasure(id) ? (isSet ? "frei" : "unberuehrt") : isSet ? "eigene" : "modell";
+      return { name: nameOf(ref), now: kind === "eigene" ? inSentences(isHere) : (valueAt(ref)?.words ?? null), kind };
     },
     /** Was über der rechten Spalte steht, zum Beispiel «Warum so?». */
     get title() {
@@ -153,6 +166,12 @@ export async function openDesk(host, { t, draft, notes, isWritable, onSelect, on
       if (step === null && lever === null) return t("spalte.ziel");
       const kind = step === null ? this.about(lever.includes(":") ? lever : `regler:${lever}`).kind : null;
       return kind === "eigene" || kind === "modell" ? t(`spalte.${kind}`) : t("spalte.warum");
+    },
+    /** Womit die Person anders rechnet als der Bund, in Sätzen. Null, wenn sie nichts daran geändert hat. */
+    describeOwn() {
+      const scenario = levers.nameOfScenario(draft.content.settings.scenario);
+      const lines = [scenario && t("sehen.mit_szenario", { szenario: scenario }), inSentences((id) => !levers.isMeasure(id))];
+      return lines.filter(Boolean).join(" ") || null;
     },
     /** Die Einstellungen einer Massnahme in Worten. */
     describe(step) {
@@ -207,6 +226,9 @@ export async function openDesk(host, { t, draft, notes, isWritable, onSelect, on
       return id;
     },
     /** Zeigt einen Regler, ein Jahr, eine Grafik oder eine Annahme. @returns {boolean} ob es den Ort hier gibt */
+    /** Steht die Arbeitsfläche gerade da, oder ist eine andere Ansicht offen? */
+    show: setting.show,
+    hasYear: (year) => year >= levers.runs.model.base_year && year <= levers.runs.model.last_year,
     goTo(anchor) {
       const { kind, name, year } = readAnchor(anchor) ?? {};
       if (kind === "regler") return stellen.open(name);
@@ -221,9 +243,11 @@ export async function openDesk(host, { t, draft, notes, isWritable, onSelect, on
     get selected() {
       return stellen.selected;
     },
-    /** Alle Regler und unsicheren Annahmen für die Suche. */
+    /** Alle Regler und unsicheren Annahmen für die Suche. Ein Paar ist einer, solange beide zusammen gehen. `text`: wie er sonst noch heisst */
     levers: () => [
-      ...levers.cards.map((id) => ({ anchor: `regler:${id}`, name: levers.nameOf(id), words: inWords(id) })),
+      ...levers.cards
+        .filter((id) => !setting.isCoupled(id) || levers.pairOf(id).lead === id)
+        .map((id) => ({ anchor: `regler:${id}`, name: levers.titleOf(id, setting.isCoupled(id)), text: levers.nameOf(id), words: inWords(id) })),
       ...annahmen.uncertain.assumptions.map(({ id, title, question }) => ({ anchor: `annahme:${id}`, name: title, words: question })),
     ],
     focusSearch: stellen.focusSearch,

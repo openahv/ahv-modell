@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { answer, preview } from "../../../web/static/js/plattform/attrappe.js";
+import { sample } from "../../../web/static/js/plattform/attrappe/dokumente.js";
 import { MODEL, PROPOSALS } from "../../../web/static/js/plattform/beispiele.js";
 import { setOutside } from "../../src/plattform/abruf.js";
 import { db } from "../../src/plattform/index.js";
@@ -137,6 +138,7 @@ async function realServer() {
   };
 }
 function fakeServer() {
+  sample.isModelNew = false;
   preview.reset();
   return {
     own: "dokument-q5kb9t-beispiel",

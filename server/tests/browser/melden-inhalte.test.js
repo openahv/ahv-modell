@@ -301,3 +301,22 @@ test("ohne Entscheid gibt es keinen Einspruch, und die Seite sagt es", async () 
   await page.see("Hier gibt es keinen Entscheid, gegen den Sie Einspruch erheben können.");
   assert.equal(page.fieldOf("Warum sind Sie nicht einverstanden?").value, "Einfach so.");
 });
+
+test("Einspruch zum eigenen Profil: «Ihr Profil», und es steht da, dass es das Konto braucht", async () => {
+  await openPage("meldungen", { files: FILES, stage: 3, fresh: true });
+  preview.be("beispiel-team-2", LATER);
+  await call("POST", "/admin/people/beispiel-g", { decision: "hide", rule: "werbung", reason: "Bitte ohne Werbung für das Buch." });
+  preview.be("beispiel-g", LATER);
+  const page = await openPage("meldungen", { files: FILES, stage: 3, keep: true });
+  await openHelp("appeal", "person");
+  await page.see("Ihr Profil");
+  await page.see("Einen Einspruch senden Sie immer mit Ihrem Konto.");
+  page.hides("Ein Konto braucht es nicht.");
+  await page.fill("Warum sind Sie nicht einverstanden?", "Das Buch ist weg.");
+  await page.press("Senden");
+  await page.see("Danke, das hilft.");
+  closePanel();
+  const { page: desk } = await openObjection("beispiel-team");
+  await desk.see("Profil einer Person");
+  await desk.see("Bitte ohne Werbung für das Buch.");
+});

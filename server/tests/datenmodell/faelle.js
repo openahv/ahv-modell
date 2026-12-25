@@ -347,6 +347,9 @@ blocks("alte Fassung auf einen unbestätigten Namen ändern", ...FIRST, ["UPDATE
 blocks("nie Erschienenes verbergen", submit(1), compute(1), hide(1));
 blocks("Erschienenes ablehnen", ...FIRST, reject(1));
 blocks("Verborgenes ablehnen", ...FIRST, hide(1), reject(1));
+blocks("die Seite macht aus dem Entscheid eines Menschen einen vorläufigen", ...FIRST, hide(1), hide(1, { by: "system" }));
+blocks("ein zweiter Mensch überschreibt den Entscheid des ersten", ...FIRST, hide(1), hide(1, { by: "t2" }));
+blocks("die Regel im Nachhinein ändern", ...FIRST, hide(1), ["UPDATE edition SET reason_code = 'andere'"]);
 blocks(
   "Bestätigung entzogen, das Team zeigt trotzdem wieder",
   ...FIRST,
@@ -781,6 +784,15 @@ works(
   [
     [HIDDEN, "1"],
     [RULE, "leer"],
+  ],
+);
+works(
+  "vorläufig verborgen, dann von einem Menschen: Die Regel steht dabei, und der Link bleibt zu",
+  [SHARE, ...FIRST, hide(1, { by: "system" }), hide(1)],
+  [
+    [HIDDEN, "1"],
+    [RULE, "regel"],
+    [LINK, null],
   ],
 );
 works("gesperrt: ohne Regel", [...FIRST, ["UPDATE member SET status = 'blocked' WHERE id = 'p1'"]], [[RULE, "leer"]]);

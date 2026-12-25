@@ -84,6 +84,13 @@ export const PLACES = {
     "Art. 107 AHVG: Bildung des AHV-Ausgleichsfonds",
     "Abs. 3: Der AHV-Ausgleichsfonds darf in der Regel nicht unter den Betrag einer Jahresausgabe sinken.",
   ),
+  // Dazu gibt es keine fertige Antwort
+  "gesetz.bv-141": place(
+    "gesetz.bv-141",
+    "law",
+    "Art. 141 Bundesverfassung: Fakultatives Referendum",
+    "Abs. 1: Verlangen es 50 000 Stimmberechtigte innerhalb von 100 Tagen, so werden Bundesgesetze dem Volk zur Abstimmung vorgelegt.",
+  ),
   "p.dreizehnte": place(
     "p.dreizehnte",
     "parameter",
@@ -123,8 +130,6 @@ export const PLACES = {
     ],
   }),
 };
-// Dieser Artikel ist mit dem ganzen Gesetz verglichen und darf allein dastehen.
-PLACES["gesetz.ahvg-107"].alone = true;
 
 const slider = (name, min, max, step, now, more = {}) => ({ name, min, max, step, now, percent: false, from: true, until: null, ...more });
 export const FACTS = {

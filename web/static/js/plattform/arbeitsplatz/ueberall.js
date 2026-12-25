@@ -3,13 +3,17 @@
 //
 // rahmen.js lädt diese Datei erst, wenn jemand angemeldet ist. An der Seite selbst ändert sie nichts ausser den Marken, und die gehören nicht zum Text.
 
+import { isPreview, standFor } from "../api.js";
 import { closePanel, el, icon, openPanel, ready } from "../bausteine.js";
 import { currentModel } from "../modell.js";
+import { isOwnDevice, onSessionChange } from "../sitzung.js";
 import { textsOf } from "../texte.js";
 import { anchorOfAddress, findQuote, lookUp, openDirectory, quoteFrom, readAnchor } from "./anker.js";
+import { openDevice } from "./geraet.js";
 import { offerNote } from "./markieren.js";
 import { startNotebook } from "./notizbuch.js";
 import { showNotes } from "./notizen.js";
+import { sendLeft } from "./speichern.js";
 import { newsOfPlace, newsOfQuote } from "./zettel.js";
 
 const PLACES = "h1, h2[id], h3[id], details[id], [data-anker]";
@@ -60,7 +64,14 @@ export async function start(member, { go = (address) => location.assign(address)
   const [t, model] = await Promise.all([textsOf("notizen"), currentModel(), ready()]);
   if (!document.querySelector('link[href$="plattform/notizen.css"]'))
     document.head.append(el("link", { rel: "stylesheet", href: `${document.body.dataset.root ?? "/"}css/plattform/notizen.css` }));
-  const notebook = await startNotebook(member);
+  // Was von hier ins Konto geht, trägt ab jetzt die Kennung dieser Person. Hat sich inzwischen jemand anderes angemeldet, nimmt es der Server nicht an.
+  standFor(member.id);
+  onSessionChange((now, { elsewhere }) => {
+    if (now || elsewhere) standFor(now?.id ?? null); // lief nur die Sitzung ab, wartet hier vielleicht noch etwas auf dieselbe Person
+  });
+  const device = await openDevice(member.id, { own: isOwnDevice(), preview: isPreview() });
+  const notebook = await startNotebook(member, { device });
+  sendLeft(member, device);
   const mayWrite = member.can.includes("save");
   let panel = null;
   let touched = null; // wo die Person zuletzt hingriff

@@ -15,7 +15,7 @@ const box = (id) => document.querySelector(`.w-lever[data-lever="${id}"]`);
 const boxes = () => [...document.querySelectorAll(".w-used .w-lever")].map((node) => node.dataset.lever);
 const steps = () => [...document.querySelectorAll(".w-used .w-step")].map((node) => node.textContent);
 const tile = (name) => document.querySelector(`[data-tile="${name}"]`);
-const value = (name = "ziel") => tile(name).querySelector(".w-value").textContent;
+const value = (name = "ziel") => tile(name).querySelector(".w-value").firstChild.textContent;
 const see = () => document.querySelector(".w-see");
 const why = () => document.querySelector(".w-why-step");
 const names = () => [...document.querySelectorAll(".w-plot svg text")].map((node) => node.textContent);
@@ -55,6 +55,35 @@ test("Regler, Grafik und Begründung stehen nebeneinander, und die Zahlen gehör
   assert.ok(names().includes(T["sehen.vorschlag"]) && names().includes(T["sehen.ohne_aenderung"]) && names().includes(T["sehen.ziel_kurz"]));
   assert.equal(column().querySelector("h2").textContent, T["spalte.ziel"]);
   assert.ok(column().contains(field("goal.text")));
+});
+
+test("ein geöffneter Regler kommt in der Spalte so zu liegen, dass sein Schieber zu sehen ist, und was schon ganz zu sehen ist, springt nicht", async (t) => {
+  await openDesk();
+  await isDone();
+  const left = document.querySelector(".w-left");
+  const place = { top: 0, slider: 0 };
+  t.mock.method(window.Element.prototype, "getBoundingClientRect", function () {
+    if (this === left) return { top: 60, bottom: 790 };
+    if (this.matches('input[type="range"]')) return { top: place.slider - 40, bottom: place.slider };
+    return { top: place.top, bottom: place.slider + 500 };
+  });
+  let asked = [];
+  left.scrollTo = (wanted) => asked.push(wanted.top);
+  const levers = [...document.querySelectorAll(".w-used .w-lever")];
+  for (const [index, [what, top, slider, expected]] of [
+    ["unter dem Rand: Der Kopf kommt zuoberst", 228, 930, [168]],
+    ["über dem Rand, weil darüber eine Karte zuging: Der Kopf kommt zuoberst", -49, 653, [-109]],
+    ["eine Karte, die nicht ganz Platz hat: Der Schieber zählt", 335, 1118, [336]],
+    ["schon ganz zu sehen: nichts", 137, 700, []],
+  ].entries()) {
+    Object.assign(place, { top, slider });
+    asked = [];
+    const lever = levers[index % 2];
+    lever.querySelector("summary").click();
+    await until(() => lever.querySelector("details").open && !levers[(index + 1) % 2].querySelector("details").open, "Er geht nicht auf");
+    await pause();
+    assert.deepEqual(asked, expected, what);
+  }
 });
 
 test("eine Auswahl steuert alle drei Spalten", async () => {
@@ -103,6 +132,30 @@ test("ziehen: Die Grafik geht mit, in den Vorschlag kommt der Wert beim Loslasse
   assert.equal(inHead("Zurücknehmen").disabled, true, "es war ein einziger Schritt");
 });
 
+test("die Nachbarwerte des offenen Reglers sind schon gerechnet: Beim Ziehen steht das genaue Ergebnis gleich da, bei jeder Art von Karte", async () => {
+  await openDesk();
+  await isDone();
+  for (const [id, to, name] of [
+    [VAT, 2.5],
+    [MEN, 68],
+    ["immigration", 150_000, "Einwanderungen"],
+    ["fund_start", 70_000, "Kapital der AHV"],
+  ]) {
+    if (name) take(name);
+    else openLever(id);
+    await until(() => box(id)?.querySelector("details").open, `${id} geht nicht auf`);
+    const before = machine.asked.length;
+    await until(() => machine.isIdle(), "Das Modell rechnet nicht im Voraus");
+    drag(id, to);
+    assert.ok(!see().classList.contains("w-old"), `${id}: die Zahl gilt sofort`);
+    assert.equal(machine.asked.length, before, `${id}: beim Ziehen fragt niemand das Modell`);
+    release(id);
+    await isDone();
+    await isSaved();
+    assert.equal(value(), monthsWith((await inAccount()).settings.values), id);
+  }
+});
+
 test("solange das Modell rechnet, steht nie eine alte Zahl als fertig da", async () => {
   await openDesk();
   await isDone();
@@ -113,12 +166,72 @@ test("solange das Modell rechnet, steht nie eine alte Zahl als fertig da", async
   release(VAT);
   await until(() => see().classList.contains("w-old"), "Die alte Zahl sieht aus wie eine fertige");
   assert.equal(value(), old, "sie steht noch da, aber blass");
+  assert.ok(tile("ziel").querySelector(".w-value").textContent.endsWith(T["sehen.wartet"]), "und ein Vorleseprogramm sagt es dazu");
+  assert.ok(document.querySelector(".w-plot svg").getAttribute("aria-label").startsWith(T["sehen.wartet"]));
   const { reform } = await until(() => numberOf(VAT).then((now) => now.reform.value === 3 && now), "Es wird nicht gespeichert");
   machine.release();
   await isDone();
   const { settings } = await inAccount();
   assert.equal(value(), monthsWith(settings.values));
   assert.equal(reform.value, 3);
+});
+
+test("wer mit der Tastatur arbeitet, bleibt, wo er ist: beim Szenario, beim Zeitraum, bei der Ansicht und in der Liste der Regler", async () => {
+  await openDesk();
+  await isDone();
+  const pressed = (node, label) => [...node.querySelectorAll("button")].find((one) => one.textContent === label);
+  const stays = async (button, what) => {
+    button.focus();
+    button.click();
+    await isDone();
+    assert.ok(document.activeElement === button && button.isConnected, what);
+    assert.equal(button.getAttribute("aria-pressed"), "true", what);
+  };
+  await stays(pressed(document.querySelector(".w-left"), "BFS tief"), "Szenario");
+  await stays(pressed(document.querySelector(".w-ranges"), "2040"), "Zeitraum");
+  const row = [...document.querySelectorAll(".w-more .w-row")].find((node) => node.textContent.startsWith("Einwanderungen"));
+  openLever(VAT);
+  machine.hold();
+  drag(VAT, 2.6);
+  release(VAT);
+  row.focus();
+  machine.release();
+  await isDone();
+  assert.ok(document.activeElement === row && row.isConnected, "die Liste der Regler");
+  await isSaved();
+  const view = pressed(document.querySelector(".a-head"), T["darstellung.bild"]);
+  view.focus();
+  view.click();
+  await until(() => view.getAttribute("aria-pressed") === "true", "Die Ansicht wechselt nicht");
+  assert.ok(view.isConnected && document.activeElement !== document.body, "die Ansicht");
+});
+
+test("fehlt nur ein Rest zum Ziel, steht nie da, es fehlten null", async () => {
+  await openDesk();
+  await isDone();
+  const { settings, goal } = await inAccount();
+  const now = base.yearly.fund_ratio[25] + liftOf(settings.values);
+  for (const [min, says] of [
+    [now + 0.2, T["sehen.fehlt_wenig"]],
+    [now + 50, T["sehen.fehlen"].replace("{zahl}", "6,0")],
+    [now, T["sehen.erreicht"]],
+  ]) {
+    const { revision, title, draft } = await call("GET", `/documents/${G}`);
+    draft.goal = { ...goal, tests: [{ ...goal.tests[0], min }] };
+    await call("PUT", `/documents/${G}`, { revision, title, draft });
+    document.dispatchEvent(new Event("visibilitychange")); // zurück vom Handy
+    await until(() => tile("ziel").textContent.includes(says), `Es steht da: ${tile("ziel").textContent}, gesucht: ${says}`);
+  }
+});
+
+test("solange das Modell noch nie gerechnet hat, steht an der Stelle der Zahl nichts, und nicht die Zahl ohne den Vorschlag", async () => {
+  machine.hold();
+  await openDesk();
+  assert.ok(tile("ziel").querySelector(".w-wait"), "da steht noch keine Zahl");
+  assert.ok(!value().includes(monthsWith({})));
+  machine.release();
+  await isDone();
+  assert.equal(value(), monthsWith((await inAccount()).settings.values));
 });
 
 test("ein neuer Regler: gesucht mit einem Alltagswort, gestellt, und seine Massnahme steht rechts zum Begründen da", async () => {
@@ -128,10 +241,13 @@ test("ein neuer Regler: gesucht mit einem Alltagswort, gestellt, und seine Massn
   hit("r", { target: document.body });
   const search = document.activeElement;
   assert.equal(search.getAttribute("aria-label"), T["stellen.suche"]);
-  search.value = "rentenalter";
-  search.dispatchEvent(new Event("input", { bubbles: true }));
-  const found = await until(() => document.querySelector(".w-found button"), "Das Alltagswort findet nichts");
-  assert.ok(found.textContent.startsWith(T["paar.referenzalter"]));
+  let found = null;
+  for (const words of [T["paar.referenzalter"], "Referenzalter Frauen", "rentenalter"]) {
+    search.value = words;
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    found = await until(() => document.querySelector(".w-found button"), `«${words}» findet nichts`);
+    assert.ok(found.textContent.startsWith(T["paar.referenzalter"]), words);
+  }
   found.click();
   await pause();
   assert.ok(box(MEN).querySelector("details").open);
@@ -219,11 +335,14 @@ test("ändert sich ein Wert, sagt die Notiz dazu, was damals galt", async () => 
   box(VAT).querySelector(".r-note").click();
   type(document.activeElement, "Damit reicht es.");
   document.activeElement.blur();
+  machine.hold(); // was dort eingestellt ist, weiss die Seite auch, solange das Modell noch rechnet
   drag(VAT, 2.5);
   release(VAT);
+  const paper = () => [...document.querySelectorAll(".w-papers .n-paper")].find((node) => node.textContent.includes("Damit reicht es."));
+  const words = await until(() => paper().querySelector(".n-news")?.textContent, "Die Notiz merkt es nicht");
+  assert.ok(words.includes("1,7") && words.includes("2,5"));
+  machine.release();
   await isDone();
-  const paper = [...document.querySelectorAll(".w-papers .n-paper")].find((node) => node.textContent.includes("Damit reicht es."));
-  assert.ok(paper.querySelector(".n-news").textContent.includes("1,7") && paper.querySelector(".n-news").textContent.includes("2,5"));
 });
 
 test("der Text zu einer Massnahme sagt, für welchen Wert er geschrieben ist, bis die Person ihn bestätigt", async () => {
@@ -255,13 +374,15 @@ test("eine eigene Annahme ist keine Massnahme: Sie steht für sich, die Seite sa
   await isDone();
   assert.equal(column().querySelector("h2").textContent, T["spalte.eigene"]);
   assert.equal(steps().length, 2, "daraus wird keine Massnahme");
-  assert.equal(own.hidden, false);
+  assert.equal(own.textContent, T["sehen.eigene_annahmen"]);
+  assert.match(column().textContent, /150’000 statt \d/, "rechts steht, womit die Person statt des Bundes rechnet");
   const card = document.querySelector("#u-pflege");
   card.closest(".annahmen").open = true;
   card.open = true;
   card.querySelectorAll(".annahme-wahl")[1].click();
   await isDone();
   assert.ok([...document.querySelectorAll(".w-used .w-row")].some((node) => node.dataset.lever === "annahme:pflege"));
+  await isSaved();
   const { settings } = await inAccount();
   press(document.querySelector(".w-left"), "BFS tief");
   await isDone();
@@ -331,6 +452,19 @@ test("dasselbe als Tabelle: jedes Jahr der Grafik, mit und ohne den Vorschlag", 
   assert.equal(rows[25][0], "2050");
   assert.equal(rows[25][1], value());
   assert.equal(rows[25][2], monthsWith({}));
+});
+
+test("wer noch nichts verstellt hat, liest in der Tabelle eine einzige Reihe", async () => {
+  await openDesk(FIRST);
+  await isDone();
+  const table = document.querySelector(".w-table");
+  table.open = true;
+  table.dispatchEvent(new Event("toggle"));
+  const row = [...table.querySelectorAll("tbody tr")][25];
+  assert.deepEqual(
+    [...row.children].map((cell) => cell.textContent),
+    ["2050", monthsWith({})],
+  );
 });
 
 test("andere Grössen in derselben Grafik, und die Notiz gehört zu ihnen", async () => {

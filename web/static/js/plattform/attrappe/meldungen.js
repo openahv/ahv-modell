@@ -116,15 +116,15 @@ function evidenceOf(state, kind, { document: code, number, about }) {
 function targetOf(state, { kind, document: code, number, about, subject }) {
   if (about) {
     const { display_name: title, visible } = state.profiles[about];
-    const { hidden: isHidden = false, hidden_rule: hiddenRule = null } = state.members.find(({ id }) => id === about) ?? {};
+    const { hidden: isHidden = false, hidden_rule: rule = null, hidden_reason: reason = null } = state.members.find(({ id }) => id === about) ?? {};
     return {
       kind: "person",
       ref: about,
       title,
       state: isHidden ? "hidden" : visible ? "public" : "private",
       paused: false,
-      rule: hiddenRule,
-      reason: null,
+      rule,
+      reason,
     };
   }
   const document = documentOf(state, code);

@@ -381,7 +381,7 @@ inhalt.kopie: "Kopie aus dem Augenblick der Meldung"
 inhalt.nachrechnen: "Zahlen dieser Fassung nachrechnen"
 inhalt.bleibt: "Bleibt sichtbar"
 inhalt.verbergen: "Verbergen"
-inhalt.verbergen_person: "Das Profil ist sofort zu, die Vorschläge der Person bleiben. Die Person bekommt eine Mail mit der Regel."
+inhalt.verbergen_person: "Das Profil ist sofort zu, die Vorschläge der Person bleiben. Die Person bekommt eine Mail mit der Regel und kann sechs Monate lang Einspruch erheben."
 inhalt.antwort: "Antwort an die Person, die gemeldet hat"
 inhalt.antwort_vorgabe: "Danke für Ihre Meldung. Wir haben den Inhalt geprüft und verborgen."
 
@@ -448,7 +448,7 @@ regel.lesen: "Regel lesen"
 regel.lesen_zu: "Regel lesen: {name}"
 regel.fehlt: "Bitte wählen Sie eine Regel. Passt keine, bleibt es stehen. Eine andere Meinung ist kein Grund."
 regel.satz: "Satz an die Person"
-regel.satz_hinweis: "Welche Stelle ist gemeint, und was müsste anders sein? Die Person liest den Satz an ihrem Arbeitsplatz. In der Mail steht nur die Regel. Bitte schreiben Sie nicht, wer gemeldet hat."
+regel.satz_hinweis: "Welche Stelle ist gemeint, und was müsste anders sein? Die Person liest den Satz, sobald sie sich anmeldet. In der Mail steht nur die Regel. Bitte schreiben Sie nicht, wer gemeldet hat."
 regel.satz_fehlt: "Bitte schreiben Sie der Person, worum es geht."
 
 # --- Schalter ---
