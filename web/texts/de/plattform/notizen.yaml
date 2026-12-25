@@ -15,10 +15,10 @@ notizen.andere: "Andere Notizen"
 notizen.mehr: "Weitere zeigen"
 
 # --- Das Konto ist voll ---
-voll.platz: "Ihr Konto ist voll. Löschen Sie Notizen, die Sie nicht mehr brauchen."
-voll.notizen: "In ein Konto passen 1000 Notizen. Löschen Sie zuerst einige, die Sie nicht mehr brauchen."
-voll.geraet: "Bis dahin liegt das Neuste nur auf diesem Gerät."
-voll.fenster: "Bis dahin steht das Neuste nur in diesem Fenster. Lassen Sie es offen."
+notiz_voll.platz: "Ihr Konto ist voll. Löschen Sie Notizen, die Sie nicht mehr brauchen."
+notiz_voll.notizen: "In ein Konto passen 1000 Notizen. Löschen Sie zuerst einige, die Sie nicht mehr brauchen."
+notiz_voll.geraet: "Bis dahin liegt das Neuste nur auf diesem Gerät."
+notiz_voll.fenster: "Bis dahin steht das Neuste nur in diesem Fenster. Lassen Sie es offen."
 
 # --- Ein Blatt ---
 blatt.text: "Notiz"
