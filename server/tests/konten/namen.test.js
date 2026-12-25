@@ -19,6 +19,12 @@ test("aus einem Satz verschwinden auch kurze Namen, und die kleinen Wörter blei
     ["Bo Im", "Der Beleg liegt im Netz. Bo fehlt", "Der Beleg liegt im Netz. … fehlt"],
     ["E. Muster", "Es fehlt etwas. Die Person E. Muster weiss es", "Es fehlt etwas. Die Person …. … weiss es"],
     ["Bo", "Die Person Bo fehlt", "Die Person … fehlt"],
+    ["Hans von der Au", "Hans von der Au hat recht, in der Tabelle von 2030 fehlt es", "… von der … hat recht, in der Tabelle von 2030 fehlt es"],
+    ["Eva Von Arx", "Frau Von Arx meldet, der Wert von 2030 fehlt", "Frau … … meldet, der Wert von 2030 fehlt"],
+    ["Anna muster", "Frau Muster rief an, auch muster@beispiel.test", "Frau … rief an, auch …"], // klein getippt, und doch der Nachname
+    ["Anna xu", "Frau Xu rief an", "Frau … rief an"],
+    ["An Do", "An Do rief an, und an der Seite fehlt es", "… … rief an, und an der Seite fehlt es"],
+    ["an do", "Der Name lautet an do", "Der Name lautet … …"],
     ["Anna Müller", "Anna Mueller, anna.mueller@beispiel.test und ANNA MULLER", "… …, … und … …"],
   ];
   for (const [name, before, after] of cases) assert.equal(withoutNames(before, [name]), after, `${name}: ${before}`);
@@ -32,6 +38,9 @@ test("in einer Adresse zählt ein kurzer Name nur ganz, damit «/de/» stehen bl
   for (const path of ["/de/personen", "/di/team"]) assert.equal(short("De Di", path), false, path);
   assert.equal(short("Chiara De Luca", "/de/personen"), false);
   assert.equal(short("Chiara De Luca", "/de/personen/chiara"), true);
+  for (const path of ["/team/von-der-au", "/vonderau", "/hans", "/au-hans"]) assert.equal(short("Hans von der Au", path), true, path);
+  for (const path of ["/kinder/der-verein", "/au/team", "/von/der"]) assert.equal(short("Hans von der Au", path), false, path);
+  assert.equal(short("Bo", "/team/bo"), true);
 });
 
 test("die Adresse des Profils bleibt, wie sie war", () => {
