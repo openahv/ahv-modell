@@ -28,6 +28,19 @@ uv run python web/wissen/bauen.py     # dann die Wissensbasis, unter einer Minut
 | `bauen.py`, `stellen.py`, `suchindex.py` | Bau, Zerlegung der Seiten in Stellen, Gewichte der Suche |
 | `../static/js/plattform/fragen/suchlogik.js` | die Suche im Browser. Sie zerlegt Wörter genau gleich wie `suchindex.py` |
 
+## Die Suche nach Grafiken
+
+Die Bibliothek der Grafiken gewichtet anders als die Suche der ganzen Seite (`chart_index` in `suchindex.py`, `rankedCharts` in `suchlogik.js`):
+
+- Wie selten ein Wort ist, misst sich nur an den Grafiken.
+- Auch kleine Wörter zählen. «Wie viele kommen und wie viele gehen?» lebt von ihnen.
+- Der Titel und die Kernwörter (`about.words` in `web/fakten/`) zählen mehr als die langen Listen in `alltagswoerter.yaml`.
+- Stücke von vier Buchstaben verbinden Wörter, die nur einen Teil gemeinsam haben.
+- Die fertige Antwort, die am besten passt, leiht der Frage ihre Wörter.
+- Die Suche der ganzen Seite stimmt mit, denn die beiden irren sich an verschiedenen Stellen.
+
+Die Zahlen dazu stammen nicht aus Prüffragen, sondern aus den eigenen Fragen der Grafiken: Jede fehlte einmal im Index, dann suchten wir sie. Ein allgemeines Verzeichnis gleicher Wörter und ein Ausgleich für lange Einträge brachten dabei nichts, darum gibt es sie nicht.
+
 ## Wie die KI damit antwortet
 
 1. Der Browser schickt die Frage. Ein kleines Modell ordnet sie ein und nennt Suchwörter (`server/src/chat/`).

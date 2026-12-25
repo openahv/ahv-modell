@@ -428,6 +428,89 @@ def test_a_chart_asked_for_nearly_word_for_word_is_among_the_first_three(
     assert "grafiken.fonds" not in [*other, *only_answers, *two]
 
 
+def chart(name: str, title: str) -> Any:
+    return place(f"grafiken.{name}", "chart", f"grafiken/{name}.html", title, "Von 1948 bis heute.")
+
+
+CHARTS = [
+    chart("wanderung", "Wie viele Menschen wandern ein und aus?"),
+    chart("bestand", "Wie viele Menschen leben hier?"),
+    chart("kasse", "Wie teuer ist die Krankenkasse?"),
+    chart("fonds", "Wie gross ist der Fonds?"),
+    place(
+        *("antwort.reserve", "answer", "ueber.html", "Was liegt auf der hohen Kante?"),
+        "Der Fonds enthält das Ersparte.",
+    ),
+]
+CHARTS_ASKED = {
+    "grafiken.wanderung": {"questions": ["Wie viele kommen und wie viele gehen?"], "words": []},
+    "grafiken.bestand": {"questions": [], "words": ["Köpfe", "Zuzug"], "core": ["Köpfe"]},
+    "grafiken.fonds": {"questions": [], "words": ["Zuzug", "Köpfe"], "core": ["Zuzug"]},
+}
+
+
+@pytest.fixture(scope="module")
+def chart_index() -> dict[str, Any]:
+    terms = suchindex.SearchIndex.of(CHARTS, CHARTS_ASKED).written()
+    return {
+        "rules": suchindex.rules(2015, 2130),
+        "words": {"polster": ["fonds"]},
+        "places": [
+            {"id": p.id, "kind": p.kind, "link": p.link, "title": p.title, "text": bauen.snippet(p)}
+            for p in CHARTS
+        ],
+        "terms": terms,
+        "asking": suchindex.SearchIndex.of_asking(CHARTS, CHARTS_ASKED).written(),
+        "charts": suchindex.chart_index(CHARTS, CHARTS_ASKED, terms),
+    }
+
+
+def ranked_charts(folder: Path, index: dict[str, Any], *asked: str) -> list[list[str]]:
+    script = (
+        "const names = (text) => logic.rankedCharts(data.index, text)"
+        ".filter(({ score }) => score > 0).map(({ place }) => place.id);"
+        "answer(data.asked.map(names));"
+    )
+    found: list[list[str]] = run_node(folder, script, {"index": index, "asked": list(asked)})
+    return [[name.removeprefix("grafiken.") for name in names] for names in found]
+
+
+def test_small_words_and_pieces_of_words_lead_to_a_chart(
+    tmp_path: Path, chart_index: dict[str, Any]
+) -> None:
+    """Among 1500 places «kommen» says nothing, among the charts it tells one from the others."""
+    small, piece, everyday, bridge, nothing = ranked_charts(
+        tmp_path,
+        chart_index,
+        "Und wer kommt oder geht?",
+        "Krankheitskosten",
+        "Polster",
+        "Hohe Kante?",
+        "???",
+    )
+    assert small[0] == "wanderung"
+    assert piece[0] == "kasse", "«Krankheit» and «Krankenkasse» share a piece"
+    assert everyday[0] == "fonds"
+    assert bridge[0] == "fonds", "the ready answer about it says «Fonds»"
+    assert nothing == []
+
+
+def test_the_core_words_of_a_chart_count_more_than_its_many_everyday_words(
+    tmp_path: Path, chart_index: dict[str, Any]
+) -> None:
+    heads, coming = ranked_charts(tmp_path, chart_index, "Köpfe", "Zuzug")
+    assert heads[:2] == ["bestand", "fonds"]
+    assert coming[:2] == ["fonds", "bestand"]
+
+
+def test_the_index_of_the_charts_holds_only_charts(chart_index: dict[str, Any]) -> None:
+    charts = chart_index["charts"]
+    assert charts["at"] == [0, 1, 2, 3]
+    pairs = dict(zip(charts["terms"]["fond"][::2], charts["terms"]["fond"][1::2], strict=True))
+    assert pairs == {3: suchindex.CHART_FIELDS["title"]}
+    assert "kommen" in charts["terms"] or "komm" in charts["terms"], "small words count here"
+
+
 def test_what_was_before_comes_after_what_is_now(tmp_path: Path, index: dict[str, Any]) -> None:
     assert ask(tmp_path, index, "Sterblichkeit") == [["neu", "alt"]]
 

@@ -105,6 +105,17 @@ LEAST = 0.12
 it counts for its best place. The rest changed no hit in 508 questions (December 2026) and makes the
 file a fifth larger."""
 
+CHART_FIELDS = {"title": 60, "core": 120, "asked": 26, "words": 20, "lead": 20}
+"""Field of a chart -> how much a word in it counts for the search among the charts only.
+
+The weights come from the everyday questions of the charts: each was left out once and then searched
+for (December 2026, 478 questions). How long a field is takes nothing away: all charts have as much.
+"""
+
+LEAD_LINES = 2
+"""The first lines of a chart are its statement and what it measures. Below stand sources, breaks
+and how to read it, in the same words for many charts."""
+
 UNKNOWN = 120
 """Steps a word would count that stands nowhere on the website, about as much as a rare one. The
 browser compares a hit with the best one possible and finds nothing rather than something random."""
@@ -253,6 +264,48 @@ class SearchIndex:
             if pairs:
                 written[word] = pairs
         return written
+
+
+def chart_index(
+    places: list[Place], asked: Mapping[str, Mapping[str, list[str]]], known: Mapping[str, Any]
+) -> dict[str, Any]:
+    """How often every word stands with every chart, for the search among the charts only.
+
+    Among 1500 places a chart is one of many: a word counts little that stands in its long list
+    of everyday words, and «kommt … woher» counts nothing. Among 53 charts just these words tell
+    them apart. So the charts are weighed by themselves, small words included. The browser works
+    out how rare a word is and adds the pieces of the words (``rankedCharts`` in
+    ``suchlogik.js``), here they would make the file much larger. ``known`` are the words of the
+    whole website, compounds are cut into them.
+
+    Returns
+    -------
+    dict[str, Any]
+        ``at``: the numbers of the charts. ``terms``: per word pairs of (place in ``at``, weight).
+    """
+    at = [number for number, place in enumerate(places) if place.kind == "chart"]
+    terms: dict[str, list[int]] = defaultdict(list)
+    for position, number in enumerate(at):
+        place = places[number]
+        own = asked.get(place.id, {})
+        texts = {
+            "title": place.title,
+            "core": " ".join(own.get("core", ())),
+            "asked": " ".join(own.get("questions", ())),
+            "words": " ".join(own.get("words", ())),
+            "lead": " ".join(place.pieces[0].text.split("\n")[:LEAD_LINES]),
+        }
+        counts: Counter[str] = Counter()
+        for name, text in texts.items():
+            for word in all_words(text):
+                if len(word) == 1 and not word.isdigit():
+                    continue
+                counts[stem(word)] += CHART_FIELDS[name]
+                for part in () if word in STOP_WORDS else parts(stem(word), known) or ():
+                    counts[part] += round(PART_WEIGHT * CHART_FIELDS[name])
+        for word, count in counts.items():
+            terms[word] += [position, count]
+    return {"at": at, "terms": dict(sorted(terms.items()))}
 
 
 def field_texts(place: Place, asked: Mapping[str, list[str]]) -> dict[str, str]:
