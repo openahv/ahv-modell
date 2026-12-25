@@ -258,6 +258,17 @@ export const TICKETS = [
   ["sperren ohne Grund", TEAM, [], person(TEAM2, { decision: "block" })],
   ["sich selbst sperren", TEAM, [], person(TEAM, { decision: "block", reason: "x" })],
   ["zweimal sperren", TEAM, [person(G, { decision: "block", reason: "x" })], person(G, { decision: "block", reason: "x" })],
+  ["sperren mit einem Grund, der gerade noch in die Mail passt", TEAM, [], person(G, { decision: "block", reason: "x".repeat(400) })],
+  ["sperren mit zu langem Grund", TEAM, [], person(G, { decision: "block", reason: "x".repeat(401) })],
+  [
+    "entsperren mit zu langem Grund",
+    TEAM,
+    [person(G, { decision: "block", reason: "x" })],
+    person(G, { decision: "unblock", reason: "x".repeat(401) }),
+  ],
+  ["überall abmelden mit zu langem Grund", TEAM, [], person(G, { decision: "end_sessions", reason: "x".repeat(401) })],
+  ["zurücksetzen mit zu langem Grund", TEAM, [], person(G, { decision: "reset_factors", reason: "x".repeat(401) })],
+  ["Leerzeichen im Grund zählen einmal", TEAM, [], person(G, { decision: "block", reason: `${"x ".repeat(100)}${" ".repeat(300)}y` })],
   ["ansehen nach dem Sperren", TEAM, [person(G, { decision: "block", reason: "x" })], person(G)],
   ["Eingang als gesperrte Person im Team", TEAM2, [[TEAM, person(TEAM2, { decision: "block", reason: "x" })]], inbox],
   // ---- Bestätigen, freigeben, verbergen

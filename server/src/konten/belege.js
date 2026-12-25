@@ -11,7 +11,7 @@ import { pageOf, publicUrl } from "./abruf.js";
 import { mailWorks } from "./bibliothek.js";
 import { allowMail, CODE_MINUTES, cleanMail, freePlace, KEEP_CODES } from "./codes.js";
 import { isPrivateMail, rootOf } from "./domains.js";
-import { answerBy } from "./fristen.js";
+import { answerBy, objectUntil } from "./fristen.js";
 import { pageUrl } from "./mails.js";
 import { coreOf, wordsOf } from "./namen.js";
 import { NEW_NAME } from "./eroeffnen.js";
@@ -43,7 +43,16 @@ function nextStep(row, code) {
 const linkFound = ({ method, status, submitted_at, findings }) =>
   method === "back_link" && status === "pending" && submitted_at !== null ? JSON.parse(findings).state === "read" : null;
 
-const view = (row, code) => ({
+// Ein Einspruch geht nur gegen das letzte Nein, und nur solange die Person nicht bestätigt ist. Ist das Profil verborgen, gilt er dem. Dieselbe Regel steht in
+// meldungen/einspruch.js.
+async function decisionToObject(memberId, rows) {
+  if (rows.some(({ status }) => status === "confirmed")) return null;
+  if ((await db.value("SELECT hidden_at FROM profile WHERE member_id = ?", memberId)) !== null) return null;
+  const refused = rows.filter(({ status }) => status === "rejected" || status === "revoked");
+  return refused.toSorted((a, b) => b.decided_at.localeCompare(a.decided_at))[0] ?? null;
+}
+
+const view = (row, code, last = null) => ({
   id: row.id,
   method: row.method,
   place: row.place,
@@ -55,6 +64,7 @@ const view = (row, code) => ({
   next: nextStep(row, code),
   expires_at: row.expires_at,
   reason: row.reason,
+  can_object_until: row === last ? objectUntil(row.decided_by, row.decided_at) : null,
 });
 
 const profileOf = (memberId) =>
@@ -225,8 +235,9 @@ export const routes = {
     const rows = await db.all("SELECT * FROM verification WHERE member_id = ? ORDER BY requested_at DESC, id LIMIT 50", member.id);
     const { link_code } = await profileOf(member.id);
     const waiting = rows.filter((row) => row.status === "pending" && row.submitted_at !== null).map((row) => row.submitted_at);
+    const last = await decisionToObject(member.id, rows);
     return {
-      items: rows.map((row) => view(row, link_code)),
+      items: rows.map((row) => view(row, link_code, last)),
       methods: Object.keys(START),
       answer_by: waiting.length ? await answerBy("verification", waiting.sort()[0]) : null,
     };

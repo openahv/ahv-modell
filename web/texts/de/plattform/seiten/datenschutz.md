@@ -79,6 +79,8 @@ Unter [Konto und Sicherheit](/konto) geht das mit einem Klick.
 - **Löschen:** alles, sofort und endgültig
 - **Zurückziehen:** jede Einwilligung
 
+Auch was Sie ohne Anmeldung gemeldet haben, löschen wir mit, solange Ihre jetzige Mail-Adresse noch dabei steht. Sonst löschen Sie es selbst über den Link, den Sie beim Senden bekommen haben. <!--wenn meldung-->
+
 Eine Ausnahme gibt es beim Löschen. Geht es in einer Meldung von Ihnen oder über Sie um Beleidigung, Drohung, private Angaben, einen falschen Namen oder einen anderen Gesetzesverstoss, behält das Team den Text und eine Kopie der Stelle, solange der Fall offen ist. Wurde die Stelle verborgen, bleibt beides höchstens 3 Jahre.
 
 Sie haben kein Konto und möchten wissen, ob wir etwas über Sie gespeichert haben? Schreiben Sie an die Adresse im [Impressum](/impressum). Wir antworten innert 30 Tagen. Sie können sich auch an den [Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragten](https://www.edoeb.admin.ch) wenden.

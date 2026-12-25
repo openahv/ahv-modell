@@ -79,11 +79,11 @@ export function lookalikeOf(host, confirmed = []) {
 export const hasForeignLetters = (host) => host.split(".").some((label) => label.startsWith("xn--"));
 
 /**
- * Hat das Team diese Domain schon angesehen? Ein Postfach zählt nur bei genau derselben Domain, denn bei «student.beispiel.ch» bekommen andere eines als
- * bei «beispiel.ch». Bei einer Seite genügt der gekaufte Teil.
+ * Zu welcher Domain gehört die Organisation hinter einem Beleg? Ein Postfach zählt nur bei genau derselben Domain, denn bei «student.beispiel.ch» bekommen
+ * andere eines als bei «beispiel.ch». Bei einer Seite genügt der gekaufte Teil.
  */
-export const knownOrganisation = ({ method, proof_domain }) =>
-  db.one(
-    "SELECT domain, organisation AS name, audience, staff_page, checked_at FROM org_domain WHERE domain = ?",
-    method === "org_email" ? proof_domain : rootOf(proof_domain),
-  );
+export const organisationDomain = ({ method, proof_domain }) => (method === "org_email" ? proof_domain : rootOf(proof_domain));
+
+/** Hat das Team diese Domain schon angesehen? */
+export const knownOrganisation = (proof) =>
+  db.one("SELECT domain, organisation AS name, audience, staff_page, checked_at FROM org_domain WHERE domain = ?", organisationDomain(proof));

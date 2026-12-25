@@ -89,7 +89,9 @@ function appealAgainst(state, said, member) {
   const [, what, name, number] = /^(vorschlag|grafik|folien):([^/]+)\/(\d+)$/.exec(said.subject) ?? [];
   const about = { document: null, number: null, about: null, subject: said.subject, not_by: "beispiel-team-2" };
   if (said.subject === "person") {
-    if (!state.members.find(({ id }) => id === member.id).hidden) throw new Refusal("not_found");
+    const proofs = state.verifications.filter((entry) => entry.member === member.id).map(({ status }) => status);
+    const isRefused = !proofs.includes("confirmed") && (proofs.includes("rejected") || proofs.includes("revoked"));
+    if (!state.members.find(({ id }) => id === member.id).hidden && !isRefused) throw new Refusal("not_found");
     return { ...about, about: member.id, case_key: keyFor({ ...said, subject: `person:${member.id}` }) };
   }
   const document = what ? documentOf(state, name) : null;

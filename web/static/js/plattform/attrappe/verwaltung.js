@@ -65,6 +65,8 @@ const confirmedOf = (state, id) => state.verifications.find((entry) => entry.mem
 
 const ABOUT_PROFILE = new Set(["approve", "reject", "text_ok"]);
 const NEEDS_REASON = new Set(["revoke", "block", "unblock", "end_sessions", "reset_factors"]);
+const REASON_IN_MAIL = new Set(["block", "unblock", "end_sessions", "reset_factors"]);
+const LONGEST_REASON = 400; // mehr passt nicht in die Mail
 // Was ein Entscheid über eine Person bewirkt. false heisst: Das ist schon so.
 const PERSON = {
   block: (member) => !member.blocked && Object.assign(member, { blocked: true }),
@@ -72,8 +74,9 @@ const PERSON = {
   revoke: (member) => member.verified && Object.assign(member, { verified: false }),
   end_sessions: () => true,
   reset_factors: (member) => !member.reset && Object.assign(member, { reset: true }),
-  hide: (member, { rule }) => !member.hidden && Object.assign(member, { hidden: true, hidden_rule: rule }),
-  show: (member) => member.hidden && Object.assign(member, { hidden: false, hidden_rule: null }),
+  hide: (member, { rule, reason }) =>
+    !member.hidden && Object.assign(member, { hidden: true, hidden_rule: rule, hidden_reason: reason?.trim() || null }),
+  show: (member) => member.hidden && Object.assign(member, { hidden: false, hidden_rule: null, hidden_reason: null }),
 };
 
 function decidePerson({ state, path, body, member: by }) {
@@ -81,8 +84,9 @@ function decidePerson({ state, path, body, member: by }) {
   const member = memberOf(state, path.id);
   withKnownRule(body);
   if (ABOUT_PROFILE.has(body.decision)) return cards.decideProfile(state, path.id, body);
-  const reason = body.reason?.trim() ?? "";
+  const reason = (body.reason ?? "").replace(/[\s\p{Cc}]+/gu, " ").trim();
   if (NEEDS_REASON.has(body.decision) && !reason && !body.rule) throw invalid("reason");
+  if (REASON_IN_MAIL.has(body.decision) && reason.length > LONGEST_REASON) throw invalid("reason");
   if (body.decision === "hide" && !body.rule) throw invalid("rule");
   if (!PERSON[body.decision]?.(member, body)) throw new Refusal("conflict");
   record(state, { action: `account.${body.decision}`, object: `konto:${member.id}`, reason: [body.rule, reason].filter(Boolean).join(": ") });

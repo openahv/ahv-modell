@@ -2503,6 +2503,15 @@ components:
         website: { type: [string, "null"] }
         interests: { type: [array, "null"], items: { $ref: "#/components/schemas/Interest" } }
         visible: { type: boolean }
+        hidden:
+          type: [object, "null"]
+          description: "Verborgen: Andere sehen das Profil nicht. preliminary: von der Seite nach einer dringenden Meldung, bis ein Mensch entscheidet"
+          required: [preliminary, rule, reason, can_object_until]
+          properties:
+            preliminary: { type: boolean }
+            rule: { type: [string, "null"], description: "Kennung der Regel aus /regeln" }
+            reason: { type: [string, "null"], description: "Satz des Teams an die Person" }
+            can_object_until: { type: [string, "null"], description: "Bis dahin geht ein Einspruch (createTicket mit kind «appeal» und subject «person»). Null, wenn keiner geht" }
         revision: { type: integer }
     Verification:
       type: object
@@ -2523,6 +2532,7 @@ components:
             text: { type: string, description: "bei set_link die Adresse, die auf die Seite gehört" }
         expires_at: { type: [string, "null"] }
         reason: { type: [string, "null"], description: "Grund bei einem Nein oder einem Entzug" }
+        can_object_until: { type: [string, "null"], description: "Bis dahin geht ein Einspruch gegen dieses Nein oder diesen Entzug, wie bei Profile.hidden. Steht nur beim letzten" }
 
     # --- Dokumente ----------------------------------------------------------------------------------
     Settings:
@@ -3279,7 +3289,7 @@ components:
         statement: { type: object, properties: { text: { type: string, maxLength: 600 }, by: { type: string, maxLength: 120 } } }
         organisation:
           type: object
-          description: "beim Bestätigen über das Postfach oder die Webseite einer Organisation, die das Team noch nie angesehen hat. Danach kennt die Seite sie"
+          description: "beim Bestätigen über das Postfach oder die Webseite einer Organisation, die das Team noch nie angesehen hat. Danach kennt die Seite sie. Gilt nur für die eine Domain, zu der noch etwas fehlt. Fehlt es bei zwei verschiedenen, kommt invalid"
           properties:
             name: { type: string, maxLength: 120 }
             audience: { type: string, enum: [staff, students, alumni, mixed] }

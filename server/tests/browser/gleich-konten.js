@@ -15,6 +15,8 @@ const profile = (more = {}) => ["PUT", "/profile", { display_name: "Beispielpers
 const proof = (body) => ["POST", "/verifications", body];
 const proofs = ["GET", "/verifications"];
 const ORG = { method: "org_email", address: "person@beispiel-hochschule.ch" };
+/** Das Team verbirgt das Profil. */
+const hide = () => [TEAM, ["POST", `/admin/people/${G}`, { decision: "hide", rule: "taeuschung", reason: " Die Stelle gibt es nicht. " }]];
 const complete = (body) => ["POST", "/verifications/LETZTE/complete", body];
 const newCodes = ["POST", "/account/factors/recovery"];
 const keep = (made_at) => ["PUT", "/account/factors/recovery", { made_at }];
@@ -102,6 +104,9 @@ export const ACCOUNT = [
   ["Profil", G, [], ["GET", "/profile"]],
   ["Profil ohne Bestätigung", I, [], ["GET", "/profile"]],
   ["Profil gesperrt", "beispiel-j", [], ["GET", "/profile"]],
+  ["Profil verborgen", G, [hide()], ["GET", "/profile"]],
+  ["Profil verborgen und gleich geändert", G, [hide()], profile({ about: "Ich rechne gern." })],
+  ["Profil verborgen und wieder gezeigt", G, [hide(), [TEAM, ["POST", `/admin/people/${G}`, { decision: "show" }]]], ["GET", "/profile"]],
   ["neuer Name", G, [], profile({ display_name: "Beispielperson Gross" })],
   ["neuer Name vor der Bestätigung", I, [], profile({ display_name: "Beispielperson Klein" })],
   ["Name mit Ziffern", G, [], profile({ display_name: "Person 007" })],
