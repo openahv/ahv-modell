@@ -88,6 +88,8 @@ function appealAgainst(state, said, member) {
   if (!member) throw new Refusal("not_signed_in");
   const [, what, name, number] = /^(vorschlag|grafik|folien):([^/]+)\/(\d+)$/.exec(said.subject) ?? [];
   const about = { document: null, number: null, about: null, subject: said.subject, not_by: "beispiel-team-2" };
+  const isBlocked = state.members.find(({ id }) => id === member.id).blocked;
+  if (said.subject === "konto" && isBlocked) return { ...about, about: member.id, case_key: keyFor({ ...said, subject: `konto:${member.id}` }) };
   if (said.subject === "person") {
     const proofs = state.verifications.filter((entry) => entry.member === member.id).map(({ status }) => status);
     const isRefused = !proofs.includes("confirmed") && (proofs.includes("rejected") || proofs.includes("revoked"));
@@ -114,6 +116,13 @@ function evidenceOf(state, kind, { document: code, number, about }) {
 
 /** Worum es geht, mit dem Stand von heute. Vorläufig verborgen ist hier nie etwas, denn die Zeit steht still. */
 function targetOf(state, { kind, document: code, number, about, subject }) {
+  if (about && kind === "appeal" && subject === "konto") {
+    const isBlocked = state.members.find(({ id }) => id === about)?.blocked;
+    const block = state.log.find(({ action, object }) => action === "account.block" && object === `konto:${about}`);
+    const { display_name: title } = state.profiles[about];
+    const today = isBlocked ? { state: "blocked", reason: block?.reason || null } : { state: "active", reason: null };
+    return { kind: "person", ref: about, title, paused: false, rule: null, ...today };
+  }
   if (about) {
     const { display_name: title, visible } = state.profiles[about];
     const { hidden: isHidden = false, hidden_rule: rule = null, hidden_reason: reason = null } = state.members.find(({ id }) => id === about) ?? {};
@@ -558,7 +567,8 @@ const DECISIONS = {
 
 /** «Verborgen» gilt erst, wenn der Inhalt wirklich verborgen ist, und «bleibt sichtbar» nur, solange er es ist. */
 function checkContent(state, tickets, { result }) {
-  if (tickets[0].kind === "appeal" && result === "fixed" && targetOf(state, tickets[0])?.state === "hidden") throw invalid("result");
+  if (tickets[0].kind === "appeal" && result === "fixed" && ["hidden", "blocked"].includes(targetOf(state, tickets[0])?.state))
+    throw invalid("result");
   for (const ticket of tickets.filter(({ kind }) => ABOUT_CONTENT.has(kind))) {
     const today = targetOf(state, ticket)?.state;
     if ((result === "hidden" && today === "public") || (result === "kept" && today === "hidden")) throw invalid("result");

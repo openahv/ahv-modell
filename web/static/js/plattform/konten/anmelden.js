@@ -181,15 +181,10 @@ function show({ t, member, place }) {
       t("verloren.titel"),
       el("p", {}, t("verloren.text")),
       mailForm(askLostCode, lostCode),
-      el(
-        "details",
-        {},
-        el("summary", {}, t("verloren.kein_code")),
-        el("p", {}, t("verloren.kein_code_text")),
-        hasPage("/meldung") ? el("p", {}, el("a", { href: "/meldung" }, t("verloren.schreiben"))) : null,
-      ),
+      el("details", {}, el("summary", {}, t("verloren.kein_code")), el("p", {}, t("verloren.kein_code_text")), writeToTeam()),
     );
   }
+  const writeToTeam = () => (hasPage("/meldung") ? el("p", {}, el("a", { href: "/meldung" }, t("verloren.schreiben"))) : null);
   const askLostCode = () => call("POST", "/session/code", { email: address, purpose: "recovery" });
   function lostCode(notice = null) {
     const code = codeField(t("code.feld"), { name: "mail_code" });
@@ -205,6 +200,8 @@ function show({ t, member, place }) {
           if (error.code === "code_wrong" && error.field === "recovery_code")
             showError(form, error, t(recovery_code ? "verloren.ersatzcode_falsch" : "verloren.ersatzcode_fehlt"));
           else if (error.code === "too_many" && error.field === "email") showError(form, error, t("verloren.warten"));
+          else if (error.code === "blocked")
+            turnTo(place, t("verloren.titel"), el("p", { class: "hinweis wichtig" }, t("verloren.gesperrt")), writeToTeam());
           else throw error;
           return;
         }

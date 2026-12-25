@@ -24,7 +24,8 @@ Die Minuten sind geschätzt, bis ein Mensch sie gemessen hat.
 - **Verbergen trifft immer den ganzen Vorschlag** mit allen Fassungen und dem geheimen Link. Es wirkt sofort und lässt sich mit «Wieder zeigen» rückgängig machen.
 - **Schreiben Sie der Person, welche Stelle gemeint ist und was anders sein müsste.** Beim Vorschlag steht der Satz an ihrem Arbeitsplatz, beim Profil unter «Konto». In der Mail steht nur die Regel. Schreiben Sie nie, wer gemeldet hat.
 - **Fehlt eine Angabe zu den Interessen, spielt die Absicht keine Rolle.** Verbergen Sie mit dem Satz, was zu ergänzen ist. Steht es da, wählen Sie «Wieder zeigen».
-- **Über einen Einspruch entscheidet nie, wer zuerst entschied.** Dafür braucht es im Team immer zwei Personen.
+- **Über einen Einspruch entscheidet nie, wer zuerst entschied.** Dafür braucht es im Team immer zwei Personen. Wurde ein Konto mit einem Befehl auf dem Server gesperrt, weiss die Seite nicht, von wem. Wer den Befehl ausführte, lässt den Einspruch dann der anderen Person.
+- **Einspruch gegen eine Sperre:** War das Konto gestohlen, rufen Sie die Person an, bevor Sie es öffnen. Sonst schreibt vielleicht der Dieb.
 - **Vorläufig verborgen heisst: Es wartet auf Sie.** Entscheiden Sie als Erstes. Nach «Bleibt sichtbar» verbirgt die Seite dasselbe nie mehr von selbst.
 - **Private Entwürfe sehen Sie nicht.** Meldet jemand einen, sehen Sie nur die Kopie der gemeldeten Stelle.
 

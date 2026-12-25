@@ -128,7 +128,8 @@ export const mails = {
       `Das Team hat Ihr Konto gesperrt. Was von Ihnen öffentlich war, ist nicht mehr zu sehen.${RULE(rule)}`,
       REASON(reason),
       `Ihre Daten können Sie weiterhin herunterladen und löschen: ${pageUrl("/konto")}`,
-      DISAGREE(),
+      OBJECT,
+      `Kommen Sie nicht mehr in Ihr Konto? Dann schreiben Sie uns: ${pageUrl("/meldung")}`,
     ),
 
   invitation: ({ token, organisation, days }) =>

@@ -320,3 +320,28 @@ test("Einspruch zum eigenen Profil: «Ihr Profil», und es steht da, dass es das
   await desk.see("Profil einer Person");
   await desk.see("Bitte ohne Werbung für das Buch.");
 });
+
+test("Einspruch gegen eine Sperre: Die Stelle heisst so, und wer ihn gutheisst, hebt die Sperre mit demselben Knopf auf", async () => {
+  await openPage("meldungen", { files: FILES, stage: 3, fresh: true });
+  preview.be("beispiel-team-2", LATER);
+  await call("POST", "/admin/people/beispiel-g", { decision: "block", reason: "Mehrere Drohungen." });
+  preview.be("beispiel-g", LATER);
+  const page = await openPage("konto", { files: FILES, stage: 3, keep: true });
+  await page.press("Einspruch erheben"); // der Knopf auf «Konto und Sicherheit», denn mehr sieht ein gesperrtes Konto nicht
+  await page.see("Einen Einspruch senden Sie immer mit Ihrem Konto.");
+  assert.ok(document.querySelector(".p-panel .h-attached").textContent.includes("Sperre Ihres Kontos"));
+  await page.fill("Warum sind Sie nicht einverstanden?", "Das war nicht ich.");
+  await page.press("Senden");
+  await page.see("Danke, das hilft.");
+  closePanel();
+  const { page: desk, code } = await openObjection("beispiel-team");
+  await desk.see("Sperre eines Kontos");
+  await desk.see("gesperrt");
+  await desk.see("Mehrere Drohungen.");
+  await desk.press("Einspruch gutheissen");
+  await desk.see("War es gestohlen, rufen Sie die Person zuerst an.");
+  await desk.press("Einspruch gutheissen");
+  await desk.says("Erledigt:");
+  assert.equal((await ticket(code)).result, "fixed");
+  assert.equal((await call("GET", "/admin/people/beispiel-g")).details.status, "active");
+});

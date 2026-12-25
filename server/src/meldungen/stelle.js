@@ -58,12 +58,31 @@ export async function evidenceOf(kind, { document, number, person }) {
 /** Die Nummer der Fassung steht in der Stelle: «vorschlag:K7M2QX/2». */
 export const numberIn = (subject) => Number(/\/(\d+)$/.exec(subject)?.[1] ?? 0) || null;
 
+/** Wer das Konto zuletzt gesperrt hat, wann und warum. Null, wenn das Protokoll davon nichts weiss. */
+export async function lastBlockOf(person) {
+  const last = await db.one(
+    `SELECT action, actor_id AS by, at, reason FROM audit_log WHERE action IN ('account.block', 'account.unblock') AND object = 'konto:' || ? ORDER BY id DESC LIMIT 1`,
+    person,
+  );
+  return last?.action === "account.block" ? last : null;
+}
+
+/** Beim Einspruch gegen eine Sperre geht es um das Konto. Ob auch das Profil verborgen ist, ist ein anderer Entscheid. */
+async function accountOf(person) {
+  const row = await db.one("SELECT m.status, p.display_name FROM member m JOIN profile p ON p.member_id = m.id WHERE m.id = ?", person);
+  if (!row) return null;
+  const isBlocked = row.status === "blocked";
+  const reason = (isBlocked && (await lastBlockOf(person))?.reason) || null;
+  return { kind: "person", ref: person, title: row.display_name, state: isBlocked ? "blocked" : "active", paused: false, rule: null, reason };
+}
+
 /**
  * Worum es geht, für das Team: mit dem Stand von heute und dem Weg dorthin. ref ist die Fassung, über die sich entscheiden lässt.
  * paused: Die Seite hat es vorläufig verborgen, und noch kein Mensch hat entschieden. rule und reason: der Entscheid, der gerade gilt
  * @returns {Promise<null | { kind: "edition" | "draft" | "person", ref: string, title: string, state: string, paused: boolean, rule: string | null, reason: string | null }>}
  */
 export async function targetOf({ kind, document_id: document, about_id: person, subject }) {
+  if (person && kind === "appeal" && subject === "konto") return accountOf(person);
   if (person) {
     const row = await db.one(
       "SELECT display_name, visible, hidden_at, hidden_by, hidden_rule, hidden_reason FROM profile WHERE member_id = ?",

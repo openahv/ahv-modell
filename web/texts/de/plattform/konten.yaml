@@ -179,6 +179,7 @@ verloren.danach: "Danach richten Sie den Zugang neu ein. Das verlorene Gerät ko
 verloren.kein_code: "Ich habe keinen Ersatzcode mehr"
 verloren.kein_code_text: "Dann schreiben Sie uns. Wir bestätigen Sie nochmals auf dem gleichen Weg wie am Anfang. Das dauert mindestens drei Tage, damit niemand Ihr Konto übernehmen kann. Ihre Arbeit bleibt erhalten."
 verloren.schreiben: "Dem Team schreiben"
+verloren.gesperrt: "Das Team hat dieses Konto gesperrt. Solange das so ist, gibt es keinen neuen Zugang. Möchten Sie sich wehren oder Ihre Daten bekommen? Dann schreiben Sie uns, das geht ohne Anmeldung."
 ruecksetzen.titel: "Neues Passwort wählen"
 ruecksetzen.text: "Danach sind alle Geräte abgemeldet."
 ruecksetzen.knopf: "Speichern"
@@ -339,6 +340,8 @@ ereignis.sessions_ended: "Geräte abgemeldet"
 ereignis.exported: "Alle Daten heruntergeladen"
 
 # --- Eigene Daten ---
+sperre.grund: "Den Grund haben wir Ihnen per Mail geschrieben."
+sperre.einspruch: "Das geht sechs Monate lang. Dann entscheidet eine andere Person im Team."
 daten.titel: "Meine Daten"
 daten.herunterladen: "Alles herunterladen"
 daten.herunterladen_text: "Alles, was wir über Sie gespeichert haben, in einer Datei"
