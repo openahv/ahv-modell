@@ -141,6 +141,19 @@ export const handlers = {
     decideEdition(state, path, withKnownRule(body));
     record(state, { action: `edition.${body.decision}`, object: `vorschlag:${path.code}/${path.number}`, reason: body.rule ?? "" });
   },
+  /** link_gate am Dokument: Der geheime Link ist abgeschaltet. Solange zeigt er nichts, und die Person erstellt keinen neuen. */
+  decideDraft({ state, path, body, member }) {
+    const { decision, rule = "", reason = "" } = withKnownRule(body);
+    const document = state.documents.find((entry) => entry.code === path.code);
+    if (!document || !state.tickets.some((entry) => entry.document === path.code && entry.subject === `entwurf:${path.code}`))
+      throw new Refusal("not_found");
+    if (!["hide", "show"].includes(decision)) throw invalid("decision");
+    if (document.owner === member.id) throw new Refusal("not_allowed");
+    if (decision === "hide" && !rule) throw invalid("rule");
+    if ((decision === "hide") === Boolean(document.link_gate)) throw new Refusal("conflict");
+    document.link_gate = decision === "hide" ? { rule, reason: reason.trim() || null, at: now() } : null;
+    record(state, { action: decision === "hide" ? "draft.close" : "draft.open", object: `entwurf:${path.code}`, reason: rule });
+  },
   findPeople({ state, query }) {
     const wanted = query.query.trim().toLowerCase();
     const people = state.members.map((member) => ({ member, profile: state.profiles[member.id] }));

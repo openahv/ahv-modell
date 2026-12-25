@@ -5,7 +5,7 @@ import { loadData } from "../daten.js";
 import { currentModel } from "../modell.js";
 import { textsOf } from "../texte.js";
 import { blockedBy, isRun, offersOf } from "./regeln.js";
-import { fillNumbers, lookupIn } from "./saetze.js";
+import { fillNumbers, lookupIn, onlyPlainMarks } from "./saetze.js";
 
 /**
  * So lässt sich nichts zeichnen. reason: «gone», diese Reihe gibt es nicht (mehr). «year», zu diesem Jahr gibt es keine Zahl. «base», im Jahr des Index
@@ -166,6 +166,7 @@ export function present(content, values, place = "") {
   try {
     const names = Object.fromEntries(content.series.map(({ id }, index) => [id, `s${index + 1}`]));
     const lookup = lookupIn(drawn, whole, { names });
+    if (!onlyPlainMarks(content.statement ?? "")) throw new Error("Mit einer Marke lässt sich nicht rechnen");
     drawn.statement = fillNumbers(content.statement ?? "", (name, year) => (name in names ? lookup(name, year) : null));
   } catch {
     drawn.statement = "";
@@ -205,19 +206,31 @@ async function valuesOfChart(chart) {
   return Object.fromEntries(Object.entries(fact.values.series).filter(([key]) => key.startsWith("s")));
 }
 
+function checkSentence(chart, series) {
+  if (present(chart, { series }).isIncomplete) throw new MissingSeries(chart.statement, "mark");
+}
+
 /**
  * Die gezeigten Werte einer Grafik oder von Folien, je Reihe. Die Freigabe legt sie ab, damit eine Fassung bleibt, wie sie war.
  * Bei einer Grafik heissen die Reihen «s1», «s2», …, bei Folien steht die Kennung der Folie davor: «f48213.s1», bei zwei Grafiken «f48213.a.s1».
  * Eine grosse Zahl ist eine Reihe mit einem einzigen Jahr.
  * @param {object} content Form ChartContent oder DeckContent
  * @returns {Promise<object>} Form ChartValues
+ * @throws {MissingSeries} auch wenn nur im Satz unter dem Titel eine Zahl fehlt («mark»). Im Bild fehlte sonst der ganze Satz, und niemand merkte es
  */
 export async function computeValues(content) {
-  if (!content.slides) return valuesOf(content);
+  if (!content.slides) {
+    const found = await valuesOf(content);
+    checkSentence(content, found.series);
+    return found;
+  }
   const series = {};
   for (const slide of content.slides) {
-    for (const [place, chart] of placesOf(slide))
-      for (const [key, one] of Object.entries(await valuesOfChart(chart))) series[`${slide.id}.${place}${key}`] = one;
+    for (const [place, chart] of placesOf(slide)) {
+      const found = await valuesOfChart(chart);
+      if (isOwn(chart) && Object.keys(found).length) checkSentence(chart, found);
+      for (const [key, one] of Object.entries(found)) series[`${slide.id}.${place}${key}`] = one;
+    }
     if (slide.layout === "number" && slide.number) {
       const { value, series: one } = await resolveNumber(slide.number);
       series[`${slide.id}.s1`] = { ...one, x: [slide.number.x], y: [value], breaks: undefined };

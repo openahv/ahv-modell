@@ -20,6 +20,8 @@ const notes = (name, from, to, only) => ({
   ...script("src/oeffentlich/lesen.js", "lesen")(name, from, to, only),
   tests: ["tests/grafiken/geheim.test.js"],
 });
+const link = script("src/oeffentlich/link.js", "link");
+const allowed = script("src/oeffentlich/einreichen.js", "link");
 const preview = script("src/oeffentlich/seiten.js", "lesen");
 const compare = script("../web/static/js/plattform/vorschlaege/abgleich.js", "abgleich");
 const approval = script("../web/static/js/plattform/vorschlaege/freigabe.js", "freigabe");
@@ -176,11 +178,39 @@ export const EDITIONS = [
     "document_id = ? AND state = 'none')`",
     "auch sie",
   ),
+  // ---- Der geheime Link
+  allowed("ein gesperrter Stand bekommt sofort wieder einen Link", 'if (on && (await linkOf(id)).state === "barred")', "if (false)", "."),
+  link("zurückgeändert zeigt ein neuer Link wieder den gesperrten Text", " || (await barOn(row))) return null;", ") return null;", "geht zu"),
+  link(
+    "eine Kopie in einem neuen Dokument umgeht die Sperre",
+    "WHERE o.owner_id = (SELECT owner_id FROM document WHERE id = ?)",
+    "WHERE o.id = ?",
+    "geht zu",
+  ),
+  link("ein Komma macht aus dem gesperrten Text einen neuen", 'value.toLowerCase().replace(/[\\s\\p{P}\\p{S}]+/gu, "")', "value", "geht zu"),
+  link("nach einem Entscheid des Teams bleibt der alte Link offen", '["UPDATE document SET share_token = NULL WHERE id = ?", id],', "", "."),
+  link("jeder Grund schliesst den Link", "if (!RULES.includes(rule)) return [];", "", "anderen Grund"),
+  link("der Entwurf von heute ist nicht gesperrt", "[...rows, draft].map(sealOf)", "rows.map(sealOf)", "."),
+  link(
+    "wieder gezeigt, und der Stand bleibt gesperrt",
+    "document_id = ? AND because = 'hidden'\"",
+    "document_id = ? AND because = 'keiner'\"",
+    "zeigt das Team",
+  ),
+  link(
+    "doch freigegeben, und der Stand bleibt gesperrt",
+    "WHERE seal = ? AND document_id IN",
+    "WHERE seal = 'x' || ? AND document_id IN",
+    "zeigt das Team",
+  ),
+  link("eine abgelaufene Bestätigung hält den Link bis in die Nacht offen", "row.verified_to <= clock.now()", "false", "abgelaufene"),
+  link("das Team schliesst den Link zu einem eigenen Entwurf", 'if (row.owner_id === by.id) throw new ApiError("not_allowed");', "", "gemeldeten"),
+  link("eine ältere Sicherung öffnet den geschlossenen Link", 'await rememberGone(row.id, "hidden");', "", "gemeldeten"),
   // ---- Im Browser
   approval(
     "eine getippte Zahl in einer Antwort fällt nicht auf",
-    "markTyped(host, texts",
-    'markTyped(host.querySelector(".r-words"), texts',
+    "partsToMark(host)) markTyped",
+    'partsToMark(host.querySelector(".r-words"))) markTyped',
     "überall umrandet",
   ),
   compare("ein Unterschied fällt nicht auf", "if (!isClose(here, stored)) return", "if (false) return", "andere Zahl"),

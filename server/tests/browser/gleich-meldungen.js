@@ -40,6 +40,16 @@ const OBJECTED = [
   [OWNER, APPEAL],
   [TEAM, look()],
 ];
+// Ein Entwurf hinter einem geheimen Link. LETZTE steht für den Link, den die Person eben eingeschaltet hat
+const SHARE = ["PUT", "/documents/EIGEN/share", { on: true }];
+const gate = (more) => ["POST", "/admin/drafts/Q5KB9T", more];
+const CLOSE_LINK = gate({ decision: "hide", rule: "privat", reason: "Ein Satz." });
+const REPORTED = [
+  [G, SHARE],
+  ["", ticket({ kind: "private_data", subject: "entwurf:Q5KB9T", share_token: "LETZTE" })],
+  [TEAM, look()],
+];
+const APPEAL_LINK = ticket({ kind: "appeal", subject: "entwurf:Q5KB9T", body: "Das ist unsere eigene Adresse." });
 const seePerson = ["GET", "/admin/verifications/beispiel-h"];
 const verify = (body) => ["POST", "/admin/verifications/beispiel-h", { seen: "GESEHEN", ...body }];
 
@@ -68,6 +78,20 @@ export const TICKETS = [
   ["Fall zu einer Fassung, die es nicht gibt", TEAM, seen({ ...CONTENT, subject: "vorschlag:K7M2QX/99" }), look()],
   ["Fall zu einer Person", TEAM, seen({ kind: "identity", subject: "person:beispielperson-g" }), look()],
   ["Fall zu einem Entwurf ohne Link", TEAM, seen({ ...CONTENT, subject: "entwurf:Q5KB9T" }), look()],
+  ["Fall zu einem Entwurf mit Link", TEAM, REPORTED, look()],
+  ["Link abschalten", TEAM, REPORTED, CLOSE_LINK],
+  ["Link abschalten ohne Regel", TEAM, REPORTED, gate({ decision: "hide", reason: "Ein Satz." })],
+  ["Link abschalten, ohne dass jemand gemeldet hat", TEAM, [[G, SHARE]], CLOSE_LINK],
+  ["Link abschalten als Mitglied", G, REPORTED, CLOSE_LINK],
+  ["Link zweimal abschalten", TEAM2, [...REPORTED, [TEAM, CLOSE_LINK]], CLOSE_LINK],
+  ["Entwurf freigeben gibt es nicht", TEAM, REPORTED, gate({ decision: "approve" })],
+  ["Fall nach dem Abschalten", TEAM, [...REPORTED, [TEAM, CLOSE_LINK]], look()],
+  ["neuer Link, solange er zu ist", G, [...REPORTED, [TEAM, CLOSE_LINK]], ["PUT", "/documents/EIGEN/share", { on: true, renew: true }]],
+  ["Link wieder zulassen", TEAM, [...REPORTED, [TEAM, CLOSE_LINK]], gate({ decision: "show" })],
+  ["Link wieder zulassen, der an ist", TEAM, REPORTED, gate({ decision: "show" })],
+  ["Einspruch gegen einen Link, der an ist", G, REPORTED, APPEAL_LINK],
+  ["Einspruch gegen den abgeschalteten Link", G, [...REPORTED, [TEAM, CLOSE_LINK]], APPEAL_LINK],
+  ["Fall zum Einspruch gegen den Link", TEAM, [...REPORTED, [TEAM2, CLOSE_LINK], [G, APPEAL_LINK]], look()],
   ["falsche Zahl in einem Vorschlag", TEAM, seen({ subject: "vorschlag:K7M2QX/2" }), look()],
   ["«verborgen», ohne zu verbergen", TEAM, seen(CONTENT), decide({ ...close, result: "hidden" })],
   ["«verborgen» nach dem Verbergen", TEAM, [...seen(CONTENT), [TEAM, HIDE]], decide({ ...close, result: "hidden" })],
