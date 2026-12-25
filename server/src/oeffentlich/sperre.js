@@ -3,6 +3,7 @@
 // Dokument bleibt stehen, darum geht nach dem Zulassen derselbe Link wieder. Die Arbeit der Person rührt hier nichts an.
 
 import { audit } from "../kern/index.js";
+import { forgetGone, rememberGone } from "../kern/loeschliste.js";
 import { clock, db, queueMail } from "../plattform/index.js";
 import { ApiError } from "../rahmen/fehler.js";
 import { isLinkOpen } from "./link.js";
@@ -63,6 +64,8 @@ export async function closeLink(code, { rule, reason }, by) {
       ? queueMail("link_paused", { member: row.owner_id }, { code })
       : queueMail("link_gated", { member: row.owner_id }, { code, rule }),
   ]);
+  // Spielt jemand eine ältere Sicherung zurück, fehlt die Zeile darin. Mit diesem Eintrag bleibt der Link auch dann zu
+  await rememberGone(row.id, "link_closed");
 }
 
 /** Lässt ihn wieder zu. */
@@ -75,4 +78,5 @@ export async function openLink(code, by) {
     ["DELETE FROM link_gate WHERE document_id = ?", row.id],
     queueMail("link_reopened", { member: row.owner_id }, { code }),
   ]);
+  await forgetGone(row.id, "link_closed");
 }

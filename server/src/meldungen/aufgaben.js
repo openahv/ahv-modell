@@ -6,6 +6,7 @@ import { count } from "../kern/index.js";
 import { outside } from "../plattform/abruf.js";
 import { clock, db, files, queueMail, task } from "../plattform/index.js";
 import { dutyAndDeputy, onDuty } from "../verwaltung/dienst.js";
+import { namesLeave } from "./offen.js";
 
 const ESCALATE = { hours: -6 };
 const ago = (days) => clock.plus({ days: -days });
@@ -108,9 +109,16 @@ export const bringBackUndecided = () =>
     ago(UNANSWERED),
   );
 
-/** Die Adresse geht dreissig Tage nach dem Abschluss, Text und Verlauf am Löschtag. Eine Zeile in «Was wurde daraus?» stammt vom Team und bleibt. */
-export const forgetOld = () =>
-  db.batch([
+/** Die Adresse geht dreissig Tage nach dem Abschluss, Text und Verlauf am Löschtag. Eine Zeile in «Was wurde daraus?» stammt vom Team und bleibt, ohne Namen. */
+export async function forgetOld() {
+  const last = await db.all(
+    `SELECT id FROM ticket WHERE (delete_on <= ? AND coalesce(member_id, reply_email, reporter_name) IS NOT NULL)
+       OR (member_id IS NULL AND reply_email IS NOT NULL AND closed_at < ?)`,
+    clock.day(),
+    ago(KEEP.email),
+  );
+  await db.batch([
+    ...(await namesLeave(last.map((row) => row.id))), // Danach weiss niemand mehr, von wem die Meldung kam
     ["UPDATE ticket SET reply_email = NULL, email_confirmed_at = NULL WHERE reply_email IS NOT NULL AND closed_at < ?", ago(KEEP.email)],
     ["DELETE FROM ticket WHERE delete_on <= ? AND outcome_public = 0", clock.day()],
     ["DELETE FROM ticket_message WHERE ticket_id IN (SELECT id FROM ticket WHERE delete_on <= ?)", clock.day()],
@@ -120,6 +128,7 @@ export const forgetOld = () =>
       clock.day(),
     ],
   ]);
+}
 
 // ---- GitHub ---------------------------------------------------------------------------------------------------------------------------------
 
