@@ -64,6 +64,7 @@ function numbersOf({ content, values }, words) {
   return details;
 }
 
+/** @returns {Promise<boolean>} Steht auf jeder Folie alles, was darauf gehört? */
 async function showDeck(host, view, t, address) {
   const words = await textsOf("grafiken");
   const content = withoutNotes(view.content);
@@ -90,6 +91,7 @@ async function showDeck(host, view, t, address) {
       ),
     ),
   );
+  return !pages.some(({ isIncomplete }) => isIncomplete);
 }
 
 const band = (text, ...more) => el("p", { class: "hinweis wichtig", role: "note" }, text, more);
@@ -157,10 +159,15 @@ function needStyles() {
   }
 }
 
-/** Nur die Grafik oder die Folien, ohne Absender. So liest sie das Team vor der Freigabe, mit den Zahlen in view.result. */
+/**
+ * Nur die Grafik oder die Folien, ohne Absender. So liest sie das Team vor der Freigabe, mit den Zahlen in view.result.
+ * @returns {Promise<boolean>} Fehlt nichts? Eine Folie kann eine Lücke haben, eine Grafik erscheint ganz oder gar nicht
+ */
 export async function showContent(host, view, { t, address }) {
   needStyles();
-  await (view.kind === "chart" ? showChart : showDeck)(host, view, t, address);
+  if (view.kind === "deck") return showDeck(host, view, t, address);
+  await showChart(host, view, t, address);
+  return true;
 }
 
 /**

@@ -7,7 +7,7 @@ import { computeValues, loadOffers, MissingSeries } from "./stand.js";
 const LARGEST = 195_000; // Zeichen. So viele Zahlen nimmt der Server je Fassung, mit etwas Luft für das Modell und den Tag
 
 /** Die Nummern der Folien, auf denen noch eine Grafik oder Zahl fehlt. */
-const unfinished = (slides, offers) =>
+export const unfinished = (slides, offers) =>
   slides.flatMap((slide, index) => {
     const wanted = { chart: [slide.chart], two_charts: slide.charts, number: [slide.number] }[slide.layout] ?? [];
     const isMissing = (one) => !one || (Array.isArray(one.series) && blockedBy(one, offers) !== null);

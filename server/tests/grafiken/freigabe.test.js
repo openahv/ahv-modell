@@ -314,6 +314,66 @@ test("Nachkontrolle: Das Team sieht die Zahlen, die öffentlich sind, und nicht 
   page.hides("Zahlen ablegen und freigeben");
 });
 
+test("Hat eine Folie eine Lücke, geht freigeben nicht, auch wenn alle anderen stimmen", async () => {
+  const [title, chart] = DECK.slides;
+  const gaps = [
+    { id: "f3", layout: "chart", title: "Leer", chart: null },
+    { id: "f3", layout: "chart", title: "Ohne Reihe", chart: { ...FUND, series: [] } },
+    { id: "f3", layout: "two_charts", title: "Eine fehlt", charts: [FUND, null] },
+    { id: "f3", layout: "number", title: "Ohne Zahl" },
+  ];
+  const { showResult, valuesFor } = await import(`${J}grafiken/pruefung.js`);
+  for (const gap of gaps) {
+    // Zwei Sicherungen: Beim Rechnen fällt es auf, auch wenn niemand das Bild sieht, und beim Zeichnen nochmals
+    await openPage("verwaltung", { who: "beispiel-team", files: FILES });
+    const details = { kind: "deck", title: "Titel", author: { name: "Beispielperson G" }, content: { format: 1, slides: [title, chart, gap] } };
+    assert.equal(await valuesFor(details.content), null);
+    const values = await valuesFor({ format: 1, slides: [title, chart] });
+    assert.equal(await showResult(shown(), { ref: "K7M2QX/1", details }, values, raw), false);
+    assert.equal(
+      await showResult(shown(), { ref: "K7M2QX/1", details: { ...details, content: { format: 1, slides: [title, chart] } } }, values, raw),
+      true,
+    );
+    const { page } = await openCase("deck", { format: 1, slides: [title, chart, gap] });
+    await page.see("gibt es keinen Wert. So lässt sich das nicht freigeben.");
+    page.hides("Zahlen ablegen und freigeben");
+  }
+});
+
+test("Abgelehnt, verborgen, zurückgezogen, erschienen: Das Bild bleibt für das Team stehen, und es weiss, von wann die Zahlen sind", async () => {
+  const page = await openPage("verwaltung", { who: "beispiel-team", fresh: true, files: FILES });
+  const { showApproval } = await approval();
+  const TODAY = "Die Zahlen hier sind von heute.";
+  const states = {
+    rejected: async (made) => call("POST", `/admin/editions/${made.code}/1`, { decision: "reject", rule: "respekt", reason: "Beispiel." }),
+    hidden: async (made) => {
+      await publish(made);
+      await call("POST", `/admin/editions/${made.code}/1`, { decision: "hide", rule: "respekt", reason: "Beispiel." });
+    },
+    withdrawn: async (made) => {
+      await publish(made);
+      be(PERSON);
+      await call("POST", `/documents/${made.id}/editions/1/withdraw`, { what: "published" });
+    },
+    public: publish,
+  };
+  for (const kind of ["chart", "deck"])
+    for (const [state, decide] of Object.entries(states)) {
+      const made = await make(kind);
+      await submit(made);
+      be("beispiel-team");
+      await decide(made);
+      const item = await caseOf(made);
+      assert.deepEqual([item.details.state, item.kind], [state, "text_check"]);
+      const place = shown();
+      await showApproval(place, item);
+      place.querySelector(".v-computed").remove(); // So macht es die Verwaltung, wenn eine Fassung nicht mehr wartet
+      await until(() => place.querySelector(".gf-plot svg, .gd-pages svg"), `${kind} ${state}: Das Bild fehlt`);
+      if (["rejected", "hidden"].includes(state)) await page.see(TODAY);
+      else assert.ok(!place.textContent.includes(TODAY), `${kind} ${state}`);
+    }
+});
+
 test("Berichtigen: gleiche Zahlen ändern nichts, andere ersetzt nur, wer den Grund sagt", async () => {
   const page = await openPage("verwaltung", { who: "beispiel-team", fresh: true, files: FILES });
   const made = await make("chart");

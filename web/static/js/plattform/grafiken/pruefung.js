@@ -5,7 +5,8 @@ import { formatNumber } from "../../format.js";
 import { clear, el } from "../bausteine.js";
 import { siteAddress } from "./mitnehmen.js";
 import { piecesOf } from "./saetze.js";
-import { computeValues, MissingSeries } from "./stand.js";
+import { computeValues, loadOffers, MissingSeries } from "./stand.js";
+import { unfinished } from "./teilen.js";
 import { showContent } from "./veroeffentlicht.js";
 import { wordsFor } from "./werkbank.js";
 
@@ -16,6 +17,7 @@ const isOwn = (chart) => chart !== null && typeof chart === "object";
  * @returns {Promise<object | null>} Form ChartValues. null: Zu einer Reihe oder einem Jahr gibt es keine Zahl, so lässt sich nichts freigeben
  */
 export async function valuesFor(content) {
+  if (content.slides && unfinished(content.slides, await loadOffers()).length) return null; // Auf der Folie stünde eine Lücke
   try {
     return await computeValues(content);
   } catch (error) {
@@ -296,10 +298,13 @@ export const isSameContent = (one, other) => same(sorted(one), sorted(other));
 /** Die Sätze dieses Teils, passend zur Art. */
 export const checkWords = wordsFor;
 
-/** So sieht es aus, wenn es erscheint, mit genau den Zahlen, die danach abgelegt werden. */
+/**
+ * So sieht es aus, wenn es erscheint, mit genau den Zahlen, die danach abgelegt werden.
+ * @returns {Promise<boolean>} Fehlt im Bild nichts?
+ */
 export async function showResult(host, item, result, t) {
   const { details, ref } = item;
   const page = details.kind === "chart" ? "grafik" : "folien";
   clear(host);
-  await showContent(host, { ...details, code: ref.split("/")[0], result }, { t, address: siteAddress(`/${page}/${ref.split("/")[0]}`) });
+  return showContent(host, { ...details, code: ref.split("/")[0], result }, { t, address: siteAddress(`/${page}/${ref.split("/")[0]}`) });
 }

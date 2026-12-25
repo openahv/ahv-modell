@@ -239,6 +239,17 @@ export async function showApproval(host, item, { onDone = null } = {}) {
     if (stop.signal.aborted) return;
     onDone?.();
   };
+  /**
+   * Hier ist schon entschieden. Erschienenes steht mit genau den Zahlen da, die öffentlich sind. Zu Abgelehntem und Verborgenem gibt der Server keine heraus,
+   * dort rechnet der Browser mit dem Stand von heute und sagt es. Abgelegt wird nichts.
+   */
+  const showDecided = async () => {
+    const stored = (await publishedOf(...item.ref.split("/")))?.result ?? null;
+    const values = stored ?? (await own.valuesFor(details.content));
+    if (stop.signal.aborted) return;
+    if (values) await own.showResult(reading, item, values, say);
+    if (!stored && !stop.signal.aborted) reading.append(el("p", { class: "p-hint" }, t(values ? "freigabe.heute" : "freigabe.ohne_bild")));
+  };
   if (item.kind === "text_check") {
     const form = el("form", { class: "p-buttons" }, el("button", { type: "submit", class: "knopf" }, t("nachkontrolle.knopf")));
     onSubmit(form, async () => {
@@ -246,11 +257,10 @@ export async function showApproval(host, item, { onDone = null } = {}) {
       announce(t("nachkontrolle.fertig"));
     });
     place.append(form);
-    // Sie ist schon erschienen. Das Team sieht darum genau die Zahlen, die öffentlich sind, und rechnet nichts
     if (own)
-      publishedOf(...item.ref.split("/"))
-        .then((found) => found?.result && !stop.signal.aborted && own.showResult(reading, item, found.result, say))
-        .catch(console.error);
+      showDecided().catch((error) => {
+        if (!stop.signal.aborted) reading.append(el("p", { class: "p-form-error", role: "alert" }, whyNot(t, error, known)));
+      });
     return { stop: () => stop.abort() };
   }
 
@@ -260,8 +270,8 @@ export async function showApproval(host, item, { onDone = null } = {}) {
     try {
       const { calibration, card, result } = await compute(details, { signal: stop.signal, onProgress: progress.set });
       const before = own && details.previous ? await publishedNumbers(item.ref.split("/")[0], details.previous.number) : null;
-      if (own) await own.showResult(reading, item, result, say);
-      else view.update(details.content, result);
+      if (!own) view.update(details.content, result);
+      else if (!(await own.showResult(reading, item, result, say))) throw new ResultError("missing");
       if (stop.signal.aborted) return;
       mark();
       const shown = own

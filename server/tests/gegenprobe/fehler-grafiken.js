@@ -33,8 +33,10 @@ const show = at("G/vorfuehren.js", "werkstatt");
 const seen = at("G/veroeffentlicht.js", "werkstatt");
 const sharing = at("G/teilen.js", "eigene");
 const links = at("src/grafiken/seiten.js", "oeffentlich");
+const stored = at("src/ergebnisse/staende.js", "oeffentlich");
 const check = at("G/pruefung.js", "freigabe");
 const values = at("G/stand.js", "freigabe");
+const shownAs = at("G/veroeffentlicht.js", "freigabe");
 const approve = at("../web/static/js/plattform/vorschlaege/freigabe.js", "freigabe");
 const kinds = at("../web/static/js/plattform/vorschlaege/arten.js", "freigabe");
 const shared = at("../web/static/js/plattform/vorschlaege/geteilt.js", "freigabe");
@@ -417,6 +419,7 @@ export const CHARTS = [
   links("Unter /folien steht auch eine Grafik", "!== kind) return null", "=== null) return null"),
   links("Der Link nennt die Person nicht", "${noun} von ${name}: ${title}", "${title}"),
   // ---- Freigeben im Team
+  stored("Eine neue Quellenangabe gilt als neue Zahl", '"computed_at", "sources", "as_of"', '"computed_at"'),
   check("Eine andere Reihe unter derselben Kennung fällt nicht auf", "[ref, setting ?? null]", "[setting ?? null]"),
   check("Vertauschte Folien fallen nicht auf", 'other("reihenfolge", order(old.slides, now.slides), order(now.slides, old.slides));', ""),
   check("Die Deutung fehlt in der Liste für das Team", '{ field: "deutung", texts: [chart.opinion] },', ""),
@@ -425,7 +428,10 @@ export const CHARTS = [
   check("Wartet derselbe Inhalt, heisst es zu Unrecht «noch nicht öffentlich»", "same(sorted(one), sorted(other))", "same(one, other)"),
   values("Ein Satz verschwindet im Bild, und niemand merkt es", "if (present(chart, { series }).isIncomplete)", "if (false)"),
   values("In einer Marke lässt sich rechnen", 'if (!onlyPlainMarks(content.statement ?? "")) throw', "if (false) throw"),
-  approve("Die Nachkontrolle zeigt etwas anderes als die Seite", "found?.result && !stop", "found?.result_now && !stop"),
+  approve("Die Nachkontrolle zeigt etwas anderes als die Seite", 'split("/")))?.result ?? null', 'split("/")))?.result_now ?? null'),
+  approve("Bei Abgelehntem fehlt dem Team das Bild", "stored ?? (await own.valuesFor(details.content))", "stored"),
+  shownAs("Eine Lücke im Bild fällt beim Zeichnen nicht auf", "return !pages.some(({ isIncomplete }) => isIncomplete);", "return true;"),
+  check("Eine Folie mit einer Lücke lässt sich freigeben", "unfinished(content.slides, await loadOffers()).length", "false"),
   check("Eine andere Zahl fällt im Vergleich nicht auf", ".filter((one) => !isNear(one.before, one.after));", ".filter(() => false);"),
   check("Eine andere Einheit fällt im Vergleich nicht auf", " || old.unit !== now.unit", ""),
   approve("Das Team sieht beim Berichtigen nicht, welche Zahl anders ist", 'before ? numberTable(words, details, before, result) : ""', '""'),
