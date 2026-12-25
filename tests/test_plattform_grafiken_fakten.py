@@ -832,6 +832,7 @@ def test_the_search_and_the_ai_read_the_statement_first(site: Path) -> None:
 def test_the_search_finds_a_chart_with_its_own_questions(site: Path, tmp_path: Path) -> None:
     """Words, ids and pages fit together. How well other people find a chart is measured apart."""
     places, asked = places_of(site), bauen.build(site)
+    terms = suchindex.SearchIndex.of(places, asked).written()
     index = {
         "rules": suchindex.rules(1948, 2100),
         "words": {},
@@ -839,14 +840,15 @@ def test_the_search_finds_a_chart_with_its_own_questions(site: Path, tmp_path: P
             {"id": p.id, "kind": p.kind, "link": p.link, "title": p.title, "page": "", "text": ""}
             for p in places
         ],
-        "terms": suchindex.SearchIndex.of(places, asked).written(),
+        "terms": terms,
         "asking": suchindex.SearchIndex.of_asking(places, asked).written(),
+        "charts": suchindex.chart_index(places, asked, terms),
     }
     questions = [[place, text] for place, one in asked.items() for text in one["questions"]]
     script = (
         "const { index, questions } = data;\n"
-        'const find = (text) => logic.hitsFor(index, text, "", { kinds: ["chart"], weak: true });\n'
-        "answer(questions.map(([, text]) => find(text).map((hit) => hit.id)));\n"
+        "const find = (text) => logic.rankedCharts(index, text).slice(0, 3);\n"
+        "answer(questions.map(([, text]) => find(text).map(({ place }) => place.id)));\n"
     )
     found = run_node(tmp_path, script, {"index": index, "questions": questions})
     lost = [text for (place, text), ids in zip(questions, found, strict=True) if place not in ids]
