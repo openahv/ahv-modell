@@ -38,6 +38,7 @@ Die Bibliothek der Grafiken gewichtet anders als die Suche der ganzen Seite (`ch
 - Stücke von vier Buchstaben verbinden Wörter, die nur einen Teil gemeinsam haben.
 - Die fertige Antwort, die am besten passt, leiht der Frage ihre Wörter.
 - Die Suche der ganzen Seite stimmt mit, denn die beiden irren sich an verschiedenen Stellen.
+- Wortstücke und die Wörter der Antwort ordnen nur. Hat eine Grafik kein ganzes Wort mit der Frage gemeinsam, steht sie nicht da.
 
 Die Zahlen dazu stammen nicht aus Prüffragen, sondern aus den eigenen Fragen der Grafiken: Jede fehlte einmal im Index, dann suchten wir sie. Ein allgemeines Verzeichnis gleicher Wörter und ein Ausgleich für lange Einträge brachten dabei nichts, darum gibt es sie nicht.
 

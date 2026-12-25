@@ -437,6 +437,7 @@ CHARTS = [
     chart("bestand", "Wie viele Menschen leben hier?"),
     chart("kasse", "Wie teuer ist die Krankenkasse?"),
     chart("fonds", "Wie gross ist der Fonds?"),
+    chart("wirtschaft", "Wie stark wächst die Wirtschaft?"),
     place(
         *("antwort.reserve", "answer", "ueber.html", "Was liegt auf der hohen Kante?"),
         "Der Fonds enthält das Ersparte.",
@@ -479,20 +480,30 @@ def test_small_words_and_pieces_of_words_lead_to_a_chart(
     tmp_path: Path, chart_index: dict[str, Any]
 ) -> None:
     """Among 1500 places «kommen» says nothing, among the charts it tells one from the others."""
-    small, piece, everyday, bridge, nothing = ranked_charts(
+    small, plain, piece, everyday, bridge = ranked_charts(
         tmp_path,
         chart_index,
         "Und wer kommt oder geht?",
-        "Krankheitskosten",
+        "Menschen",
+        "Lebewesen Menschen",
         "Polster",
-        "Hohe Kante?",
-        "???",
+        "Hohe Kante der Menschen und der Wirtschaft, Fonds",
     )
     assert small[0] == "wanderung"
-    assert piece[0] == "kasse", "«Krankheit» and «Krankenkasse» share a piece"
-    assert everyday[0] == "fonds"
+    assert plain[:2] == ["wanderung", "bestand"], "both name them, the order is that of the page"
+    assert piece[:2] == ["bestand", "wanderung"], "«Lebewesen» and «leben» share a piece"
+    assert everyday == ["fonds"]
     assert bridge[0] == "fonds", "the ready answer about it says «Fonds»"
-    assert nothing == []
+
+
+def test_a_chart_that_shares_only_pieces_of_a_word_does_not_appear(
+    tmp_path: Path, chart_index: dict[str, Any]
+) -> None:
+    """Otherwise a question the charts cannot answer would show three of them as the nearest."""
+    script = "answer(data.asked.map((text) => logic.rankedCharts(data.index, text).length));"
+    asked = ["Fussballmeisterschaft", "Wer gewinnt die Fussballmeisterschaft?", "???", "Wirtschaft"]
+    found = run_node(tmp_path, script, {"index": chart_index, "asked": asked})
+    assert found == [0, 0, 0, 1]
 
 
 def test_the_core_words_of_a_chart_count_more_than_its_many_everyday_words(
@@ -505,7 +516,7 @@ def test_the_core_words_of_a_chart_count_more_than_its_many_everyday_words(
 
 def test_the_index_of_the_charts_holds_only_charts(chart_index: dict[str, Any]) -> None:
     charts = chart_index["charts"]
-    assert charts["at"] == [0, 1, 2, 3]
+    assert charts["at"] == [0, 1, 2, 3, 4]
     pairs = dict(zip(charts["terms"]["fond"][::2], charts["terms"]["fond"][1::2], strict=True))
     assert pairs == {3: suchindex.CHART_FIELDS["title"]}
     assert "kommen" in charts["terms"] or "komm" in charts["terms"], "small words count here"

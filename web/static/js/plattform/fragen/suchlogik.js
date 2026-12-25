@@ -223,15 +223,22 @@ function chartWords({ rules, charts }) {
   return words;
 }
 
-// Was eine Frage unter den Grafiken sucht: Wort oder Wortstück -> Gewicht. answer: die fertige Antwort, die am besten passt
+// Was eine Frage unter den Grafiken sucht. weights: Wort oder Wortstück -> Gewicht. whole: die ganzen Wörter darunter, um die es geht. Besteht eine Frage nur aus
+// kleinen Wörtern («Wie viele kommen und wie viele gehen?»), sind es diese. answer: die fertige Antwort, die am besten passt
 function wantedOfCharts(index, text, answer) {
   const { rules, charts } = index;
   const known = chartWords(index);
   const weights = new Map();
   const add = (word, weight) => known.has(word) && weights.set(word, Math.max(weights.get(word) ?? 0, weight));
-  for (const word of askingWordsOf(text, rules)) add(stem(word, rules), SMALL_WEIGHT);
-  for (const word of wordsOf(text, rules)) {
-    for (const [one, weight] of meant({ rules, terms: charts.terms }, word)) add(one, weight);
+  const small = askingWordsOf(text, rules).map((word) => stem(word, rules));
+  const subject = wordsOf(text, rules);
+  const whole = new Set(subject.length ? [] : small);
+  for (const word of small) add(word, SMALL_WEIGHT);
+  for (const word of subject) {
+    for (const [one, weight] of meant({ rules, terms: charts.terms }, word)) {
+      add(one, weight);
+      whole.add(one);
+    }
     for (const piece of piecesOf(stem(word, rules))) add(piece, PIECE_WEIGHT);
   }
   // Die Antwort sagt dasselbe in anderen Worten. Zusammen zählen ihre Wörter ungefähr so viel wie ein getipptes.
@@ -239,7 +246,7 @@ function wantedOfCharts(index, text, answer) {
     [answer?.title, ...(answer?.also ?? []), answer?.text].flatMap((one) => wordsOf(one ?? "", rules)).map((word) => stem(word, rules)),
   );
   for (const word of said) if (known.has(word)) weights.set(word, (weights.get(word) ?? 0) + 1 / Math.sqrt(said.size));
-  return weights;
+  return { weights, whole };
 }
 
 // Punkte im Verhältnis zu den besten: Schlüssel -> 0 bis 1
@@ -249,23 +256,30 @@ function shares(scores) {
 }
 
 // Die Grafiken zu einer Frage, die beste zuerst: [{ place, score }]. Für die Bibliothek der Grafiken. Die Suche der ganzen Seite stimmt mit, denn die beiden
-// irren sich an verschiedenen Stellen.
+// irren sich an verschiedenen Stellen. Wortstücke und die Wörter der Antwort ordnen nur: Hat eine Grafik kein ganzes Wort mit der Frage gemeinsam, fehlt sie.
+// Sonst stünde bei «Fussballmeisterschaft» alles, worin «Wirtschaft» vorkommt.
 export function rankedCharts(index, question) {
   const text = question.slice(0, LONGEST);
   const onSite = ranked(index, text);
   const known = chartWords(index);
+  const { weights, whole } = wantedOfCharts(index, text, onSite.find(({ place }) => place.kind === "answer")?.place);
   const own = new Map();
-  for (const [word, weight] of wantedOfCharts(index, text, onSite.find(({ place }) => place.kind === "answer")?.place)) {
+  const shared = new Set();
+  for (const [word, weight] of weights) {
     const { rarity, counts } = known.get(word);
     for (const [chart, count] of counts) {
       const place = index.places[index.charts.at[chart]];
       own.set(place, (own.get(place) ?? 0) + (weight * rarity * count) / (count + OFTEN));
+      if (whole.has(word)) shared.add(place);
     }
   }
   const scores = shares(own);
   const charts = new Map(onSite.filter(({ place }) => place.kind === "chart").map(({ place, score }) => [place, score]));
   for (const [place, share] of shares(charts)) scores.set(place, (scores.get(place) ?? 0) + SITE_WEIGHT * share);
-  return [...scores].map(([place, score]) => ({ place, score })).sort((a, b) => b.score - a.score);
+  return [...scores]
+    .filter(([place]) => shared.has(place) || charts.has(place))
+    .map(([place, score]) => ({ place, score }))
+    .sort((a, b) => b.score - a.score);
 }
 
 // ---- Auf der ganzen Seite ----------------------------------------------------------------------------------------------------------------------------------

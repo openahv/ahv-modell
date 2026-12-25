@@ -847,13 +847,18 @@ def test_the_search_finds_a_chart_with_its_own_questions(site: Path, tmp_path: P
     questions = [[place, text] for place, one in asked.items() for text in one["questions"]]
     script = (
         "const { index, questions } = data;\n"
-        "const find = (text) => logic.rankedCharts(index, text).slice(0, 3);\n"
-        "answer(questions.map(([, text]) => find(text).map(({ place }) => place.id)));\n"
+        "const library = (text) => logic.rankedCharts(index, text).slice(0, 3);\n"
+        'const site = (text) => logic.hitsFor(index, text, "", { kinds: ["chart"], weak: true });\n'
+        "answer([\n"
+        "  questions.map(([, text]) => library(text).map(({ place }) => place.id)),\n"
+        "  questions.map(([, text]) => site(text).map((hit) => hit.id)),\n"
+        "]);\n"
     )
-    found = run_node(tmp_path, script, {"index": index, "questions": questions})
-    lost = [text for (place, text), ids in zip(questions, found, strict=True) if place not in ids]
-    # Among 53 charts a neighbour sometimes answers just as well: one in twenty may go to it.
-    assert len(lost) <= len(questions) // 20, lost
+    # The library puts them in order, the search of the whole site decides whether anything fits.
+    for found in run_node(tmp_path, script, {"index": index, "questions": questions}):
+        lost = [q for (place, q), ids in zip(questions, found, strict=True) if place not in ids]
+        # Among 53 charts a neighbour sometimes answers just as well: one in twenty may go to it.
+        assert len(lost) <= len(questions) // 20, lost
 
 
 def test_the_badge_says_what_a_chart_shows(site: Path, charts: dict[str, Any]) -> None:
