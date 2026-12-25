@@ -35,16 +35,16 @@ async function getInbox({ query }) {
   return { items: all.slice(start, end), next: all.length > end ? String(end) : null, now: clock.now(), total: all.length, minutes };
 }
 
-async function caseOr404(kind, ref) {
-  const found = await findCase(kind, ref);
+async function caseOr404(kind, ref, by) {
+  const found = await findCase(kind, ref, by);
   if (!found) throw new ApiError("not_found");
   return found;
 }
 
-/** Eine Meldung. Mit einem Grund auch, wer sie geschickt hat, und das steht dann im Protokoll. */
+/** Eine Meldung. Mit einem Grund auch, wer sie geschickt hat. Das steht dann im Protokoll, ebenso wer die Kopie aus einem Entwurf liest. */
 async function getTicketCase({ path, query, member }) {
   const contact = query.contact && (await showContact(path.code, query.contact, member));
-  const found = await caseOr404("ticket", path.code);
+  const found = await caseOr404("ticket", path.code, member);
   const details = { ...found.details, for_others: await isForOthers(path.code, member) };
   return { ...found, details: contact ? { ...details, contact } : details };
 }

@@ -1,5 +1,8 @@
 // Jeder Eintrag im Protokoll sagt, warum. Sonst weiss nach drei Jahren niemand mehr, weshalb jemand freigab, verbarg oder einlud. Hier löst ein Mensch jede
 // Handlung einmal aus, die es gibt. Kommt eine neue dazu, fehlt sie hier, und der Test wird rot. Einen leeren Grund nimmt auch die Datenbank nicht an.
+//
+// Und nichts bleibt aus: Die Liste der Aufrufe kommt aus der Schnittstelle. Was dort mit dem Recht «team» steht, schreibt eine Zeile oder steht mit einem Grund
+// in WITHOUT_LINE.
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -10,6 +13,7 @@ import { run } from "../../betrieb/befehl.js";
 import { audit } from "../../src/kern/index.js";
 import { clock, db } from "../../src/plattform/index.js";
 import { advanceClock } from "../../src/plattform/uhr.js";
+import { CALLS, FORMS } from "../../src/rahmen/aufrufe.js";
 import { addMember } from "../hilfe/anmeldung.js";
 import { newAccount } from "../hilfe/konto.js";
 import { report } from "../hilfe/meldung.js";
@@ -20,11 +24,26 @@ const PRIVATE = "Geheimwort"; // steht in jedem Text, den eine Person schreibt. 
 const NAME = "Beispielperson";
 const RULE = { rule: "privat", reason: `${NAME} Eins nennt eine Adresse.` };
 
+const TEAM_CALLS = CALLS.filter(({ right }) => right === "team");
+const callAt = (method, path) =>
+  TEAM_CALLS.find((call) => call.method === method && new RegExp(`^${call.path.replace(/\{\w+\}/g, "[^/]+")}$`).test(path.split("?")[0]));
+const lines = () => db.value("SELECT count(*) FROM audit_log");
+
+/** Schreibt mit, welcher Aufruf des Teams gelang, welcher Entscheid darin stand und wie viele Zeilen im Protokoll danach mehr waren. */
+const watched = (by, calls) =>
+  Object.assign(async (method, path, body) => {
+    const before = await lines();
+    const answer = await by(method, path, body);
+    if (answer.status < 300) calls.push({ id: callAt(method, path).id, method, said: body?.decision ?? body?.do, added: (await lines()) - before });
+    return answer;
+  }, by);
+
 /** Eine Person mit einem Vorschlag, der wartet, zwei im Team und jemand, der meldet. */
 async function scene() {
   const server = await start({ pause: false });
   const [person, other] = [await server.member("p1"), await server.member("p2")];
-  const [team, second] = [await server.team("team"), await server.team("team-2")];
+  const calls = [];
+  const [team, second] = [watched(await server.team("team"), calls), watched(await server.team("team-2"), calls)];
   // Ein Name wie im Betrieb, ohne Ziffer
   await db.run("UPDATE profile SET display_name = ? WHERE member_id = 'p1'", `${NAME} Eins`);
   await db.run("UPDATE verification SET confirmed_name = ? WHERE member_id = 'p1'", `${NAME} Eins`);
@@ -38,7 +57,7 @@ async function scene() {
   };
   const edition = (decision, number = 1, by = team) => ok(by("POST", `/admin/editions/${one.code}/${number}`, decision));
   const s = {
-    ...{ server, person, other, team, second, one, ok, edition },
+    ...{ server, person, other, team, second, one, ok, edition, calls },
     async publish() {
       await ok(team("PUT", `/admin/results/${one.code}/1`, await resultFor(server, one.code, 1)));
       await edition({ decision: "approve" });
@@ -121,13 +140,18 @@ const STEPS = {
     await STEPS["draft.close"](s);
     await s.gate({ decision: "show" });
   },
+  async "draft.read"(s) {
+    const { evidence } = await s.look((await s.reportedLink()).code);
+    assert.ok(evidence.text);
+  },
+  "result.store": async (s) => s.ok(s.team("PUT", `/admin/results/${s.one.code}/1`, await resultFor(s.server, s.one.code, 1))),
   async "result.correct"(s) {
     await s.publish();
     const wrong = await resultFor(s.server, s.one.code, 1);
     const { base } = wrong.result.runs;
     base.yearly.fund_ratio[2050 - base.years.from] += 1 / 0.12; // ein Monat mehr, im Ergebnis und auf der Karte
     wrong.card.fund_months["2050"] += 1;
-    await s.ok(s.team("PUT", `/admin/results/${s.one.code}/1`, { ...wrong, correction: "Falscher Browser" }));
+    await s.ok(s.team("PUT", `/admin/results/${s.one.code}/1`, { ...wrong, correction: `Falscher Browser bei ${NAME} Eins` }));
   },
   "account.confirm": async (s) => (await s.waiting())({ decision: "confirm", proofs: [{ id: "beleg", strength: "strong" }] }),
   "account.reject": async (s) => (await s.waiting())({ decision: "reject", reason: `${NAME} p3 war nicht erreichbar.` }),
@@ -210,10 +234,20 @@ test("hier steht jede Handlung, die im Protokoll vorkommen kann", () => {
   assert.deepEqual([...Object.keys(STEPS), ...BY_ITSELF].sort(), known.sort());
 });
 
-for (const [action, step] of Object.entries(STEPS))
+const done = new Map();
+/** Löst eine Handlung aus, höchstens einmal je Lauf. Zurück kommt, was danach im Protokoll steht, und jeder Aufruf des Teams dazu. */
+async function perform(action) {
+  if (!done.has(action)) {
+    const s = await scene();
+    await STEPS[action](s);
+    done.set(action, { rows: await db.all("SELECT action, reason FROM audit_log"), calls: s.calls });
+  }
+  return done.get(action);
+}
+
+for (const action of Object.keys(STEPS))
   test(`im Protokoll steht ein Grund, ohne Namen und ohne Worte der Person: ${action}`, async () => {
-    await step(await scene());
-    const rows = await db.all("SELECT action, reason FROM audit_log");
+    const { rows } = await perform(action);
     assert.ok(
       rows.some((row) => row.action === action),
       `Diese Handlung steht nicht im Protokoll, nur ${rows.map((row) => row.action).join(", ")}`,
@@ -223,6 +257,64 @@ for (const [action, step] of Object.entries(STEPS))
       assert.doesNotMatch(reason, new RegExp(`${PRIVATE}|${NAME}|@`), name);
     }
   });
+
+/** Was das Team nur liest und darum keine Zeile braucht, mit dem Grund. Der Test darunter schaut nach, dass wirklich nichts Privates darin steht. */
+const WITHOUT_LINE = {
+  getInbox: ["/admin/inbox", "zeigt, was auf das Team wartet, und dorthin hat es jemand geschickt"],
+  getVerificationCase: ["/admin/verifications/p3", "den Beleg hat die Person zum Prüfen eingereicht, und der Entscheid steht im Protokoll"],
+  getEditionCase: ["/admin/editions/{code}/1", "die Fassung hat die Person eingereicht. Was sie vorher zurücknahm, gibt der Aufruf nicht heraus"],
+  getComputeQueue: ["/admin/compute?model_fingerprint={fingerprint}", "nur eingereichte Fassungen, ohne die Sätze der Person"],
+  findPeople: ["/admin/people?query=beispiel", "nur, was auf dem Profil steht, und der Stand des Kontos"],
+  getPersonCase: ["/admin/people/p1", "nur das Profil und was die Person zum Prüfen eingereicht hat, ohne Mail-Adresse"],
+  listInvitations: ["/admin/invitations", "die Adressen hat das Team selbst eingetragen"],
+  getStatus: ["/admin/status", "nur Zahlen und Schalter"],
+  getAuditLog: ["/admin/log", "das Protokoll selbst"],
+};
+
+test("jeder Aufruf des Teams aus der Schnittstelle schreibt eine Zeile oder steht mit Grund auf der Ausnahmeliste", async () => {
+  const calls = [];
+  for (const action of Object.keys(STEPS)) for (const call of (await perform(action)).calls) calls.push({ action, ...call });
+  // Derselbe Aufruf kann einmal schreiben und einmal nicht, darum zählt jeder einzelne
+  const silent = calls.filter(({ method, added }) => method !== "GET" && added === 0).map(({ action, id }) => `${id} bei ${action}`);
+  assert.deepEqual(silent, [], "änderte etwas, und im Protokoll steht nichts");
+  const kinds = TEAM_CALLS.map(({ body }) => FORMS[body?.$ref]?.properties).flatMap((form) => (form?.decision ?? form?.do)?.enum ?? []);
+  const said = new Set(calls.map((call) => call.said));
+  assert.deepEqual(
+    [...new Set(kinds)].filter((kind) => !said.has(kind)),
+    [],
+    "diesen Entscheid löst hier noch niemand aus",
+  );
+  const written = new Set(calls.filter(({ added }) => added > 0).map(({ id }) => id));
+  const missing = TEAM_CALLS.filter(({ id }) => !written.has(id) && !Object.hasOwn(WITHOUT_LINE, id)).map(({ id }) => id);
+  assert.deepEqual(missing, [], "ändert etwas oder zeigt Privates, und im Protokoll steht nichts");
+  for (const [id, [, why]] of Object.entries(WITHOUT_LINE)) {
+    assert.equal(TEAM_CALLS.find((call) => call.id === id)?.method, "GET", `${id}: Ohne Zeile geht nur, was nichts ändert`);
+    assert.ok(why && !written.has(id), id);
+  }
+});
+
+test("was auf der Ausnahmeliste steht, zeigt nichts Privates", async () => {
+  const s = await scene();
+  await s.waiting();
+  await s.publish();
+  const secrets = { draft: "Entwurfswort", mail: "leise@beispiel.test", name: "Beispielperson Leise" };
+  // Nach dem Einreichen schreibt die Person weiter, und jemand ohne Konto meldet den Entwurf
+  await s.one.edit(({ draft }) => {
+    draft.steps[0].why = `Noch ein ${secrets.draft} dazu.`;
+  });
+  const { share_token } = await s.ok(s.one.share({ on: true }), 200);
+  const about = { kind: "private_data", subject: `entwurf:${s.one.code}`, share_token, reporter_name: secrets.name, reply_email: secrets.mail };
+  const { code } = await s.ok(s.server.call("POST", "/tickets", report(about)), 201);
+  const mails = await db.all("SELECT email FROM auth_user");
+  const words = [...Object.values(secrets), ...mails.map(({ email }) => email)];
+  const read = async (path) => {
+    const { status, text } = await s.team("GET", path.replace("{code}", s.one.code).replace("{fingerprint}", s.server.model("chart").fingerprint));
+    assert.equal(status, 200, text);
+    return words.filter((word) => text.includes(word));
+  };
+  assert.deepEqual(await read(`/admin/tickets/${code}`), [secrets.draft], "die Probe findet, was im Fall steht. Das ist im Protokoll");
+  for (const [id, [path]] of Object.entries(WITHOUT_LINE)) assert.deepEqual(await read(path), [], id);
+});
 
 test("ohne Grund entsteht kein Eintrag, weder im Server noch in der Datenbank", async () => {
   await start();

@@ -10,6 +10,7 @@ export const FIXED = {
   "edition.statement_gone": "die Stellungnahme gilt nicht mehr",
   "edition.text_ok": "neuen Text gelesen, keine Regel verletzt",
   "draft.open": CHECKED_AGAIN,
+  "draft.read": "um die Meldung zu prüfen",
   "account.reject": "der Beleg genügt nicht",
   "account.show": CHECKED_AGAIN,
   "account.text_ok": "neuen Text gelesen, keine Regel verletzt",

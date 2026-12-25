@@ -206,6 +206,41 @@ test("Punkt 4: Solange der Link zu ist, gibt es keinen neuen, auch keinen erneue
   assert.equal((await all.one.share({ on: true })).status, 200);
 });
 
+test("wer im Team die Kopie aus dem Entwurf liest, steht im Protokoll, einmal je Person und Meldung", async () => {
+  const all = await shared();
+  const readings = async () =>
+    (await db.all("SELECT actor_id, object, reason FROM audit_log WHERE action = 'draft.read' ORDER BY id")).map((row) =>
+      Object.values(row).join(" | "),
+    );
+  const { code } = await all.send();
+  await all.first("GET", "/admin/inbox");
+  assert.deepEqual(await readings(), [], "im Eingang steht die Kopie nicht");
+  for (const team of [all.first, all.first, all.second, all.first]) assert.ok((await look(team, code)).evidence);
+  const line = `meldung:${code} | ${FIXED["draft.read"]}`;
+  assert.deepEqual(await readings(), [`team | ${line}`, `team-2 | ${line}`]);
+
+  // Eine zweite Meldung zum selben Text teilt sich die Kopie. Hat die Person weitergeschrieben, ist es eine neue
+  const { code: same } = await all.send();
+  await look(all.first, same);
+  assert.equal((await readings()).length, 2);
+  assert.deepEqual(await close(all.first, code, "kept"), [200, null]);
+  await all.one.edit(({ draft }) => {
+    draft.steps[0].why = "Noch ein Satz mehr.";
+  });
+  const { code: later } = await all.send({ kind: "threat" });
+  await look(all.first, later);
+  assert.equal((await readings()).at(-1), `team | meldung:${later} | ${FIXED["draft.read"]}`);
+});
+
+test("die Kopie aus etwas Veröffentlichtem darf das Team ohne Zeile lesen", async () => {
+  const all = await shared();
+  await all.one.submit();
+  await approve(all.server, all.first, all.one.code, 1);
+  const { code } = await all.send({ subject: `vorschlag:${all.one.code}/1`, share_token: undefined });
+  assert.ok((await look(all.first, code)).evidence);
+  assert.equal(await db.value("SELECT count(*) FROM audit_log WHERE action = 'draft.read'"), 0);
+});
+
 test("Punkt 5: Im Protokoll stehen Kennung und Regel, nie der Name, und die Mail nennt nur die Regel", async () => {
   const all = await shared();
   await all.send();

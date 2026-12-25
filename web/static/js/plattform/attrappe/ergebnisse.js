@@ -1,7 +1,9 @@
 // Nachgestellt: was das Team nachrechnet. Gehört dem Baustein «ergebnisse» (131).
 
-import { list, Refusal } from "../attrappe.js";
+import { list, now, Refusal } from "../attrappe.js";
 import { basisOf } from "./oeffentlich.js";
+
+const OBJECT = { proposal: "vorschlag", chart: "grafik", deck: "folien" };
 
 export const handlers = {
   getComputeQueue: ({ state }) =>
@@ -30,6 +32,13 @@ export const handlers = {
     const isStored = Boolean(edition.card ?? edition.result);
     const differs = isStored && numbers(edition) !== numbers(body);
     if (isStored && differs !== (body.correction !== undefined)) throw new Refusal("conflict");
+    if (!isStored || differs) {
+      const { version, commit } = body.result.model;
+      const [action, reason] = differs
+        ? ["result.correct", body.correction]
+        : ["result.store", `gerechnet mit Modell ${version} (${commit.slice(0, 7)})`];
+      state.log.unshift({ at: now(), actor: state.who, action, object: `${OBJECT[document.kind]}:${path.code}/${path.number}`, reason });
+    }
     Object.assign(edition, { card: body.card, result: body.result, ...(differs ? { corrected_at: new Date().toISOString() } : {}) });
   },
 };

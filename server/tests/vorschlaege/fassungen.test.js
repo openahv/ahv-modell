@@ -76,7 +76,7 @@ test("die erste Fassung wartet, friert alles ein und erscheint erst mit Ergebnis
   assert.equal(after.editions[0].state, "public");
   assert.notEqual(after.editions[0].card, null);
   assert.equal(after.editions[0].card_now, null);
-  assert.deepEqual(await db.one("SELECT actor_id, action, object, reason FROM audit_log"), {
+  assert.deepEqual(await db.one("SELECT actor_id, action, object, reason FROM audit_log WHERE action LIKE 'edition.%'"), {
     actor_id: "team",
     action: "edition.approve",
     object: `vorschlag:${one.code}/1`,
@@ -517,7 +517,7 @@ test("Entscheid und Rückzug zugleich: Es steht nie etwas im Protokoll, das nich
   // Sie wollte eine wartende zurücknehmen. Ist sie inzwischen erschienen, geschieht nichts, und die Person erfährt es
   const isApproved = decision.status === "fulfilled";
   assert.equal(edition.state, isApproved ? "public" : "withdrawn");
-  assert.equal(await db.value("SELECT count(*) FROM audit_log"), isApproved ? 1 : 0);
+  assert.equal(await db.value("SELECT count(*) FROM audit_log WHERE action LIKE 'edition.%'"), isApproved ? 1 : 0);
   assert.equal(await db.value("SELECT count(*) FROM mail_queue"), isApproved ? 1 : 0);
   assert.equal(edition.published_at !== null, isApproved);
   assert.equal(await goneBefore(one.id, "withdrawn"), false);
@@ -536,7 +536,7 @@ test("zwei im Team entscheiden zugleich: Nur ein Entscheid gilt", async () => {
     decideEdition(one.code, 1, { decision: "reject", rule: "respekt" }, { id: "team2" }),
   ]);
   assert.deepEqual(done.map(({ status }) => status).sort(), ["fulfilled", "rejected"]);
-  assert.equal(await db.value("SELECT count(*) FROM audit_log"), 1);
+  assert.equal(await db.value("SELECT count(*) FROM audit_log WHERE action LIKE 'edition.%'"), 1);
 });
 
 test("ist die Bestätigung abgelaufen oder entzogen, gibt das Team nichts frei", async () => {
@@ -547,7 +547,7 @@ test("ist die Bestätigung abgelaufen oder entzogen, gibt das Team nichts frei",
   await team("PUT", `/admin/results/${one.code}/1`, await resultFor(server, one.code, 1));
   await db.run("UPDATE verification SET status = 'expired' WHERE member_id = 'p1'");
   await assert.rejects(decideEdition(one.code, 1, { decision: "approve" }, TEAM), fails("not_verified"));
-  assert.equal(await db.value("SELECT count(*) FROM audit_log"), 0);
+  assert.equal(await db.value("SELECT count(*) FROM audit_log WHERE action LIKE 'edition.%'"), 0);
 });
 
 test("die Stellungnahme steht am Vorschlag, bleibt bei einer neuen Fassung und lässt sich wegnehmen", async () => {

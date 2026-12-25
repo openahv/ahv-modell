@@ -5,7 +5,7 @@ import { inDays, list, now, Refusal } from "../attrappe.js";
 import { FIXED } from "../verwaltung/gruende.js";
 import { RULES } from "../verwaltung/regeln.js";
 import { TICKETS } from "./beispiele-meldungen.js";
-import { contactOf, decideTicket, isForOthers, RESULTS, ticketCase, ticketCases, ticketView } from "./meldungen.js";
+import { contactOf, decideTicket, draftCopyIn, isForOthers, RESULTS, ticketCase, ticketCases, ticketView } from "./meldungen.js";
 import { decideEdition, editionCases } from "./oeffentlich.js";
 import * as cards from "./pruefkarte.js";
 
@@ -198,11 +198,16 @@ export const handlers = {
   getTicketCase({ state, path, query, member }) {
     const one = found(ticketCase(state, path.code));
     one.details.for_others = isForOthers(state, path.code, member);
-    if (!query.contact) return one;
-    const contact = contactOf(state, path.code, member);
-    const reason = { question: "Rückfrage", identity: "Identität klären", law: "Rechtsfall", data: "Auskunft oder Löschen" }[query.contact];
-    record(state, { action: "ticket.show_contact", object: `meldung:${path.code}`, reason });
-    return { ...one, details: { ...one.details, contact } };
+    if (query.contact) {
+      one.details.contact = contactOf(state, path.code, member);
+      const reason = { question: "Rückfrage", identity: "Identität klären", law: "Rechtsfall", data: "Auskunft oder Löschen" }[query.contact];
+      record(state, { action: "ticket.show_contact", object: `meldung:${path.code}`, reason });
+    }
+    const copy = draftCopyIn(state, path.code);
+    const reading = { action: "draft.read", object: `meldung:${copy}`, reason: FIXED["draft.read"] };
+    const isKnown = state.log.some(({ actor, action, object }) => actor === state.who && action === reading.action && object === reading.object);
+    if (copy && !isKnown) record(state, reading);
+    return one;
   },
   handleTicket({ state, path, body, member }) {
     const entry = decideTicket(state, path.code, body, member);

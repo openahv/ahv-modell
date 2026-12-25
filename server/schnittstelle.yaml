@@ -2019,7 +2019,7 @@ paths:
     put:
       operationId: saveResult
       tags: [Verwaltung]
-      summary: "Das Ergebnis ablegen, das der Browser der Person im Team gerechnet hat. Der Server nimmt es nur mit dem Commit der ausgelieferten Seite, nur in dieser Form, nur mit richtiger Eichung und nie zu eigenen Fassungen. Ein vorhandenes Ergebnis ersetzt er nur als Berichtigung mit Grund."
+      summary: "Das Ergebnis ablegen, das der Browser der Person im Team gerechnet hat. Der Server nimmt es nur mit dem Commit der ausgelieferten Seite, nur in dieser Form, nur mit richtiger Eichung und nie zu eigenen Fassungen. Ein vorhandenes Ergebnis ersetzt er nur als Berichtigung mit Grund. Beides steht im Protokoll, das Ablegen mit einer Zeile je Fassung."
       x-part: ergebnisse
       x-right: team
       x-fresh: true
@@ -2187,7 +2187,7 @@ paths:
     get:
       operationId: getTicketCase
       tags: [Verwaltung]
-      summary: "Eine Meldung mit Verlauf, Beleg und allen Meldungen desselben Falls. Kontaktangaben zeigt sie erst auf Wunsch und mit einem Grund, und beides steht im Protokoll."
+      summary: "Eine Meldung mit Verlauf, Beleg und allen Meldungen desselben Falls. Kontaktangaben zeigt sie erst auf Wunsch und mit einem Grund, und beides steht im Protokoll. Dort steht auch, wer die Kopie aus einem privaten Entwurf gelesen hat."
       x-part: verwaltung
       x-right: team
       x-stage: 1
