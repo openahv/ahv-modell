@@ -156,10 +156,16 @@ export const DOCUMENTS = [
   // ---- Platz im Konto
   room("ist das Konto voll, räumt niemand auf", "if (must > 0 && most < must) return null;", "return null;", "fallen alte Stände weg"),
   room("der lebende Verlauf fällt vor dem im Papierkorb", ".sort((a, b) => b.is_trashed - a.is_trashed)", "", "fallen alte Stände weg"),
+  roomInSaving(
+    "war ein anderes Gerät schneller, fällt alter Verlauf für nichts weg",
+    ", still: stillAt(row.id, body.revision) }",
+    " }",
+    "war ein anderes Gerät schneller",
+  ),
   room("was der Browser eben festhielt, fällt weg", "states.filter((state) => state !== newest)", "states", "eben festhielt"),
   room(
     "nach dem Zurückspielen bleibt die Zahl falsch",
-    "AND (right.used <> space.used OR right.notes <> space.notes)",
+    "AND (counted.used <> space.used OR counted.notes <> space.notes)",
     "AND false",
     "die nächste Nacht",
   ),

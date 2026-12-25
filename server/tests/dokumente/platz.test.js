@@ -40,6 +40,7 @@ async function start({ verified = false } = {}) {
     revisionOf: (id) => revisions.get(id),
   };
 }
+const encoder = new TextEncoder();
 const space = (id = "p1") => db.one("SELECT used, allowed, notes FROM own_space WHERE owner_id = ?", id);
 const realSpace = (id = "p1") => db.one("SELECT used, notes FROM counted_space WHERE owner_id = ?", id);
 async function agrees(why) {
@@ -124,6 +125,32 @@ test("es zählen Bytes und nicht Zeichen", async () => {
   assert.equal((await create(filled(letters, "🙂"))).status, 201);
   isFull(await create(filled(letters, "🙂")));
   await agrees();
+});
+
+test("keine Zeile braucht viel mehr, als sie zählt. Sonst füllte jemand die Datenbank an der Grenze vorbei", async () => {
+  const { ask, create, save, name, note, revisionOf } = await start({ verified: true });
+  const wide = (letters) => "🙂".repeat(letters);
+  const { id } = await create(filled(20_000, "🙂"), wide(80));
+  await save(id, filled(100));
+  await name(id, revisionOf(id), wide(40));
+  const more = { document: id, anchor: wide(100), anchor_label: wide(100), anchor_detail: { quote: wide(3000) }, seen: { text: wide(180) } };
+  const model = { version: "1".repeat(40), commit: "a".repeat(64) };
+  assert.equal((await note("notiz-eins-beispiel-1", wide(2000), { ...more, model })).status, 200);
+  assert.equal((await note("notiz-zwei-beispiel-1", wide(2000), { ...more, model })).status, 200);
+  assert.equal((await ask("DELETE", "/notes/notiz-zwei-beispiel-1")).status, 204);
+  for (const table of ["document", "document_snapshot", "note"]) {
+    const columns = (await db.all("SELECT name FROM pragma_table_info(?)", table)).map((column) => column.name);
+    for (const row of await db.all(["SELECT * FROM", table].join(" "))) {
+      const real = columns.reduce((sum, column) => sum + encoder.encode(String(row[column] ?? "")).length, 0);
+      assert.ok(real <= row.kb * 1024 + 600, `${table}: ${real} Bytes, gezählt sind ${row.kb} kB`);
+    }
+  }
+  // Zwei Felder kommen aus dem Browser und stehen nur zum Nachschlagen da. Ohne Grenze hätten darin 32 kB Platz
+  for (const model of [
+    { version: "1".repeat(41), commit: "a" },
+    { version: "1", commit: "a".repeat(65) },
+  ])
+    assert.equal((await note("notiz-drei-beispiel-1", "Text", { model })).status, 422);
 });
 
 // ---- Voll -----------------------------------------------------------------------------------------------------------------------------------
@@ -248,6 +275,33 @@ test("was der Browser eben festhielt, fällt beim nächsten Speichern nicht weg,
   isFull(await save(id, filled(175_000, "ä")));
   assert.deepEqual(await states(id), kept);
   assert.equal((await ask("GET", `/documents/${id}/snapshots/${kept[0].revision}`)).status, 200);
+});
+
+test("war ein anderes Gerät schneller, räumt das volle Konto nichts weg", async () => {
+  const { server, create, save, states } = await start();
+  const other = (await create(filled(90_000))).id;
+  advanceClock({ minutes: 11 });
+  await save(other, filled(90_001));
+  const { id } = await create(filled(90_000));
+  for (let i = 0; i < 4; i += 1) await create(filled(180_000));
+  const kept = await states(other);
+  assert.equal(kept.length, 1);
+  const { driver } = server.environment;
+  let isPlanned = false;
+  server.environment.driver = {
+    ...driver,
+    async batch(steps) {
+      if (steps.some(({ sql }) => sql.startsWith("DELETE FROM document_snapshot"))) {
+        isPlanned = true;
+        await driver.query({ sql: "UPDATE document SET revision = revision + 1 WHERE id = ?", values: [id] });
+      }
+      return driver.batch(steps);
+    },
+  };
+  const answer = await save(id, filled(180_000));
+  server.environment.driver = driver;
+  assert.deepEqual([isPlanned, answer.status], [true, 409]);
+  assert.deepEqual(await states(other), kept);
 });
 
 test("ein Stand lässt sich im vollen Konto nicht festhalten, und die Antwort sagt warum", async () => {

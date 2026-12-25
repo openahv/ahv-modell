@@ -10,7 +10,8 @@ export const kilobytes = (...parts) => {
   const texts = parts.map((part) => (part === null ? "" : typeof part === "string" ? part : JSON.stringify(part)));
   return Math.ceil(texts.reduce((sum, text) => sum + encoder.encode(text).length, 0) / 1024);
 };
-export const sizeOfNote = (note) => (note ? kilobytes(note.anchor, note.anchor_detail, note.anchor_label, note.body, note.seen) : 0);
+export const sizeOfNote = (note) =>
+  note ? kilobytes(note.anchor, note.anchor_detail, note.anchor_label, note.body, note.seen, note.model.version, note.model.commit) : 0;
 
 const AIR = 0.1;
 const sum = (list, size) => list.reduce((total, one) => total + size(one), 0);
