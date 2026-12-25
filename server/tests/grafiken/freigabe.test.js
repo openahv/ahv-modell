@@ -499,6 +499,90 @@ test("Einreichen: Bei Grafik und Vortrag steht nirgends «Vorschlag», und die L
   }
 });
 
+test("Einspruch: Der Knopf steht nur, solange es geht, schliesst das Fenster darum herum und nennt die richtige Art", async (t) => {
+  const received = [];
+  const real = HANDLERS.createTicket;
+  t.mock.method(HANDLERS, "createTicket", (request) => {
+    received.push(request.body);
+    return real(request);
+  });
+  const { openDialog } = await import(`${J}bausteine.js`);
+  const { showSubmit } = await import(`${J}vorschlaege/einreichen.js`);
+  const LABEL = textsOf("konten")["einspruch.erheben"];
+  for (const [kind, name] of [
+    ["chart", "grafik"],
+    ["deck", "folien"],
+  ]) {
+    const page = await openPage("verwaltung", { who: PERSON, files: FILES });
+    const item = await make(kind);
+    await submit(item);
+    await caseOf(item);
+    await call("POST", `/admin/editions/${item.code}/1`, { decision: "reject", rule: "respekt", reason: "Beispiel." });
+    be(PERSON);
+    const form = document.createElement("div");
+    const dialog = openDialog("Teilen und veröffentlichen", form, { keep: true });
+    await showSubmit(form, item);
+    await until(() => form.textContent.includes("Einspruch ist bis"), "Die Frist fehlt");
+    [...form.querySelectorAll("button")].find((node) => node.textContent === LABEL).click();
+    await page.see("Warum sind Sie nicht einverstanden?");
+    assert.equal(dialog.open, false, "Das Fenster «Hilfe» läge sonst dahinter");
+    await page.fill("Warum sind Sie nicht einverstanden?", "Das ist kein Vorwurf.");
+    await page.press("Senden");
+    await until(() => received.length, "Nichts gesendet");
+    assert.deepEqual([received.at(-1).kind, received.at(-1).subject], ["appeal", `${name}:${item.code}/1`]);
+    received.length = 0;
+  }
+  const page = await openPage("verwaltung", { who: PERSON, files: FILES });
+  const item = await make("chart");
+  await submit(item);
+  await caseOf(item);
+  await call("POST", `/admin/editions/${item.code}/1`, { decision: "reject", rule: "respekt", reason: "Beispiel." });
+  be(PERSON);
+  const read = HANDLERS.getDocument;
+  for (const until of ["2020-01-01T00:00:00.000Z", null]) {
+    t.mock.method(HANDLERS, "getDocument", (request) => {
+      const doc = structuredClone(read(request));
+      for (const edition of doc.editions) edition.can_object_until = until;
+      return doc;
+    });
+    const form = shown();
+    await showSubmit(form, item);
+    await page.see("Grund: Beispiel.");
+    assert.ok(!form.textContent.includes("Einspruch"), "Die Frist ist vorbei, oder es gibt noch keinen Entscheid");
+  }
+});
+
+test("Meldet jemand eine veröffentlichte Grafik oder einen Vortrag, nennt die Stelle die richtige Art", async (t) => {
+  const received = [];
+  const real = HANDLERS.createTicket;
+  t.mock.method(HANDLERS, "createTicket", (request) => {
+    received.push(request.body.subject);
+    return real(request);
+  });
+  for (const [kind, name] of [
+    ["chart", "grafik"],
+    ["deck", "folien"],
+  ]) {
+    await openPage("verwaltung", { who: PERSON, files: FILES });
+    const item = await make(kind);
+    await submit(item);
+    await publish(item);
+    be("");
+    const page = await openPage("verwaltung", { files: FILES, keep: true });
+    const { openPublished } = await import(`${J}grafiken/veroeffentlicht.js`);
+    const { wordsFor } = await import(`${J}grafiken/werkbank.js`);
+    const place = shown();
+    place.before(document.createElement("h1"));
+    await openPublished({ code: item.code, kind, edition: null }, { t: await wordsFor(kind), place });
+    await page.press("Stimmt etwas nicht?");
+    page.fieldOf("Gegen eine andere Regel").click();
+    await page.fill("Was stimmt nicht?", "Zu hoch.");
+    await page.press("Senden");
+    await page.see("Danke, das hilft.");
+    assert.equal(received.at(-1), `${name}:${item.code}/1`);
+  }
+});
+
 test("Hinter dem geheimen Link stehen Grafik und Vortrag, ohne Notizen, und der Schlüssel steht in keinem Bild und in keiner Stelle", async (t) => {
   const received = [];
   const real = HANDLERS.createTicket;

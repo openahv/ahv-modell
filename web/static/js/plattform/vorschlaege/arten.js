@@ -11,6 +11,9 @@ export const editLink = ({ kind, id }, view = "") => (kind === "proposal" ? `/ar
 /** Wo es andere lesen, auf Wunsch eine bestimmte Fassung. */
 export const publicLink = ({ kind, code }, number = null) => `${PAGE[kind]}/${code}${number ? `/${number}` : ""}`;
 
+/** Die Stelle für das Fenster «Hilfe»: «grafik:K7M2QX/2». Die Art muss stimmen, sonst heisst die Grafik dort «Vorschlag», und ein Einspruch findet nichts. */
+export const spotOf = ({ kind, code }, number = null) => `${PAGE[kind].slice(1)}:${code}${number ? `/${number}` : ""}`;
+
 /** Links der Satz für Vorschläge, rechts jener für Grafiken und Vorträge. Er nennt keines von beiden, dann genügt einer. */
 const INSTEAD = {
   "nicht.team": "absenden.team",

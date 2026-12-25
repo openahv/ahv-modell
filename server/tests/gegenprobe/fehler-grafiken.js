@@ -41,6 +41,7 @@ const shownAs = at("G/veroeffentlicht.js", "freigabe");
 const approve = at("../web/static/js/plattform/vorschlaege/freigabe.js", "freigabe");
 const kinds = at("../web/static/js/plattform/vorschlaege/arten.js", "freigabe");
 const shared = at("../web/static/js/plattform/vorschlaege/geteilt.js", "freigabe");
+const submits = at("../web/static/js/plattform/vorschlaege/einreichen.js", "freigabe");
 
 export const CHARTS = [
   // ---- Regeln gegen Täuschung
@@ -443,6 +444,9 @@ export const CHARTS = [
   approve("Zahlen aus der Tabelle gelten als getippt", "return node === reading ? [] : [...node.children].flatMap(partsToMark);", "return [node];"),
   approve("Grafiken fehlen nach einem neuen Modell", "await resultOf(item.kind, item.input,", 'await resultOf("proposal", item.input,'),
   approve("Ein anderes Ergebnis verschwindet ohne Frage", 'details.kind !== "proposal" && checks.some', "false && checks.some"),
+  kinds("Eine Meldung nennt jede Grafik «Vorschlag»", "`${PAGE[kind].slice(1)}:${code}", "`vorschlag:${code}"),
+  submits("Der Knopf für den Einspruch bleibt nach der Frist stehen", "until && until > new Date().toISOString()", "true"),
+  submits("Das Fenster für den Einspruch liegt hinter dem Formular", 'root.closest("dialog[open]")?.close();', ""),
   kinds("Bei Grafiken steht «Vorschlag»", 'if (kind === "proposal") return t;', "return t;"),
   shared("Der geheime Schlüssel steht im Bild", "address: `${location.host}/teilen` }", "address: location.href }"),
 ];
