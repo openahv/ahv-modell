@@ -135,12 +135,13 @@ x-limits:
 # Die Datenbank führt die Zahl selbst nach und sagt Nein, wenn ein Konto voll ist (migrations/0203_platz.sql, dort stehen dieselben Werte).
 #
 # So sind die Werte gerechnet:
-# - Ein ausführlicher Vorschlag braucht 5 bis 30 kB, der grösste erlaubte rund 200. In 1024 kB haben also zehn grosse Vorschläge Platz und dazu ein Verlauf
-#   von zwanzig Ständen. In 10 240 kB haben 200 grosse Vorschläge Platz, mehr darf ein Konto ohnehin nicht haben, und 4 MB Verlauf.
+# - Ein ausführlicher Vorschlag braucht 5 bis 30 kB. In 1024 kB haben also zehn grosse Vorschläge Platz und dazu ein Verlauf von zwanzig Ständen. In
+#   10 240 kB haben 200 grosse Vorschläge Platz, mehr darf ein Konto ohnehin nicht haben, und 4 MB Verlauf.
 # - Die Datenbank fasst im Gratisplan 500 MB (developers.cloudflare.com/d1/platform/limits/, abgerufen am 25.12.2026). Davon bleiben 100 für alles
-#   Öffentliche und die Konten. Neue Konten gibt es höchstens 40 am Tag (x-limits, signup), das sind 40 MB. Wer die Datenbank füllen will, braucht also
-#   mindestens zehn Tage und jeden Tag 40 neue Postfächer, und so lange kommt sonst niemand hinein. Das fällt auf.
-# - Bestätigte Personen kennt das Team mit Namen. Vierzig von ihnen müssten ihren ganzen Platz brauchen, bis die 400 MB voll sind.
+#   Öffentliche und die Konten. Neue Konten gibt es höchstens 40 am Tag (x-limits, signup). Ein volles braucht wirklich 1,0 MB, wenn die Vorschläge gross
+#   sind, und 1,7 MB, wenn jemand es mit lauter winzigen Einträgen füllt (gemessen). Bis die 400 MB voll sind, dauert es also mindestens fünf Tage, an
+#   denen jemand jeden Tag 40 neue Postfächer braucht und sonst niemand ein Konto eröffnen kann. Das fällt auf.
+# - Bestätigte Personen kennt das Team mit Namen. Rund vierzig von ihnen müssten ihren ganzen Platz brauchen, bis die 400 MB voll sind.
 x-space:
   new: 1024 # solange noch kein Mensch im Team die Person bestätigt hat
   confirmed: 10240 # ab der ersten Bestätigung, auch wenn sie später abläuft
