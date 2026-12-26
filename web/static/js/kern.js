@@ -152,7 +152,13 @@ export function originText(entry, annahmen) {
 export function decisionLink(code, annahmen, short = false) {
   const decision = annahmen.decisions[code];
   const href = `${root}entscheide/${decision.page.replace(/\.md$/, ".html")}#${decision.anchor}`;
-  return el("a", { class: "entscheid", href }, short ? code : `${code} ${decision.title}`);
+  return el("a", { class: short ? "entscheid kurz" : "entscheid", href }, short ? code : `${code} ${decision.title}`);
+}
+
+// Nur die Kennung, ohne Link: für die Kopfzeile einer aufklappbaren Zeile. Ein Link darin wäre mit Tastatur und Bildschirmleser schlecht
+// erreichbar. Der Link steht in der geöffneten Zeile (decisionList).
+export function decisionCode(code, annahmen) {
+  return el("span", { class: "entscheid-kennung", title: annahmen.decisions[code].title }, code);
 }
 
 export function decisionList(codes, annahmen) {

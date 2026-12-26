@@ -22,6 +22,8 @@ Kleine Verbesserungen an der Webseite. Am Modell und an seinen Zahlen ändert si
   Strich für 12,5. Linien, Tabellen und Ergebnisse waren davon nicht betroffen.
 - **Texte.** Die Startseite sagt im ersten Absatz nur noch, wann das Geld im Fonds aufgebraucht ist. Seiten heissen überall gleich,
   und Fachwörter wie Mischindex oder Vorbezug sind beim Antippen erklärt.
+- **Womit das Modell rechnet.** Die Zeilen zum Aufklappen gehen besser mit der Tastatur und dem Vorleseprogramm. In der Kopfzeile stehen
+  die Entscheide nur noch mit ihrer Kennung, der Link steht in der geöffneten Zeile. Kurze Links sind grösser und leichter zu treffen.
 
 ## [2.0.0] – 2026-12-24
 
