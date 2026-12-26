@@ -33,7 +33,7 @@ const index = {
     first,
     claims: idsOf(claims),
     own: idsOf(own),
-    site: { ...site, answers: idsOf([...site.answers, ...near[site.account]]), account: idsOf(near[site.account]) },
+    site: { ...site, answers: idsOf([...site.answers, ...near[site.account]]), account: idsOf(near[site.account]), near: site.account },
     near: Object.entries(near).map(([group, keys]) => ({ group, answers: idsOf(keys) })),
   },
 };
@@ -321,6 +321,40 @@ test("Antworten zur Bedienung der Seite kommen nur, wenn die Frage davon spricht
   assert.equal(found("Wie speichere ich die Einstellung im Rechner?")[0], "einstellung_teilen");
   assert.equal(found("Rechner knorzig, Einstellung zwirbelig teilen")[0], "einstellung_teilen", "auch wenn sie nicht deutlich passt");
   assert.equal(found("Ich habe etwas verstellt, was nun?")[0], "zuruecksetzen", "genau so steht es bei der Antwort");
+});
+
+test("Antworten zum Konto kommen nur, wenn die Frage ein Wort dazu nennt", () => {
+  const account = near[site.account];
+  const aside = (text) => found(text, { count: 5 }).filter((key) => account.includes(key));
+  for (const text of ["AHV-Karte verloren, neue Nummer?", "Versichertenausweis verloren", "Warum steht das nicht mehr da?"])
+    assert.deepEqual(aside(text), [], text);
+  assert.equal(found("Passwort vergessen")[0], "konto_passwort");
+  assert.equal(found("Wie lösche ich mein Konto?")[0], "konto_loeschen");
+  assert.equal(found("Ich habe mein Handy verloren. Wie komme ich wieder in mein Konto?")[0], "konto_geraet_verloren");
+  // Wer sich gegen einen Entscheid der IV wehrt, meint nicht das Team der Seite.
+  assert.equal(found("Einspruch gegen die Verfügung der IV")[0], GUIDE);
+  // «Konto» heisst auch Bankkonto. Ohne ein klares Wort steht die Auskunft unter den ersten zwei.
+  assert.ok(found("Name ändern nach der Heirat").slice(0, 2).includes(GUIDE), `${found("Name ändern nach der Heirat")}`);
+});
+
+test("wer einen Todesfall melden will, bekommt das Melden und nicht die Arten der Rente", () => {
+  for (const text of [
+    "Wer muss einen Todesfall der AHV melden?",
+    "Wär mues de AHV mälde, wenn öpper gstorbe isch?",
+    "Min Vater isch gstorbe, wäm muess ich das mälde?",
+    "Rente abmelden nach Todesfall",
+    "Dr Grossvatter isch tot, wär seit das dr Usglichskasse?",
+  ]) {
+    const [top, second] = found(text);
+    assert.equal(top === GUIDE ? second : top, "todesfall_melden", `${text}: ${found(text)}`);
+  }
+  // Wer fragt, wo er sich melden muss, meint die eigene Rente.
+  assert.ok(!found("Mein Mann ist gestorben, wo muss ich mich melden?").slice(0, 2).includes("todesfall_melden"));
+  assert.ok(!found("Meine Mutter braucht Pflege, wem melde ich das?").includes("todesfall_melden"));
+});
+
+test("in Mundart steht bei der eigenen Lage zuerst die Auskunft", () => {
+  assert.equal(found("I wett mit 62 höre, wieviel wird mer abzoge?")[0], GUIDE);
 });
 
 test("ähnliche Wörter in anderen Fragen lösen keine Regel aus", () => {

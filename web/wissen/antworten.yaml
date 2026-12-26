@@ -4520,15 +4520,15 @@ answers:
       - Geht das auch ohne Registrierung?
       - Konto auf dieser Seite
     text: >-
-      Zum Lesen und Rechnen nicht. Auch Varianten im Rechner speichern Sie ohne Konto, sie liegen dann nur in
-      Ihrem Browser. Mit einem Konto speichern Sie eigene Vorschläge, Grafiken, Vorträge und Notizen und finden
+      Zum Lesen und Rechnen nicht. Es kostet nichts. Auch Varianten im Rechner speichern Sie ohne Konto, sie
+      liegen dann nur in Ihrem Browser. Mit einem Konto speichern Sie eigene Vorschläge, Grafiken, Vorträge und
+      Notizen und finden sie auf jedem Gerät wieder, an dem Sie sich anmelden. Alles bleibt privat, bis Sie es
+      teilen oder veröffentlichen. Mit Ihrem AHV-Konto bei der Ausgleichskasse hat das nichts zu tun.
+    text_2: >-
+      Zum Lesen und Rechnen nicht. Es kostet nichts. Auch Varianten im Rechner speichern Sie ohne Konto, sie
+      liegen dann nur in Ihrem Browser. Mit einem Konto speichern Sie eigene Vorschläge und Notizen und finden
       sie auf jedem Gerät wieder, an dem Sie sich anmelden. Alles bleibt privat, bis Sie es teilen oder
       veröffentlichen. Mit Ihrem AHV-Konto bei der Ausgleichskasse hat das nichts zu tun.
-    text_2: >-
-      Zum Lesen und Rechnen nicht. Auch Varianten im Rechner speichern Sie ohne Konto, sie liegen dann nur in
-      Ihrem Browser. Mit einem Konto speichern Sie eigene Vorschläge und Notizen und finden sie auf jedem Gerät
-      wieder, an dem Sie sich anmelden. Alles bleibt privat, bis Sie es teilen oder veröffentlichen. Mit Ihrem
-      AHV-Konto bei der Ausgleichskasse hat das nichts zu tun.
     stage: 2
     page: konto-erstellen
     read: [konto-erstellen]
@@ -4543,13 +4543,13 @@ answers:
     text: >-
       Öffnen Sie die Seite «Anmelden» und dort «Ich habe noch kein Konto». Sie geben Ihre Mail-Adresse ein und
       tippen den Code aus unserer Mail ab. Danach richten Sie Fingerabdruck, Gesicht oder PIN ein, oder ein
-      Passwort mit einer App. Am Schluss zeigen wir Ihnen zehn Ersatzcodes. Legen Sie sie gut ab, denn damit
-      kommen Sie wieder hinein, wenn Sie Ihr Gerät verlieren.
+      Passwort mit einer App. Kommt keine Mail, schauen Sie im Spam nach. Am Schluss zeigen wir Ihnen zehn
+      Ersatzcodes. Damit kommen Sie wieder hinein, wenn Sie Ihr Gerät verlieren.
     text_2: >-
       Zurzeit geht das nur mit einer Einladung von uns. Öffnen Sie den Link darin und nehmen Sie die
       Mail-Adresse, an die sie ging. Sie tippen den Code aus unserer Mail ab und richten Fingerabdruck, Gesicht
-      oder PIN ein, oder ein Passwort mit einer App. Am Schluss zeigen wir Ihnen zehn Ersatzcodes. Legen Sie sie
-      gut ab, denn damit kommen Sie wieder hinein, wenn Sie Ihr Gerät verlieren.
+      oder PIN ein, oder ein Passwort mit einer App. Kommt keine Mail, schauen Sie im Spam nach. Am Schluss
+      zeigen wir Ihnen zehn Ersatzcodes. Damit kommen Sie wieder hinein, wenn Sie Ihr Gerät verlieren.
     stage: 2
     page: konto-erstellen
     read: [konto-erstellen]
@@ -4581,7 +4581,8 @@ answers:
     text: >-
       Wählen Sie auf der Seite «Anmelden» den Punkt «Passwort vergessen». Wir schicken Ihnen einen Link, der
       zehn Minuten und nur einmal gilt. Damit wählen Sie ein neues Passwort. Den Code aus der App brauchen Sie
-      weiterhin. Kennen Sie das alte Passwort noch, ändern Sie es unter «Konto und Sicherheit» mit «Passwort
+      weiterhin. Geht nach zu vielen falschen Versuchen nichts mehr, kommen Sie mit einem Code aus der Mail
+      weiter. Kennen Sie das alte Passwort noch, ändern Sie es unter «Konto und Sicherheit» mit «Passwort
       ändern».
     stage: 2
     page: anmelden
@@ -4665,9 +4666,10 @@ answers:
       - Tätigkeit im Profil ändern
     text: >-
       Unter «Konto und Sicherheit» steht Ihr «Öffentliches Profil». Mit «Ändern» passen Sie Namen, Tätigkeit und
-      Interessenbindungen an. Ist Ihre Person schon bestätigt, schaut das Team einen neuen Namen oder eine neue
-      Tätigkeit zuerst an, und bis dahin gilt das Alte. Andere sehen Ihr Profil erst, wenn ein Vorschlag von
-      Ihnen öffentlich ist. Ihren Namen bei der AHV ändert nicht diese Seite, sondern Ihre Ausgleichskasse.
+      Interessenbindungen an. Was Sie veröffentlichen, steht unter Ihrem echten Namen. Ist Ihre Person schon
+      bestätigt, schaut das Team einen neuen Namen oder eine neue Tätigkeit zuerst an, und bis dahin gilt das
+      Alte. Andere sehen Ihr Profil erst, wenn ein Vorschlag von Ihnen öffentlich ist. Ihren Namen bei der AHV
+      ändert nicht diese Seite, sondern Ihre Ausgleichskasse.
     stage: 2
     page: konto
     anchor: profil
@@ -4784,8 +4786,8 @@ answers:
     text: >-
       Klicken Sie oben rechts auf Ihren Namen und dann auf «Mein Arbeitsplatz». Dort stehen alle. Gespeichert
       wird von selbst, darum finden Sie sie auf jedem Gerät, an dem Sie sich anmelden. Fehlt einer, schauen Sie
-      dort im Papierkorb nach. Er behält Weggelegtes dreissig Tage. Varianten aus dem Rechner sind etwas
-      anderes, sie liegen nur in Ihrem Browser.
+      dort im Papierkorb nach. Er behält Weggelegtes dreissig Tage. Fehlt nur ein Text, finden Sie frühere
+      Stände unter «Verlauf». Varianten aus dem Rechner sind etwas anderes, sie liegen nur in Ihrem Browser.
     stage: 2
     page: arbeitsplatz
     read: [arbeitsplatz]
@@ -4847,7 +4849,26 @@ answers:
       Zuerst muss das Team Ihre Person bestätigt haben. Dann öffnen Sie den Vorschlag im Arbeitsplatz und wählen
       «Veröffentlichen». Dort sehen Sie, was noch leer ist und wie ihn andere sehen. Ein neuer Vorschlag
       erscheint nicht sofort. Ein Mensch aus dem Team liest ihn und prüft die Regeln. Ob er gut ist, beurteilt
-      er nicht. Bis wann Sie eine Antwort bekommen, steht beim Einreichen. Danach erscheint er mit Ihrem Namen.
+      er nicht. Unter «Veröffentlichen» steht danach, bis wann Sie eine Antwort bekommen, und bei einem Nein der
+      Grund. Ist alles gut, erscheint er mit Ihrem Namen.
+    stage: 2
+    page: arbeitsplatz
+    read: [arbeitsplatz]
+
+  vorschlag_aendern:
+    question: Wie ändere ich einen Vorschlag, den ich schon eingereicht habe?
+    also:
+      - Fehler im eingereichten Vorschlag korrigieren
+      - Meinen Vorschlag bearbeiten
+      - Kann jemand anderes an meinem Vorschlag mitschreiben?
+      - Vorschlag kopieren und eine zweite Variante machen
+      - Neue Fassung veröffentlichen
+    text: >-
+      Ändern Sie ihn im Arbeitsplatz und reichen Sie ihn unter «Veröffentlichen» nochmals ein. Wartet die letzte
+      Fassung noch auf das Team, ersetzt die neue sie. Ist er schon öffentlich und ändern Sie nur den Text,
+      erscheint die neue Fassung in der Regel sofort. Einen neuen Titel, neue Zahlen oder neue Angaben zur
+      Person schaut zuerst das Team an. Bearbeiten können nur Sie selbst. Für eine zweite Variante klicken Sie
+      in der Liste auf «Kopie».
     stage: 2
     page: arbeitsplatz
     read: [arbeitsplatz]
@@ -4897,6 +4918,41 @@ answers:
     stage: 2
     page: arbeitsplatz
     read: [arbeitsplatz]
+
+  vorschlaege_lesen:
+    question: Wo finde ich die Vorschläge von anderen?
+    also:
+      - Welche Reformvorschläge haben andere gemacht?
+      - Vorschläge von Fachleuten ansehen
+      - Wo sehe ich die Ideen anderer Leute?
+      - Kann ich zwei Vorschläge miteinander vergleichen?
+    text: >-
+      Auf der Seite «Vorschläge von Fachleuten». Jeder Vorschlag gehört der Person, die ihn schreibt, und steht
+      unter ihrem bestätigten Namen. Sie sehen, was sie ändern möchte, warum und was es im Modell bewirkt.
+      OpenAHV rechnet alle gleich und empfiehlt keinen.
+    text_2: >-
+      Auf der Seite «Vorschläge von Fachleuten». Zurzeit lesen sie nur Leute mit einem Konto. Jeder Vorschlag
+      gehört der Person, die ihn schreibt, und steht unter ihrem bestätigten Namen. Sie sehen, was sie ändern
+      möchte, warum und was es im Modell bewirkt. OpenAHV rechnet alle gleich und empfiehlt keinen.
+    stage: 2
+    page: vorschlaege
+    read: [vorschlaege]
+
+  vorschlag_melden:
+    question: Wie melde ich einen Vorschlag, der nicht in Ordnung ist?
+    also:
+      - Jemand beleidigt mich in einem Vorschlag
+      - Jemand hat meinen Text kopiert und als seinen veröffentlicht
+      - Was passiert, nachdem ich einen Vorschlag gemeldet habe?
+      - Hetze oder falsche Angaben melden
+    text: >-
+      Öffnen Sie den Vorschlag und klicken Sie auf «Diesen Vorschlag melden». Dafür brauchen Sie kein Konto. Das
+      geht zum Beispiel bei einer Beleidigung, einer Drohung, privaten Angaben, einem falschen Namen oder wenn
+      jemand Ihren Text als eigenen ausgibt. Ein Mensch aus dem Team schaut es an und antwortet Ihnen. Eine
+      andere Meinung ist kein Grund, etwas zu verbergen.
+    stage: 2
+    page: regeln
+    read: [regeln]
 
   einspruch:
     question: Wie erhebe ich Einspruch gegen einen Entscheid des Teams?

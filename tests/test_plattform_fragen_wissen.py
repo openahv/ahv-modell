@@ -1109,7 +1109,8 @@ def test_the_rules_for_hard_situations_lead_to_answers_that_exist(
         "first": "tod",
         "own": ["trost"],
         "claims": ["anspruch"],
-        "site": {"named": ["seite"], "answers": [], "account": "nah"},
+        "site": {"named": ["seite"], "answers": [], "account": "nah"}
+        | {"sure": "nah", "office": "nah"},
         "near": {"nah": ["fern"]},
     }
     bauen.situations(broken, known)

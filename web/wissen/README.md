@@ -42,7 +42,8 @@ So arbeitet die Suche dafür, die Angaben stehen in `lagen.yaml`:
 - **Wer von sich spricht, bekommt die Auskunft** (`guide`). Ausgenommen sind Fragen, die klar von Finanzen, Politik, Modell oder Bedienung handeln. Zuoberst steht sie, sobald etwas unklar ist. Denn nach Punkten stimmt bei der eigenen Rente nur jede zweite Antwort.
 - **Feste Regeln** (`rules`) führen bei Tod, Scheidung, Krankheit, Pflege, Vorbezug und Rückkehr zu ihrer Antwort. Zuoberst steht sie nur, wenn nichts anderes in der Frage steckt und die Suche nach Punkten zur selben Antwort kommt. Beim Tod reicht die Regel, wenn jemand nach Leistungen oder der Anmeldung fragt.
 - **Antworten zu einem Anspruch** (`claims`) stehen bei einer persönlichen Frage nie zuoberst, nur weil ihre Wörter passen.
-- **Mundart** erkennt die Suche am Klang: «gschtorbä», «gstorbe» und «gestorben» sind dasselbe.
+- **Mundart** erkennt die Suche am Klang: «gschtorbä», «gstorbe» und «gestorben» sind dasselbe. «isch», «mues» und «öpper» sagen so wenig wie «ist», «muss» und «jemand» (`MUNDART` in `suchindex.py`).
+- **Antworten zum Konto und zum Melden eines Todesfalls** (`near`) kommen nur, wenn die Frage ein Wort dazu nennt. «AHV-Karte verloren» meint nicht das Konto auf dieser Seite.
 - **Antworten zur Bedienung** (`site`) bleiben auch bei «ich» stehen: «Wo ändere ich einen Wert?». Passt eine nur ungefähr und nennt niemand die Seite, steht die Auskunft darüber.
 - **Ist unklar, ob jemand für sich fragt,** steht die Auskunft wenigstens an zweiter Stelle: «Stelle verloren mit 61, AHV Beiträge weiter?». Bei klaren Finanzwörtern (`anderes`) nicht.
 
@@ -51,6 +52,17 @@ Die Antworten `todesfall`, `invaliditaet` und `rueckkehr` sagen nur, wer entsche
 Wer etwas daran ändert, misst mit neuen Fragen von jemandem, der die Datei nicht kennt: persönliche, gewöhnliche und solche zur Bedienung, auch in Mundart und als Stichworte. Neue Fragen zeigen aber nicht, was vorher ging. Darum zählt ein Test (`test_no_more_everyday_questions_miss_their_answer_than_before`), wie viele der eigenen Alltagsfragen ihre Antwort unter den ersten drei verfehlen. Es dürfen nie mehr sein als vor diesen Regeln.
 
 Bei der letzten Messung am 25. Dezember 2026 stand bei allen 50 persönlichen Fragen die Auskunft oder die richtige Antwort unter den ersten zwei, zuoberst falsch waren zwei. Von 80 übrigen Fragen rutschte bei zwei die richtige Antwort vom ersten auf den zweiten Platz.
+
+## Antworten zur Plattform
+
+Antworten zu Konto, Vorschlägen, eigenen Grafiken und Vorträgen gibt es nur, wenn es die Sache gibt. In `antworten.yaml` steht dafür:
+
+- `page`: die Seite, zu der die Antwort führt. Fehlt sie im Bau, fehlt die Antwort. Ohne Plattform erscheint so keine.
+- `stage`: die Stufe, ab der die Antwort gilt. Die Seiten zum Konto gibt es schon in Stufe 1, aber dort hat nur das Team eines.
+- `text_2`: der Wortlaut in Stufe 2, zum Beispiel weil es dort eine Einladung braucht.
+- `anchor`: die Karte auf der Seite, die ein Skript zeichnet, zum Beispiel `konto.html#zugang` (`DRAWN` in `bauen.py`).
+
+Ein Test baut die Wissensbasis für die Stufen 1, 2 und 3. Ein zweiter prüft, dass es jeden Knopf und jede Seite in «…» so gibt.
 
 ## Die Suche nach Grafiken
 

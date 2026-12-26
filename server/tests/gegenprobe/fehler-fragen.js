@@ -47,6 +47,13 @@ export const QUESTIONS = [
   settled("neben der festen Antwort steht eine andere", "(settled.length || isAside(place, subject / best))", "isAside(place, subject / best)"),
   settled("eine Frage zur Statistik gilt als Todesfall", " && !none.some(says)", ""),
   settled("«behandelt» gilt als falsch geschriebenes «behindert»", "odd.some((word) => isTypo(word.slice", "typed.some((word) => isTypo(word.slice"),
+  settled("eine verlorene AHV-Karte führt zum Konto auf der Seite", "    if (reads.unasked.includes(place.id)) return true;\n", ""),
+  settled(
+    "ein Füllwort gilt als Tippfehler für «geschieden»",
+    "const odd = typed.filter((word) => !rules.stop.includes(word) && ",
+    "const odd = typed.filter((word) => ",
+  ),
+  settled("in Mundart steht bei der eigenen Lage irgendetwas zuoberst", " || (isMe && isDialect)", ""),
   settled("bei zwei möglichen Lagen steht nur eine Antwort da", ", ...best, ...each.flatMap", ", ...each.flatMap"),
   settled(
     "ein unbekanntes Wort für den Tod führt irgendwohin",

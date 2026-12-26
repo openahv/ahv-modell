@@ -930,6 +930,9 @@ def situations(work: Workshop, known: Iterable[str]) -> dict[str, Any]:
     groups |= {
         *site["named"],
         *near,
+        site["account"],
+        site["sure"],
+        site["office"],
         content["first"],
         guide["many"],
         guide["count"],
@@ -950,6 +953,9 @@ def situations(work: Workshop, known: Iterable[str]) -> dict[str, Any]:
             "named": site["named"],
             "answers": named[1:],
             "account": account,
+            "near": site["account"],
+            "sure": site["sure"],
+            "office": site["office"],
         },
         "near": [{"group": group, "answers": answers} for group, answers in near.items()],
     }
