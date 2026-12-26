@@ -4767,11 +4767,13 @@ answers:
       - Was passiert mit meinen Vorschlägen, wenn ich das Konto lösche?
       - Kann ich ein gelöschtes Konto zurückholen?
       - Konto löschen
+      - Löscht ihr mein Konto, wenn ich lange nicht da war?
     text: >-
       Unter «Konto und Sicherheit» steht bei «Meine Daten» der Punkt «Konto löschen». Das gilt sofort und lässt
       sich nicht rückgängig machen. Weg sind dann auch Ihre Vorschläge, Notizen und alles Öffentliche. Laden Sie
       vorher herunter, was Sie behalten möchten. In den verschlüsselten Sicherungen dauert es höchstens dreissig
-      Tage. Was in seltenen Fällen nach einer Meldung bleiben muss, steht da, bevor Sie löschen.
+      Tage. Was in seltenen Fällen nach einer Meldung bleiben muss, steht da, bevor Sie löschen. Waren Sie zwei
+      Jahre nicht da und ist nichts von Ihnen öffentlich, löschen wir das Konto nach zwei Mails von selbst.
     stage: 2
     page: konto
     anchor: daten

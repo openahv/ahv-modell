@@ -432,7 +432,7 @@ function guideRank({ claims, own, site }, reads, { top, isNamed, share, about, i
     return (isPersonal && isOffice) || share < UNSURE ? 1 : 2;
   // Weder ein «ich» noch ein Zeichen für etwas Allgemeines: «Stelle verloren mit 61, AHV Beiträge weiter?». Dann steht die Auskunft wenigstens an zweiter Stelle.
   if (!isPersonal && !isSite && !isOther && !isBroad && !isPlain && !isTitle()) return isOwn ? 1 : 2;
-  if (isPersonal && isSite && !namesSite && share < CLEAR) return 1;
+  if (isSite && !namesSite && (isPersonal || isOffice) && share < CLEAR) return 1; // «Adresse ändern AHV» meint nicht den Link zu einer Einstellung
   // In Mundart kennt die Suche oft nur ein Wort der Frage. Dann passt schnell etwas scheinbar gut: «I wett mit 62 höre, wieviel wird mer abzoge?»
   const isGuessed = !isSite && ((isOwn && (isMe || !isGeneral)) || (!isGeneral && (isInNeed || (isMe && isDialect) || share < CLEAR)));
   if (isPersonal && !isPlain && (isGuessed || claims.includes(top.id))) return 1;
@@ -529,6 +529,7 @@ export function hitsFor(index, question, page = "", { count = 3, kinds = null, w
     const { id, kind, page: where, title, link, earlier = false } = place;
     return { id, kind, page: where, title, sentence: lineOf(place, today), link, earlier, unread: isUnread(place, today) };
   };
+  let first = { isNamed: false, share: 0 }; // ob die Frage genau so beim ersten Treffer steht, und sonst sein Anteil der möglichen Punkte
   // Steht für eine Lage fest, welche Antworten gelten, kommt keine andere dazu.
   const { situations } = index;
   const reads = situations && (!kinds || kinds.includes("answer")) ? readerOf(index, text) : null;
@@ -543,11 +544,19 @@ export function hitsFor(index, question, page = "", { count = 3, kinds = null, w
     if (!situations.site.answers.includes(place.id)) return reads.isAccount && !reads.isHard;
     return (reads.isHard || share < UNSURE) && !reads.namesSite;
   };
-  let first = { isNamed: false, share: 0 }; // ob die Frage genau so beim ersten Treffer steht, und sonst sein Anteil der möglichen Punkte
   found.push(...settled.slice(0, count).map(hitOf));
+  // Beim Konto sagen Sache und Absicht zusammen genauer als Punkte, was jemand will: «Han mi bim Name vertippt». Steht die Frage genau so bei einer Antwort, gilt diese.
+  const ruled =
+    reads && !settled.length && !reads.isHard && situations.site.rules.find((rule) => !reads.unasked.includes(rule.answer) && reads.fits(rule));
+  const answer =
+    ruled && !index.places.some((place) => place.kind === "answer" && isExact(place)) && index.places.find(({ id }) => id === ruled.answer);
+  if (answer && isValid(answer)) {
+    found.push(hitOf(answer));
+    first = { isNamed: false, share: 1 };
+  }
   for (const { place, score, subject } of ranked(index, text, page)) {
     if (found.length >= count) break;
-    if (place.kind === "answer" && (settled.length || isAside(place, subject / best))) continue;
+    if (place === answer || (place.kind === "answer" && (settled.length || isAside(place, subject / best)))) continue;
     // «wann» allein macht noch keinen Treffer. Sagt eine Frage gar nicht, worum es geht, ist alles nur geraten.
     if (about ? !subject : !weak || score < LEAST_ASKING) continue;
     if (found.length <= settled.length && subject < (weak ? WEAK_MATCH : LEAST_MATCH) * best) continue;

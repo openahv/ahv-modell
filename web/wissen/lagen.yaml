@@ -9,6 +9,7 @@
 # rules   lage: Von jeder Lage gilt nur die erste Regel, die zutrifft. all: Aus jeder dieser Gruppen muss etwas dastehen. none: aus diesen nichts.
 #         asks: Ohne ein Wort aus dieser Gruppe ist der Beleg schwach, ausser die Frage ist ganz kurz. weak: Der Beleg ist immer schwach.
 #         answers: die Antworten, die beste zuerst. unsure: gilt nur, wenn keine andere Regel zutrifft und die Suche sonst raten würde
+# account_rules  dasselbe für das Konto auf dieser Seite
 # near    Antworten, die nur kommen, wenn die Frage ein Wort aus der Gruppe nennt, bei der sie stehen
 #
 # Wer eine Regel ändert, misst mit neuen Fragen von jemandem, der diese Datei nicht kennt. Zu weit ist so schlecht wie zu eng.
@@ -53,7 +54,7 @@ words:
   ]
   erganzung: [el, erganz*]
   # Nach dem Todesfall kam noch eine Rente
-  zurueckzahlen: [fordert, ruckforder*, geld zuruck, gald zrugg, zruggah, zrugggah, zrugga, zurucknehmen, no cho, noch gekommen, uf s konto cho, aufs konto gekommen, weiter uberwiesen, weiter bezahlt, noch uberwiesen, nochmals rente, noch eine rente, no ne rante, zuruckgeforder*, zuruckforder*, todesmonat*, sterbemonat*, zuruckzahl*, zruggzahl*, zruckzahl*, zruggzalle, zruggzale, zuruckgeben, zuruckuberweis*, zruggga, zrugg ga, behalten]
+  zurueckzahlen: [chunnt d rente no, chunt d rente no, kommt die rente noch, rente kommt noch, rente lauft weiter, rente ging weiter, ging weiter, weiter aufs konto, weiterhin rente, nomol cho, nomal cho, nochmals cho, zruck, zuruck, wie lang chunnt, wie lange kommt, fordert, ruckforder*, geld zuruck, gald zrugg, zruggah, zrugggah, zrugga, zurucknehmen, no cho, noch gekommen, uf s konto cho, aufs konto gekommen, weiter uberwiesen, weiter bezahlt, noch uberwiesen, nochmals rente, noch eine rente, no ne rante, zuruckgeforder*, zuruckforder*, todesmonat*, sterbemonat*, zuruckzahl*, zruggzahl*, zruckzahl*, zruggzalle, zruggzale, zuruckgeben, zuruckuberweis*, zruggga, zrugg ga, behalten]
   # Wer nach einem Todesfall wissen will, was er bekommt und wo man sich meldet. Nur dann steht die Antwort dazu zuoberst. Andere fragen nach dem Erbe, nach einer
   # Rechnung oder nach den Kosten der Beerdigung.
   todfrage: [
@@ -255,6 +256,251 @@ words:
     verwaltungskosten, effizient*, ausgibt, ausgegeben, eingenommen, wie voll, die alten, hochbetagte*, senioren, seniorinnen, hundertjahrige*, taufen, abdankungen, beerdigungen, todesfalle, die jungen, den jungen, junge menschen, erwerbstatige*, pensionierte*, ausgaben, einnahmen, uberschuss, reserven,
     "*rendite", spielbank*, casino*, nationalbank*, schuldenbremse*, erbschaftssteuer*, finanztransaktion*, tabaksteuer*, alkoholsteuer*, babyboomer*, mischindex*, geburtenrate*, altersquotient*, bundesbeitrag*, lohnbeitrag*, compenswiss, seid ihr, ihr seid, macht ihr, habt ihr, rechnet ihr, ihr rechnet, rote zahlen, roten zahlen, darlehen, wo sehe ich, ausgabenposten, bundeskasse, eigene anderung, befristet oder, kosten die hilflosen*, fehlt der ahv, versicherung fur behinderte, andere lander, anderen landern, ausland vergleich, inflation
   ]
+  # ---- Wofür die Regeln zum Konto Sache und Absicht erkennen. s_ eine Sache, a_ was jemand damit tun will
+  s_konto: [
+    konto, kontos, account*, acount*, benutzerkonto*, profil, mitgliedschaft, zugang
+  ]
+  s_registrieren: [
+    registrier*, registrir*, regristrier*, neu hier, neues konto, neuer account, neuen account, einladung*, eingeladen, bestatigungsmail*, aktivierungscode*,
+    aktivierigscode*, bestatigungslink*, registrierung
+  ]
+  s_passwort: [
+    passwort*, pasword*, passwor, kennwort*, passwd
+  ]
+  s_ersatzcode: [
+    ersatzcode*, ersazcode*, ersatz code*, ersatzcods, reservecode*, notfallcode*, wiederherstellungscode*, backup code*, backupcode*, reservezahlen, zehn codes,
+    zehn nummern
+  ]
+  s_app: [
+    authenticator*, authentikator*, sechsstellig*, sechs ziffern, code vo de app, code von der app, code aus der app, code us de app, code der app, app code, appcode,
+    einmalcode*, qr code, qr, qrcode
+  ]
+  s_faktor: [
+    zwei faktor*, zweifaktor*, zweiter faktor, zweiten faktor, zwoite faktor, 2fa, 2 faktor, passkey*, fingerabdruck*, fingerprint, gesichtserkennung, zweites gerat,
+    weiteres gerat, zweiten computer, zweiter computer, neues handy, neues gerat, neues telefon, neus handy, neus natel, nois handy, nois natel
+  ]
+  s_geraet: [
+    handy, handys, natel, natels, telefon, smartphone, iphone, gerat, laptop, tablet, app
+  ]
+  s_mail: [
+    mailadresse*, emailadresse*, mailadrass*, mail adress*, mail adrass*, e mail, email, mail, mails, emails, gmail, postfach
+  ]
+  s_name: [
+    name, namen, names, nachname*, vorname*, benutzername*, anzeigename*, pseudonym*, anonym, klarname*, tatigkeit*, berufsbezeichnung*, interessenbindung*, profil,
+    profils, steckbrief, foto, profilbild*, kurzbeschreibung*, kartchen
+  ]
+  s_person: [
+    person bestatig*, bestatigung vo de person, bestatigung der person, identitat*, identitet, ausweis, ausweisen, uswis*, verifizier*, verifikation*, videoanruf*,
+    videogesprach*, wer ich bin, war i bi, war ig bi, ich ein mensch, i en mensch, echt bin, personenprufung*, person prufen, bestatigen lassen, nachweis*,
+    person nochmals bestatigen, mensch bin, beweisen, beweise ich, bewise
+  ]
+  s_notiz: [
+    notiz*, notize, notitz*, merkzettel*, gedankenstutz*, memo, kommentare, spickzedel, spickzettel, randbemerkung*, anmerkung*, gekritzel, erinnerung*, kommentar*,
+    vermerke
+  ]
+  s_vorschlag: [
+    vorschlag*, reformvorschlag*, entwurf*, entwruf*, entwurfe*, reformentwurf*, mein text, meinen text, meinem text, min text, mim text, mein beitrag, meinen beitrag,
+    beitrag wurde, meine idee, meine ideen, meiner idee, mini idee, eigene idee*, eigeti idee, reformidee*, idee, ideen, mein plan, meinen plan, eigenen plan,
+    mein konzept, eigenes konzept, das geschriebene, geschriebenes, was ich geschrieben habe, wo ich gschribe ha, meine arbeit, mis dokument, mein dokument, mein werk,
+    meine eingabe, mini iigab, text
+  ]
+  s_link: [
+    link, links, geheim*, freigabelink
+  ]
+  s_grafik: [
+    grafik, grafiken, diagramm*, schaubild*, kurve, kurven, abbildung*, bild, grafick
+  ]
+  a_verloren: [
+    verloren, verlore, verlor, verluer, verlohren, verlure, weg, gestohlen, gstohle, gschtohle, gestole, geklaut, gchlaut, klaut, kaputt, defekt, kaput, furt, abhanden,
+    zug liegen, liegen lassen, geloscht, neu aufgesetzt, zuruckgesetzt, verlorenen, verlorenes, verlorene, verlust, verlorn, gheit, ins wasser, is wasser, nass, ertrunken
+  ]
+  a_gehtnicht: [
+    klappt nicht, klappt nod, klappt nid, klappt ned, geht nicht, gaht nod, gaht nid, goht nid, goht nod, geit nid, funktioniert nicht, funktioniert nod, funktioniert nid,
+    stimmt nicht, stimmt nod, stimmt nid, abgelehnt, abglehnt, ungultig, falsch, falsche, falscher, fehler, nid gnoo, nod gno, nimmt nicht, nimmt es nicht,
+    akzeptiert nicht, nicht akzeptiert, nicht angenommen, nicht mehr hinein, nicht mehr rein, nicht mehr in mein, numm ine, nume ine, numme ine, numm rein, numm ie,
+    nume ie, komme nicht rein, komme nicht hinein, chume nid ine, chume nod ine, chum nid ine, chumm nod ie, ausgesperrt, usgsperrt, usgschperrt, komm nicht rein,
+    nicht anmelden, nicht einloggen, nid aamalde, nod aamalde, nid amalde, nod amalde, numm iilogge, numm amalde, nicht mehr anmelden, nicht mehr einloggen, nicht erkannt,
+    numm erkennt, nid erkennt, nod erkennt
+  ]
+  a_eroeffnen: [
+    eroffn*, erstell*, machen, mache, mach, anlegen, anlege, uftue, uftuen, uftoh, einrichten, iirichte, neu, neues, neuen, bekomme ich, uberchum, uberchumi, beantragen,
+    starten
+  ]
+  a_wozu: [
+    brauche ich, brauch ich, bruche ich, brauchts, brucht, bruchts, bruch, bruuchts, bruche, notig, notwendig, ohne, ohni, wozu, warum, wieso, wiso, werum, worum,
+    was bringt, vorteil*, kostet, choschtet, chostet, koscht, kosten, gratis, kostenlos, gebuhr*, lohnt, muss ich ein, mues i es, muess i es, pflicht, als gast,
+    muss ich mich, muess me sich, mues ich mich, muess i mi, mues i mi, muss man, nur um, nur zum, nur lesen, nur schauen, was habe ich davon, au so, auch so,
+    einmal schauen
+  ]
+  a_loeschen: [
+    loschen, losche, loscht, loschung, geloscht, gloscht, loschn, entfern*, auflosen, aufloesen, uflose, kundig*, chunde, schliessen, loswerden, abschaffen, kontoloschung,
+    werfe, werfen, wegwerfen, weg machen, wegmachen, weg mache, vernicht*, aufzuheben, aufheben, papierkorb*, papierchorb, weglegen, weggelegt*, entsorg*, schmeisse,
+    schmeissen, raume, aufraumen, geloschten, geloschter
+  ]
+  a_aendern: [
+    wechsel*, wechsl*, korrigier*, flick*, verbesser*, anpass*, bearbeit*, uberarbeit*, vertippt, tippfehler*, fehler, falsch geschrieben, aktualisier*, neue, neuen,
+    neuer, richtigen, richtige, echten, umbenenn*, umstell*, berichtig*, umandere, stimmt nicht mehr, andern, geandert, anderung*, anderige, andere ich, andere i,
+    ich andere, wie andere, nachtraglich, fahler, falsch, passe, anders mache, angers mache, gut machen, andere gaht, andere cha, andere geht, name andere, namen andere,
+    benutzername andere, adresse andere, mailadresse andere, mail andere, mailadrasse andere, profil andere
+  ]
+  a_finden: [
+    wo sind, wo ist, wo isch, wo find, wo finde, wo findi, wo find i, wo finde ich, finde nicht, finde sie nicht, finde ihn nicht, finde es nicht, find sie nid,
+    wiederfinden, verschwund*, weg, nicht mehr da, numm da, numme da, verloren, verlore, speicher*, gespeichert*, gspeicheret, gsicheret, gesichert, abgesturzt, abgsturzt,
+    wo liegen, wo ligge, ubersicht, leer, wo stehen, wo sehe ich, wo gsehn, anderes gerat, andere gerat, andere computer, anderen computer, auf dem handy
+  ]
+  a_zeigen: [
+    teil*, teile, zeig*, zeige, schick*, gschickt, geschickt, verschick*, link, links, freigeben, freund*, kolleg*, bekannt*, bruder, schwoschter, schwester,
+    sonst niemand*
+  ]
+  a_abstellen: [
+    abschalt*, abstell*, ungultig, widerruf*, sperren, entzieh*, abstelle, bereue, falschen geschickt, falsche person, a de falsch, a di falsch, zu viele leute,
+    gilt nicht mehr, offnet nicht, nicht gefunden, nicht offnen, nid ufmache
+  ]
+  a_zurueck: [
+    zuruckzieh*, zuruck ziehen, zuruckgezogen, zruggzieh*, zrugg zieh*, zuruckneh*, zruggneh*, zrugg neh*, zruck neh*, stornier*, offline, nicht mehr offentlich,
+    numm offentlich, numme offentlich, nume offentlich, nod mee offentlich, vom netz, aus dem netz, us em netz, wieder weg, wider wag, wegnehmen, wagnah, stehe nicht mehr,
+    zuruck, zrugg, zruck, zuruckzuzieh*, zrucknah, ruckzug*, stoppen, stoppe, stopp, abbrechen, abbreche, aufheben, wider use, wieder raus, nehmt ihn raus,
+    meinung geandert, anders uberlegt, stoh numm, stoh nid, stande nicht mehr, distanzier*
+  ]
+  a_einreichen: [
+    einreich*, eingereicht*, iireich*, iigreicht, eigreicht, reiche ich, reich ich, reiche i, abschick*, abgeschickt*, abgschickt, eingeschickt, abgeben, absend*, senden,
+    veroffentlich*, veroffentlicht*, publizier*, freischalt*, freigeschaltet, aufgeschaltet, online stellen, online stelle, offentlich machen, offentlich mache, fertig,
+    abschicke, iireiche, einreichung*, einzureichen
+  ]
+  a_offentlich: [
+    offentlich*, veroffentlicht*, online, publiziert*, erschienen, aufgeschaltet
+  ]
+  a_warten: [
+    wie lange, wie lang, wielang, wann, wenn chunnt, dauer, dauert, duuret, durt, warte*, wart i, nichts gehort, nut ghort, keine antwort, kei antwort, status,
+    stand der prufung, noch nicht, immer noch nicht, wer pruft, wer pruef, wer liest, wer entscheidet, ablauf, was passiert nachdem
+  ]
+  a_anfangen: [
+    anfang*, afang*, fang i, fang ich, fange ich, begin*, start*, schreib*, schribe, schriibe, erstell*, mach*, erfass*, ifuege, einfugen, eintragen, festhalten,
+    ausarbeiten, usschaffe, vorschlagen, einbringen, hinterlegen, anlege, anlegen, neuen vorschlag, neue vorschlag, neuer vorschlag, neuer entwurf, neuen entwurf,
+    leeren entwurf
+  ]
+  a_ablehnen: [
+    abgelehnt, abglehnt, ablehn*, absage, nein, nicht angenommen, nicht akzeptiert, nicht freigeschaltet, nicht freigegeben, verborgen, versteckt, ausgeblendet,
+    gesperrt wurde, zensur, unfair, ungerecht, zu unrecht, wehren, wehre, beschwer*, anfecht*, einsprache
+  ]
+  a_sehen: [
+    wer sieht, wer gseht, wer kann das sehen, wer kann die sehen, wer cha, wer liest, wer kann lesen, wer kann das lesen, konnen andere, sehen andere, gsehnd anderi,
+    sieht das team, sichtbar*, privat, geheim, lesen andere, jemand lesen, einsehen, einsicht, offentlich, gseh, anderi, sehen konnen, fremde sehen, mitlesen,
+    liest jemand
+  ]
+  a_andere: [
+    von anderen, von andere, vo andere, vo dene andere, anderer leute, andere leute, anderer, fachleute*, fachluut, fremde vorschlage, alle vorschlage,
+    vorschlage anschauen, vorschlage ansehen, vorschlage lesen
+  ]
+  a_beleidigung: [
+    beleidig*, hetze, droh*, unsinn, plagiat*, abgeschrieben, abgschribe, kopiert, geklaut, gestohlen, verstoss*, beschimpf*, falsche angaben, luge*, rassist*,
+    unangemessen*, abgekupfert, abkupfer*
+  ]
+  a_mitschreiben: [
+    mitschreib*, mitautor*, gemeinsam, zusammen, reinschreiben, mitarbeiten, zu zweit, au dra schriibe, au dra schribe, mitbearbeiten, duplizier*, kopie, kopieren,
+    verdoppel*, zweite variante, zweite version
+  ]
+  a_stand: [
+    fruher*, fruheren, version, versionen, versionsverlauf*, verlauf, stand, zwischenstand*, ruckgangig, rueckgangig, wiederherstell*, uberschrieb*, uberschribe,
+    zuruckgehen, alte fassung, vorherige*, zuruckholen, zrugghole
+  ]
+  a_herunterladen: [
+    herunterlad*, runterlad*, abelade, exportier*, export, datenexport, download*, als datei, als kopie, datenkopie, kopie vo, kopie von, sichern, sicherung, auskunft,
+    alles was ihr, was ihr uber mich, uber mich gespeichert, alles uber mich
+  ]
+  a_eigen: [
+    mein, meine, meinen, meinem, meiner, min, mini, mine, mis, mim, mir, ich, i, ig
+  ]
+  a_selber: [
+    eigene, eigenes, eigenen, eigeti, eigets, selber, selbst, salber, sauber, zusammenstell*, zamestell*, bauen, baue
+  ]
+  a_fremd: [
+    fremd*, gehackt, ghackt, hacker*, jemand anderes, jemand anders, opper anders, nicht von mir, nie geschrieben habe, vergessen auszuloggen, vergasse, uberall abmeld*,
+    auf allen geraten, wo bin ich angemeldet, anmeldeversuch*, bibliothek, alli grat, alle gerate, allen geraten, allne grat, uberall, nicht kenne, nid kenne, nod kenne,
+    geknackt, gchnackt, nie auf diesem gerat
+  ]
+  a_abmelden: [
+    abmeld*, ausloggen, uslogge, ausgeloggt, abmalde, abzumelden
+  ]
+  s_anmelden: [
+    login*, einlog*, eingeloggt, einzulogg*, iilogg*, ilogg*, anmelden, amalde, aamalde, aamelde, anmeldung, melde ich mich, mald i mi, malde i mi, angemeldet, anzumelden
+  ]
+  a_sperre: [
+    gesperrt, gsperrt, sperre, sperri, sperrung, kontosperre, entsperr*, blockiert
+  ]
+  a_nachricht: [
+    benachrichtig*, abbestell*, newsletter, zu viele mails, keine mails, mails abstellen, mails abschalten, emails abstellen, meldungen abstellen, ruckfrage*,
+    antworte ich, antwort des teams, bekomme ich bescheid, bekomm ich bescheid, bechum i bscheid, uberchum i bscheid, bescheid wenn, bscheid wenn
+  ]
+  kein_konto_wort: [
+    variante, varianten, regler*, einstellung*, szenari*, rechner, excel, csv, tabelle*, zahlen, zahle, modell, modells, rechnung, rechnungen, rechenfehler*, github,
+    fehlermeldung*, redaktion, zeitung, urheber*, schieberegler*, eingaben, klasse, referat, grafik, grafiken, grafike, kurve, kurven, diagramm*, schaubild*, karte,
+    hintergrund, server, daten sind
+  ]
+  a_neu: [
+    eroffn*, uftue, uftuen, uftoh, anlegen, anlege, erstell*, neues konto, neu registrier*
+  ]
+  a_wasbrauche: [
+    was brauche ich, was brauch ich, was bruche ich, was bruch, welche angaben, welche schritte, wie registriere, einladung*
+  ]
+  a_vergessen: [
+    vergessen, vergasse, vergesse, zurucksetz*, zrucksetz*, neues passwort, passwort andern, weiss nicht mehr, weiss numm, kenne nicht mehr
+  ]
+  a_zusatz: [
+    app, gesichtserkennung, fingerabdruck, pin, allein, elei, alleine, genugt, reicht, langt, langts, zusatzlich
+  ]
+  s_passkey: [
+    fingerabdruck*, passkey*, gesichtserkennung, gesicht, sensor, face id, touch id
+  ]
+  a_abbestellen: [
+    abstell*, abbestell*, zu viel, zu viele, dauernd, dauernden, dauernde, keine mehr, nicht mehr von euch, nerven
+  ]
+  a_ablehnung: [
+    abgelehnt, abglehnt, ablehnung, absage, zensur
+  ]
+  a_automatisch: [
+    automatisch, von selbst, von selber, vo salber, vo sauber, selber speichern, selber sichern
+  ]
+  s_mein_vorschlag: [
+    meine entwurfe, meine vorschlage, mini entwurf, mini vorschlag, mine vorschlag, mine entwurf, mein arbeitsplatz, arbeitsplatz
+  ]
+  a_antwort: [
+    antwort, antworten, entscheid
+  ]
+  s_alles: [
+    alles, ganz, ganzes, komplett, samtliche
+  ]
+  a_brauch: [
+    brauche ich konto, brauche ich ein konto, brauch ich ein konto, brauch ich es konto, bruche ich es konto, bruch i es konto, bruuch i es konto, konto notig,
+    konto notwendig, ohne konto, ohni konto, muss ich ein konto, muss man ein konto, braucht es ein konto, braucht man ein konto, bruchts es konto, bruucht me es konto,
+    konto kostet, kostet ein konto
+  ]
+  a_lange: [
+    lange nicht, lang nicht, lang numm, lang nume, lang nod, lang nid, jahrelang, seit jahren, sit johre, inaktiv, ungenutzt, unbenutzt, nicht benutzt
+  ]
+  a_nur_ihm: [
+    sonst niemand*, sonst niemerem, nur ihm, nur ihr, nur minere, nur meiner, nur meinem, nur mim
+  ]
+  a_mitschreiben_klar: [
+    mitschreib*, mitautor*, reinschreiben, au dra schriibe, au dra schribe, gemeinsam bearbeiten, gemeinsam schreiben, zusammen schreiben, mitbearbeiten,
+    zu zweit schreiben, zu zweit bearbeiten
+  ]
+  a_pruefen: [
+    aaluegt, aluegt, anschaut, angeschaut, gepruft, pruft, kontrolliert, freigibt, gelesen
+  ]
+  s_browser: [
+    browser*, cookie*, auf dem computer, auf meinem computer, auf dem gerat, lokal
+  ]
+  s_login: [
+    login*, einlog*, eingeloggt, einzulogg*, iilogg*, ilogg*, iglogg*, igloggt, angemeldet bleiben, bleibe ich angemeldet, bliib i agmaldet, melde ich mich an,
+    melde ich mich hier, wieder anmelden
+  ]
+  a_hier: [
+    hier, do, da, seite, siite, webseite, website, euch, oich, konto, knopf, chnopf, browser, gerat, grat, handy, computer
+  ]
+  a_eure: [
+    eure e mail, eure mail, eure mailadresse, eure emailadresse, eure adresse, euch erreichen, euch schreiben, euch eine mail, oichi mail, eui mail
+  ]
   # Damit geht es sicher um das Konto auf dieser Seite oder um Vorschläge, ausser es steht ein Wort aus nicht_konto da. «Konto» allein steht nicht hier, denn es heisst
   # auch Bankkonto oder AHV-Konto
   konto: [
@@ -285,34 +531,35 @@ words:
     nachname*, vorname*, tatigkeit*, berufsbezeichnung*, interessenbindung*, person bestatigen, bestatigen, bestatigt, bestatigung, bestatige, bestatig, identitat*,
     einen ausweis, videogesprach*, verifizier*, nachweis, nachweise, meine daten, mini date, uber mich, datei, einwillig*, gesperrt, gsperrt, sperre, sperrung, blockiert,
     vorschlag, vorschlage, vorschlagen, vorschlags, vorschlagstext*, reformvorschlag*, reformidee*, entwurf*, entwurfe*, idee, ideen, notiz*, notize, mein arbeitsplatz,
-    meinen arbeitsplatz, meinem arbeitsplatz, min arbeitsplatz, mim arbeitsplatz, arbeitsplatz offnen, papierkorb*, weglegen, weggelegt, verlauf, version, versionen,
-    fassung*, fruheren stand, alten stand, alter stand, speicher*, gespeichert*, spichere, gspicheret, veroffentlich*, publizier*, publikation, einreich*, eingereicht*,
-    iireich*, freigabe*, aufgeschaltet, zuruckzieh*, zuruckgezogen, ruckzug, link, geheim*, einspruch*, iispruch*, rekurs*, widerspruch*, anfechten, abgelehnt, verborgen,
-    beitrag, team, mitmachen, mitmache, benutzerkonto, benutzer, kontoloschung, mitgliedschaft, mitglied, einladung*, eingeladen, zweifaktor*, notfall*, sicherung,
-    sicherungen, datenexport, bedingungen, entsperr*, sperri, erkennt, mein text, meinen text, meinem text, min text, mim text, mis dokument, mein dokument,
-    mein geschreibsel, meine arbeit, mein werk, unveroffentlicht*, gegenlesen, vermerk*, merkzettel*, gedankenstutz*, zwischenstand*, meine alten stande, mail adresse,
-    anschrift, bereich, wer kann das lesen, wer ich bin, ich bin ich, ausweisen, frei gegeben, eingeschrieben, ischribe, einschreiben, einzulogg*, einzuwahl*, abzumelden,
-    abzmalde, anzumelden, aazmalde, melde ich mich auf, malde mi, malde mich a, malde mich ab, mald i mi, aamaldig, iiwillig*, gspeicheret, datenkopie, computer, tablet,
-    laptop, ersatzcodes, ersazcode*, pasword*, passwor, videoanruf*, video, verifikation, authentikator, gesichtserkennung, reformentwurf*, arbeitsplaz, papierchorb*,
-    weglegga, notitz*, entwurf, verison, verlaf, diesen stand, stand benennen, stand mit namen, uberschriebe, uberschribe, uberschrieben, variante ubernehmen,
-    rechner ubernehmen, abgschickt, abgeschickt, absenden, abschicken, bei euch, bi oich, bi eu, bi euch, eurer seite, eure seite, eurer webseite, eurer homepage,
-    eurer internetseite, dieser seite, der webseite, dere siite, dere site, oire siite, das team, eures teams, grafik*, diagramm*, schaubild*, abbildung*, kurve*,
-    zahlenreihe*, text, texte, texts, eingeschickt, online, freigeschaltet, freischalt*, freigeschalten, sonst niemand*, sonst niemerem, schreiben, schreibe, schriibe,
-    gschribe, geschrieben, benutzername*, bestatigungsmail*, registrir*, login*, uslogge, usgloggt, iilogge, iiloggt, account, benutzerkonto*, benutzerprofil*,
-    zwei faktor, zweiter faktor, zweiten faktor, mail adresse*, mailadrass*, einladungslink*, papierkorb, papierchorb, konto loschen, konto losche, konto erstellen,
-    konto erstelle, konto eroffnen, konto eroffne, konto machen, konto mache, konto anlegen, konto gesperrt, konto auflosen, konto schliessen, konto sicherheit,
-    konto kundigen, mein profil, meinem profil, meinen zugang, mein zugang, zugang verloren, person bestatigt, bestatigung vo de person, bestatigung der person, identitat,
-    mein vorschlag, meinen vorschlag, meine vorschlage, meinem vorschlag, meinen vorschlagen, mi vorschlag, min vorschlag, mim vorschlag, mine vorschlag, mini vorschlag,
-    meine idee, meine ideen, mini idee, eigene idee*, eigeti idee, entwurfe, entwurfs, geheimer link, geheimen link, einwilligung*, reiche ich, reich ich,
-    text verschwunden, text weg, text ist weg, passkey*, sensor, sonderzeichen, fehlversuch*, viele versuche, falsche versuche, vertippt, danebentipp*, ausgesperrt,
-    usgschperrt, usgsperrt, app, qr, sechsstellig*, sechs ziffern, iphone, wiederherstellung*, kontowiederherstellung*, reservecode*, gmail, emails, benachrichtig*,
-    abbestell*, abstellen, bescheid, bscheid, pseudonym*, anonym, klarname*, googeln, steckbrief, foto, anmeldeversuch*, identitatsprufung*, personenprufung*, ausweis,
-    uswis*, eigene reform, eigenen plan, eigene plan, eigenes konzept, abgesturzt, halbfertig*, geschriebenes, verfasst, letzte anderungen, letzten anderungen,
-    versionsverlauf*, eintrage, eintragen, als gast, zurucksetzen, ruckgangig, aktivierungscode*, aktivierigscode*, gerat verloren, neues gerat, fehlerseite,
-    hilfe von person, eingabe*, abgabe, senden, begutacht*, prufung*, uberprufung, absage, gutgeheissen, mitautor*, reinschreiben, mitschreiben, gemeinsam bearbeiten,
-    zusammen schreiben, korrigieren, korrigiere, uberarbeit*, uberschreiben, stornier*, verstoss, hetze, beleidig*, zum anschauen, vorschau, empfanger, anhang, aahang,
-    nicht gefunden, memo, kommentar*, nochelifere, nachliefer*, entziehen, entziehe, zweitprufung*, pflichtfeld*, meine sachen, mini sache, was ich geschrieben habe,
-    reglerstellig*, nachweis*, die person bin
+    meinen arbeitsplatz, meinem arbeitsplatz, min arbeitsplatz, mim arbeitsplatz, arbeitsplatz offnen, papierkorb*, weglegen, weggelegt, verlauf, fassung*, fruheren stand,
+    alten stand, alter stand, speicher*, gespeichert*, spichere, gspicheret, veroffentlich*, publizier*, publikation, einreich*, eingereicht*, iireich*, freigabe*,
+    aufgeschaltet, zuruckzieh*, zuruckgezogen, ruckzug, link, geheim*, einspruch*, iispruch*, rekurs*, widerspruch*, anfechten, abgelehnt, verborgen, beitrag, team,
+    mitmachen, mitmache, benutzerkonto, benutzer, kontoloschung, mitgliedschaft, mitglied, einladung*, eingeladen, zweifaktor*, notfall*, sicherung, sicherungen,
+    datenexport, bedingungen, entsperr*, sperri, erkennt, mein text, meinen text, meinem text, min text, mim text, mis dokument, mein dokument, mein geschreibsel,
+    meine arbeit, mein werk, unveroffentlicht*, gegenlesen, merkzettel*, gedankenstutz*, zwischenstand*, meine alten stande, mail adresse, anschrift, bereich,
+    wer kann das lesen, wer ich bin, ich bin ich, ausweisen, frei gegeben, eingeschrieben, ischribe, einschreiben, einzulogg*, einzuwahl*, abzumelden, abzmalde,
+    anzumelden, aazmalde, melde ich mich auf, malde mi, malde mich a, malde mich ab, mald i mi, aamaldig, iiwillig*, gspeicheret, datenkopie, computer, tablet, laptop,
+    ersatzcodes, ersazcode*, pasword*, passwor, videoanruf*, video, verifikation, authentikator, gesichtserkennung, reformentwurf*, arbeitsplaz, papierchorb*, weglegga,
+    notitz*, entwurf, verison, verlaf, diesen stand, stand benennen, stand mit namen, uberschriebe, uberschribe, uberschrieben, variante ubernehmen, rechner ubernehmen,
+    abgschickt, abgeschickt, absenden, abschicken, bei euch, bi oich, bi eu, bi euch, eurer seite, eure seite, eurer webseite, eurer homepage, eurer internetseite,
+    dieser seite, der webseite, dere siite, dere site, oire siite, das team, eures teams, grafik*, diagramm*, schaubild*, abbildung*, kurve*, zahlenreihe*, text, texte,
+    texts, eingeschickt, online, freigeschaltet, freischalt*, freigeschalten, sonst niemand*, sonst niemerem, schreiben, schreibe, schriibe, gschribe, geschrieben,
+    benutzername*, bestatigungsmail*, registrir*, login*, uslogge, usgloggt, iilogge, iiloggt, account, benutzerkonto*, benutzerprofil*, zwei faktor, zweiter faktor,
+    zweiten faktor, mail adresse*, mailadrass*, einladungslink*, papierkorb, papierchorb, konto loschen, konto losche, konto erstellen, konto erstelle, konto eroffnen,
+    konto eroffne, konto machen, konto mache, konto anlegen, konto gesperrt, konto auflosen, konto schliessen, konto sicherheit, konto kundigen, mein profil,
+    meinem profil, meinen zugang, mein zugang, zugang verloren, person bestatigt, bestatigung vo de person, bestatigung der person, identitat, mein vorschlag,
+    meinen vorschlag, meine vorschlage, meinem vorschlag, meinen vorschlagen, mi vorschlag, min vorschlag, mim vorschlag, mine vorschlag, mini vorschlag, meine idee,
+    meine ideen, mini idee, eigene idee*, eigeti idee, entwurfe, entwurfs, geheimer link, geheimen link, einwilligung*, reiche ich, reich ich, text verschwunden, text weg,
+    text ist weg, passkey*, sensor, sonderzeichen, fehlversuch*, viele versuche, falsche versuche, vertippt, danebentipp*, ausgesperrt, usgschperrt, usgsperrt, app, qr,
+    sechsstellig*, sechs ziffern, iphone, wiederherstellung*, kontowiederherstellung*, reservecode*, gmail, emails, benachrichtig*, abbestell*, abstellen, bescheid,
+    bscheid, pseudonym*, anonym, klarname*, googeln, steckbrief, foto, anmeldeversuch*, identitatsprufung*, personenprufung*, ausweis, uswis*, eigene reform, eigenen plan,
+    eigene plan, eigenes konzept, abgesturzt, halbfertig*, geschriebenes, verfasst, letzte anderungen, letzten anderungen, versionsverlauf*, eintrage, eintragen, als gast,
+    zurucksetzen, ruckgangig, aktivierungscode*, aktivierigscode*, gerat verloren, neues gerat, fehlerseite, hilfe von person, eingabe*, abgabe, senden, begutacht*,
+    prufung*, uberprufung, absage, gutgeheissen, mitautor*, reinschreiben, mitschreiben, gemeinsam bearbeiten, zusammen schreiben, korrigieren, korrigiere, uberarbeit*,
+    uberschreiben, stornier*, verstoss, hetze, beleidig*, zum anschauen, vorschau, empfanger, anhang, aahang, nicht gefunden, memo, kommentar*, nochelifere, nachliefer*,
+    entziehen, entziehe, zweitprufung*, pflichtfeld*, meine sachen, mini sache, was ich geschrieben habe, reglerstellig*, nachweis*, die person bin, offentlich*,
+    alles loschen, alles losche, losche ich alles, ich alles losche, mensch bin, aaluegt, anschaut, angeschaut, usem netz, us em netz, aus dem netz, alte version,
+    alten version, fruhere version, fruheren version, letzte version, vorherige version, altere version, beweisen, bewise, vermerke
   ]
   # Damit geht es um die AHV, um ein Amt oder um die Politik und nicht um das Konto auf dieser Seite, auch wenn ein Wort dafür dasteht: «Name ändern nach der Heirat»
   nicht_konto: [
@@ -323,13 +570,19 @@ words:
     behinder*, kanton*, bundesrat*, bund, parlament*, nationalrat*, standerat*, abstimm*, abstimmig*, initiative*, 13, dreizehnte*, franken, stutz, milliarden, millionen,
     fonds, mehrwertsteuer*, witwe*, witwer*, waise*, ausland, usland, pflege*, arbeitslos*, spital, arzt, vati, mami, mutter, vater, muetter, sohn, tochter, grenzganger*,
     putzfrau*, putzhilfe*, haushaltshilfe*, hausangestellt*, nanny, babysitter*, angestellt*, mitarbeiter*, lehrling*, firma, selbstandig*, selbststandig*, verein, kind,
-    kinder, chind, baby, ahv ausweis, ahv uswis, versicherungsausweis*, versichertenausweis*, auslanderausweis*
+    kinder, chind, baby, ahv ausweis, ahv uswis, versicherungsausweis*, versichertenausweis*, auslanderausweis*, "*rente", "*renten", "*rante", ausweis b, ausweis c,
+    ausweis l, ausweis f, ausweis n, aufenthalt*, arbeite, arbeiten, gearbeitet, schaffe, gschaffet, gschafft, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69,
+    70, 71, pensioniert, pensionierung, vorbezug, putzhilf
   ]
   # Einspruch heisst es bei uns. Bei der AHV und der IV heisst es Einsprache, aber viele sagen Einspruch
   # Ein zweites Anliegen: Nach der Scheidung oder einem Todesfall geht es um den Namen oder die Adresse, nicht um eine Rente
   name_adresse: [namen, name andern, name andere, nachname, nachnamen, ledigen namen, neue adresse, adresse andern]
+  # Was man dem Amt mitteilt oder von ihm will
+  amt_sache: [adresse*, adrass*, name, namen, bankkonto, neues konto, neue konto, nois konto, neus konto, kontonummer, zahladresse*, ausweis, uswis, unterlagen, formular*, nummer]
+  # Der Arbeitgeber rechnet nicht ab
+  nicht_abgerechnet: [zahlt nicht ein, zahlt sie nicht ein, nicht einbezahlt, nicht einbezahlt, zahlt nid ii, zalt nid ii, zahlt nod ii, nid iizahlt, nod iizahlt, nie iizahlt, nie einbezahlt, rechnet nicht ab, nicht abgerechnet, ohne abrechnung]
   einspruch_wort: [einspruch*, rekurs*, beschwerde*]
-  amt_wort: [iv, ausgleichskasse*, usglichskasse*, kasse, verfugung*, rentenentscheid*, el, erganz*, ahv entscheid, vorbescheid*, sva]
+  amt_wort: [ahv, iv, ausgleichskasse*, usglichskasse*, kasse, verfugung*, rentenentscheid*, el, erganz*, ahv entscheid, vorbescheid*, sva]
   # Wer Menschen zählt, fragt nicht für sich, auch wenn eine Witwe oder ein Ehemann vorkommt
   menge: [
     wie viele menschen, wie viele leute, wie viele personen, wie viele frauen, wie viele manner, wie viele witwen, wie viele witwer, wie viele rentner, wie viele rentnerinnen,
@@ -418,10 +671,85 @@ rules:
   - {lage: ausland, weak: true, all: [weggehen, person], none: [fremde, statistik], answers: [ausland_geld_zurueck, auslandschweizer]}
   # Wer sich gegen einen Entscheid der AHV oder der IV wehrt, meint nicht den Einspruch bei uns
   - {lage: amt, weak: true, all: [einspruch_wort, amt_wort], answers: [persoenliche_fragen]}
+  - {lage: amt, weak: true, all: [amt_sache, amt_wort], none: [modell, statistik, geld_des_staates], answers: [persoenliche_fragen]}
+  - {lage: amt, weak: true, all: [nicht_abgerechnet], none: [modell, statistik], answers: [persoenliche_fragen, beitragsluecke]}
   # Das Netz: gilt nur, wenn keine Regel oben zutrifft und die Suche raten müsste (unsure). Die Ausgleichskasse ist dann nie falsch.
   - {lage: unklar, unsure: true, all: [tod, pensioniert], none: [war_pensioniert, statistik, modell, geld_des_staates], answers: [verwitwet, todesfall, persoenliche_fragen]}
   - {lage: unklar, unsure: true, all: [tod], none: [statistik, modell, geld_des_staates], answers: [todesfall, vorher_sterben, persoenliche_fragen]}
   - {lage: unklar, unsure: true, weak: true, all: [kann_nicht, arbeiten], none: [krank_nicht, statistik, modell], answers: [invaliditaet, harte_arbeit_frueher, persoenliche_fragen]}
+
+# Regeln für das Konto auf dieser Seite und für eigene Vorschläge, wie rules: Es gilt die erste, die zutrifft, und ihre Antwort steht zuoberst. Sie gelten nur, wenn die
+# Frage ein Wort aus zum_konto nennt und keines aus nicht_konto. Danach kommt die Suche nach Punkten.
+account_rules:
+  - {all: [a_brauch], none: [], answer: konto_wozu}
+  - {all: [a_lange, s_konto], none: [], answer: konto_loeschen}
+  - {all: [s_ersatzcode], none: [s_geraet], answer: konto_ersatzcodes}
+  - {all: [a_verloren, s_geraet], none: [s_vorschlag, s_notiz, kein_konto_wort], answer: konto_geraet_verloren}
+  - {all: [s_geraet, a_verloren, a_eigen], none: [kein_konto_wort], answer: konto_geraet_verloren}
+  - {all: [s_passwort, a_vergessen], none: [], answer: konto_passwort}
+  - {all: [s_passwort, a_zusatz], none: [], answer: konto_zugang}
+  - {all: [s_app], none: [], answer: konto_app}
+  - {all: [s_ersatzcode], none: [], answer: konto_ersatzcodes}
+  - {all: [s_passwort], none: [], answer: konto_passwort}
+  - {all: [a_sperre], none: [kein_konto_wort], answer: konto_gesperrt}
+  - {all: [a_fremd, s_konto], none: [], answer: konto_geraete}
+  - {all: [a_fremd, a_abmelden], none: [kein_konto_wort], answer: konto_geraete}
+  - {all: [a_fremd, s_anmelden], none: [kein_konto_wort], answer: konto_geraete}
+  - {all: [s_passkey, a_gehtnicht], none: [], answer: konto_anmelden}
+  - {all: [s_passkey, s_anmelden], none: [], answer: konto_anmelden}
+  - {all: [s_faktor, a_gehtnicht], none: [kein_konto_wort], answer: konto_geraet_verloren}
+  - {all: [s_faktor], none: [s_vorschlag, kein_konto_wort], answer: konto_zugang}
+  - {all: [s_mail, a_abbestellen], none: [kein_konto_wort], answer: konto_nachrichten}
+  - {all: [a_nachricht], none: [s_vorschlag, s_registrieren, kein_konto_wort], answer: konto_nachrichten}
+  - {all: [a_beleidigung], none: [a_verloren, kein_konto_wort], answer: vorschlag_melden}
+  - {all: [s_person], none: [], answer: konto_person}
+  - {all: [s_registrieren, a_loeschen], none: [], answer: konto_loeschen}
+  - {all: [s_konto, a_loeschen], none: [], answer: konto_loeschen}
+  - {all: [s_alles, a_loeschen], none: [kein_konto_wort, s_notiz, a_stand, s_browser], answer: konto_loeschen}
+  - {all: [s_registrieren, a_wasbrauche], none: [], answer: konto_eroeffnen}
+  - {all: [s_registrieren, a_wozu], none: [], answer: konto_wozu}
+  - {all: [s_registrieren], none: [], answer: konto_eroeffnen}
+  - {all: [s_anmelden, a_gehtnicht], none: [kein_konto_wort], answer: konto_geraet_verloren}
+  - {all: [s_anmelden, a_wozu], none: [s_vorschlag, kein_konto_wort], answer: konto_wozu}
+  - {all: [s_konto, a_neu], none: [a_wozu], answer: konto_eroeffnen}
+  - {all: [s_mail], none: [a_zeigen, s_vorschlag, a_eure, kein_konto_wort], answer: konto_mail}
+  - {all: [s_notiz], none: [a_abstellen], answer: vorschlag_notizen}
+  - {all: [a_ablehnen, s_vorschlag], none: [kein_konto_wort], answer: einspruch}
+  - {all: [einspruch_wort], none: [kein_konto_wort], answer: einspruch}
+  - {all: [a_andere, s_vorschlag], none: [kein_konto_wort], answer: vorschlaege_lesen}
+  - {all: [a_mitschreiben, s_vorschlag], none: [kein_konto_wort], answer: vorschlag_aendern}
+  - {all: [a_mitschreiben_klar], none: [kein_konto_wort], answer: vorschlag_aendern}
+  - {all: [s_link, a_abstellen], none: [kein_konto_wort], answer: vorschlag_link}
+  - {all: [s_link, s_vorschlag], none: [kein_konto_wort], answer: vorschlag_link}
+  - {all: [a_zurueck, s_vorschlag], none: [a_loeschen, kein_konto_wort], answer: vorschlag_zurueckziehen}
+  - {all: [a_zurueck, a_einreichen], none: [kein_konto_wort], answer: vorschlag_zurueckziehen}
+  - {all: [a_zurueck, a_offentlich], none: [kein_konto_wort], answer: vorschlag_zurueckziehen}
+  - {all: [a_einreichen, a_aendern], none: [kein_konto_wort], answer: vorschlag_aendern}
+  - {all: [a_offentlich, a_aendern, s_vorschlag], none: [kein_konto_wort], answer: vorschlag_aendern}
+  - {all: [s_vorschlag, a_loeschen], none: [kein_konto_wort], answer: vorschlag_loeschen}
+  - {all: [s_vorschlag, a_stand], none: [a_einreichen, kein_konto_wort], answer: vorschlag_stand}
+  - {all: [a_einreichen], none: [kein_konto_wort], answer: vorschlag_einreichen}
+  - {all: [s_vorschlag, a_warten], none: [kein_konto_wort], answer: vorschlag_einreichen}
+  - {all: [s_vorschlag, a_sehen], none: [kein_konto_wort], answer: vorschlag_privat}
+  - {all: [s_name, a_aendern], none: [s_vorschlag, kein_konto_wort], answer: konto_name}
+  - {all: [s_vorschlag, a_aendern], none: [a_anfangen, kein_konto_wort], answer: vorschlag_aendern}
+  - {all: [s_vorschlag, a_anfangen], none: [kein_konto_wort], answer: vorschlag_anfangen}
+  - {all: [s_vorschlag, a_zeigen], none: [kein_konto_wort], answer: vorschlag_link}
+  - {all: [s_vorschlag, a_finden], none: [kein_konto_wort], answer: vorschlag_finden}
+  - {all: [a_nur_ihm], none: [kein_konto_wort], answer: vorschlag_link}
+  - {all: [a_warten, a_pruefen], none: [kein_konto_wort], answer: vorschlag_einreichen}
+  - {all: [a_automatisch, a_finden], none: [kein_konto_wort], answer: vorschlag_finden}
+  - {all: [s_mein_vorschlag], none: [kein_konto_wort], answer: vorschlag_finden}
+  - {all: [a_herunterladen, a_eigen], none: [kein_konto_wort, s_grafik], answer: konto_daten}
+  - {all: [s_anmelden, a_gehtnicht], none: [kein_konto_wort], answer: konto_geraet_verloren}
+  - {all: [s_konto, a_gehtnicht], none: [], answer: konto_geraet_verloren}
+  - {all: [s_konto, a_wozu], none: [], answer: konto_wozu}
+  - {all: [s_konto, a_eroeffnen], none: [], answer: konto_eroeffnen}
+  - {all: [a_abmelden], none: [kein_konto_wort], answer: konto_anmelden}
+  - {all: [s_login], none: [], answer: konto_anmelden}
+  - {all: [s_anmelden, a_hier], none: [kein_konto_wort], answer: konto_anmelden}
+  - {all: [a_ablehnung], none: [kein_konto_wort], answer: einspruch}
+  - {all: [s_grafik, a_selber], none: [a_herunterladen], answer: eigene_grafik}
 
 # Der Weg zur Auskunft. Er steht unter den ersten zwei Antworten, sobald jemand von sich oder einer nahen Person spricht (self) oder eine Regel zutrifft (ausser jenen zum
 # Modell). Ausgenommen sind Fragen, die klar von etwas anderem handeln (other), solange keines der Wörter für eine schwere Lage dasteht (hard).

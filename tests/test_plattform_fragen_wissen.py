@@ -898,6 +898,7 @@ def test_an_answer_about_the_platform_waits_for_its_page_and_its_stage() -> None
             "lagen": {
                 "site": {"answers": ["vortraege", "kontakt"]},
                 "near": {"zum_konto": ["konto"]},
+                "account_rules": [{"answer": "konto"}],
             },
         }
         built = {page: SimpleNamespace(stage=stage) for page in ("index", *pages)}
@@ -906,6 +907,7 @@ def test_an_answer_about_the_platform_waits_for_its_page_and_its_stage() -> None
         assert list(content["alltag"]["places"]) == [f"antwort.{key}" for key in left]
         lagen = content["lagen"]
         assert {*lagen["site"]["answers"], *lagen["near"]["zum_konto"]} == {*left}
+        assert {rule["answer"] for rule in lagen["account_rules"]} == {"konto"} & {*left}
         return answers
 
     assert list(of(1, "konto")) == ["kontakt"]
@@ -1111,6 +1113,7 @@ def test_the_rules_for_hard_situations_lead_to_answers_that_exist(
         "claims": ["anspruch"],
         "site": {"named": ["seite"], "answers": [], "account": "nah"}
         | {"sure": "nah", "office": "nah", "help": "hilfe"},
+        "account_rules": [{"all": ["nah"], "none": [], "answer": "fern"}],
         "near": {"nah": ["fern"]},
     }
     bauen.situations(broken, known)
