@@ -14,36 +14,45 @@ const GUIDE = guide.answer; // der Weg zur Auskunft
 const idsOf = (keys) => keys.map((key) => `antwort.${key}`);
 const { answers } = read("antworten");
 
-const places = [
-  ...Object.entries(answers).map(([key, { question, also = [], text }]) => ({ id: `antwort.${key}`, kind: "answer", title: question, also, text })),
-  { id: "c-2.3", kind: "decision", title: "C-2.3 Witwerrenten nach dem Urteil des EGMR", text: "" },
-  { id: "grenzen", kind: "page", title: "Behandelt das Modell Frauen und Männer gleich?", text: "" },
-].map((place) => ({ ...place, link: `${place.id}.html`, page: "" }));
-const index = {
-  ...INDEX,
-  places,
-  terms: termsOf(
-    places.map(({ title, also = [], text }) => ({ title, pieces: [{ text: `${also.join(" ")} ${text}` }] })),
-    INDEX.rules,
-  ),
-  situations: {
-    words: Object.fromEntries(Object.entries(words).map(([name, group]) => [name, group.map(String)])),
-    rules: rules.map(({ none = [], answers: keys, ...rule }) => ({ ...rule, none, answers: idsOf(keys) })),
-    guide: { ...guide, answer: `antwort.${GUIDE}` },
-    first,
-    claims: idsOf(claims),
-    own: idsOf(own),
-    site: {
-      ...site,
-      answers: idsOf([...site.answers, ...near[site.account]]),
-      account: idsOf(near[site.account]),
-      near: site.account,
-      help: `antwort.${site.help}`,
-      rules: accountRules.map((rule) => ({ ...rule, answer: `antwort.${rule.answer}` })),
+// Der Index mit allen Antworten, die es in dieser Stufe gibt. Vor Stufe 2 ist keine zum Konto dabei, wie im Bau (leave_out_waiting in bauen.py).
+function indexOf(stage) {
+  const isThere = (key) => (answers[key].stage ?? 0) <= stage;
+  const only = (keys) => idsOf(keys.filter(isThere));
+  const places = [
+    ...Object.entries(answers)
+      .filter(([key]) => isThere(key))
+      .map(([key, { question, also = [], text }]) => ({ id: `antwort.${key}`, kind: "answer", title: question, also, text })),
+    { id: "c-2.3", kind: "decision", title: "C-2.3 Witwerrenten nach dem Urteil des EGMR", text: "" },
+    { id: "grenzen", kind: "page", title: "Behandelt das Modell Frauen und Männer gleich?", text: "" },
+  ].map((place) => ({ ...place, link: `${place.id}.html`, page: "" }));
+  return {
+    ...INDEX,
+    places,
+    terms: termsOf(
+      places.map(({ title, also = [], text }) => ({ title, pieces: [{ text: `${also.join(" ")} ${text}` }] })),
+      INDEX.rules,
+    ),
+    situations: {
+      words: Object.fromEntries(Object.entries(words).map(([name, group]) => [name, group.map(String)])),
+      rules: rules.map(({ none = [], answers: keys, ...rule }) => ({ ...rule, none, answers: idsOf(keys) })),
+      guide: { ...guide, answer: `antwort.${GUIDE}` },
+      first,
+      claims: idsOf(claims),
+      own: idsOf(own),
+      site: {
+        ...site,
+        answers: only([...site.answers, ...near[site.account]]),
+        account: only(near[site.account]),
+        near: site.account,
+        help: `antwort.${site.help}`,
+        rules: accountRules.filter(({ answer }) => isThere(answer)).map((rule) => ({ ...rule, answer: `antwort.${rule.answer}` })),
+      },
+      near: Object.entries(near).map(([group, keys]) => ({ group, answers: only(keys) })),
     },
-    near: Object.entries(near).map(([group, keys]) => ({ group, answers: idsOf(keys) })),
-  },
-};
+  };
+}
+const index = indexOf(3);
+const before = indexOf(1); // ohne Konten
 const search = (one, text, options) => hitsFor(one, text, "", { kinds: ["answer"], ...options }).map(({ id }) => id.replace("antwort.", ""));
 const withoutRules = (text) => search({ ...index, situations: { ...index.situations, rules: [] } }, text);
 const found = (text, options = {}) => search(index, text, options);
@@ -66,7 +75,6 @@ const ASKED = {
     "Waisenrente",
     "Wer zahlt eine Halbwaisenrente?",
     "Hinterlassenenrente anmelden",
-    "Wo melde ich einen Todesfall?",
     "Ich bin geschieden und mein Exmann ist gestorben",
     "Mein Mann war pensioniert und ist gestorben. Was bekomme ich?",
     "Tödlicher Herzinfarkt meines Gatten",
@@ -118,6 +126,11 @@ const ASKED = {
     "zurück aus Spanien AHV",
     "Repatriierung nach zwanzig Jahren in Chile",
     "aus Peru heim, was ist mit der AHV?",
+  ],
+  todesfall_melden: [
+    "Wo melde ich einen Todesfall?",
+    "Mein Vater ist gestorben, muss ich seine AHV abmelden?",
+    "Üse Grosi isch gstorbe, mues me d Rente zruggäh?",
   ],
   pflege: ["Meine Mutter hat Demenz und braucht Hilfe beim Anziehen", "Vater kann nicht mehr alleine aufstehen, zahlt die AHV etwas?"],
   frueher_aufhoeren: ["Vorbezug mit 63", "Halbe Rente mit 63", "Ich will mit 63 in Rente", "Ich möchte mich frühpensionieren lassen"],
@@ -284,7 +297,7 @@ test("wer «ich» schreibt und die Seite bedienen will, bekommt die Bedienung, a
     "Wo fange ich beim Selbstrechnen an?": "rechner_bedienen",
     "Wie lese ich ab, was 2035 ist?": "zeitraum",
   };
-  for (const [text, key] of Object.entries(asked)) assert.deepEqual(found(text).slice(0, 2), [key, GUIDE], text);
+  for (const [text, key] of Object.entries(asked)) assert.deepEqual(search(before, text).slice(0, 2), [key, GUIDE], text);
 });
 
 test("eine Antwort zur Bedienung, die nur ungefähr passt, steht bei einer persönlichen Frage unter der Auskunft", () => {
@@ -303,7 +316,8 @@ test("ist unklar, ob jemand für sich fragt, steht die Auskunft unter den ersten
 });
 
 test("bei Fragen zu den Finanzen und zur Seite verdrängt die Auskunft nichts", () => {
-  const bare = (text) => search({ ...index, situations: undefined }, text);
+  const bare = (text) => search({ ...before, situations: undefined }, text);
+  const found = (text) => search(before, text);
   for (const text of [
     "Mein Kollege behauptet, die 13. Rente koste 10 Milliarden pro Jahr. Stimmt das?",
     "Was kostet mich ein Prozent mehr Mehrwertsteuer?",
@@ -342,6 +356,22 @@ test("Antworten zum Konto kommen nur, wenn die Frage ein Wort dazu nennt", () =>
   assert.equal(found("Einspruch gegen die Verfügung der IV")[0], GUIDE);
   // «Konto» heisst auch Bankkonto. Ohne ein klares Wort steht die Auskunft unter den ersten zwei.
   assert.ok(found("Name ändern nach der Heirat").slice(0, 2).includes(GUIDE), `${found("Name ändern nach der Heirat")}`);
+});
+
+test("solange es keine Konten gibt, ändert keine Regel dazu etwas", () => {
+  for (const text of ["Passwort vergessen", "Wie lösche ich mein Konto?", "Wie reiche ich meinen Vorschlag ein?"]) {
+    const keys = search(before, text, { count: 5 });
+    assert.deepEqual(
+      keys.filter((key) => near[site.account].includes(key)),
+      [],
+      text,
+    );
+  }
+  // Hier nimmt sonst der Vorschlag auf der Seite der Antwort zum Modell den Platz.
+  assert.deepEqual(
+    search(before, "Mein Vorschlag im Rechner"),
+    search({ ...before, situations: { ...before.situations, near: [] } }, "Mein Vorschlag im Rechner"),
+  );
 });
 
 test("wer einen Todesfall melden will, bekommt das Melden und nicht die Arten der Rente", () => {

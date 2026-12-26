@@ -90,7 +90,7 @@ export const QUESTIONS = [
   settled("wer «ich» schreibt, verliert die Antworten zur Bedienung", "(reads.isHard || share < UNSURE)", "(reads.isPersonal || share < UNSURE)"),
   settled(
     "eine ungefähre Antwort zur Bedienung verdrängt die Auskunft",
-    "  if (isPersonal && isSite && !namesSite && share < CLEAR) return 1;\n",
+    "  if (isSite && !namesSite && (isPersonal || isOffice) && share < CLEAR) return 1;",
     "",
   ),
   settled("wer die Seite nennt, findet ihre Bedienung nicht", " && !reads.namesSite", ""),

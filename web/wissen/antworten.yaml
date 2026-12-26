@@ -4666,9 +4666,9 @@ answers:
       - Andere E-Mail im Konto eintragen
     text: >-
       Öffnen Sie «Konto und Sicherheit» und klicken Sie bei «Ihre Mail» auf «Ändern». Wir schicken einen Code an
-      die neue Adresse. Bis Sie ihn eintippen, gilt die alte. Kommt keiner, schauen Sie im Spam nach und
-      versuchen Sie es in einer Stunde nochmals. Wir brauchen die Adresse nur zum Anmelden und für wichtige
-      Nachrichten. Sie erscheint nirgends auf der Seite.
+      die neue Adresse. Bis Sie ihn eintippen, gilt die alte. Jede Adresse geht nur für ein Konto. Kommt keiner,
+      schauen Sie im Spam nach und versuchen Sie es in einer Stunde nochmals. Wir brauchen die Adresse nur zum
+      Anmelden und für wichtige Nachrichten. Sie erscheint nirgends auf der Seite.
     stage: 2
     page: konto
     anchor: zugang

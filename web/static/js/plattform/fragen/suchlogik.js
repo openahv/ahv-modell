@@ -383,7 +383,8 @@ function readerOf({ situations, rules, terms }, text) {
   const isHard = !isCount && guide.hard.some(has); // ein Wort für eine schwere Lage
   // «Name ändern» kann das Konto auf dieser Seite meinen, «Name ändern nach der Heirat» meint die Ausgleichskasse.
   const isOffice = says(site.office);
-  const isAccount = says(site.sure) && !isOffice;
+  const hasAccounts = site.account.length > 0; // vor Stufe 2 gibt es dazu keine Antworten, und nichts davon gilt
+  const isAccount = hasAccounts && says(site.sure) && !isOffice;
   const names = isAccount || guide.other.some(says); // ein Wort für Finanzen, Politik, Modell oder Bedienung
   const isBroad = !isHard && guide.general.some(says);
   const isInNeed = guide.need.some(says);
@@ -397,11 +398,11 @@ function readerOf({ situations, rules, terms }, text) {
     isHard,
     namesSite: isAccount || site.named.some(says),
     isAccount, // meint sicher das Konto auf dieser Seite oder einen Vorschlag
-    isNearAccount: has(site.near), // könnte es meinen
+    isNearAccount: hasAccounts && has(site.near), // könnte es meinen
     isOffice, // handelt von der AHV, einem Amt oder der Politik
     // Antworten, zu denen die Frage nichts nennt. «Der Ständerat hat einen neuen Vorschlag zur AHV» meint keinen Vorschlag auf dieser Seite.
     unasked: situations.near
-      .filter(({ group }) => !has(group) || (group === site.near && isOffice && !says(site.sure)))
+      .filter(({ group }) => !has(group) || (group === site.near && (isOffice || says(site.aside)) && !says(site.sure)))
       .flatMap(({ answers }) => answers),
     fits: ({ all, none }) => all.every(has) && !none.some(says),
     isPersonal: isHard ? isSelf || !names : isSelf && !names, // fragt für sich oder eine nahe Person
@@ -428,8 +429,8 @@ function guideRank({ claims, own, site }, reads, { top, isNamed, share, about, i
   // «die Schrift auf dem Handy» fragt nach der Seite, nicht nach der Rente. Nennt niemand die Seite, muss die Antwort deutlich passen: «Vom Gerüst gefallen, was bekommt er?»
   const isSite = site.answers.includes(top.id);
   // «Neue Adresse melden»: Meint jemand die Mail-Adresse hier oder die Wohnadresse bei der AHV? Dann stehen beide Wege da.
-  if (isSite && isNearAccount && !isAccount && (!namesSite || site.account.includes(top.id)))
-    return (isPersonal && isOffice) || share < UNSURE ? 1 : 2;
+  if (site.account.includes(top.id) && !isAccount) return (isPersonal && isOffice) || share < UNSURE ? 1 : 2;
+  if (isSite && isNearAccount && !namesSite && !isPersonal) return 2;
   // Weder ein «ich» noch ein Zeichen für etwas Allgemeines: «Stelle verloren mit 61, AHV Beiträge weiter?». Dann steht die Auskunft wenigstens an zweiter Stelle.
   if (!isPersonal && !isSite && !isOther && !isBroad && !isPlain && !isTitle()) return isOwn ? 1 : 2;
   if (isSite && !namesSite && (isPersonal || isOffice) && share < CLEAR) return 1; // «Adresse ändern AHV» meint nicht den Link zu einer Einstellung

@@ -54,7 +54,14 @@ words:
   ]
   erganzung: [el, erganz*]
   # Nach dem Todesfall kam noch eine Rente
-  zurueckzahlen: [chunnt d rente no, chunt d rente no, kommt die rente noch, rente kommt noch, rente lauft weiter, rente ging weiter, ging weiter, weiter aufs konto, weiterhin rente, nomol cho, nomal cho, nochmals cho, zruck, zuruck, wie lang chunnt, wie lange kommt, fordert, ruckforder*, geld zuruck, gald zrugg, zruggah, zrugggah, zrugga, zurucknehmen, no cho, noch gekommen, uf s konto cho, aufs konto gekommen, weiter uberwiesen, weiter bezahlt, noch uberwiesen, nochmals rente, noch eine rente, no ne rante, zuruckgeforder*, zuruckforder*, todesmonat*, sterbemonat*, zuruckzahl*, zruggzahl*, zruckzahl*, zruggzalle, zruggzale, zuruckgeben, zuruckuberweis*, zruggga, zrugg ga, behalten]
+  zurueckzahlen: [
+    chunnt d rente no, chunt d rente no, kommt die rente noch, rente kommt noch, rente lauft weiter, rente ging weiter, ging weiter, weiter aufs konto, weiterhin rente,
+    nomol cho, nomal cho, nochmals cho, zruck, zuruck, wie lang chunnt, wie lange kommt, fordert, ruckforder*, geld zuruck, gald zrugg, zruggah, zrugggah, zrugga,
+    zurucknehmen, no cho, noch gekommen, uf s konto cho, aufs konto gekommen, weiter uberwiesen, weiter bezahlt, noch uberwiesen, nochmals rente, noch eine rente,
+    no ne rante, zuruckgeforder*, zuruckforder*, todesmonat*, sterbemonat*, zuruckzahl*, zruggzahl*, zruckzahl*, zruggzalle, zruggzale, zuruckgeben, zuruckuberweis*,
+    zruggga, zrugg ga, behalten, chunnt immer no, chunt immer no, kommt immer noch, immer no rente, immer noch rente, immer no cho, lauft immer no, wird weiter bezahlt,
+    weiterbezahlt, wiiterzahlt
+  ]
   # Wer nach einem Todesfall wissen will, was er bekommt und wo man sich meldet. Nur dann steht die Antwort dazu zuoberst. Andere fragen nach dem Erbe, nach einer
   # Rechnung oder nach den Kosten der Beerdigung.
   todfrage: [
@@ -273,7 +280,7 @@ words:
   ]
   s_app: [
     authenticator*, authentikator*, sechsstellig*, sechs ziffern, code vo de app, code von der app, code aus der app, code us de app, code der app, app code, appcode,
-    einmalcode*, qr code, qr, qrcode
+    einmalcode*, qr code, qr, qrcode, stellige code, stelliger code, stellige zahlencode, zahlencode*, 6 stellig*, sechs stellig*, 6stellig*
   ]
   s_faktor: [
     zwei faktor*, zweifaktor*, zweiter faktor, zweiten faktor, zwoite faktor, 2fa, 2 faktor, passkey*, fingerabdruck*, fingerprint, gesichtserkennung, zweites gerat,
@@ -420,7 +427,7 @@ words:
     geknackt, gchnackt, nie auf diesem gerat
   ]
   a_abmelden: [
-    abmeld*, ausloggen, uslogge, ausgeloggt, abmalde, abzumelden
+    abmeld*, ausloggen, uslogge, ausgeloggt, abmalde, abzumelden, melde ich mich ab, mich wieder ab, melde mich ab, mald i mi ab, mi wider ab, logge ich mich aus
   ]
   s_anmelden: [
     login*, einlog*, eingeloggt, einzulogg*, iilogg*, ilogg*, anmelden, amalde, aamalde, aamelde, anmeldung, melde ich mich, mald i mi, malde i mi, angemeldet, anzumelden
@@ -435,7 +442,7 @@ words:
   kein_konto_wort: [
     variante, varianten, regler*, einstellung*, szenari*, rechner, excel, csv, tabelle*, zahlen, zahle, modell, modells, rechnung, rechnungen, rechenfehler*, github,
     fehlermeldung*, redaktion, zeitung, urheber*, schieberegler*, eingaben, klasse, referat, grafik, grafiken, grafike, kurve, kurven, diagramm*, schaubild*, karte,
-    hintergrund, server, daten sind
+    hintergrund, server, daten sind, quelle*
   ]
   a_neu: [
     eroffn*, uftue, uftuen, uftoh, anlegen, anlege, erstell*, neues konto, neu registrier*
@@ -501,6 +508,16 @@ words:
   a_eure: [
     eure e mail, eure mail, eure mailadresse, eure emailadresse, eure adresse, euch erreichen, euch schreiben, euch eine mail, oichi mail, eui mail
   ]
+  a_nicht_hinein: [
+    numm ine, nume ine, numme ine, nimm ine, nimme ine, nid ine, nod ine, ned ine, numm ie, nume ie, nid ie, nod ie, nicht mehr hinein, nicht hinein, nicht mehr rein,
+    nicht rein, zugang verweigert, kein zugang, keinen zugang, zugriff verweigert, ausgesperrt, usgsperrt, usgschperrt
+  ]
+  a_falsch_geschrieben: [
+    falsch geschrieben, vertippt, falsch gschribe, tippfehler, schreibfehler, falsch drin, falsch erfasst
+  ]
+  a_team_entscheid: [
+    entscheid vom team, entscheid des teams, entscheid von euch, euer entscheid, eurem entscheid, team hat abgelehnt, team lehnt
+  ]
   # Damit geht es sicher um das Konto auf dieser Seite oder um Vorschläge, ausser es steht ein Wort aus nicht_konto da. «Konto» allein steht nicht hier, denn es heisst
   # auch Bankkonto oder AHV-Konto
   konto: [
@@ -514,13 +531,13 @@ words:
     vorschlag andere, vorschlag loschen, vorschlag losche, vorschlag zuruckziehen, vorschlag zuruckziehe, vorschlag speichern, vorschlag teilen, vorschlag kopieren,
     vorschlag hochladen, vorschlag weg, vorschlag finden, eigenen vorschlag, vorschlag von mir, reformvorschlag*, mi vorschlag, min vorschlag, mim vorschlag,
     mine vorschlag, mini vorschlag, meine idee, meine ideen, mini idee, eigene idee*, eigeti idee, entwurf, entwurfe, entwurfs, geheimer link, geheimen link, notiz*,
-    notize, weglegen, weggelegt, einwilligung*, einreich*, eingereicht*, reiche ich, reich ich, iireich*, eingeschickt, veroffentlich*, publizier*, freigeschaltet,
-    freischalt*, aufgeschaltet, meinen text, mein text, meinem text, min text, mim text, text verschwunden, text weg, text ist weg, passkey*, sonderzeichen, fehlversuch*,
-    usgschperrt, usgsperrt, ausgesperrt, sechsstellig*, sechs ziffern, kontowiederherstellung*, wiederherstellungscode*, reservecode*, notfallcode*, aktivierungscode*,
-    aktivierigscode*, benachrichtigung*, abbestell*, pseudonym*, klarname*, anmeldeversuch*, identitatsprufung*, eigene reform, eigenen plan, eigene plan, eigenes konzept,
-    selber vorschlagen, idee fur, idee wag, idee zum, idee zur, ich idee, e idee, eine idee, versionsverlauf*, reformidee*, konto hier, konto auf dieser seite,
-    konto bei euch, gastzugang, einladung, mitautor*, gemeinsam bearbeiten, zweitprufung*, pflichtfeld*, ins profil, team entscheid, entscheid des teams,
-    entscheid vom team, eures teams, euer team
+    notize, weglegen, weggelegt, veroffentlich*, publizier*, freigeschaltet, freischalt*, aufgeschaltet, meinen text, mein text, meinem text, min text, mim text,
+    text verschwunden, text weg, text ist weg, passkey*, sonderzeichen, fehlversuch*, usgschperrt, usgsperrt, ausgesperrt, sechsstellig*, sechs ziffern,
+    kontowiederherstellung*, wiederherstellungscode*, reservecode*, notfallcode*, aktivierungscode*, aktivierigscode*, pseudonym*, klarname*, anmeldeversuch*,
+    identitatsprufung*, eigene reform, eigenen plan, eigene plan, eigenes konzept, selber vorschlagen, idee fur, idee wag, idee zum, idee zur, ich idee, e idee, eine idee,
+    versionsverlauf*, reformidee*, konto hier, konto auf dieser seite, konto bei euch, gastzugang, mitautor*, gemeinsam bearbeiten, zweitprufung*, pflichtfeld*,
+    ins profil, team entscheid, entscheid des teams, entscheid vom team, eures teams, euer team, ohne konto, ohni konto, ohne anmeldung, ohni anmeldung, ohne login,
+    ohni login, ohne registrierung, ohne anmelden, konto notig, brauche ich ein konto, brauch ich ein konto, brauche ich konto
   ]
   # Wörter, ohne die eine Frage kaum das Konto auf dieser Seite oder einen eigenen Vorschlag meint. Viele davon heissen auch etwas anderes
   zum_konto: [
@@ -559,7 +576,8 @@ words:
     uberschreiben, stornier*, verstoss, hetze, beleidig*, zum anschauen, vorschau, empfanger, anhang, aahang, nicht gefunden, memo, kommentar*, nochelifere, nachliefer*,
     entziehen, entziehe, zweitprufung*, pflichtfeld*, meine sachen, mini sache, was ich geschrieben habe, reglerstellig*, nachweis*, die person bin, offentlich*,
     alles loschen, alles losche, losche ich alles, ich alles losche, mensch bin, aaluegt, anschaut, angeschaut, usem netz, us em netz, aus dem netz, alte version,
-    alten version, fruhere version, fruheren version, letzte version, vorherige version, altere version, beweisen, bewise, vermerke
+    alten version, fruhere version, fruheren version, letzte version, vorherige version, altere version, beweisen, bewise, vermerke, zahlencode*, stellige, stelliger,
+    6 stellig*, sechs stellig*, alles von mir, alles vo mir, hier weg, do wag, mich wieder ab, melde ich mich ab, melde mich ab, reklamier*, zugang verweigert
   ]
   # Damit geht es um die AHV, um ein Amt oder um die Politik und nicht um das Konto auf dieser Seite, auch wenn ein Wort dafür dasteht: «Name ändern nach der Heirat»
   nicht_konto: [
@@ -572,7 +590,10 @@ words:
     putzfrau*, putzhilfe*, haushaltshilfe*, hausangestellt*, nanny, babysitter*, angestellt*, mitarbeiter*, lehrling*, firma, selbstandig*, selbststandig*, verein, kind,
     kinder, chind, baby, ahv ausweis, ahv uswis, versicherungsausweis*, versichertenausweis*, auslanderausweis*, "*rente", "*renten", "*rante", ausweis b, ausweis c,
     ausweis l, ausweis f, ausweis n, aufenthalt*, arbeite, arbeiten, gearbeitet, schaffe, gschaffet, gschafft, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69,
-    70, 71, pensioniert, pensionierung, vorbezug, putzhilf
+    70, 71, pensioniert, pensionierung, vorbezug, putzhilf, erganzungsleistung*, erganzig*, leistung*, hilflosenentschadigung*, hilflosen*, pflegeheim*, altersheim*, heim,
+    antrag*, arztzeugnis*, zeugnis, portal, schalter, taggeld*, kundigung*, gekundigt, partei*, regierung*, gesetz*, heutigen recht, vorsorge, saule, pk, freizugigkeit*,
+    vollmacht*, beistand*, erbschaft*, erbe, todesfall*, gstorbe, gschtorbe, verstorben*, zivilstandsamt*, zemis, bewilligung*, formular*, unterlage*, bescheinigung*,
+    lebensbescheinigung*, lohnausweis*, post, postkonto, eahv, e ahv, kartli, karte, ahv karte, abgelaufen
   ]
   # Einspruch heisst es bei uns. Bei der AHV und der IV heisst es Einsprache, aber viele sagen Einspruch
   # Ein zweites Anliegen: Nach der Scheidung oder einem Todesfall geht es um den Namen oder die Adresse, nicht um eine Rente
@@ -580,7 +601,16 @@ words:
   # Was man dem Amt mitteilt oder von ihm will
   amt_sache: [adresse*, adrass*, name, namen, bankkonto, neues konto, neue konto, nois konto, neus konto, kontonummer, zahladresse*, ausweis, uswis, unterlagen, formular*, nummer]
   # Der Arbeitgeber rechnet nicht ab
-  nicht_abgerechnet: [zahlt nicht ein, zahlt sie nicht ein, nicht einbezahlt, nicht einbezahlt, zahlt nid ii, zalt nid ii, zahlt nod ii, nid iizahlt, nod iizahlt, nie iizahlt, nie einbezahlt, rechnet nicht ab, nicht abgerechnet, ohne abrechnung]
+  arbeitgeber: [chef, chefin, arbeitgeber*, firma, boss, betrieb, meister, arbeitsgeber]
+  nicht_abgerechnet: [nicht ein, nid ii, nod ii, ned ii, nicht einbezahlt, nid iizahlt, nod iizahlt, ned iizahlt, nie iizahlt, nie einbezahlt, nicht abgerechnet, rechnet nicht ab, ohne abrechnung, schwarz]
+  # Das erwartete Geld ist nicht gekommen
+  nicht_gekommen: [
+    nicht gekommen, nicht angekommen, nicht eingetroffen, nicht erhalten, nicht bekommen, nicht uberwiesen, nicht ausbezahlt, ausgeblieben, noch nicht da, nod cho, nid cho, ned cho, nod acho, nid acho, ned acho, nod da,
+    nid da, no nut cho, nut cho, noch nichts gekommen, nichts gekommen, nichts erhalten, nichts bekommen, nut ubercho
+  ]
+  zahlung: [rente, rante, renten, geld, gald, zahlung, uberweisung, ahv]
+  kein_geld: [kein geld, keis gald, kei gald, keine rente, kei rente, kei rante, ohne geld, keine zahlung, niemand nimmt ab, niemer nimmt ab, nimmt niemand ab, nimmt niemer ab, niemand antwortet, niemand erreichbar]
+  seit_monaten: [seit, sit, sid, monat, monate, monaten, monet, monate, wochen, wuche, diesen monat, das monet, nimmt ab, telefon]
   einspruch_wort: [einspruch*, rekurs*, beschwerde*]
   amt_wort: [ahv, iv, ausgleichskasse*, usglichskasse*, kasse, verfugung*, rentenentscheid*, el, erganz*, ahv entscheid, vorbescheid*, sva]
   # Wer Menschen zählt, fragt nicht für sich, auch wenn eine Witwe oder ein Ehemann vorkommt
@@ -655,14 +685,14 @@ rules:
   - {lage: krank, all: [krank], none: [hilflos, krank_nicht, statistik, geld_des_staates], answers: [invaliditaet, iv_unterschied]}
   - {lage: krank, weak: true, all: [nicht, arbeiten, gesundheit], none: [krank_nicht, statistik, geld_des_staates], answers: [invaliditaet, iv_unterschied]}
   # Jemand kommt zurück
-  - {lage: ausland, all: [wieder_da], none: [fremde, statistik], answers: [rueckkehr, beitragsluecke, zwei_laender]}
-  - {lage: ausland, all: [zuruckkehren], none: [weggehen, fremde, statistik], answers: [rueckkehr, beitragsluecke, zwei_laender]}
-  - {lage: ausland, all: [zuruck, ausland], none: [weggehen, fremde, statistik, geld_des_staates], answers: [rueckkehr, beitragsluecke, zwei_laender]}
-  - {lage: ausland, weak: true, all: [zuruck, schweiz, person], none: [weggehen, fremde, statistik, geld_des_staates], answers: [rueckkehr, beitragsluecke, zwei_laender]}
+  - {lage: ausland, all: [wieder_da], none: [a_einreichen, fremde, statistik], answers: [rueckkehr, beitragsluecke, zwei_laender]}
+  - {lage: ausland, all: [zuruckkehren], none: [a_einreichen, weggehen, fremde, statistik], answers: [rueckkehr, beitragsluecke, zwei_laender]}
+  - {lage: ausland, all: [zuruck, ausland], none: [a_einreichen, weggehen, fremde, statistik, geld_des_staates], answers: [rueckkehr, beitragsluecke, zwei_laender]}
+  - {lage: ausland, weak: true, all: [zuruck, schweiz, person], none: [a_einreichen, weggehen, fremde, statistik, geld_des_staates], answers: [rueckkehr, beitragsluecke, zwei_laender]}
   - {lage: ausland, all: [entsandt], none: [fremde, statistik, geld_des_staates, dreizehnte], answers: [persoenliche_fragen, zwei_laender, auslandschweizer]}
-  - {lage: ausland, all: [zuruck, land], none: [weggehen, fremde, statistik], answers: [rueckkehr, beitragsluecke, zwei_laender]}
-  - {lage: ausland, all: [heim, land], none: [weggehen, fremde, statistik, geld_des_staates], answers: [rueckkehr, beitragsluecke, zwei_laender]}
-  - {lage: ausland, weak: true, all: [land, frueher_dort, dauer, person], none: [weggehen, fremde, statistik], answers: [rueckkehr, beitragsluecke, zwei_laender]}
+  - {lage: ausland, all: [zuruck, land], none: [a_einreichen, weggehen, fremde, statistik], answers: [rueckkehr, beitragsluecke, zwei_laender]}
+  - {lage: ausland, all: [heim, land], none: [a_einreichen, weggehen, fremde, statistik, geld_des_staates], answers: [rueckkehr, beitragsluecke, zwei_laender]}
+  - {lage: ausland, weak: true, all: [land, frueher_dort, dauer, person], none: [a_einreichen, weggehen, fremde, statistik], answers: [rueckkehr, beitragsluecke, zwei_laender]}
   # Jemand will früher aufhören
   - {lage: fruher, all: [fruher], none: [tod, hinterlassene, krank, statistik, modell, geld_des_staates, dreizehnte, damals], answers: [frueher_aufhoeren, teilrente]}
   - {lage: fruher, all: [rente_mit_63], none: [tod, hinterlassene, krank, statistik, modell, geld_des_staates, dreizehnte, damals], answers: [frueher_aufhoeren, teilrente]}
@@ -672,7 +702,9 @@ rules:
   # Wer sich gegen einen Entscheid der AHV oder der IV wehrt, meint nicht den Einspruch bei uns
   - {lage: amt, weak: true, all: [einspruch_wort, amt_wort], answers: [persoenliche_fragen]}
   - {lage: amt, weak: true, all: [amt_sache, amt_wort], none: [modell, statistik, geld_des_staates], answers: [persoenliche_fragen]}
-  - {lage: amt, weak: true, all: [nicht_abgerechnet], none: [modell, statistik], answers: [persoenliche_fragen, beitragsluecke]}
+  - {lage: amt, weak: true, all: [arbeitgeber, nicht_abgerechnet], none: [modell, statistik], answers: [persoenliche_fragen, beitragsluecke]}
+  - {lage: amt, weak: true, all: [nicht_gekommen, zahlung], none: [modell, statistik, geld_des_staates], answers: [persoenliche_fragen, auszahlung]}
+  - {lage: amt, weak: true, all: [kein_geld, seit_monaten], none: [modell, statistik, geld_des_staates], answers: [persoenliche_fragen, auszahlung]}
   # Das Netz: gilt nur, wenn keine Regel oben zutrifft und die Suche raten müsste (unsure). Die Ausgleichskasse ist dann nie falsch.
   - {lage: unklar, unsure: true, all: [tod, pensioniert], none: [war_pensioniert, statistik, modell, geld_des_staates], answers: [verwitwet, todesfall, persoenliche_fragen]}
   - {lage: unklar, unsure: true, all: [tod], none: [statistik, modell, geld_des_staates], answers: [todesfall, vorher_sterben, persoenliche_fragen]}
@@ -703,6 +735,7 @@ account_rules:
   - {all: [a_nachricht], none: [s_vorschlag, s_registrieren, kein_konto_wort], answer: konto_nachrichten}
   - {all: [a_beleidigung], none: [a_verloren, kein_konto_wort], answer: vorschlag_melden}
   - {all: [s_person], none: [], answer: konto_person}
+  - {all: [s_name, a_falsch_geschrieben], none: [s_vorschlag, kein_konto_wort], answer: konto_name}
   - {all: [s_registrieren, a_loeschen], none: [], answer: konto_loeschen}
   - {all: [s_konto, a_loeschen], none: [], answer: konto_loeschen}
   - {all: [s_alles, a_loeschen], none: [kein_konto_wort, s_notiz, a_stand, s_browser], answer: konto_loeschen}
@@ -716,9 +749,11 @@ account_rules:
   - {all: [s_notiz], none: [a_abstellen], answer: vorschlag_notizen}
   - {all: [a_ablehnen, s_vorschlag], none: [kein_konto_wort], answer: einspruch}
   - {all: [einspruch_wort], none: [kein_konto_wort], answer: einspruch}
+  - {all: [a_team_entscheid], none: [kein_konto_wort], answer: einspruch}
   - {all: [a_andere, s_vorschlag], none: [kein_konto_wort], answer: vorschlaege_lesen}
   - {all: [a_mitschreiben, s_vorschlag], none: [kein_konto_wort], answer: vorschlag_aendern}
   - {all: [a_mitschreiben_klar], none: [kein_konto_wort], answer: vorschlag_aendern}
+  - {all: [s_link, s_mail], none: [kein_konto_wort, s_vorschlag], answer: konto_passwort}
   - {all: [s_link, a_abstellen], none: [kein_konto_wort], answer: vorschlag_link}
   - {all: [s_link, s_vorschlag], none: [kein_konto_wort], answer: vorschlag_link}
   - {all: [a_zurueck, s_vorschlag], none: [a_loeschen, kein_konto_wort], answer: vorschlag_zurueckziehen}
@@ -746,6 +781,8 @@ account_rules:
   - {all: [s_konto, a_wozu], none: [], answer: konto_wozu}
   - {all: [s_konto, a_eroeffnen], none: [], answer: konto_eroeffnen}
   - {all: [a_abmelden], none: [kein_konto_wort], answer: konto_anmelden}
+  - {all: [a_nicht_hinein], none: [kein_konto_wort], answer: konto_geraet_verloren}
+  - {all: [s_link], none: [kein_konto_wort], answer: vorschlag_link}
   - {all: [s_login], none: [], answer: konto_anmelden}
   - {all: [s_anmelden, a_hier], none: [kein_konto_wort], answer: konto_anmelden}
   - {all: [a_ablehnung], none: [kein_konto_wort], answer: einspruch}
@@ -792,19 +829,21 @@ site:
     rechner_bedienen, rechner_dauer, zuruecksetzen, varianten_vergleichen, regler_grenzen, zeitraum, farben, schatten, einstellung_teilen, barrierefrei, grafik_bild,
     franken_statt_prozent, szenario_wechseln, rechner_laedt_nicht, linie_bewegt_sich_nicht, variante_weg, variante_loeschen, praesentation, csv_excel, einbetten,
     link_spaeter, antwortet_ki, zielsuche, was_einstellen, regler_handy, fachbegriffe, selbst_installieren, methodenbericht, sprachen, herunterladen, code, verwenden,
-    schule, zitieren, mitmachen, fehler_melden, fehler_korrigiert, kontakt, datenschutz, vortraege
+    schule, zitieren, mitmachen, fehler_melden, fehler_korrigiert, kontakt, datenschutz, vortraege, eigene_grafik
   ]
   account: zum_konto # dazu jene unten, die bei dieser Wortgruppe stehen: Antworten zum Konto auf dieser Seite und zu eigenen Vorschlägen
   sure: konto
   office: nicht_konto
+  aside: kein_konto_wort
   help: kontakt # wenn es sicher um das Konto geht und keine Antwort passt
 
 # Antworten, die nur kommen, wenn die Frage ein Wort aus der Gruppe nennt, bei der sie stehen, oder genau so bei ihnen steht. So nehmen sie keiner anderen Frage
 # den Platz weg: «AHV-Karte verloren, neue Nummer?» meint nicht das Konto auf dieser Seite.
 near:
   tod: [todesfall_melden]
+  s_grafik: [eigene_grafik]
   zum_konto: [
     konto_wozu, konto_eroeffnen, konto_anmelden, konto_passwort, konto_zugang, konto_app, konto_geraet_verloren, konto_ersatzcodes, konto_mail, konto_nachrichten, konto_name,
     konto_person, konto_geraete, konto_daten, konto_loeschen, konto_gesperrt, vorschlag_anfangen, vorschlag_finden, vorschlag_stand,
-    vorschlag_loeschen, vorschlag_notizen, vorschlag_einreichen, vorschlag_aendern, vorschlag_zurueckziehen, vorschlaege_lesen, vorschlag_melden, vorschlag_link, vorschlag_privat, einspruch, eigene_grafik
+    vorschlag_loeschen, vorschlag_notizen, vorschlag_einreichen, vorschlag_aendern, vorschlag_zurueckziehen, vorschlaege_lesen, vorschlag_melden, vorschlag_link, vorschlag_privat, einspruch
   ]
