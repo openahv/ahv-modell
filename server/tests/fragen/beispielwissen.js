@@ -185,6 +185,8 @@ const RULES = {
   stop: "ab alles auch auf aus bei damit dann gibt was das dem den denn der des die dieser diesem ein eine einem eines er es für im in ist ja mit nach nein nicht oder sie sind so um und unter von wann was wenn wer wie zu zum es".split(
     " ",
   ),
+  dialect: ["isch", "mer", "ha", "wett", "mues", "wieviel"],
+  correct: ["witer", "abgeben", "verstoht"],
   endings: [
     ["innen", "in"],
     ["ungen", "ung", "ern", "end", "en", "er", "es", "em", "et", "e", "n", "s"],

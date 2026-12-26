@@ -31,6 +31,7 @@ const CLEAR = 0.7; // ab diesem Anteil steht auch bei einer persönlichen Frage 
 const SHORT_ASKED = 5; // «Mein Mami ist gestorben» sagt mit so wenigen Wörtern alles
 const OTHER_MATTER = 0.4; // ab diesem Anteil spricht eine Antwort zu etwas anderem dafür, dass es nicht nur um den Todesfall geht
 const UNSURE = 0.5; // unter diesem Anteil der möglichen Punkte ist die beste Antwort auf eine persönliche Frage nur geraten
+const LOST = 0.4; // darunter hat die Suche die Frage nicht verstanden
 const LEAST_ASKING = 20; // so viele Punkte braucht eine Stelle für «Wie viel bekomme ich?», eine Frage ohne Wort zum Thema
 
 // Alle Wörter eines Textes, klein und ohne Umlautpunkte (all_words() in suchindex.py).
@@ -321,6 +322,7 @@ const SAME_SOUND = [
 ];
 const SHORT_WORD = 4;
 const sounds = new Map();
+const phrases = new Map();
 function soundOf(word, isStart = false) {
   if (word.length <= SHORT_WORD) return word;
   const key = `${word}${isStart ? "*" : ""}`;
@@ -330,11 +332,17 @@ function soundOf(word, isStart = false) {
   }
   return sounds.get(key);
 }
-const phraseSound = (entry) =>
-  entry
-    .split(" ")
-    .map((word) => soundOf(word))
-    .join(" ");
+function phraseSound(entry) {
+  if (!phrases.has(entry))
+    phrases.set(
+      entry,
+      entry
+        .split(" ")
+        .map((word) => soundOf(word))
+        .join(" "),
+    );
+  return phrases.get(entry);
+}
 
 // Ob eine Frage eines dieser Wörter enthält. «waise*» trifft jedes Wort, das so beginnt, «*unfall» jedes, das so endet. odd: die Wörter der Frage, die auf der
 // Seite nirgends stehen. Nur sie können Tippfehler sein: «behandelt» ist kein falsch geschriebenes «behindert».
@@ -365,15 +373,21 @@ function isUnsure(index, text) {
 
 // Liest eine Frage mit den Wortgruppen der Lagen. has: ob ein Wort der Gruppe dasteht, says: ob es ohne Tippfehler dasteht, fits: ob eine Regel zutrifft.
 function readerOf({ situations, rules, terms }, text) {
-  const { words, guide } = situations;
+  const { words, guide, site } = situations;
   const typed = allWords(text);
   const spoken = typed.map((word) => soundOf(word));
-  const odd = typed.filter((word) => !Object.hasOwn(terms, stem(word, rules)));
+  // Ein Füllwort steht in keinem Text und ist doch kein Tippfehler: «Was geschieht, wenn …» meint nicht «geschieden».
+  const isKnown = (word) => rules.stop.includes(word) || rules.correct.includes(word) || Object.hasOwn(terms, stem(word, rules));
+  const odd = typed.filter((word) => !isKnown(word));
   const has = (group) => hasOne(words[group], { typed, spoken, odd });
   const says = (group) => hasOne(words[group], { typed, spoken, odd: [] }); // Was eine Regel ausschliesst, darf kein Tippfehler sein
   const isCount = says(guide.count); // «Wie viele Menschen bekommen eine Rente, weil der Ehemann gestorben ist?»
   const isHard = !isCount && guide.hard.some(has); // ein Wort für eine schwere Lage
-  const names = guide.other.some(says); // ein Wort für Finanzen, Politik, Modell oder Bedienung
+  // «Name ändern» kann das Konto auf dieser Seite meinen, «Name ändern nach der Heirat» meint die Ausgleichskasse.
+  const isOffice = says(site.office);
+  const hasAccounts = site.account.length > 0; // vor Stufe 2 gibt es dazu keine Antworten, und nichts davon gilt
+  const isAccount = hasAccounts && says(site.sure) && !isOffice;
+  const names = isAccount || guide.other.some(says); // ein Wort für Finanzen, Politik, Modell oder Bedienung
   const isBroad = !isHard && guide.general.some(says);
   const isInNeed = guide.need.some(says);
   const isFactual = isCount || names || isBroad || guide.factual.some(says);
@@ -384,36 +398,74 @@ function readerOf({ situations, rules, terms }, text) {
     has,
     says,
     isHard,
-    namesSite: says(situations.site.named),
+    namesSite: isAccount || site.named.some(says),
+    isAccount, // meint sicher das Konto auf dieser Seite oder einen Vorschlag
+    isNearAccount: hasAccounts && has(site.near), // könnte es meinen
+    isOffice, // handelt von der AHV, einem Amt oder der Politik
+    // Antworten, zu denen die Frage nichts nennt. «Der Ständerat hat einen neuen Vorschlag zur AHV» meint keinen Vorschlag auf dieser Seite.
+    unasked: situations.near
+      .filter(({ group }) => !has(group) || (group === site.near && (isOffice || says(site.aside)) && !says(site.sure)))
+      .flatMap(({ answers }) => answers),
     fits: ({ all, none }) => all.every(has) && !none.some(says),
     isPersonal: isHard ? isSelf || !names : isSelf && !names, // fragt für sich oder eine nahe Person
     isMe,
+    isPension: guide.pension.some(says), // nennt die Rente oder das Geld
+    isBare: typed.every((word) => rules.stop.includes(word) || word.length <= 2), // «wann chunnt's» sagt nicht, worum es geht
     isInNeed,
+    isDialect: typed.some((word) => rules.dialect.includes(word)),
     isOther: names && !isHard, // handelt klar von etwas anderem
     isGeneral: names || isBroad || !(isHard || isInNeed || isMe), // klingt eher allgemein, auch wenn «mein» darin steht
     isBroad,
+    isCount, // zählt Menschen und fragt nicht für sich
     isPlain: !isSelf && isFactual, // niemand spricht von sich, und die Frage ist sachlich
   };
 }
 
 // An welcher Stelle der Weg zur Auskunft steht, wenn keine Regel gilt: 1, 2 oder 0 für gar nicht. top: der erste Treffer, isNamed: die Frage steht genau so bei ihm,
 // share: sein Anteil der möglichen Punkte, about: die Frage hat ein Wort zum Thema, isTitle: die Frage ist der Titel irgendeiner Stelle.
-function guideRank({ claims, own, site }, reads, { top, isNamed, share, about, isTitle }) {
-  const { isPersonal, isMe, isInNeed, isOther, isGeneral, isBroad, isPlain, namesSite } = reads;
+function guideRank({ claims, own, site }, reads, { top, isNamed, isTopic, share, about, isTitle }) {
+  const {
+    isPersonal,
+    isMe,
+    isPension,
+    isBare,
+    isInNeed,
+    isDialect,
+    isOther,
+    isGeneral,
+    isBroad,
+    isCount,
+    isPlain,
+    namesSite,
+    isAccount,
+    isNearAccount,
+    isOffice,
+  } = reads;
   // «ausgesteuert mit 61, wie weiter»: besser die Auskunft als ein leeres Feld
-  if (!top) return isMe || (isPersonal && !isPlain) || (about && !isOther && !isBroad) ? 1 : 0;
-  if (isNamed) return isPersonal ? 2 : 0;
+  if (!top) return isMe || isBare || (isPersonal && !isPlain) || (about && !isOther && !isBroad) ? 1 : 0;
   // Nach Punkten stimmt bei der eigenen Rente nur jede zweite Antwort, auch wenn sie gut zu passen scheint. Darum steht dann die Auskunft zuoberst, auch ohne «ich»:
   // «Rente nicht gekommen diesen Monat».
   const isOwn = own.includes(top.id);
+  if (isNamed || isTopic) return isPersonal || (isTopic && ((isMe && isPension) || isOwn)) ? 2 : 0;
   // «die Schrift auf dem Handy» fragt nach der Seite, nicht nach der Rente. Nennt niemand die Seite, muss die Antwort deutlich passen: «Vom Gerüst gefallen, was bekommt er?»
   const isSite = site.answers.includes(top.id);
+  // «Neue Adresse melden»: Meint jemand die Mail-Adresse hier oder die Wohnadresse bei der AHV? Dann stehen beide Wege da.
+  if (site.account.includes(top.id) && !isAccount) return (isPersonal && isOffice) || share < UNSURE ? 1 : 2;
+  if (isSite && isNearAccount && !namesSite && !isPersonal) return 2;
   // Weder ein «ich» noch ein Zeichen für etwas Allgemeines: «Stelle verloren mit 61, AHV Beiträge weiter?». Dann steht die Auskunft wenigstens an zweiter Stelle.
-  if (!isPersonal && !isSite && !isOther && !isBroad && !isPlain && !isTitle()) return isOwn ? 1 : 2;
-  if (isPersonal && isSite && !namesSite && share < CLEAR) return 1;
-  const isGuessed = !isSite && ((isOwn && (isMe || !isGeneral)) || (!isGeneral && (isInNeed || share < CLEAR)));
+  if (!isPersonal && !isSite && !isOther && !isBroad && !isPlain && !isTitle()) return isOwn || share < UNSURE ? 1 : 2;
+  if (isSite && !namesSite && (isPersonal || isOffice) && share < CLEAR) return 1; // «Adresse ändern AHV» meint nicht den Link zu einer Einstellung
+  // In Mundart kennt die Suche oft nur ein Wort der Frage. Dann passt schnell etwas scheinbar gut: «I wett mit 62 höre, wieviel wird mer abzoge?»
+  const isGuessed = !isSite && ((isOwn && (isMe || !isGeneral)) || (!isGeneral && (isInNeed || (isMe && isDialect) || share < CLEAR)));
   if (isPersonal && !isPlain && (isGuessed || claims.includes(top.id))) return 1;
-  return isPersonal || (isMe && isOwn) ? 2 : 0; // «13. Rente, bekomm ich die auch mit IV?» handelt von beidem
+  // Das letzte Netz: Passt die beste Antwort kaum, hat die Suche die Frage nicht verstanden. «IV Revision Brief bekommen Angst» klingt nach Politik und meint sich selbst.
+  const isLost = !isSite && !isAccount && share < LOST;
+  // Eine Antwort zur eigenen Rente steht nie ohne den Weg zur Auskunft da, auch wenn niemand «ich» schreibt: «Erbschaft bekommen, EL weg?». Passt sie nicht deutlich,
+  // steht er zuoberst.
+  if (isOwn && !isPersonal && !isCount && share < UNSURE) return 1;
+  // «Meine Frau wird 64, ändert sich dann meine Rente?» nennt auch etwas Allgemeines und meint doch sich.
+  const isAboutMe = isMe && isPension && !isSite;
+  return isPersonal || isOwn || isAboutMe || isLost ? 2 : 0; // «13. Rente, bekomm ich die auch mit IV?» handelt von beidem
 }
 
 // Stellt den Weg zur Auskunft unter die ersten zwei. Ist die erste Antwort falsch, bleibt so niemand ohne Hilfe.
@@ -421,8 +473,9 @@ const withGuide = (list, guide) => (list[0] === guide ? list : [...list.slice(0,
 
 // Die Antworten, die für eine solche Frage feststehen, die beste zuerst. Leer, wenn keine Regel zutrifft. Steht die Frage genau so bei einer Antwort, kommt diese
 // zuerst. Ist sie der Titel einer anderen Stelle («Witwerrenten nach dem Urteil des EGMR»), sucht jemand diese, und es gilt keine Regel.
-function settledAnswers(index, text, { fits, has, says, isPlain }) {
+function settledAnswers(index, text, { fits, has, says, isPlain, isAccount, isHard, unasked }) {
   const { situations, places, rules } = index;
+  if (isAccount && !isHard) return []; // «Vorschlag zurückziehen» meint keine Rückkehr in die Schweiz
   const fitting = situations.rules.filter(fits);
   const asked = formsOf(text, false, rules);
   const exact = places.filter((place) => place.kind !== "term" && likeness(place, asked, rules) === 1);
@@ -445,7 +498,7 @@ function settledAnswers(index, text, { fits, has, says, isPlain }) {
   const [{ lage, weak, asks }, second] = each;
   const isWeak = weak || (asks && !says(asks) && allWords(text).length > SHORT_ASKED);
   const agreed = () => {
-    const top = ranked(index, text).find(({ place }) => place.kind === "answer");
+    const top = ranked(index, text).find(({ place }) => place.kind === "answer" && !unasked.includes(place.id));
     if (lage !== first) return !second && !has(first) && top?.place.id === best[0];
     const known = situations.rules.filter((rule) => rule.lage === first).flatMap(({ answers }) => answers);
     return !top || known.includes(top.place.id) || top.subject < OTHER_MATTER * bestPossible(index, text);
@@ -505,6 +558,7 @@ export function hitsFor(index, question, page = "", { count = 3, kinds = null, w
     const { id, kind, page: where, title, link, earlier = false } = place;
     return { id, kind, page: where, title, sentence: lineOf(place, today), link, earlier, unread: isUnread(place, today) };
   };
+  let first = { isNamed: false, share: 0 }; // ob die Frage genau so beim ersten Treffer steht, und sonst sein Anteil der möglichen Punkte
   // Steht für eine Lage fest, welche Antworten gelten, kommt keine andere dazu.
   const { situations } = index;
   const reads = situations && (!kinds || kinds.includes("answer")) ? readerOf(index, text) : null;
@@ -512,13 +566,31 @@ export function hitsFor(index, question, page = "", { count = 3, kinds = null, w
   // «Vom Gerüst gefallen, was bekommt er?» hat nichts mit «Einstellung teilen» zu tun. Solche Antworten braucht nur, wer die Seite oder den Rechner nennt.
   const asked = formsOf(text, false, index.rules);
   const isExact = (place) => likeness(place, asked, index.rules) === 1;
-  const isAside = (place, share) =>
-    reads && situations.site.answers.includes(place.id) && (reads.isHard || share < UNSURE) && !reads.namesSite && !isExact(place);
-  let first = { isNamed: false, share: 0 }; // ob die Frage genau so beim ersten Treffer steht, und sonst sein Anteil der möglichen Punkte
+  const isAside = (place, share) => {
+    if (!reads || isExact(place)) return false;
+    // «AHV-Karte verloren, neue Nummer?» meint nicht das Konto auf dieser Seite. Dafür muss die Frage etwas nennen, das dazu gehört.
+    if (reads.unasked.includes(place.id)) return true;
+    if (!situations.site.answers.includes(place.id)) return reads.isAccount && !reads.isHard;
+    return (reads.isHard || share < UNSURE) && !reads.namesSite;
+  };
   found.push(...settled.slice(0, count).map(hitOf));
+  // Beim Konto sagen Sache und Absicht zusammen genauer als Punkte, was jemand will: «Han mi bim Name vertippt». Steht die Frage genau so bei einer Antwort, gilt diese.
+  // Bei häufigen Fragen zu den Finanzen und zur Bedienung auch, ausser jemand fragt für sich.
+  const isRuled = (rule) => !reads.unasked.includes(rule.answer) && reads.fits(rule);
+  const ruled =
+    reads &&
+    !settled.length &&
+    !reads.isHard &&
+    (situations.site.rules.find(isRuled) ?? ((!reads.isPersonal || reads.namesSite) && situations.topics.find(isRuled)));
+  const answer =
+    ruled && !index.places.some((place) => place.kind === "answer" && isExact(place)) && index.places.find(({ id }) => id === ruled.answer);
+  if (answer && isValid(answer)) {
+    found.push(hitOf(answer));
+    first = { isNamed: false, share: 1, isTopic: situations.topics.includes(ruled) };
+  }
   for (const { place, score, subject } of ranked(index, text, page)) {
     if (found.length >= count) break;
-    if (place.kind === "answer" && (settled.length || isAside(place, subject / best))) continue;
+    if (place === answer || (place.kind === "answer" && (settled.length || isAside(place, subject / best)))) continue;
     // «wann» allein macht noch keinen Treffer. Sagt eine Frage gar nicht, worum es geht, ist alles nur geraten.
     if (about ? !subject : !weak || score < LEAST_ASKING) continue;
     if (found.length <= settled.length && subject < (weak ? WEAK_MATCH : LEAST_MATCH) * best) continue;
@@ -532,6 +604,9 @@ export function hitsFor(index, question, page = "", { count = 3, kinds = null, w
     found.splice(origin < 0 ? found.length : origin, 1, hitOf(place));
   }
   if (settled.length) return found;
+  // Geht es sicher um das Konto und passt keine Antwort, hilft das Team und nicht die Ausgleichskasse.
+  const help = !found.length && reads?.isAccount && index.places.find(({ id }) => id === situations.site.help);
+  if (help && isValid(help)) found.push(hitOf(help));
   const guide = reads && index.places.find(({ id }) => id === situations.guide.answer);
   if (guide && isValid(guide) && found[0]?.id !== guide.id) {
     const rank = guideRank(situations, reads, { top: found[0], ...first, about, isTitle: () => index.places.some(isExact) });

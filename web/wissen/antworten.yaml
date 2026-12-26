@@ -17,6 +17,10 @@
 # holds     was im Export gelten muss, damit die Antwort stimmt. Gilt es nicht mehr, bricht der Bau ab
 # only_if   Schalter in web/site.yaml, der an sein muss
 # page      Seite der Plattform, die es dafür braucht. Fehlt sie in diesem Bau (frühere Stufe), fehlt auch die Antwort
+# anchor    Karte auf dieser Seite, zu der der Link führt. Sie steht in DRAWN in bauen.py
+# stage     Stufe der Plattform, ab der die Antwort gilt. Die Seiten zum Konto gibt es schon in Stufe 1, dort hat aber nur
+#           das Team ein Konto
+# text_2    die Antwort in Stufe 2, wenn dort etwas anderes gilt (Konten nur mit Einladung)
 # until     der letzte Tag, an dem die Antwort stimmt. Danach zeigt die Suche sie nicht mehr, und der Bau erinnert daran
 #
 # Schreibweise: einfache Wörter, kurze Sätze, keine Gedankenstriche, keine Semikolons, kein Urteil über Reformen.
@@ -1978,6 +1982,25 @@ answers:
       ihrer Seite, an wen Sie sich wenden. Haben Sie selbst schon eine Altersrente, kann sich auch diese ändern. Das
       amtliche Merkblatt erklärt alles Weitere.
     read: [amt.hinterlassene, amt.hinterlassene-ausland, amt.altersrente]
+
+  todesfall_melden:
+    # ATSG, SR 830.1, Artikel 31 Absatz 1, https://www.fedlex.admin.ch/eli/cc/2002/510/de, Merkblatt 3.01 der Informationsstelle AHV/IV, Ziffer 2, Stand
+    # 1. Januar 2026, https://www.ahv-iv.ch/p/3.01.d, und die Seite der Zentralen Ausgleichsstelle,
+    # https://www.zas.admin.ch/de/meldung-eines-todesfalles, alle gelesen am 26.12.2026
+    question: Wem melde ich, dass jemand mit einer AHV-Rente gestorben ist?
+    also:
+      - Wer muss der AHV einen Todesfall melden?
+      - Mein Vater ist gestorben. Muss ich seine AHV abmelden?
+      - Todesfall melden
+      - Rente abmelden nach einem Todesfall
+      - Nach dem Tod kam noch eine Rente. Was mache ich?
+    text: >-
+      Der Ausgleichskasse, die der verstorbenen Person die Rente bezahlt hat. Das Gesetz verlangt es auch von den
+      Angehörigen. Hat die Schweizerische Ausgleichskasse bezahlt, etwa weil die Person im Ausland wohnte, melden Sie es
+      ihr auf ihrer Seite. Der Anspruch auf die Altersrente endet mit dem Monat, in dem die Person gestorben ist. Kam
+      danach noch Geld, fragen Sie die Ausgleichskasse, wie es weitergeht. Dort erfahren Sie auch, ob Sie oder die Kinder
+      eine Rente für Hinterbliebene bekommen.
+    read: [amt.todesfall-melden, amt.altersrente, amt.hinterlassene]
 
   invaliditaet:
     # Merkblatt 4.04, Ziffer 1, Stand 1. Januar 2025, https://www.ahv-iv.ch/p/4.04.d, und Merkblatt 6.05, Ziffer «Auskünfte», beide gelesen am 25.12.2026
@@ -4487,6 +4510,533 @@ answers:
       mit «In einen Vortrag».
     page: folien
     read: [folien]
+
+  # Konto und eigene Vorschläge. Knöpfe und Fristen am Code und an web/texts/de/plattform/ geprüft am 26.12.2026, ein Test vergleicht die Namen der Knöpfe
+  konto_wozu:
+    question: Brauche ich ein Konto?
+    also:
+      - Wozu ist das Konto gut?
+      - Was kann ich mit einem Konto machen?
+      - Geht das auch ohne Registrierung?
+      - Konto auf dieser Seite
+    text: >-
+      Zum Lesen und Rechnen nicht. Es kostet nichts. Auch Varianten im Rechner speichern Sie ohne Konto, sie
+      liegen dann nur in Ihrem Browser. Mit einem Konto speichern Sie eigene Vorschläge, Grafiken, Vorträge und
+      Notizen und finden sie auf jedem Gerät wieder, an dem Sie sich anmelden. Alles bleibt privat, bis Sie es
+      teilen oder veröffentlichen. Mit Ihrem AHV-Konto bei der Ausgleichskasse hat das nichts zu tun.
+    text_2: >-
+      Zum Lesen und Rechnen nicht, ausser für die Vorschläge der Fachleute. Die lesen zurzeit nur Leute mit
+      einem Konto. Es kostet nichts. Auch Varianten im Rechner speichern Sie ohne Konto, sie liegen dann nur in
+      Ihrem Browser. Mit einem Konto speichern Sie eigene Vorschläge und Notizen und finden sie auf jedem Gerät
+      wieder, an dem Sie sich anmelden. Alles bleibt privat, bis Sie es teilen oder veröffentlichen. Mit Ihrem
+      AHV-Konto bei der Ausgleichskasse hat das nichts zu tun.
+    stage: 2
+    page: konto-erstellen
+    read: [konto-erstellen]
+
+  konto_eroeffnen:
+    question: Wie eröffne ich ein Konto?
+    also:
+      - Wie registriere ich mich?
+      - Konto erstellen
+      - Wie bekomme ich einen Zugang?
+      - Kann sich hier jeder anmelden und mitmachen?
+    text: >-
+      Öffnen Sie die Seite «Anmelden» und dort «Ich habe noch kein Konto». Sie geben Ihre Mail-Adresse ein und
+      tippen den Code aus unserer Mail ab. Danach richten Sie Fingerabdruck, Gesicht oder PIN ein, oder ein
+      Passwort mit einer App. Kommt keine Mail, schauen Sie im Spam nach. Am Schluss zeigen wir Ihnen zehn
+      Ersatzcodes. Damit kommen Sie wieder hinein, wenn Sie Ihr Gerät verlieren.
+    text_2: >-
+      Zurzeit geht das nur mit einer Einladung von uns. Öffnen Sie den Link darin und nehmen Sie die
+      Mail-Adresse, an die sie ging. Sie tippen den Code aus unserer Mail ab und richten Fingerabdruck, Gesicht
+      oder PIN ein, oder ein Passwort mit einer App. Kommt keine Mail, schauen Sie im Spam nach. Am Schluss
+      zeigen wir Ihnen zehn Ersatzcodes. Damit kommen Sie wieder hinein, wenn Sie Ihr Gerät verlieren.
+    stage: 2
+    page: konto-erstellen
+    read: [konto-erstellen]
+
+  konto_anmelden:
+    question: Wie melde ich mich auf dieser Seite an?
+    also:
+      - Wo ist das Login?
+      - Wie logge ich mich ein?
+      - Wie melde ich mich wieder ab?
+      - Wie lange bleibe ich angemeldet?
+      - Einloggen mit Fingerabdruck
+    text: >-
+      Klicken Sie oben rechts auf «Anmelden». Am einfachsten geht es mit Fingerabdruck, Gesicht oder PIN. Sonst
+      nehmen Sie Mail-Adresse, Passwort und den Code aus Ihrer App. Setzen Sie den Haken bei «Das ist mein
+      Gerät», bleiben Sie bis zu dreissig Tage angemeldet, ausser Sie kommen sieben Tage lang nicht vorbei. Ohne
+      Haken endet die Sitzung nach zwei Stunden Pause oder wenn Sie den Browser schliessen. Abmelden können Sie
+      sich oben rechts bei Ihrem Namen.
+    stage: 2
+    page: anmelden
+    read: [anmelden]
+
+  konto_passwort:
+    question: Ich habe mein Passwort vergessen. Was nun?
+    also:
+      - Wie setze ich mein Passwort zurück?
+      - Wie ändere ich mein Passwort?
+      - Passwort vergessen
+      - Der Link für das neue Passwort geht nicht
+    text: >-
+      Wählen Sie auf der Seite «Anmelden» den Punkt «Passwort vergessen». Wir schicken Ihnen einen Link, der
+      zehn Minuten und nur einmal gilt. Damit wählen Sie ein neues Passwort mit mindestens acht Zeichen. Gut
+      sind vier Wörter, die nicht zusammenpassen. Den Code aus der App brauchen Sie weiterhin. Geht nach zu
+      vielen falschen Versuchen nichts mehr, kommen Sie mit einem Code aus der Mail weiter. Kennen Sie das alte
+      Passwort noch, ändern Sie es unter «Konto und Sicherheit» mit «Passwort ändern».
+    stage: 2
+    page: anmelden
+    read: [anmelden]
+
+  konto_zugang:
+    question: Wie richte ich ein zweites Gerät oder die App für den Code ein?
+    also:
+      - Wie funktioniert der zweite Faktor?
+      - Warum genügt ein Passwort nicht?
+      - Neues Handy, wie verbinde ich die App?
+      - Fingerabdruck einrichten
+      - Zwei-Faktor-Anmeldung
+    text: >-
+      Öffnen Sie oben rechts bei Ihrem Namen «Konto und Sicherheit». Unter «Anmelden» nehmen Sie mit
+      «Dazunehmen» ein weiteres Gerät mit Fingerabdruck, Gesicht oder PIN dazu. Dort richten Sie auch «Passwort
+      und App» ein oder verbinden eine «Neue App». Ein Passwort allein genügt nicht, denn was Sie
+      veröffentlichen, steht unter Ihrem echten Namen. Mit zwei Geräten sperren Sie sich nicht aus.
+    stage: 2
+    page: konto
+    anchor: zugang
+    read: [konto]
+
+  konto_app:
+    question: Der Code aus der App stimmt nicht. Was tun?
+    also:
+      - Welche App brauche ich für den Code?
+      - Ich kann das Bild mit der App nicht scannen
+      - Der sechsstellige Code wird abgelehnt
+      - Authenticator App einrichten
+    text: >-
+      Der Code wechselt alle dreissig Sekunden. Tippen Sie den ein, den die App gerade zeigt, und schauen Sie,
+      ob die Uhr Ihres Handys richtig geht. Es geht jede App für Anmeldecodes, zum Beispiel Google
+      Authenticator, Microsoft Authenticator oder die App Passwörter auf dem iPhone. Lässt sich das Bild beim
+      Einrichten nicht scannen, tippen Sie den Schlüssel darunter ein. Kommen Sie gar nicht hinein, wählen Sie
+      auf der Seite «Anmelden» den Punkt «Ich komme nicht mehr hinein».
+    stage: 2
+    page: anmelden
+    read: [anmelden]
+
+  konto_geraet_verloren:
+    question: Ich habe mein Gerät verloren. Wie komme ich wieder in mein Konto?
+    also:
+      - Ich komme nicht mehr in mein Konto
+      - Handy weg, wie melde ich mich jetzt an?
+      - Die App mit den Codes ist gelöscht
+      - Ich habe keine Ersatzcodes mehr
+      - Zugang verloren
+    text: >-
+      Wählen Sie auf der Seite «Anmelden» den Punkt «Ich komme nicht mehr hinein». Sie brauchen einen Code aus
+      der Mail und einen Ihrer zehn Ersatzcodes. Danach richten Sie den Zugang neu ein. Das verlorene Gerät
+      kommt nicht mehr hinein, und Ihre Arbeit bleibt erhalten. Haben Sie keinen Ersatzcode mehr, schreiben Sie
+      dort dem Team. Dann dauert es mindestens drei Tage, damit niemand Ihr Konto übernehmen kann.
+    stage: 2
+    page: anmelden
+    read: [anmelden]
+
+  konto_ersatzcodes:
+    question: Wo finde ich meine Ersatzcodes?
+    also:
+      - Wozu sind die zehn Ersatzcodes?
+      - Ersatzcodes neu erstellen
+      - Kann ich die Ersatzcodes nochmals anzeigen?
+      - Was mache ich mit den Codes beim Eröffnen?
+    text: >-
+      Wir zeigen sie nur einmal, gleich nach dem Erstellen. Nochmals zeigen können wir sie nicht. Fehlen sie
+      Ihnen, wählen Sie unter «Konto und Sicherheit» bei den Ersatzcodes «Neu erstellen». Die alten gelten dann
+      nicht mehr. Jeder Code funktioniert nur einmal. Er hilft Ihnen, wenn Sie Ihr Gerät verlieren, darum
+      bewahren Sie die Codes am besten ausgedruckt auf und nicht auf demselben Gerät.
+    stage: 2
+    page: konto
+    anchor: zugang
+    read: [konto]
+
+  konto_mail:
+    question: Wie ändere ich meine Mail-Adresse?
+    also:
+      - Ich habe eine neue Mail-Adresse
+      - Wer sieht meine Mail-Adresse?
+      - Es kommt kein Code per Mail
+      - Andere E-Mail im Konto eintragen
+    text: >-
+      Öffnen Sie «Konto und Sicherheit» und klicken Sie bei «Ihre Mail» auf «Ändern». Wir schicken einen Code an
+      die neue Adresse. Bis Sie ihn eintippen, gilt die alte. Jede Adresse geht nur für ein Konto. Kommt keiner,
+      schauen Sie im Spam nach und versuchen Sie es in einer Stunde nochmals. Wir brauchen die Adresse nur zum
+      Anmelden und für wichtige Nachrichten. Sie erscheint nirgends auf der Seite.
+    stage: 2
+    page: konto
+    anchor: zugang
+    read: [konto]
+
+  konto_nachrichten:
+    question: Welche Mails bekomme ich, und wo antworte ich dem Team?
+    also:
+      - Kann ich die Mails abstellen?
+      - Bekomme ich Bescheid, wenn das Team entschieden hat?
+      - Das Team hat mir eine Frage gestellt. Wo antworte ich?
+      - Benachrichtigungen
+    text: >-
+      Wir schreiben nur, wenn es für Ihr Konto oder Ihre Vorschläge wichtig ist, zum Beispiel wenn das Team
+      entschieden hat oder wenn sich an Ihrem Zugang etwas ändert. Werbung schicken wir keine. Haben Sie uns
+      geschrieben, lesen Sie die Antwort oben rechts unter «Hilfe» bei «Meine Meldungen» und schreiben dort
+      zurück. Diese Mails lassen sich nicht einzeln abstellen.
+    stage: 2
+    page: konto
+    read: [konto]
+
+  konto_name:
+    question: Wie ändere ich meinen Namen und mein Profil?
+    also:
+      - Mein Name im Profil ist falsch geschrieben
+      - Wo gebe ich meine Interessenbindungen an?
+      - Wer sieht mein Profil?
+      - Tätigkeit im Profil ändern
+    text: >-
+      Unter «Konto und Sicherheit» steht Ihr «Öffentliches Profil». Mit «Ändern» passen Sie Namen, Tätigkeit und
+      Interessenbindungen an. Was Sie veröffentlichen, steht unter Ihrem echten Namen. Ist Ihre Person schon
+      bestätigt, schaut das Team einen neuen Namen oder eine neue Tätigkeit zuerst an, und bis dahin gilt das
+      Alte. Andere sehen Ihr Profil erst, wenn etwas von Ihnen öffentlich ist. Ihr Name bei der AHV ändert sich
+      dadurch nicht.
+    stage: 2
+    page: konto
+    anchor: profil
+    read: [konto]
+
+  konto_person:
+    question: Wie bestätige ich meine Person?
+    also:
+      - Warum muss ich zeigen, wer ich bin?
+      - Brauche ich dafür einen Ausweis?
+      - Wie lange dauert die Bestätigung?
+      - Identität bestätigen
+      - Person bestätigen ohne Organisation
+    text: >-
+      Das braucht es erst, wenn Sie etwas teilen oder veröffentlichen. Öffnen Sie «Konto und Sicherheit» und
+      dort «Person bestätigen». Sie wählen einen Weg, zum Beispiel einen Code an Ihre Mail-Adresse bei einer
+      Organisation, einen Link auf einer Webseite über Sie oder ein kurzes Gespräch per Video. Manchmal braucht
+      es zwei davon. Danach schaut es jemand aus dem Team an und antwortet innert vier Tagen. Einen Ausweis
+      brauchen wir nie.
+    stage: 2
+    page: konto
+    anchor: person
+    read: [konto]
+
+  konto_geraete:
+    question: Wo bin ich überall angemeldet?
+    also:
+      - Jemand Fremdes ist in meinem Konto
+      - Wie melde ich mich auf allen Geräten ab?
+      - Ich habe vergessen, mich am fremden Computer abzumelden
+      - Wurde mein Konto gehackt?
+    text: >-
+      Unter «Konto und Sicherheit» zeigt «Wo Sie angemeldet sind» jedes Gerät. Mit «Abmelden» beenden Sie eines,
+      mit «Überall abmelden» alle. Darunter sehen Sie, was mit dem Konto geschah, zum Beispiel ein falsches
+      Passwort. Erkennen Sie etwas nicht, melden Sie sich überall ab und richten Sie den Zugang neu ein.
+    stage: 2
+    page: konto
+    anchor: geraete
+    read: [konto]
+
+  konto_daten:
+    question: Wie lade ich alle meine Daten herunter?
+    also:
+      - Welche Daten habt ihr über mich?
+      - Kann ich mein Konto als Datei sichern?
+      - Wie ziehe ich meine Einwilligung zurück?
+      - Meine Daten exportieren
+    text: >-
+      Unter «Konto und Sicherheit» finden Sie bei «Meine Daten» den Punkt «Alles herunterladen». Sie bekommen
+      alles, was wir zu Ihrem Konto gespeichert haben, in einer Datei, auch Ihre Vorschläge und Notizen.
+      Meldungen, die Sie ohne Anmeldung geschickt haben, fehlen darin. Unter «Meine Daten» sehen Sie auch Ihre
+      Einwilligungen und können sie zurückziehen. Ohne die Einwilligung zum Speichern dürfen wir das Konto nicht
+      behalten und löschen es.
+    stage: 2
+    page: konto
+    anchor: daten
+    read: [konto]
+
+  konto_loeschen:
+    question: Wie lösche ich mein Konto?
+    also:
+      - Ich möchte mein Konto auflösen
+      - Was passiert mit meinen Vorschlägen, wenn ich das Konto lösche?
+      - Kann ich ein gelöschtes Konto zurückholen?
+      - Konto löschen
+      - Löscht ihr mein Konto, wenn ich lange nicht da war?
+    text: >-
+      Unter «Konto und Sicherheit» steht bei «Meine Daten» der Punkt «Konto löschen». Das gilt sofort und lässt
+      sich nicht rückgängig machen. Weg sind dann auch Ihre Vorschläge, Notizen und alles Öffentliche. Laden Sie
+      vorher herunter, was Sie behalten möchten. In den verschlüsselten Sicherungen dauert es höchstens dreissig
+      Tage. Was in seltenen Fällen nach einer Meldung bleiben muss, steht da, bevor Sie löschen. Waren Sie zwei
+      Jahre nicht da und ist nichts von Ihnen öffentlich, löschen wir das Konto nach zwei Mails von selbst.
+    stage: 2
+    page: konto
+    anchor: daten
+    read: [konto]
+
+  konto_gesperrt:
+    question: Mein Konto ist gesperrt. Was kann ich tun?
+    also:
+      - Warum hat das Team mein Konto gesperrt?
+      - Ich kann nichts mehr speichern, weil mein Konto gesperrt ist
+      - Konto gesperrt
+    text: >-
+      Den Grund haben wir Ihnen per Mail geschrieben. Unter «Konto und Sicherheit» können Sie weiterhin Ihre
+      Daten samt Ihren Vorschlägen herunterladen, das Konto löschen und sechs Monate lang «Einspruch erheben».
+      Schreiben und veröffentlichen können Sie nicht mehr. Was von Ihnen öffentlich war, sieht vorerst niemand.
+      Nach einem Einspruch entscheidet eine andere Person im Team. Kommen Sie nicht mehr hinein, schreiben Sie
+      uns oben rechts über «Hilfe». Das geht ohne Anmeldung.
+    stage: 2
+    page: konto
+    read: [konto]
+
+  vorschlag_anfangen:
+    question: Wie fange ich einen eigenen Vorschlag an?
+    also:
+      - Wo schreibe ich meinen Reformvorschlag?
+      - Neuer Vorschlag
+      - Kann ich meine Variante aus dem Rechner als Vorschlag übernehmen?
+      - Ich habe eine Idee für die AHV und möchte sie ausarbeiten
+    text: >-
+      Melden Sie sich an und öffnen Sie oben rechts bei Ihrem Namen «Mein Arbeitsplatz». Dort beginnen Sie mit
+      «Neuer Vorschlag». Beim ersten Mal heisst der Knopf «Ersten Vorschlag beginnen». Sie sagen, was sich
+      ändern soll und warum, und das Modell rechnet, was es bewirkt. Varianten aus dem Rechner in diesem Browser
+      können Sie dort übernehmen. Nur Sie sehen den Vorschlag, bis Sie es ändern.
+    stage: 2
+    page: arbeitsplatz
+    read: [arbeitsplatz]
+
+  vorschlag_finden:
+    question: Wo finde ich meine gespeicherten Vorschläge?
+    also:
+      - Mein Vorschlag ist weg
+      - Wie speichere ich meinen Vorschlag?
+      - Wo ist mein Entwurf von gestern?
+      - Sehe ich meine Vorschläge auch auf einem anderen Computer?
+      - Mein Arbeitsplatz
+    text: >-
+      Klicken Sie oben rechts auf Ihren Namen und dann auf «Mein Arbeitsplatz». Dort stehen alle. Gespeichert
+      wird von selbst. Steht oben im Vorschlag «Gespeichert», finden Sie ihn auf jedem Gerät, an dem Sie sich
+      anmelden. Fehlt einer, schauen Sie dort im Papierkorb nach. Er behält Weggelegtes dreissig Tage. Fehlt nur
+      ein Text, finden Sie frühere Stände unter «Verlauf». Varianten aus dem Rechner sind etwas anderes, sie
+      liegen nur in Ihrem Browser.
+    stage: 2
+    page: arbeitsplatz
+    read: [arbeitsplatz]
+
+  vorschlag_stand:
+    question: Wie hole ich einen früheren Stand meines Vorschlags zurück?
+    also:
+      - Ich habe meinen Vorschlag verschlimmbessert, geht das zurück?
+      - Frühere Version wiederherstellen
+      - Verlauf ansehen
+      - Kann ich einem Stand einen Namen geben?
+    text: >-
+      Öffnen Sie den Vorschlag im Arbeitsplatz und dort «Verlauf». Während Sie arbeiten, bleibt alle zehn
+      Minuten ein Stand liegen. Ansehen ändert nichts. Mit «Diesen Stand holen» gilt er wieder. Wird der Platz
+      knapp, fallen die ältesten weg. Stände, denen Sie einen Namen geben, bleiben.
+    stage: 2
+    page: arbeitsplatz
+    read: [arbeitsplatz]
+
+  vorschlag_loeschen:
+    question: Wie lösche ich einen Vorschlag?
+    also:
+      - Vorschlag aus dem Papierkorb zurückholen
+      - Was heisst Weglegen?
+      - Ich will einen Entwurf loswerden
+      - Wie leere ich den Papierkorb?
+    text: >-
+      Wählen Sie im Arbeitsplatz beim Vorschlag «Weglegen». Er liegt dann dreissig Tage im Papierkorb. Von dort
+      holen Sie ihn zurück oder löschen ihn endgültig. War er öffentlich, ist er für alle anderen sofort weg,
+      und das lässt sich nicht rückgängig machen. Soll er für Zitate lesbar bleiben, ziehen Sie ihn stattdessen
+      zurück.
+    stage: 2
+    page: arbeitsplatz
+    read: [arbeitsplatz]
+
+  vorschlag_notizen:
+    question: Wo finde ich meine Notizen?
+    also:
+      - Wer sieht meine Notizen?
+      - Wie schreibe ich eine Notiz zu einem Vorschlag?
+      - Notizen
+      - Notiz löschen
+    text: >-
+      Öffnen Sie einen Vorschlag im Arbeitsplatz und klicken Sie auf «Notizen». Dort wählen Sie, ob Sie jene zu
+      diesem Vorschlag oder alle sehen. Auf anderen Seiten öffnen Sie oben rechts bei Ihrem Namen «Notizen zu
+      dieser Seite» und wählen dort «Alle». Nur Sie sehen Ihre Notizen. Sie sind nie dabei, wenn Sie den
+      Vorschlag teilen oder veröffentlichen. Eine gelöschte Notiz ist sofort weg, für sie gibt es keinen
+      Papierkorb.
+    stage: 2
+    page: arbeitsplatz
+    read: [arbeitsplatz]
+
+  vorschlag_einreichen:
+    question: Wie veröffentliche ich meinen Vorschlag?
+    also:
+      - Wie reiche ich einen Vorschlag ein?
+      - Wie lange dauert es, bis mein Vorschlag erscheint?
+      - Warum ist mein Vorschlag noch nicht öffentlich?
+      - Wer prüft meinen Vorschlag?
+    text: >-
+      Zuerst muss das Team Ihre Person bestätigt haben. Dann öffnen Sie den Vorschlag im Arbeitsplatz und wählen
+      «Veröffentlichen». Dort sehen Sie, was noch leer ist und wie ihn andere sehen. Ein neuer Vorschlag
+      erscheint nicht sofort. Ein Mensch aus dem Team liest ihn und prüft die Regeln. Ob er gut ist, beurteilt
+      er nicht. Beim Einreichen steht, bis wann Sie eine Antwort bekommen oder wie viele neue Personen vor Ihnen
+      warten. Bei einem Nein steht dort der Grund. Ist alles gut, erscheint er mit Ihrem Namen.
+    stage: 2
+    page: arbeitsplatz
+    read: [arbeitsplatz]
+
+  vorschlag_aendern:
+    question: Wie ändere ich einen Vorschlag, den ich schon eingereicht habe?
+    also:
+      - Fehler im eingereichten Vorschlag korrigieren
+      - Meinen Vorschlag bearbeiten
+      - Kann jemand anderes an meinem Vorschlag mitschreiben?
+      - Vorschlag kopieren und eine zweite Variante machen
+      - Neue Fassung veröffentlichen
+    text: >-
+      Ändern Sie ihn im Arbeitsplatz und reichen Sie ihn unter «Veröffentlichen» nochmals ein. Wartet die letzte
+      Fassung noch auf das Team, ersetzt die neue sie. Ist er schon öffentlich und ändern Sie nur den Text,
+      erscheint die neue Fassung in der Regel sofort. Einen neuen Titel, neue Zahlen oder neue Angaben zur
+      Person schaut zuerst das Team an. Bearbeiten können nur Sie selbst. Für eine zweite Variante klicken Sie
+      in der Liste auf «Kopie».
+    stage: 2
+    page: arbeitsplatz
+    read: [arbeitsplatz]
+
+  vorschlag_zurueckziehen:
+    question: Wie ziehe ich einen Vorschlag zurück?
+    also:
+      - Kann ich einen veröffentlichten Vorschlag wieder entfernen?
+      - Eingereichte Fassung zurücknehmen
+      - Ich stehe nicht mehr hinter meinem Vorschlag
+      - Vorschlag zurückziehen
+    text: >-
+      Öffnen Sie den Vorschlag im Arbeitsplatz und dort «Veröffentlichen». Ganz unten steht «Vorschlag
+      zurückziehen». Er verschwindet aus der Liste, bleibt aber für Zitate mit einem Vermerk lesbar. Das lässt
+      sich nicht rückgängig machen. Wartet erst eine Fassung auf das Team, können Sie nur diese zurücknehmen.
+      Soll der Text ganz weg, legen Sie den Vorschlag in den Papierkorb.
+    stage: 2
+    page: arbeitsplatz
+    read: [arbeitsplatz]
+
+  vorschlag_link:
+    question: Wie zeige ich jemandem meinen Entwurf?
+    also:
+      - Geheimer Link
+      - Kann ich meinen Entwurf mit einer Kollegin teilen?
+      - Wie schalte ich den geheimen Link ab?
+      - Entwurf teilen, ohne ihn zu veröffentlichen
+    text: >-
+      Mit einem geheimen Link. Öffnen Sie den Vorschlag im Arbeitsplatz, klicken Sie auf «Wer kann das lesen?»
+      und dann auf «Geheimen Link erstellen». Zuerst muss das Team Ihre Person bestätigt haben. Wer den Link
+      hat, sieht immer den neusten Stand mit Ihrem Namen und kann ihn weitergeben. Ihre Notizen sind nie dabei.
+      Mit «Link abschalten» gilt er nicht mehr. Steht bei jemandem, dass der Link nicht mehr gilt, haben Sie ihn
+      zum Beispiel abgeschaltet oder erneuert, oder der Vorschlag ist zurückgezogen.
+    stage: 2
+    page: arbeitsplatz
+    read: [arbeitsplatz]
+
+  vorschlag_privat:
+    question: Wer kann meinen Vorschlag lesen?
+    also:
+      - Ist mein Entwurf privat?
+      - Sieht das Team, was ich schreibe?
+      - Können andere meine Vorschläge sehen, bevor ich sie veröffentliche?
+    text: >-
+      Nur Sie, bis Sie ihn teilen oder veröffentlichen. Im offenen Vorschlag steht das jederzeit unter «Wer kann
+      das lesen?». Reichen Sie ihn ein, liest ihn auch das Team. Zeigen Sie einen Entwurf mit einem geheimen
+      Link und meldet ihn jemand, sieht das Team eine Kopie der gemeldeten Stelle. Die zwei Personen, die sich
+      um den Server kümmern, könnten Entwürfe technisch lesen und tun das nur, wenn es für den Betrieb nötig
+      ist.
+    stage: 2
+    page: arbeitsplatz
+    read: [arbeitsplatz]
+
+  vorschlaege_lesen:
+    question: Wo finde ich die Vorschläge von anderen?
+    also:
+      - Welche Reformvorschläge haben andere gemacht?
+      - Vorschläge von Fachleuten ansehen
+      - Wo sehe ich die Ideen anderer Leute?
+    text: >-
+      Auf der Seite «Vorschläge von Fachleuten». Jeder Vorschlag gehört der Person, die ihn schreibt, und steht
+      unter ihrem bestätigten Namen. Sie sehen, was sie ändern möchte, warum und was es im Modell bewirkt.
+      OpenAHV rechnet alle gleich und empfiehlt keinen. Mit «Drucken» passt einer für eine Sitzung auf zwei
+      Seiten.
+    text_2: >-
+      Auf der Seite «Vorschläge von Fachleuten». Zurzeit lesen sie nur Leute mit einem Konto. Jeder Vorschlag
+      gehört der Person, die ihn schreibt, und steht unter ihrem bestätigten Namen. Sie sehen, was sie ändern
+      möchte, warum und was es im Modell bewirkt. OpenAHV rechnet alle gleich und empfiehlt keinen. Mit
+      «Drucken» passt einer für eine Sitzung auf zwei Seiten.
+    stage: 2
+    page: vorschlaege
+    read: [vorschlaege]
+
+  vorschlag_melden:
+    question: Wie melde ich einen Vorschlag, der nicht in Ordnung ist?
+    also:
+      - Jemand beleidigt mich in einem Vorschlag
+      - Jemand hat meinen Text kopiert und als seinen veröffentlicht
+      - Was passiert, nachdem ich einen Vorschlag gemeldet habe?
+      - Hetze oder falsche Angaben melden
+    text: >-
+      Öffnen Sie den Vorschlag und klicken Sie auf «Diesen Vorschlag melden». Dafür brauchen Sie kein Konto. Das
+      geht zum Beispiel bei einer Beleidigung, einer Drohung, privaten Angaben, einem falschen Namen oder wenn
+      jemand Ihren Text als eigenen ausgibt. Ein Mensch aus dem Team schaut es an und antwortet Ihnen. Eine
+      andere Meinung ist kein Grund, etwas zu verbergen.
+    text_2: >-
+      Öffnen Sie den Vorschlag und klicken Sie auf «Diesen Vorschlag melden». Dafür brauchen Sie kein Konto. Das
+      geht zum Beispiel bei einer Beleidigung, einer Drohung, privaten Angaben, einem falschen Namen oder wenn
+      jemand Ihren Text als eigenen ausgibt. Ein Mensch aus dem Team schaut es an und antwortet Ihnen. Eine
+      andere Meinung ist kein Grund, etwas zu verbergen. Ohne Konto lesen Sie Vorschläge zurzeit nur, wenn Ihnen
+      jemand einen geheimen Link schickt.
+    stage: 2
+    page: regeln
+    read: [regeln]
+
+  einspruch:
+    question: Wie erhebe ich Einspruch gegen einen Entscheid des Teams?
+    also:
+      - Mein Vorschlag wurde abgelehnt
+      - Das Team hat meinen Vorschlag verborgen
+      - Einspruch erheben
+      - Wer entscheidet über meinen Einspruch?
+    text: >-
+      Lehnt das Team einen Vorschlag oder Ihre Bestätigung ab oder verbirgt es etwas, nennt es die Regel oder
+      den Grund. Beim Entscheid steht «Einspruch erheben», bei einem Vorschlag unter «Veröffentlichen» bei der
+      betroffenen Fassung, bei einem abgeschalteten geheimen Link unter «Wer kann das lesen?», bei Ihrer Person
+      unter «Konto und Sicherheit». Das geht sechs Monate lang und kostet nichts. Dann entscheidet eine andere
+      Person im Team, meist innert vierzehn Tagen. Gegen einen Entscheid einer Ausgleichskasse oder der IV hilft
+      das nicht. Wie Sie sich dort wehren, steht in deren Entscheid.
+    stage: 2
+    page: regeln
+    read: [regeln]
+
+  eigene_grafik:
+    question: Wie mache ich eine eigene Grafik?
+    also:
+      - Kann ich selber ein Diagramm zusammenstellen?
+      - Eigene Grafiken
+      - Wo finde ich meine Grafiken?
+    text: >-
+      Auf der Seite «Eigene Grafiken» stellen Sie aus unseren Zahlen ein Bild zusammen. Sie wählen bis zu sechs
+      Reihen, die Jahre und die Form. Quelle, Jahre und Achse schreibt die Seite dazu. Sie brauchen dafür ein
+      Konto. Nur Sie sehen die Grafik, bis Sie es ändern.
+    stage: 3
+    page: grafik
+    read: [grafik]
 
   csv_excel:
     question: Warum sieht die CSV-Datei in Excel falsch aus?

@@ -9,33 +9,51 @@ import { INDEX, termsOf } from "./beispielwissen.js";
 
 const { hitsFor } = await import("../../../web/static/js/plattform/fragen/suchlogik.js");
 const read = (name) => parse(readFileSync(new URL(`../../../web/wissen/${name}.yaml`, import.meta.url), "utf8"));
-const { words, rules, guide, first, claims, own, site } = read("lagen");
+const { words, rules, guide, first, claims, own, site, near, account_rules: accountRules, topic_rules: topicRules } = read("lagen");
 const GUIDE = guide.answer; // der Weg zur Auskunft
 const idsOf = (keys) => keys.map((key) => `antwort.${key}`);
 const { answers } = read("antworten");
 
-const places = [
-  ...Object.entries(answers).map(([key, { question, also = [], text }]) => ({ id: `antwort.${key}`, kind: "answer", title: question, also, text })),
-  { id: "c-2.3", kind: "decision", title: "C-2.3 Witwerrenten nach dem Urteil des EGMR", text: "" },
-  { id: "grenzen", kind: "page", title: "Behandelt das Modell Frauen und Männer gleich?", text: "" },
-].map((place) => ({ ...place, link: `${place.id}.html`, page: "" }));
-const index = {
-  ...INDEX,
-  places,
-  terms: termsOf(
-    places.map(({ title, also = [], text }) => ({ title, pieces: [{ text: `${also.join(" ")} ${text}` }] })),
-    INDEX.rules,
-  ),
-  situations: {
-    words: Object.fromEntries(Object.entries(words).map(([name, group]) => [name, group.map(String)])),
-    rules: rules.map(({ none = [], answers: keys, ...rule }) => ({ ...rule, none, answers: idsOf(keys) })),
-    guide: { ...guide, answer: `antwort.${GUIDE}` },
-    first,
-    claims: idsOf(claims),
-    own: idsOf(own),
-    site: { ...site, answers: idsOf(site.answers) },
-  },
-};
+// Der Index mit allen Antworten, die es in dieser Stufe gibt. Vor Stufe 2 ist keine zum Konto dabei, wie im Bau (leave_out_waiting in bauen.py).
+function indexOf(stage) {
+  const isThere = (key) => (answers[key].stage ?? 0) <= stage;
+  const only = (keys) => idsOf(keys.filter(isThere));
+  const places = [
+    ...Object.entries(answers)
+      .filter(([key]) => isThere(key))
+      .map(([key, { question, also = [], text }]) => ({ id: `antwort.${key}`, kind: "answer", title: question, also, text })),
+    { id: "c-2.3", kind: "decision", title: "C-2.3 Witwerrenten nach dem Urteil des EGMR", text: "" },
+    { id: "grenzen", kind: "page", title: "Behandelt das Modell Frauen und Männer gleich?", text: "" },
+  ].map((place) => ({ ...place, link: `${place.id}.html`, page: "" }));
+  return {
+    ...INDEX,
+    places,
+    terms: termsOf(
+      places.map(({ title, also = [], text }) => ({ title, pieces: [{ text: `${also.join(" ")} ${text}` }] })),
+      INDEX.rules,
+    ),
+    situations: {
+      words: Object.fromEntries(Object.entries(words).map(([name, group]) => [name, group.map(String)])),
+      rules: rules.map(({ none = [], answers: keys, ...rule }) => ({ ...rule, none, answers: idsOf(keys) })),
+      guide: { ...guide, answer: `antwort.${GUIDE}` },
+      first,
+      claims: idsOf(claims),
+      own: idsOf(own),
+      site: {
+        ...site,
+        answers: only([...site.answers, ...near[site.account]]),
+        account: only(near[site.account]),
+        near: site.account,
+        help: `antwort.${site.help}`,
+        rules: accountRules.filter(({ answer }) => isThere(answer)).map((rule) => ({ ...rule, answer: `antwort.${rule.answer}` })),
+      },
+      topics: topicRules.filter(({ answer }) => isThere(answer)).map((rule) => ({ ...rule, answer: `antwort.${rule.answer}` })),
+      near: Object.entries(near).map(([group, keys]) => ({ group, answers: only(keys) })),
+    },
+  };
+}
+const index = indexOf(3);
+const before = indexOf(1); // ohne Konten
 const search = (one, text, options) => hitsFor(one, text, "", { kinds: ["answer"], ...options }).map(({ id }) => id.replace("antwort.", ""));
 const withoutRules = (text) => search({ ...index, situations: { ...index.situations, rules: [] } }, text);
 const found = (text, options = {}) => search(index, text, options);
@@ -58,7 +76,6 @@ const ASKED = {
     "Waisenrente",
     "Wer zahlt eine Halbwaisenrente?",
     "Hinterlassenenrente anmelden",
-    "Wo melde ich einen Todesfall?",
     "Ich bin geschieden und mein Exmann ist gestorben",
     "Mein Mann war pensioniert und ist gestorben. Was bekomme ich?",
     "Tödlicher Herzinfarkt meines Gatten",
@@ -110,6 +127,11 @@ const ASKED = {
     "zurück aus Spanien AHV",
     "Repatriierung nach zwanzig Jahren in Chile",
     "aus Peru heim, was ist mit der AHV?",
+  ],
+  todesfall_melden: [
+    "Wo melde ich einen Todesfall?",
+    "Mein Vater ist gestorben, muss ich seine AHV abmelden?",
+    "Üse Grosi isch gstorbe, mues me d Rente zruggäh?",
   ],
   pflege: ["Meine Mutter hat Demenz und braucht Hilfe beim Anziehen", "Vater kann nicht mehr alleine aufstehen, zahlt die AHV etwas?"],
   frueher_aufhoeren: ["Vorbezug mit 63", "Halbe Rente mit 63", "Ich will mit 63 in Rente", "Ich möchte mich frühpensionieren lassen"],
@@ -211,12 +233,7 @@ test("«Seid ihr» klingt wie «scheid» und meint doch keine Scheidung", () => 
 
 test("sachliche Fragen ohne «ich» behalten ihre Antwort, auch in Mundart", () => {
   const bare = (text) => search({ ...index, situations: undefined }, text);
-  for (const text of [
-    "Wie hoch ist die höchste Rente im Monat?",
-    "Welches Rentenalter gilt für Frauen?",
-    "Wie vill Rentner gits i de Schwiz?",
-    "Wer zahlt in die AHV ein?",
-  ])
+  for (const text of ["Welches Rentenalter gilt für Frauen?", "Wie vill Rentner gits i de Schwiz?", "Wer zahlt in die AHV ein?"])
     assert.equal(found(text)[0], bare(text)[0], `${text}: ${found(text)}`);
 });
 
@@ -276,7 +293,7 @@ test("wer «ich» schreibt und die Seite bedienen will, bekommt die Bedienung, a
     "Wo fange ich beim Selbstrechnen an?": "rechner_bedienen",
     "Wie lese ich ab, was 2035 ist?": "zeitraum",
   };
-  for (const [text, key] of Object.entries(asked)) assert.deepEqual(found(text).slice(0, 2), [key, GUIDE], text);
+  for (const [text, key] of Object.entries(asked)) assert.deepEqual(search(before, text).slice(0, 2), [key, GUIDE], text);
 });
 
 test("eine Antwort zur Bedienung, die nur ungefähr passt, steht bei einer persönlichen Frage unter der Auskunft", () => {
@@ -295,17 +312,22 @@ test("ist unklar, ob jemand für sich fragt, steht die Auskunft unter den ersten
 });
 
 test("bei Fragen zu den Finanzen und zur Seite verdrängt die Auskunft nichts", () => {
-  const bare = (text) => search({ ...index, situations: undefined }, text);
+  const bare = (text) => search({ ...before, situations: undefined }, text);
+  const found = (text) => search(before, text);
   for (const text of [
-    "Mein Kollege behauptet, die 13. Rente koste 10 Milliarden pro Jahr. Stimmt das?",
     "Was kostet mich ein Prozent mehr Mehrwertsteuer?",
     "Wie speichere ich mein Szenario, damit ich es morgen wieder habe?",
     "Wie setze ich alle Regler wieder auf den Ausgangswert zurück?",
-    "Darf der AHV Fonds in Aktien investieren? mein Nachbar sagt nein",
   ]) {
     assert.equal(found(text)[0], bare(text)[0], text);
     assert.ok(!found(text).slice(0, 2).includes(GUIDE), `${text}: ${found(text)}`);
   }
+  // Dieser Index kennt keine Alltagsfragen. Darum passt hier kaum etwas, und die Auskunft darf an zweiter Stelle stehen.
+  for (const text of [
+    "Mein Kollege behauptet, die 13. Rente koste 10 Milliarden pro Jahr. Stimmt das?",
+    "Darf der AHV Fonds in Aktien investieren? mein Nachbar sagt nein",
+  ])
+    assert.equal(found(text)[0], bare(text)[0], text);
   assert.equal(found("Sind Witwenrenten im Modell enthalten?")[0], "witwen");
   assert.ok(!found("Sind Witwenrenten im Modell enthalten?").includes(GUIDE));
   // Wer für sich nach der 13. Rente fragt, behält die Antwort. Die Auskunft steht darunter.
@@ -320,6 +342,155 @@ test("Antworten zur Bedienung der Seite kommen nur, wenn die Frage davon spricht
   assert.equal(found("Wie speichere ich die Einstellung im Rechner?")[0], "einstellung_teilen");
   assert.equal(found("Rechner knorzig, Einstellung zwirbelig teilen")[0], "einstellung_teilen", "auch wenn sie nicht deutlich passt");
   assert.equal(found("Ich habe etwas verstellt, was nun?")[0], "zuruecksetzen", "genau so steht es bei der Antwort");
+});
+
+test("Antworten zum Konto kommen nur, wenn die Frage ein Wort dazu nennt", () => {
+  const account = near[site.account];
+  const aside = (text) => found(text, { count: 5 }).filter((key) => account.includes(key));
+  for (const text of ["AHV-Karte verloren, neue Nummer?", "Versichertenausweis verloren", "Warum steht das nicht mehr da?"])
+    assert.deepEqual(aside(text), [], text);
+  assert.equal(found("Passwort vergessen")[0], "konto_passwort");
+  assert.equal(found("Wie lösche ich mein Konto?")[0], "konto_loeschen");
+  assert.equal(found("Ich habe mein Handy verloren. Wie komme ich wieder in mein Konto?")[0], "konto_geraet_verloren");
+  // Wer sich gegen einen Entscheid der IV wehrt, meint nicht das Team der Seite.
+  assert.equal(found("Einspruch gegen die Verfügung der IV")[0], GUIDE);
+  // «Konto» heisst auch Bankkonto. Ohne ein klares Wort steht die Auskunft unter den ersten zwei.
+  assert.ok(found("Name ändern nach der Heirat").slice(0, 2).includes(GUIDE), `${found("Name ändern nach der Heirat")}`);
+});
+
+test("solange es keine Konten gibt, ändert keine Regel dazu etwas", () => {
+  for (const text of ["Passwort vergessen", "Wie lösche ich mein Konto?", "Wie reiche ich meinen Vorschlag ein?"]) {
+    const keys = search(before, text, { count: 5 });
+    assert.deepEqual(
+      keys.filter((key) => near[site.account].includes(key)),
+      [],
+      text,
+    );
+  }
+  // Hier nimmt sonst der Vorschlag auf der Seite der Antwort zum Modell den Platz.
+  assert.deepEqual(
+    search(before, "Mein Vorschlag im Rechner"),
+    search({ ...before, situations: { ...before.situations, near: [] } }, "Mein Vorschlag im Rechner"),
+  );
+});
+
+test("wer einen Todesfall melden will, bekommt das Melden und nicht die Arten der Rente", () => {
+  for (const text of [
+    "Wer muss einen Todesfall der AHV melden?",
+    "Wär mues de AHV mälde, wenn öpper gstorbe isch?",
+    "Min Vater isch gstorbe, wäm muess ich das mälde?",
+    "Rente abmelden nach Todesfall",
+    "Dr Grossvatter isch tot, wär seit das dr Usglichskasse?",
+  ]) {
+    const [top, second] = found(text);
+    assert.equal(top === GUIDE ? second : top, "todesfall_melden", `${text}: ${found(text)}`);
+  }
+  // Wer fragt, wo er sich melden muss, meint die eigene Rente.
+  assert.ok(!found("Mein Mann ist gestorben, wo muss ich mich melden?").slice(0, 2).includes("todesfall_melden"));
+  assert.ok(!found("Meine Mutter braucht Pflege, wem melde ich das?").includes("todesfall_melden"));
+});
+
+test("passt die beste Antwort kaum, steht die Auskunft wenigstens an zweiter Stelle", () => {
+  // «Revision» klingt nach Politik. Ohne das Netz stünde hier keine Auskunft.
+  assert.ok(
+    found("IV Revision Brief gekommen, knorzig zwirbelig quaddelnd").slice(0, 2).includes(GUIDE),
+    `${found("IV Revision Brief gekommen, knorzig zwirbelig quaddelnd")}`,
+  );
+});
+
+test("fehlt das Geld oder rechnet der Chef nicht ab, kommt die Auskunft zuerst", () => {
+  for (const text of [
+    "Seit zwei Monaten kein Geld, niemand nimmt ab",
+    "Rente isch das Monet nöd cho",
+    "Chef zahlt AHV nöd ii",
+    "Neues Bankkonto der AHV mitteilen",
+    "Brief von der IV bekommen",
+  ])
+    assert.equal(found(text)[0], GUIDE, `${text}: ${found(text)}`);
+});
+
+test("knappe Eingaben ohne «ich» führen zuerst zur Auskunft", () => {
+  for (const text of [
+    "wann kommt es",
+    "wann chunnt's",
+    "diesen Monat weniger",
+    "bald 65 und jetzt",
+    "Zahnarzt zu teuer",
+    "Treppe geht nöme",
+    "Nach der Scheidung wieder Ledignamen, Kasse melden?",
+  ])
+    assert.equal(found(text)[0], GUIDE, `${text}: ${found(text)}`);
+});
+
+test("wer von sich und der Rente schreibt, findet die Auskunft, auch wenn die Frage etwas Allgemeines nennt", () => {
+  for (const text of [
+    "Als pensionierter Landwirt frage ich: Meine Frau wird 64, ändert sich dann meine Rente?",
+    "Muss die letzte Rente zurückbezahlt werden?",
+    "Wo sehe ich mein AHV Konto?",
+    "Lohn schwarz, später?",
+  ])
+    assert.ok(found(text).slice(0, 2).includes(GUIDE), `${text}: ${found(text)}`);
+});
+
+test("wer nach dem Melden oder nach Geld fragt, das nach dem Tod noch kam, bekommt zuoberst nicht die Renten für Hinterbliebene", () => {
+  // Die vier Funde der zehnten Messung. Danach kam an der Suche nichts mehr dazu.
+  for (const text of [
+    "Muss der Arzt, der den Totenschein ausstellt, auch die AHV informieren?",
+    "Mi Ma isch gschtorbu und es isch no eis Mal Gäld cho. Müess ich jetz öppis tue?",
+    "Als Seelsorger begleite ich eine Witwe, die fragt, ob sie wegen der Rente ihres Mannes irgendwo anrufen muss.",
+  ]) {
+    assert.ok([GUIDE, "todesfall_melden"].includes(found(text)[0]), `${text}: ${found(text)}`);
+    assert.ok(found(text).slice(0, 2).includes(GUIDE), `${text}: ${found(text)}`);
+  }
+});
+
+test("keine Antwort zur eigenen Rente steht ohne den Weg zur Auskunft da", () => {
+  // Niemand schreibt hier «ich», und die Fragen klingen sachlich. Beide stehen da.
+  for (const text of [
+    "Renten Steuern Kanton wieviel versteuern",
+    "Plafonierung Ehepaar Rente tiefer als Konkubinat",
+    "Anmeldung Altersrente, wie früh, welches Formular",
+    "aufschieben, wieviel mehr",
+  ]) {
+    const hits = found(text);
+    assert.ok(hits.slice(0, 2).includes(GUIDE), `${text}: ${hits}`);
+  }
+  for (const text of [
+    "Anmeldung EL abgelehnt, Vermögen zu hoch",
+    "Erbschaft bekommen, EL weg?",
+    "Brief mit Rückforderung bekommen",
+    "nie was bekommen trotz Gesuch",
+  ])
+    assert.equal(found(text)[0], GUIDE, `${text}: ${found(text)}`);
+});
+
+test("ein richtiges Wort gilt nicht als Tippfehler für eine schwere Lage", () => {
+  // «witer» (weiter) sieht aus wie «Witwer», «abgeben» wie «ableben», «verstoht» (versteht) wie «verstorben».
+  for (const text of [
+    "Chan ich mini Rente ufschiebe, wenn ich witer schaffe?",
+    "Muss meine Frau das Formular abgeben?",
+    "Min Vater verstoht d Rechnig nöd",
+  ])
+    assert.ok(!claims.includes(found(text)[0]), `${text}: ${found(text)}`);
+});
+
+test("häufige Fragen zu den Finanzen und zur Bedienung führen zu ihrer Antwort", () => {
+  const asked = {
+    "Die Schrift ist mir viel zu klein": "barrierefrei",
+    "Rechner zeigt nichts an, nur weisse Fläche": "rechner_laedt_nicht",
+    "alles auf null stellen": "zuruecksetzen",
+    "Wänn isch d AHV iigfüehrt worde?": "geschichte",
+    "Was macht das Rentenalter, wenn man es an die Lebenserwartung koppelt?": "kopplung",
+    "Wie funktioniert der Rechner?": "rechner_bedienen",
+    "Wie hoch ist die höchste Rente im Monat?": "minimalrente",
+  };
+  for (const [text, key] of Object.entries(asked)) assert.equal(found(text)[0], key, `${text}: ${found(text)}`);
+  // Wer für sich fragt, bekommt keine solche Regel.
+  assert.equal(found("Bekomme ich die Maximalrente?")[0], GUIDE);
+});
+
+test("in Mundart steht bei der eigenen Lage zuerst die Auskunft", () => {
+  assert.equal(found("I wett mit 62 höre, wieviel wird mer abzoge?")[0], GUIDE);
 });
 
 test("ähnliche Wörter in anderen Fragen lösen keine Regel aus", () => {
@@ -352,5 +523,6 @@ test("wer einen Titel genau so tippt, findet ihn trotz einer Regel", () => {
 });
 
 test("die Antworten für schwere Lagen nennen keine Beträge, kein Alter und keine Frist", () => {
-  for (const key of ["todesfall", "invaliditaet", "rueckkehr"]) assert.doesNotMatch(answers[key].text, /[0-9]|%|Prozent|Franken/, key);
+  for (const key of ["todesfall", "todesfall_melden", "invaliditaet", "rueckkehr"])
+    assert.doesNotMatch(answers[key].text, /[0-9]|%|Prozent|Franken/, key);
 });

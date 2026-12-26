@@ -83,6 +83,9 @@ GENERATED = {
 }
 """Page -> start of the anchors its script draws -> the part of the export that names them."""
 
+DRAWN = {"konto": ("person", "profil", "zugang", "geraete", "daten")}
+"""Page of the platform -> the cards its script draws. An answer may lead to one (``anchor``)."""
+
 UNIT = re.compile(r"(\d) (%|Fr\.|Mio\.|Mrd\.|Franken|Prozent)")
 """A number and what it counts, which a line must not tear apart."""
 TOKEN = re.compile(r"\[\[[^\]]*\]\]")
@@ -279,7 +282,7 @@ class Workshop:
             return False
         if anchor.startswith("bild="):
             return anchor.removeprefix("bild=") in reader.figures
-        if not anchor or unquote(anchor) in reader.anchors:
+        if not anchor or unquote(anchor) in reader.anchors or anchor in DRAWN.get(page, ()):
             return True
         if page == "rechner" and anchor.startswith("u-"):
             uncertain = read_json(self.dist / "daten" / "unsicher.json")["assumptions"]
@@ -744,7 +747,9 @@ def answer_places(
             Answer(
                 id=f"antwort.{key}",
                 kind="answer",
-                link=sources[0].link,
+                link=f"{sources[0].link}#{entry['anchor']}"
+                if "anchor" in entry
+                else sources[0].link,
                 title=entry["question"],
                 pieces=stellen.pieces_of(filled),
                 page="Fragen",
@@ -907,17 +912,43 @@ def situations(work: Workshop, known: Iterable[str]) -> dict[str, Any]:
             {"lage": rule["lage"], "all": rule["all"], "none": rule.get("none", []), **marks}
             | {"answers": [f"antwort.{key}" for key in rule["answers"]]}
         )
-    named = [f"antwort.{key}" for key in (guide["answer"], *site["answers"])]
+    near = {
+        group: [f"antwort.{key}" for key in answers] for group, answers in content["near"].items()
+    }
+    account = near.get(site["account"], [])
+    account_rules, topics = (
+        [
+            {"all": rule["all"], "none": rule["none"], "answer": f"antwort.{rule['answer']}"}
+            for rule in content[name]
+        ]
+        for name in ("account_rules", "topic_rules")
+    )
+    named = [f"antwort.{key}" for key in (guide["answer"], *site["answers"])] + account
     own, claims = ([f"antwort.{key}" for key in content[name]] for name in ("own", "claims"))
     groups = {group for rule in rules for group in rule["all"] + rule["none"]}
     groups |= {rule["asks"] for rule in rules if "asks" in rule}
+    both = account_rules + topics
+    groups |= {group for rule in both for group in rule["all"] + rule["none"]}
     groups |= {
         group
-        for part in ("self", "need", "hard", "other", "general", "factual")
+        for part in ("self", "need", "hard", "other", "general", "factual", "pension")
         for group in guide[part]
     }
     used = {answer for rule in rules for answer in rule["answers"]} | {*named, *own, *claims}
-    groups |= {site["named"], content["first"], guide["many"], guide["count"], *guide["aside"]}
+    used |= {answer for answers in near.values() for answer in answers}
+    used |= {f"antwort.{site['help']}"} | {rule["answer"] for rule in both}
+    groups |= {
+        *site["named"],
+        *near,
+        site["account"],
+        site["sure"],
+        site["office"],
+        site["aside"],
+        content["first"],
+        guide["many"],
+        guide["count"],
+        *guide["aside"],
+    }
     for gone in sorted(groups - {*words}):
         work.problems.append(f"lagen.yaml: «{gone}» gibt es nicht")
     for gone in sorted(used - {*known}):
@@ -929,7 +960,19 @@ def situations(work: Workshop, known: Iterable[str]) -> dict[str, Any]:
         "first": content["first"],
         "own": own,
         "claims": claims,
-        "site": {**site, "answers": named[1:]},
+        "site": {
+            "named": site["named"],
+            "answers": named[1:],
+            "account": account,
+            "near": site["account"],
+            "sure": site["sure"],
+            "office": site["office"],
+            "aside": site["aside"],
+            "help": f"antwort.{site['help']}",
+            "rules": account_rules,
+        },
+        "topics": topics,
+        "near": [{"group": group, "answers": answers} for group, answers in near.items()],
     }
 
 
@@ -1175,7 +1218,10 @@ def file_of(place: Place, known: Mapping[str, Place]) -> dict[str, Any]:
                 "id": known[key].id,
                 "title": known[key].title,
                 "page": known[key].page,
-                "link": known[key].link,
+                # A script draws the page «Konto»: the link goes to the card the answer names.
+                "link": place.link
+                if place.link.startswith(f"{known[key].link}#")
+                else known[key].link,
             }
             for key in place.read
         ]
@@ -1194,17 +1240,31 @@ def file_of(place: Place, known: Mapping[str, Place]) -> dict[str, Any]:
 
 
 def leave_out_waiting(work: Workshop) -> None:
-    """Take out the answers about a page of the platform that this build does not have yet."""
+    """Take out the answers about something the platform does not have yet at this stage.
+
+    The pages for accounts are there from stage 1, but only the team has an account then. In stage
+    2 one needs an invitation, so some answers have a wording of their own (``text_2``).
+    """
     content = work.content
     answers = content["antworten"]["answers"]
+    stage = work.pages["index"].stage
     waiting = {
-        key for key, entry in answers.items() if entry.get("page", "index") not in work.pages
+        key
+        for key, entry in answers.items()
+        if entry.get("page", "index") not in work.pages or entry.get("stage", 0) > stage
     }
+    for entry in answers.values():
+        other = entry.pop("text_2", "")
+        entry["text"] = other if other and stage == 2 else entry["text"]
     for key in waiting:
         del answers[key]
         content["alltag"]["places"].pop(f"antwort.{key}", None)
-    site = content["lagen"]["site"]
-    site["answers"] = [key for key in site["answers"] if key not in waiting]
+    lagen = content["lagen"]
+    for name in ("account_rules", "topic_rules"):
+        lagen[name] = [rule for rule in lagen[name] if rule["answer"] not in waiting]
+    near = lagen["near"]
+    for part, name in ((lagen["site"], "answers"), *((near, group) for group in near)):
+        part[name] = [key for key in part[name] if key not in waiting]
 
 
 def gather(work: Workshop) -> list[Place]:
