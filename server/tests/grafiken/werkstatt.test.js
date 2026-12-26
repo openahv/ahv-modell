@@ -434,10 +434,10 @@ test("Übernimmt ein anderes Fenster, während dieses noch lädt, schreibt hier 
 test("Ein gesperrtes Konto beginnt nichts Neues und liest, wo es seine Arbeit herunterladen kann", async () => {
   await openPage("grafik", { who: WHO, files: FILES, hash: "#neu" });
   const page = await openPage("grafik", { who: "beispiel-j", files: FILES });
-  await page.see("Ihre Grafiken und Vorträge können Sie unter «Konto und Sicherheit» herunterladen.");
+  await page.see("Ihre Grafiken und Vorträge können Sie weiterhin herunterladen oder löschen:");
   page.hides("Neue Grafik");
   const talks = await openPage("folien", { who: "beispiel-j", files: FILES, hash: "#vorschlaege=K7M2QX/2" });
-  await talks.see("Ihre Grafiken und Vorträge können Sie unter «Konto und Sicherheit» herunterladen.");
+  await talks.see("Ihre Grafiken und Vorträge können Sie weiterhin herunterladen oder löschen:");
   talks.hides("In einen Vortrag übernehmen");
   talks.hides("Neuer Vortrag");
   await pause(0);
