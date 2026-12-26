@@ -409,6 +409,7 @@ function readerOf({ situations, rules, terms }, text) {
     fits: ({ all, none }) => all.every(has) && !none.some(says),
     isPersonal: isHard ? isSelf || !names : isSelf && !names, // fragt für sich oder eine nahe Person
     isMe,
+    isPension: guide.pension.some(says), // nennt die Rente oder das Geld
     isInNeed,
     isDialect: typed.some((word) => rules.dialect.includes(word)),
     isOther: names && !isHard, // handelt klar von etwas anderem
@@ -422,14 +423,28 @@ function readerOf({ situations, rules, terms }, text) {
 // An welcher Stelle der Weg zur Auskunft steht, wenn keine Regel gilt: 1, 2 oder 0 für gar nicht. top: der erste Treffer, isNamed: die Frage steht genau so bei ihm,
 // share: sein Anteil der möglichen Punkte, about: die Frage hat ein Wort zum Thema, isTitle: die Frage ist der Titel irgendeiner Stelle.
 function guideRank({ claims, own, site }, reads, { top, isNamed, isTopic, share, about, isTitle }) {
-  const { isPersonal, isMe, isInNeed, isDialect, isOther, isGeneral, isBroad, isCount, isPlain, namesSite, isAccount, isNearAccount, isOffice } =
-    reads;
+  const {
+    isPersonal,
+    isMe,
+    isPension,
+    isInNeed,
+    isDialect,
+    isOther,
+    isGeneral,
+    isBroad,
+    isCount,
+    isPlain,
+    namesSite,
+    isAccount,
+    isNearAccount,
+    isOffice,
+  } = reads;
   // «ausgesteuert mit 61, wie weiter»: besser die Auskunft als ein leeres Feld
   if (!top) return isMe || (isPersonal && !isPlain) || (about && !isOther && !isBroad) ? 1 : 0;
-  if (isNamed || isTopic) return isPersonal ? 2 : 0;
   // Nach Punkten stimmt bei der eigenen Rente nur jede zweite Antwort, auch wenn sie gut zu passen scheint. Darum steht dann die Auskunft zuoberst, auch ohne «ich»:
   // «Rente nicht gekommen diesen Monat».
   const isOwn = own.includes(top.id);
+  if (isNamed || isTopic) return isPersonal || (isTopic && (isMe || isOwn)) ? 2 : 0;
   // «die Schrift auf dem Handy» fragt nach der Seite, nicht nach der Rente. Nennt niemand die Seite, muss die Antwort deutlich passen: «Vom Gerüst gefallen, was bekommt er?»
   const isSite = site.answers.includes(top.id);
   // «Neue Adresse melden»: Meint jemand die Mail-Adresse hier oder die Wohnadresse bei der AHV? Dann stehen beide Wege da.
@@ -446,7 +461,9 @@ function guideRank({ claims, own, site }, reads, { top, isNamed, isTopic, share,
   // Eine Antwort zur eigenen Rente steht nie ohne den Weg zur Auskunft da, auch wenn niemand «ich» schreibt: «Erbschaft bekommen, EL weg?». Passt sie nicht deutlich,
   // steht er zuoberst.
   if (isOwn && !isPersonal && !isCount && share < UNSURE) return 1;
-  return isPersonal || isOwn || isLost ? 2 : 0; // «13. Rente, bekomm ich die auch mit IV?» handelt von beidem
+  // «Meine Frau wird 64, ändert sich dann meine Rente?» nennt auch etwas Allgemeines und meint doch sich.
+  const isAboutMe = isMe && isPension && !isSite;
+  return isPersonal || isOwn || isAboutMe || isLost ? 2 : 0; // «13. Rente, bekomm ich die auch mit IV?» handelt von beidem
 }
 
 // Stellt den Weg zur Auskunft unter die ersten zwei. Ist die erste Antwort falsch, bleibt so niemand ohne Hilfe.

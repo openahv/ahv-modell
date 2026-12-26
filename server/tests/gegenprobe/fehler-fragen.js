@@ -54,7 +54,13 @@ export const QUESTIONS = [
     "const isKnown = (word) => ",
   ),
   settled("«witer» gilt als vertippter Witwer", " || rules.correct.includes(word)", ""),
-  settled("eine Antwort zur eigenen Rente steht ohne Auskunft da", "isPersonal || isOwn || isLost ? 2 : 0", "isPersonal || isLost ? 2 : 0"),
+  settled(
+    "eine Antwort zur eigenen Rente steht ohne Auskunft da",
+    "isPersonal || isOwn || isAboutMe || isLost ? 2 : 0",
+    "isPersonal || isAboutMe || isLost ? 2 : 0",
+  ),
+  settled("wer von sich schreibt, verliert die Auskunft wegen eines allgemeinen Worts", " || isAboutMe || ", " || "),
+  settled("die Regeln für häufige Fragen gelten auch für die eigene Rente", "(!reads.isPersonal || reads.namesSite) && ", ""),
   settled("eine Frage, die niemand versteht, bleibt ohne Auskunft", " || isLost ? 2 : 0", " ? 2 : 0"),
   settled("Sache und Absicht entscheiden beim Konto nicht", "    found.push(hitOf(answer));\n", ""),
   settled("in Mundart steht bei der eigenen Lage irgendetwas zuoberst", " || (isMe && isDialect)", ""),
@@ -77,7 +83,7 @@ export const QUESTIONS = [
     "(isGuessed || claims.includes(top.id))",
     "claims.includes(top.id)",
   ),
-  settled("wer für sich fragt, bekommt keinen Weg zur Auskunft", "return isPersonal || isOwn || isLost ? 2 : 0;", "return 0;"),
+  settled("wer für sich fragt, bekommt keinen Weg zur Auskunft", "return isPersonal || isOwn || isAboutMe || isLost ? 2 : 0;", "return 0;"),
   settled(
     "eine Antwort zu einem Anspruch steht zuoberst, nur weil ihre Wörter passen",
     "(isGuessed || claims.includes(top.id))",

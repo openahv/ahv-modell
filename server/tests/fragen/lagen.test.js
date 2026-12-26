@@ -421,6 +421,16 @@ test("knappe Eingaben ohne «ich» führen zuerst zur Auskunft", () => {
     assert.equal(found(text)[0], GUIDE, `${text}: ${found(text)}`);
 });
 
+test("wer von sich und der Rente schreibt, findet die Auskunft, auch wenn die Frage etwas Allgemeines nennt", () => {
+  for (const text of [
+    "Als pensionierter Landwirt frage ich: Meine Frau wird 64, ändert sich dann meine Rente?",
+    "Muss die letzte Rente zurückbezahlt werden?",
+    "Wo sehe ich mein AHV Konto?",
+    "Lohn schwarz, später?",
+  ])
+    assert.ok(found(text).slice(0, 2).includes(GUIDE), `${text}: ${found(text)}`);
+});
+
 test("keine Antwort zur eigenen Rente steht ohne den Weg zur Auskunft da", () => {
   // Niemand schreibt hier «ich», und die Fragen klingen sachlich. Beide stehen da.
   for (const text of [

@@ -931,7 +931,7 @@ def situations(work: Workshop, known: Iterable[str]) -> dict[str, Any]:
     groups |= {group for rule in both for group in rule["all"] + rule["none"]}
     groups |= {
         group
-        for part in ("self", "need", "hard", "other", "general", "factual")
+        for part in ("self", "need", "hard", "other", "general", "factual", "pension")
         for group in guide[part]
     }
     used = {answer for rule in rules for answer in rule["answers"]} | {*named, *own, *claims}

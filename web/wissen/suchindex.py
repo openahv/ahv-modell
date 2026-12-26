@@ -69,14 +69,14 @@ STOP_WORDS = frozenset(fold(word) for word in (FILLERS + MUNDART).split())
 «wie viel», «bekomme ich». They count only for the places of :data:`ASKED_KINDS`."""
 
 RICHTIG = """
-witer wiiter wyter witers wiiters abgeben abgibt ablegen ablesen abgezogen abschicken
-abschicke abschreiben absenkung anzeigen auszogen ausgewogen ausgewogene behandeln besonderes
-bestätigen bestätigt betagten dokter exportieren exportiert exportierte geschadet
-geschichtsunterricht geschlechtseintrag gescheitert gscheiteret gescheiter gschider geschter
-gesprochen halbtags heimkosten heimliche migranten muster nonne schlagen schwerer schweizer
-schwizer starken starten trend überlegen umschalten umschalter umschalte verbände verglichen
-vergliche verhängt verschuldet versehen verstecken versteckte verstehen verstehe verstoht
-verstönd verstande verstellen verstelle versteuern versteueren versteuren verwenden
+hingeschrieben hinschreiben witer wiiter wyter witers wiiters abgeben abgibt ablegen ablesen
+abgezogen abschicken abschicke abschreiben absenkung anzeigen auszogen ausgewogen ausgewogene
+behandeln besonderes bestätigen bestätigt betagten dokter exportieren exportiert exportierte
+geschadet geschichtsunterricht geschlechtseintrag gescheitert gscheiteret gescheiter gschider
+geschter gesprochen halbtags heimkosten heimliche migranten muster nonne schlagen schwerer
+schweizer schwizer starken starten trend überlegen umschalten umschalter umschalte verbände
+verglichen vergliche verhängt verschuldet versehen verstecken versteckte verstehen verstehe
+verstoht verstönd verstande verstellen verstelle versteuern versteueren versteuren verwenden
 verwendeten verwendet zurückbekommen zurücknehmen
 """
 """Correct words that look like a misspelt word for a hard situation: «witer» is not «Witwer»,
