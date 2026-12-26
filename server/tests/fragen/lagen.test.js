@@ -319,7 +319,6 @@ test("bei Fragen zu den Finanzen und zur Seite verdrängt die Auskunft nichts", 
   const bare = (text) => search({ ...before, situations: undefined }, text);
   const found = (text) => search(before, text);
   for (const text of [
-    "Mein Kollege behauptet, die 13. Rente koste 10 Milliarden pro Jahr. Stimmt das?",
     "Was kostet mich ein Prozent mehr Mehrwertsteuer?",
     "Wie speichere ich mein Szenario, damit ich es morgen wieder habe?",
     "Wie setze ich alle Regler wieder auf den Ausgangswert zurück?",
@@ -328,6 +327,9 @@ test("bei Fragen zu den Finanzen und zur Seite verdrängt die Auskunft nichts", 
     assert.equal(found(text)[0], bare(text)[0], text);
     assert.ok(!found(text).slice(0, 2).includes(GUIDE), `${text}: ${found(text)}`);
   }
+  // Dieser Index kennt keine Alltagsfragen. Darum passt hier kaum etwas, und die Auskunft darf an zweiter Stelle stehen.
+  const claimed = "Mein Kollege behauptet, die 13. Rente koste 10 Milliarden pro Jahr. Stimmt das?";
+  assert.equal(found(claimed)[0], bare(claimed)[0]);
   assert.equal(found("Sind Witwenrenten im Modell enthalten?")[0], "witwen");
   assert.ok(!found("Sind Witwenrenten im Modell enthalten?").includes(GUIDE));
   // Wer für sich nach der 13. Rente fragt, behält die Antwort. Die Auskunft steht darunter.
@@ -388,6 +390,25 @@ test("wer einen Todesfall melden will, bekommt das Melden und nicht die Arten de
   // Wer fragt, wo er sich melden muss, meint die eigene Rente.
   assert.ok(!found("Mein Mann ist gestorben, wo muss ich mich melden?").slice(0, 2).includes("todesfall_melden"));
   assert.ok(!found("Meine Mutter braucht Pflege, wem melde ich das?").includes("todesfall_melden"));
+});
+
+test("passt die beste Antwort kaum, steht die Auskunft wenigstens an zweiter Stelle", () => {
+  // «Revision» klingt nach Politik. Ohne das Netz stünde hier keine Auskunft.
+  assert.ok(
+    found("IV Revision Brief gekommen, knorzig zwirbelig quaddelnd").slice(0, 2).includes(GUIDE),
+    `${found("IV Revision Brief gekommen, knorzig zwirbelig quaddelnd")}`,
+  );
+});
+
+test("fehlt das Geld oder rechnet der Chef nicht ab, kommt die Auskunft zuerst", () => {
+  for (const text of [
+    "Seit zwei Monaten kein Geld, niemand nimmt ab",
+    "Rente isch das Monet nöd cho",
+    "Chef zahlt AHV nöd ii",
+    "Neues Bankkonto der AHV mitteilen",
+    "Brief von der IV bekommen",
+  ])
+    assert.equal(found(text)[0], GUIDE, `${text}: ${found(text)}`);
 });
 
 test("in Mundart steht bei der eigenen Lage zuerst die Auskunft", () => {

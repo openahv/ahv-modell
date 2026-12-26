@@ -17,13 +17,14 @@
 words:
   # ---- Tod
   tod: [
-    tod, tode, todes, todesschi*, todesschein*, todesfall, todesfalls, todesmonat*, todesmeldung*, sterbemonat*, nicht mehr lebt, numm labt, numme labt, nimm labt, nimme labt, todesursache, tot, tote, toter, todlich*, todkrank*, todgeweiht*, gestorb*, gstorb*, gestrob*,
-    verstorb*, versterb*, sterb*, stirb*, starb, starben, umgekommen*, verblichen*, entschlafen*, eingeschlafen, erlegen, beerdig*,
-    beerdigung*, begrab*, begrabnis*, bestattung*, bestatten, bestattet, bestatter*, abdankung*, kremat*, kremier*, trauer*, nachlass, suizid*, selbstmord*, uberlebt nicht,
-    nicht uberlebt, ums leben, lebt nicht mehr, lebt numm*, nicht mehr am leben, nicht mehr lange leben,
-    nicht mehr lange zu leben, nicht mehr lang leben, nicht mehr unter uns, nicht mehr da ist, fur immer gegangen, fur immer verlassen,
+    tod, tode, todes, todesschi*, todesschein*, todesfall, todesfalls, todesmonat*, todesmeldung*, sterbemonat*, nicht mehr lebt, numm labt, numme labt, nimm labt,
+    nimme labt, todesursache, tot, tote, toter, todlich*, todkrank*, todgeweiht*, gestorb*, gstorb*, gestrob*, verstorb*, versterb*, sterb*, stirb*, starb, starben,
+    umgekommen*, verblichen*, entschlafen*, eingeschlafen, erlegen, beerdig*, beerdigung*, begrab*, begrabnis*, bestattung*, bestatten, bestattet, bestatter*, abdankung*,
+    kremat*, kremier*, trauer*, nachlass, suizid*, selbstmord*, uberlebt nicht, nicht uberlebt, ums leben, lebt nicht mehr, lebt numm*, nicht mehr am leben,
+    nicht mehr lange leben, nicht mehr lange zu leben, nicht mehr lang leben, nicht mehr unter uns, nicht mehr da ist, fur immer gegangen, fur immer verlassen,
     fur immer eingeschlafen, palliativ*, hospiz*, "*tod", ableben*, exitus, heimgegangen, heimgang, dahingeschied*, hingeschied*, hinschied*, dahingegangen, im himmel,
-    im grab, dod, tood, doot, dot, urne, todesanzeig*, umcho, umkoh, ums labe, labt numm*, labt nimm*, lebt nimm*, ertrunk*, erschoss*, ermordet*, leblos*, verscholl*, unheilbar*, noch wenige wochen, noch wenige tage, noch wenige monate, nicht mehr aufgewacht, nicht aufgewacht, numm ufgwacht, nach langem leiden
+    im grab, dod, tood, doot, dot, urne, todesanzeig*, umcho, umkoh, ums labe, labt numm*, labt nimm*, lebt nimm*, ertrunk*, erschoss*, ermordet*, leblos*, verscholl*,
+    unheilbar*, noch wenige wochen, noch wenige tage, noch wenige monate, nicht mehr aufgewacht, nicht aufgewacht, numm ufgwacht, nach langem leiden, todestag*
   ]
   verloren: [verlor, verloren, verlust, verlure, verluscht]
   # «Mein Mann ist nicht mehr da» kann beides heissen, tot oder ausgezogen. Dann steht die Auskunft zuoberst.
@@ -284,7 +285,8 @@ words:
   ]
   s_faktor: [
     zwei faktor*, zweifaktor*, zweiter faktor, zweiten faktor, zwoite faktor, 2fa, 2 faktor, passkey*, fingerabdruck*, fingerprint, gesichtserkennung, zweites gerat,
-    weiteres gerat, zweiten computer, zweiter computer, neues handy, neues gerat, neues telefon, neus handy, neus natel, nois handy, nois natel
+    weiteres gerat, zweiten computer, zweiter computer, neues handy, neues gerat, neues telefon, neus handy, neus natel, nois handy, nois natel, zweite sicherheit,
+    zweiten schritt, zweiter schritt, doppelte sicherheit, zusatzliche sicherheit
   ]
   s_geraet: [
     handy, handys, natel, natels, telefon, smartphone, iphone, gerat, laptop, tablet, app
@@ -299,7 +301,8 @@ words:
   s_person: [
     person bestatig*, bestatigung vo de person, bestatigung der person, identitat*, identitet, ausweis, ausweisen, uswis*, verifizier*, verifikation*, videoanruf*,
     videogesprach*, wer ich bin, war i bi, war ig bi, ich ein mensch, i en mensch, echt bin, personenprufung*, person prufen, bestatigen lassen, nachweis*,
-    person nochmals bestatigen, mensch bin, beweisen, beweise ich, bewise
+    person nochmals bestatigen, mensch bin, beweisen, beweise ich, bewise, id, minere id, meiner id, meine id, identitatskarte*, identitatskart, reisepass, foteli,
+    bestatigt person, bestatigte person, warten auf bestatigung, warten auf bestatigte
   ]
   s_notiz: [
     notiz*, notize, notitz*, merkzettel*, gedankenstutz*, memo, kommentare, spickzedel, spickzettel, randbemerkung*, anmerkung*, gekritzel, erinnerung*, kommentar*,
@@ -309,7 +312,7 @@ words:
     vorschlag*, reformvorschlag*, entwurf*, entwruf*, entwurfe*, reformentwurf*, mein text, meinen text, meinem text, min text, mim text, mein beitrag, meinen beitrag,
     beitrag wurde, meine idee, meine ideen, meiner idee, mini idee, eigene idee*, eigeti idee, reformidee*, idee, ideen, mein plan, meinen plan, eigenen plan,
     mein konzept, eigenes konzept, das geschriebene, geschriebenes, was ich geschrieben habe, wo ich gschribe ha, meine arbeit, mis dokument, mein dokument, mein werk,
-    meine eingabe, mini iigab, text
+    meine eingabe, mini iigab, text, titel
   ]
   s_link: [
     link, links, geheim*, freigabelink
@@ -342,7 +345,7 @@ words:
   a_loeschen: [
     loschen, losche, loscht, loschung, geloscht, gloscht, loschn, entfern*, auflosen, aufloesen, uflose, kundig*, chunde, schliessen, loswerden, abschaffen, kontoloschung,
     werfe, werfen, wegwerfen, weg machen, wegmachen, weg mache, vernicht*, aufzuheben, aufheben, papierkorb*, papierchorb, weglegen, weggelegt*, entsorg*, schmeisse,
-    schmeissen, raume, aufraumen, geloschten, geloschter
+    schmeissen, raume, aufraumen, geloschten, geloschter, delete, delet, deleted, hier raus
   ]
   a_aendern: [
     wechsel*, wechsl*, korrigier*, flick*, verbesser*, anpass*, bearbeit*, uberarbeit*, vertippt, tippfehler*, fehler, falsch geschrieben, aktualisier*, neue, neuen,
@@ -518,6 +521,12 @@ words:
   a_team_entscheid: [
     entscheid vom team, entscheid des teams, entscheid von euch, euer entscheid, eurem entscheid, team hat abgelehnt, team lehnt
   ]
+  a_zuruecksetzen: [
+    zurucksetz*, zrucksetz*, reset
+  ]
+  a_zurueck_klar: [
+    zruggneh*, zrugg neh*, zuruckneh*, zuruck nehmen, zuruckzieh*, offline, stornier*, vom netz, us em netz, aus dem netz
+  ]
   # Damit geht es sicher um das Konto auf dieser Seite oder um Vorschläge, ausser es steht ein Wort aus nicht_konto da. «Konto» allein steht nicht hier, denn es heisst
   # auch Bankkonto oder AHV-Konto
   konto: [
@@ -577,7 +586,9 @@ words:
     entziehen, entziehe, zweitprufung*, pflichtfeld*, meine sachen, mini sache, was ich geschrieben habe, reglerstellig*, nachweis*, die person bin, offentlich*,
     alles loschen, alles losche, losche ich alles, ich alles losche, mensch bin, aaluegt, anschaut, angeschaut, usem netz, us em netz, aus dem netz, alte version,
     alten version, fruhere version, fruheren version, letzte version, vorherige version, altere version, beweisen, bewise, vermerke, zahlencode*, stellige, stelliger,
-    6 stellig*, sechs stellig*, alles von mir, alles vo mir, hier weg, do wag, mich wieder ab, melde ich mich ab, melde mich ab, reklamier*, zugang verweigert
+    6 stellig*, sechs stellig*, alles von mir, alles vo mir, hier weg, do wag, mich wieder ab, melde ich mich ab, melde mich ab, reklamier*, zugang verweigert, id, foteli,
+    hochlade*, hochgeladen, ufelade, zweite sicherheit, zweiten schritt, zweiter schritt, doppelte sicherheit, zusatzliche sicherheit, hier raus, titel, zrugg neh*,
+    zruggneh*, zuruckneh*, zuruck nehmen, offline, delete, delet
   ]
   # Damit geht es um die AHV, um ein Amt oder um die Politik und nicht um das Konto auf dieser Seite, auch wenn ein Wort dafür dasteht: «Name ändern nach der Heirat»
   nicht_konto: [
@@ -599,7 +610,8 @@ words:
   # Ein zweites Anliegen: Nach der Scheidung oder einem Todesfall geht es um den Namen oder die Adresse, nicht um eine Rente
   name_adresse: [namen, name andern, name andere, nachname, nachnamen, ledigen namen, neue adresse, adresse andern]
   # Was man dem Amt mitteilt oder von ihm will
-  amt_sache: [adresse*, adrass*, name, namen, bankkonto, neues konto, neue konto, nois konto, neus konto, kontonummer, zahladresse*, ausweis, uswis, unterlagen, formular*, nummer]
+  amt_sache: [adresse*, adrass*, name, namen, bankkonto, neues konto, neue konto, nois konto, neus konto, kontonummer, zahladresse*, ausweis, uswis, unterlagen, formular*, nummer, brief, briefe, vollmacht*]
+  amt_entscheid: [entscheid, entscheide, bescheid, vorbescheid*, verfugung*]
   # Der Arbeitgeber rechnet nicht ab
   arbeitgeber: [chef, chefin, arbeitgeber*, firma, boss, betrieb, meister, arbeitsgeber]
   nicht_abgerechnet: [nicht ein, nid ii, nod ii, ned ii, nicht einbezahlt, nid iizahlt, nod iizahlt, ned iizahlt, nie iizahlt, nie einbezahlt, nicht abgerechnet, rechnet nicht ab, ohne abrechnung, schwarz]
@@ -702,6 +714,7 @@ rules:
   # Wer sich gegen einen Entscheid der AHV oder der IV wehrt, meint nicht den Einspruch bei uns
   - {lage: amt, weak: true, all: [einspruch_wort, amt_wort], answers: [persoenliche_fragen]}
   - {lage: amt, weak: true, all: [amt_sache, amt_wort], none: [modell, statistik, geld_des_staates], answers: [persoenliche_fragen]}
+  - {lage: amt, weak: true, all: [amt_entscheid, amt_wort, a_ablehnen], none: [modell, statistik, geld_des_staates], answers: [persoenliche_fragen]}
   - {lage: amt, weak: true, all: [arbeitgeber, nicht_abgerechnet], none: [modell, statistik], answers: [persoenliche_fragen, beitragsluecke]}
   - {lage: amt, weak: true, all: [nicht_gekommen, zahlung], none: [modell, statistik, geld_des_staates], answers: [persoenliche_fragen, auszahlung]}
   - {lage: amt, weak: true, all: [kein_geld, seit_monaten], none: [modell, statistik, geld_des_staates], answers: [persoenliche_fragen, auszahlung]}
@@ -753,6 +766,7 @@ account_rules:
   - {all: [a_andere, s_vorschlag], none: [kein_konto_wort], answer: vorschlaege_lesen}
   - {all: [a_mitschreiben, s_vorschlag], none: [kein_konto_wort], answer: vorschlag_aendern}
   - {all: [a_mitschreiben_klar], none: [kein_konto_wort], answer: vorschlag_aendern}
+  - {all: [s_link, a_zuruecksetzen], none: [kein_konto_wort], answer: konto_passwort}
   - {all: [s_link, s_mail], none: [kein_konto_wort, s_vorschlag], answer: konto_passwort}
   - {all: [s_link, a_abstellen], none: [kein_konto_wort], answer: vorschlag_link}
   - {all: [s_link, s_vorschlag], none: [kein_konto_wort], answer: vorschlag_link}
@@ -782,6 +796,7 @@ account_rules:
   - {all: [s_konto, a_eroeffnen], none: [], answer: konto_eroeffnen}
   - {all: [a_abmelden], none: [kein_konto_wort], answer: konto_anmelden}
   - {all: [a_nicht_hinein], none: [kein_konto_wort], answer: konto_geraet_verloren}
+  - {all: [a_zurueck_klar], none: [kein_konto_wort], answer: vorschlag_zurueckziehen}
   - {all: [s_link], none: [kein_konto_wort], answer: vorschlag_link}
   - {all: [s_login], none: [], answer: konto_anmelden}
   - {all: [s_anmelden, a_hier], none: [kein_konto_wort], answer: konto_anmelden}

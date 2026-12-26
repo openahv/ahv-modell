@@ -31,6 +31,7 @@ const CLEAR = 0.7; // ab diesem Anteil steht auch bei einer persönlichen Frage 
 const SHORT_ASKED = 5; // «Mein Mami ist gestorben» sagt mit so wenigen Wörtern alles
 const OTHER_MATTER = 0.4; // ab diesem Anteil spricht eine Antwort zu etwas anderem dafür, dass es nicht nur um den Todesfall geht
 const UNSURE = 0.5; // unter diesem Anteil der möglichen Punkte ist die beste Antwort auf eine persönliche Frage nur geraten
+const LOST = 0.4; // darunter hat die Suche die Frage nicht verstanden
 const LEAST_ASKING = 20; // so viele Punkte braucht eine Stelle für «Wie viel bekomme ich?», eine Frage ohne Wort zum Thema
 
 // Alle Wörter eines Textes, klein und ohne Umlautpunkte (all_words() in suchindex.py).
@@ -437,7 +438,9 @@ function guideRank({ claims, own, site }, reads, { top, isNamed, share, about, i
   // In Mundart kennt die Suche oft nur ein Wort der Frage. Dann passt schnell etwas scheinbar gut: «I wett mit 62 höre, wieviel wird mer abzoge?»
   const isGuessed = !isSite && ((isOwn && (isMe || !isGeneral)) || (!isGeneral && (isInNeed || (isMe && isDialect) || share < CLEAR)));
   if (isPersonal && !isPlain && (isGuessed || claims.includes(top.id))) return 1;
-  return isPersonal || (isMe && isOwn) ? 2 : 0; // «13. Rente, bekomm ich die auch mit IV?» handelt von beidem
+  // Das letzte Netz: Passt die beste Antwort kaum, hat die Suche die Frage nicht verstanden. «IV Revision Brief bekommen Angst» klingt nach Politik und meint sich selbst.
+  const isLost = !isSite && !isAccount && share < LOST;
+  return isPersonal || (isMe && isOwn) || isLost ? 2 : 0; // «13. Rente, bekomm ich die auch mit IV?» handelt von beidem
 }
 
 // Stellt den Weg zur Auskunft unter die ersten zwei. Ist die erste Antwort falsch, bleibt so niemand ohne Hilfe.
