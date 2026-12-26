@@ -433,7 +433,7 @@ function guideRank({ claims, own, site }, reads, { top, isNamed, share, about, i
   if (site.account.includes(top.id) && !isAccount) return (isPersonal && isOffice) || share < UNSURE ? 1 : 2;
   if (isSite && isNearAccount && !namesSite && !isPersonal) return 2;
   // Weder ein «ich» noch ein Zeichen für etwas Allgemeines: «Stelle verloren mit 61, AHV Beiträge weiter?». Dann steht die Auskunft wenigstens an zweiter Stelle.
-  if (!isPersonal && !isSite && !isOther && !isBroad && !isPlain && !isTitle()) return isOwn ? 1 : 2;
+  if (!isPersonal && !isSite && !isOther && !isBroad && !isPlain && !isTitle()) return isOwn || share < UNSURE ? 1 : 2;
   if (isSite && !namesSite && (isPersonal || isOffice) && share < CLEAR) return 1; // «Adresse ändern AHV» meint nicht den Link zu einer Einstellung
   // In Mundart kennt die Suche oft nur ein Wort der Frage. Dann passt schnell etwas scheinbar gut: «I wett mit 62 höre, wieviel wird mer abzoge?»
   const isGuessed = !isSite && ((isOwn && (isMe || !isGeneral)) || (!isGeneral && (isInNeed || (isMe && isDialect) || share < CLEAR)));

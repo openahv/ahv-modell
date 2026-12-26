@@ -322,14 +322,16 @@ test("bei Fragen zu den Finanzen und zur Seite verdrängt die Auskunft nichts", 
     "Was kostet mich ein Prozent mehr Mehrwertsteuer?",
     "Wie speichere ich mein Szenario, damit ich es morgen wieder habe?",
     "Wie setze ich alle Regler wieder auf den Ausgangswert zurück?",
-    "Darf der AHV Fonds in Aktien investieren? mein Nachbar sagt nein",
   ]) {
     assert.equal(found(text)[0], bare(text)[0], text);
     assert.ok(!found(text).slice(0, 2).includes(GUIDE), `${text}: ${found(text)}`);
   }
   // Dieser Index kennt keine Alltagsfragen. Darum passt hier kaum etwas, und die Auskunft darf an zweiter Stelle stehen.
-  const claimed = "Mein Kollege behauptet, die 13. Rente koste 10 Milliarden pro Jahr. Stimmt das?";
-  assert.equal(found(claimed)[0], bare(claimed)[0]);
+  for (const text of [
+    "Mein Kollege behauptet, die 13. Rente koste 10 Milliarden pro Jahr. Stimmt das?",
+    "Darf der AHV Fonds in Aktien investieren? mein Nachbar sagt nein",
+  ])
+    assert.equal(found(text)[0], bare(text)[0], text);
   assert.equal(found("Sind Witwenrenten im Modell enthalten?")[0], "witwen");
   assert.ok(!found("Sind Witwenrenten im Modell enthalten?").includes(GUIDE));
   // Wer für sich nach der 13. Rente fragt, behält die Antwort. Die Auskunft steht darunter.
@@ -407,6 +409,18 @@ test("fehlt das Geld oder rechnet der Chef nicht ab, kommt die Auskunft zuerst",
     "Chef zahlt AHV nöd ii",
     "Neues Bankkonto der AHV mitteilen",
     "Brief von der IV bekommen",
+  ])
+    assert.equal(found(text)[0], GUIDE, `${text}: ${found(text)}`);
+});
+
+test("knappe Eingaben ohne «ich» führen zuerst zur Auskunft", () => {
+  for (const text of [
+    "wann kommt es",
+    "diesen Monat weniger",
+    "bald 65 und jetzt",
+    "Zahnarzt zu teuer",
+    "Treppe geht nöme",
+    "Nach der Scheidung wieder Ledignamen, Kasse melden?",
   ])
     assert.equal(found(text)[0], GUIDE, `${text}: ${found(text)}`);
 });
