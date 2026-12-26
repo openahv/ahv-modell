@@ -800,12 +800,13 @@ offices:
     title: Merkblatt 3.01, Altersrenten der AHV
     publisher: Informationsstelle AHV/IV
     link: https://www.ahv-iv.ch/p/3.01.d
-    read_on: 2026-12-24
+    read_on: 2026-12-26
     text: >-
       Die Anmeldung geht an die Ausgleichskasse, die zuletzt die Beiträge bekommen hat. Bezieht der Ehepartner schon eine
       Rente, ist jene Kasse zuständig, die diese auszahlt. Wer nie Beiträge bezahlt hat, meldet sich bei der Ausgleichskasse des
       Wohnkantons. Die beiden Renten eines Ehepaars geben zusammen höchstens 150 Prozent der Maximalrente. Der Rentenzuschlag
-      für Frauen der Jahrgänge 1961 bis 1969 zählt dabei nicht mit. Stand 1. Januar 2026.
+      für Frauen der Jahrgänge 1961 bis 1969 zählt dabei nicht mit. Der Anspruch endet mit dem Monat, in dem die Person
+      stirbt. Stand 1. Januar 2026.
   hinterlassene:
     title: Merkblatt 3.03, Hinterlassenenrenten der AHV
     publisher: Informationsstelle AHV/IV
@@ -825,6 +826,15 @@ offices:
       Wer nicht in der Schweiz wohnt, findet hier je nach Staatsangehörigkeit, wohin die Anmeldung gehört. In der EU und der
       EFTA ist das oft die Sozialversicherung des Wohnstaates. Sie leitet die Anmeldung an die Schweizerische
       Ausgleichskasse in Genf weiter.
+  todesfall-melden:
+    title: Meldung eines Todesfalles
+    publisher: Zentrale Ausgleichsstelle
+    link: https://www.zas.admin.ch/de/meldung-eines-todesfalles
+    read_on: 2026-12-26
+    text: >-
+      Stirbt eine Person mit einer Rente der AHV oder der IV, meldet man es der Ausgleichskasse, die für sie zuständig ist.
+      Bei der Schweizerischen Ausgleichskasse meldet man es, wenn die Person im Ausland wohnte oder ihre Rente von dort
+      bekam. Dafür gibt es ein Formular im Netz.
   iv-rente:
     title: Merkblatt 4.04, Invalidenrenten der IV
     publisher: Informationsstelle AHV/IV

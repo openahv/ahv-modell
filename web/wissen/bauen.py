@@ -83,6 +83,9 @@ GENERATED = {
 }
 """Page -> start of the anchors its script draws -> the part of the export that names them."""
 
+DRAWN = {"konto": ("person", "profil", "zugang", "geraete", "daten")}
+"""Page of the platform -> the cards its script draws. An answer may lead to one (``anchor``)."""
+
 UNIT = re.compile(r"(\d) (%|Fr\.|Mio\.|Mrd\.|Franken|Prozent)")
 """A number and what it counts, which a line must not tear apart."""
 TOKEN = re.compile(r"\[\[[^\]]*\]\]")
@@ -279,7 +282,7 @@ class Workshop:
             return False
         if anchor.startswith("bild="):
             return anchor.removeprefix("bild=") in reader.figures
-        if not anchor or unquote(anchor) in reader.anchors:
+        if not anchor or unquote(anchor) in reader.anchors or anchor in DRAWN.get(page, ()):
             return True
         if page == "rechner" and anchor.startswith("u-"):
             uncertain = read_json(self.dist / "daten" / "unsicher.json")["assumptions"]
@@ -744,7 +747,9 @@ def answer_places(
             Answer(
                 id=f"antwort.{key}",
                 kind="answer",
-                link=sources[0].link,
+                link=f"{sources[0].link}#{entry['anchor']}"
+                if "anchor" in entry
+                else sources[0].link,
                 title=entry["question"],
                 pieces=stellen.pieces_of(filled),
                 page="Fragen",
@@ -1175,7 +1180,10 @@ def file_of(place: Place, known: Mapping[str, Place]) -> dict[str, Any]:
                 "id": known[key].id,
                 "title": known[key].title,
                 "page": known[key].page,
-                "link": known[key].link,
+                # A script draws the page «Konto»: the link goes to the card the answer names.
+                "link": place.link
+                if place.link.startswith(f"{known[key].link}#")
+                else known[key].link,
             }
             for key in place.read
         ]
@@ -1194,12 +1202,22 @@ def file_of(place: Place, known: Mapping[str, Place]) -> dict[str, Any]:
 
 
 def leave_out_waiting(work: Workshop) -> None:
-    """Take out the answers about a page of the platform that this build does not have yet."""
+    """Take out the answers about something the platform does not have yet at this stage.
+
+    The pages for accounts are there from stage 1, but only the team has an account then. In stage
+    2 one needs an invitation, so some answers have a wording of their own (``text_2``).
+    """
     content = work.content
     answers = content["antworten"]["answers"]
+    stage = work.pages["index"].stage
     waiting = {
-        key for key, entry in answers.items() if entry.get("page", "index") not in work.pages
+        key
+        for key, entry in answers.items()
+        if entry.get("page", "index") not in work.pages or entry.get("stage", 0) > stage
     }
+    for entry in answers.values():
+        other = entry.pop("text_2", "")
+        entry["text"] = other if other and stage == 2 else entry["text"]
     for key in waiting:
         del answers[key]
         content["alltag"]["places"].pop(f"antwort.{key}", None)

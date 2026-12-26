@@ -36,6 +36,18 @@ words:
   uberlebt: [uberlebt, verletz*, im spital, reha, gebroch*, rollstu*, arbeitsunfahig*, krankgeschr*, taggeld*, bin verungluckt, ich verungluckt, bin vom]
   # Wer nach einem Todesfall wissen will, was er bekommt und wo man sich meldet. Nur dann steht die Antwort dazu zuoberst. Andere fragen nach dem Erbe, nach einer
   # Rechnung oder nach den Kosten der Beerdigung.
+  # Wer nach einem Todesfall nicht nach einer Rente fragt, sondern wem man es meldet. «Wo muss ich mich melden?» meint die Rente
+  todmeldung: [
+    melden, melde, meldet, gemeldet, malde, mald, maldet, gmaldet, meldung, meldepflicht*, mitteilen, mitzuteilen, informieren, informiere, informiert, bescheid, abmeld*, abmald*,
+    abgemeldet, abgmaldet, der ahv sagen, de ahv sage, dr ahv sage, der ahv schreiben, der kasse sagen, der ausgleichskasse sagen, de usglichskasse sage, dr usglichskasse sage, seit das,
+    weiss die ahv, weiss d ahv, erfahrt die ahv, erfahrt d ahv, merkt die ahv, merkt d ahv
+  ]
+  mich_melden: [
+    mich melden, mich malde, mi malde, mi mald, mich mald, mir melden, uns melden, us malde, ois malde, eus malde, anmeld*, aamald*, amald*, aamelde*
+  ]
+  erganzung: [el, erganz*]
+  # Nach dem Todesfall kam noch eine Rente
+  zurueckzahlen: [zuruckzahl*, zruggzahl*, zruckzahl*, zruggzalle, zruggzale, zuruckgeben, zuruckuberweis*, zruggga, zrugg ga, behalten]
   todfrage: [
     was bekomm*, bekomm ich, bekomme ich, bekommen wir, bekommt, bekommen die, bekommen meine, uberchum*, uberchom*, uberkum*, uberkom*, uberchunnt, chum ich, chum i, chumi, chunnt, kriege*, krieg ich,
     steht mir, steht uns, steht ihr, steht ihm, stoht, staht, zusteht, zustehen, zugute, z guet, z guat, was jetzt, was nun, was muss, was mues, was muess, was gilt, was tun, was mache, was machen,
@@ -278,6 +290,8 @@ rules:
   - {lage: tod, all: [tod, ich_sterbe], none: [statistik], answers: [vorher_sterben, todesfall]}
   # Der Zuschlag zur eigenen Altersrente
   - {lage: tod, all: [verwitwet], answers: [verwitwet, todesfall]}
+  - {lage: tod, all: [tod, todmeldung], none: [mich_melden, waisen, witwenrente, witwen, statistik, geld_des_staates, modell], answers: [todesfall_melden, todesfall]}
+  - {lage: tod, weak: true, all: [tod, zurueckzahlen], none: [erganzung, statistik, geld_des_staates, modell], answers: [todesfall_melden, todesfall]}
   - {lage: tod, all: [tod, ehepartner, pensioniert], none: [war_pensioniert, statistik, modell], answers: [verwitwet, todesfall, witwenrente_wer]}
   - {lage: tod, all: [verloren, ehepartner, pensioniert], none: [verloren_sonst, war_pensioniert, statistik], answers: [verwitwet, todesfall, witwenrente_wer]}
   - {lage: tod, all: [witwe_sein, pensioniert], none: [war_pensioniert, statistik, modell, geld_des_staates], answers: [verwitwet, todesfall, witwenrente_wer]}
@@ -349,7 +363,7 @@ first: tod
 own: [
   selbstaendig_satz, selbststaendige, nicht_erwerbstaetig, wer_zahlt_beitraege, lohnabzug, dividenden, rentenalter_heute, beitragsjahre, aufschub, aufschub_zuschlag, teilrente,
   meine_rente, minimalrente, reicht_zum_leben, frueher_aufhoeren, freiwillig_laenger, gutschriften, pflege, ergaenzungsleistungen, el_beantragen, el_dreizehnte, rente_berechnen,
-  anteil_vom_lohn, ehepaare, ehepaar_hoechstens, dreizehnte_wer, beitragsluecke, nebenverdienst, anmelden, scheidung, hausfrau, teilzeit_rente, teilzeit, todesfall, invaliditaet,
+  anteil_vom_lohn, ehepaare, ehepaar_hoechstens, dreizehnte_wer, beitragsluecke, nebenverdienst, anmelden, scheidung, hausfrau, teilzeit_rente, teilzeit, todesfall, todesfall_melden, invaliditaet,
   rueckkehr, verwitwet, witwenrente_wer, vorher_sterben, ohne_beitraege, ausland_geld_zurueck, ausland_voll, auslandschweizer, zwei_laender,
   grenzgaenger, steuern, uebergangsfrauen, harte_arbeit_frueher, auszahlung, iv_unterschied, wer_bekommt, laufende_renten, mein_jahrgang
 ]
@@ -364,5 +378,8 @@ site:
     rechner_bedienen, rechner_dauer, zuruecksetzen, varianten_vergleichen, regler_grenzen, zeitraum, farben, schatten, einstellung_teilen, barrierefrei, grafik_bild,
     franken_statt_prozent, szenario_wechseln, rechner_laedt_nicht, linie_bewegt_sich_nicht, variante_weg, variante_loeschen, praesentation, csv_excel, einbetten,
     link_spaeter, antwortet_ki, zielsuche, was_einstellen, regler_handy, fachbegriffe, selbst_installieren, methodenbericht, sprachen, herunterladen, code, verwenden,
-    schule, zitieren, mitmachen, fehler_melden, fehler_korrigiert, kontakt, datenschutz, vortraege
+    schule, zitieren, mitmachen, fehler_melden, fehler_korrigiert, kontakt, datenschutz, vortraege,
+    konto_wozu, konto_eroeffnen, konto_anmelden, konto_passwort, konto_zugang, konto_geraet_verloren, konto_ersatzcodes, konto_mail, konto_name, konto_person, konto_geraete,
+    konto_daten, konto_loeschen, konto_gesperrt, vorschlag_anfangen, vorschlag_finden, vorschlag_stand, vorschlag_loeschen, vorschlag_notizen, vorschlag_einreichen,
+    vorschlag_zurueckziehen, vorschlag_link, vorschlag_privat, einspruch, eigene_grafik
   ]

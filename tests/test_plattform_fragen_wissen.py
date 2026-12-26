@@ -882,24 +882,34 @@ def hits_of(
     return run_node(tmp_path, script, {"index": index, "asked": asked})
 
 
-def test_an_answer_about_a_page_waits_until_the_page_is_built() -> None:
-    """The page «Vorträge» comes with stage 3. Before, nothing of its answer may be there."""
+def test_an_answer_about_the_platform_waits_for_its_page_and_its_stage() -> None:
+    """The page «Vorträge» comes with stage 3. In stage 1 only the team has an account."""
+    plain = {"text": "Für alle."}
 
-    def of(*pages: str) -> dict[str, Any]:
-        content = {
-            "antworten": {"answers": {"vortraege": {"page": "folien"}, "kontakt": {}}},
-            "alltag": {"places": {"antwort.vortraege": {}, "antwort.kontakt": {}}},
-            "lagen": {"site": {"answers": ["kontakt", "vortraege"]}},
+    def of(stage: int, *pages: str) -> dict[str, Any]:
+        answers = {
+            "vortraege": {"page": "folien", **plain},
+            "konto": {"page": "konto", "stage": 2, "text_2": "Mit Einladung.", **plain},
+            "kontakt": {**plain},
         }
-        bauen.leave_out_waiting(SimpleNamespace(content=content, pages=dict.fromkeys(pages)))
-        return content
+        content = {
+            "antworten": {"answers": answers},
+            "alltag": {"places": {f"antwort.{key}": {} for key in answers}},
+            "lagen": {"site": {"answers": list(answers)}},
+        }
+        built = {page: SimpleNamespace(stage=stage) for page in ("index", *pages)}
+        bauen.leave_out_waiting(SimpleNamespace(content=content, pages=built))
+        left = list(answers)
+        assert list(content["alltag"]["places"]) == [f"antwort.{key}" for key in left]
+        assert content["lagen"]["site"]["answers"] == left
+        return answers
 
-    early, late = of("index"), of("index", "folien")
-    assert list(early["antworten"]["answers"]) == ["kontakt"]
-    assert list(early["alltag"]["places"]) == ["antwort.kontakt"]
-    assert early["lagen"]["site"]["answers"] == ["kontakt"]
-    assert list(late["antworten"]["answers"]) == ["vortraege", "kontakt"]
-    assert late["lagen"]["site"]["answers"] == ["kontakt", "vortraege"]
+    assert list(of(1, "konto")) == ["kontakt"]
+    assert of(2, "konto")["konto"]["text"] == "Mit Einladung."
+    late = of(3, "konto", "folien")
+    assert list(late) == ["vortraege", "konto", "kontakt"]
+    assert late["konto"]["text"] == "Für alle."
+    assert not any("text_2" in entry for entry in late.values())
 
 
 def test_a_page_drawn_by_a_script_is_a_place_with_its_description() -> None:
@@ -912,13 +922,75 @@ def test_a_page_drawn_by_a_script_is_a_place_with_its_description() -> None:
     assert [piece.text for piece in place.pieces] == ["Folien bauen."]
 
 
-def test_the_answer_about_slides_names_buttons_that_exist() -> None:
-    folder = Path(__file__).parents[1] / "web" / "texts" / "de" / "plattform"
-    texts = "".join(path.read_text(encoding="utf-8") for path in folder.glob("*.yaml"))
-    answer = read_yaml(bauen.WISSEN_DIR / "antworten.yaml")["answers"]["vortraege"]["text"]
-    named = re.findall("«(.*?)»", answer)
-    assert len(named) == 3
-    assert [name for name in named if f'"{name}"' not in texts] == []
+PLATFORM = Path(__file__).parents[1] / "web" / "texts" / "de" / "plattform"
+
+
+def test_answers_about_the_platform_name_buttons_and_pages_that_exist() -> None:
+    texts = "".join(path.read_text(encoding="utf-8") for path in PLATFORM.glob("*.yaml"))
+    titles = "".join(path.read_text(encoding="utf-8") for path in PLATFORM.glob("seiten/*.md"))
+    answers = read_yaml(bauen.WISSEN_DIR / "antworten.yaml")["answers"]
+    about = {key: entry for key, entry in answers.items() if "page" in entry}
+    assert len(about) >= 25
+    named = [
+        (key, name)
+        for key, entry in about.items()
+        for name in re.findall("«(.*?)»", entry["text"] + entry.get("text_2", ""))
+    ]
+    gone = [
+        (key, name)
+        for key, name in named
+        if f'"{name}"' not in texts and f"title: {name}\n" not in titles
+    ]
+    assert gone == []
+
+
+def test_the_cards_an_answer_leads_to_are_drawn_by_the_page() -> None:
+    folder = PLATFORM.parents[2] / "static" / "js" / "plattform" / "konten"
+    scripts = "".join((folder / f"{name}.js").read_text("utf-8") for name in ("konto", "person"))
+    drawn = {*re.findall(r'card\(\s*"(\w+)"', scripts)}
+    assert {*bauen.DRAWN["konto"]} <= drawn
+
+
+@pytest.fixture(scope="module", params=[2, 3])
+def open_platform(request: pytest.FixtureRequest, dist: Path, work: Any) -> Any:
+    """The same website at a later stage: its pages with their title and description."""
+    pages = copy.copy(work.pages)
+    for path in PLATFORM.glob("seiten/*.md"):
+        head = dict(re.findall(r"(?m)^(\w+): (.*)$", path.read_text(encoding="utf-8")))
+        if int(head["stufe"]) > request.param or path.stem in pages:
+            continue
+        hidden = '<meta name="robots" content="noindex">' if head.get("suche") == "nein" else ""
+        pages[path.stem] = stellen.PageReader(
+            f'<head><meta name="description" content="{head["description"]}">{hidden}</head>'
+            f"<body><main><h1>{head['title']}</h1><div data-platz></div></main></body>"
+        )
+    pages["index"] = copy.copy(pages["index"])
+    pages["index"].stage = request.param
+    content = {name: read_yaml(bauen.WISSEN_DIR / f"{name}.yaml") for name in bauen.CONTENT}
+    later = fresh(work, pages=pages, content=content)
+    bauen.leave_out_waiting(later)
+    return later
+
+
+def test_the_answers_about_accounts_come_with_their_stage(work: Any, open_platform: Any) -> None:
+    """Each is checked like every other answer: numbers, links and the places it names."""
+    about = {
+        key: entry
+        for key, entry in read_yaml(bauen.WISSEN_DIR / "antworten.yaml")["answers"].items()
+        if "stage" in entry
+    }
+    assert not {*about} & {*work.content["antworten"]["answers"]}, "stage 1 has no accounts"
+    stage = open_platform.pages["index"].stage
+    expected = {key for key, entry in about.items() if entry["stage"] <= stage}
+    places = bauen.gather(open_platform)
+    assert open_platform.problems + bauen.place_problems(open_platform, places) == []
+    shown = {place.id.removeprefix("antwort."): place for place in places}
+    assert {*about} & {*shown} == expected
+    assert shown["konto_zugang"].link == "konto.html#zugang"
+    known = {place.id: place for place in places}
+    file = bauen.file_of(shown["konto_zugang"], known)
+    assert [one["link"] for one in file["read"]] == ["konto.html#zugang"]
+    assert ("Einladung" in shown["konto_eroeffnen"].pieces[0].text) == (stage == 2)
 
 
 BEFORE = {"use": 25, "facts": 148, "charts": 0}

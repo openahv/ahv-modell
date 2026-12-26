@@ -616,7 +616,9 @@ def visible_texts() -> dict[str, str]:
     """Every sentence of the files that the website shows, by where it stands."""
     content = {name: read_yaml(WISSEN_DIR / f"{name}.yaml") for name in FILES}
     shown = {f"antworten {k}": e["text"] for k, e in content["antworten"]["answers"].items()}
-    shown |= {f"Frage {k}": e["question"] for k, e in content["antworten"]["answers"].items()}
+    answers = content["antworten"]["answers"]
+    shown |= {f"Stufe 2 {k}": e["text_2"] for k, e in answers.items() if "text_2" in e}
+    shown |= {f"Frage {k}": e["question"] for k, e in answers.items()}
     shown |= {f"begriffe {k}": e["text"] for k, e in content["begriffe"]["terms"].items()}
     shown |= {f"zahlen {k}": e["text"] for k, e in content["zahlen"]["cards"].items()}
     # The laws stand as they are written. The pages of the offices are told in our own words.
