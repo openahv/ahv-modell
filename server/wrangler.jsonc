@@ -1,0 +1,112 @@
+// Einstellungen für Cloudflare. Bauen und Testen brauchen diese Datei nicht.
+//
+// Oben steht die echte Seite. «env.test» ist die geschützte Testumgebung, «previews» gilt für die Vorschau je Zweig. Alle drei haben eigene Datenbanken,
+// ein Test prüft das. Die Kennungen der Datenbanken trägt ein Mensch ein, sobald er sie angelegt hat (npx wrangler d1 create … --jurisdiction eu).
+// Stufe und Schalter stehen nicht hier, sondern in web/site.yaml. «npm run ausliefern» liest sie dort und gibt sie mit. Ein blankes «wrangler deploy»
+// lässt sie weg, dann bleibt der Server zu. In der Vorschau je Zweig ist die Plattform aus, wie auf der gebauten Seite. Zum Ausprobieren gibt es die Testumgebung.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "openahv",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "send_metrics": false,
+  "assets": {
+    "directory": "../web/dist",
+    "binding": "FILES",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*", "/vorschlag/*", "/person/*", "/grafik/*", "/folien/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "openahv",
+      "database_id": "00000000-0000-0000-0000-000000000001",
+      "jurisdiction": "eu",
+      "migrations_dir": "migrations"
+    },
+    {
+      "binding": "STOP_LIST",
+      "database_name": "openahv-loeschliste",
+      "database_id": "00000000-0000-0000-0000-000000000002",
+      "jurisdiction": "eu",
+      "migrations_dir": "migrations-loeschliste"
+    }
+  ],
+  "ratelimits": [{ "name": "BRAKE", "namespace_id": "1001", "simple": { "limit": 300, "period": 60 } }],
+  // Fragen an die KI. Antworten darf sie erst, wenn ein Mensch den Dienst freigibt (src/chat/anbieter.js). Die Vorschau je Zweig hat keine.
+  "ai": { "binding": "AI" },
+  "triggers": { "crons": ["*/5 * * * *", "7 * * * *", "37 * * * *", "13 2 * * *", "40 23 * * *"] },
+  // Leer heisst: Das trägt ein Mensch ein, bevor die Plattform öffnet (betrieb/README.md, «Die Sicherung»). «npm run ausliefern» sagt, was fehlt.
+  "vars": {
+    "OPENAHV_ADRESSEN": "openahv.ch",
+    "OPENAHV_MAILSERVER": "mail.infomaniak.com:465",
+    "OPENAHV_POSTFACH": "konto@openahv.ch",
+    "OPENAHV_ABLAGE": "",
+    "OPENAHV_KOPIE_FUER": ""
+  },
+  "secrets": { "required": ["OPENAHV_GEHEIMNIS", "OPENAHV_POSTFACH_KENNWORT", "OPENAHV_ABLAGE_KENNUNG", "OPENAHV_ABLAGE_SCHLUESSEL"] },
+  "limits": { "cpu_ms": 5000 },
+  // Die Protokolle von Cloudflare enthielten zu jeder Anfrage die IP-Adresse. Darum bleiben sie aus, nur unsere eigenen Zeilen werden behalten.
+  "observability": { "enabled": true, "redact_query_string": true, "logs": { "enabled": true, "invocation_logs": false } },
+
+  "previews": {
+    "vars": { "OPENAHV_ADRESSEN": "*", "OPENAHV_PLATTFORM": "aus", "OPENAHV_STUFE": "1" },
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "openahv-vorschau",
+        "database_id": "00000000-0000-0000-0000-000000000011",
+        "jurisdiction": "eu",
+        "migrations_dir": "migrations"
+      },
+      {
+        "binding": "STOP_LIST",
+        "database_name": "openahv-vorschau-loeschliste",
+        "database_id": "00000000-0000-0000-0000-000000000012",
+        "jurisdiction": "eu",
+        "migrations_dir": "migrations-loeschliste"
+      }
+    ],
+    "ratelimits": [{ "name": "BRAKE", "namespace_id": "1011", "simple": { "limit": 300, "period": 60 } }],
+    "observability": { "enabled": false }
+  },
+
+  "env": {
+    "test": {
+      "name": "openahv-test",
+      "workers_dev": false,
+      "preview_urls": false,
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "openahv-test",
+          "database_id": "00000000-0000-0000-0000-000000000021",
+          "jurisdiction": "eu",
+          "migrations_dir": "migrations"
+        },
+        {
+          "binding": "STOP_LIST",
+          "database_name": "openahv-test-loeschliste",
+          "database_id": "00000000-0000-0000-0000-000000000022",
+          "jurisdiction": "eu",
+          "migrations_dir": "migrations-loeschliste"
+        }
+      ],
+      "ratelimits": [{ "name": "BRAKE", "namespace_id": "1021", "simple": { "limit": 300, "period": 60 } }],
+      "ai": { "binding": "AI" },
+      // In der Testumgebung gibt es nichts, was man sichern müsste. «keine» sagt, dass niemand den Speicher vergessen hat
+      "vars": {
+        "OPENAHV_ADRESSEN": "test.openahv.ch",
+        "OPENAHV_MAILSERVER": "mail.infomaniak.com:465",
+        "OPENAHV_POSTFACH": "konto@openahv.ch",
+        "OPENAHV_ABLAGE": "keine",
+        "OPENAHV_KOPIE_FUER": "keine"
+      },
+      "secrets": { "required": ["OPENAHV_GEHEIMNIS", "OPENAHV_POSTFACH_KENNWORT"] }
+    }
+  }
+}

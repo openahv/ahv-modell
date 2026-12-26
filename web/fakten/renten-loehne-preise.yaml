@@ -1,0 +1,79 @@
+group: was-bekomme-ich
+rank: 9
+content:
+  form: line
+  title: Wie stark stiegen Mindestrente, Löhne und Preise?
+  statement: "Von 1980 bis 2025 stieg die Mindestrente um {renten@2025|0} Prozent. Die Löhne stiegen um {loehne@2025|0} Prozent und die Preise um {preise@2025|0} Prozent."
+  x: {from: 1980, to: 2025}
+  series: [loehne, renten, preise]
+  marks: [{x: 2025}]
+series:
+  loehne:
+    label: Löhne
+    unit: Prozent
+    decimals: 0
+    value: 100 * loehne / loehne[1980] - 100
+    from: {loehne: {table: loehne, quantity: nominal_wages}}
+  renten:
+    label: Mindestrente
+    unit: Prozent
+    decimals: 0
+    value: 100 * renten / renten[1980] - 100
+    from: {renten: {table: rentenhoehe, quantity: minimum, last: 2025}}
+  preise:
+    label: Preise
+    unit: Prozent
+    decimals: 0
+    value: 100 * preise / preise[1980] - 100
+    from: {preise: {table: preise, quantity: consumer_prices}}
+extra:
+  loehne_1979:
+    label: Löhne, Anstieg seit 1979
+    unit: Prozent
+    decimals: 0
+    value: 100 * loehne / loehne[1979] - 100
+    from: {loehne: {table: loehne, quantity: nominal_wages}}
+  preise_1979:
+    label: Preise, Anstieg seit 1979
+    unit: Prozent
+    decimals: 0
+    value: 100 * preise / preise[1979] - 100
+    from: {preise: {table: preise, quantity: consumer_prices}}
+about:
+  measure: "Anstieg seit 1980 in Prozent: Mindestrente der AHV, Nominallöhne und Konsumentenpreise, Schweiz"
+  reading: >-
+    Seit 1980 folgen die Renten je zur Hälfte den Löhnen und den Preisen. Angepasst werden sie meist alle zwei Jahre, darum steigt ihre Linie
+    nicht jedes Jahr.
+  misreading: >-
+    Mit einem anderen Startjahr sieht es anders aus. Von 1948 bis 1980 stieg die Mindestrente viel stärker als die Löhne. Die Rente von 1980
+    beruhte noch auf Löhnen und Preisen von 1979, darum steigt sie hier etwas mehr als die Mitte der beiden.
+  breaks:
+    - {from: 1980, to: 1980, kind: odd, text: "Der Index, dem die Renten folgen, beginnt mit den Löhnen und Preisen von 1979. Von dort bis 2024 stiegen die Löhne um {loehne_1979@2024} und die Preise um {preise_1979@2024} Prozent. Danach richtete sich die Rente von 2025."}
+    - {from: 1980, to: 2025, kind: changed, text: "Die Preise sind Jahresmittel des Landesindexes der Konsumentenpreise, die Löhne der Nominallohnindex des BFS."}
+  sources: [bfs_lohnindex_t39, bsv_svs_2026_ahv_renten_entwicklung, bfs_lik_indexierungstabellen]
+  words: [
+    Mischindex, Rentenanpassung, Anpassung, angepasst, Teuerungsausgleich, Teuerung, Inflation, Preise, Konsumentenpreise, Lebenskosten, teurer,
+    Löhne, Lohnentwicklung, Reallohn, Kaufkraft, Wert der Rente, Vergleich, mithalten
+  ]
+  questions:
+    - Werden die Renten der Teuerung angepasst?
+    - Halten die AHV-Renten mit den Löhnen Schritt?
+    - Wie funktioniert der Mischindex?
+    - Ist die AHV-Rente noch gleich viel wert wie früher?
+    - Verlieren die Renten an Wert?
+    - Hinken die Renten den Löhnen hinterher?
+    - Was ist stärker gestiegen, die Löhne oder die Renten?
+    - Gleicht die AHV die Teuerung aus?
+    - Wie stark sind Löhne und Preise seit 1980 gestiegen?
+    - Halten die Renten mit den Preisen mit?
+  see_also: [mindest-und-hoechstrente, beitragssatz, ausgaben-und-wirtschaft]
+holds:
+  - {above: loehne, than: renten, from: 2025}
+  - {above: renten, than: preise, from: 2025}
+  - {below: renten, than: loehne, from: 1948, to: 1948}
+checks:
+  - {of: loehne, year: 1990, value: 50.8, within: 0.2, source: "BSV, Sozialversicherungsstatistik 2026, Tabelle VW 3"}
+  - {of: loehne, year: 2010, value: 116.0, within: 0.2, source: "BSV, Sozialversicherungsstatistik 2026, Tabelle VW 3"}
+  - {of: loehne, year: 2025, value: 145.9, within: 0.2, source: "BSV, Sozialversicherungsstatistik 2026, Tabelle VW 3"}
+  - {of: preise, year: 2000, value: 68.9, within: 0.7, source: "BFS, T 39, Veränderung der Konsumentenpreise"}
+  - {of: preise, year: 2025, value: 94.6, within: 0.7, source: "BFS, T 39, Veränderung der Konsumentenpreise"}

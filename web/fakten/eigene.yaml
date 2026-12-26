@@ -1,0 +1,215 @@
+# Was eine Reihe heisst, wenn sie in einer eigenen Grafik neben Reihen aus anderen Grafiken steht, und mit welchen sie sich eine Achse teilen darf.
+# «Frauen» genügt neben «Männer» in derselben Grafik, aber nicht neben einer Rentenhöhe. Fehlt hier eine gezeigte Reihe, bricht der Bau ab.
+#
+#   name:   steht für sich, ohne den Titel der Grafik, aus der sie stammt
+#   short:  für den Platz neben der Linie, höchstens 26 Zeichen
+#   axis:   Reihen mit demselben Wort dürfen in ein Bild. Fehlt es, gilt die Einheit. Franken von damals und Franken von 2025 sind zweierlei
+#
+# not: Grafiken, deren Reihen niemand mischen kann. Dort steht unten nicht das Jahr, sondern der Beginn einer Erhöhung.
+
+not: [wie-viel-mehr-mehrwertsteuer, wie-viel-mehr-lohnbeitrag]
+
+series:
+  zahlende-je-rente:
+    verhaeltnis: {name: Beitragszahlende je Altersrente, short: Zahlende je Rente, axis: Personen je Person}
+  erwerbsalter-je-person-ab-65:
+    verhaeltnis: {name: Personen von 20 bis 64 je Person ab 65, short: 20 bis 64 je Person ab 65, axis: Personen je Person}
+  lebenserwartung-mit-65:
+    frauen: {name: "Weitere Lebensjahre mit 65, Frauen", short: "mit 65, Frauen"}
+    maenner: {name: "Weitere Lebensjahre mit 65, Männer", short: "mit 65, Männer"}
+  kinder-je-frau:
+    ziffer: {name: Kinder je Frau}
+    ersatz: {name: "Kinder je Frau, nötig für den Ersatz der Eltern", short: nötig für den Ersatz}
+  babyboomer:
+    alt: {name: 65-Jährige}
+    jung: {name: 20-Jährige}
+  beitragssatz:
+    satz: {name: "AHV-Beitrag, in Prozent des Lohns", short: AHV-Beitrag}
+  wer-bezahlt-die-ahv:
+    beitraege: {name: "Beiträge, in Prozent der AHV-Einnahmen", short: Beiträge}
+    bund: {name: "Bund, in Prozent der AHV-Einnahmen", short: Bund}
+    mwst: {name: "Mehrwertsteuer, in Prozent der AHV-Einnahmen", short: Mehrwertsteuer}
+    kantone: {name: "Kantone (bis 2007), in Prozent der AHV-Einnahmen", short: Kantone (bis 2007)}
+    uebrige: {name: "Spielbanken und Übriges, in Prozent der AHV-Einnahmen", short: Übriges}
+  mindest-und-hoechstrente:
+    maximum_real: {name: "Höchstrente im Monat, in Franken von 2025", short: Höchstrente, axis: Franken von 2025}
+    minimum_real: {name: "Mindestrente im Monat, in Franken von 2025", short: Mindestrente, axis: Franken von 2025}
+  renten-loehne-preise:
+    loehne: {name: "Löhne, Anstieg seit 1980", short: Löhne seit 1980, axis: Prozent seit 1980}
+    renten: {name: "Mindestrente, Anstieg seit 1980", short: Mindestrente seit 1980, axis: Prozent seit 1980}
+    preise: {name: "Preise, Anstieg seit 1980", short: Preise seit 1980, axis: Prozent seit 1980}
+  ausgaben-und-wirtschaft:
+    anteil: {name: "AHV-Ausgaben, in Prozent des BIP", short: AHV-Ausgaben}
+  umlageergebnis:
+    ergebnis: {name: "Umlageergebnis, in Prozent der AHV-Ausgaben", short: Umlageergebnis}
+  fonds-in-monaten:
+    monate: {name: AHV-Fonds mit dem Darlehen an die IV, short: Fonds mit Darlehen}
+    ohne_iv: {name: AHV-Fonds ohne das Darlehen an die IV, short: Fonds ohne Darlehen}
+  beitragszahlende:
+    zahlende: {name: AHV-Beitragszahlende, short: Beitragszahlende}
+  altersrenten-schweiz-und-ausland:
+    schweiz: {name: "Altersrenten, Wohnsitz in der Schweiz", short: Renten Schweiz}
+    ausland: {name: "Altersrenten, Wohnsitz im Ausland", short: Renten Ausland}
+  renten-ins-ausland:
+    anzahl: {name: "Ausland, Anteil an der Zahl der Altersrenten", short: "Ausland, Zahl"}
+    summe: {name: "Ausland, Anteil an der Summe der Altersrenten", short: "Ausland, Summe"}
+  arbeiten-nach-65:
+    frauen: {name: "Erwerbsquote ab 65, Frauen", short: "ab 65, Frauen"}
+    maenner: {name: "Erwerbsquote ab 65, Männer", short: "ab 65, Männer"}
+  frauen-im-erwerbsleben:
+    frauen: {name: "Erwerbsquote von 15 bis 64, Frauen", short: "15 bis 64, Frauen"}
+    maenner: {name: "Erwerbsquote von 15 bis 64, Männer", short: "15 bis 64, Männer"}
+  wer-erreicht-65:
+    frauen: {name: "Von 100 Geborenen werden 65, Frauen", short: "werden 65, Frauen"}
+    maenner: {name: "Von 100 Geborenen werden 65, Männer", short: "werden 65, Männer"}
+  geburten-und-todesfaelle:
+    geburten: {name: Lebendgeburten im Jahr, short: Lebendgeburten}
+    tote: {name: Todesfälle im Jahr, short: Todesfälle}
+  mehr-ab-65-als-unter-20:
+    unter20: {name: Bevölkerung unter 20, short: unter 20}
+    ab65: {name: Bevölkerung ab 65, short: ab 65}
+  achtzig-und-aelter:
+    ab80: {name: Bevölkerung ab 80, short: ab 80}
+  ein-und-auswanderung:
+    ein: {name: Einwanderung im Jahr, short: Einwanderung}
+    aus: {name: Auswanderung im Jahr, short: Auswanderung}
+  jahre-mit-rente:
+    frauen: {name: "Lebensjahre nach dem Rentenalter, Frauen", short: "nach Rentenalter, Frauen"}
+    maenner: {name: "Lebensjahre nach dem Rentenalter, Männer", short: "nach Rentenalter, Männer"}
+  rentenalter-seit-1948:
+    frauen: {name: "Rentenalter, Frauen"}
+    maenner: {name: "Rentenalter, Männer"}
+  alle-lohnbeitraege:
+    ahv: {name: "AHV-Beitrag, in Prozent des Lohns", short: AHV-Beitrag}
+    iv: {name: "IV-Beitrag, in Prozent des Lohns", short: IV-Beitrag}
+    eo: {name: "EO-Beitrag, in Prozent des Lohns", short: EO-Beitrag}
+    alv: {name: "ALV-Beitrag, in Prozent des Lohns", short: ALV-Beitrag}
+  bundesbeitrag:
+    bund: {name: "Bund, in Prozent der AHV-Ausgaben", short: Bund}
+    kantone: {name: "Kantone (bis 2007), in Prozent der AHV-Ausgaben", short: Kantone (bis 2007)}
+  mehrwertsteuer-fuer-die-ahv:
+    satz: {name: "Mehrwertsteuer, Normalsatz", short: Normalsatz}
+    ahv: {name: "Mehrwertsteuer, Teil direkt für die AHV", short: Teil für die AHV}
+  einkommen-mit-beitraegen:
+    anteil: {name: "Einkommen mit AHV-Beiträgen, in Prozent des BIP", short: Einkommen mit Beiträgen}
+  loehne-und-preise:
+    real: {name: "Löhne nach Abzug der Teuerung, 1980 = 100", short: Löhne ohne Teuerung}
+  einnahmen-und-ausgaben:
+    ein: {name: "AHV-Einnahmen ohne Ertrag des Fonds, in Franken von damals", short: AHV-Einnahmen, axis: Milliarden Franken von damals}
+    aus: {name: "AHV-Ausgaben, in Franken von damals", short: AHV-Ausgaben, axis: Milliarden Franken von damals}
+  ertrag-des-fonds:
+    ertrag: {name: "Anlageergebnis des AHV-Fonds, in Franken von damals", short: Anlageergebnis, axis: Milliarden Franken von damals}
+  schuld-der-iv:
+    schuld: {name: "Schuld der IV bei der AHV, in Franken von damals", short: Schuld der IV, axis: Milliarden Franken von damals}
+  wofuer-geht-das-geld:
+    alter: {name: "Altersrenten, in Prozent der AHV-Ausgaben", short: Altersrenten}
+    hinter: {name: "Renten für Hinterlassene, in Prozent der AHV-Ausgaben", short: Hinterlassene}
+    hilflos: {name: "Hilflosenentschädigungen, in Prozent der AHV-Ausgaben", short: Hilflosenentsch.}
+    rest: {name: "Verwaltung und Übriges, in Prozent der AHV-Ausgaben", short: Übriges}
+  verwaltungskosten:
+    kasse: {name: "Verwaltung aus dem AHV-Fonds, in Prozent der AHV-Ausgaben", short: Verwaltung aus Fonds}
+    gesamt: {name: "Verwaltung mit Kosten der Betriebe, in Prozent der AHV-Ausgaben", short: Verwaltung zusammen}
+  durchschnittsrente:
+    frauen: {name: "Mittlere Altersrente, Frauen, in Franken von damals", short: "Rente, Frauen", axis: Franken von damals}
+    maenner: {name: "Mittlere Altersrente, Männer, in Franken von damals", short: "Rente, Männer", axis: Franken von damals}
+  ergaenzungsleistungen:
+    quote: {name: "Menschen mit Altersrente, die Ergänzungsleistungen beziehen", short: mit Ergänzungsleistungen}
+  wie-viele-erhalten-die-hoechstrente:
+    maenner: {name: "Höchstrente oder mehr, Männer ohne Partnerin mit Rente", short: "Höchstrente, Männer"}
+    frauen: {name: "Höchstrente oder mehr, Frauen ohne Partner mit Rente", short: "Höchstrente, Frauen"}
+  ehepaare-mit-dem-hoechstbetrag:
+    genau: {name: "Ehepaare mit zwei Renten, genau der Höchstbetrag", short: "Paare, Höchstbetrag"}
+    mehr: {name: "Ehepaare mit zwei Renten, mehr als der Höchstbetrag", short: "Paare, mehr"}
+    weniger: {name: "Ehepaare mit zwei Renten, weniger als der Höchstbetrag", short: "Paare, weniger"}
+  kinderrenten:
+    schweiz: {name: Kinderrenten der AHV in der Schweiz, short: Kinderrenten Schweiz}
+    ausland: {name: Kinderrenten der AHV im Ausland, short: Kinderrenten Ausland}
+  ergaenzungsleistungen-nach-alter:
+    ab80: {name: "Ergänzungsleistungen, Menschen mit Altersrente ab 80", short: "EL, ab 80"}
+    bis79: {name: "Ergänzungsleistungen, Menschen mit Altersrente von 65 bis 79", short: "EL, 65 bis 79"}
+  hilflosenentschaedigung:
+    schwer: {name: "Hilflosenentschädigung der AHV, schwerer Grad", short: "Hilflos, schwer"}
+    mittel: {name: "Hilflosenentschädigung der AHV, mittlerer Grad", short: "Hilflos, mittel"}
+    leicht: {name: "Hilflosenentschädigung der AHV, leichter Grad", short: "Hilflos, leicht"}
+  witwen-und-witwer:
+    witwen: {name: Witwenrenten}
+    witwer: {name: Witwerrenten}
+  ahv-neben-anderen-versicherungen:
+    ahv: {name: "Leistungen der AHV, in Franken von damals", short: AHV, axis: Milliarden Franken von damals}
+    bv: {name: "Leistungen der beruflichen Vorsorge, in Franken von damals", short: Pensionskassen, axis: Milliarden Franken von damals}
+    kv: {name: "Leistungen der Krankenversicherung, in Franken von damals", short: Krankenkassen, axis: Milliarden Franken von damals}
+    iv: {name: "Leistungen der IV, in Franken von damals", short: IV, axis: Milliarden Franken von damals}
+  erwerbsalter-bis-2055:
+    mitte: {name: "20 bis 64 je Person ab 65, BFS Referenz", short: BFS Referenz, axis: Personen je Person}
+    tief: {name: "20 bis 64 je Person ab 65, BFS tief", short: BFS tief, axis: Personen je Person}
+    hoch: {name: "20 bis 64 je Person ab 65, BFS hoch", short: BFS hoch, axis: Personen je Person}
+  bevoelkerung-bis-2055:
+    mitte: {name: "Bevölkerung der Schweiz, BFS Referenz", short: BFS Referenz}
+    tief: {name: "Bevölkerung der Schweiz, BFS tief", short: BFS tief}
+    hoch: {name: "Bevölkerung der Schweiz, BFS hoch", short: BFS hoch}
+  ahv-fonds-nach-bsv:
+    mitte: {name: "AHV-Fonds ohne Darlehen an die IV, BSV Referenz", short: BSV Referenz}
+    tief: {name: "AHV-Fonds ohne Darlehen an die IV, BSV tief", short: BSV tief}
+    hoch: {name: "AHV-Fonds ohne Darlehen an die IV, BSV hoch", short: BSV hoch}
+  dreizehnte-rente:
+    kosten: {name: "Kosten der 13. Altersrente, in Franken von 2025", short: 13. Altersrente, axis: Milliarden Franken von 2025}
+  fruehere-prognosen-des-bsv:
+    ergebnis: {name: "Umlageergebnis in Prozent der Ausgaben, gemessen", short: gemessen}
+    p2016: {name: "Umlageergebnis in Prozent der Ausgaben, laut BSV 2016", short: laut BSV 2016}
+    p2018: {name: "Umlageergebnis in Prozent der Ausgaben, laut BSV 2018", short: laut BSV 2018}
+    p2020: {name: "Umlageergebnis in Prozent der Ausgaben, laut BSV 2020", short: laut BSV 2020}
+    p2022: {name: "Umlageergebnis in Prozent der Ausgaben, laut BSV 2022", short: laut BSV 2022}
+  fruehere-szenarien-des-bfs:
+    ergebnis: {name: "Personen ab 65, gezählt", short: gezählt}
+    s2015: {name: "Personen ab 65, laut BFS 2015", short: laut BFS 2015}
+    s2020: {name: "Personen ab 65, laut BFS 2020", short: laut BFS 2020}
+  wann-ist-das-geld-aufgebraucht:
+    mitte: {name: "AHV-Fonds ohne Darlehen an die IV, OpenAHV mit BFS Referenz", short: OpenAHV Referenz}
+    tief: {name: "AHV-Fonds ohne Darlehen an die IV, OpenAHV mit BFS tief", short: OpenAHV tief}
+    hoch: {name: "AHV-Fonds ohne Darlehen an die IV, OpenAHV mit BFS hoch", short: OpenAHV hoch}
+  was-bringt-wie-viel:
+    lohn: {name: "Wirkung von 1 Punkt mehr Lohnbeitrag, in Franken von 2025", short: 1 Punkt Lohnbeitrag, axis: Milliarden Franken von 2025}
+    mwst: {name: "Wirkung von 1 Punkt mehr Mehrwertsteuer, in Franken von 2025", short: 1 Punkt Mehrwertsteuer, axis: Milliarden Franken von 2025}
+    alter: {name: "Wirkung von Rentenalter 66, in Franken von 2025", short: Rentenalter 66, axis: Milliarden Franken von 2025}
+    bund: {name: "Wirkung von 1 Punkt mehr Bundesbeitrag, in Franken von 2025", short: 1 Punkt Bundesbeitrag, axis: Milliarden Franken von 2025}
+
+# Grössen, die das Modell rechnet. column: Spalte in web_export.py. Franken immer zu Preisen von 2025. times: nur für eine andere Einheit, nie eine Formel.
+model:
+  fund_months:
+    column: fund_ratio
+    times: 0.12
+    name: AHV-Fonds mit dem Darlehen an die IV
+    short: AHV-Fonds
+    unit: Monate
+    decimals: 1
+  pay_as_you_go_share:
+    column: pay_as_you_go_share
+    times: 1
+    name: Umlageergebnis, in Prozent der AHV-Ausgaben
+    short: Umlageergebnis
+    unit: Prozent
+    decimals: 1
+  pay_as_you_go_result:
+    column: pay_as_you_go_result_2025_prices
+    times: 0.001
+    name: Umlageergebnis, in Franken von 2025
+    short: Umlageergebnis
+    unit: Milliarden Franken
+    decimals: 1
+    axis: Milliarden Franken von 2025
+  expenditure:
+    column: expenditure_2025_prices
+    times: 0.001
+    name: AHV-Ausgaben, in Franken von 2025
+    short: AHV-Ausgaben
+    unit: Milliarden Franken
+    decimals: 1
+    axis: Milliarden Franken von 2025
+  revenue:
+    column: revenue_excl_capital_income_2025_prices
+    times: 0.001
+    name: AHV-Einnahmen ohne Ertrag des Fonds, in Franken von 2025
+    short: AHV-Einnahmen
+    unit: Milliarden Franken
+    decimals: 1
+    axis: Milliarden Franken von 2025

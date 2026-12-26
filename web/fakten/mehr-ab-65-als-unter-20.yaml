@@ -1,0 +1,70 @@
+group: wie-viele-sind-wir
+rank: 20
+content:
+  form: line
+  title: Gibt es mehr Menschen ab 65 als unter 20?
+  statement: "Ende 2025 lebten in der Schweiz {ab65@2025} Menschen ab 65 Jahren und {unter20@2025} unter 20. In der Reihe seit 1860 sind damit zum ersten Mal mehr Menschen ab 65 da als unter 20."
+  x: {from: 1860, to: 2025}
+  series: [unter20, ab65]
+  marks: [{x: 2025}]
+series:
+  unter20:
+    label: Unter 20 Jahre
+    short: Unter 20
+    unit: Personen
+    decimals: 0
+    value: n
+    from: {n: {table: bevoelkerung_lang, quantity: under_20}}
+  ab65:
+    label: 65 Jahre und älter
+    short: Ab 65
+    unit: Personen
+    decimals: 0
+    value: n
+    from: {n: {table: bevoelkerung_lang, quantity: from_65}}
+extra:
+  unterschied:
+    label: Ab 65 minus unter 20
+    unit: Personen
+    decimals: 0
+    value: a - u
+    from:
+      a: {table: bevoelkerung_lang, quantity: from_65}
+      u: {table: bevoelkerung_lang, quantity: under_20}
+typed:
+  "20": Alter
+  "65": Alter
+about:
+  measure: Ständige Wohnbevölkerung unter 20 Jahren und ab 65 Jahren am Jahresende, 1860 bis 2025
+  reading: Wo die beiden Linien sich kreuzen, sind die zwei Gruppen gleich gross.
+  misreading: >-
+    Der Abstand ist mit {unterschied@2025} Personen klein. Die Gruppen sind verschieden breit: unter 20 sind es zwanzig Jahrgänge, ab 65 alle
+    älteren. Und nicht jede Person ab 65 ist im Ruhestand, nicht jede unter 20 ohne Lohn.
+  breaks:
+    - {from: 1860, to: 1980, kind: estimated, text: "Bis 1980 sind es Schätzungen des BFS auf der Grundlage der Volkszählungen."}
+    - {from: 2011, to: 2011, kind: changed, text: "Ab 2011 stammen die Zahlen aus einer neuen Statistik (STATPOP)."}
+  sources: [bfs_staendige_wohnbevoelkerung_alter]
+  words: [
+    Altersgruppen, Kinder, Jugendliche, Seniorinnen, Senioren, Überalterung, Alterung, Generationen, Bevölkerungsanteil, unter 20, ab 65,
+    Schülerzahlen
+  ]
+  questions:
+    - Gibt es heute mehr Alte als Junge?
+    - Wie viele Kinder und Jugendliche gibt es?
+    - Wie viele Menschen sind 65 oder älter?
+    - Seit wann gibt es mehr Senioren als Kinder?
+    - Wird die Schweiz älter?
+    - Wie viele Leute sind unter 20?
+    - Überholen die Älteren die Jungen?
+    - Wie hat sich die Zahl der Jungen und Alten entwickelt?
+    - Gibt es mehr Pensionierte als Kinder?
+    - Wie ist die Altersverteilung der Schweiz?
+  see_also: [achtzig-und-aelter, erwerbsalter-je-person-ab-65, babyboomer]
+holds:
+  - {above: unter20, than: ab65, from: 1860, to: 2024}
+  - {above: ab65, than: unter20, from: 2025}
+checks:
+  - {of: unter20, year: 1990, value: 1579706, within: 0.01, source: "BFS, Demografische Bilanz nach Alter (px-x-0102020000_103)"}
+  - {of: ab65, year: 1990, value: 983352, within: 0.01, source: "BFS, Demografische Bilanz nach Alter (px-x-0102020000_103)"}
+  - {of: unter20, year: 2025, value: 1804540, within: 0.01, source: "BFS, Demografische Bilanz nach Alter (px-x-0102020000_103)"}
+  - {of: ab65, year: 2025, value: 1810648, within: 0.01, source: "BFS, Demografische Bilanz nach Alter (px-x-0102020000_103)"}

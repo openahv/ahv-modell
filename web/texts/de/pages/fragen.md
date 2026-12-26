@@ -6,9 +6,12 @@ begriffe: ja
 abschnitte: zu
 ---
 
-# Häufige Fragen
+@ohne # Häufige Fragen
+@mit # Fragen
 
-<p class="vorspann">Kurze Antworten auf die Fragen, die man zuerst stellt. Jede Antwort führt mit einem Klick zu den Einzelheiten. Weitere Fragen beantwortet die Suche. Nur eine beantwortet diese Seite nicht, nämlich wie hoch Ihre eigene Rente wird. Das sagt Ihnen Ihre Ausgleichskasse.</p>
+@ohne <p class="vorspann">Kurze Antworten auf die Fragen, die man zuerst stellt. Jede Antwort führt mit einem Klick zu den Einzelheiten. Weitere Fragen beantwortet die Suche. Nur eine beantwortet diese Seite nicht, nämlich wie hoch Ihre eigene Rente wird. Das sagt Ihnen Ihre Ausgleichskasse.</p>
+@mit <p class="vorspann">Fragen Sie in eigenen Worten, gern auch nach einem bestimmten Jahr. Darunter stehen Antworten auf die Fragen, die man zuerst stellt. Wie hoch Ihre eigene Rente wird, sagt Ihnen Ihre Ausgleichskasse.</p>
+@mit <div id="q-page"></div>
 
 ## Wann ist der Fonds der AHV leer?
 
@@ -147,4 +150,5 @@ Nein. OpenAHV ist ein unabhängiges Projekt und keine Stelle der Bundesverwaltun
 
 ## Wie rechnet die Seite, ohne Server?
 
-Der Rechner läuft in Ihrem Browser. Er lädt den unveränderten Python-Code des Modells und rechnet damit selbst. Ihre Eingaben werden nicht gesendet. Gespeicherte Varianten bleiben nur in Ihrem Browser. Die Seite setzt keine Cookies und lädt nichts von fremden Servern. [Technik und Datenschutz](ueber.html#technik)
+@ohne Der Rechner läuft in Ihrem Browser. Er lädt den unveränderten Python-Code des Modells und rechnet damit selbst. Ihre Eingaben werden nicht gesendet. Gespeicherte Varianten bleiben nur in Ihrem Browser. Die Seite setzt keine Cookies und lädt nichts von fremden Servern. [Technik und Datenschutz](ueber.html#technik)
+@mit Der Rechner läuft in Ihrem Browser. Er lädt den unveränderten Python-Code des Modells und rechnet damit selbst. Beim Rechnen wird nichts gesendet. Ohne Konto bleiben gespeicherte Varianten nur in Ihrem Browser, und die Seite setzt keine Cookies. Von fremden Servern lädt sie nie etwas. [Technik und Datenschutz](ueber.html#technik)

@@ -287,6 +287,24 @@ zu jeder Zahl Quelle und Entscheid und rechnet eigene Einstellungen im Browser m
 9. Ein Ergebnis steht nur dann als fertig da, wenn es zur Einstellung gehört, die gerade zu sehen ist. Kommt eine Antwort zu einer
    früheren Einstellung an, lässt die Seite sie weg und rechnet weiter.
 
+<!--plattform-->
+**Mit eingeschalteter Plattform für Fachleute** (Schalter `plattform` in `web/site.yaml`, Vorgabe `aus`) gilt zusätzlich:
+
+10. **Ohne Konto bleibt alles, wie es ist.** Die bisherigen Seiten bleiben statische Dateien, der Rechner läuft im Browser, und
+    beim Rechnen verlässt keine Einstellung das Gerät. Ohne Konto setzt die Seite kein Cookie. Die bisherigen Seiten fragen den
+    Server nie von selbst. Einzige Ausnahme ist die Startseite, die ab der dritten Stufe einmal drei Vorschläge holt.
+11. Wer ein Konto hat, speichert Entwürfe und Notizen auf einem Server und kann Vorschläge veröffentlichen. Cookies setzt die
+    Seite erst beim Anmelden und nur dafür: eines für die Sitzung, eines, das sich merkt, dass auf diesem Gerät jemand
+    angemeldet ist, und beim Passkey für fünf Minuten eines für die Aufgabe an das Gerät. In keinem steht, wer es ist. Der
+    Server steht in `server/` und rechnet nichts.
+12. Zahlen eines Vorschlags nimmt der Server nie von der Person an, die ihn einreicht. Eine zweite Person rechnet ihn beim
+    Freigeben in ihrem Browser nach, mit demselben Kern und nach einem Vergleich mit vorgerechneten Läufen.
+13. Eine Frage an die KI geht erst hinaus, wenn die Person sie abschickt. Sie geht an Cloudflare und wird auch ausserhalb der
+    Schweiz bearbeitet. Das steht vor der ersten Frage. Die Seite speichert die Frage nicht, und jede Antwort nennt das Modell,
+    das sie schrieb.
+14. Fällt der Server aus, laufen alle bisherigen Seiten weiter.
+
+<!--/plattform-->
 **Begründung:** Die Webseite soll jede Annahme per Regler veränderbar machen und dabei nachvollziehbar bleiben. Das
 gelingt nur, wenn sie keine eigenen Formeln hat: Jede Zahl, die sie zeigt, muss aus dem geprüften Kern kommen und auf
 ihre Quelle und ihren Entscheid verweisen. Die festen Anker der Entscheide machen das möglich
@@ -321,6 +339,13 @@ erreichbar sein und auch als Tabelle stehen soll; eine Bibliothek für Grafiken 
 und käme als grosse Datei dazu. Die Stelle, an der die Seite rechnen lässt, ist eine einzige Datei
 (`web/static/js/rechenkern.js`); eine Rechen-API liesse sich dort später anschliessen, ohne die Seite umzubauen.
 
+<!--plattform-->
+*Zur Plattform:* Fachleute arbeiten über Wochen an einem Vorschlag, auf mehreren Geräten, und zeigen ihn am Schluss unter ihrem
+Namen. Das geht nicht ohne Konto. Gegen Konten auf einem Server sprachen Anmeldung, Datenschutz und Betrieb. Dieser Preis gilt
+weiterhin, darum zahlt ihn nur, wer ein Konto will. Die Rechnung bleibt im Browser, denn ein Server, der Python-Code ausführt,
+wäre teurer, langsamer und angreifbar.
+
+<!--/plattform-->
 **Quellen:** keine amtliche Quelle; Grundlage ist das Ziel, dass die Regler sofort reagieren. Die Messungen
 stehen in `web/README.md` (Abschnitt «Rechnen im Browser»), die Fassung von Pyodide und die Prüfsummen ihrer Dateien
 in `web/pyodide.json`.

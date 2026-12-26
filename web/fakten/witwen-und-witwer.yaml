@@ -1,0 +1,79 @@
+group: was-bekomme-ich
+rank: 38
+content:
+  form: line
+  title: Wie viele Witwen- und Witwerrenten zahlt die AHV?
+  statement: "Im Dezember 2025 zahlte die AHV {witwen@2025} Witwenrenten und {witwer@2025} Witwerrenten, in der Schweiz und im Ausland zusammen."
+  x: {from: 1948, to: 2025}
+  series: [witwen, witwer]
+  marks: [{x: 1997, of: witwen}, {x: 2025}]
+series:
+  witwen:
+    label: Witwenrenten (Frauen)
+    short: Witwen
+    unit: Renten
+    decimals: 0
+    value: n
+    from: {n: {table: witwenrenten, quantity: widows}}
+  witwer:
+    label: Witwerrenten (Männer)
+    short: Witwer
+    unit: Renten
+    decimals: 0
+    value: n
+    from: {n: {table: witwenrenten, quantity: widowers}}
+extra:
+  schweiz:
+    label: Witwenrenten in der Schweiz
+    unit: Renten
+    decimals: 0
+    value: alle - aus
+    from:
+      aus: {table: witwenrenten, quantity: widows_abroad}
+      alle: {table: witwenrenten, quantity: widows}
+  ausland:
+    label: Anteil der Witwenrenten, die ins Ausland gehen
+    unit: Prozent
+    decimals: 0
+    value: 100 * aus / alle
+    from:
+      aus: {table: witwenrenten, quantity: widows_abroad}
+      alle: {table: witwenrenten, quantity: widows}
+typed:
+  "11": Tag des Urteils von 2022
+  "10": Monat des Urteils von 2022
+  "18": Alter des jüngsten Kindes (Art. 24 Abs. 2 AHVG)
+about:
+  measure: Witwen- und Witwerrenten im Dezember, Wohnsitz Schweiz und Ausland, 1948 bis 2025 ohne 1970 bis 1974
+  reading: "Jede Linie zählt laufende Renten im Dezember. Von den Witwenrenten gingen 2025 {ausland@2025} Prozent ins Ausland."
+  misreading: >-
+    Der Anstieg seit 1997 kommt fast ganz aus dem Ausland: In der Schweiz waren es 1997 {schweiz@1997} Witwenrenten und 2025 {schweiz@2025}. Das
+    ist auch nicht die Zahl der Verwitweten. Wer zugleich eine Altersrente zugute hat, bekommt nur die höhere der beiden Renten.
+  breaks:
+    - {from: 1997, to: 1997, kind: changed, short: "ab 1997 Witwerrenten", text: "Witwerrenten gibt es seit 1997."}
+    - {from: 2022, to: 2025, kind: changed, of: witwer, short: "Urteil 2022", text: "Seit einem Urteil des Europäischen Gerichtshofs für Menschenrechte vom 11.10.2022 endet die Witwerrente nicht mehr, wenn das jüngste Kind 18 wird."}
+    - {from: 1970, to: 1974, kind: missing, text: "Für 1970 bis 1974 gibt es keine Zahlen."}
+  sources: [bsv_ahv_renten_seit_1948]
+  words: [
+    Witwenrente, Witwerrente, Witwen, Witwer, verwitwet, Hinterlassenenrente, Hinterbliebene, Todesfall, Ehemann gestorben, Ehefrau gestorben,
+    Partner gestorben, Trauerfall, Verlust, Erbe, Hinterlassene
+  ]
+  questions:
+    - Wie viele Witwen erhalten eine AHV-Rente?
+    - Wie viele Männer bekommen eine Witwerrente?
+    - Wer bekommt eine Witwenrente?
+    - Wie viele Hinterlassenenrenten gibt es?
+    - Seit wann gibt es die Witwerrente?
+    - Warum gibt es plötzlich mehr Witwerrenten?
+    - Gehen viele Witwenrenten ins Ausland?
+  see_also: [durchschnittsrente, altersrenten-schweiz-und-ausland, wofuer-geht-das-geld]
+holds:
+  - {rises: ausland, from: 1997, to: 2025}
+  - {below: schweiz, than: 52000, from: 1997} # «fast ganz aus dem Ausland»: in der Schweiz blieb die Zahl fast gleich
+  - {above: schweiz, than: 44000, from: 1997}
+  - {above: witwen, than: witwer, from: 1997}
+checks:
+  - {of: witwen, year: 2001, value: 83950, within: 0.01, source: "BFS, AHV-Renten nach Wohnsitz (px-x-1305000000_101)"}
+  - {of: witwen, year: 2010, value: 118331, within: 0.01, source: "BFS, AHV-Renten nach Wohnsitz (px-x-1305000000_101)"}
+  - {of: witwer, year: 2025, value: 6437, within: 0.01, source: "BFS, AHV-Renten nach Wohnsitz (px-x-1305000000_101)"}
+  - {of: witwen, year: 2025, value: 193300, within: 0.01, source: "BSV, AHV-Statistik 2025, T2 (auf 100 gerundet)"}

@@ -1,0 +1,10 @@
+# Orte, an denen Notizen hängen, und wie sie heute heissen (web/static/js/plattform/arbeitsplatz/anker.js).
+#
+# Heisst ein Regler, eine Quelle, ein Entscheid oder eine unsichere Annahme neu, kommt hier eine Zeile dazu, sonst hingen Notizen ohne Ort da:
+#
+#   regler:alter_name: "regler:neuer_name"
+#   quelle:alte_quelle: null                 # gibt es nicht mehr, und nichts trat an ihre Stelle
+#
+# tests/test_web_anker.py vergleicht mit web/anker-bekannt.txt und sagt, was fehlt. Eine Zeile hier bleibt für immer, Notizen werden alt.
+
+{}

@@ -1,0 +1,21 @@
+<div class="leiste" role="region" aria-label="{{nav.leiste}}">
+  <div class="breite leiste-zeile">
+    <button type="button" class="menue-knopf" id="menue-auf" aria-controls="nav-liste" aria-expanded="false" hidden>
+      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14"/></svg>
+      <span>{{nav.menue}}</span>
+    </button>
+    <nav aria-label="{{nav.titel}}">
+      <ul class="nav" id="nav-liste">
+{{menue}}
+      </ul>
+    </nav>
+    <button type="button" class="suche-knopf" id="suche-auf" aria-haspopup="dialog" aria-keyshortcuts="/" hidden>
+      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M12.8 12.8 17 17"/></svg>
+      <span>{{suche.knopf}}</span>
+    </button>
+    <button type="button" class="suche-knopf" id="p-help" hidden>
+      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M7.9 8a2.2 2.2 0 1 1 3 2.1c-.7.3-.9.7-.9 1.4M10 14.2v.01"/></svg>
+      <span>{{hilfe.knopf}}</span>
+    </button>
+  </div>
+</div>

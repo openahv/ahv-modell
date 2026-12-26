@@ -1,0 +1,51 @@
+group: was-bekomme-ich
+rank: 36
+content:
+  form: line
+  title: Wie viele Menschen mit Altersrente beziehen Ergänzungsleistungen?
+  statement: "Ende 2025 waren es {personen@2025} Personen, {quote@2025} Prozent der Menschen mit Altersrente in der Schweiz. Ende 1998 waren es {quote@1998} Prozent."
+  x: {from: 1998, to: 2025}
+  series: [quote]
+  marks: [{x: 1998}, {x: 2025}]
+series:
+  quote:
+    label: Anteil mit Ergänzungsleistungen
+    unit: Prozent
+    decimals: 1
+    value: anteil
+    from: {anteil: {table: ergaenzungsleistungen, quantity: share}}
+extra:
+  personen:
+    label: Personen mit Ergänzungsleistungen zur Altersversicherung
+    unit: Personen
+    decimals: 0
+    value: n
+    from: {n: {table: ergaenzungsleistungen, quantity: persons}}
+about:
+  measure: Personen mit Ergänzungsleistungen zur Altersversicherung in Prozent der Beziehenden einer Haupt- oder Zusatzrente in der Schweiz, Jahresende
+  reading: "{quote@2025} Prozent heisst: Von hundert Personen mit einer Rente der Altersversicherung bezogen Ende 2025 rund {quote@2025|0} zusätzlich Ergänzungsleistungen."
+  misreading: >-
+    Die Zahl misst, wer Ergänzungsleistungen bezieht, nicht, wer Anspruch hätte oder wer arm ist. Die Leistungen gibt es, wenn Rente und übriges
+    Einkommen die anerkannten Ausgaben nicht decken, auch für Heimkosten. Witwen, Witwer und Menschen mit IV-Rente sind hier nicht gezählt.
+  note: Erst ab 1998 zählt die Statistik Personen.
+  breaks:
+    - {from: 1998, to: 1998, kind: changed, short: "ab 1998 Personen", text: "Bis 1997 zählte die Statistik Fälle, ein Ehepaar war dann ein Fall. Seit 1998 zählt sie Personen. Die früheren Jahre gehören nicht in dieselbe Linie."}
+    - {from: 2021, to: 2023, kind: changed, short: "EL-Reform", text: "Seit 2021 gilt die EL-Reform, mit einer Übergangsfrist bis Ende 2023. Den Rückgang 2022 führt das BSV vermutlich auf sie zurück."}
+  sources: [bsv_svs_2026_el_beziehende]
+  words: [
+    Ergänzungsleistungen, EL, Zusatzleistungen, Altersarmut, Armut, Existenzminimum, Lebensbedarf, reicht die Rente nicht, Heimkosten, Bezugsquote,
+    bedürftig, Unterstützung, Existenzsicherung, Zuschuss, Pflegeheim
+  ]
+  questions:
+    - Wie viele Rentner brauchen Ergänzungsleistungen?
+    - Wie vielen reicht die AHV nicht zum Leben?
+    - Wie viele Pensionierte beziehen EL?
+    - Nimmt die Altersarmut zu?
+    - Wie hoch ist der Anteil der EL-Bezüger im Alter?
+    - Wie viele Menschen sind trotz AHV auf Hilfe angewiesen?
+    - Hat sich die EL-Quote verändert?
+  see_also: [durchschnittsrente, mindest-und-hoechstrente, wofuer-geht-das-geld]
+checks:
+  - {of: quote, year: 2008, value: 11.644, within: 0.1, source: "BFS, EL-Quoten (px-x-1305020000_105), Quote EL zur AV"}
+  - {of: quote, year: 2015, value: 12.470, within: 0.1, source: "BFS, EL-Quoten (px-x-1305020000_105), Quote EL zur AV"}
+  - {of: quote, year: 2025, value: 12.282, within: 0.1, source: "BFS, EL-Quoten (px-x-1305020000_105), Quote EL zur AV"}

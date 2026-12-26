@@ -1,0 +1,50 @@
+group: wie-geht-es-weiter
+rank: 44
+content:
+  form: bar
+  title: Was kostet die 13. Altersrente?
+  statement: "Laut Szenario des Bundes kostet sie {kosten@2026} Milliarden Franken im Jahr 2026 und {kosten@2040} Milliarden im Jahr 2040, gerechnet in Preisen von 2025. Erstmals ausbezahlt wird sie im Dezember 2026."
+  x: {from: 2026, to: 2040}
+  series: [kosten]
+  marks: [{x: 2026}, {x: 2030}, {x: 2040}]
+series:
+  kosten:
+    label: Kosten der 13. Altersrente
+    unit: Milliarden Franken
+    decimals: 1
+    kind: federal
+    value: k / 1000
+    from: {k: {table: dreizehnte_rente, quantity: cost, scenario: base}}
+typed:
+  "13": "13. Altersrente"
+  "10": Millionen Franken, Rundung im Original ab 2036
+  "29": Tag der Abstimmung
+  "11": Monat der Abstimmung
+about:
+  measure: Ausgaben der AHV für die 13. Altersrente je Jahr, in Milliarden Franken zu Preisen von 2025, Referenzszenario des BSV
+  reading: "Jeder Balken sind die Kosten eines Jahres. Die 13. Altersrente ist ein Zuschlag von einem Zwölftel der im Jahr bezogenen Altersrenten."
+  misreading: >-
+    Das sind nicht die Gesamtausgaben der AHV, sondern nur der Zuschlag. Eine höhere Mehrwertsteuer dafür haben Volk und Stände am 29.11.2026
+    abgelehnt. Die 13. Altersrente selbst gilt trotzdem. Die Beträge sind ohne Teuerung gerechnet.
+  breaks:
+    - {from: 2026, to: 2040, kind: changed, text: "Finanzperspektiven des BSV von Juli 2026. Die Kosten stehen dort in der Variante mit Finanzierung. Die Ausgaben sind in dieser Variante gleich wie nach geltendem Recht. Ab 2036 auf 10 Millionen Franken gerundet."}
+  sources: [bsv_fp_2026_finanzierung_13]
+  words: [
+    13. AHV-Rente, dreizehnte Rente, Dezember, Zusatzrente, Kosten, Milliarden, Initiative, Mehrausgaben, Finanzierung, Zuschlag, Weihnachtsgeld,
+    13. Monatsrente, Volksinitiative, Abstimmung 2024, teuer
+  ]
+  questions:
+    - Wie viel kostet die 13. AHV-Rente?
+    - Wann wird die 13. Rente ausbezahlt?
+    - Wie teuer ist die dreizehnte Rente pro Jahr?
+    - Was kostet der Zuschlag im Dezember?
+    - Wie wird die 13. AHV-Rente bezahlt?
+    - Steigen die Kosten der 13. Rente?
+    - Wie viele Milliarden braucht die 13. Altersrente?
+  see_also: [wofuer-geht-das-geld, ahv-fonds-nach-bsv, wie-viel-mehr-mehrwertsteuer]
+holds:
+  - {rises: kosten, from: 2026, to: 2040}
+checks:
+  - {of: kosten, year: 2026, value: 4.2, within: 3, source: "Botschaft zur 13. AHV-Rente, BBl 2024 2747, S. 9", why: "Schätzung von 2024 zu Preisen von 2023"}
+  - {of: kosten, year: 2030, value: 4.609, within: 3, source: "Botschaft zur 13. AHV-Rente, BBl 2024 2747, S. 28, Tabelle 6-1", why: "Schätzung von 2024 zu Preisen von 2023"}
+  - {of: kosten, year: 2026, value: 4.142, within: 1, source: "BSV, Finanzperspektiven mit Finanzierung der 13. Altersrente zu laufenden Preisen"}

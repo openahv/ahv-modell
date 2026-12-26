@@ -1,0 +1,307 @@
+# Zahlenkarten: zu jeder Reihe des Exports ein kurzer Text mit Alltagsnamen. Die Werte setzt der Bau aus dem Export ein,
+# hier steht keiner. Jede Reihe des Exports steht in genau einer Karte, sonst bricht der Bau ab.
+#
+# series     Reihen des Exports, die Karte zeigt sie in dieser Reihenfolge. Franken zu Preisen von 2025 stehen zuerst, denn
+#            nur sie lassen sich über die Jahre vergleichen
+# title      Alltagsname, so wie ihn die Suche zeigt
+# text       ein bis zwei Sätze: was gezählt wird und was nicht. Eine Zahl darin muss an der Stelle «read» stehen
+# words      Wörter, unter denen jemand die Zahl sucht. Nur für die Suche
+# questions  Alltagsfragen. Nur für die Suche
+# chart      Grafik, zu der der Link führt (Seite#Name). Fehlt sie, führt er zur Stelle «read»
+# read       Stelle, die die Grösse erklärt
+
+cards:
+  fonds_prozent:
+    series: [fund_ratio]
+    title: AHV-Fonds in Prozent der Ausgaben eines Jahres
+    text: >-
+      So gross ist der Fonds, gemessen an den Ausgaben desselben Jahres. 100 Prozent heisst, der Fonds ist so gross wie
+      alle Ausgaben eines Jahres. Unter null zeigt die Zahl die Lücke, die bis dahin aufgelaufen ist.
+    words: [Fonds, Fondsstand, Stand des Fonds, Reserve, Topf, Kasse, Vermögen, Richtwert, Jahresausgabe]
+    questions:
+      - Wie voll ist der AHV-Topf?
+      - Wie viel Prozent hat der AHV-Fonds?
+      - Wie viele Monate reicht das Geld im Fonds?
+    chart: index#fonds
+    read: d-3.1
+  fonds_franken:
+    series: [fund_2025_prices, fund]
+    title: AHV-Fonds in Franken
+    text: >-
+      Das Vermögen der AHV am Ende des Jahres, mit der Forderung gegenüber der Invalidenversicherung. So weist es auch der
+      Bund aus.
+    words: [Fonds, Fondsstand, Stand des Fonds, Reserve, Topf, Vermögen, Milliarden, Kapital, compenswiss, Ausgleichsfonds, Guthaben]
+    questions:
+      - Wie viele Milliarden sind im AHV-Fonds?
+      - Wie viel Geld ist im AHV-Fonds?
+      - Wie viel Geld hat der Fonds noch?
+      - Wie gross ist der AHV-Fonds?
+      - Wie viel Vermögen hat die AHV?
+      - Wie viel Geld hat die AHV auf der hohen Kante?
+    chart: index#franken
+    read: d-2.1
+  fonds_ohne_iv:
+    series: [fund_excl_iv_debt_2025_prices, fund_excl_iv_debt]
+    title: AHV-Fonds ohne die Schuld der Invalidenversicherung
+    text: >-
+      Der Fonds ohne das Geld, das er der Invalidenversicherung geliehen hat. Fällt diese Zahl unter null, ist das Geld
+      aufgebraucht.
+    words: [Darlehen, IV-Schuld, wirklich verfügbar, aufgebraucht, ausgeliehen]
+    questions:
+      - Wie viel Geld hat die AHV ohne die IV-Schuld?
+      - Wie viel vom AHV-Fonds ist an die IV verliehen?
+    read: d-2.1
+  fonds_angelegt:
+    series: [fund_invested_2025_prices, fund_invested]
+    title: Anlagen der AHV
+    text: >-
+      Der Teil des Fonds, der wirklich angelegt ist. Nicht dabei sind das Darlehen an die Invalidenversicherung und das
+      Geld, das im laufenden Betrieb steckt.
+    words: [Anlage, Aktien, Obligationen, Wertschriften, investiert, Börse]
+    questions:
+      - Wie viel Geld der AHV ist angelegt?
+      - Ab wann hat die AHV nichts mehr angelegt?
+    read: d-2.6
+  umlage_prozent:
+    series: [pay_as_you_go_share]
+    title: Umlageergebnis in Prozent der Ausgaben
+    text: >-
+      Einnahmen ohne Kapitalertrag minus Ausgaben, gemessen an den Ausgaben des Jahres. Ein Minus heisst: So viel Prozent
+      der Ausgaben sind nicht durch laufende Einnahmen gedeckt.
+    words: [Defizit, Überschuss, Deckung, Minus, Verlust, gedeckt]
+    questions:
+      - Wie viel Prozent der Ausgaben sind gedeckt?
+      - Wie gross ist das Defizit in Prozent?
+    chart: index#umlage
+    read: d-3.1
+  umlage_franken:
+    series: [pay_as_you_go_result_2025_prices, pay_as_you_go_result]
+    title: Umlageergebnis in Franken, Einnahmen minus Ausgaben
+    text: >-
+      Einnahmen ohne Kapitalertrag minus Ausgaben eines Jahres. Ein Minus heisst, dass Geld fehlt. Es kommt dann aus dem
+      Fonds.
+    words: [Defizit, Überschuss, Verlust, Loch, Fehlbetrag, Milliarden, Bilanz, Ergebnis]
+    questions:
+      - Wie viele Milliarden fehlen der AHV pro Jahr?
+      - Schreibt die AHV rote Zahlen?
+      - Wie viel mehr gibt die AHV aus, als sie einnimmt?
+    chart: index#umlage
+    read: index.einnahmen-und-ausgaben
+  ausgaben:
+    series: [expenditure_2025_prices, expenditure]
+    title: Ausgaben der AHV
+    text: >-
+      Alles, was die AHV in einem Jahr ausgibt: die Renten, die 13. Altersrente, die Hilflosenentschädigung und das
+      Übrige.
+    words: [Ausgaben, Kosten, Auszahlungen, Rentensumme, Aufwand, Milliarden, teuer]
+    questions:
+      - Was kostet die AHV pro Jahr?
+      - Wie viel Geld zahlt die AHV jedes Jahr aus?
+      - Wie stark steigen die Ausgaben bis 2050?
+    chart: index#fluesse
+    read: c-5.3
+  einnahmen:
+    series: [revenue_excl_capital_income_2025_prices, revenue_excl_capital_income]
+    title: Einnahmen der AHV ohne Kapitalertrag
+    text: >-
+      Beiträge, Bundesbeitrag, Mehrwertsteuer und kleinere Einnahmen eines Jahres, zusammen. Der Ertrag des angelegten
+      Geldes zählt nicht dazu.
+    words: [Einnahmen, Ertrag, Einkünfte, Milliarden, Finanzierung]
+    questions:
+      - Wie viel nimmt die AHV pro Jahr ein?
+      - Wie hoch sind die Einnahmen der AHV?
+    chart: index#fluesse
+    read: index.einnahmen-und-ausgaben
+  beitraege:
+    series: [contributions_2025_prices, contributions]
+    title: Beiträge der Versicherten und der Arbeitgebenden
+    text: >-
+      Was in einem Jahr von den Löhnen und Einkommen an die AHV geht, von Arbeitnehmenden, Arbeitgebenden, Selbstständigen
+      und Nichterwerbstätigen.
+    words: [Beiträge, AHV-Beiträge, einbezahlt, Lohnabzug, Lohnbeiträge, Lohnprozente, Einzahlungen, Prämien, Lohn]
+    questions:
+      - Wie viel zahlen Arbeitnehmer und Arbeitgeber zusammen an die AHV?
+      - Wie viel Geld kommt aus den Löhnen?
+    chart: index#fluesse
+    read: b-4.1
+  bundesbeitrag:
+    series: [federal_contribution_2025_prices, federal_contribution]
+    title: Beitrag des Bundes an die AHV
+    text: Was der Bund der AHV in einem Jahr zahlt. Es ist ein fester Anteil der Ausgaben.
+    words: [Staat, Steuern, Bundeskasse, Subvention, Bundesgeld]
+    questions:
+      - Wie viele Milliarden zahlt der Bund an die AHV?
+      - Wie viel Steuergeld steckt in der AHV?
+    chart: index#fluesse
+    read: d-1.1
+  mehrwertsteuer:
+    series: [vat_revenue_2025_prices, vat_revenue]
+    title: Einnahmen der AHV aus der Mehrwertsteuer
+    text: Was die Mehrwertsteuer der AHV in einem Jahr bringt.
+    words: [Mehrwertsteuer, MwSt, Konsumsteuer, Demografieprozent, Steuer]
+    questions:
+      - Wie viel Geld bringt die Mehrwertsteuer der AHV?
+      - Wie viele Milliarden kommen aus der MwSt?
+    chart: index#fluesse
+    read: d-1.2
+  anlageergebnis:
+    series: [investment_result_2025_prices, investment_result]
+    title: Anlageergebnis der AHV
+    text: >-
+      Was das angelegte Geld in einem Jahr einbringt, samt dem Zins der Invalidenversicherung und abzüglich der Kosten. Ist
+      kein Geld mehr angelegt, wird daraus ein Schuldzins, und die Zahl ist negativ.
+    words: [Rendite, Zins, Börse, Kapitalertrag, Gewinn, Anlage]
+    questions:
+      - Wie viel verdient die AHV mit ihren Anlagen?
+      - Wie viel Zins bekommt der AHV-Fonds?
+    read: d-2.3
+  bevoelkerung:
+    series: [population_total]
+    title: Bevölkerung der Schweiz
+    text: Alle Menschen, die Ende Jahr ständig in der Schweiz wohnen.
+    words: [Bevölkerung, Einwohner, Einwohnerinnen, Wohnbevölkerung, Einwohnerzahl, 10-Millionen-Schweiz]
+    questions:
+      - Wie viele Menschen leben in der Schweiz?
+      - Wann hat die Schweiz 10 Millionen Einwohner?
+      - Wie wächst die Bevölkerung bis 2050?
+    read: a-1.1
+  bevoelkerung_20_64:
+    series: [population_20_64]
+    title: Menschen von 20 bis 64 Jahren
+    text: Alle, die Ende Jahr zwischen 20 und 64 Jahre alt sind und ständig in der Schweiz wohnen, ob sie arbeiten oder nicht.
+    words: [Erwerbsalter, Arbeitskräfte, Junge, Arbeitsfähige, Einzahler]
+    questions:
+      - Wie viele Menschen sind im arbeitsfähigen Alter?
+      - Gibt es in Zukunft noch genug Leute, die arbeiten?
+    read: d-3.1
+  bevoelkerung_65:
+    series: [population_65_plus]
+    title: Menschen ab 65 Jahren
+    text: Alle, die Ende Jahr 65 Jahre oder älter sind und ständig in der Schweiz wohnen.
+    words: [Rentner, Rentnerinnen, Anzahl Rentner, Pensionierte, Senioren, Alte, Babyboomer, Alterung]
+    questions:
+      - Wie viele Rentnerinnen und Rentner hat die Schweiz?
+      - Wie viele Leute sind älter als 65?
+      - Wie viele Pensionierte gibt es 2050?
+    read: d-3.1
+  altersquotient:
+    series: [old_age_dependency_ratio]
+    title: Menschen ab 65 auf 100 Menschen von 20 bis 64 Jahren
+    text: >-
+      Der Altersquotient. Er zeigt, wie alt die Bevölkerung ist. Er zählt alle Menschen, nicht nur jene, die arbeiten oder
+      eine Rente beziehen.
+    words: [Altersquotient, Alterung, Überalterung, Verhältnis Alt zu Jung, Demografie]
+    questions:
+      - Wie viele Alte kommen auf 100 Junge?
+      - Wie stark überaltert die Schweiz?
+    read: d-3.1
+  erwerbstaetige_je_rente:
+    series: [workers_per_pensioner]
+    title: Erwerbstätige je Altersrente
+    text: >-
+      So viele Menschen, die Beiträge zahlen, kommen auf eine Altersrente. Grenzgängerinnen und Grenzgänger zählen mit, die
+      Renten im Ausland auch.
+    words: [Einzahler, Beitragszahler, Verhältnis, Generationenvertrag, Arbeitende, Arbeiter pro Rentner, Rentner pro Arbeiter]
+    questions:
+      - Wie viele Leute zahlen für einen Rentner?
+      - Wie viele Einzahler gibt es pro Rentnerin?
+      - Wie viele Arbeitende braucht es für eine Rente?
+    read: d-3.1
+  noetige_lohnprozente:
+    series: [required_contribution_points]
+    title: Lohnprozente, die im Jahr zusätzlich nötig wären
+    text: >-
+      So viele Prozentpunkte mehr Lohnbeitrag bräuchte es in diesem Jahr, damit die Einnahmen für die Ausgaben reichen,
+      Arbeitnehmende und Arbeitgebende zusammen. Ein Minus heisst, es wäre genug da.
+    words: [Lohnabzug, Beitragserhöhung, Lohnbeitrag, nötig, fehlt]
+    questions:
+      - Um wie viel müssten die Lohnabzüge steigen?
+      - Wie viele Lohnprozente fehlen der AHV?
+    read: d-3.1
+  noetige_mwst:
+    series: [required_vat_points]
+    title: Mehrwertsteuer-Punkte, die im Jahr zusätzlich nötig wären
+    text: >-
+      So viele Prozentpunkte mehr Mehrwertsteuer bräuchte es in diesem Jahr, damit die Einnahmen für die Ausgaben reichen.
+      Ein Minus heisst, es wäre genug da.
+    words: [MwSt, Steuererhöhung, nötig, fehlt]
+    questions:
+      - Um wie viel müsste die Mehrwertsteuer steigen?
+      - Wie viele Mehrwertsteuerpunkte fehlen der AHV?
+    read: d-3.1
+  finanzierungsluecke:
+    series: [financing_gap_2025_prices, financing_gap_contribution_points, financing_gap_vat_points, financing_gap_expenditure_cut_2025_prices]
+    title: Finanzierungslücke der AHV pro Jahr
+    text: >-
+      So viel fehlt in einem Jahr. Dieselbe Lücke steht hier in vier Formen: in Franken, in Lohnbeitrag, in Mehrwertsteuer
+      und als tiefere Ausgaben. Eine davon genügt, um sie zu schliessen. Reichen die Einnahmen, steht hier null.
+    words: [Loch, Fehlbetrag, Defizit, Sparpaket, Lücke]
+    questions:
+      - Wie gross ist die Lücke bei der AHV?
+      - Wie viel müsste die AHV sparen?
+    chart: szenarien#luecke
+    read: methode.d-finanzen.sec-finanzierungsbedarf
+  ergaenzungsleistungen:
+    series: [el_ahv_total_2025_prices, el_ahv_total]
+    title: Ergänzungsleistungen zur AHV
+    text: >-
+      Was Bund und Kantone zahlen, wenn eine AHV-Rente nicht zum Leben reicht. Das Geld kommt nicht aus der AHV und
+      verändert ihren Fonds nicht.
+    words: [EL, Altersarmut, Kantone, Sozialhilfe, Heimkosten]
+    questions:
+      - Wie viel kosten die Ergänzungsleistungen?
+      - Was zahlen Bund und Kantone für die EL?
+    read: d-6.1
+  minimalrente:
+    series: [minimum_pension]
+    title: Kleinste volle AHV-Rente im Monat
+    text: Der Mindestbetrag der vollen Altersrente. Die höchste volle Rente ist doppelt so hoch.
+    words: [Minimalrente, Mindestrente, Maximalrente, Rentenhöhe, Franken im Monat]
+    questions:
+      - Wie hoch ist die Minimalrente?
+      - Wie viel AHV bekommt man im Monat mindestens?
+      - Wie hoch ist die höchste AHV-Rente?
+    read: p.minimum_pension
+  kapital_pro_geburt:
+    series:
+      - birth_capital_payments
+      - birth_capital_payments_2025_prices
+      - birth_capital_fund
+      - birth_capital_fund_2025_prices
+      - birth_capital_relief
+      - birth_capital_relief_2025_prices
+    title: Kapital pro Geburt, ein Topf zum Ausprobieren
+    text: >-
+      Eine Idee, heute kein Gesetz: Für jedes Kind fliesst bei der Geburt Geld in einen eigenen Topf. Er zahlt später einen
+      Teil der AHV-Rente. Im Rechner können Sie den Topf einschalten.
+    words: [Babyfonds, Startkapital, Kinderfonds, Kapitaldeckung]
+    questions:
+      - Was bringt ein Startkapital für jedes Kind?
+      - Was ist das Kapital pro Geburt?
+    read: d-5.1
+  solidaritaetsfonds:
+    series:
+      - solidarity_fund_payments
+      - solidarity_fund_payments_2025_prices
+      - solidarity_fund_fund
+      - solidarity_fund_fund_2025_prices
+      - solidarity_fund_payouts
+      - solidarity_fund_payouts_2025_prices
+    title: Solidaritätsfonds, ein Topf zum Ausprobieren
+    text: >-
+      Eine Idee, heute kein Gesetz: Ein gemeinsamer Topf, der bei jeder Geburt Geld bekommt und später einen Teil der
+      Ergänzungsleistungen zahlt. Er entlastet Bund und Kantone, nicht die AHV. Im Rechner können Sie ihn einschalten.
+    words: [Topf, Ergänzungsleistungen, Umverteilung]
+    questions:
+      - Was ist der Solidaritätsfonds?
+      - Wie funktioniert der zweite Topf im Rechner?
+    read: d-6.4
+
+# Jahre einer Karte. card: was sie zeigt, wenn die Frage kein Jahr nennt, das erste, dritte und fünfte steht auch in der
+# Trefferliste. Die übrigen drei stehen im Text für die KI: aus der Rechnung, aus den Szenarien «tief» und «hoch» und aus
+# der amtlichen Rechnung der vergangenen Jahre. Nennt eine Frage ein Jahr, zeigt die Karte genau dieses.
+years:
+  card: [2025, 2030, 2040, 2050, 2100]
+  computed: [2025, 2026, 2027, 2028, 2029, 2030, 2035, 2040, 2045, 2050, 2060, 2070, 2080, 2090, 2100, 2130]
+  other_scenarios: [2030, 2040, 2050, 2070, 2100]
+  observed: [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024]

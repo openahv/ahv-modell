@@ -1,0 +1,52 @@
+group: was-zahle-ich-ein
+rank: 6
+content:
+  form: step
+  title: Wie hoch ist der AHV-Beitrag auf dem Lohn?
+  statement: "Seit 2020 sind es {satz@2020} Prozent, 1948 waren es {satz@1948}. Die eine Hälfte geht den Angestellten vom Lohn ab, die andere zahlt der Betrieb dazu."
+  x: {from: 1948, to: 2026}
+  series: [satz]
+  marks: [{x: 1948}, {x: 1969}, {x: 1973}, {x: 1975.5}, {x: 2020}]
+series:
+  satz:
+    label: Beitragssatz der AHV für Angestellte
+    unit: Prozent
+    decimals: 1
+    value: satz
+    from: {satz: {table: beitragssatz, quantity: employee_rate}}
+    until: 2026
+typed:
+  "100": Franken Lohn, als Bezugsgrösse
+  "5,3": "Hälfte des Satzes für AHV, IV und EO zusammen (10,6 Prozent), BSV, Entwicklung der Beitragssätze, S. 2, Zeile «2021»"
+about:
+  measure: Beitragssatz der AHV für Angestellte, beide Hälften zusammen, in Prozent des Lohns, 1948 bis 2026
+  reading: "{satz@2020} Prozent heisst: Auf 100 Franken Lohn kommen {satz@2020|2} Franken Beitrag. {satz@2020/2|2} gehen vom Lohn weg, {satz@2020/2|2} zahlt der Betrieb dazu."
+  misreading: >-
+    Auf der Lohnabrechnung stehen oft 5,3 statt {satz@2020/2|2} Prozent, weil die halben Beiträge an die Invalidenversicherung (IV) und den
+    Erwerbsersatz (EO) dabei sind. Für Selbstständige gilt ein etwas tieferer Satz.
+  breaks:
+    - {from: 1975, to: 1975, kind: event, text: "Der höhere Satz von 1975 galt ab Juli."}
+    - {from: 1948, to: 2026, kind: odd, text: "Der tiefere Satz für Selbstständige ist hier nicht gezeigt."}
+  sources: [bsv_beitragssaetze_seit_1948]
+  words: [
+    Lohnabzug, Lohnabzüge, Lohnprozente, Abzug, Abzüge, Beitrag, Beiträge, Beitragssatz, Lohnbeitrag, Lohnabrechnung, Lohnausweis, Lohnzettel,
+    Bruttolohn, Nettolohn, Sozialabzüge, Sozialabgaben, Arbeitgeber, Angestellte, Prozent vom Lohn, erhöht
+  ]
+  questions:
+    - Wie viel AHV wird mir vom Lohn abgezogen?
+    - Wie hoch ist der AHV-Beitrag?
+    - Wann wurden die Lohnbeiträge zuletzt erhöht?
+    - Wie viel geht vom Lohn weg für die AHV?
+    - Wie viel Prozent vom Lohn gehen an die AHV?
+    - Wie hoch ist der AHV-Abzug auf der Lohnabrechnung?
+    - Wie viel AHV zahlt der Arbeitgeber?
+    - Wie viel zahle ich in die AHV ein?
+    - Sind die Lohnabzüge gestiegen?
+    - Wie hoch waren die Abzüge vom Lohn früher?
+  see_also: [wer-bezahlt-die-ahv, zahlende-je-rente, umlageergebnis]
+holds:
+  - {last: satz, below: 100, in: 2020} # «Seit 2020» gilt nur, solange kein neuer Satz dazukommt
+checks:
+  - {of: satz, year: 1969, value: 5.2, within: 0.01, source: "BSV, Sozialversicherungsstatistik 2026, Tabelle AHV 5.2"}
+  - {of: satz, year: 1973, value: 7.8, within: 0.01, source: "BSV, Sozialversicherungsstatistik 2026, Tabelle AHV 5.2"}
+  - {of: satz, year: 2020, value: 8.7, within: 0.01, source: "Art. 5 Abs. 1 und Art. 13 AHVG, Stand 2026 (zweimal 4,35 Prozent)"}

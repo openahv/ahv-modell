@@ -1,0 +1,86 @@
+group: was-bekomme-ich
+rank: 52
+content:
+  form: stacked
+  title: Wie viele Ehepaare erhalten zusammen den Höchstbetrag?
+  statement: "Im Dezember 2025 erhielten in der Schweiz {genau@2025} Prozent der Ehepaare mit zwei Altersrenten zusammen genau {grenze@2025} Franken, den Höchstbetrag für Ehepaare. {mehr@2025} Prozent erhielten mehr, {weniger@2025} Prozent weniger."
+  x: {from: 2009, to: 2025}
+  series: [weniger, genau, mehr]
+  marks: [{x: 2025}]
+series:
+  genau:
+    label: Genau der Höchstbetrag
+    short: Höchstbetrag
+    unit: Prozent
+    decimals: 1
+    value: 100 * genau / alle
+    from:
+      genau: {table: rentenhoehe_verteilung, quantity: couples_maximum}
+      alle: {table: rentenhoehe_verteilung, quantity: couples_total}
+  mehr:
+    label: Mehr als der Höchstbetrag
+    short: mehr
+    unit: Prozent
+    decimals: 1
+    value: 100 * mehr / alle
+    from:
+      mehr: {table: rentenhoehe_verteilung, quantity: couples_above}
+      alle: {table: rentenhoehe_verteilung, quantity: couples_total}
+  weniger:
+    label: Weniger als der Höchstbetrag
+    short: weniger
+    unit: Prozent
+    decimals: 1
+    value: 100 * (alle - genau - mehr) / alle
+    from:
+      genau: {table: rentenhoehe_verteilung, quantity: couples_maximum}
+      mehr: {table: rentenhoehe_verteilung, quantity: couples_above}
+      alle: {table: rentenhoehe_verteilung, quantity: couples_total}
+extra:
+  grenze:
+    label: Höchstbetrag für ein Ehepaar im Monat
+    unit: Franken
+    decimals: 0
+    value: betrag
+    from: {betrag: {table: rentenhoehe_verteilung, quantity: limit_couples}}
+  paare:
+    label: Ehepaare mit zwei Altersrenten
+    unit: Ehepaare
+    decimals: 0
+    value: alle
+    from: {alle: {table: rentenhoehe_verteilung, quantity: couples_total}}
+typed:
+  "34": aus Art. 34bis AHVG
+  "150": Prozent der Höchstrente (Art. 35 Abs. 1 AHVG)
+  "88": Prozent der Ehepaare mit zwei Altersrenten (BSV, AHV-Statistik 2025, S. 8)
+about:
+  measure: Ehepaare in der Schweiz, bei denen beide eine Altersrente beziehen, nach der Summe ihrer Renten, jeweils im Dezember, 2009 bis 2025, ohne Paare mit einer IV-Rente
+  reading: "Ergeben zwei Renten zusammen mehr als 150 Prozent der Höchstrente, kürzt sie die AHV in der Regel auf diese Grenze. Von hundert Ehepaaren lagen 2025 rund {genau@2025|0} genau darauf."
+  misreading: >-
+    Die Grenze betrifft mehr Paare als jene mit dem vollen Höchstbetrag. Laut BSV waren 2025 bei 88 Prozent die Renten begrenzt, denn wer Beitragsjahre
+    verpasst hat, hat auch eine tiefere Grenze. Ob die Regel für Ehepaare gerecht ist, sagt die Grafik nicht.
+  note: Für Frauen der Jahrgänge 1961 bis 1969 gibt es seit 2025 einen Zuschlag ausserhalb dieser Grenze.
+  breaks:
+    - {from: 2025, to: 2025, kind: event, short: "2025 Zuschlag für Frauen", text: "Seit 2025 erhalten Frauen der Jahrgänge 1961 bis 1969 zur Rente einen Zuschlag, wenn sie diese nicht vorbeziehen. Er fällt nicht unter die Grenze für Ehepaare (Art. 34bis AHVG). Der Anteil darüber stieg 2025 von {mehr@2024} auf {mehr@2025} Prozent. Einen Grund nennt die Statistik nicht."}
+    - {from: 2009, to: 2025, kind: changed, text: "Der Höchstbetrag steigt mit jeder Rentenanpassung. 2009 waren es {grenze@2009} Franken, 2025 {grenze@2025}. Mehr gibt es zum Beispiel, wenn jemand die Rente aufschiebt."}
+  sources: [bfs_ahv_t08_3_rentenhoehe_ehepaare]
+  words: [
+    Ehepaar, Ehepaarrente, Verheiratete, Plafonierung, Plafond, plafonierte Rente, Obergrenze, gekürzte Rente, zwei Renten, Heiratsstrafe,
+    Rentensumme, gemeinsame Rente, verheiratet, Paar
+  ]
+  questions:
+    - Wie viel AHV bekommt ein Ehepaar zusammen?
+    - Wie viele Ehepaare haben eine plafonierte Rente?
+    - Bekommen Verheiratete weniger AHV?
+    - Wie hoch ist die Maximalrente für Ehepaare?
+    - Was bekommt man zu zweit von der AHV?
+    - Wie viele Paare sind von der Plafonierung betroffen?
+    - Wie viele Ehepaare bekommen weniger als den Höchstbetrag?
+    - Gibt es bei der AHV eine Heiratsstrafe?
+  see_also: [wie-viele-erhalten-die-hoechstrente, mindest-und-hoechstrente, witwen-und-witwer]
+holds:
+  - {above: genau, than: weniger}
+checks:
+  - {of: genau, year: 2025, value: 56, within: 1.5, source: "BSV, AHV-Statistik 2025, S. 8", why: "Das BSV nennt ganze Prozent"}
+  - {of: paare, year: 2025, value: 434000, within: 0.5, source: "BSV, AHV-Statistik 2025, S. 8"}
+  - {of: grenze, year: 2025, value: 3780, within: 0.01, source: "BSV, AHV-Statistik 2025, S. 8"}

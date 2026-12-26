@@ -1,0 +1,936 @@
+# Stellen ausserhalb der Webseite, auf die sich Antworten stützen: Gesetze im Wortlaut und Seiten der Ämter.
+# Jede wird zu einer Stelle wie jede andere: Die Suche findet sie, eine Antwort nennt sie unter «read», und was eine
+# Antwort an Zahlen von Hand nennt, muss an ihr stehen. Ihr Link führt zum Original.
+#
+# laws      Gesetze. source ist ihr Eintrag in data/sources.yaml. Jeder Satz steht so in der Datei, die dort steht. Ein Test
+#           vergleicht das. Fussnoten und ausgelassene Absätze fehlen, «…» heisst ausgelassen. page zeigt immer die
+#           Fassung, die heute gilt
+#   title   die Überschrift des Artikels im Gesetz
+#   table   true: Der Artikel ist eine Tabelle, hier stehen seine Werte als Sätze
+#   compared an diesem Tag hat jemand den Wortlaut mit den Fassungen bei Fedlex verglichen, auch mit jenen, die schon beschlossen sind und erst später
+#           gelten. Der Tag steht auf der Seite. Am 24. Dezember 2026 standen die Zitate ohne Datum so auch in den Fassungen vom 1. Januar 2027 (AHVG, AHVV,
+#           ELG, Ausgleichsfondsgesetz) und in jenen von heute (Bundesverfassung vom 8. März 2026, Mehrwertsteuergesetz vom 31. März 2025)
+#   checked bis zu diesem Tag gilt der Vergleich, höchstens gut ein halbes Jahr. Gesetze und Verordnungen ändern meist auf den 1. Januar oder den
+#           1. Juli, und was bis dahin noch beschlossen wird, steht heute nicht bei Fedlex. Danach sagt die Seite von selbst, dass sie ihn nicht mehr
+#           nachgelesen hat, die KI nimmt ihn nicht mehr, und ein Test verlangt das Nachlesen
+#   dated   was nur bis zu einem Tag gilt (until) oder erst ab einem Tag (from), zum Beispiel ein Betrag, der sich mit den
+#           Renten ändert. source nennt die Datei, wenn es eine andere ist. Vor und nach diesem Tag nennt die KI es nur
+#           zusammen mit dem Jahr, und ist es vorbei, fällt es von selbst weg
+#   Ein ganzer Erlass, der erst später gilt, hat from neben stand. Eine Ausnahme, die an einem Satz etwas ändert, gehört
+#   dazu, auch wenn sie in einem anderen Absatz oder in den Übergangsbestimmungen steht
+# offices   Seiten der Ämter. text sagt mit eigenen Worten, was dort steht, read_on, wann es jemand nachgelesen hat
+#
+# Ändert sich ein Gesetz: neue Datei in data/raw/ und data/sources.yaml, hier source, stand und Wortlaut nachführen.
+laws:
+  ahvg:
+    name: AHVG
+    source: ahvg_2026
+    page: https://www.fedlex.admin.ch/eli/cc/63/837_843_843/de
+    stand: 1. Januar 2026
+    compared: 2026-12-24
+    checked: 2027-06-30
+    articles:
+      "1a":
+        title: Obligatorisch Versicherte
+        text:
+          - "Abs. 1: Versichert nach diesem Gesetz sind:"
+          - "a. die natürlichen Personen mit Wohnsitz in der Schweiz;"
+          - "b. die natürlichen Personen, die in der Schweiz eine Erwerbstätigkeit ausüben;"
+          - "Abs. 2: Nicht versichert sind:"
+          - "a. ausländische Staatsangehörige, die Privilegien und Immunitäten gemäss den Regeln des Völkerrechts geniessen;"
+          - "b. Personen, die einer ausländischen staatlichen Alters- und Hinterlassenenversicherung angehören, sofern der
+            Einbezug in die Versicherung für sie eine nicht zumutbare Doppelbelastung bedeuten würde;"
+      "3":
+        title: Beitragspflichtige Personen
+        text:
+          - "Abs. 1: Die Versicherten sind beitragspflichtig, solange sie eine Erwerbstätigkeit ausüben."
+          - "Abs. 1bis: Für Nichterwerbstätige beginnt die Beitragspflicht am 1. Januar nach Vollendung des 20. Altersjahres.
+            Sie dauert bis zum Ende des Monats, in dem die Nichterwerbstätigen das Referenzalter nach Artikel 21 Absatz 1
+            erreichen."
+          - "Abs. 2: Von der Beitragspflicht sind befreit:"
+          - "a. die erwerbstätigen Kinder bis zum 31. Dezember des Jahres, in welchem sie das 17. Altersjahr zurückgelegt
+            haben;"
+          - "d. mitarbeitende Familienglieder, die keinen Barlohn beziehen, bis zum 31. Dezember des Jahres, in welchem sie
+            das 20. Altersjahr vollendet haben."
+          - "Abs. 3: Die eigenen Beiträge gelten als bezahlt, sofern der Ehegatte Beiträge von mindestens der doppelten Höhe
+            des Mindestbeitrages bezahlt hat, bei:"
+          - "a. nichterwerbstätigen Ehegatten von erwerbstätigen Versicherten;"
+          - "b. Versicherten, die im Betrieb ihres Ehegatten mitarbeiten, soweit sie keinen Barlohn beziehen."
+      "4":
+        title: Bemessung der Beiträge
+        text:
+          - "Abs. 1: Die Beiträge der erwerbstätigen Versicherten werden in Prozenten des Einkommens aus unselbständiger und
+            selbständiger Erwerbstätigkeit festgesetzt."
+      "5":
+        title: Beiträge von Einkommen aus unselbständiger Erwerbstätigkeit
+        text:
+          - "Abs. 1: Vom Einkommen aus unselbständiger Erwerbstätigkeit, im folgenden massgebender Lohn genannt, wird ein
+            Beitrag von 4,35 Prozent erhoben."
+      "8":
+        title: Beiträge von Einkommen aus selbstständiger Erwerbstätigkeit
+        text:
+          - "Abs. 1: Vom Einkommen aus selbstständiger Erwerbstätigkeit wird ein Beitrag von 8,1 Prozent erhoben."
+      "9bis":
+        title: Anpassung der sinkenden Beitragsskala und des Mindestbeitrages
+        text:
+          - "Der Bundesrat kann die Grenzen der sinkenden Beitragsskala nach Artikel 8 sowie den Mindestbeitrag nach den
+            Artikeln 2, 8 und 10 dem Rentenindex nach Artikel 33ter anpassen."
+      "10":
+        title: Beiträge der nichterwerbstätigen Versicherten
+        text:
+          - "Abs. 1: Nichterwerbstätige bezahlen einen Beitrag nach ihren sozialen Verhältnissen. … der Höchstbeitrag
+            entspricht dem 50-fachen Mindestbeitrag."
+          - "Abs. 2: Den Mindestbeitrag bezahlen:"
+          - "a. nichterwerbstätige Studierende bis zum 31. Dezember des Jahres, in welchem sie das 25. Altersjahr vollenden;"
+          - "b. Nichterwerbstätige, die ein Mindesteinkommen oder andere Leistungen der öffentlichen Sozialhilfe erhalten;"
+          - "c. Nichterwerbstätige, die von Drittpersonen finanziell unterstützt werden."
+        dated:
+          - until: 2026-12-31
+            text: ["Abs. 1: Der Mindestbeitrag beträgt 435 Franken."]
+          - from: 2027-01-01
+            source: rentenanpassung_2027
+            text:
+              - "Der Mindestbeitrag … für Nichterwerbstätige nach Artikel 10 Absatz 1 AHVG wird auf 444 Franken im Jahr
+                festgesetzt."
+      "13":
+        title: Höhe des Arbeitgeberbeitrages
+        text:
+          - "Der Arbeitgeberbeitrag beträgt 4,35 Prozent der Summe der an beitragspflichtige Personen bezahlten massgebenden
+            Löhne."
+      "16":
+        title: Verjährung
+        text:
+          - "Abs. 1: Werden Beiträge nicht innert fünf Jahren nach Ablauf des Kalenderjahres, für welches sie geschuldet sind,
+            durch Erlass einer Verfügung geltend gemacht, so können sie nicht mehr eingefordert oder entrichtet werden. In
+            Abweichung von Artikel 24 Absatz 1 ATSG endet die Verjährungsfrist für Beiträge nach den Artikeln 6 Absatz 1, 8
+            Absatz 1 und 10 Absatz 1 erst ein Jahr nach Ablauf des Kalenderjahres, in welchem die massgebende
+            Steuerveranlagung rechtskräftig wurde."
+          - "Abs. 3: Der Anspruch auf Rückerstattung zuviel bezahlter Beiträge erlischt mit Ablauf eines Jahres, nachdem der
+            Beitragspflichtige von seinen zu hohen Leistungen Kenntnis erhalten hat, spätestens aber fünf Jahre nach Ablauf
+            des Kalenderjahres, in dem die Beiträge bezahlt wurden."
+      "18":
+        title: Rentenberechtigung
+        text:
+          - "Abs. 1: Anspruch auf Alters- und Hinterlassenenrenten haben Schweizer Bürger, Ausländer und Staatenlose gemäss den
+            nachfolgenden Bestimmungen."
+          - "Abs. 2: Ausländer sowie ihre Hinterlassenen ohne Schweizer Bürgerrecht sind nur rentenberechtigt, solange sie
+            ihren Wohnsitz und gewöhnlichen Aufenthalt … in der Schweiz haben. … Vorbehalten bleiben die besonderen
+            bundesrechtlichen Vorschriften über die Rechtsstellung der Flüchtlinge und der Staatenlosen sowie abweichende
+            internationale Abkommen,"
+          - "Abs. 3: Den Ausländern, die ihren Wohnsitz im Ausland haben und mit deren Heimatstaat kein internationales
+            Abkommen besteht, sowie ihren Hinterlassenen können die gemäss den Artikeln 5, 6, 8, 10 oder 13 bezahlten Beiträge
+            rückvergütet werden."
+      "21":
+        title: Referenzalter und Altersrente
+        text:
+          - "Abs. 1: Personen, die das 65. Altersjahr vollendet haben (Referenzalter), haben Anspruch auf eine Altersrente ohne
+            Abzüge und Zuschläge."
+          - "Abs. 2: Der Anspruch entsteht am ersten Tag des Monats, welcher dem Erreichen des Referenzalters folgt. Er erlischt
+            mit dem Tod."
+          - "Übergangsbestimmung zur AHV 21: Referenzalter der Frauen … Das Referenzalter liegt bei:"
+          - "a. 64 Jahren für Frauen bis und mit Jahrgang 1960;"
+          - "b. 64 Jahren und drei Monaten für Frauen mit Jahrgang 1961;"
+          - "c. 64 Jahren und sechs Monaten für Frauen mit Jahrgang 1962;"
+          - "d. 64 Jahren und neun Monaten für Frauen mit Jahrgang 1963;"
+          - "e. 65 Jahren für Frauen ab Jahrgang 1964."
+      "23":
+        title: Witwen- und Witwerrente
+        text:
+          - "Abs. 1: Anspruch auf eine Witwen- oder Witwerrente haben Witwen oder Witwer, sofern sie im Zeitpunkt der
+            Verwitwung Kinder haben."
+          - "Abs. 4: Der Anspruch erlischt:"
+          - "a. mit der Wiederverheiratung;"
+          - "b. mit dem Tode der Witwe oder des Witwers."
+      "24":
+        title: Besondere Bestimmungen zur Witwen- und Witwerrente
+        text:
+          - "Abs. 1: Witwen haben überdies Anspruch auf eine Witwenrente, wenn sie im Zeitpunkt der Verwitwung keine Kinder oder
+            Pflegekinder im Sinne von Artikel 23, jedoch das 45. Altersjahr vollendet haben und mindestens fünf Jahre
+            verheiratet gewesen sind."
+        # Absatz 2 fehlt mit Absicht. Er beendet die Witwerrente, wenn das jüngste Kind 18 wird, und gilt seit einem Urteil
+        # aus Strassburg so nicht mehr. Allein wäre er falsch. Die Antwort «witwenrente» erklärt beides zusammen.
+      "24a":
+        title: Geschiedene Ehegatten
+        text:
+          - "Abs. 1: Eine geschiedene Person ist einer verwitweten gleichgestellt, wenn:"
+          - "a. sie eines oder mehrere Kinder hat und die geschiedene Ehe mindestens zehn Jahre gedauert hat;"
+          - "b. die geschiedene Ehe mindestens zehn Jahre gedauert hat und die Scheidung nach Vollendung des 45. Altersjahres
+            erfolgte;"
+          - "c. das jüngste Kind sein 18. Altersjahr vollendet hat, nachdem die geschiedene Person ihr 45. Altersjahr
+            zurückgelegt hat."
+      "25":
+        title: Waisenrente
+        text:
+          - "Abs. 1: Kinder, deren Vater oder Mutter gestorben ist, haben Anspruch auf eine Waisenrente."
+          - "Abs. 4: Der Anspruch auf die Waisenrente entsteht am ersten Tag des dem Tode des Vaters oder der Mutter folgenden
+            Monats. Er erlischt mit der Vollendung des 18. Altersjahres oder mit dem Tod der Waise."
+          - "Abs. 5: Für Kinder, die noch in Ausbildung sind, dauert der Rentenanspruch bis zu deren Abschluss, längstens aber
+            bis zum vollendeten 25. Altersjahr."
+      "29":
+        title: Bezügerkreis, Voll- und Teilrenten
+        text:
+          - "Abs. 1: Anspruch auf eine ordentliche Alters- oder Hinterlassenenrente haben die rentenberechtigten Personen,
+            denen für mindestens ein volles Jahr Einkommen, Erziehungs- oder Betreuungsgutschriften angerechnet werden können,
+            oder ihre Hinterlassenen."
+          - "Abs. 2: Die ordentlichen Renten werden ausgerichtet als:"
+          - "a. Vollrenten für Versicherte mit vollständiger Beitragsdauer;"
+          - "b. Teilrenten für Versicherte mit unvollständiger Beitragsdauer."
+      "29bis":
+        title: Allgemeine Bestimmungen für die Rentenberechnung
+        text:
+          - "Abs. 1: Die Rente wird bei Erreichen des Referenzalters berechnet."
+          - "Abs. 2: Für die Rentenberechnung werden Beitragsjahre, Erwerbseinkommen sowie Erziehungs- oder
+            Betreuungsgutschriften der rentenberechtigten Person zwischen dem 1. Januar nach Vollendung des 20. Altersjahres und
+            dem 31. Dezember vor Eintritt des Versicherungsfalles (Referenzalter oder Tod) berücksichtigt."
+          - "Abs. 3: Hat die rentenberechtigte Person nach Erreichen des Referenzalters AHV-Beiträge entrichtet, so kann sie
+            einmal eine neue Berechnung ihrer Rente verlangen."
+          - "Abs. 4: Beitragslücken können geschlossen werden mit den Beiträgen, die die rentenberechtigte Person zwischen dem
+            Erreichen des Referenzalters und fünf Jahre danach einzahlt, wenn sie in dieser Zeit:"
+          - "a. ein Einkommen erzielt, das mindestens 40 Prozent des ungeteilten Erwerbseinkommens entspricht, das in der
+            Periode nach Absatz 2 durchschnittlich erzielt wurde; und"
+          - "b. Beiträge aus diesem Einkommen einzahlt, die dem jährlichen Mindestbeitrag entsprechen."
+      "29ter":
+        title: Vollständige Beitragsdauer
+        text:
+          - "Abs. 1: Die Beitragsdauer ist vollständig, wenn eine Person gleich viele Beitragsjahre aufweist wie ihr Jahrgang."
+          - "Abs. 2: Als Beitragsjahre gelten Zeiten:"
+          - "a. in welchen eine Person Beiträge geleistet hat;"
+          - "b. in welchen der Ehegatte gemäss Artikel 3 Absatz 3 mindestens den doppelten Mindestbeitrag entrichtet hat;"
+          - "c. für die Erziehungs- oder Betreuungsgutschriften angerechnet werden können."
+      "29quater":
+        title: Durchschnittliches Jahreseinkommen
+        text:
+          - "Die Rente wird nach Massgabe des durchschnittlichen Jahreseinkommens berechnet. Dieses setzt sich zusammen aus:"
+          - "a. den Erwerbseinkommen;"
+          - "b. den Erziehungsgutschriften;"
+          - "c. den Betreuungsgutschriften."
+      "29quinquies":
+        title: Erwerbseinkommen, Teilung in der Ehe
+        text:
+          - "Abs. 3: Einkommen, welche die Ehegatten während der Kalenderjahre der gemeinsamen Ehe erzielt haben, werden geteilt
+            und je zur Hälfte den beiden Ehegatten angerechnet. Die Einkommensteilung wird vorgenommen:"
+          - "a. wenn beide Ehegatten das Referenzalter erreicht haben;"
+          - "b. wenn eine verwitwete Person das Referenzalter erreicht;"
+          - "c. bei Auflösung der Ehe durch Scheidung;"
+          - "d. wenn beide Ehegatten Anspruch auf eine Rente der Invalidenversicherung haben;"
+          - "e. wenn ein Ehegatte einen Anspruch auf eine Rente der Invalidenversicherung hat und der andere Ehegatte das
+            Referenzalter erreicht."
+          - "Abs. 4: Der Teilung und der gegenseitigen Anrechnung unterliegen jedoch nur Einkommen:"
+          - "a. aus der Zeit zwischen dem 1. Januar nach Vollendung des 20. Altersjahres und dem 31. Dezember vor Eintritt des
+            Versicherungsfalles beim Ehegatten, welcher zuerst rentenberechtigt wird,"
+          - "b. aus Zeiten, in denen beide Ehegatten in der schweizerischen Alters- und Hinterlassenenversicherung versichert
+            gewesen sind."
+          - "Abs. 5: Absatz 4 ist nicht anwendbar für das Kalenderjahr, in dem die Ehe geschlossen oder aufgelöst wird."
+      "29sexies":
+        title: Erziehungsgutschriften
+        text:
+          - "Abs. 1: Versicherten wird für diejenigen Jahre eine Erziehungsgutschrift angerechnet, in welchen ihnen die
+            elterliche Sorge für eines oder mehrere Kinder zusteht, die das 16. Altersjahr noch nicht erreicht haben."
+          - "Abs. 2: Die Erziehungsgutschrift entspricht dem Betrag der dreifachen minimalen jährlichen Altersrente gemäss
+            Artikel 34 im Zeitpunkt der Entstehung des Rentenanspruchs."
+      "29septies":
+        title: Betreuungsgutschriften
+        text:
+          - "Abs. 1: Versicherte, welche Verwandte in auf- oder absteigender Linie oder Geschwister mit einem anerkannten
+            Anspruch auf eine Hilflosenentschädigung der AHV, der IV, der obligatorischen Unfallversicherung oder der
+            Militärversicherung betreuen, haben Anspruch auf Anrechnung einer Betreuungsgutschrift, wenn sie die betreuten
+            Personen für die Betreuung leicht erreichen können. Sie müssen diesen Anspruch jährlich schriftlich anmelden."
+          - "Abs. 2: Für Zeiten, in welchen gleichzeitig ein Anspruch auf eine Erziehungsgutschrift besteht, kann keine
+            Betreuungsgutschrift angerechnet werden."
+      "33ter":
+        title: Anpassung der Renten an die Lohn- und Preisentwicklung
+        text:
+          - "Abs. 1: Der Bundesrat passt die ordentlichen Renten in der Regel alle zwei Jahre auf Beginn des Kalenderjahres der
+            Lohn- und Preisentwicklung an, indem er auf Antrag der Eidgenössischen Kommission für die Alters-, Hinterlassenen-
+            und Invalidenversicherung den Rentenindex neu festsetzt."
+          - "Abs. 2: Der Rentenindex ist das arithmetische Mittel des vom Bundesamt für Statistik ermittelten Lohnindexes und
+            des Landesindexes der Konsumentenpreise."
+          - "Abs. 4: Der Bundesrat passt die ordentlichen Renten früher an, wenn der Landesindex der Konsumentenpreise innerhalb
+            eines Jahres um mehr als 4 Prozent angestiegen ist."
+      "34":
+        title: Berechnung und Höhe der Altersrente
+        text:
+          - "Abs. 3: Der Höchstbetrag der Altersrente entspricht dem doppelten Mindestbetrag."
+          - "Abs. 4: Der Mindestbetrag wird gewährt, wenn das massgebende durchschnittliche Jahreseinkommen höchstens zwölfmal
+            grösser ist, und der Höchstbetrag, wenn das massgebende durchschnittliche Jahreseinkommen wenigstens
+            zweiundsiebzigmal grösser ist als der Mindestbetrag."
+      "34ter":
+        title: 13. Altersrente
+        text:
+          - "Abs. 1: Versicherte, die im Monat Dezember Anspruch auf eine Altersrente haben, erhalten eine 13. Altersrente."
+          - "Abs. 2: Die 13. Altersrente wird als Zuschlag zur jährlichen Altersrente ausgerichtet. Sie entspricht einem
+            Zwölftel der im betreffenden Kalenderjahr bezogenen Altersrente."
+          - "Abs. 3: Sie wird im Dezember ausbezahlt."
+      "35":
+        title: Summe der beiden Renten für Ehepaare
+        text:
+          - "Abs. 1: Die Summe der beiden Renten eines Ehepaares beträgt maximal 150 Prozent des Höchstbetrages der Altersrente,
+            wenn:"
+          - "a. beide Ehegatten Anspruch auf eine Altersrente oder einen Teil davon haben;"
+          - "b. ein Ehegatte Anspruch auf eine Altersrente oder einen Teil davon und der andere Anspruch auf eine Rente der
+            Invalidenversicherung hat."
+          - "Abs. 2: Die Kürzung entfällt bei Ehepaaren, deren gemeinsamer Haushalt richterlich aufgehoben wurde."
+      "35bis":
+        title: Zuschlag für verwitwete Bezügerinnen und Bezüger von Altersrenten
+        text:
+          - "Verwitwete Bezügerinnen und Bezüger von Altersrenten haben Anspruch auf einen Zuschlag von 20 Prozent zu ihrer
+            Rente. Rente und Zuschlag dürfen den Höchstbetrag der Altersrente nicht übersteigen."
+      "36":
+        title: Höhe der Witwen- oder Witwerrente
+        text:
+          - "Die Witwen- oder Witwerrente beträgt 80 Prozent der dem massgebenden durchschnittlichen Jahreseinkommen
+            entsprechenden Altersrente."
+      "38":
+        title: Berechnung der Teilrenten
+        text:
+          - "Abs. 1: Die Teilrente entspricht einem Bruchteil der gemäss den Artikeln 34–37 zu ermittelnden Vollrente."
+          - "Abs. 2: Bei der Berechnung des Bruchteils werden das Verhältnis zwischen den vollen Beitragsjahren des Versicherten
+            zu denjenigen seines Jahrganges sowie die eingetretenen Veränderungen der Beitragsansätze berücksichtigt."
+      "39":
+        title: Aufschub des Bezugs der Altersrente
+        text:
+          - "Abs. 1: Personen, die Anspruch auf eine Altersrente haben, können den Beginn des Bezugs der ganzen Rente oder eines
+            Anteils zwischen 20 und 80 Prozent davon um mindestens ein Jahr, höchstens aber um fünf Jahre aufschieben."
+      "40":
+        title: Vorbezug der Altersrente
+        text:
+          - "Abs. 1: Personen, welche die Voraussetzungen für den Anspruch auf eine Altersrente erfüllen, können ab dem
+            vollendeten 63. Altersjahr die ganze Rente oder einen Anteil zwischen 20 und 80 Prozent davon vorbeziehen."
+          - "Abs. 3: Während der Dauer des Rentenvorbezugs werden keine Kinderrenten ausgerichtet."
+          - "Abs. 4: In Abweichung von Artikel 29ter Absatz 1 ist bei einem Rentenvorbezug die Beitragsdauer nicht
+            vollständig."
+      "40a":
+        title: Kürzung bei Vorbezug der Altersrente
+        text:
+          - "Abs. 1: Die vorbezogene Altersrente wird um den versicherungsmathematischen Gegenwert der vorbezogenen Leistung
+            gekürzt."
+          - "Abs. 3: Ist das massgebende durchschnittliche Jahreseinkommen tiefer als oder gleich hoch wie der Betrag der
+            vierfachen minimalen jährlichen Altersrente nach Artikel 34, so werden die Kürzungssätze um 40 Prozent reduziert."
+      "40c":
+        title: Kürzungssätze für Frauen der Übergangsgeneration bei der vorbezogenen Altersrente
+        table: true
+        text:
+          - "Frauen der Übergangsgeneration, also der Jahrgänge 1961 bis 1969, können die Rente schon ab dem vollendeten 62.
+            Altersjahr vorbeziehen. Für sie gelten eigene Kürzungssätze, je nach dem durchschnittlichen Einkommen."
+          - "Bei einem tiefen Einkommen sind es für ein Jahr Vorbezug 0 Prozent, für zwei Jahre 2 und für drei Jahre 3 Prozent.
+            Als tief gilt hier höchstens die vierfache jährliche Minimalrente."
+          - "Bei einem mittleren Einkommen sind es 2,5, 4,5 und 6,5 Prozent, bei einem höheren 3,5, 6,5 und 10,5 Prozent."
+      "43bis":
+        title: Hilflosenentschädigung
+        text:
+          - "Abs. 1: Anspruch auf eine Hilflosenentschädigung haben Personen, die ihre ganze Altersrente beziehen, oder Bezüger
+            von Ergänzungsleistungen mit Wohnsitz und gewöhnlichem Aufenthalt (Art. 13 ATSG) in der Schweiz, die in schwerem,
+            mittlerem oder leichtem Grad hilflos (Art. 9 ATSG) sind."
+          - "Abs. 1bis: Der Anspruch auf die Entschädigung für eine Hilflosigkeit leichten Grades entfällt bei einem Aufenthalt
+            im Heim."
+          - "Abs. 2: Der Anspruch auf eine Hilflosenentschädigung entsteht am ersten Tag des Monats, in dem sämtliche
+            Voraussetzungen erfüllt sind und die Hilflosigkeit schweren, mittleren oder leichten Grades ununterbrochen während
+            mindestens sechs Monaten bestanden hat."
+      "102":
+        title: Grundsatz der Finanzierung
+        text:
+          - "Abs. 1: Die Leistungen der Alters- und Hinterlassenenversicherung werden finanziert durch:"
+          - "a. die Beiträge der Versicherten und der Arbeitgeber;"
+          - "b. den Beitrag des Bundes;"
+          - "c. die Vermögenserträge des AHV-Ausgleichsfonds;"
+          - "d. die Einnahmen aus dem Rückgriff auf haftpflichtige Dritte;"
+          - "e. die Erträge zugunsten der Versicherung aus der Erhöhung der Mehrwertsteuersätze nach Artikel 130 Absätze 3 und
+            3ter BV;"
+          - "f. den Ertrag aus der Spielbankenabgabe."
+      "103":
+        title: Bundesbeitrag
+        text:
+          - "Der Bundesbeitrag beläuft sich auf 20,2 Prozent der jährlichen Ausgaben der Versicherung; davon wird der Beitrag an
+            die Hilflosenentschädigung nach Artikel 102 Absatz 2 abgezogen."
+      "104":
+        title: Finanzierung des Bundesbeitrags
+        text:
+          - "Abs. 1: Zur Finanzierung des Bundesbeitrags werden zuerst die Erträge aus der Belastung des Tabaks und der
+            gebrannten Wasser verwendet."
+          - "Abs. 2: Der fehlende Betrag wird mit allgemeinen Mitteln gedeckt."
+      "107":
+        title: Bildung des AHV-Ausgleichsfonds
+        text:
+          - "Abs. 3: Der AHV-Ausgleichsfonds darf in der Regel nicht unter den Betrag einer Jahresausgabe sinken."
+
+      "153a":
+        title: Verhältnis zum europäischen Recht
+        text:
+          - "Abs. 1: In Bezug auf Personen, für die die Rechtsvorschriften der sozialen Sicherheit der Schweiz oder eines oder
+            mehrerer EU-Mitgliedstaaten gelten oder galten und die Staatsangehörige der Schweiz oder eines EU-Mitgliedstaates
+            sind, … sind auf die Leistungen im Geltungsbereich des vorliegenden Gesetzes folgende Erlasse in der für die Schweiz
+            verbindlichen Fassung von Anhang II, Abschnitt A, des Abkommens vom 21. Juni … über die Freizügigkeit
+            (Freizügigkeitsabkommen) anwendbar:"
+      "154":
+        title: Inkrafttreten und Vollzug
+        text:
+          - "Abs. 1: Dieses Gesetz tritt am 1. Januar 1948 in Kraft."
+  ahvv:
+    name: AHVV
+    source: ahvv_2026
+    page: https://www.fedlex.admin.ch/eli/cc/63/1185_1183_1185/de
+    stand: 1. Januar 2026
+    compared: 2026-12-24
+    checked: 2027-06-30
+    articles:
+      "6quater":
+        title: Beiträge der erwerbstätigen Versicherten nach Erreichen des Referenzalters
+        text:
+          - "Abs. 1: Vom Einkommen aus unselbstständiger Erwerbstätigkeit werden ab dem Monat, nachdem die Arbeitnehmer das
+            Referenzalter nach Artikel 21 Absatz 1 AHVG erreicht haben, nur für den Teil Beiträge erhoben, der je Arbeitgeber
+            den Freibetrag von 16 800 Franken im Jahr übersteigt. Wird die Tätigkeit nicht während des ganzen Jahres ausgeübt
+            oder wird das Referenzalter im Laufe des Jahres erreicht, so wird der Freibetrag verhältnismässig reduziert."
+          - "Abs. 2: Will ein Arbeitnehmer, dass auf dem gesamten Lohn Beiträge erhoben werden, so teilt er dies jedem
+            Arbeitgeber einzeln spätestens bei der Auszahlung des ersten Lohnes nach Erreichen des Referenzalters oder des ersten
+            Lohnes jedes folgenden Jahres mit."
+          - "Abs. 3: Die gewählte Beitragserhebung wird automatisch für das nächste Beitragsjahr weitergeführt, sofern der
+            Arbeitnehmer dem Arbeitgeber spätestens bei der Auszahlung des ersten Lohnes des Jahres keine Änderung mitteilt."
+          - "Abs. 4: Selbstständigerwerbende, die das Referenzalter nach Artikel 21 Absatz 1 AHVG erreicht haben, entrichten
+            ab dem Folgemonat vom Einkommen aus selbstständiger Erwerbstätigkeit nur für den Teil Beiträge, der den Freibetrag
+            von 16 800 Franken im Jahr übersteigt."
+      "21":
+        title: Sinkende Beitragsskala für Selbstständigerwerbende
+        table: true
+        text:
+          - "Für kleinere Einkommen aus selbstständiger Erwerbstätigkeit gilt ein tieferer Beitragssatz: von 4,35 Prozent
+            für die kleinsten bis 7,55 Prozent für die grössten dieser Einkommen."
+        dated:
+          - until: 2026-12-31
+            text:
+              - "Der tiefere Beitragssatz gilt für Einkommen von mindestens 10 100 Franken, aber weniger als 60 500 Franken im
+                Jahr."
+          - from: 2027-01-01
+            source: ahvv_2027
+            text:
+              - "Der tiefere Beitragssatz gilt für Einkommen von mindestens 10 300 Franken, aber weniger als 61 500 Franken im
+                Jahr."
+      "28":
+        title: Bemessung der Beiträge der Nichterwerbstätigen
+        text:
+          - "Abs. 1: Die Beiträge der Nichterwerbstätigen, für die nicht der jährliche Mindestbeitrag … vorgesehen ist,
+            bemessen sich aufgrund ihres Vermögens und ihres Renteneinkommens."
+          - "Abs. 4: Ist eine verheiratete Person als Nichterwerbstätige beitragspflichtig, so bemessen sich ihre Beiträge
+            aufgrund der Hälfte des ehelichen Vermögens und Renteneinkommens."
+      "39":
+        title: Nachzahlung geschuldeter Beiträge
+        text:
+          - "Abs. 1: Erhält eine Ausgleichskasse Kenntnis davon, dass ein Beitragspflichtiger keine Beiträge oder zu niedrige
+            Beiträge bezahlt hat, so hat sie die Nachzahlung der geschuldeten Beiträge zu verlangen und nötigenfalls durch
+            Verfügung festzusetzen. Vorbehalten bleibt die Verjährung nach Artikel 16 Absatz 1 AHVG."
+      "50g":
+        title: Einkommensteilung, Verfahren bei Rentenbezug
+        text:
+          - "Bezieht ein Ehegatte bereits eine Rente, so ist das Verfahren auf Einkommensteilung von Amtes wegen durch die
+            Ausgleichskasse einzuleiten, welche die Rente ausrichtet."
+      "55ter":
+        title: Erhöhung beim Rentenaufschub
+        table: true
+        text:
+          - "Wer die ganze Rente aufschiebt, bekommt sie um so viel Prozent erhöht: nach 1 Jahr 5,2, nach 2 Jahren 10,8, nach 3
+            Jahren 17,1, nach 4 Jahren 24,0 und nach 5 Jahren 31,5 Prozent. Dazwischen zählen die Monate."
+      "56bis":
+        title: Kürzung beim Rentenvorbezug
+        table: true
+        text:
+          - "Wer die ganze Rente vorbezieht, bekommt sie um so viel Prozent gekürzt: für 1 Jahr 6,8 und für 2 Jahre 13,6 Prozent.
+            Dazwischen zählen die Monate."
+      "67":
+        title: Geltendmachung des Anspruchs
+        text:
+          - "Abs. 1bis: Der Anspruch auf den Vorbezug der ordentlichen Altersrente kann nur durch den Rentenansprecher oder
+            dessen gesetzlichen Vertreter angemeldet werden. Der Anspruch kann nicht rückwirkend geltend gemacht werden."
+      "72":
+        title: Termine
+        text:
+          - "Die Ausgleichskassen erteilen die Zahlungsaufträge der Post oder der Bank rechtzeitig, so dass die Auszahlung bis
+            zum 20. Tag des Monats erfolgen kann."
+      "141":
+        title: Kontenauszüge
+        text:
+          - "Abs. 1: Der Versicherte hat das Recht, bei jeder Ausgleichskasse, die für ihn ein individuelles Konto führt, einen
+            Auszug über die darin gemachten Eintragungen unter Angabe allfälliger Arbeitgeber zu verlangen. Der Kontoauszug wird
+            unentgeltlich abgegeben."
+          - "Abs. 3: Wird kein Kontenauszug oder keine Berichtigung verlangt, oder wird das Berichtigungsbegehren abgelehnt, so
+            kann bei Eintritt des Versicherungsfalles die Berichtigung von Eintragungen im individuellen Konto nur verlangt
+            werden, soweit deren Unrichtigkeit offenkundig ist oder dafür der volle Beweis erbracht wird."
+
+  anpassung-2027:
+    name: Verordnung über Anpassungen ab 2027
+    source: rentenanpassung_2027
+    page: https://www.fedlex.admin.ch/eli/oc/2026/542/de
+    stand: 1. Januar 2027
+    compared: 2026-12-24
+    checked: 2027-06-30
+    from: 2027-01-01
+    articles:
+      "2":
+        title: Mindestbeitrag für Selbstständigerwerbende und Nichterwerbstätige
+        text:
+          - "Abs. 2: Der Mindestbeitrag für Selbstständigerwerbende nach Artikel 8 Absatz 2 AHVG und für Nichterwerbstätige nach
+            Artikel 10 Absatz 1 AHVG wird auf 444 Franken im Jahr festgesetzt."
+      "3":
+        title: Ordentliche Renten
+        text:
+          - "Abs. 1: Der Mindestbetrag der vollen Altersrente nach Artikel 34 Absatz 5 AHVG wird auf 1280 Franken festgesetzt."
+          - "Abs. 2: Die laufenden Voll- und Teilrenten werden angepasst, indem das bisher massgebende durchschnittliche
+            Jahreseinkommen um … 1,587 % … erhöht wird."
+
+  elg:
+    name: ELG
+    source: elg_2026
+    page: https://www.fedlex.admin.ch/eli/cc/2007/804/de
+    stand: 1. Januar 2026
+    compared: 2026-12-24
+    checked: 2027-06-30
+    articles:
+      "4":
+        title: Allgemeine Voraussetzungen
+        text:
+          - "Abs. 1: Personen mit Wohnsitz und gewöhnlichem Aufenthalt (Art. 13 ATSG) in der Schweiz haben Anspruch auf
+            Ergänzungsleistungen, wenn sie:"
+          - "a. eine Altersrente der Alters- und Hinterlassenenversicherung (AHV) beziehen;"
+      "5":
+        title: Zusätzliche Voraussetzungen für Ausländerinnen und Ausländer
+        text:
+          - "Abs. 1: Ausländerinnen und Ausländer haben nur Anspruch auf Ergänzungsleistungen, wenn sie sich rechtmässig in der
+            Schweiz aufhalten. Sie müssen sich zudem unmittelbar vor dem Zeitpunkt, ab dem die Ergänzungsleistung verlangt
+            wird, während zehn Jahren ununterbrochen in der Schweiz aufgehalten haben (Karenzfrist)."
+          - "Abs. 2: Für Flüchtlinge und staatenlose Personen beträgt die Karenzfrist fünf Jahre."
+          - "Abs. 3: Für Ausländerinnen und Ausländer, die gestützt auf ein Sozialversicherungsabkommen Anspruch auf
+            ausserordentliche Renten der AHV oder IV hätten, beträgt die Karenzfrist:"
+          - "c. fünf Jahre für Personen, die eine Altersrente der AHV beziehen oder das Referenzalter nach Artikel 21 Absatz 1
+            AHVG erreicht haben und deren Altersrente eine Hinterlassenenrente der AHV oder eine Rente der IV ablöst oder
+            ablösen würde;"
+          - "d. zehn Jahre für Personen, die eine Altersrente der AHV beziehen oder das Referenzalter nach Artikel 21 Absatz 1
+            AHVG erreicht haben und deren Altersrente keine Hinterlassenenrente der AHV oder Rente der IV ablöst oder ablösen
+            würde."
+      "9":
+        title: Berechnung und Höhe der jährlichen Ergänzungsleistung
+        text:
+          - "Abs. 1: Die jährliche Ergänzungsleistung entspricht dem Betrag, um den die anerkannten Ausgaben die anrechenbaren
+            Einnahmen übersteigen, mindestens jedoch dem höheren der folgenden Beträge:"
+          - "a. der höchsten Prämienverbilligung, die der Kanton für Personen festgelegt hat, die weder Ergänzungsleistungen
+            noch Sozialhilfe beziehen;"
+          - "b. 60 Prozent des Pauschalbetrages für die obligatorische Krankenpflegeversicherung"
+      "11":
+        title: Anrechenbare Einnahmen
+        text:
+          - "Abs. 3: Nicht angerechnet werden:"
+          - "h. der Rentenzuschlag nach Artikel 34bis AHVG;"
+          - "i. die 13. Altersrente nach Artikel 34ter AHVG."
+      "12":
+        title: Beginn und Ende des Anspruchs auf jährliche Ergänzungsleistungen
+        text:
+          - "Abs. 1: Der Anspruch auf eine jährliche Ergänzungsleistung besteht ab Beginn des Monats, in dem die Anmeldung
+            eingereicht worden ist, sofern sämtliche gesetzlichen Voraussetzungen erfüllt sind."
+      "21":
+        title: Organisation und Verfahren
+        text:
+          - "Abs. 1: Zuständig für die Festsetzung und die Auszahlung der Ergänzungsleistung ist der Kanton, in dem die Bezügerin
+            oder der Bezüger Wohnsitz hat."
+          - "Abs. 2: Die Kantone bezeichnen die Organe, die für die Entgegennahme der Gesuche und für die Festsetzung und die
+            Auszahlung der Ergänzungsleistungen zuständig sind. Sie können die kantonalen Ausgleichskassen, nicht aber die
+            Sozialhilfebehörden mit diesen Aufgaben betrauen."
+
+  bv:
+    name: Bundesverfassung
+    source: bv_2024
+    page: https://www.fedlex.admin.ch/eli/cc/1999/404/de
+    stand: 3. März 2024
+    compared: 2026-12-24
+    checked: 2027-06-30
+    articles:
+      "99":
+        title: Geld- und Währungspolitik
+        text:
+          - "Abs. 4: Der Reingewinn der Schweizerischen Nationalbank geht zu mindestens zwei Dritteln an die Kantone."
+      "111":
+        title: Alters-, Hinterlassenen- und Invalidenvorsorge
+        text:
+          - "Abs. 1: Der Bund trifft Massnahmen für eine ausreichende Alters-, Hinterlassenen- und Invalidenvorsorge. Diese
+            beruht auf drei Säulen, nämlich der eidgenössischen Alters-, Hinterlassenen- und Invalidenversicherung, der
+            beruflichen Vorsorge und der Selbstvorsorge."
+          - "Abs. 2: Der Bund sorgt dafür, dass die eidgenössische Alters-, Hinterlassenen- und Invalidenversicherung sowie die
+            berufliche Vorsorge ihren Zweck dauernd erfüllen können."
+      "112":
+        title: Alters-, Hinterlassenen- und Invalidenversicherung
+        text:
+          - "b. Die Renten haben den Existenzbedarf angemessen zu decken."
+          - "c. Die Höchstrente beträgt maximal das Doppelte der Mindestrente."
+          - "d. Die Renten werden mindestens der Preisentwicklung angepasst."
+          - "Abs. 3: Die Versicherung wird finanziert:"
+          - "a. durch Beiträge der Versicherten, wobei die Arbeitgeberinnen und Arbeitgeber für ihre Arbeitnehmerinnen und
+            Arbeitnehmer die Hälfte der Beiträge bezahlen;"
+          - "b. durch Leistungen des Bundes."
+          - "Abs. 4: Die Leistungen des Bundes betragen höchstens die Hälfte der Ausgaben."
+      "113":
+        title: Berufliche Vorsorge
+        text:
+          - "a. Die berufliche Vorsorge ermöglicht zusammen mit der Alters-, Hinterlassenen- und Invalidenversicherung die
+            Fortsetzung der gewohnten Lebenshaltung in angemessener Weise."
+      "130":
+        title: Mehrwertsteuer
+        text:
+          - "Abs. 1: Der Bund kann auf Lieferungen von Gegenständen und auf Dienstleistungen einschliesslich Eigenverbrauch
+            sowie auf Einfuhren eine Mehrwertsteuer … erheben."
+          - "Abs. 3: Ist wegen der Entwicklung des Altersaufbaus die Finanzierung der Alters-, Hinterlassenen- und
+            Invalidenversicherung nicht mehr gewährleistet, so kann in der Form eines Bundesgesetzes der Normalsatz um höchstens
+            1 Prozentpunkt und der reduzierte Satz um höchstens 0,3 Prozentpunkte erhöht werden."
+          - "Abs. 3bis: Zur Finanzierung der Eisenbahninfrastruktur werden die Sätze um 0,1 Prozentpunkte erhöht."
+          - "Abs. 3ter: Zur Sicherung der Finanzierung der Alters- und Hinterlassenenversicherung erhöht der Bundesrat den
+            Normalsatz um 0,4 Prozentpunkte, den reduzierten Satz und den Sondersatz für Beherbergungsleistungen um je 0,1
+            Prozentpunkte, sofern der Grundsatz der Vereinheitlichung des Referenzalters von Frauen und Männern in der Alters-
+            und Hinterlassenenversicherung gesetzlich verankert wird."
+      "140":
+        title: Obligatorisches Referendum
+        text:
+          - "Abs. 1: Volk und Ständen werden zur Abstimmung unterbreitet:"
+          - "a. die Änderungen der Bundesverfassung;"
+      "141":
+        title: Fakultatives Referendum
+        text:
+          - "Abs. 1: Verlangen es 50 000 Stimmberechtigte oder acht Kantone innerhalb von 100 Tagen seit der amtlichen
+            Veröffentlichung des Erlasses, so werden dem Volk zur Abstimmung vorgelegt:"
+          - "a. Bundesgesetze;"
+      "197":
+        title: Übergangsbestimmung zur 13. Altersrente
+        text:
+          - "Bezügerinnen und Bezüger einer Altersrente haben Anspruch auf einen jährlichen Zuschlag in der Höhe eines Zwölftels
+            ihrer jährlichen Rente."
+
+  mwstg:
+    name: Mehrwertsteuergesetz
+    source: mwstg_2025
+    page: https://www.fedlex.admin.ch/eli/cc/2009/615/de
+    stand: 31. März 2025
+    compared: 2026-12-24
+    checked: 2027-06-30
+    articles:
+      "21":
+        title: Von der Steuer ausgenommene Leistungen
+        text:
+          - "Abs. 2: Von der Steuer ausgenommen sind:"
+          - "a. Versicherungs- und Rückversicherungsleistungen,"
+          - "die Überlassung von Grundstücken und Grundstücksteilen zum Gebrauch oder zur Nutzung;"
+      "25":
+        title: Steuersätze
+        text:
+          - "Abs. 1: Die Steuer beträgt 8,1 Prozent (Normalsatz); vorbehalten bleiben die Absätze 2 und 3."
+          - "Abs. 2: Der reduzierte Steuersatz von 2,6 Prozent findet Anwendung:"
+          - "Lebensmittel nach dem Lebensmittelgesetz …, mit Ausnahme alkoholischer Getränke,"
+          - "Abs. 3: Für Lebensmittel, die im Rahmen von gastgewerblichen Leistungen abgegeben werden, gilt der Normalsatz."
+          - "Abs. 4: Die Steuer auf Beherbergungsleistungen beträgt 3,8 Prozent (Sondersatz)."
+
+  fondsgesetz:
+    name: Ausgleichsfondsgesetz
+    source: ausgleichsfondsgesetz_2019
+    page: https://www.fedlex.admin.ch/eli/cc/2017/820/de
+    stand: 1. Januar 2019
+    compared: 2026-12-24
+    checked: 2027-06-30
+    articles:
+      "1":
+        title: Rechtsform und Sitz
+        text:
+          - "Abs. 1: Für die Verwaltung der Ausgleichsfonds der AHV, der IV und der EO besteht eine öffentlich-rechtliche Anstalt
+            des Bundes mit eigener Rechtspersönlichkeit."
+          - "Abs. 2: Die Anstalt organisiert sich selber, soweit dieses Gesetz nichts anderes vorsieht, und führt eine eigene
+            Rechnung."
+          - "Abs. 5: Die Anstalt wird unter der Bezeichnung «compenswiss (Ausgleichsfonds AHV/IV/EO)» … im Handelsregister
+            eingetragen."
+      "3":
+        title: Vermögensverwaltung
+        text:
+          - "Abs. 1: Die Ausgleichsfonds bilden innerhalb der Anstalt getrennte Vermögen."
+          - "Abs. 6: Eine Querfinanzierung zwischen den Ausgleichsfonds ist untersagt; ausgenommen sind kurzfristige Geldflüsse in
+            der Tresorerie."
+
+# Beträge, die sich auf einen Tag ändern. Nennt die KI einen davon, muss das Jahr dazu passen, egal, an welcher Stelle er steht. old steht in der Fassung
+# von AHVG oder AHVV, die bis zum Tag davor gilt, new in der neuen Verordnung. parameter: Beide Beträge kommen aus dem Modell. times: Auch diese Vielfachen kommen vor. Die höchste Rente ist das
+# Doppelte der kleinsten, zwei Renten eines Ehepaars zusammen sind höchstens das Dreifache, und im Jahr ist alles zwölfmal so viel
+amounts:
+  - {since: 2027-01-01, old: 435, new: 444}
+  - {since: 2027-01-01, parameter: minimum_pension, times: [1, 2, 3, 12, 24, 36]}
+  - {since: 2027-01-01, old: 10100, new: 10300}
+  - {since: 2027-01-01, old: 60500, new: 61500}
+  # Der Mindestbeitrag mit IV und EO, die Teile stehen in den Verordnungen über die Anpassungen ab 2025 und ab 2027
+  - {since: 2027-01-01, old: [435, 70, 25], new: [444, 71, 26], times: [1, 2]}
+
+offices:
+  abstimmungen-bisher:
+    title: "Altersvorsorge: Abgeschlossene Reformen"
+    publisher: Bundesamt für Sozialversicherungen
+    link: https://www.bsv.admin.ch/de/altersvorsorge-abgeschlossene-reformen
+    read_on: 2026-12-24
+    text: >-
+      Die Seite zählt auf, worüber in den letzten Jahren abgestimmt wurde. Am 3. März 2024 haben Volk und Stände die Initiative
+      für eine 13. AHV-Rente angenommen und die Renteninitiative abgelehnt. Diese wollte das Rentenalter
+      bis 2033 auf 66 Jahre erhöhen und danach an die Lebenserwartung binden. Am 25. September 2022 haben sie die Reform AHV 21
+      angenommen. Sie gilt seit dem 1. Januar 2024. Am 19. Mai 2019 wurde die Vorlage zur Steuerreform und zur AHV angenommen.
+      Am 24. September 2017 wurde die Reform «Altersvorsorge 2020» abgelehnt.
+  ahv-21:
+    title: Stabilisierung der AHV (AHV 21)
+    publisher: Bundesamt für Sozialversicherungen
+    link: https://www.bsv.admin.ch/de/ahv-21-abstimmung
+    read_on: 2026-12-24
+    text: >-
+      Volk und Stände haben die Reform am 25. September 2022 angenommen, das Gesetz mit 50,55 Prozent Ja und die höhere
+      Mehrwertsteuer mit 55,07 Prozent. Für Männer und für Frauen ab Jahrgang 1964 gilt damit das Referenzalter 65. Für Frauen
+      bis Jahrgang 1960 ist es 64, für die Jahrgänge 1961 bis 1963 liegt es dazwischen. Die Rente lässt sich flexibler beziehen, und die Mehrwertsteuer steigt leicht. Nach Angabe des Bundes sichert die Reform die Finanzen
+      der AHV für rund zehn Jahre.
+  abstimmungen:
+    title: Künftige Abstimmungstermine und hängige Vorlagen
+    publisher: Bundesrat
+    link: https://www.admin.ch/de/abstimmungstermine
+    read_on: 2026-12-24
+    text: >-
+      Am 28. Februar 2027 stimmt die Schweiz über fünf Vorlagen ab. Keine davon ändert die AHV. Es sind die
+      Stopfleber-Initiative, die Demokratie-Initiative, ein Abkommen mit Malaysia, das Kernenergiegesetz und die Mindestlöhne.
+      Mindestens vier Monate vor jedem Termin entscheidet der Bundesrat, worüber abgestimmt wird.
+  ehepaar-initiative:
+    title: "Volksinitiative «Ja zu fairen AHV-Renten auch für Ehepaare» (Geschäft 25.035)"
+    publisher: Das Schweizer Parlament
+    link: https://www.parlament.ch/de/ratsbetrieb/suche-curia-vista/geschaeft?AffairId=20250035
+    read_on: 2026-12-24
+    text: >-
+      Die Volksinitiative verlangt, dass die zwei Renten eines Ehepaars nicht mehr gekürzt werden. Der Bundesrat empfiehlt,
+      sie abzulehnen. Ende 2026 lag sie bei einer Kommission des Nationalrats. Einen Termin für die Abstimmung gibt es noch
+      nicht.
+  abstimmung-2026:
+    title: Volk und Stände lehnen AHV-Zusatzfinanzierung ab
+    publisher: Eidgenössisches Departement des Innern
+    link: https://www.edi.admin.ch/de/volk-und-staende-lehnen-ahv-zusatzfinanzierung-ab
+    read_on: 2026-12-24
+    text: >-
+      Am 29. November 2026 haben Volk und Stände mehr Mehrwertsteuer für die 13. Altersrente abgelehnt, mit 55,2 Prozent Nein.
+      Der Normalsatz wäre um 0,4 Prozentpunkte gestiegen, der Sondersatz für Hotels um 0,2 (Bundesbeschluss vom 19. Juni 2026,
+      BBl 2026 1757). Die 13. Altersrente wird trotzdem ausbezahlt, vorläufig aus dem AHV-Fonds. 2027 will das Departement mit
+      dem Bundesrat über die AHV sprechen und dabei auch die Leitlinien der Reform AHV 2030 nochmals anschauen.
+  zehn-millionen:
+    title: "Volksinitiative «Keine 10-Millionen-Schweiz! (Nachhaltigkeitsinitiative)» (Geschäft 25.026)"
+    publisher: Das Schweizer Parlament
+    link: https://www.parlament.ch/de/ratsbetrieb/suche-curia-vista/geschaeft?AffairId=20250026
+    read_on: 2026-12-24
+    text: >-
+      Volk und Stände haben die Volksinitiative am 14. Juni 2026 abgelehnt. Sie wollte, dass vor 2050 nicht mehr als zehn
+      Millionen Menschen ständig in der Schweiz wohnen.
+  ahv-2030:
+    title: "AHV 2030: Die AHV stabilisieren und modernisieren"
+    publisher: Bundesamt für Sozialversicherungen
+    link: https://www.bsv.admin.ch/de/ahv-2030
+    read_on: 2026-12-24
+    text: >-
+      Der Bundesrat will das Referenzalter mit dieser Reform nicht erhöhen. Für eine spätere Reform lässt er Modelle dazu
+      prüfen. Er will das Arbeiten nach dem Referenzalter fördern. Nach dem Stand von 2026 soll der Freibetrag von 16’800 auf 22’680 Franken steigen,
+      und die Rente soll sich auch über 70 hinaus aufschieben lassen. Selbständige mit höherem Einkommen sollen 8,7 statt 8,1
+      Prozent zahlen, auf Krankentaggeldern und sehr hohen Dividenden soll es Beiträge geben. Diese Massnahmen brächten nach dem Stand
+      von 2026 rund 600 Millionen Franken im Jahr. Dazu kommt, je nach Entscheid des Parlaments zur 13. Altersrente, mehr Mehrwertsteuer:
+      0,7 oder 0,9 Prozentpunkte, bei 0,7 Punkten vielleicht zusammen mit 0,2 Punkten Lohnbeitrag. Die Vernehmlassung endete
+      am 11. September 2026. Als Nächstes geht der Entwurf ans Parlament, danach ist ein Referendum möglich. Wann die Reform
+      gelten könnte, ist noch offen.
+  ahv-fragen:
+    title: Fragen und Antworten zur AHV
+    publisher: Bundesamt für Sozialversicherungen
+    link: https://www.bsv.admin.ch/de/ahv-faq
+    read_on: 2026-12-24
+    text: >-
+      Eine Altersrente kommt nicht von selbst. Man meldet sich bei der Ausgleichskasse an, am besten 3 bis 4 Monate vor dem
+      Referenzalter. Die 13. Altersrente kommt dagegen automatisch mit der Rente vom Dezember. Es gibt sie nur zu
+      Altersrenten, nicht zu Renten für Witwen, Witwer und Waisen oder der IV. Schweizerinnen und Schweizer im Ausland
+      bekommen sie auch, bei anderen hängt es vom Abkommen ab. Ein fehlendes Beitragsjahr kürzt die Rente in der Regel um
+      mindestens 2,3 Prozent. Eine Vorausberechnung der eigenen Rente gibt es bei der Ausgleichskasse, eine Schätzung im
+      Internet. Für alle, die im Ausland wohnen, ist die Schweizerische Ausgleichskasse zuständig. Renten zahlt die Schweiz in
+      jedes Land der EU und EFTA und in viele andere Länder. Wer in mehreren Staaten der EU oder EFTA und in der Schweiz
+      gearbeitet hat, bekommt aus jedem eine Teilrente. Dafür muss man dort mindestens ein Jahr versichert gewesen sein. Nach
+      einer Scheidung verlangt man die Teilung der Einkommen bei einer Ausgleichskasse, an die man Beiträge bezahlt hat. Wer
+      nach dem Referenzalter weiterarbeitet, kann seine Rente verbessern, wenn sie noch nicht die höchste ist.
+  lohnbeitraege:
+    title: Merkblatt 2.01, Lohnbeiträge an die AHV, die IV und die EO
+    publisher: Informationsstelle AHV/IV
+    link: https://www.ahv-iv.ch/p/2.01.d
+    read_on: 2026-12-24
+    text: >-
+      Arbeitgebende ziehen 5,3 Prozent vom Lohn ab und zahlen selbst gleich viel dazu. Zusammen sind es 10,6 Prozent. Darin
+      stecken AHV, IV und EO. Der Teil für die IV beträgt zusammen 1,4 Prozent. Stand 1. Januar 2026.
+  praemien:
+    title: Was ist der Krankenversicherungsprämien-Index?
+    publisher: Bundesamt für Statistik
+    link: https://statistik.admin.ch/de/daten-statistiken-verstehen/erhebungen/kvpi-0
+    read_on: 2026-12-24
+    text: >-
+      Die Prämien der Krankenkassen stecken nicht im Landesindex der Konsumentenpreise. Das Bundesamt für Statistik misst sie
+      mit einem eigenen Index. Im Landesindex zählen die Preise der Leistungen selbst, zum Beispiel jene von Ärztinnen,
+      Spitälern und Medikamenten.
+  kantone:
+    title: Anzahl AHV-Renten, Rentensumme und Mittelwert nach Kanton
+    publisher: Bundesamt für Statistik
+    link: https://www.pxweb.bfs.admin.ch/pxweb/de/px-x-1305000000_102/
+    read_on: 2026-12-24
+    text: >-
+      Die Tabelle zeigt für den Dezember jedes Jahres, wie viele AHV-Renten in jedem Kanton ausbezahlt wurden und wie hoch sie
+      zusammen und im Mittel waren. Auswählen lassen sich die Art der Rente, der Kanton, die Staatsangehörigkeit und das
+      Geschlecht.
+  excel:
+    title: Textdateien (TXT oder CSV) in Excel öffnen
+    publisher: Microsoft
+    link: https://support.microsoft.com/de-de/excel/get-started/import-or-export-text-txt-or-csv-files
+    read_on: 2026-12-24
+    text: >-
+      In Excel holt man eine CSV-Datei über das Register «Daten» und den Befehl «Aus Text/CSV» herein. Dort lässt sich wählen,
+      welches Zeichen die Spalten trennt, und eine Vorschau zeigt das Ergebnis.
+  steuern:
+    title: "Art. 22 des Gesetzes über die direkte Bundessteuer (DBG)"
+    publisher: Fedlex
+    link: https://www.fedlex.admin.ch/eli/cc/1991/1184_1184_1184/de#art_22
+    read_on: 2026-12-24
+    text: >-
+      Alle Einkünfte aus der Alters-, Hinterlassenen- und Invalidenversicherung zählen zum steuerbaren Einkommen, ebenso jene
+      aus der Pensionskasse und der Säule 3a. So steht es in der Fassung vom 2. September 2026.
+  beitraege-ohne-arbeit:
+    title: Merkblatt 2.03, Beiträge der Nichterwerbstätigen
+    publisher: Informationsstelle AHV/IV
+    link: https://www.ahv-iv.ch/p/2.03.d
+    read_on: 2026-12-24
+    text: >-
+      Wer kein Einkommen aus Arbeit hat, zahlt selbst Beiträge. Nötig ist das nicht, wenn der Ehepartner arbeitet und im Jahr
+      mindestens den doppelten Mindestbeitrag bezahlt. Ein Anspruch auf Gutschriften für Erziehung oder Betreuung befreit
+      dagegen nicht von der Pflicht, Beiträge zu zahlen. Mit IV und EO beträgt der Mindestbeitrag 2026 im Jahr 530 Franken und
+      der doppelte 1’060. Das entspricht 2026 den Beiträgen auf einem Jahreslohn von 5’000 Franken. Ab 2027 sind es nach der Verordnung des Bundesrats 541 und 1’082 Franken.
+  altersrente:
+    title: Merkblatt 3.01, Altersrenten der AHV
+    publisher: Informationsstelle AHV/IV
+    link: https://www.ahv-iv.ch/p/3.01.d
+    read_on: 2026-12-24
+    text: >-
+      Die Anmeldung geht an die Ausgleichskasse, die zuletzt die Beiträge bekommen hat. Bezieht der Ehepartner schon eine
+      Rente, ist jene Kasse zuständig, die diese auszahlt. Wer nie Beiträge bezahlt hat, meldet sich bei der Ausgleichskasse des
+      Wohnkantons. Die beiden Renten eines Ehepaars geben zusammen höchstens 150 Prozent der Maximalrente. Der Rentenzuschlag
+      für Frauen der Jahrgänge 1961 bis 1969 zählt dabei nicht mit. Stand 1. Januar 2026.
+  hinterlassene:
+    title: Merkblatt 3.03, Hinterlassenenrenten der AHV
+    publisher: Informationsstelle AHV/IV
+    link: https://www.ahv-iv.ch/p/3.03.d
+    read_on: 2026-12-25
+    text: >-
+      Es gibt drei Arten von Hinterlassenenrenten, Witwenrenten, Witwerrenten und Waisenrenten. Die Anmeldung geht an die
+      Ausgleichskasse, an die die verstorbene Person zuletzt AHV-Beiträge bezahlt hat. Hat sie nie bezahlt, geht sie an die
+      kantonale Ausgleichskasse. Das Formular
+      gibt es bei den Ausgleichskassen und auf der Webseite der Informationsstelle.
+  hinterlassene-ausland:
+    title: Eine Hinterlassenenrente beantragen, Wohnsitz ausserhalb der Schweiz
+    publisher: Zentrale Ausgleichsstelle ZAS
+    link: https://www.zas.admin.ch/de/eine-hinterlassenenrente-beantragen
+    read_on: 2026-12-25
+    text: >-
+      Wer nicht in der Schweiz wohnt, findet hier je nach Staatsangehörigkeit, wohin die Anmeldung gehört. In der EU und der
+      EFTA ist das oft die Sozialversicherung des Wohnstaates. Sie leitet die Anmeldung an die Schweizerische
+      Ausgleichskasse in Genf weiter.
+  iv-rente:
+    title: Merkblatt 4.04, Invalidenrenten der IV
+    publisher: Informationsstelle AHV/IV
+    link: https://www.ahv-iv.ch/p/4.04.d
+    read_on: 2026-12-25
+    text: >-
+      Wer Leistungen der IV beantragen will, meldet sich möglichst rasch bei der IV-Stelle des Wohnkantons. Das Formular gibt
+      es bei den IV-Stellen, den Ausgleichskassen und auf der Webseite der Informationsstelle AHV/IV.
+  unfall:
+    title: Merkblatt 6.05, Obligatorische Unfallversicherung UVG
+    publisher: Informationsstelle AHV/IV
+    link: https://www.ahv-iv.ch/p/6.05.d
+    read_on: 2026-12-25
+    text: >-
+      Arbeitnehmende sind gegen Unfälle versichert. Auskunft geben die Unfallversicherer.
+  kontoauszug:
+    title: Merkblatt 1.01, Auszug aus dem Individuellen Konto
+    publisher: Informationsstelle AHV/IV
+    link: https://www.ahv-iv.ch/p/1.01.d
+    read_on: 2026-12-25
+    text: >-
+      Im Individuellen Konto stehen die Einkommen, die Beitragszeiten und die Betreuungsgutschriften, aus denen eine Rente
+      berechnet wird. Einen Auszug bekommt man kostenlos bei einer Ausgleichskasse. Fehlende Beitragsjahre kürzen in der Regel
+      die Rente.
+  rentenbezug:
+    title: Merkblatt 3.04, Flexibler Rentenbezug
+    publisher: Informationsstelle AHV/IV
+    link: https://www.ahv-iv.ch/p/3.04.d
+    read_on: 2026-12-24
+    text: >-
+      Wer die Rente aufschieben will, muss das spätestens ein Jahr nach dem Referenzalter anmelden. Wer sich später meldet,
+      bekommt die Rente ohne Zuschlag. Schon ausbezahlte Renten lassen sich nicht mehr aufschieben. Einen Vorbezug muss man
+      anmelden, bevor er beginnt, rückwirkend geht es nicht. Für Frauen der Jahrgänge 1961 bis 1969 gelten beim Vorbezug eigene,
+      vorteilhaftere Kürzungen. Stand 1. Januar 2026.
+  ergaenzungsleistungen:
+    title: Merkblatt 5.01, Ergänzungsleistungen zur AHV und IV
+    publisher: Informationsstelle AHV/IV
+    link: https://www.ahv-iv.ch/p/5.01.d
+    read_on: 2026-12-24
+    text: >-
+      Anspruch kann haben, wer in der Schweiz wohnt und Bürgerin oder Bürger der Schweiz oder eines Landes der EU oder EFTA ist.
+      Andere müssen seit mindestens zehn Jahren ohne Unterbruch in der Schweiz leben, Flüchtlinge und Staatenlose seit fünf.
+      Der Anspruch beginnt in der Regel mit dem Monat, in dem die Anmeldung eintrifft. Stand 1. Januar 2025.
+  ahv-statistik:
+    title: AHV-Statistik 2025
+    publisher: Bundesamt für Sozialversicherungen
+    link: https://www.bsv.admin.ch/dam/de/sd-web/mPTCwJdi8uqN/ahv_stat_2025_d.pdf
+    read_on: 2026-12-24
+    text: >-
+      Im Dezember 2025 gingen 2’635’200 Altersrenten an Personen in der Schweiz und im Ausland. In der Schweiz war die
+      Altersrente im Mittel 1’977 Franken im Monat für Frauen und 1’960 Franken für Männer (Tabelle T5). Verwitwete bekommen
+      einen Zuschlag von 20 Prozent, und Frauen sind öfter verwitwet. Eine Witwen- oder Witwerrente beträgt 80 Prozent der
+      Altersrente der verstorbenen Person. Von 51’804 Millionen Franken für Renten im Jahr 2025 gingen 1’913 an Witwen, 63 an
+      Witwer und 232 an Waisen (Tabelle T3). Ausländerinnen und Ausländer bezahlten 2023 35 Prozent der Beiträge und bezogen 18
+      Prozent der Leistungen. Dieser zweite Anteil ist seit 2013 leicht gestiegen. Personen aus der Schweiz, der EU, der EFTA
+      oder einem Vertragsstaat können ihre Rente in jedes Land mitnehmen. Wer die Altersrente aufschiebt, kann mehr bekommen als
+      die Maximalrente.
+  rente-im-ausland:
+    title: Anspruch auf AHV-Rentenzahlungen ausserhalb der Schweiz
+    publisher: Zentrale Ausgleichsstelle
+    link: https://www.zas.admin.ch/de/anspruch-auf-ahv-rentenzahlungen-ausserhalb-der-schweiz
+    read_on: 2026-12-24
+    text: >-
+      Wer den Schweizer Pass hat oder aus der EU, der EFTA oder einem Staat mit einem Abkommen über die Sozialversicherungen
+      kommt, behält die Rente auch beim Wegzug. Die Schweizerische Ausgleichskasse in Genf zahlt sie aus. Staatsangehörige von
+      Israel bekommen sie nur, wenn sie in Israel oder in der Schweiz wohnen. Wer aus einem Staat ohne Abkommen kommt, verliert
+      den Anspruch beim Wegzug, kann aber grundsätzlich die Beiträge zurückverlangen. Schon bezogene Renten werden davon
+      abgezogen.
+  lohn-und-dividende:
+    title: Wegleitung über den massgebenden Lohn in der AHV, IV und EO (WML)
+    publisher: Bundesamt für Sozialversicherungen
+    link: https://sozialversicherungen.admin.ch/de/d/6944/download
+    read_on: 2026-12-24
+    text: >-
+      Dividenden gehören in der Regel nicht zum Lohn, auf dem es Beiträge gibt. Bekommt eine Person in der eigenen Firma keinen
+      oder einen unangemessen tiefen Lohn und zugleich eine offensichtlich überhöhte Dividende, zählt die Ausgleichskasse einen
+      Teil der Dividende zum Lohn. Sie geht dabei höchstens bis zu einem Lohn, wie er in der Branche üblich ist (Randziffern
+      2010 bis 2014). Stand 1. Januar 2027.
+  renteninitiative:
+    title: Erläuterungen des Bundesrates zur Volksabstimmung vom 3. März 2024
+    publisher: Bundesrat
+    link: https://www.bsv.admin.ch/dam/de/sd-web/3ulVVyBoZ99F/erlaeuterungen-20240303.pdf
+    read_on: 2026-12-24
+    text: >-
+      Die Renteninitiative wollte das Rentenalter bis 2033 auf 66 Jahre erhöhen und danach an die Lebenserwartung binden. Das
+      Initiativkomitee war dafür: Die Menschen leben länger, immer weniger Erwerbstätige bezahlen die Renten von immer mehr
+      Pensionierten, und so brauche es weder tiefere Renten noch höhere Steuern. Bundesrat und Parlament waren dagegen: Eine
+      Formel sei zu starr, denn auch die Wirtschaft, der Arbeitsmarkt und die Gesundheit müssten zählen. Ein höheres
+      Rentenalter gehöre in eine Reform mit anderen Massnahmen. Die Invalidenversicherung hätte es nach der
+      Rechnung von 2024 rund 200 Millionen Franken im Jahr mehr gekostet.
+  grosse-jahrgaenge:
+    title: "AHV 21: demografische Herausforderungen und finanzielle Lage"
+    publisher: Bundesamt für Sozialversicherungen
+    link: https://www.bsv.admin.ch/dam/de/sd-web/pm1RftgMOyhL/ahv21-higru-ausgangslage.pdf
+    read_on: 2026-12-24
+    text: >-
+      Von 1954 bis 1964 stieg die Zahl der Geburten in der Schweiz von rund 84’000 auf fast 113’000 im Jahr, bis 1974 sank sie
+      wieder auf 84’000. Diese grossen Jahrgänge heissen Babyboomer und kommen jetzt ins Rentenalter. Zugleich leben die
+      Menschen länger, und es gibt weniger Kinder je Frau. Darum wächst die Zahl der Pensionierten schneller als jene der
+      Menschen im Erwerbsalter. Stand 22. August 2022.
+  iv-schuld:
+    title: Botschaft zum Ausgleichsfondsgesetz, Ziffer 1.2.6 Schuldenrückzahlung der IV an die AHV
+    publisher: Bundesrat
+    link: https://www.newsd.admin.ch/newsd/message/attachments/42311.pdf
+    read_on: 2026-12-24
+    text: >-
+      Bis 2011 deckte der Fonds der AHV die Defizite der Invalidenversicherung. Dann bekam die IV einen eigenen Fonds, und was
+      bis dahin fehlte, wurde zu ihrer Schuld bei der AHV. Damals waren es knapp 15 Milliarden Franken, Ende 2014 noch 12,8
+      Milliarden.

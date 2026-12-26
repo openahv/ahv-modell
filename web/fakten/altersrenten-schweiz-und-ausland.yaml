@@ -1,0 +1,73 @@
+group: wer-zahlt-wer-bezieht
+rank: 14
+content:
+  form: stacked
+  title: Wie viele Menschen beziehen eine Altersrente?
+  statement: "Im Dezember 2025 bezogen {total@2025} Millionen Menschen eine Altersrente der AHV, {ausland@2025} Millionen davon im Ausland. Im Dezember 2000 waren es zusammen {total@2000} Millionen."
+  x: {from: 1948, to: 2025}
+  series: [schweiz, ausland]
+  marks: [{x: 2000}, {x: 2025}]
+series:
+  schweiz:
+    label: Wohnsitz in der Schweiz
+    short: Schweiz
+    unit: Millionen
+    decimals: 2
+    value: (maenner + frauen) / 1000000
+    from:
+      maenner: {table: altersrenten_wohnsitz, quantity: home_men}
+      frauen: {table: altersrenten_wohnsitz, quantity: home_women}
+  ausland:
+    label: Wohnsitz im Ausland
+    short: Ausland
+    unit: Millionen
+    decimals: 2
+    value: (maenner + frauen) / 1000000
+    from:
+      maenner: {table: altersrenten_wohnsitz, quantity: abroad_men}
+      frauen: {table: altersrenten_wohnsitz, quantity: abroad_women}
+extra:
+  total:
+    label: Alle Altersrenten
+    unit: Millionen
+    decimals: 2
+    value: (a + b + c + d) / 1000000
+    from:
+      a: {table: altersrenten_wohnsitz, quantity: home_men}
+      b: {table: altersrenten_wohnsitz, quantity: home_women}
+      c: {table: altersrenten_wohnsitz, quantity: abroad_men}
+      d: {table: altersrenten_wohnsitz, quantity: abroad_women}
+about:
+  measure: Beziehende einer Altersrente der AHV im Dezember nach Wohnsitz, in Millionen, 1948 bis 2025
+  reading: Die beiden Flächen zusammen sind alle Altersrenten. Eine Rente steht für eine Person, auch wenn es eine Teilrente ist.
+  misreading: >-
+    Ausland heisst nicht ausländisch: Schweizerinnen und Schweizer im Ausland zählen dort mit. Und mehr Renten heisst nicht im gleichen Mass
+    mehr Ausgaben, denn die Renten ins Ausland sind im Schnitt kleiner.
+  breaks:
+    - {from: 1961, to: 1961, kind: odd, text: "1961 ist die Zahl der Renten in der Quelle auffällig tief. Den Grund nennt sie nicht."}
+    - {from: 1970, to: 1974, kind: missing, short: "ohne Zahl", text: "Für 1970 bis 1974 fehlt die Zahl der Renten."}
+  sources: [bsv_ahv_renten_seit_1948]
+  words: [
+    Altersrenten, Rentenbeziehende, Rentner, Rentnerinnen, Pensionierte, Anzahl Rentner, Rente im Ausland, Wohnsitz, Schweiz, Ausland,
+    Teilrente, Rentenbestand, Auslandschweizer, Bezüger
+  ]
+  questions:
+    - Wie viele Rentner gibt es in der Schweiz?
+    - Wie viele Menschen bekommen eine AHV-Rente?
+    - Wie viele AHV-Rentner leben im Ausland?
+    - Wie viele Altersrenten zahlt die AHV?
+    - Wie hat sich die Zahl der Rentner entwickelt?
+    - Wie viele Pensionierte beziehen AHV?
+    - Gibt es heute mehr Rentner als früher?
+    - Wie viele Rentenbezüger wohnen ausserhalb der Schweiz?
+    - Wie viele Leute bekommen die AHV?
+    - Wie viele Rentnerinnen und Rentner hat die AHV?
+  see_also: [renten-ins-ausland, zahlende-je-rente, beitragszahlende]
+holds:
+  - {rises: total, from: 2000, to: 2025}
+checks:
+  - {of: schweiz, year: 2001, value: 1.190934, within: 0.01, source: "BFS, AHV-Renten nach Wohnsitz (px-x-1305000000_101)"}
+  - {of: ausland, year: 2010, value: 0.607465, within: 0.01, source: "BFS, AHV-Renten nach Wohnsitz (px-x-1305000000_101)"}
+  - {of: ausland, year: 2025, value: 0.817032, within: 0.01, source: "BFS, AHV-Renten nach Wohnsitz (px-x-1305000000_101)"}
+  - {of: total, year: 1975, value: 0.964907, within: 0.5, source: "Historische Statistik der Schweiz, T 13.3.2.3"}
+  - {of: total, year: 2000, value: 1.515954, within: 0.01, source: "Historische Statistik der Schweiz, T 13.3.2.3"}

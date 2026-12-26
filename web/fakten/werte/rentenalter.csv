@@ -1,0 +1,12 @@
+quantity,label,scenario,year,value,unit,source_id,at
+men,"Ordentliches Rentenalter, Männer",actual,1948,65,Jahre,bsv_svs_2026,"S. 29, Tabelle AHV 4.1, «Ordentliches Referenzalter»"
+men,"Ordentliches Rentenalter, Männer",actual,2028,65,Jahre,bsv_svs_2026,"S. 29, Tabelle AHV 4.1, «Ordentliches Referenzalter»"
+women,"Ordentliches Rentenalter, Frauen",actual,1948,65,Jahre,bsv_svs_2026,"S. 29, Tabelle AHV 4.1, «Ordentliches Referenzalter»"
+women,"Ordentliches Rentenalter, Frauen",actual,1957,63,Jahre,bsv_svs_2026,"S. 29, Text zum Referenzalter"
+women,"Ordentliches Rentenalter, Frauen",actual,1964,62,Jahre,bsv_svs_2026,"S. 29, Text zum Referenzalter"
+women,"Ordentliches Rentenalter, Frauen",actual,2001,63,Jahre,bsv_svs_2026,"S. 29, Text zum Referenzalter"
+women,"Ordentliches Rentenalter, Frauen",actual,2005,64,Jahre,bsv_svs_2026,"S. 29, Text zum Referenzalter"
+women,"Ordentliches Rentenalter, Frauen",actual,2025,64.25,Jahre,bsv_svs_2026,"S. 29, Tabelle AHV 4.1, «Ordentliches Referenzalter»"
+women,"Ordentliches Rentenalter, Frauen",actual,2026,64.5,Jahre,bsv_svs_2026,"S. 29, Tabelle AHV 4.1, «Ordentliches Referenzalter»"
+women,"Ordentliches Rentenalter, Frauen",actual,2027,64.75,Jahre,bsv_svs_2026,"S. 29, Tabelle AHV 4.1, «Ordentliches Referenzalter»"
+women,"Ordentliches Rentenalter, Frauen",actual,2028,65,Jahre,bsv_svs_2026,"S. 29, Tabelle AHV 4.1, «Ordentliches Referenzalter»"

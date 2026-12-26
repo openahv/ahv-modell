@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "root": true,
+  "files": {
+    "includes": [
+      "**",
+      "!!**/node_modules",
+      "!!**/.lokal",
+      "!!**/.wrangler",
+      "!!**/aufrufe.js",
+      "!!**/fremd",
+      "!!**/*.yaml",
+      "!!**/*.md",
+      "!!package-lock.json"
+    ]
+  },
+  "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 150, "lineEnding": "lf" },
+  "assist": { "enabled": false },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "correctness": { "noUndeclaredVariables": "error", "noUnusedVariables": "error", "noUnusedImports": "error" },
+      "style": { "useConst": "error" },
+      "suspicious": { "noControlCharactersInRegex": "off" }
+    }
+  }
+}

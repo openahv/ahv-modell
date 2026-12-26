@@ -1,0 +1,29 @@
+<footer class="fuss">
+  <div class="breite fuss-spalten">
+    <div>
+      <h2>{{fuss.herausgeber_titel}}</h2>
+      <p>{{fuss.herausgeber}} {{fuss.unabhaengig}}</p>
+      <p>{{fuss.vorschlaege}}</p> <!--ab 2-->
+    </div>
+    <div>
+      <h2>{{fuss.stand_titel}}</h2>
+      <p>{{fuss.version}} [[s version]] · {{fuss.code}} <code>[[s commit_short]]</code> ([[s commit_date]][[s changed_note]])<br>
+      {{fuss.quellen_bis}} [[s sources_until]] · {{fuss.rechtsstand}}</p>
+      <p><a href="/grenzen#pruefung">{{band.pruefung_kurz}}</a> {{band.pruefung}}</p>
+      <p>{{fuss.lizenz}} <a href="/ueber#lizenz">{{fuss.lizenz_mehr}}</a> · <a href="[[u repo_url]]" rel="noopener">{{fuss.github}}</a></p> <!--wenn quellcode-->
+      <p>{{fuss.lizenz}} <a href="/ueber#lizenz">{{fuss.lizenz_mehr}}</a></p> <!--ohne quellcode-->
+    </div>
+    <div>
+      <h2>{{fuss.regeln_titel}}</h2>
+      <p>{{fuss.ohne_konto}}</p>
+      <ul>
+        <li><a href="/regeln">{{fuss.regeln}}</a></li> <!--wenn regeln-->
+        <li><a href="/datenschutz">{{fuss.datenschutz_mehr}}</a></li> <!--wenn datenschutz-->
+        <li><a href="/ueber#datenschutz">{{fuss.datenschutz_mehr}}</a></li> <!--ohne datenschutz-->
+        <li><a href="/impressum">{{fuss.impressum}}</a></li>
+        <li><a href="/meldungen">{{fuss.meldungen}}</a></li> <!--wenn meldungen-->
+        <li><a href="[[u contact_url]]" rel="noopener">{{fuss.kontakt_github}}</a></li> <!--wenn quellcode-->
+      </ul>
+    </div>
+  </div>
+</footer>

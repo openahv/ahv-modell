@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "description": "Sagt Node, dass die Skripte in web/static/js Module sind, damit Tests sie laden können. Es gibt hier nichts zu installieren.",
+  "type": "module"
+}

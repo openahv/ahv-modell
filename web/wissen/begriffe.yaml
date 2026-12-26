@@ -1,0 +1,106 @@
+# Begriffe, die auf der Seite vorkommen und im Verzeichnis des Entscheidkatalogs fehlen oder dort nur kurz stehen. Steht ein
+# Begriff an beiden Orten, gilt für Suche und KI der Eintrag hier. Sie finden ihn wie jede andere Stelle. «read» ist die Stelle, die den Begriff genau erklärt. Zu ihr führt der Link. Steht im Text eine
+# Zahl, muss sie auch dort stehen, sonst bricht der Bau ab.
+
+terms:
+  mischindex:
+    title: Mischindex
+    words: [Rentenindex, Rentenanpassung, Lohnindex, Preisindex]
+    text: >-
+      Das Mittel aus Lohnindex und Preisindex. Beide zählen gleich viel. Nach ihm steigen die AHV-Renten. Er wächst
+      langsamer als die Löhne.
+    read: c-4.2
+  umlageergebnis:
+    title: Umlageergebnis
+    words: [Umlageergebnisse, Defizit, Überschuss, Verlust, Gewinn, Minus, Umlageverfahren]
+    text: >-
+      Einnahmen ohne Kapitalertrag minus Ausgaben eines Jahres. Ist es negativ, zahlt die AHV mehr aus, als sie einnimmt.
+      Die Differenz kommt aus dem Fonds.
+    read: index.einnahmen-und-ausgaben
+  altersquotient:
+    title: Altersquotient
+    words: [Alterung, Überalterung, Verhältnis Alt zu Jung, Demografie]
+    text: >-
+      So viele Personen ab 65 Jahren kommen auf 100 Personen von 20 bis 64 Jahren. Je höher er ist, desto älter ist die
+      Bevölkerung.
+    read: d-3.1
+  referenzalter:
+    title: Referenzalter
+    words: [Rentenalter, Pensionsalter, Pensionierung]
+    text: >-
+      Das Alter, ab dem jemand die Altersrente ohne Kürzung und ohne Zuschlag bekommt. Früher hiess es Rentenalter.
+    read: p.reference_age_women
+  vorbezug:
+    title: Vorbezug
+    words: [Frühpensionierung, früher in Rente, vorzeitig]
+    text: >-
+      Die Altersrente vor dem Referenzalter beziehen. Sie ist dann gekürzt, ein Satz für jedes Jahr, das man früher
+      bezieht.
+    read: c-1.7
+  plafonierung:
+    title: Plafonierung
+    words: [Heiratsstrafe, Ehepaarrente, Höchstbetrag, Kürzung]
+    text: >-
+      Der Höchstbetrag für die zwei Altersrenten eines Ehepaars, 150 Prozent der Maximalrente. Liegt die Summe darüber,
+      werden beide Renten gekürzt. Das gilt nicht, wenn ein Gericht den gemeinsamen Haushalt aufgehoben hat.
+    read: annahmen.plafonierung
+  finanzierungsluecke:
+    title: Finanzierungslücke
+    words: [Fehlbetrag, Loch, Defizit]
+    text: >-
+      So viel fehlt der AHV in einem Jahr. Die Seite rechnet den Betrag um, in Lohnbeitrag, in Mehrwertsteuer oder in
+      tiefere Ausgaben.
+    read: szenarien.wie-gross-ist-die-finanzierungslucke
+  preise_von_2025:
+    title: Preise von 2025
+    words: [real, nominal, teuerungsbereinigt, Kaufkraft, laufende Preise, inflationsbereinigt]
+    text: >-
+      Ein Betrag zu Preisen von 2025 ist ohne die Teuerung seither gerechnet. So lassen sich Beträge aus verschiedenen
+      Jahren vergleichen. «Laufende Preise» heisst mit Teuerung.
+    read: methode.vorwort.schreibweise
+  strukturfaktor:
+    title: Strukturfaktor
+    words: [Lohnsumme, Einkommen je Vollzeitstelle]
+    text: >-
+      Er sagt, wie viel schneller die Einkommen je Vollzeitstelle wachsen als der Lohnindex, zum Beispiel weil es mehr gut
+      bezahlte Stellen gibt.
+    read: grenzen.annahmen-die-am-starksten-wirken
+  wanderungssaldo:
+    title: Wanderungssaldo
+    words: [Nettozuwanderung, Nettowanderung, Zuwanderung minus Abwanderung]
+    text: >-
+      Einwanderungen minus Auswanderungen eines Jahres. Einen eigenen Regler dafür gibt es nicht. Wer den Saldo ändern will,
+      ändert die Einwanderungen oder die Auswanderungen.
+    read: a-1.5
+  neurente:
+    title: Neurente
+    words: [neue Renten, erste Rente, Rentenhöhe]
+    text: >-
+      Die durchschnittliche Altersrente jener, die neu eine beziehen. Das Modell misst sie in Minimalrenten.
+    read: c-3.5
+  vollzeitaequivalent:
+    title: Vollzeitäquivalent (VZÄ)
+    words: [Teilzeit, Pensum, Vollzeitstelle]
+    text: >-
+      Rechnet Teilzeit in volle Stellen um. Zwei halbe Stellen sind ein Vollzeitäquivalent.
+    read: methode.b-erwerb.sec-erwerbsvolumen
+  ergaenzungsleistungen:
+    title: Ergänzungsleistungen (EL)
+    words: [Sozialhilfe, Armut, Altersarmut, Heim]
+    text: >-
+      Geld für Menschen, denen die Rente nicht zum Leben reicht. Bund und Kantone zahlen es aus Steuern, nicht die AHV.
+    read: fragen.wer-zahlt-was-ahv-erganzungsleistungen-und-die-zwei-topfe
+  rueckrechnung:
+    title: Rückrechnung
+    words: [Vergangenheit, Backtest, nachgerechnet]
+    text: >-
+      Das Modell rechnet vergangene Jahre mit den bekannten Zahlen nach und vergleicht sie mit den Rechnungen der AHV. So
+      zeigt sich, wie gut es rechnet.
+    read: v-2.1
+  monte_carlo:
+    title: Monte-Carlo-Simulation
+    words: [Zufall, Wahrscheinlichkeit, Fächer, Simulation, Bandbreite]
+    text: >-
+      Das Modell rechnet jedes Szenario viele Male. Geburten, Löhne, Rendite und anderes schwanken dabei zufällig. So
+      zeigt sich, wie weit die Ergebnisse auseinanderliegen können.
+    read: l-4.1

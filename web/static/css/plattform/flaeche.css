@@ -1,0 +1,140 @@
+/* Die Arbeitsfläche: links stellen, in der Mitte sehen, rechts aufschreiben, warum (arbeitsplatz/flaeche.js). Ab 72rem stehen drei Spalten nebeneinander, darunter
+   zwei, auf dem Handy eine. Jede rollt für sich, damit Regler, Grafik und Text zugleich zu sehen sind. */
+
+.w-desk { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; font-size: 0.9375rem; line-height: 1.45; }
+.w-desk :is(h2, h3, p, dl, dd) { margin: 0; }
+.w-desk h2 { display: flex; align-items: baseline; gap: 0.5rem; font: 600 1rem/1.35 var(--schrift); }
+@media (min-width: 48rem) {
+  .w-desk { grid-template-columns: minmax(18rem, 21.5rem) minmax(0, 1fr); align-items: start; }
+  .w-left, .w-middle { position: sticky; top: calc(var(--a-head, 3.2rem) + 0.7rem); max-height: calc(100vh - var(--a-head, 3.2rem) - 1.4rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+}
+@media (min-width: 72rem) {
+  .a-open .a-desk:has(.w-host:not([hidden])) { grid-template-columns: minmax(0, 1fr) 21rem; gap: 1rem; }
+  .w-why { display: none; }
+  /* Die Begründung rollt, die Notizen darunter bleiben immer zu sehen */
+  .a-column-body:has(> .w-why-column) { display: flex; min-height: 0; padding: 0; overflow: hidden; }
+  .w-why-column { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
+  .w-why-column > :first-child { position: relative; flex: 0 1 auto; padding: 0.8rem 1rem 1rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .w-papers { position: relative; flex: none; max-height: 45vh; padding: 0.6rem 1rem 0.7rem; overflow-y: auto; border-top: 1px solid var(--linie); scrollbar-width: thin; }
+}
+
+/* ---- Links ---- */
+.w-left { overflow-anchor: none; } /* sonst hält der Browser die alte Stelle fest und schiebt weg, was eben aufging. Wohin es rollt, sagt stellen.js */
+.w-set { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.8rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.w-set:disabled { opacity: 0.75; }
+.w-box { background: var(--karte); border: 1px solid var(--linie); border-radius: 8px; }
+.w-box > h2 { padding: 0.6rem 0.9rem 0.45rem; }
+.w-box > h2 :is(.p-hint, kbd) { margin: 0 0 0 auto; font-size: 0.8125rem; font-weight: 400; }
+.w-box > h2 kbd { padding: 0 0.4rem; color: var(--tinte-2); border: 1px solid var(--linie); border-radius: 4px; }
+.w-box > :is(.p-hint, .p-switcher, input, div > .p-switcher) { margin: 0 0.9rem 0.7rem; }
+.w-box > input { width: calc(100% - 1.8rem); min-height: 2.25rem; }
+.w-box .p-empty { margin: 0; padding: 0 0.9rem 0.8rem; font-size: 0.875rem; }
+.w-box .p-switcher { margin: 0 0.9rem 0.5rem; }
+.w-box .p-switcher button { min-height: 2rem; padding: 0.1rem 0.6rem; font-size: 0.875rem; }
+.w-step { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.55rem; align-items: center; width: 100%; min-height: 2.2rem; padding: 0.35rem 0.9rem; font: inherit; font-weight: 600; text-align: left; color: inherit; background: none; border: 0; border-top: 1px solid var(--linie); cursor: pointer; }
+.w-step:hover { background: var(--amtlich); }
+.w-step.w-selected { background: var(--akzent-hell); }
+.w-group { padding: 0.55rem 0.9rem 0.25rem; font: 600 0.8125rem/1.4 var(--schrift); color: var(--tinte-2); border-top: 1px solid var(--linie); }
+.w-lever { position: relative; border-top: 1px solid var(--linie); }
+.w-step + .w-lever, .w-group + .w-lever { border-top: 0; }
+.w-lever .karte { border-top: 0; }
+.w-lever .karte.geaendert { background: none; box-shadow: none; }
+.w-lever .karte-zeile { padding: 0.4rem 2.6rem 0.4rem 0.9rem; }
+.w-lever .karte-name { flex-basis: 8rem; font-weight: 400; }
+.w-lever .karte-zahl { font-weight: 600; }
+.w-lever .karte[open] .karte-name { font-weight: 600; }
+.w-lever .karte-inhalt { padding: 0 0.9rem 0.6rem; }
+.w-lever .karte-inhalt p { margin-block: 0.3rem; }
+.w-lever .prognose-tabelle { font-size: 0.8125rem; } /* vier Jahre nebeneinander haben so in der schmalen Spalte Platz */
+.w-lever .prognose-tabelle :is(th, td) { padding-inline: 0.2rem; }
+.w-lever.w-selected { background: var(--akzent-hell); box-shadow: inset 3px 0 0 var(--akzent); }
+.w-lever > .r-note { position: absolute; top: 0.3rem; right: 0.5rem; }
+.w-lever:not(:has(> .karte[open])) > .w-lever-foot { display: none; }
+.w-lever-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; padding: 0 0.9rem 0.7rem; }
+.w-lever-foot:not(:has(> .w-chain)) { justify-content: flex-end; }
+.w-chain { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2rem; padding: 0; font: inherit; font-size: 0.875rem; color: var(--akzent-dunkel); background: none; border: 0; cursor: pointer; }
+.w-chain:hover { text-decoration: underline; }
+.w-row { display: flex; align-items: baseline; justify-content: space-between; gap: 0.8rem; width: 100%; min-height: 2.1rem; padding: 0.3rem 0.9rem; font: inherit; font-size: 0.875rem; text-align: left; color: inherit; background: none; border: 0; border-top: 1px solid var(--linie); cursor: pointer; }
+.w-row:hover { background: var(--amtlich); }
+.w-row .p-hint { flex: none; max-width: 45%; margin: 0; font-size: 0.8125rem; text-align: right; font-variant-numeric: tabular-nums; }
+.w-row.w-in span:first-child { font-weight: 600; }
+.w-more { border-top: 1px solid var(--linie); }
+.w-more > summary { min-height: 2.2rem; padding: 0.4rem 0.9rem; font-weight: 600; cursor: pointer; }
+.w-uncertain .annahmen-gruppe, .w-uncertain > details { margin: 0; border: 0; }
+/* Die Karte des Rechners in einer schmalen Spalte */
+.w-lever .karte-zoom { gap: 0.15rem; }
+.w-lever .karte-zoom :is(.wahl, .knopf-leise) { min-width: 1.6rem; min-height: 1.75rem; padding: 0 0.35rem; font-size: 0.75rem; }
+.w-lever .schnellwahl .wahl { min-height: 2rem; padding: 0.1rem 0.65rem; font-size: 0.875rem; }
+.w-lever .prognose-einstellen { padding-inline: 0.55rem; }
+.w-lever .prognose-zeile { grid-template-columns: 5.4rem minmax(0, 1fr) auto; gap: 0 0.5rem; }
+.w-lever .prognose-zeile input[type="range"] { grid-column: 1 / -1; grid-row: 2; }
+.w-lever .prognose-zeile .regler-feld { justify-self: end; }
+.w-lever .regler-skala { font-size: 0.75rem; }
+/* Aus der Suche oder dem Kasten zu einem Regler, der weiter unten auf einer Karte steht: Seine Zeile ist umrandet. Mit der Tastatur zeigt es schon der Fokus */
+.w-lever .w-here:focus-within:not(:has(:focus-visible)) { outline: 2px solid var(--akzent); outline-offset: 3px; border-radius: 4px; }
+
+/* ---- Mitte ---- */
+.w-see { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.8rem; }
+.w-middle > * + * { margin-top: 0.8rem; }
+.w-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.2rem, 1fr)); gap: 0.5rem; }
+.w-tile { padding: 0.45rem 0.65rem 0.5rem; background: var(--karte); border: 1px solid var(--linie); border-radius: 8px; }
+.w-tile.w-goal { background: var(--akzent-hell); border-color: #c9d9ef; }
+.w-tile dt { font-size: 0.8125rem; line-height: 1.3; color: var(--tinte-2); }
+.w-tile .w-value { font-size: 1.3rem; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.w-tile .p-hint { margin: 0; font-size: 0.8125rem; line-height: 1.35; }
+.w-old :is(.w-tile dd, .w-plot svg, .w-read, .w-scroll td) { opacity: 0.5; }
+.w-chart { padding: 0.6rem 0.8rem 0.5rem; background: var(--karte); border: 1px solid var(--linie); border-radius: 8px; }
+.w-chart-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.5rem; margin-bottom: 0.4rem; }
+.w-chart-head select { flex: 0 1 17rem; width: auto; min-width: 0; min-height: 2.1rem; padding: 0.1rem 0.4rem; font: inherit; font-weight: 600; }
+.w-span { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 1.8rem; margin-left: auto; font-size: 0.8125rem; cursor: pointer; }
+.w-span input { width: 1rem; height: 1rem; margin: 0; }
+.w-plot { touch-action: pan-y; }
+.w-plot svg { display: block; width: 100%; height: auto; font-family: var(--schrift); font-variant-numeric: tabular-nums; cursor: crosshair; }
+.w-flag { cursor: pointer; }
+.w-read { display: flex; flex-wrap: wrap; gap: 0 0.9rem; min-height: 1.3rem; font-size: 0.8125rem; line-height: 1.4; color: var(--tinte-2); font-variant-numeric: tabular-nums; }
+.w-read b { color: var(--tinte); }
+.w-under { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 0 1rem; }
+.w-table[open] { flex: 1 0 100%; }
+.w-ranges { display: inline-flex; align-items: center; gap: 0.4rem; margin-left: auto; }
+.w-ranges .p-hint { margin: 0; font-size: 0.8125rem; }
+.w-ranges .p-switcher button { min-height: 1.75rem; padding: 0 0.55rem; font-size: 0.8125rem; }
+.w-table > summary { min-height: 1.8rem; padding: 0.2rem 0; font-size: 0.875rem; color: var(--akzent-dunkel); cursor: pointer; }
+.w-scroll { position: relative; max-height: 18rem; overflow: auto; }
+.w-scroll table { width: 100%; font-size: 0.875rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.w-scroll :is(th, td) { padding: 0.2rem 0.5rem; text-align: right; border-bottom: 1px solid var(--linie); }
+.w-scroll :is(th[scope="row"], th:first-child) { text-align: left; font-weight: 400; }
+.w-scroll thead th { position: sticky; top: 0; font-weight: 600; background: var(--karte); }
+.w-own, .w-desk .w-percent { font-size: 0.8125rem; }
+.w-frame { position: relative; }
+.w-status { position: absolute; inset: auto 0 42%; display: grid; gap: 0.35rem; width: fit-content; max-width: 90%; margin: 0 auto; padding: 0.5rem 0.9rem; font-size: 0.875rem; text-align: center; background: var(--karte); border: 1px solid var(--linie-stark); border-radius: 8px; }
+.w-status[hidden] { display: none; }
+.w-status progress { width: 100%; height: 4px; }
+
+/* ---- Rechts: dieselben Felder wie im Bild, nur zur Auswahl ---- */
+.w-why-step { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.45rem; }
+.w-papers h3 { margin: 0 0 0.4rem; font: 600 0.875rem/1.35 var(--schrift); }
+.w-papers .n-text { min-height: 1.5rem; }
+.w-why-step .r-label { margin-top: 0.35rem; font-size: 0.8125rem; font-weight: 600; color: var(--tinte-2); }
+.w-stale { padding: 0.3rem 0.6rem; font-size: 0.8125rem; background: var(--band-grund); border: 1px solid var(--band-linie); border-radius: 6px; }
+.w-belongs select { max-width: 100%; }
+
+/* ---- Handy: Die Grafik bleibt oben stehen, darunter laufen die Regler durch ---- */
+@media (max-width: 47.99rem) {
+  .w-desk { grid-template-columns: minmax(0, 1fr); gap: 0.7rem; }
+  .w-middle, .w-see { display: contents; }
+  .w-tiles { order: 2; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; }
+  .w-tile { padding: 0.35rem 0.6rem 0.4rem; }
+  .w-tile:first-child { grid-column: 1 / -1; }
+  .w-tile .w-value { font-size: 1.1rem; }
+  .w-chart { display: contents; }
+  .w-chart-head { order: 3; }
+  .w-frame { order: 4; margin: 0 -0.8rem; padding: 0.4rem 0.8rem 0.3rem; background: var(--karte); border-block: 1px solid var(--linie); }
+  .w-under { order: 5; }
+  .w-middle > .a-situation { order: 2; }
+  .w-left { order: 6; }
+  .w-middle > :is(.w-own, .toepfe, .w-percent, .weiterrechnen) { order: 7; }
+  .w-chart-head { margin: 0; }
+}
+@media (max-width: 47.99rem) and (min-height: 36rem) {
+  .w-frame { position: sticky; top: var(--a-head, 5rem); z-index: 5; box-shadow: 0 4px 8px -6px #0006; }
+}

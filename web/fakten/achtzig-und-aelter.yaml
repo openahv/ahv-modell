@@ -1,0 +1,67 @@
+group: wie-viele-sind-wir
+rank: 21
+content:
+  form: area
+  title: Wie viele Menschen sind 80 oder älter?
+  statement: "Ende 2025 lebten in der Schweiz {ab80@2025} Menschen ab 80 Jahren, Ende 1970 waren es {ab80@1970}."
+  x: {from: 1860, to: 2025}
+  series: [ab80]
+  marks: [{x: 1970}, {x: 2025}]
+series:
+  ab80:
+    label: 80 Jahre und älter
+    short: Ab 80
+    unit: Personen
+    decimals: 0
+    value: n
+    from: {n: {table: bevoelkerung_lang, quantity: from_80}}
+extra:
+  alle:
+    label: Ganze Bevölkerung
+    unit: Personen
+    decimals: 0
+    value: n
+    from: {n: {table: bevoelkerung_lang, quantity: total}}
+  anteil:
+    label: Anteil ab 80
+    unit: Prozent
+    decimals: 1
+    value: 100 * a / t
+    from:
+      a: {table: bevoelkerung_lang, quantity: from_80}
+      t: {table: bevoelkerung_lang, quantity: total}
+typed:
+  "80": Alter
+about:
+  measure: Ständige Wohnbevölkerung ab 80 Jahren am Jahresende, 1860 bis 2025
+  reading: "2025 waren {anteil@2025} Prozent der Bevölkerung 80 oder älter, 1970 waren es {anteil@1970} Prozent."
+  misreading: >-
+    Auch die ganze Bevölkerung ist gewachsen, von {alle@1970/1000000|1} Millionen 1970 auf {alle@2025/1000000|1} Millionen 2025. Und die Zahl
+    der Menschen ab 80 sagt nicht, wie viele davon Pflege brauchen.
+  breaks:
+    - {from: 1860, to: 1980, kind: estimated, text: "Bis 1980 sind es Schätzungen des BFS auf der Grundlage der Volkszählungen."}
+    - {from: 2011, to: 2011, kind: changed, text: "Ab 2011 stammen die Zahlen aus einer neuen Statistik (STATPOP)."}
+  sources: [bfs_staendige_wohnbevoelkerung_alter]
+  words: [
+    Hochbetagte, Betagte, sehr alt, Achtzigjährige, Neunzigjährige, Hundertjährige, Alter 80, hohes Alter, Altersheim, Pflege, Hochaltrigkeit,
+    Urgrosseltern
+  ]
+  questions:
+    - Wie viele Menschen über 80 leben in der Schweiz?
+    - Wie viele Hochbetagte gibt es?
+    - Gibt es immer mehr sehr alte Menschen?
+    - Wie hat sich die Zahl der über 80-Jährigen entwickelt?
+    - Wie viele Leute werden heute 80 und älter?
+    - Welcher Anteil der Bevölkerung ist über 80?
+    - Wie viele sehr Alte gab es früher?
+    - Wie viele Menschen brauchen Pflege im Alter?
+    - Gab es früher auch so viele 80-Jährige?
+    - Wie stark wächst die Gruppe ab 80?
+  see_also: [mehr-ab-65-als-unter-20, lebenserwartung-mit-65, wer-erreicht-65]
+holds:
+  - {highest: ab80, in: 2025}
+  - {rises: ab80, from: 1970, to: 2025}
+checks:
+  - {of: ab80, year: 1990, value: 250227, within: 0.01, source: "BFS, Demografische Bilanz nach Alter (px-x-0102020000_103)"}
+  - {of: ab80, year: 2000, value: 291412, within: 0.01, source: "BFS, Demografische Bilanz nach Alter (px-x-0102020000_103)"}
+  - {of: ab80, year: 2025, value: 543120, within: 0.01, source: "BFS, Demografische Bilanz nach Alter (px-x-0102020000_103)"}

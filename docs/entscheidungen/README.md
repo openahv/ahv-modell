@@ -419,6 +419,16 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [D-3.1](D-3-kennzahlen.md#d-3-1) | Kennzahlen | Welche Kennzahlen weist das Modell neben den Beträgen aus, und wie sind sie definiert? | KI (Claude) |
 | [D-3.2](D-3-kennzahlen.md#d-3-2) | Finanzierungsbedarf und Wert eines Punktes | Was heisst ein zusätzlicher Mehrwertsteuer-Punkt oder ein zusätzliches Lohnprozent, und wie rechnet die Webseite daraus den Finanzierungsbedarf? | KI (Claude) |
 
+<!--plattform-->
+Mit eingeschalteter Plattform für Fachleute (Schalter `plattform` in `web/site.yaml`, Vorgabe `aus`) kommen dazu:
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [D-3.3](D-3-kennzahlen.md#d-3-3) | Wer zahlt? | Wie zeigt die Plattform für Fachleute, wer bei einem Vorschlag wie viel mehr zahlt? | KI (Claude) |
+| [D-3.4](D-3-kennzahlen.md#d-3-4) | Mittlere Rente im Monat | Welche Rente nennt die Plattform für Fachleute, wenn sie zeigt, was ein Vorschlag für Pensionierte ändert? | KI (Claude) |
+
+<!--/plattform-->
+
 ### D-4 [Abgleich mit dem BSV](D-4-abgleich-mit-dem-bsv.md)
 
 | Kürzel | Titel | Frage | Festgelegt von |

@@ -1,0 +1,51 @@
+# Private Notizen (130): am Arbeitsplatz und auf jeder anderen Seite.
+
+# --- Die Liste ---
+notizen.titel: "Notizen"
+notizen.privat: "Nur Sie sehen Ihre Notizen."
+notizen.auswahl: "Welche Notizen"
+notizen.vorschlag: "Dieser Vorschlag ({zahl})"
+notizen.seite: "Diese Seite ({zahl})"
+notizen.alle: "Alle ({zahl})"
+notizen.geaendert: "Geändert ({zahl})"
+notizen.leer: "Hier ist noch keine Notiz."
+notizen.hier: "Notizen zu «{ort}»"
+notizen.wozu: "Notiz zu"
+notizen.andere: "Andere Notizen"
+notizen.mehr: "Weitere zeigen"
+
+# --- Das Konto ist voll ---
+konto_voll.platz: "Ihr Konto ist voll. Löschen Sie Notizen, die Sie nicht mehr brauchen."
+konto_voll.notizen: "In ein Konto passen 1000 Notizen. Löschen Sie zuerst einige, die Sie nicht mehr brauchen."
+konto_voll.geraet: "Bis dahin liegt das Neuste nur auf diesem Gerät."
+konto_voll.fenster: "Bis dahin steht das Neuste nur in diesem Fenster. Lassen Sie es offen."
+
+# --- Ein Blatt ---
+blatt.text: "Notiz"
+blatt.neu: "Notiz zu «{ort}»"
+blatt.schreiben: "Notiz schreiben"
+blatt.voll: "In eine Notiz passen {zahl} Zeichen."
+blatt.loeschen: "Löschen"
+blatt.geloescht: "Die Notiz ist gelöscht."
+blatt.begruendung: "In die Begründung"
+blatt.zum_ort: "Zum Ort: {ort}"
+blatt.anzahl: "{zahl} Notizen zu «{ort}»"
+blatt.eine: "Eine Notiz zu «{ort}»"
+blatt.ohne_ort: "Ohne Ort"
+
+# --- Was sich seither geändert hat ---
+seither.wert: "Damals {damals}, heute {heute}."
+seither.satz: "Der Satz hat sich geändert. Damals: «{damals}» Heute: «{heute}»"
+seither.satz_weg: "Den Satz gibt es dort nicht mehr. Er hiess: «{damals}»"
+seither.satz_mehrmals: "Diesen Satz gibt es dort mehrmals: «{damals}»"
+seither.ort_weg: "Diesen Ort gibt es nicht mehr. Ihre Notiz bleibt."
+seither.passt: "Passt noch"
+
+# --- Aus einer Notiz wird ein Teil der Begründung ---
+nehmen.frage: "Was soll daraus werden? Ihre Notiz bleibt, und sie bleibt privat."
+nehmen.zu_lang: "Der Text ist zu lang. Hier passen höchstens {zahl} Zeichen."
+
+# --- Auf jeder anderen Seite ---
+seite.menue: "Notizen zu dieser Seite"
+seite.menue_zahl: "Notizen zu dieser Seite ({zahl})"
+seite.markiert: "Notiz dazu"

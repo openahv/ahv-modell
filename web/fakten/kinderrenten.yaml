@@ -1,0 +1,85 @@
+group: was-bekomme-ich
+rank: 53
+content:
+  form: stacked
+  title: Wie viele Kinderrenten zahlt die AHV?
+  statement: "Im Dezember 2025 zahlte die AHV {alle@2025} Kinderrenten, davon {ausland@2025} ins Ausland. Im Dezember 2001 waren es zusammen {alle@2001}."
+  x: {from: 2001, to: 2025}
+  series: [schweiz, ausland]
+  marks: [{x: 2001}, {x: 2025}]
+series:
+  schweiz:
+    label: Kinderrenten in der Schweiz
+    short: Schweiz
+    unit: Renten
+    decimals: 0
+    value: vater + mutter
+    from:
+      vater: {table: zusatzrenten, quantity: father_home}
+      mutter: {table: zusatzrenten, quantity: mother_home}
+  ausland:
+    label: Kinderrenten im Ausland
+    short: Ausland
+    unit: Renten
+    decimals: 0
+    value: vater + mutter
+    from:
+      vater: {table: zusatzrenten, quantity: father_abroad}
+      mutter: {table: zusatzrenten, quantity: mother_abroad}
+extra:
+  alle:
+    label: Kinderrenten zusammen
+    unit: Renten
+    decimals: 0
+    value: vater + mutter + vater_aus + mutter_aus
+    from: &alle
+      vater: {table: zusatzrenten, quantity: father_home}
+      mutter: {table: zusatzrenten, quantity: mother_home}
+      vater_aus: {table: zusatzrenten, quantity: father_abroad}
+      mutter_aus: {table: zusatzrenten, quantity: mother_abroad}
+  vater:
+    label: Anteil, der zur Rente des Vaters gehört
+    unit: Prozent
+    decimals: 0
+    value: 100 * (vater + vater_aus) / (vater + mutter + vater_aus + mutter_aus)
+    from: *alle
+  zusatz:
+    label: Alle Zusatzrenten, für Kinder und Ehepartner
+    unit: Renten
+    decimals: 0
+    value: vater + mutter + vater_aus + mutter_aus + partner + partner_aus
+    from:
+      <<: *alle
+      partner: {table: zusatzrenten, quantity: spouse_home}
+      partner_aus: {table: zusatzrenten, quantity: spouse_abroad}
+typed:
+  "18": Alter (Art. 25 Abs. 4 AHVG)
+  "25": Alter (Art. 25 Abs. 5 AHVG)
+about:
+  measure: Laufende Kinderrenten zu Altersrenten der AHV im Dezember, Wohnsitz Schweiz und Ausland, 2001 bis 2025
+  reading: "Eine Kinderrente gibt es, wenn jemand mit Altersrente ein Kind unter 18 hat oder eines bis 25 in Ausbildung. Beim Vorbezug gibt es keine. {vater@2025} Prozent der Kinderrenten gehörten 2025 zur Rente des Vaters."
+  misreading: >-
+    Gezählt sind Renten und nicht Kinder. Haben Vater und Mutter eine Altersrente, gibt es für dasselbe Kind zwei Kinderrenten. Waisenrenten nach
+    einem Todesfall und Kinderrenten der Invalidenversicherung sind nicht dabei.
+  sources: [bfs_ahv_renten_wohnsitz_staatsangehoerigkeit]
+  words: [
+    Kinderrente, Kinderrenten, Zusatzrente, Zusatzrente für Kinder, Rente für Kinder, Kinder von Rentnern, späte Väter, Eltern mit Altersrente,
+    Ausbildung, minderjährige Kinder, Rentner mit Kindern, Vater, Mutter
+  ]
+  questions:
+    - Was ist eine Kinderrente der AHV?
+    - Wie viele Rentner bekommen Geld für ihre Kinder?
+    - Bekommt man mit der AHV auch eine Rente für die Kinder?
+    - Gehen viele Kinderrenten ins Ausland?
+    - Werden es mehr Kinderrenten?
+    - Wer bekommt eine Kinderrente?
+    - Bis zu welchem Alter gibt es eine Kinderrente?
+    - Zahlt die AHV für Kinder von Pensionierten?
+  see_also: [witwen-und-witwer, renten-ins-ausland, wofuer-geht-das-geld]
+holds:
+  - {lowest: alle, in: 2001}
+checks:
+  - {of: zusatz, year: 2001, value: 76045, within: 0.01, source: "BSV, Sozialversicherungsstatistik 2026, Tabelle AHV 3.3, Zusatzrenten"}
+  - {of: zusatz, year: 2007, value: 70752, within: 0.01, source: "BSV, Sozialversicherungsstatistik 2026, Tabelle AHV 3.3, Zusatzrenten"}
+  - {of: zusatz, year: 2025, value: 46098, within: 0.01, source: "BSV, Sozialversicherungsstatistik 2026, Tabelle AHV 3.3, Zusatzrenten"}
+  - {of: zusatz, year: 2025, value: 46100, within: 0.01, source: "BSV, AHV-Statistik 2025, T2 (auf 100 gerundet)"}

@@ -1,0 +1,64 @@
+group: was-bekomme-ich
+rank: 54
+content:
+  form: line
+  title: Wie viele Menschen beziehen vor und nach 80 Ergänzungsleistungen?
+  statement: "Ende 2025 bezogen in der Schweiz {ab80@2025} Prozent der Menschen mit Altersrente ab 80 Jahren Ergänzungsleistungen, von 65 bis 79 waren es {bis79@2025} Prozent. Ende 2008 waren es {ab80@2008} und {bis79@2008} Prozent."
+  x: {from: 2008, to: 2025}
+  series: [ab80, bis79]
+  marks: [{x: 2008}, {x: 2025}]
+series:
+  ab80:
+    label: Ab 80 Jahren
+    short: ab 80
+    unit: Prozent
+    decimals: 1
+    value: anteil
+    from: {anteil: {table: ergaenzungsleistungen_alter, quantity: from_80}}
+  bis79:
+    label: Von 65 bis 79 Jahren
+    short: 65 bis 79
+    unit: Prozent
+    decimals: 1
+    value: anteil
+    from: {anteil: {table: ergaenzungsleistungen_alter, quantity: from_65}}
+extra:
+  alle:
+    label: Alle mit Altersrente
+    unit: Prozent
+    decimals: 1
+    value: anteil
+    from: {anteil: {table: ergaenzungsleistungen_alter, quantity: all}}
+typed:
+  "65": untere Grenze der Altersklasse
+  "79": obere Grenze der Altersklasse
+  "80": untere Grenze der Altersklasse
+about:
+  measure: Personen mit Ergänzungsleistungen zur Altersversicherung in Prozent der Beziehenden einer Altersrente in der Schweiz, nach Alter, jeweils im Dezember, 2008 bis 2025
+  reading: "{ab80@2025} Prozent heisst: Von hundert Personen ab 80 Jahren mit einer Altersrente bezogen Ende 2025 rund {ab80@2025|0} zusätzlich Ergänzungsleistungen."
+  misreading: >-
+    Die Zahl misst, wer Ergänzungsleistungen bezieht, nicht, wer Anspruch hätte oder wer arm ist. Die Leistungen gibt es, wenn Rente und übriges
+    Einkommen die anerkannten Ausgaben nicht decken, auch für ein Heim. Warum sich die beiden Linien nähern, sagt die Statistik nicht.
+  note: Menschen unter 65, die ihre Altersrente vorbeziehen, zeigt die Grafik nicht.
+  breaks:
+    - {from: 2021, to: 2023, kind: changed, short: "EL-Reform", text: "Seit 2021 gilt die EL-Reform, mit einer Übergangsfrist bis Ende 2023."}
+  sources: [bfs_el_quote_alter]
+  words: [
+    Ergänzungsleistungen nach Alter, EL nach Alter, hohes Alter, Hochaltrige, Hochbetagte, ab 80, Achtzigjährige, Altersklasse, Altersgruppe,
+    EL-Quote, Pflegeheim, Heimkosten
+  ]
+  questions:
+    - In welchem Alter beziehen Rentner am häufigsten Ergänzungsleistungen?
+    - Wie viele über 80 beziehen Ergänzungsleistungen?
+    - Brauchen ältere Rentner öfter Ergänzungsleistungen?
+    - Wie viele jüngere Rentner beziehen EL?
+    - Haben Hochbetagte öfter zu wenig Geld?
+    - Wie hoch ist die EL-Quote ab 80?
+    - Beziehen immer weniger Hochbetagte Ergänzungsleistungen?
+  see_also: [ergaenzungsleistungen, achtzig-und-aelter, hilflosenentschaedigung]
+holds:
+  - {above: ab80, than: bis79}
+checks:
+  - {of: alle, year: 2008, value: 11.644, within: 0.1, source: "BSV, Sozialversicherungsstatistik 2026, Tabelle EL 3.3"}
+  - {of: alle, year: 2015, value: 12.47, within: 0.1, source: "BSV, Sozialversicherungsstatistik 2026, Tabelle EL 3.3"}
+  - {of: alle, year: 2025, value: 12.282, within: 0.1, source: "BSV, Sozialversicherungsstatistik 2026, Tabelle EL 3.3"}
