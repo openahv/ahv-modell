@@ -50,9 +50,10 @@ export const QUESTIONS = [
   settled("eine verlorene AHV-Karte führt zum Konto auf der Seite", "    if (reads.unasked.includes(place.id)) return true;\n", ""),
   settled(
     "ein Füllwort gilt als Tippfehler für «geschieden»",
-    "const odd = typed.filter((word) => !rules.stop.includes(word) && ",
-    "const odd = typed.filter((word) => ",
+    "const isKnown = (word) => rules.stop.includes(word) || ",
+    "const isKnown = (word) => ",
   ),
+  settled("«witer» gilt als vertippter Witwer", " || rules.correct.includes(word)", ""),
   settled("eine Antwort zur eigenen Rente steht ohne Auskunft da", "isPersonal || isOwn || isLost ? 2 : 0", "isPersonal || isLost ? 2 : 0"),
   settled("eine Frage, die niemand versteht, bleibt ohne Auskunft", " || isLost ? 2 : 0", " ? 2 : 0"),
   settled("Sache und Absicht entscheiden beim Konto nicht", "    found.push(hitOf(answer));\n", ""),

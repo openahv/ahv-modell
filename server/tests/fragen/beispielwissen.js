@@ -186,6 +186,7 @@ const RULES = {
     " ",
   ),
   dialect: ["isch", "mer", "ha", "wett", "mues", "wieviel"],
+  correct: ["witer", "abgeben", "verstoht"],
   endings: [
     ["innen", "in"],
     ["ungen", "ung", "ern", "end", "en", "er", "es", "em", "et", "e", "n", "s"],

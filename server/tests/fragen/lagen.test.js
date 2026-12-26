@@ -445,6 +445,16 @@ test("keine Antwort zur eigenen Rente steht ohne den Weg zur Auskunft da", () =>
     assert.equal(found(text)[0], GUIDE, `${text}: ${found(text)}`);
 });
 
+test("ein richtiges Wort gilt nicht als Tippfehler für eine schwere Lage", () => {
+  // «witer» (weiter) sieht aus wie «Witwer», «abgeben» wie «ableben», «verstoht» (versteht) wie «verstorben».
+  for (const text of [
+    "Chan ich mini Rente ufschiebe, wenn ich witer schaffe?",
+    "Muss meine Frau das Formular abgeben?",
+    "Min Vater verstoht d Rechnig nöd",
+  ])
+    assert.ok(!claims.includes(found(text)[0]), `${text}: ${found(text)}`);
+});
+
 test("in Mundart steht bei der eigenen Lage zuerst die Auskunft", () => {
   assert.equal(found("I wett mit 62 höre, wieviel wird mer abzoge?")[0], GUIDE);
 });

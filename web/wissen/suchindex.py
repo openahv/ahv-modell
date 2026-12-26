@@ -68,6 +68,20 @@ STOP_WORDS = frozenset(fold(word) for word in (FILLERS + MUNDART).split())
 """Words that say nothing about the subject of a question, but what kind of question it is: «wann»,
 «wie viel», «bekomme ich». They count only for the places of :data:`ASKED_KINDS`."""
 
+RICHTIG = """
+witer wiiter wyter witers wiiters abgeben abgibt ablegen ablesen abgezogen abschicken
+abschicke abschreiben absenkung anzeigen auszogen ausgewogen ausgewogene behandeln besonderes
+bestätigen bestätigt betagten dokter exportieren exportiert exportierte geschadet
+geschichtsunterricht geschlechtseintrag gescheitert gscheiteret gescheiter gschider geschter
+gesprochen halbtags heimkosten heimliche migranten muster nonne schlagen schwerer schweizer
+schwizer starken starten trend überlegen umschalten umschalter umschalte verbände verglichen
+vergliche verhängt verschuldet versehen verstecken versteckte verstehen verstehe verstoht
+verstönd verstande verstellen verstelle versteuern versteueren versteuren verwenden
+verwendeten verwendet zurückbekommen zurücknehmen
+"""
+"""Correct words that look like a misspelt word for a hard situation: «witer» is not «Witwer»,
+«abgeben» not «ableben». They never count as typing errors."""
+
 ASKED_KINDS = {"answer", "number"}
 """Kinds of places that answer a question as it is asked."""
 
@@ -193,6 +207,7 @@ def rules(first_year: int, last_year: int) -> dict[str, Any]:
         "years": [first_year, last_year],
         "stop": sorted(STOP_WORDS),
         "dialect": sorted(DIALECT),
+        "correct": sorted({fold(word) for word in RICHTIG.split()}),
         "endings": [list(GENDER_ENDINGS), list(ENDINGS)],
         "kept": sorted(KEPT),
         "stem": MIN_STEM,

@@ -377,7 +377,8 @@ function readerOf({ situations, rules, terms }, text) {
   const typed = allWords(text);
   const spoken = typed.map((word) => soundOf(word));
   // Ein Füllwort steht in keinem Text und ist doch kein Tippfehler: «Was geschieht, wenn …» meint nicht «geschieden».
-  const odd = typed.filter((word) => !rules.stop.includes(word) && !Object.hasOwn(terms, stem(word, rules)));
+  const isKnown = (word) => rules.stop.includes(word) || rules.correct.includes(word) || Object.hasOwn(terms, stem(word, rules));
+  const odd = typed.filter((word) => !isKnown(word));
   const has = (group) => hasOne(words[group], { typed, spoken, odd });
   const says = (group) => hasOne(words[group], { typed, spoken, odd: [] }); // Was eine Regel ausschliesst, darf kein Tippfehler sein
   const isCount = says(guide.count); // «Wie viele Menschen bekommen eine Rente, weil der Ehemann gestorben ist?»

@@ -49,8 +49,8 @@ words:
   ]
   # Wer fragt, wem man «das» sagt, meint den Todesfall, auch wenn er «anmelden» schreibt
   das_melden: [
-    das bi de ahv, das bei der ahv, das der ahv, das de ahv, das dr ahv, das d ahv, das der kasse, das de kasse, das dr kasse, wem muess i das, wam mues i das, wam muess ich das, wem muss ich das,
-    wer sagt das, wer seit das, war seit das, war sait das
+    das bi de ahv, das bei der ahv, das der ahv, das de ahv, das dr ahv, das d ahv, das der kasse, das de kasse, das dr kasse, wem muess i das, wam mues i das,
+    wam muess ich das, wem muss ich das, wer sagt das, wer seit das, war seit das, war sait das, meldn, meldung, malde, frist, meldefrist
   ]
   mich_melden: [
     mich melden, mich malde, mi malde, mi mald, mich mald, mir melden, uns melden, us malde, ois malde, eus malde, anmeld*, aamald*, amald*, aamelde*
@@ -63,7 +63,8 @@ words:
     zurucknehmen, no cho, noch gekommen, uf s konto cho, aufs konto gekommen, weiter uberwiesen, weiter bezahlt, noch uberwiesen, nochmals rente, noch eine rente,
     no ne rante, zuruckgeforder*, zuruckforder*, todesmonat*, sterbemonat*, zuruckzahl*, zruggzahl*, zruckzahl*, zruggzalle, zruggzale, zuruckgeben, zuruckuberweis*,
     zruggga, zrugg ga, behalten, chunnt immer no, chunt immer no, kommt immer noch, immer no rente, immer noch rente, immer no cho, lauft immer no, wird weiter bezahlt,
-    weiterbezahlt, wiiterzahlt, ghort das is, gehort das uns, ghort das us, nomol gald cho, noch geld gekommen, nochmals geld gekommen, no gald cho
+    weiterbezahlt, wiiterzahlt, ghort das is, gehort das uns, ghort das us, nomol gald cho, noch geld gekommen, nochmals geld gekommen, no gald cho, trotzdem noch,
+    kam noch, kam trotzdem, noch seine rente, noch ihre rente, no sini rente, no ihri rente, no sini rante, no ihri rante, rente noch bezahlt
   ]
   # Wer nach einem Todesfall wissen will, was er bekommt und wo man sich meldet. Nur dann steht die Antwort dazu zuoberst. Andere fragen nach dem Erbe, nach einer
   # Rechnung oder nach den Kosten der Beerdigung.
@@ -284,12 +285,12 @@ words:
   s_app: [
     authenticator*, authentikator*, sechsstellig*, sechs ziffern, code vo de app, code von der app, code aus der app, code us de app, code der app, app code, appcode,
     einmalcode*, qr code, qr, qrcode, stellige code, stelliger code, stellige zahlencode, zahlencode*, 6 stellig*, sechs stellig*, 6stellig*, 6 zahlen, sechs zahlen,
-    die zahlen vom handy, zahlen vom handy, 6 ziffern, ziffern vom handy
+    die zahlen vom handy, zahlen vom handy, 6 ziffern, ziffern vom handy, code generator*, codegenerator*
   ]
   s_faktor: [
     zwei faktor*, zweifaktor*, zweiter faktor, zweiten faktor, zwoite faktor, 2fa, 2 faktor, passkey*, fingerabdruck*, fingerprint, gesichtserkennung, zweites gerat,
     weiteres gerat, zweiten computer, zweiter computer, neues handy, neues gerat, neues telefon, neus handy, neus natel, nois handy, nois natel, zweite sicherheit,
-    zweiten schritt, zweiter schritt, doppelte sicherheit, zusatzliche sicherheit
+    zweiten schritt, zweiter schritt, doppelte sicherheit, zusatzliche sicherheit, zweit faktor, dritt faktor
   ]
   s_geraet: [
     handy, handys, natel, natels, telefon, smartphone, iphone, gerat, laptop, tablet, app
@@ -363,7 +364,8 @@ words:
     wo sind, wo ist, wo isch, wo find, wo finde, wo findi, wo find i, wo finde ich, finde nicht, finde sie nicht, finde ihn nicht, finde es nicht, find sie nid,
     wiederfinden, verschwund*, weg, nicht mehr da, numm da, numme da, verloren, verlore, speicher*, gespeichert*, gspeicheret, gsicheret, gesichert, abgesturzt, abgsturzt,
     wo liegen, wo ligge, ubersicht, leer, wo stehen, wo sehe ich, wo gsehn, anderes gerat, andere gerat, andere computer, anderen computer, auf dem handy, finds numm,
-    find s numm, finds nume, finds nid, finds nod, finde es nicht mehr, nicht mehr finden, wo hin, wohin, nirgends mehr, niene meh, niene me, nienet meh
+    find s numm, finds nume, finds nid, finds nod, finde es nicht mehr, nicht mehr finden, wo hin, wohin, nirgends mehr, niene meh, niene me, nienet meh,
+    finde ich es nicht mehr, finde ich ihn nicht mehr, finde ich sie nicht mehr
   ]
   a_zeigen: [
     teil*, teile, zeig*, zeige, schick*, gschickt, geschickt, verschick*, link, links, freigeben, freund*, kolleg*, bekannt*, bruder, schwoschter, schwester,
@@ -377,12 +379,13 @@ words:
     zuruckzieh*, zuruck ziehen, zuruckgezogen, zruggzieh*, zrugg zieh*, zuruckneh*, zruggneh*, zrugg neh*, zruck neh*, stornier*, offline, nicht mehr offentlich,
     numm offentlich, numme offentlich, nume offentlich, nod mee offentlich, vom netz, aus dem netz, us em netz, wieder weg, wider wag, wegnehmen, wagnah, stehe nicht mehr,
     zuruck, zrugg, zruck, zuruckzuzieh*, zrucknah, ruckzug*, stoppen, stoppe, stopp, abbrechen, abbreche, aufheben, wider use, wieder raus, nehmt ihn raus,
-    meinung geandert, anders uberlegt, stoh numm, stoh nid, stande nicht mehr, distanzier*, ruckgangig, widerrufen, zurucknehmen, zuruck nehmen
+    meinung geandert, anders uberlegt, stoh numm, stoh nid, stande nicht mehr, distanzier*, ruckgangig, widerrufen, zurucknehmen, zuruck nehmen, zrugghol*, zuruckhol*,
+    zruck hole
   ]
   a_einreichen: [
     einreich*, eingereicht*, iireich*, iigreicht, eigreicht, reiche ich, reich ich, reiche i, abschick*, abgeschickt*, abgschickt, eingeschickt, abgeben, absend*, senden,
     veroffentlich*, veroffentlicht*, publizier*, freischalt*, freigeschaltet, aufgeschaltet, online stellen, online stelle, offentlich machen, offentlich mache, fertig,
-    abschicke, iireiche, einreichung*, einzureichen
+    abschicke, iireiche, einreichung*, einzureichen, reicht man, reicht mer, wie reiche
   ]
   a_offentlich: [
     offentlich*, veroffentlicht*, online, publiziert*, erschienen, aufgeschaltet
@@ -557,6 +560,13 @@ words:
   a_vorher_lesen: [
     wie zeige ich, wie zeig ich, wie zeigen i, lesen lassen, gegenlesen, gegelase, zum lesen geben, den entwurf lesen, min entwurf lase
   ]
+  a_datei: [
+    als datei, als file, herunterladen, runterladen, abelade, abelaade, download*, exportier*, export, ufe computer, uf de computer, auf den computer, auf meinen computer,
+    pdf
+  ]
+  a_falsch_eingegeben: [
+    falsche mail, falsche email, falsche e mail, falsche adresse, falsch eingegeben, falsch eingegebn, falsch igah, vertippt
+  ]
   # Damit geht es sicher um das Konto auf dieser Seite oder um Vorschläge, ausser es steht ein Wort aus nicht_konto da. «Konto» allein steht nicht hier, denn es heisst
   # auch Bankkonto oder AHV-Konto
   konto: [
@@ -620,7 +630,8 @@ words:
     hochlade*, hochgeladen, ufelade, zweite sicherheit, zweiten schritt, zweiter schritt, doppelte sicherheit, zusatzliche sicherheit, hier raus, titel, zrugg neh*,
     zruggneh*, zuruckneh*, zuruck nehmen, offline, delete, delet, vorlage*, handynummer, fur immer, einverstanden, iiverstande, iverstande, zahlen vom handy, ziffern,
     umbenannt, heisse jetzt, heisse jetz, alles furt, 6 zahlen, sechs zahlen, geschaftsmail*, firmenmail*, gschaftsmail*, ubername*, spitzname*, notieren, notiere,
-    heisse ich anders, heiss i anders, angefangen, agfange, wider abe, wieder runter, runternehm*, gepruft, geprueft
+    heisse ich anders, heiss i anders, angefangen, agfange, wider abe, wieder runter, runternehm*, gepruft, geprueft, reicht man, reicht mer, zrugghol*, zuruckhol*,
+    code generator*, codegenerator*, finde ich es nicht mehr
   ]
   # Damit geht es um die AHV, um ein Amt oder um die Politik und nicht um das Konto auf dieser Seite, auch wenn ein Wort dafür dasteht: «Name ändern nach der Heirat»
   nicht_konto: [
@@ -637,7 +648,8 @@ words:
     antrag*, arztzeugnis*, zeugnis, portal, schalter, taggeld*, kundigung*, gekundigt, partei*, regierung*, gesetz*, heutigen recht, vorsorge, saule, pk, freizugigkeit*,
     vollmacht*, beistand*, erbschaft*, erbe, todesfall*, gstorbe, gschtorbe, verstorben*, zivilstandsamt*, zemis, bewilligung*, formular*, unterlage*, bescheinigung*,
     lebensbescheinigung*, lohnausweis*, post, postkonto, eahv, e ahv, kartli, karte, ahv karte, abgelaufen, weltreise*, auslandjahr, auswander*, auswandern, uusland,
-    wegziehe*, arzt*, spital*
+    wegziehe*, arzt*, spital*, jahreslohn*, monatslohn*, stundenlohn*, bruttolohn*, nettolohn*, verfallt, verfalle, verfallen, z spoot agmeldet, z spat agmeldet,
+    zu spat angemeldet
   ]
   # Einspruch heisst es bei uns. Bei der AHV und der IV heisst es Einsprache, aber viele sagen Einspruch
   # Ein zweites Anliegen: Nach der Scheidung oder einem Todesfall geht es um den Namen oder die Adresse, nicht um eine Rente
@@ -669,6 +681,9 @@ words:
   zu_teuer: [teuer, z tuur, tuur, zu viel, unbezahlbar, nicht bezahlbar, nicht mehr bezahlen, nicht mehr zahlen, nicht zahlen, nid zahle, nod zahle, ned zahle, numm zahle, nume zahle, chume numm, langet nid, langt nod, reicht nicht]
   sich_bewegen: [treppe*, stage, stagene, treppenlift*, rollator*, laufen, laufe, gehen, aufstehen, ufstah, ufstoh]
   geht_nicht_mehr: [geht nicht, geht nicht mehr, geht nome, geht nume, gaht nod, gaht numm, goht nid, goht nume, geit nid, geit numm, kann nicht mehr, cha numm, cha nume, chan nume, chan numm]
+  stelle_weg: [stelle weg, stelle verloren, stell verlore, job weg, job verloren, job verlore, gekundigt, kundigung, chundigung, kundet, chundet, entlassen, entlah, arbeitslos*, stempeln, stemple, ausgesteuert*, usgsturet]
+  auch_so_alt: [auch 63, auch 64, auch 65, auch 66, au 63, au 64, au 65, au 66, wird 64, wird 65, wird bald 65, wird 66, "65 wird", "64 wird", 65i wird, 64i wird]
+  rentenalter_wort: [rentenalter*, referenzalter*, pensionsalter*, frauenrentenalter*]
   brief: [brief, briefe, schreiben, post, ruckforderung*, mahnung*, betreibung*]
   bekommen_brief: [bekommen, bekam, erhalten, gekommen, ubercho, uberchoo, kriegt, cho, verstehe, verstah, von der kasse, vo de kasse]
   gesuch: [gesuch*, antrag*, anmeldung*, amaldig*, aameldig*]
@@ -677,8 +692,10 @@ words:
   el_in_gefahr: [weg, gestrichen, gstriche, gekurzt, kurzt, abgelehnt, abglehnt, verliere, verluure, verlure, erbschaft*, geerbt, erbe, geschenkt, gschenkt, schenkung*, zuruckzahlen, zu hoch, z hoch]
   anderes_konto: [anderes konto, anders konto, neues konto, neus konto, nois konto, konto wechseln, konto wachsle, falsches konto, falschs konto, konto andern, bankkonto, zahlkonto, postkonto, kontonummer, iban]
   wann_kommt: [
-    wann kommt es, wann kommt das, wann kommt sie, wann kommts, wann chunnts, wenn chunnts, wann chunnt es, wann chunnt das, wenn chunnt das, wann kommt die zahlung, wann wird bezahlt, wann wird ausbezahlt,
-    wann zahlt ihr, wann ist zahltag, wann bekomme ich es, wann gibt es geld, wenn gits gald
+    wann kommt es, wann kommt das, wann kommt sie, wann kommts, wann chunnts, wenn chunnts, wann chunnt es, wann chunnt das, wenn chunnt das, wann kommt die zahlung,
+    wann wird bezahlt, wann wird ausbezahlt, wann zahlt ihr, wann ist zahltag, wann bekomme ich es, wann gibt es geld, wenn gits gald, wann kommt mein geld,
+    wann kommt meine rente, wann kommt die rente, wann kommt das geld, wann chunnt mis gald, wann chunnt mini rente, wann chunnt d rente, wenn chunnt d rente,
+    wenn chunnt mis gald, wann ist mein geld
   ]
   namenssache: [ledignam*, madchennam*, nachnam*, name, namen, namensanderung*, namenswechsel*]
   zu_klein: [zu klein, klein, chli, chlii, z chli, wenig, nicht reicht, reicht nicht, langt nicht, langt nod, langet nid, nirgends hin]
@@ -789,6 +806,8 @@ rules:
   - {lage: knapp, weak: true, all: [bald, so_alt, was_nun], none: [modell, statistik, geld_des_staates], answers: [persoenliche_fragen, anmelden]}
   - {lage: knapp, weak: true, all: [im_alter_teuer, zu_teuer], none: [modell, statistik, geld_des_staates], answers: [persoenliche_fragen, ergaenzungsleistungen]}
   - {lage: knapp, weak: true, all: [sich_bewegen, geht_nicht_mehr], none: [modell, statistik, geld_des_staates], answers: [persoenliche_fragen, pflege]}
+  - {lage: knapp, weak: true, all: [stelle_weg, so_alt], none: [modell, statistik, geld_des_staates], answers: [persoenliche_fragen, nicht_erwerbstaetig]}
+  - {lage: knapp, weak: true, all: [ehepartner, auch_so_alt], none: [modell, statistik, geld_des_staates, rentenalter_wort], answers: [persoenliche_fragen, ehepaare]}
   - {lage: knapp, weak: true, all: [brief, bekommen_brief], none: [modell, statistik, geld_des_staates], answers: [persoenliche_fragen]}
   - {lage: knapp, weak: true, all: [gesuch, nichts_bekommen], none: [modell, statistik, geld_des_staates], answers: [persoenliche_fragen, el_beantragen]}
   - {lage: knapp, weak: true, all: [el, el_in_gefahr], none: [modell, statistik, geld_des_staates], answers: [persoenliche_fragen, ergaenzungsleistungen]}
@@ -835,10 +854,13 @@ account_rules:
   - {all: [s_registrieren, a_wasbrauche], none: [], answer: konto_eroeffnen}
   - {all: [s_registrieren, a_wozu], none: [], answer: konto_wozu}
   - {all: [s_registrieren], none: [], answer: konto_eroeffnen}
+  - {all: [s_mail, a_falsch_eingegeben], none: [kein_konto_wort], answer: konto_mail}
   - {all: [s_anmelden, a_gehtnicht], none: [kein_konto_wort], answer: konto_geraet_verloren}
   - {all: [s_anmelden, a_wozu], none: [s_vorschlag, kein_konto_wort], answer: konto_wozu}
   - {all: [s_konto, a_neu], none: [a_wozu], answer: konto_eroeffnen}
   - {all: [s_mail], none: [a_zeigen, s_vorschlag, a_eure, kein_konto_wort], answer: konto_mail}
+  - {all: [s_vorschlag, a_datei], none: [kein_konto_wort], answer: konto_daten}
+  - {all: [s_notiz, a_datei], none: [], answer: konto_daten}
   - {all: [s_notiz], none: [a_abstellen], answer: vorschlag_notizen}
   - {all: [a_ablehnen, s_vorschlag], none: [kein_konto_wort], answer: einspruch}
   - {all: [einspruch_wort], none: [kein_konto_wort], answer: einspruch}
