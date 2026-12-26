@@ -182,7 +182,7 @@ export function termsOf(places, rules) {
 const RULES = {
   years: [2015, 2130],
   // Die echten Listen stehen in web/texts/de/suchwoerter.yaml.
-  stop: "ab alles auch auf aus bei damit dann gibt was das dem den denn der des die dieser diesem ein eine einem eines er es für im in ist ja mit nach nein nicht oder sie sind so um und unter von wann was wenn wer wie zu zum es".split(
+  stop: "ab alles auch auf aus bei damit dann gibt was das dem den denn der des die dieser diesem ein eine einem eines er es für geschieht im in ist ja mit nach nein nicht oder sie sind so um und unter von wann was wenn wer wie zu zum es".split(
     " ",
   ),
   dialect: ["isch", "mer", "ha", "wett", "mues", "wieviel"],

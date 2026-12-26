@@ -396,6 +396,8 @@ test("passt die beste Antwort kaum, steht die Auskunft wenigstens an zweiter Ste
     found("IV Revision Brief gekommen, knorzig zwirbelig quaddelnd").slice(0, 2).includes(GUIDE),
     `${found("IV Revision Brief gekommen, knorzig zwirbelig quaddelnd")}`,
   );
+  // Auch wenn die Frage gar nicht nach der eigenen Lage klingt.
+  assert.equal(found("Wie viele Parameter hat das Modell und woher kommen sie?")[1], GUIDE);
 });
 
 test("fehlt das Geld oder rechnet der Chef nicht ab, kommt die Auskunft zuerst", () => {
@@ -413,6 +415,7 @@ test("knappe Eingaben ohne «ich» führen zuerst zur Auskunft", () => {
   for (const text of [
     "wann kommt es",
     "wann chunnt's",
+    "und dann",
     "diesen Monat weniger",
     "bald 65 und jetzt",
     "Zahnarzt zu teuer",
@@ -428,6 +431,7 @@ test("wer von sich und der Rente schreibt, findet die Auskunft, auch wenn die Fr
     "Muss die letzte Rente zurückbezahlt werden?",
     "Wo sehe ich mein AHV Konto?",
     "Lohn schwarz, später?",
+    "Bekomme ich noch eine AHV, wenn der Fonds leer ist?",
   ])
     assert.ok(found(text).slice(0, 2).includes(GUIDE), `${text}: ${found(text)}`);
 });
@@ -472,6 +476,8 @@ test("ein richtiges Wort gilt nicht als Tippfehler für eine schwere Lage", () =
     "Min Vater verstoht d Rechnig nöd",
   ])
     assert.ok(!claims.includes(found(text)[0]), `${text}: ${found(text)}`);
+  // «geschieht» ist ein Füllwort und kein falsch geschriebenes «geschieden».
+  assert.ok(!found("Was geschieht ohne jede Reform?").includes("scheidung"), `${found("Was geschieht ohne jede Reform?")}`);
 });
 
 test("häufige Fragen zu den Finanzen und zur Bedienung führen zu ihrer Antwort", () => {
@@ -491,6 +497,7 @@ test("häufige Fragen zu den Finanzen und zur Bedienung führen zu ihrer Antwort
 
 test("in Mundart steht bei der eigenen Lage zuerst die Auskunft", () => {
   assert.equal(found("I wett mit 62 höre, wieviel wird mer abzoge?")[0], GUIDE);
+  assert.equal(found("100 Franken mer Rente Kosten")[0], GUIDE); // «mer» heisst «mir», nicht nur «mehr»
 });
 
 test("ähnliche Wörter in anderen Fragen lösen keine Regel aus", () => {
