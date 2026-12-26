@@ -9,7 +9,7 @@ import { INDEX, termsOf } from "./beispielwissen.js";
 
 const { hitsFor } = await import("../../../web/static/js/plattform/fragen/suchlogik.js");
 const read = (name) => parse(readFileSync(new URL(`../../../web/wissen/${name}.yaml`, import.meta.url), "utf8"));
-const { words, rules, guide, first, claims, own, site, near, account_rules: accountRules } = read("lagen");
+const { words, rules, guide, first, claims, own, site, near, account_rules: accountRules, topic_rules: topicRules } = read("lagen");
 const GUIDE = guide.answer; // der Weg zur Auskunft
 const idsOf = (keys) => keys.map((key) => `antwort.${key}`);
 const { answers } = read("antworten");
@@ -47,6 +47,7 @@ function indexOf(stage) {
         help: `antwort.${site.help}`,
         rules: accountRules.filter(({ answer }) => isThere(answer)).map((rule) => ({ ...rule, answer: `antwort.${rule.answer}` })),
       },
+      topics: topicRules.filter(({ answer }) => isThere(answer)).map((rule) => ({ ...rule, answer: `antwort.${rule.answer}` })),
       near: Object.entries(near).map(([group, keys]) => ({ group, answers: only(keys) })),
     },
   };
@@ -232,12 +233,7 @@ test("«Seid ihr» klingt wie «scheid» und meint doch keine Scheidung", () => 
 
 test("sachliche Fragen ohne «ich» behalten ihre Antwort, auch in Mundart", () => {
   const bare = (text) => search({ ...index, situations: undefined }, text);
-  for (const text of [
-    "Wie hoch ist die höchste Rente im Monat?",
-    "Welches Rentenalter gilt für Frauen?",
-    "Wie vill Rentner gits i de Schwiz?",
-    "Wer zahlt in die AHV ein?",
-  ])
+  for (const text of ["Welches Rentenalter gilt für Frauen?", "Wie vill Rentner gits i de Schwiz?", "Wer zahlt in die AHV ein?"])
     assert.equal(found(text)[0], bare(text)[0], `${text}: ${found(text)}`);
 });
 
@@ -453,6 +449,21 @@ test("ein richtiges Wort gilt nicht als Tippfehler für eine schwere Lage", () =
     "Min Vater verstoht d Rechnig nöd",
   ])
     assert.ok(!claims.includes(found(text)[0]), `${text}: ${found(text)}`);
+});
+
+test("häufige Fragen zu den Finanzen und zur Bedienung führen zu ihrer Antwort", () => {
+  const asked = {
+    "Die Schrift ist mir viel zu klein": "barrierefrei",
+    "Rechner zeigt nichts an, nur weisse Fläche": "rechner_laedt_nicht",
+    "alles auf null stellen": "zuruecksetzen",
+    "Wänn isch d AHV iigfüehrt worde?": "geschichte",
+    "Was macht das Rentenalter, wenn man es an die Lebenserwartung koppelt?": "kopplung",
+    "Wie funktioniert der Rechner?": "rechner_bedienen",
+    "Wie hoch ist die höchste Rente im Monat?": "minimalrente",
+  };
+  for (const [text, key] of Object.entries(asked)) assert.equal(found(text)[0], key, `${text}: ${found(text)}`);
+  // Wer für sich fragt, bekommt keine solche Regel.
+  assert.equal(found("Bekomme ich die Maximalrente?")[0], GUIDE);
 });
 
 test("in Mundart steht bei der eigenen Lage zuerst die Auskunft", () => {

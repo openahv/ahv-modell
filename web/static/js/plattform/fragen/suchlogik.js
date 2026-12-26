@@ -421,12 +421,12 @@ function readerOf({ situations, rules, terms }, text) {
 
 // An welcher Stelle der Weg zur Auskunft steht, wenn keine Regel gilt: 1, 2 oder 0 für gar nicht. top: der erste Treffer, isNamed: die Frage steht genau so bei ihm,
 // share: sein Anteil der möglichen Punkte, about: die Frage hat ein Wort zum Thema, isTitle: die Frage ist der Titel irgendeiner Stelle.
-function guideRank({ claims, own, site }, reads, { top, isNamed, share, about, isTitle }) {
+function guideRank({ claims, own, site }, reads, { top, isNamed, isTopic, share, about, isTitle }) {
   const { isPersonal, isMe, isInNeed, isDialect, isOther, isGeneral, isBroad, isCount, isPlain, namesSite, isAccount, isNearAccount, isOffice } =
     reads;
   // «ausgesteuert mit 61, wie weiter»: besser die Auskunft als ein leeres Feld
   if (!top) return isMe || (isPersonal && !isPlain) || (about && !isOther && !isBroad) ? 1 : 0;
-  if (isNamed) return isPersonal ? 2 : 0;
+  if (isNamed || isTopic) return isPersonal ? 2 : 0;
   // Nach Punkten stimmt bei der eigenen Rente nur jede zweite Antwort, auch wenn sie gut zu passen scheint. Darum steht dann die Auskunft zuoberst, auch ohne «ich»:
   // «Rente nicht gekommen diesen Monat».
   const isOwn = own.includes(top.id);
@@ -556,13 +556,18 @@ export function hitsFor(index, question, page = "", { count = 3, kinds = null, w
   };
   found.push(...settled.slice(0, count).map(hitOf));
   // Beim Konto sagen Sache und Absicht zusammen genauer als Punkte, was jemand will: «Han mi bim Name vertippt». Steht die Frage genau so bei einer Antwort, gilt diese.
+  // Bei häufigen Fragen zu den Finanzen und zur Bedienung auch, ausser jemand fragt für sich.
+  const isRuled = (rule) => !reads.unasked.includes(rule.answer) && reads.fits(rule);
   const ruled =
-    reads && !settled.length && !reads.isHard && situations.site.rules.find((rule) => !reads.unasked.includes(rule.answer) && reads.fits(rule));
+    reads &&
+    !settled.length &&
+    !reads.isHard &&
+    (situations.site.rules.find(isRuled) ?? ((!reads.isPersonal || reads.namesSite) && situations.topics.find(isRuled)));
   const answer =
     ruled && !index.places.some((place) => place.kind === "answer" && isExact(place)) && index.places.find(({ id }) => id === ruled.answer);
   if (answer && isValid(answer)) {
     found.push(hitOf(answer));
-    first = { isNamed: false, share: 1 };
+    first = { isNamed: false, share: 1, isTopic: situations.topics.includes(ruled) };
   }
   for (const { place, score, subject } of ranked(index, text, page)) {
     if (found.length >= count) break;

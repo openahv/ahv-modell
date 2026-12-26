@@ -916,15 +916,19 @@ def situations(work: Workshop, known: Iterable[str]) -> dict[str, Any]:
         group: [f"antwort.{key}" for key in answers] for group, answers in content["near"].items()
     }
     account = near.get(site["account"], [])
-    account_rules = [
-        {"all": rule["all"], "none": rule["none"], "answer": f"antwort.{rule['answer']}"}
-        for rule in content["account_rules"]
-    ]
+    account_rules, topics = (
+        [
+            {"all": rule["all"], "none": rule["none"], "answer": f"antwort.{rule['answer']}"}
+            for rule in content[name]
+        ]
+        for name in ("account_rules", "topic_rules")
+    )
     named = [f"antwort.{key}" for key in (guide["answer"], *site["answers"])] + account
     own, claims = ([f"antwort.{key}" for key in content[name]] for name in ("own", "claims"))
     groups = {group for rule in rules for group in rule["all"] + rule["none"]}
     groups |= {rule["asks"] for rule in rules if "asks" in rule}
-    groups |= {group for rule in account_rules for group in rule["all"] + rule["none"]}
+    both = account_rules + topics
+    groups |= {group for rule in both for group in rule["all"] + rule["none"]}
     groups |= {
         group
         for part in ("self", "need", "hard", "other", "general", "factual")
@@ -932,7 +936,7 @@ def situations(work: Workshop, known: Iterable[str]) -> dict[str, Any]:
     }
     used = {answer for rule in rules for answer in rule["answers"]} | {*named, *own, *claims}
     used |= {answer for answers in near.values() for answer in answers}
-    used |= {f"antwort.{site['help']}"} | {rule["answer"] for rule in account_rules}
+    used |= {f"antwort.{site['help']}"} | {rule["answer"] for rule in both}
     groups |= {
         *site["named"],
         *near,
@@ -967,6 +971,7 @@ def situations(work: Workshop, known: Iterable[str]) -> dict[str, Any]:
             "help": f"antwort.{site['help']}",
             "rules": account_rules,
         },
+        "topics": topics,
         "near": [{"group": group, "answers": answers} for group, answers in near.items()],
     }
 
@@ -1255,9 +1260,8 @@ def leave_out_waiting(work: Workshop) -> None:
         del answers[key]
         content["alltag"]["places"].pop(f"antwort.{key}", None)
     lagen = content["lagen"]
-    lagen["account_rules"] = [
-        rule for rule in lagen["account_rules"] if rule["answer"] not in waiting
-    ]
+    for name in ("account_rules", "topic_rules"):
+        lagen[name] = [rule for rule in lagen[name] if rule["answer"] not in waiting]
     near = lagen["near"]
     for part, name in ((lagen["site"], "answers"), *((near, group) for group in near)):
         part[name] = [key for key in part[name] if key not in waiting]
