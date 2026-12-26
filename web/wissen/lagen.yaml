@@ -17,7 +17,7 @@ words:
   tod: [
     tod, tode, todes, todesfall, todesfalls, todesursache, tot, tote, toter, todlich*, todkrank*, todgeweiht*, gestorb*, gstorb*, gestrob*,
     verstorb*, versterb*, sterb*, stirb*, starb, starben, umgekommen*, verblichen*, entschlafen*, eingeschlafen, erlegen, beerdig*,
-    beerdigung*, begrab*, begrabnis*, bestatt*, abdankung*, kremat*, kremier*, trauer*, nachlass, suizid*, selbstmord*, uberlebt nicht,
+    beerdigung*, begrab*, begrabnis*, bestattung*, bestatten, bestattet, bestatter*, abdankung*, kremat*, kremier*, trauer*, nachlass, suizid*, selbstmord*, uberlebt nicht,
     nicht uberlebt, ums leben, lebt nicht mehr, lebt numm*, nicht mehr am leben, nicht mehr lange leben,
     nicht mehr lange zu leben, nicht mehr lang leben, nicht mehr unter uns, nicht mehr da ist, fur immer gegangen, fur immer verlassen,
     fur immer eingeschlafen, palliativ*, hospiz*, "*tod", ableben*, exitus, heimgegangen, heimgang, dahingeschied*, hingeschied*, hinschied*, dahingegangen, im himmel,
@@ -38,7 +38,8 @@ words:
   # Rechnung oder nach den Kosten der Beerdigung.
   # Wer nach einem Todesfall nicht nach einer Rente fragt, sondern wem man es meldet. «Wo muss ich mich melden?» meint die Rente
   todmeldung: [
-    melden, melde, meldet, gemeldet, malde, mald, maldet, gmaldet, meldung, meldepflicht*, mitteilen, mitzuteilen, informieren, informiere, informiert, bescheid, abmeld*, abmald*,
+    melden, melde, meldet, gemeldet, malde*, mald, maldi, maldemer, gmaldet, schreibe ich, schribe, wo sagen, automatisch an, sterbeurkunde*, todesschein*, todesanzeige*,
+    rente stoppen, rente abstellen, stelle ich das, noch rente, ubermittelt, meldung, meldepflicht*, mitteilen, mitzuteilen, informieren, informiere, informiert, bescheid, abmeld*, abmald*,
     abgemeldet, abgmaldet, der ahv sagen, de ahv sage, dr ahv sage, der ahv schreiben, der kasse sagen, der ausgleichskasse sagen, de usglichskasse sage, dr usglichskasse sage, seit das,
     weiss die ahv, weiss d ahv, erfahrt die ahv, erfahrt d ahv, merkt die ahv, merkt d ahv
   ]
@@ -207,7 +208,7 @@ words:
   anliegen: [
     pfand*, betreibung*, ausgesteuert*, aussteuerung*, uberbruckung*, alimente*, einsprache*, verfugung*, beistand*, vormund*, vollmacht*, kinderrent*, kinderzulag*, sozialhilf*, sozialamt*,
     stempel*, freizugig*, nicht gekommen, nicht bekommen, nicht erhalten, nicht ausbezahlt, zu wenig, vergessen, beantragen, anmelden, anmeldung, aamelde*, abmelden, nachzahlen, zuruckzahlen,
-    stelle verloren, job verloren, arbeit verloren, arbeitslos, entlassen, gekundigt, zuruckfordern, fehlt, fehlen, reicht nicht, nicht bezahlbar, hilfe, wer hilft, wo melden, wer zahlt mir, ausweis f, ausweis b, fluchtling, asyl
+    stelle verloren, stell verlore, job verlore, job verloren, arbeit verloren, arbeitsplatz verloren, arbeitslos, entlassen, gekundigt, zuruckfordern, fehlt, fehlen, reicht nicht, nicht bezahlbar, hilfe, wer hilft, wo melden, wer zahlt mir, ausweis f, ausweis b, fluchtling, asyl
   ]
   # Ein zweites Anliegen. Steht eines davon in der Frage, weiss die Suche nicht, welches gemeint ist.
   neben: [
@@ -241,12 +242,42 @@ words:
     wie viele, wieviele, anteil, bevolkerung*, zuwander*, einwander*, geburten*, lebenserwartung*, finanzier*, finanzen, finanzplan*, finanzlage, finanzpersp*, borse, aktien,
     rendite*, zinsen, abstimm*, abgestimmt, volksabstimm*, volksinitiative*, initiative*, referendum, parlament*, nationalrat*, standerat*, bundesrat*, partei*, politik*,
     reform*, wirtschaft*, demogra*, modell*, rechner*, openahv, simulat*, grafik*, diagramm*, kurve*, regler*, webseite, website, homepage, eure seite, eurer seite, diese seite,
-    dieser seite, herunterlad*, runterlad*, download*, csv, excel, pdf, link, links, einbett*, github, quellcode, geschichte, gegrundet, eingefuhrt, seit wann, einfuhrung, revision, ahv revision, grundung*, maturarbeit*, "1948", bsv, rentenalter 65, rentenalter 66, rentenalter 67, rentenalter 68, rentenalter 70, frauenrentenalter, hoheres rentenalter, mehrwarts*, mehrwarts, natel, pleite, bankrott, konkurs,
+    dieser seite, herunterlad*, runterlad*, download*, csv, excel, pdf, link, links, einbett*, github, quellcode, geschichte, gegrundet, eingefuhrt, seit wann, einfuhrung, revision, ahv revision, grundung*, maturarbeit*, "1948", bsv, rentenalter 65, rentenalter 66, rentenalter 67, rentenalter 68, rentenalter 70, frauenrentenalter, hoheres rentenalter, mehrwarts*, mehrwarts, natel, pleite, bankrott, ahv konkurs, konkurs der ahv, ahv in konkurs, fonds konkurs,
     pro jahr, entwicklung*, hausaufgabe*, vortrag*, folie*, powerpoint*, pptx, slides, lohnwachstum*, referat, unterricht*, "13", dreizehnt*, dreizehnter, sanier*, saniert, speicher*, abspeicher*, sprache*, franzosisch*, englisch*,
     italienisch*, jahrhundert, zahl der, die zahl, welcher teil, aufteilung, zugenommen, abgenommen, im mittel, hochrechnung*, volkswirtschaft*, kantone, burokrat*,
     verwaltungskosten, effizient*, ausgibt, ausgegeben, eingenommen, wie voll, die alten, hochbetagte*, senioren, seniorinnen, hundertjahrige*, taufen, abdankungen, beerdigungen, todesfalle, die jungen, den jungen, junge menschen, erwerbstatige*, pensionierte*, ausgaben, einnahmen, uberschuss, reserven,
     "*rendite", spielbank*, casino*, nationalbank*, schuldenbremse*, erbschaftssteuer*, finanztransaktion*, tabaksteuer*, alkoholsteuer*, babyboomer*, mischindex*, geburtenrate*, altersquotient*, bundesbeitrag*, lohnbeitrag*, compenswiss, seid ihr, ihr seid, macht ihr, habt ihr, rechnet ihr, ihr rechnet, rote zahlen, roten zahlen, darlehen, wo sehe ich, ausgabenposten, bundeskasse, eigene anderung, befristet oder, kosten die hilflosen*, fehlt der ahv, versicherung fur behinderte, andere lander, anderen landern, ausland vergleich, inflation
   ]
+  # Das Konto auf dieser Seite und die eigenen Vorschläge. «Konto» allein steht nicht hier, denn es heisst auch Bankkonto oder AHV-Konto
+  konto: [
+    passwort*, passwort vergessen, login, einlogg*, auslogg*, account, ersatzcode*, authenticator, zwei faktor, zweiter faktor, zweiten faktor, papierkorb, konto loschen, konto losche, konto erstellen,
+    konto eroffnen, konto eroffne, konto gesperrt, konto auflosen, mein vorschlag, meinen vorschlag, meine vorschlage, meinem vorschlag, vorschlag zuruckziehen, vorschlag zuruckzieh, vorschlag einreichen,
+    neuer vorschlag, neuen vorschlag, einen vorschlag, eigenen vorschlag, mi vorschlag, min vorschlag, mine vorschlag, mini vorschlag, entwurf, entwurfe, geheimer link, geheimen link, meine notizen, mini notize, weglegen, weggelegt, einwilligung*, meinen zugang, mein zugang, zugang verloren,
+    person bestatigen, person bestatigt, bestatigung vo de person, bestatigung der person, bestatigungscode*, konto sicherheit, identitat
+  ]
+  # Wörter, ohne die eine Frage kaum das Konto auf dieser Seite oder einen eigenen Vorschlag meint. Viele davon heissen auch etwas anderes
+  zum_konto: [
+    konto, kontos, kontosperre, account*, acount*, profil*, passwort*, kennwort*, pin, code, codes, notfallcode*, ersatzcode*, sicherheitscode*, bestatigungscode*, einmalcode*,
+    fingerabdruck*, gesicht, authenticator, faktor, login, logge*, einlogg*, eingeloggt, iilogg*, ilogg*, iglogg*, igloggt, auslogg*, ausgeloggt, anmelden, anmeldung, angemeldet, aamalde, amalde,
+    aagmaldet, agmaldet, melde ich mich an, abmelden, abgemeldet, abmalde, registrier*, zugang, zugriff, hinein, rein, ine, sitzung*, gerat, gerate, gerats, handy, natel, telefon, smartphone,
+    mail, mails, email, mailadresse*, emailadresse*, adresse*, postfach, name, namen, anzeigename*, nachname*, vorname*, tatigkeit*, berufsbezeichnung*, interessenbindung*,
+    person bestatigen, bestatigen, bestatigt, bestatigung, bestatige, bestatig, identitat*, einen ausweis, videogesprach*, verifizier*, nachweis, nachweise,
+    meine daten, mini date, uber mich, datei, einwillig*, gesperrt, gsperrt, sperre, sperrung, blockiert,
+    vorschlag, vorschlage, vorschlagen, vorschlags, vorschlagstext*, reformvorschlag*, reformidee*, entwurf*, entwurfe*, idee, ideen, notiz*, notize, mein arbeitsplatz, meinen arbeitsplatz,
+    meinem arbeitsplatz, min arbeitsplatz, mim arbeitsplatz, arbeitsplatz offnen, papierkorb*, weglegen, weggelegt, verlauf, version, versionen, fassung*, fruheren stand, alten stand, alter stand,
+    speicher*, gespeichert*, spichere, gspicheret, veroffentlich*, publizier*, publikation, einreich*, eingereicht*, iireich*, freigabe*, aufgeschaltet, zuruckzieh*, zuruckgezogen, ruckzug,
+    link, geheim*, einspruch*, iispruch*, rekurs*, widerspruch*, anfechten, abgelehnt, verborgen, beitrag, team, mitmachen, mitmache,
+    benutzerkonto, benutzer, kontoloschung, mitgliedschaft, mitglied, einladung*, eingeladen, zweifaktor*, notfall*, sicherung, sicherungen, datenexport, bedingungen, entsperr*, sperri, erkennt,
+    mein text, meinen text, meinem text, min text, mim text, mis dokument, mein dokument, mein geschreibsel, meine arbeit, mein werk, unveroffentlicht*, gegenlesen, vermerk*, merkzettel*, gedankenstutz*,
+    zwischenstand*, fruheren stand, meine alten stande, mail adresse, anschrift, bereich, wer kann das lesen, wer ich bin, ich bin ich, ausweisen, frei gegeben, eingeschrieben, ischribe, einschreiben,
+    einzulogg*, einzuwahl*, abzumelden, abzmalde, anzumelden, aazmalde, melde ich mich auf, malde mi, malde mich a, malde mich ab, mald i mi, aamaldig, iiwillig*, gspeicheret, datenkopie, computer,
+    tablet, laptop, ersatzcodes, ersazcode*, pasword*, passwor, videoanruf*, video, verifikation, authentikator, gesichtserkennung, reformentwurf*, arbeitsplaz, papierchorb*, weglegga, notitz*, entwurf,
+    verison, verlaf, diesen stand, stand benennen, stand mit namen, uberschriebe, uberschribe, uberschrieben, variante ubernehmen, rechner ubernehmen, abgschickt, abgeschickt, absenden, abschicken,
+    grafik*, diagramm*, schaubild*, abbildung*, kurve*, zahlenreihe*
+  ]
+  # Einspruch heisst es bei uns. Bei der AHV und der IV heisst es Einsprache, aber viele sagen Einspruch
+  einspruch_wort: [einspruch*, rekurs*, beschwerde*]
+  amt_wort: [iv, ausgleichskasse*, usglichskasse*, kasse, verfugung*, rentenentscheid*, el, erganz*, ahv entscheid, vorbescheid*, sva]
   # Wer Menschen zählt, fragt nicht für sich, auch wenn eine Witwe oder ein Ehemann vorkommt
   menge: [
     wie viele menschen, wie viele leute, wie viele personen, wie viele frauen, wie viele manner, wie viele witwen, wie viele witwer, wie viele rentner, wie viele rentnerinnen,
@@ -258,7 +289,7 @@ words:
     einstellung*, einstellen, speicher*, gespeichert*, abspeicher*, teilen, browser*, handy*, computer*, laptop*, tablet*, bildschirm*, schrift*, vorlesen, barriere*, sprache*,
     franzosisch*, englisch*, italienisch*, romanisch*, download*, herunterlad*, runterlad*, datei*, csv, excel, pdf, drucken, prasent*, einbett*, einbinden, code, github,
     python, install*, app, team, euch, eure, eurer, euren, ihr, fehler*, mithelf*, mitmach*, mitarbeit*, unterricht*, schule*, zitier*, quelle*, methodenbericht*, modell*,
-    passwort*, login, daten, datenschutz*, cookie*, ki, linie*, farb*, kurve*, tabelle*, zahl, zahlen, anzeig*, ladt, laden, zuruckset*, einbau*, folie*, vortrag*, powerpoint*, pptx, slides
+    passwort*, login, daten, datenschutz*, cookie*, ki, linie*, farb*, kurve*, tabelle*, die zahl, die zahlen, eure zahlen, euren zahlen, diese zahl, diese zahlen, der zahlen, den zahlen, welche zahlen, d zahle, anzeig*, ladt, laden, zuruckset*, einbau*, folie*, vortrag*, powerpoint*, pptx, slides
   ]
 
   kann_nicht: [
@@ -318,20 +349,22 @@ rules:
   - {lage: krank, all: [krank], none: [hilflos, krank_nicht, statistik, geld_des_staates], answers: [invaliditaet, iv_unterschied]}
   - {lage: krank, weak: true, all: [nicht, arbeiten, gesundheit], none: [krank_nicht, statistik, geld_des_staates], answers: [invaliditaet, iv_unterschied]}
   # Jemand kommt zurück
-  - {lage: ausland, all: [wieder_da], none: [fremde, statistik], answers: [rueckkehr, beitragsluecke, zwei_laender]}
-  - {lage: ausland, all: [zuruckkehren], none: [weggehen, fremde, statistik], answers: [rueckkehr, beitragsluecke, zwei_laender]}
-  - {lage: ausland, all: [zuruck, ausland], none: [weggehen, fremde, statistik, geld_des_staates], answers: [rueckkehr, beitragsluecke, zwei_laender]}
-  - {lage: ausland, weak: true, all: [zuruck, schweiz, person], none: [weggehen, fremde, statistik, geld_des_staates], answers: [rueckkehr, beitragsluecke, zwei_laender]}
-  - {lage: ausland, all: [entsandt], none: [fremde, statistik, geld_des_staates, dreizehnte], answers: [persoenliche_fragen, zwei_laender, auslandschweizer]}
-  - {lage: ausland, all: [zuruck, land], none: [weggehen, fremde, statistik], answers: [rueckkehr, beitragsluecke, zwei_laender]}
-  - {lage: ausland, all: [heim, land], none: [weggehen, fremde, statistik, geld_des_staates], answers: [rueckkehr, beitragsluecke, zwei_laender]}
-  - {lage: ausland, weak: true, all: [land, frueher_dort, dauer, person], none: [weggehen, fremde, statistik], answers: [rueckkehr, beitragsluecke, zwei_laender]}
+  - {lage: ausland, all: [wieder_da], none: [konto, fremde, statistik], answers: [rueckkehr, beitragsluecke, zwei_laender]}
+  - {lage: ausland, all: [zuruckkehren], none: [konto, weggehen, fremde, statistik], answers: [rueckkehr, beitragsluecke, zwei_laender]}
+  - {lage: ausland, all: [zuruck, ausland], none: [konto, weggehen, fremde, statistik, geld_des_staates], answers: [rueckkehr, beitragsluecke, zwei_laender]}
+  - {lage: ausland, weak: true, all: [zuruck, schweiz, person], none: [konto, weggehen, fremde, statistik, geld_des_staates], answers: [rueckkehr, beitragsluecke, zwei_laender]}
+  - {lage: ausland, all: [entsandt], none: [konto, fremde, statistik, geld_des_staates, dreizehnte], answers: [persoenliche_fragen, zwei_laender, auslandschweizer]}
+  - {lage: ausland, all: [zuruck, land], none: [konto, weggehen, fremde, statistik], answers: [rueckkehr, beitragsluecke, zwei_laender]}
+  - {lage: ausland, all: [heim, land], none: [konto, weggehen, fremde, statistik, geld_des_staates], answers: [rueckkehr, beitragsluecke, zwei_laender]}
+  - {lage: ausland, weak: true, all: [land, frueher_dort, dauer, person], none: [konto, weggehen, fremde, statistik], answers: [rueckkehr, beitragsluecke, zwei_laender]}
   # Jemand will früher aufhören
   - {lage: fruher, all: [fruher], none: [tod, hinterlassene, krank, statistik, modell, geld_des_staates, dreizehnte, damals], answers: [frueher_aufhoeren, teilrente]}
   - {lage: fruher, all: [rente_mit_63], none: [tod, hinterlassene, krank, statistik, modell, geld_des_staates, dreizehnte, damals], answers: [frueher_aufhoeren, teilrente]}
   - {lage: fruher, all: [mit_63, aufhoren, ich], none: [tod, hinterlassene, krank, statistik, modell, geld_des_staates, dreizehnte, damals], answers: [frueher_aufhoeren, teilrente]}
   # Jemand geht weg
-  - {lage: ausland, weak: true, all: [weggehen, person], none: [fremde, statistik], answers: [ausland_geld_zurueck, auslandschweizer]}
+  - {lage: ausland, weak: true, all: [weggehen, person], none: [konto, fremde, statistik], answers: [ausland_geld_zurueck, auslandschweizer]}
+  # Wer sich gegen einen Entscheid der AHV oder der IV wehrt, meint nicht den Einspruch bei uns
+  - {lage: amt, weak: true, all: [einspruch_wort, amt_wort], none: [konto], answers: [persoenliche_fragen]}
   # Das Netz: gilt nur, wenn keine Regel oben zutrifft und die Suche raten müsste (unsure). Die Ausgleichskasse ist dann nie falsch.
   - {lage: unklar, unsure: true, all: [tod, pensioniert], none: [war_pensioniert, statistik, modell, geld_des_staates], answers: [verwitwet, todesfall, persoenliche_fragen]}
   - {lage: unklar, unsure: true, all: [tod], none: [statistik, modell, geld_des_staates], answers: [todesfall, vorher_sterben, persoenliche_fragen]}
@@ -351,7 +384,7 @@ guide:
   many: wir
   aside: [neben, wiederheirat]
   hard: [tod, krank, scheidung, hilflos, hilfsmittel, waisen, witwen, witwe_sein, wiederheirat, verungluckt]
-  other: [anderes]
+  other: [anderes, konto]
   general: [allgemein]
   factual: [sachlich]
 
@@ -373,13 +406,21 @@ claims: [todesfall, witwenrente_wer, verwitwet, scheidung, invaliditaet, pflege,
 
 # Antworten zur Bedienung der Seite. Nennt eine Frage nichts aus der Gruppe «bedienung», kommen sie nur, wenn sie deutlich passen, und bei einer persönlichen Frage nie.
 site:
-  named: bedienung
+  named: [bedienung, konto]
   answers: [
     rechner_bedienen, rechner_dauer, zuruecksetzen, varianten_vergleichen, regler_grenzen, zeitraum, farben, schatten, einstellung_teilen, barrierefrei, grafik_bild,
     franken_statt_prozent, szenario_wechseln, rechner_laedt_nicht, linie_bewegt_sich_nicht, variante_weg, variante_loeschen, praesentation, csv_excel, einbetten,
     link_spaeter, antwortet_ki, zielsuche, was_einstellen, regler_handy, fachbegriffe, selbst_installieren, methodenbericht, sprachen, herunterladen, code, verwenden,
-    schule, zitieren, mitmachen, fehler_melden, fehler_korrigiert, kontakt, datenschutz, vortraege,
-    konto_wozu, konto_eroeffnen, konto_anmelden, konto_passwort, konto_zugang, konto_geraet_verloren, konto_ersatzcodes, konto_mail, konto_name, konto_person, konto_geraete,
-    konto_daten, konto_loeschen, konto_gesperrt, vorschlag_anfangen, vorschlag_finden, vorschlag_stand, vorschlag_loeschen, vorschlag_notizen, vorschlag_einreichen,
-    vorschlag_zurueckziehen, vorschlag_link, vorschlag_privat, einspruch, eigene_grafik
+    schule, zitieren, mitmachen, fehler_melden, fehler_korrigiert, kontakt, datenschutz, vortraege
+  ]
+  account: zum_konto # dazu jene unten, die bei dieser Wortgruppe stehen
+
+# Antworten, die nur kommen, wenn die Frage ein Wort aus der Gruppe nennt, bei der sie stehen, oder genau so bei ihnen steht. So nehmen sie keiner anderen Frage
+# den Platz weg: «AHV-Karte verloren, neue Nummer?» meint nicht das Konto auf dieser Seite.
+near:
+  tod: [todesfall_melden]
+  zum_konto: [
+    konto_wozu, konto_eroeffnen, konto_anmelden, konto_passwort, konto_zugang, konto_geraet_verloren, konto_ersatzcodes, konto_mail, konto_name,
+    konto_person, konto_geraete, konto_daten, konto_loeschen, konto_gesperrt, vorschlag_anfangen, vorschlag_finden, vorschlag_stand,
+    vorschlag_loeschen, vorschlag_notizen, vorschlag_einreichen, vorschlag_zurueckziehen, vorschlag_link, vorschlag_privat, einspruch, eigene_grafik
   ]

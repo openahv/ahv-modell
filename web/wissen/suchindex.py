@@ -45,7 +45,26 @@ wen wenig wenn wer werden weshalb wessen wie wieder wieso will wir wird wirklich
 wohin wohl wollen worin wozu würde wurde würden wurden zeigen zeigt ziemlich zu zum zur zusammen
 zwar zwischen
 """
-STOP_WORDS = frozenset(fold(word) for word in FILLERS.split())
+MUNDART = """
+isch esch ish gsi gsii gsy gwesen sy sii mer miar mr öpper öppis öpis ebber chan cha chani
+chame chamer chönd chönne chönnt chasch chunnt chunt chum chume chumi chömed ha han hani hät
+het hend händ hei heit hesch häsch hätt hetti hett wott wotti wett wetti wänd wei mues muess
+muessi muesi müend münd mönd machi machsch gaht goht geit gahts gönd ga gah go git gits
+gäh gä isches wäge wäg wägem wänn wenni wänni wän wär wäm wiso werum worum wele weli weles
+welem wieviel wievil wievill vill vil mi mis min mini mine mim minere üse üses üsi üsne ois
+eus öis nois us dis dini dine dim ihres sini sis sin em dr de di ne ere vo vode bi bim uf ufem
+ufe ufde ine inne ide nöd nid nit ned nümm nüm nümme nomal nomol au ou scho schu dänn dän
+dött dert do dete jetz etz ez itz hüt nochli chli chly bitzli eigetli eigetlich eigentli
+eifach würkli süsch susch sust alli öpe öppe öppen me meh ohni gäll säg sägemer sälber sölber
+findi gseh gsehn gsehni gsehne gseht luege lueg füre zumne wils wil ond onn en ig worde gworde
+würd wird gmacht gmachet macht chont chönti chönnti söll sött sötti sötted dörf darfi darf
+müesst müest gange gsait gseit drüber derzue dezue drum emal emol nüt nüüt öppert viellecht
+vilicht zerscht
+"""
+"""The same in dialect. Without them a question like «Wie vill goht a d AHV?» finds whatever place
+happens to have an everyday question in dialect, whatever it is about."""
+DIALECT = frozenset(fold(word) for word in MUNDART.split()) - {fold(w) for w in FILLERS.split()}
+STOP_WORDS = frozenset(fold(word) for word in (FILLERS + MUNDART).split())
 """Words that say nothing about the subject of a question, but what kind of question it is: «wann»,
 «wie viel», «bekomme ich». They count only for the places of :data:`ASKED_KINDS`."""
 
@@ -148,7 +167,7 @@ def words(text: str) -> tuple[str, ...]:
 
 def asking_words(text: str) -> tuple[str, ...]:
     """The words of a text that say what kind of question it is."""
-    return tuple(w for w in all_words(text) if w in STOP_WORDS)
+    return tuple(w for w in all_words(text) if w in STOP_WORDS and w not in DIALECT)
 
 
 def parts(word: str, known: Mapping[str, Any]) -> tuple[str, str] | None:
@@ -173,6 +192,7 @@ def rules(first_year: int, last_year: int) -> dict[str, Any]:
     return {
         "years": [first_year, last_year],
         "stop": sorted(STOP_WORDS),
+        "dialect": sorted(DIALECT),
         "endings": [list(GENDER_ENDINGS), list(ENDINGS)],
         "kept": sorted(KEPT),
         "stem": MIN_STEM,

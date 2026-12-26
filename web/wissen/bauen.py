@@ -912,7 +912,11 @@ def situations(work: Workshop, known: Iterable[str]) -> dict[str, Any]:
             {"lage": rule["lage"], "all": rule["all"], "none": rule.get("none", []), **marks}
             | {"answers": [f"antwort.{key}" for key in rule["answers"]]}
         )
-    named = [f"antwort.{key}" for key in (guide["answer"], *site["answers"])]
+    near = {
+        group: [f"antwort.{key}" for key in answers] for group, answers in content["near"].items()
+    }
+    account = near.get(site["account"], [])
+    named = [f"antwort.{key}" for key in (guide["answer"], *site["answers"])] + account
     own, claims = ([f"antwort.{key}" for key in content[name]] for name in ("own", "claims"))
     groups = {group for rule in rules for group in rule["all"] + rule["none"]}
     groups |= {rule["asks"] for rule in rules if "asks" in rule}
@@ -922,7 +926,15 @@ def situations(work: Workshop, known: Iterable[str]) -> dict[str, Any]:
         for group in guide[part]
     }
     used = {answer for rule in rules for answer in rule["answers"]} | {*named, *own, *claims}
-    groups |= {site["named"], content["first"], guide["many"], guide["count"], *guide["aside"]}
+    used |= {answer for answers in near.values() for answer in answers}
+    groups |= {
+        *site["named"],
+        *near,
+        content["first"],
+        guide["many"],
+        guide["count"],
+        *guide["aside"],
+    }
     for gone in sorted(groups - {*words}):
         work.problems.append(f"lagen.yaml: «{gone}» gibt es nicht")
     for gone in sorted(used - {*known}):
@@ -934,7 +946,12 @@ def situations(work: Workshop, known: Iterable[str]) -> dict[str, Any]:
         "first": content["first"],
         "own": own,
         "claims": claims,
-        "site": {**site, "answers": named[1:]},
+        "site": {
+            "named": site["named"],
+            "answers": named[1:],
+            "account": account,
+        },
+        "near": [{"group": group, "answers": answers} for group, answers in near.items()],
     }
 
 
@@ -1221,8 +1238,9 @@ def leave_out_waiting(work: Workshop) -> None:
     for key in waiting:
         del answers[key]
         content["alltag"]["places"].pop(f"antwort.{key}", None)
-    site = content["lagen"]["site"]
-    site["answers"] = [key for key in site["answers"] if key not in waiting]
+    near = content["lagen"]["near"]
+    for part, name in ((content["lagen"]["site"], "answers"), *((near, group) for group in near)):
+        part[name] = [key for key in part[name] if key not in waiting]
 
 
 def gather(work: Workshop) -> list[Place]:

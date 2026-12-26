@@ -9,7 +9,7 @@ import { INDEX, termsOf } from "./beispielwissen.js";
 
 const { hitsFor } = await import("../../../web/static/js/plattform/fragen/suchlogik.js");
 const read = (name) => parse(readFileSync(new URL(`../../../web/wissen/${name}.yaml`, import.meta.url), "utf8"));
-const { words, rules, guide, first, claims, own, site } = read("lagen");
+const { words, rules, guide, first, claims, own, site, near } = read("lagen");
 const GUIDE = guide.answer; // der Weg zur Auskunft
 const idsOf = (keys) => keys.map((key) => `antwort.${key}`);
 const { answers } = read("antworten");
@@ -33,7 +33,8 @@ const index = {
     first,
     claims: idsOf(claims),
     own: idsOf(own),
-    site: { ...site, answers: idsOf(site.answers) },
+    site: { ...site, answers: idsOf([...site.answers, ...near[site.account]]), account: idsOf(near[site.account]) },
+    near: Object.entries(near).map(([group, keys]) => ({ group, answers: idsOf(keys) })),
   },
 };
 const search = (one, text, options) => hitsFor(one, text, "", { kinds: ["answer"], ...options }).map(({ id }) => id.replace("antwort.", ""));
