@@ -62,6 +62,7 @@ export function placesHere(main, page = pageName()) {
 export async function start(member, { go = (address) => location.assign(address) } = {}) {
   const main = document.querySelector("main");
   if (!main || pageName() === "arbeitsplatz") return null; // dort gibt es sie schon
+  if (!member.can.includes("save")) return null; // Einem gesperrten Konto gibt der Server keine Notizen heraus. Eine leere Liste sagte, es gebe keine
   const [t, model] = await Promise.all([textsOf("notizen"), currentModel(), ready()]);
   if (!document.querySelector('link[href$="plattform/notizen.css"]'))
     document.head.append(el("link", { rel: "stylesheet", href: `${document.body.dataset.root ?? "/"}css/plattform/notizen.css` }));
@@ -73,7 +74,6 @@ export async function start(member, { go = (address) => location.assign(address)
   const device = await openDevice(member.id, { own: isOwnDevice(), preview: isPreview() });
   const notebook = await startNotebook(member, { device });
   sendLeft(member, device, { except: OWN_KIND[pageName()] });
-  const mayWrite = member.can.includes("save");
   let panel = null;
   let touched = null; // wo die Person zuletzt hingriff
   let known = null; // die Orte auf dieser Seite, bis sie sich ändert
@@ -155,7 +155,7 @@ export async function start(member, { go = (address) => location.assign(address)
   }
 
   function open(place = placeNow()) {
-    bubble?.hide();
+    bubble.hide();
     if (panel) panel.choose(place);
     else {
       const host = el("div", {});
@@ -170,7 +170,7 @@ export async function start(member, { go = (address) => location.assign(address)
         t,
         notebook,
         model: { version: model.version, commit: model.commit },
-        mayWrite,
+        mayWrite: true,
         groups: [
           { name: "seite", has: isHere },
           { name: "alle", has: () => true },
@@ -221,9 +221,7 @@ export async function start(member, { go = (address) => location.assign(address)
     entry.textContent = total ? t("seite.menue_zahl", { zahl: total }) : t("seite.menue");
   }
 
-  const bubble = mayWrite
-    ? offerNote({ label: t("seite.markiert"), root: () => main, isBusy: () => panel !== null, onPick: () => open(placeOfSelection()) })
-    : null;
+  const bubble = offerNote({ label: t("seite.markiert"), root: () => main, isBusy: () => panel !== null, onPick: () => open(placeOfSelection()) });
 
   const entry = el("button", { type: "button", class: "p-link" });
   entry.addEventListener("click", () => {

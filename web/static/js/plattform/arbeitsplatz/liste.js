@@ -64,6 +64,8 @@ export function showList({ t, member, place, device, notebook, open, forget, kin
   const entryOf = (id) => [...open].find(({ draft }) => draft.id === id) ?? null;
   const load = async () => {
     const waiting = await waitingHere();
+    // Einem gesperrten Konto gibt der Server hier nichts heraus (W-46). Was nur auf diesem Gerät liegt, ist sonst nirgends, und es bleibt lesbar.
+    if (!mayWrite) return { items: joined([], waiting), gone: [] };
     try {
       const [cards, gone] = await Promise.all([callAll(`/documents?kind=${kind}`), callAll(`/documents?kind=${kind}&trash=1`)]);
       const lost = new Set(gone.map(({ id }) => id));
@@ -84,7 +86,7 @@ export function showList({ t, member, place, device, notebook, open, forget, kin
       if (mayWrite && known) offer?.update(known, !items.length); // ohne Leitung weiss die Seite nicht, was schon übernommen ist
       if (say) announce(say.text, say.action);
       rows.clear();
-      if (!items.length && !problem) return welcome();
+      if (!items.length && !problem) return mayWrite ? welcome() : el("div", {});
       return [problem ? el("p", { class: "hinweis", role: "alert" }, problem) : null, el("ul", { class: "a-list" }, items.map(row))];
     });
 
@@ -94,7 +96,7 @@ export function showList({ t, member, place, device, notebook, open, forget, kin
       { class: "a-welcome" },
       el("h2", {}, t("liste.willkommen")),
       el("p", {}, t("liste.willkommen_text")),
-      mayWrite ? el("a", { class: "knopf", href: "#neu" }, t("liste.erster")) : null,
+      el("a", { class: "knopf", href: "#neu" }, t("liste.erster")),
     );
 
   /** Führt etwas aus und zeigt danach die Liste neu. Der Knopf von vorhin ist dann weg, der Fokus geht zur Überschrift. */
@@ -259,13 +261,17 @@ export function showList({ t, member, place, device, notebook, open, forget, kin
     );
 
   clear(place).append(
-    el("p", { class: "vorspann" }, t("liste.vorspann")),
-    mayWrite
-      ? el("div", { class: "p-buttons" }, el("a", { class: "knopf", href: "#neu" }, t("liste.neu")))
-      : el("p", { class: "hinweis" }, t("liste.gesperrt")),
+    ...(mayWrite
+      ? [
+          el("p", { class: "vorspann" }, t("liste.vorspann")),
+          el("div", { class: "p-buttons" }, el("a", { class: "knopf", href: "#neu" }, t("liste.neu"))),
+        ]
+      : [el("p", { class: "hinweis" }, t("liste.gesperrt"), " ", el("a", { href: "/konto" }, t("liste.gesperrt_link")))]),
     list,
     ...(offer ? [offer.node] : []),
-    ...(kind === "proposal" && fromStage(3) ? [el("p", {}, t("liste.vortraege"), " ", el("a", { href: "/folien" }, t("liste.vortraege_link")))] : []),
+    ...(mayWrite && kind === "proposal" && fromStage(3)
+      ? [el("p", {}, t("liste.vortraege"), " ", el("a", { href: "/folien" }, t("liste.vortraege_link")))]
+      : []),
     trash,
   );
   function arrived({ id, state, card }) {
