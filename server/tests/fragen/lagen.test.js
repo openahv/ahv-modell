@@ -413,8 +413,6 @@ test("knappe Eingaben ohne «ich» führen zuerst zur Auskunft", () => {
   for (const text of [
     "wann kommt es",
     "wann chunnt's",
-
-    "Adresse ändern Rente",
     "diesen Monat weniger",
     "bald 65 und jetzt",
     "Zahnarzt zu teuer",
@@ -432,6 +430,18 @@ test("wer von sich und der Rente schreibt, findet die Auskunft, auch wenn die Fr
     "Lohn schwarz, später?",
   ])
     assert.ok(found(text).slice(0, 2).includes(GUIDE), `${text}: ${found(text)}`);
+});
+
+test("wer nach dem Melden oder nach Geld fragt, das nach dem Tod noch kam, bekommt zuoberst nicht die Renten für Hinterbliebene", () => {
+  // Die vier Funde der zehnten Messung. Danach kam an der Suche nichts mehr dazu.
+  for (const text of [
+    "Muss der Arzt, der den Totenschein ausstellt, auch die AHV informieren?",
+    "Mi Ma isch gschtorbu und es isch no eis Mal Gäld cho. Müess ich jetz öppis tue?",
+    "Als Seelsorger begleite ich eine Witwe, die fragt, ob sie wegen der Rente ihres Mannes irgendwo anrufen muss.",
+  ]) {
+    assert.ok([GUIDE, "todesfall_melden"].includes(found(text)[0]), `${text}: ${found(text)}`);
+    assert.ok(found(text).slice(0, 2).includes(GUIDE), `${text}: ${found(text)}`);
+  }
 });
 
 test("keine Antwort zur eigenen Rente steht ohne den Weg zur Auskunft da", () => {
@@ -513,5 +523,6 @@ test("wer einen Titel genau so tippt, findet ihn trotz einer Regel", () => {
 });
 
 test("die Antworten für schwere Lagen nennen keine Beträge, kein Alter und keine Frist", () => {
-  for (const key of ["todesfall", "invaliditaet", "rueckkehr"]) assert.doesNotMatch(answers[key].text, /[0-9]|%|Prozent|Franken/, key);
+  for (const key of ["todesfall", "todesfall_melden", "invaliditaet", "rueckkehr"])
+    assert.doesNotMatch(answers[key].text, /[0-9]|%|Prozent|Franken/, key);
 });

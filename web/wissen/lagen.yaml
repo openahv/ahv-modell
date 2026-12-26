@@ -25,7 +25,7 @@ words:
     fur immer eingeschlafen, palliativ*, hospiz*, "*tod", ableben*, exitus, heimgegangen, heimgang, dahingeschied*, hingeschied*, hinschied*, dahingegangen, im himmel,
     im grab, dod, tood, doot, dot, urne, todesanzeig*, umcho, umkoh, ums labe, labt numm*, labt nimm*, lebt nimm*, ertrunk*, erschoss*, ermordet*, leblos*, verscholl*,
     unheilbar*, noch wenige wochen, noch wenige tage, noch wenige monate, nicht mehr aufgewacht, nicht aufgewacht, numm ufgwacht, nach langem leiden, todestag*,
-    totenschein*, toteschiin
+    totenschein*
   ]
   verloren: [verlor, verloren, verlust, verlure, verluscht]
   # «Mein Mann ist nicht mehr da» kann beides heissen, tot oder ausgezogen. Dann steht die Auskunft zuoberst.
@@ -67,7 +67,7 @@ words:
     weiterbezahlt, wiiterzahlt, ghort das is, gehort das uns, ghort das us, nomol gald cho, noch geld gekommen, nochmals geld gekommen, no gald cho, trotzdem noch,
     kam noch, kam trotzdem, noch seine rente, noch ihre rente, no sini rente, no ihri rente, no sini rante, no ihri rante, rente noch bezahlt, geld zrugg, verlangt geld,
     verlangt gald, will geld zuruck, fur dan monat, fur da monet, fur diesen monat, monet no zahlt, no zahlt, noch bezahlt, noch ausbezahlt, no uszahlt,
-    immer noch uberwiesen, noch uberwiesen wird, nachher noch, mal gald cho, einisch gald cho, noch einmal geld, nochmal geld, geld gekommen, gald cho
+    immer noch uberwiesen, noch uberwiesen wird, nachher noch, mal gald cho
   ]
   # Wer nach einem Todesfall wissen will, was er bekommt und wo man sich meldet. Nur dann steht die Antwort dazu zuoberst. Andere fragen nach dem Erbe, nach einer
   # Rechnung oder nach den Kosten der Beerdigung.
@@ -304,7 +304,7 @@ words:
   ]
   s_name: [
     name, namen, names, nachname*, vorname*, benutzername*, anzeigename*, pseudonym*, anonym, klarname*, tatigkeit*, berufsbezeichnung*, interessenbindung*, profil,
-    profils, steckbrief, foto, profilbild*, kurzbeschreibung*, kartchen, ubername*, spitzname*, ubernahme, wie ich heisse, wie i heisse
+    profils, steckbrief, foto, profilbild*, kurzbeschreibung*, kartchen, ubername*, spitzname*, ubernahme
   ]
   s_person: [
     person bestatig*, bestatigung vo de person, bestatigung der person, identitat*, identitet, ausweis, ausweisen, uswis*, verifizier*, verifikation*, videoanruf*,
@@ -320,7 +320,7 @@ words:
     vorschlag*, reformvorschlag*, entwurf*, entwruf*, entwurfe*, reformentwurf*, mein text, meinen text, meinem text, min text, mim text, mein beitrag, meinen beitrag,
     beitrag wurde, meine idee, meine ideen, meiner idee, mini idee, eigene idee*, eigeti idee, reformidee*, idee, ideen, mein plan, meinen plan, eigenen plan,
     mein konzept, eigenes konzept, das geschriebene, geschriebenes, was ich geschrieben habe, wo ich gschribe ha, meine arbeit, mis dokument, mein dokument, mein werk,
-    meine eingabe, mini iigab, text, titel, min iigab
+    meine eingabe, mini iigab, text, titel
   ]
   s_link: [
     link, links, geheim*, freigabelink, geteilten link, link gesperrt
@@ -388,7 +388,7 @@ words:
   a_einreichen: [
     einreich*, eingereicht*, iireich*, iigreicht, eigreicht, reiche ich, reich ich, reiche i, abschick*, abgeschickt*, abgschickt, eingeschickt, abgeben, absend*, senden,
     veroffentlich*, veroffentlicht*, publizier*, freischalt*, freigeschaltet, aufgeschaltet, online stellen, online stelle, offentlich machen, offentlich mache, fertig,
-    abschicke, iireiche, einreichung*, einzureichen, reicht man, reicht mer, wie reiche, meine eingabe, min iigab
+    abschicke, iireiche, einreichung*, einzureichen, reicht man, reicht mer, wie reiche
   ]
   a_offentlich: [
     offentlich*, veroffentlicht*, online, publiziert*, erschienen, aufgeschaltet
@@ -456,9 +456,9 @@ words:
     antworte ich, antwort des teams, bekomme ich bescheid, bekomm ich bescheid, bechum i bscheid, uberchum i bscheid, bescheid wenn, bscheid wenn
   ]
   kein_konto_wort: [
-    variante, varianten, regler*, einstellung*, szenari*, rechner, excel, csv, tabelle*, zahlen, zahle, modell, modells, rechnung, rechnungen, github, fehlermeldung*,
-    redaktion, zeitung, urheber*, schieberegler*, eingaben, klasse, referat, grafik, grafiken, grafike, kurve, kurven, diagramm*, schaubild*, karte, hintergrund, server,
-    daten sind, quelle*
+    variante, varianten, regler*, einstellung*, szenari*, rechner, excel, csv, tabelle*, zahlen, zahle, modell, modells, rechnung, rechnungen, rechenfehler*, github,
+    fehlermeldung*, redaktion, zeitung, urheber*, schieberegler*, eingaben, klasse, referat, grafik, grafiken, grafike, kurve, kurven, diagramm*, schaubild*, karte,
+    hintergrund, server, daten sind, quelle*
   ]
   a_neu: [
     eroffn*, uftue, uftuen, uftoh, anlegen, anlege, erstell*, neues konto, neu registrier*
@@ -516,7 +516,7 @@ words:
   ]
   s_login: [
     login*, einlog*, eingeloggt, einzulogg*, iilogg*, ilogg*, iglogg*, igloggt, angemeldet bleiben, bleibe ich angemeldet, bliib i agmaldet, melde ich mich an,
-    melde ich mich hier, wieder anmelden, log ich mich, logge ich mich, logg ich mi, log i mi, fenster zumache, fanschter zuetue, fenster schliesse
+    melde ich mich hier, wieder anmelden
   ]
   a_hier: [
     hier, do, da, seite, siite, webseite, website, euch, oich, konto, knopf, chnopf, browser, gerat, grat, handy, computer
@@ -639,8 +639,7 @@ words:
     umbenannt, heisse jetzt, heisse jetz, alles furt, 6 zahlen, sechs zahlen, geschaftsmail*, firmenmail*, gschaftsmail*, ubername*, spitzname*, notieren, notiere,
     heisse ich anders, heiss i anders, angefangen, agfange, wider abe, wieder runter, runternehm*, gepruft, geprueft, reicht man, reicht mer, zrugghol*, zuruckhol*,
     code generator*, codegenerator*, finde ich es nicht mehr, rechner zu benutzen, rechner benutzen, rechner zu brauchen, rechner bruche, bestatigte person, wieder raus,
-    restlos, nim i das, nimm i das, nihm i das, dran schraube, daran schrauben, log ich mich, logge ich mich, logg ich mi, log i mi, anmeldung geht, amaldig gaht,
-    aamaldig gaht, ich klicke, fenster zumache, fanschter zuetue, fenster schliesse, wie ich heisse, wie i heisse, meine eingabe, min iigab, vom netz, heisse neu
+    restlos, nim i das, nimm i das, nihm i das, dran schraube, daran schrauben
   ]
   # Damit geht es um die AHV, um ein Amt oder um die Politik und nicht um das Konto auf dieser Seite, auch wenn ein Wort dafür dasteht: «Name ändern nach der Heirat»
   nicht_konto: [
@@ -882,7 +881,6 @@ words:
   rentenalter_wort: [rentenalter*, referenzalter*, pensionsalter*, frauenrentenalter*]
   im_haushalt: [putzfrau*, putzhilfe*, haushaltshilfe*, hushaltshilf*, haushalthilfe*, babysitter*, au pair*, kindermadchen, nanny, tagesmutter*, ich putze, i putze]
   ohne_abrechnung: [schwarz, schwarzarbeit, bei uns, bi us, anmelden, abrechnen, abgerechnet, ohne ahv, nie einbezahlt, nie abgerechnet, bar bezahlt, auf die hand, uf d hand]
-  adresse_neu: [adresse, adrasse, adress, adressanderung*, wohnadresse, umgezogen, zuglet, umzug, wohnort]
   zurueckbezahlen: [zuruckbezahlen, zuruckbezahlt, zuruckzahlen, zuruckgezahlt, zuruckerstatten, zruggzahle, zruggzalle, zruckzahle, zrugg gah, zruggah, zuruckgeben]
   ohne_abrechnung_arbeit: [schwarz, schwarzarbeit, schwarzlohn, schwarzgeld, ohne abrechnung, ohne vertrag]
   arbeit_wort: [lohn, arbeit, arbeite, gearbeitet, gschaffet, gschafft, schaffe, verdient, job, bezahlt]
@@ -899,7 +897,7 @@ words:
     wann kommt es, wann kommt das, wann kommt sie, wann kommts, wann chunnts, wenn chunnts, wann chunnt es, wann chunnt das, wenn chunnt das, wann kommt die zahlung,
     wann wird bezahlt, wann wird ausbezahlt, wann zahlt ihr, wann ist zahltag, wann bekomme ich es, wann gibt es geld, wenn gits gald, wann kommt mein geld,
     wann kommt meine rente, wann kommt die rente, wann kommt das geld, wann chunnt mis gald, wann chunnt mini rente, wann chunnt d rente, wenn chunnt d rente,
-    wenn chunnt mis gald, wann ist mein geld, wann chunnt s, wenn chunnt s, wann chunts
+    wenn chunnt mis gald, wann ist mein geld
   ]
   namenssache: [ledignam*, madchennam*, nachnam*, name, namen, namensanderung*, namenswechsel*]
   zu_klein: [zu klein, klein, chli, chlii, z chli, wenig, nicht reicht, reicht nicht, langt nicht, langt nod, langet nid, nirgends hin]
@@ -970,6 +968,8 @@ rules:
   - {lage: tod, all: [waisen], none: [statistik, geld_des_staates, modell], answers: [todesfall, witwenrente_wer]}
   - {lage: fort, weak: true, all: [fort, familie], none: [tod, statistik, modell, verloren_sonst], answers: [persoenliche_fragen, todesfall, scheidung]}
   - {lage: tod, asks: todfrage, all: [verungluckt, familie], none: [uberlebt, kann_nicht, statistik, modell], answers: [todesfall, witwenrente_wer, verwitwet]}
+  # Eine Witwe, die wissen will, ob sie anrufen oder etwas melden muss, fragt nicht, wer eine Rente bekommt
+  - {lage: tod, weak: true, all: [witwe_sein, todmeldung], none: [mich_melden, statistik, geld_des_staates, modell], answers: [persoenliche_fragen, todesfall_melden]}
   # Wer schon eine bekommt und zu wenig hat, fragt nach Hilfe
   - {lage: tod, all: [witwen, zu_klein], none: [statistik, geld_des_staates, dreizehnte, modell], answers: [persoenliche_fragen, ergaenzungsleistungen, witwenrente_wer]}
   # Wer eine Witwenrente bekommt, ohne dass jemand gestorben ist
@@ -1017,7 +1017,6 @@ rules:
   - {lage: knapp, weak: true, all: [amt_entscheid, el_iv], none: [modell, statistik, geld_des_staates], answers: [persoenliche_fragen]}
   - {lage: knapp, weak: true, all: [die_kasse, rechnung], none: [modell, statistik, geld_des_staates], answers: [persoenliche_fragen, nicht_erwerbstaetig]}
   - {lage: knapp, weak: true, all: [im_haushalt, ohne_abrechnung], none: [modell, statistik, geld_des_staates], answers: [persoenliche_fragen]}
-  - {lage: knapp, weak: true, all: [zahlung, adresse_neu], none: [modell, statistik, geld_des_staates], answers: [persoenliche_fragen]}
   - {lage: knapp, weak: true, all: [zahlung, zurueckbezahlen], none: [modell, statistik, geld_des_staates], answers: [persoenliche_fragen]}
   - {lage: knapp, weak: true, all: [ohne_abrechnung_arbeit, arbeit_wort], none: [modell, statistik, geld_des_staates], answers: [persoenliche_fragen, beitragsluecke]}
   - {lage: knapp, weak: true, all: [amt_konto], none: [modell, statistik], answers: [persoenliche_fragen, beitragsluecke]}

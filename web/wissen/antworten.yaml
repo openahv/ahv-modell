@@ -4525,10 +4525,11 @@ answers:
       Notizen und finden sie auf jedem Gerät wieder, an dem Sie sich anmelden. Alles bleibt privat, bis Sie es
       teilen oder veröffentlichen. Mit Ihrem AHV-Konto bei der Ausgleichskasse hat das nichts zu tun.
     text_2: >-
-      Zum Lesen und Rechnen nicht. Es kostet nichts. Auch Varianten im Rechner speichern Sie ohne Konto, sie
-      liegen dann nur in Ihrem Browser. Mit einem Konto speichern Sie eigene Vorschläge und Notizen und finden
-      sie auf jedem Gerät wieder, an dem Sie sich anmelden. Alles bleibt privat, bis Sie es teilen oder
-      veröffentlichen. Mit Ihrem AHV-Konto bei der Ausgleichskasse hat das nichts zu tun.
+      Zum Lesen und Rechnen nicht, ausser für die Vorschläge der Fachleute. Die lesen zurzeit nur Leute mit
+      einem Konto. Es kostet nichts. Auch Varianten im Rechner speichern Sie ohne Konto, sie liegen dann nur in
+      Ihrem Browser. Mit einem Konto speichern Sie eigene Vorschläge und Notizen und finden sie auf jedem Gerät
+      wieder, an dem Sie sich anmelden. Alles bleibt privat, bis Sie es teilen oder veröffentlichen. Mit Ihrem
+      AHV-Konto bei der Ausgleichskasse hat das nichts zu tun.
     stage: 2
     page: konto-erstellen
     read: [konto-erstellen]
@@ -4563,10 +4564,11 @@ answers:
       - Wie lange bleibe ich angemeldet?
       - Einloggen mit Fingerabdruck
     text: >-
-      Klicken Sie oben rechts auf «Anmelden». Am einfachsten geht es mit Fingerabdruck, Gesicht oder PIN. Sonst nehmen
-      Sie Mail-Adresse, Passwort und den Code aus Ihrer App. Setzen Sie den Haken bei «Das ist mein Gerät», bleiben Sie
-      bis zu dreissig Tage angemeldet. Ohne Haken endet die Sitzung nach zwei Stunden Pause oder wenn Sie den Browser
-      schliessen. Abmelden können Sie sich oben rechts bei Ihrem Namen.
+      Klicken Sie oben rechts auf «Anmelden». Am einfachsten geht es mit Fingerabdruck, Gesicht oder PIN. Sonst
+      nehmen Sie Mail-Adresse, Passwort und den Code aus Ihrer App. Setzen Sie den Haken bei «Das ist mein
+      Gerät», bleiben Sie bis zu dreissig Tage angemeldet, ausser Sie kommen sieben Tage lang nicht vorbei. Ohne
+      Haken endet die Sitzung nach zwei Stunden Pause oder wenn Sie den Browser schliessen. Abmelden können Sie
+      sich oben rechts bei Ihrem Namen.
     stage: 2
     page: anmelden
     read: [anmelden]
@@ -4701,8 +4703,8 @@ answers:
       Unter «Konto und Sicherheit» steht Ihr «Öffentliches Profil». Mit «Ändern» passen Sie Namen, Tätigkeit und
       Interessenbindungen an. Was Sie veröffentlichen, steht unter Ihrem echten Namen. Ist Ihre Person schon
       bestätigt, schaut das Team einen neuen Namen oder eine neue Tätigkeit zuerst an, und bis dahin gilt das
-      Alte. Andere sehen Ihr Profil erst, wenn ein Vorschlag von Ihnen öffentlich ist. Ihren Namen bei der AHV
-      ändert nicht diese Seite, sondern Ihre Ausgleichskasse.
+      Alte. Andere sehen Ihr Profil erst, wenn etwas von Ihnen öffentlich ist. Ihr Name bei der AHV ändert sich
+      dadurch nicht.
     stage: 2
     page: konto
     anchor: profil
@@ -4752,9 +4754,10 @@ answers:
       - Meine Daten exportieren
     text: >-
       Unter «Konto und Sicherheit» finden Sie bei «Meine Daten» den Punkt «Alles herunterladen». Sie bekommen
-      alles, was wir über Sie gespeichert haben, in einer Datei. Dort sehen Sie auch Ihre Einwilligungen und
-      können sie zurückziehen. Ohne die Einwilligung zum Speichern dürfen wir das Konto nicht behalten und
-      löschen es.
+      alles, was wir zu Ihrem Konto gespeichert haben, in einer Datei, auch Ihre Vorschläge und Notizen.
+      Meldungen, die Sie ohne Anmeldung geschickt haben, fehlen darin. Unter «Meine Daten» sehen Sie auch Ihre
+      Einwilligungen und können sie zurückziehen. Ohne die Einwilligung zum Speichern dürfen wir das Konto nicht
+      behalten und löschen es.
     stage: 2
     page: konto
     anchor: daten
@@ -4786,10 +4789,11 @@ answers:
       - Ich kann nichts mehr speichern, weil mein Konto gesperrt ist
       - Konto gesperrt
     text: >-
-      Den Grund haben wir Ihnen per Mail geschrieben. Sie können weiterhin alles lesen und Ihre Daten
-      herunterladen, aber nichts ändern. Unter «Konto und Sicherheit» können Sie sechs Monate lang «Einspruch
-      erheben». Dann entscheidet eine andere Person im Team. Kommen Sie nicht mehr hinein, schreiben Sie uns
-      oben rechts über «Hilfe». Das geht ohne Anmeldung.
+      Den Grund haben wir Ihnen per Mail geschrieben. Unter «Konto und Sicherheit» können Sie weiterhin Ihre
+      Daten samt Ihren Vorschlägen herunterladen, das Konto löschen und sechs Monate lang «Einspruch erheben».
+      Schreiben und veröffentlichen können Sie nicht mehr. Was von Ihnen öffentlich war, sieht vorerst niemand.
+      Nach einem Einspruch entscheidet eine andere Person im Team. Kommen Sie nicht mehr hinein, schreiben Sie
+      uns oben rechts über «Hilfe». Das geht ohne Anmeldung.
     stage: 2
     page: konto
     read: [konto]
@@ -4803,9 +4807,9 @@ answers:
       - Ich habe eine Idee für die AHV und möchte sie ausarbeiten
     text: >-
       Melden Sie sich an und öffnen Sie oben rechts bei Ihrem Namen «Mein Arbeitsplatz». Dort beginnen Sie mit
-      «Neuer Vorschlag». Sie sagen, was sich ändern soll und warum, und das Modell rechnet, was es bewirkt.
-      Varianten aus dem Rechner in diesem Browser können Sie dort übernehmen. Nur Sie sehen den Vorschlag, bis
-      Sie es ändern.
+      «Neuer Vorschlag». Beim ersten Mal heisst der Knopf «Ersten Vorschlag beginnen». Sie sagen, was sich
+      ändern soll und warum, und das Modell rechnet, was es bewirkt. Varianten aus dem Rechner in diesem Browser
+      können Sie dort übernehmen. Nur Sie sehen den Vorschlag, bis Sie es ändern.
     stage: 2
     page: arbeitsplatz
     read: [arbeitsplatz]
@@ -4820,9 +4824,10 @@ answers:
       - Mein Arbeitsplatz
     text: >-
       Klicken Sie oben rechts auf Ihren Namen und dann auf «Mein Arbeitsplatz». Dort stehen alle. Gespeichert
-      wird von selbst, darum finden Sie sie auf jedem Gerät, an dem Sie sich anmelden. Fehlt einer, schauen Sie
-      dort im Papierkorb nach. Er behält Weggelegtes dreissig Tage. Fehlt nur ein Text, finden Sie frühere
-      Stände unter «Verlauf». Varianten aus dem Rechner sind etwas anderes, sie liegen nur in Ihrem Browser.
+      wird von selbst. Steht oben im Vorschlag «Gespeichert», finden Sie ihn auf jedem Gerät, an dem Sie sich
+      anmelden. Fehlt einer, schauen Sie dort im Papierkorb nach. Er behält Weggelegtes dreissig Tage. Fehlt nur
+      ein Text, finden Sie frühere Stände unter «Verlauf». Varianten aus dem Rechner sind etwas anderes, sie
+      liegen nur in Ihrem Browser.
     stage: 2
     page: arbeitsplatz
     read: [arbeitsplatz]
@@ -4867,8 +4872,10 @@ answers:
       - Notiz löschen
     text: >-
       Öffnen Sie einen Vorschlag im Arbeitsplatz und klicken Sie auf «Notizen». Dort wählen Sie, ob Sie jene zu
-      diesem Vorschlag oder alle sehen. Nur Sie sehen Ihre Notizen. Sie sind nie dabei, wenn Sie den Vorschlag
-      teilen oder veröffentlichen.
+      diesem Vorschlag oder alle sehen. Auf anderen Seiten öffnen Sie oben rechts bei Ihrem Namen «Notizen zu
+      dieser Seite» und wählen dort «Alle». Nur Sie sehen Ihre Notizen. Sie sind nie dabei, wenn Sie den
+      Vorschlag teilen oder veröffentlichen. Eine gelöschte Notiz ist sofort weg, für sie gibt es keinen
+      Papierkorb.
     stage: 2
     page: arbeitsplatz
     read: [arbeitsplatz]
@@ -4884,8 +4891,8 @@ answers:
       Zuerst muss das Team Ihre Person bestätigt haben. Dann öffnen Sie den Vorschlag im Arbeitsplatz und wählen
       «Veröffentlichen». Dort sehen Sie, was noch leer ist und wie ihn andere sehen. Ein neuer Vorschlag
       erscheint nicht sofort. Ein Mensch aus dem Team liest ihn und prüft die Regeln. Ob er gut ist, beurteilt
-      er nicht. Unter «Veröffentlichen» steht danach, bis wann Sie eine Antwort bekommen, und bei einem Nein der
-      Grund. Ist alles gut, erscheint er mit Ihrem Namen.
+      er nicht. Beim Einreichen steht, bis wann Sie eine Antwort bekommen oder wie viele neue Personen vor Ihnen
+      warten. Bei einem Nein steht dort der Grund. Ist alles gut, erscheint er mit Ihrem Namen.
     stage: 2
     page: arbeitsplatz
     read: [arbeitsplatz]
@@ -4935,8 +4942,8 @@ answers:
       Mit einem geheimen Link. Öffnen Sie den Vorschlag im Arbeitsplatz, klicken Sie auf «Wer kann das lesen?»
       und dann auf «Geheimen Link erstellen». Zuerst muss das Team Ihre Person bestätigt haben. Wer den Link
       hat, sieht immer den neusten Stand mit Ihrem Namen und kann ihn weitergeben. Ihre Notizen sind nie dabei.
-      Mit «Link abschalten» gilt er nicht mehr. Steht bei jemandem, dass der Link nicht mehr gilt, ist er
-      abgeschaltet oder der Vorschlag zurückgezogen.
+      Mit «Link abschalten» gilt er nicht mehr. Steht bei jemandem, dass der Link nicht mehr gilt, haben Sie ihn
+      zum Beispiel abgeschaltet oder erneuert, oder der Vorschlag ist zurückgezogen.
     stage: 2
     page: arbeitsplatz
     read: [arbeitsplatz]
@@ -4948,9 +4955,11 @@ answers:
       - Sieht das Team, was ich schreibe?
       - Können andere meine Vorschläge sehen, bevor ich sie veröffentliche?
     text: >-
-      Nur Sie, bis Sie ihn teilen oder veröffentlichen. Im Arbeitsplatz steht das jederzeit unter «Wer kann das
-      lesen?». Reichen Sie ihn ein, liest ihn auch das Team. Die zwei Personen, die sich um den Server kümmern,
-      könnten Entwürfe technisch lesen und tun das nur, wenn es für den Betrieb nötig ist.
+      Nur Sie, bis Sie ihn teilen oder veröffentlichen. Im offenen Vorschlag steht das jederzeit unter «Wer kann
+      das lesen?». Reichen Sie ihn ein, liest ihn auch das Team. Zeigen Sie einen Entwurf mit einem geheimen
+      Link und meldet ihn jemand, sieht das Team eine Kopie der gemeldeten Stelle. Die zwei Personen, die sich
+      um den Server kümmern, könnten Entwürfe technisch lesen und tun das nur, wenn es für den Betrieb nötig
+      ist.
     stage: 2
     page: arbeitsplatz
     read: [arbeitsplatz]
@@ -4961,7 +4970,6 @@ answers:
       - Welche Reformvorschläge haben andere gemacht?
       - Vorschläge von Fachleuten ansehen
       - Wo sehe ich die Ideen anderer Leute?
-      - Kann ich zwei Vorschläge miteinander vergleichen?
     text: >-
       Auf der Seite «Vorschläge von Fachleuten». Jeder Vorschlag gehört der Person, die ihn schreibt, und steht
       unter ihrem bestätigten Namen. Sie sehen, was sie ändern möchte, warum und was es im Modell bewirkt.
@@ -4988,6 +4996,12 @@ answers:
       geht zum Beispiel bei einer Beleidigung, einer Drohung, privaten Angaben, einem falschen Namen oder wenn
       jemand Ihren Text als eigenen ausgibt. Ein Mensch aus dem Team schaut es an und antwortet Ihnen. Eine
       andere Meinung ist kein Grund, etwas zu verbergen.
+    text_2: >-
+      Öffnen Sie den Vorschlag und klicken Sie auf «Diesen Vorschlag melden». Dafür brauchen Sie kein Konto. Das
+      geht zum Beispiel bei einer Beleidigung, einer Drohung, privaten Angaben, einem falschen Namen oder wenn
+      jemand Ihren Text als eigenen ausgibt. Ein Mensch aus dem Team schaut es an und antwortet Ihnen. Eine
+      andere Meinung ist kein Grund, etwas zu verbergen. Ohne Konto lesen Sie Vorschläge zurzeit nur, wenn Ihnen
+      jemand einen geheimen Link schickt.
     stage: 2
     page: regeln
     read: [regeln]
@@ -5000,11 +5014,12 @@ answers:
       - Einspruch erheben
       - Wer entscheidet über meinen Einspruch?
     text: >-
-      Lehnt das Team etwas ab oder verbirgt es, nennt es die Regel. Beim Entscheid steht «Einspruch erheben»,
-      bei einem Vorschlag unter «Veröffentlichen», bei Ihrer Person und Ihrem Profil unter «Konto und
-      Sicherheit». Das geht sechs Monate lang und kostet nichts. Dann entscheidet eine andere Person im Team,
-      meist innert vierzehn Tagen. Gegen einen Entscheid einer Ausgleichskasse oder der IV hilft das nicht. Wie
-      Sie sich dort wehren, steht in deren Entscheid.
+      Lehnt das Team einen Vorschlag oder Ihre Bestätigung ab oder verbirgt es etwas, nennt es die Regel oder
+      den Grund. Beim Entscheid steht «Einspruch erheben», bei einem Vorschlag unter «Veröffentlichen» bei der
+      betroffenen Fassung, bei einem abgeschalteten geheimen Link unter «Wer kann das lesen?», bei Ihrer Person
+      unter «Konto und Sicherheit». Das geht sechs Monate lang und kostet nichts. Dann entscheidet eine andere
+      Person im Team, meist innert vierzehn Tagen. Gegen einen Entscheid einer Ausgleichskasse oder der IV hilft
+      das nicht. Wie Sie sich dort wehren, steht in deren Entscheid.
     stage: 2
     page: regeln
     read: [regeln]
@@ -5016,9 +5031,9 @@ answers:
       - Eigene Grafiken
       - Wo finde ich meine Grafiken?
     text: >-
-      Auf der Seite «Eigene Grafiken» stellen Sie aus unseren geprüften Zahlen ein Bild zusammen. Sie wählen bis
-      zu sechs Reihen, die Jahre und die Form. Quelle, Jahre und Achse schreibt die Seite dazu. Sie brauchen
-      dafür ein Konto. Nur Sie sehen die Grafik, bis Sie es ändern.
+      Auf der Seite «Eigene Grafiken» stellen Sie aus unseren Zahlen ein Bild zusammen. Sie wählen bis zu sechs
+      Reihen, die Jahre und die Form. Quelle, Jahre und Achse schreibt die Seite dazu. Sie brauchen dafür ein
+      Konto. Nur Sie sehen die Grafik, bis Sie es ändern.
     stage: 3
     page: grafik
     read: [grafik]
