@@ -410,6 +410,7 @@ function readerOf({ situations, rules, terms }, text) {
     isPersonal: isHard ? isSelf || !names : isSelf && !names, // fragt für sich oder eine nahe Person
     isMe,
     isPension: guide.pension.some(says), // nennt die Rente oder das Geld
+    isBare: typed.every((word) => rules.stop.includes(word) || word.length <= 2), // «wann chunnt's» sagt nicht, worum es geht
     isInNeed,
     isDialect: typed.some((word) => rules.dialect.includes(word)),
     isOther: names && !isHard, // handelt klar von etwas anderem
@@ -427,6 +428,7 @@ function guideRank({ claims, own, site }, reads, { top, isNamed, isTopic, share,
     isPersonal,
     isMe,
     isPension,
+    isBare,
     isInNeed,
     isDialect,
     isOther,
@@ -440,11 +442,11 @@ function guideRank({ claims, own, site }, reads, { top, isNamed, isTopic, share,
     isOffice,
   } = reads;
   // «ausgesteuert mit 61, wie weiter»: besser die Auskunft als ein leeres Feld
-  if (!top) return isMe || (isPersonal && !isPlain) || (about && !isOther && !isBroad) ? 1 : 0;
+  if (!top) return isMe || isBare || (isPersonal && !isPlain) || (about && !isOther && !isBroad) ? 1 : 0;
   // Nach Punkten stimmt bei der eigenen Rente nur jede zweite Antwort, auch wenn sie gut zu passen scheint. Darum steht dann die Auskunft zuoberst, auch ohne «ich»:
   // «Rente nicht gekommen diesen Monat».
   const isOwn = own.includes(top.id);
-  if (isNamed || isTopic) return isPersonal || (isTopic && (isMe || isOwn)) ? 2 : 0;
+  if (isNamed || isTopic) return isPersonal || (isTopic && ((isMe && isPension) || isOwn)) ? 2 : 0;
   // «die Schrift auf dem Handy» fragt nach der Seite, nicht nach der Rente. Nennt niemand die Seite, muss die Antwort deutlich passen: «Vom Gerüst gefallen, was bekommt er?»
   const isSite = site.answers.includes(top.id);
   // «Neue Adresse melden»: Meint jemand die Mail-Adresse hier oder die Wohnadresse bei der AHV? Dann stehen beide Wege da.

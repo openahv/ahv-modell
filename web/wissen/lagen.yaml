@@ -24,7 +24,8 @@ words:
     nicht mehr lange leben, nicht mehr lange zu leben, nicht mehr lang leben, nicht mehr unter uns, nicht mehr da ist, fur immer gegangen, fur immer verlassen,
     fur immer eingeschlafen, palliativ*, hospiz*, "*tod", ableben*, exitus, heimgegangen, heimgang, dahingeschied*, hingeschied*, hinschied*, dahingegangen, im himmel,
     im grab, dod, tood, doot, dot, urne, todesanzeig*, umcho, umkoh, ums labe, labt numm*, labt nimm*, lebt nimm*, ertrunk*, erschoss*, ermordet*, leblos*, verscholl*,
-    unheilbar*, noch wenige wochen, noch wenige tage, noch wenige monate, nicht mehr aufgewacht, nicht aufgewacht, numm ufgwacht, nach langem leiden, todestag*
+    unheilbar*, noch wenige wochen, noch wenige tage, noch wenige monate, nicht mehr aufgewacht, nicht aufgewacht, numm ufgwacht, nach langem leiden, todestag*,
+    totenschein*, toteschiin
   ]
   verloren: [verlor, verloren, verlust, verlure, verluscht]
   # «Mein Mann ist nicht mehr da» kann beides heissen, tot oder ausgezogen. Dann steht die Auskunft zuoberst.
@@ -66,7 +67,7 @@ words:
     weiterbezahlt, wiiterzahlt, ghort das is, gehort das uns, ghort das us, nomol gald cho, noch geld gekommen, nochmals geld gekommen, no gald cho, trotzdem noch,
     kam noch, kam trotzdem, noch seine rente, noch ihre rente, no sini rente, no ihri rente, no sini rante, no ihri rante, rente noch bezahlt, geld zrugg, verlangt geld,
     verlangt gald, will geld zuruck, fur dan monat, fur da monet, fur diesen monat, monet no zahlt, no zahlt, noch bezahlt, noch ausbezahlt, no uszahlt,
-    immer noch uberwiesen, noch uberwiesen wird, nachher noch
+    immer noch uberwiesen, noch uberwiesen wird, nachher noch, mal gald cho, einisch gald cho, noch einmal geld, nochmal geld, geld gekommen, gald cho
   ]
   # Wer nach einem Todesfall wissen will, was er bekommt und wo man sich meldet. Nur dann steht die Antwort dazu zuoberst. Andere fragen nach dem Erbe, nach einer
   # Rechnung oder nach den Kosten der Beerdigung.
@@ -880,6 +881,7 @@ words:
   rentenalter_wort: [rentenalter*, referenzalter*, pensionsalter*, frauenrentenalter*]
   im_haushalt: [putzfrau*, putzhilfe*, haushaltshilfe*, hushaltshilf*, haushalthilfe*, babysitter*, au pair*, kindermadchen, nanny, tagesmutter*, ich putze, i putze]
   ohne_abrechnung: [schwarz, schwarzarbeit, bei uns, bi us, anmelden, abrechnen, abgerechnet, ohne ahv, nie einbezahlt, nie abgerechnet, bar bezahlt, auf die hand, uf d hand]
+  adresse_neu: [adresse, adrasse, adress, adressanderung*, wohnadresse, umgezogen, zuglet, umzug, wohnort]
   zurueckbezahlen: [zuruckbezahlen, zuruckbezahlt, zuruckzahlen, zuruckgezahlt, zuruckerstatten, zruggzahle, zruggzalle, zruckzahle, zrugg gah, zruggah, zuruckgeben]
   ohne_abrechnung_arbeit: [schwarz, schwarzarbeit, schwarzlohn, schwarzgeld, ohne abrechnung, ohne vertrag]
   arbeit_wort: [lohn, arbeit, arbeite, gearbeitet, gschaffet, gschafft, schaffe, verdient, job, bezahlt]
@@ -896,7 +898,7 @@ words:
     wann kommt es, wann kommt das, wann kommt sie, wann kommts, wann chunnts, wenn chunnts, wann chunnt es, wann chunnt das, wenn chunnt das, wann kommt die zahlung,
     wann wird bezahlt, wann wird ausbezahlt, wann zahlt ihr, wann ist zahltag, wann bekomme ich es, wann gibt es geld, wenn gits gald, wann kommt mein geld,
     wann kommt meine rente, wann kommt die rente, wann kommt das geld, wann chunnt mis gald, wann chunnt mini rente, wann chunnt d rente, wenn chunnt d rente,
-    wenn chunnt mis gald, wann ist mein geld
+    wenn chunnt mis gald, wann ist mein geld, wann chunnt s, wenn chunnt s, wann chunts
   ]
   namenssache: [ledignam*, madchennam*, nachnam*, name, namen, namensanderung*, namenswechsel*]
   zu_klein: [zu klein, klein, chli, chlii, z chli, wenig, nicht reicht, reicht nicht, langt nicht, langt nod, langet nid, nirgends hin]
@@ -1014,6 +1016,7 @@ rules:
   - {lage: knapp, weak: true, all: [amt_entscheid, el_iv], none: [modell, statistik, geld_des_staates], answers: [persoenliche_fragen]}
   - {lage: knapp, weak: true, all: [die_kasse, rechnung], none: [modell, statistik, geld_des_staates], answers: [persoenliche_fragen, nicht_erwerbstaetig]}
   - {lage: knapp, weak: true, all: [im_haushalt, ohne_abrechnung], none: [modell, statistik, geld_des_staates], answers: [persoenliche_fragen]}
+  - {lage: knapp, weak: true, all: [zahlung, adresse_neu], none: [modell, statistik, geld_des_staates], answers: [persoenliche_fragen]}
   - {lage: knapp, weak: true, all: [zahlung, zurueckbezahlen], none: [modell, statistik, geld_des_staates], answers: [persoenliche_fragen]}
   - {lage: knapp, weak: true, all: [ohne_abrechnung_arbeit, arbeit_wort], none: [modell, statistik, geld_des_staates], answers: [persoenliche_fragen, beitragsluecke]}
   - {lage: knapp, weak: true, all: [amt_konto], none: [modell, statistik], answers: [persoenliche_fragen, beitragsluecke]}

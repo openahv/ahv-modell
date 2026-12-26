@@ -412,6 +412,9 @@ test("fehlt das Geld oder rechnet der Chef nicht ab, kommt die Auskunft zuerst",
 test("knappe Eingaben ohne «ich» führen zuerst zur Auskunft", () => {
   for (const text of [
     "wann kommt es",
+    "wann chunnt's",
+    "und jetzt?",
+    "Adresse ändern Rente",
     "diesen Monat weniger",
     "bald 65 und jetzt",
     "Zahnarzt zu teuer",

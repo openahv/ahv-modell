@@ -61,6 +61,7 @@ export const QUESTIONS = [
   ),
   settled("wer von sich schreibt, verliert die Auskunft wegen eines allgemeinen Worts", " || isAboutMe || ", " || "),
   settled("die Regeln für häufige Fragen gelten auch für die eigene Rente", "(!reads.isPersonal || reads.namesSite) && ", ""),
+  settled("eine Frage ohne ein einziges Wort zur Sache bleibt leer", "return isMe || isBare || ", "return isMe || "),
   settled("eine Frage, die niemand versteht, bleibt ohne Auskunft", " || isLost ? 2 : 0", " ? 2 : 0"),
   settled("Sache und Absicht entscheiden beim Konto nicht", "    found.push(hitOf(answer));\n", ""),
   settled("in Mundart steht bei der eigenen Lage irgendetwas zuoberst", " || (isMe && isDialect)", ""),
