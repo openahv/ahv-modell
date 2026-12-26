@@ -304,7 +304,7 @@ words:
   ]
   s_name: [
     name, namen, names, nachname*, vorname*, benutzername*, anzeigename*, pseudonym*, anonym, klarname*, tatigkeit*, berufsbezeichnung*, interessenbindung*, profil,
-    profils, steckbrief, foto, profilbild*, kurzbeschreibung*, kartchen, ubername*, spitzname*, ubernahme
+    profils, steckbrief, foto, profilbild*, kurzbeschreibung*, kartchen, ubername*, spitzname*, ubernahme, wie ich heisse, wie i heisse
   ]
   s_person: [
     person bestatig*, bestatigung vo de person, bestatigung der person, identitat*, identitet, ausweis, ausweisen, uswis*, verifizier*, verifikation*, videoanruf*,
@@ -320,7 +320,7 @@ words:
     vorschlag*, reformvorschlag*, entwurf*, entwruf*, entwurfe*, reformentwurf*, mein text, meinen text, meinem text, min text, mim text, mein beitrag, meinen beitrag,
     beitrag wurde, meine idee, meine ideen, meiner idee, mini idee, eigene idee*, eigeti idee, reformidee*, idee, ideen, mein plan, meinen plan, eigenen plan,
     mein konzept, eigenes konzept, das geschriebene, geschriebenes, was ich geschrieben habe, wo ich gschribe ha, meine arbeit, mis dokument, mein dokument, mein werk,
-    meine eingabe, mini iigab, text, titel
+    meine eingabe, mini iigab, text, titel, min iigab
   ]
   s_link: [
     link, links, geheim*, freigabelink, geteilten link, link gesperrt
@@ -388,7 +388,7 @@ words:
   a_einreichen: [
     einreich*, eingereicht*, iireich*, iigreicht, eigreicht, reiche ich, reich ich, reiche i, abschick*, abgeschickt*, abgschickt, eingeschickt, abgeben, absend*, senden,
     veroffentlich*, veroffentlicht*, publizier*, freischalt*, freigeschaltet, aufgeschaltet, online stellen, online stelle, offentlich machen, offentlich mache, fertig,
-    abschicke, iireiche, einreichung*, einzureichen, reicht man, reicht mer, wie reiche
+    abschicke, iireiche, einreichung*, einzureichen, reicht man, reicht mer, wie reiche, meine eingabe, min iigab
   ]
   a_offentlich: [
     offentlich*, veroffentlicht*, online, publiziert*, erschienen, aufgeschaltet
@@ -456,9 +456,9 @@ words:
     antworte ich, antwort des teams, bekomme ich bescheid, bekomm ich bescheid, bechum i bscheid, uberchum i bscheid, bescheid wenn, bscheid wenn
   ]
   kein_konto_wort: [
-    variante, varianten, regler*, einstellung*, szenari*, rechner, excel, csv, tabelle*, zahlen, zahle, modell, modells, rechnung, rechnungen, rechenfehler*, github,
-    fehlermeldung*, redaktion, zeitung, urheber*, schieberegler*, eingaben, klasse, referat, grafik, grafiken, grafike, kurve, kurven, diagramm*, schaubild*, karte,
-    hintergrund, server, daten sind, quelle*
+    variante, varianten, regler*, einstellung*, szenari*, rechner, excel, csv, tabelle*, zahlen, zahle, modell, modells, rechnung, rechnungen, github, fehlermeldung*,
+    redaktion, zeitung, urheber*, schieberegler*, eingaben, klasse, referat, grafik, grafiken, grafike, kurve, kurven, diagramm*, schaubild*, karte, hintergrund, server,
+    daten sind, quelle*
   ]
   a_neu: [
     eroffn*, uftue, uftuen, uftoh, anlegen, anlege, erstell*, neues konto, neu registrier*
@@ -516,7 +516,7 @@ words:
   ]
   s_login: [
     login*, einlog*, eingeloggt, einzulogg*, iilogg*, ilogg*, iglogg*, igloggt, angemeldet bleiben, bleibe ich angemeldet, bliib i agmaldet, melde ich mich an,
-    melde ich mich hier, wieder anmelden
+    melde ich mich hier, wieder anmelden, log ich mich, logge ich mich, logg ich mi, log i mi, fenster zumache, fanschter zuetue, fenster schliesse
   ]
   a_hier: [
     hier, do, da, seite, siite, webseite, website, euch, oich, konto, knopf, chnopf, browser, gerat, grat, handy, computer
@@ -639,7 +639,8 @@ words:
     umbenannt, heisse jetzt, heisse jetz, alles furt, 6 zahlen, sechs zahlen, geschaftsmail*, firmenmail*, gschaftsmail*, ubername*, spitzname*, notieren, notiere,
     heisse ich anders, heiss i anders, angefangen, agfange, wider abe, wieder runter, runternehm*, gepruft, geprueft, reicht man, reicht mer, zrugghol*, zuruckhol*,
     code generator*, codegenerator*, finde ich es nicht mehr, rechner zu benutzen, rechner benutzen, rechner zu brauchen, rechner bruche, bestatigte person, wieder raus,
-    restlos, nim i das, nimm i das, nihm i das, dran schraube, daran schrauben
+    restlos, nim i das, nimm i das, nihm i das, dran schraube, daran schrauben, log ich mich, logge ich mich, logg ich mi, log i mi, anmeldung geht, amaldig gaht,
+    aamaldig gaht, ich klicke, fenster zumache, fanschter zuetue, fenster schliesse, wie ich heisse, wie i heisse, meine eingabe, min iigab, vom netz, heisse neu
   ]
   # Damit geht es um die AHV, um ein Amt oder um die Politik und nicht um das Konto auf dieser Seite, auch wenn ein Wort dafür dasteht: «Name ändern nach der Heirat»
   nicht_konto: [
