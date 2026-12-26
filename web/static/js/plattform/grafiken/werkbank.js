@@ -21,6 +21,7 @@ const INSTEAD = {
   chart: {
     "liste.vorspann": "meine_grafiken.vorspann",
     "liste.neu": "meine_grafiken.neu",
+    "liste.gesperrt": "zugang.gesperrt",
     "liste.erster": "meine_grafiken.erster",
     "liste.willkommen": "meine_grafiken.willkommen",
     "liste.willkommen_text": "meine_grafiken.willkommen_text",
@@ -36,6 +37,7 @@ const INSTEAD = {
   deck: {
     "liste.vorspann": "meine_vortraege.vorspann",
     "liste.neu": "meine_vortraege.neu",
+    "liste.gesperrt": "zugang.gesperrt",
     "liste.erster": "meine_vortraege.erster",
     "liste.willkommen": "meine_vortraege.willkommen",
     "liste.willkommen_text": "meine_vortraege.willkommen_text",
