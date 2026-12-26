@@ -5015,11 +5015,12 @@ answers:
       - Wer entscheidet über meinen Einspruch?
     text: >-
       Lehnt das Team einen Vorschlag oder Ihre Bestätigung ab oder verbirgt es etwas, nennt es die Regel oder
-      den Grund. Beim Entscheid steht «Einspruch erheben», bei einem Vorschlag unter «Veröffentlichen» bei der
-      betroffenen Fassung, bei einem abgeschalteten geheimen Link unter «Wer kann das lesen?», bei Ihrer Person
-      unter «Konto und Sicherheit». Das geht sechs Monate lang und kostet nichts. Dann entscheidet eine andere
-      Person im Team, meist innert vierzehn Tagen. Gegen einen Entscheid einer Ausgleichskasse oder der IV hilft
-      das nicht. Wie Sie sich dort wehren, steht in deren Entscheid.
+      den Grund. Beim Entscheid steht «Einspruch erheben». Bei einem Vorschlag finden Sie ihn unter
+      «Veröffentlichen» bei der betroffenen Fassung. Unter «Wer kann das lesen?» steht er, wenn das Team einen
+      geheimen Link abgeschaltet hat. Geht es um Ihre Person, steht er unter «Konto und Sicherheit». Das geht
+      sechs Monate lang und kostet nichts. Dann entscheidet eine andere Person im Team, meist innert vierzehn
+      Tagen. Gegen einen Entscheid einer Ausgleichskasse oder der IV hilft das nicht. Wie Sie sich dort wehren,
+      steht in deren Entscheid.
     stage: 2
     page: regeln
     read: [regeln]

@@ -851,7 +851,6 @@ words:
   t_franken: [
     franken von heute, heutige franke, heutigen franken, nominal*, real, priise vo hut, preise von heute, preisbereinigt, tuurig drin, teuerung eingerechnet
   ]
-  t_mischindex: [mischindex*]
   t_jung: [jungen, jungi, junge, junge generation, nachste generation, kunftige generation*]
   w_verlieren: [verlieren, verluure, betrogen, benachteiligt, fair, unfair, gerecht, ungerecht, draufzahlen, zahlen die zeche, bussen]
   t_laender: [andere lander, anderi lander, anderen landern, landervergleich, international*, im ausland machen]
@@ -1186,7 +1185,6 @@ topic_rules:
   - {all: [w_abwann, t_minus], none: [t_dreizehnte], answer: defizit_ab}
   - {all: [t_nationalbank], none: [], answer: nationalbank}
   - {all: [t_erwerbstaetige, w_prorentner], none: [], answer: verhaeltnis}
-  - {all: [t_mischindex], none: [t_rentenalter], answer: mischindex_wirkung}
   - {all: [t_jung, w_verlieren], none: [], answer: rente_der_jungen}
   - {all: [t_laender], none: [t_rentenalter], answer: ausland_vergleich}
   - {all: [t_mannfrau, w_profitiert], none: [t_rentenalter, t_abstimmung], answer: frauen_maenner}

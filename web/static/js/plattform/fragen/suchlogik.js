@@ -49,9 +49,9 @@ export function wordsOf(text, rules) {
   return allWords(text).filter((word) => !rules.stop.includes(word) && (word.length > 1 || /[0-9]/.test(word)));
 }
 
-// Die Wörter, die sagen, was für eine Frage es ist: «wann», «wie viel», «bekomme ich» (asking_words() in suchindex.py).
+// Die Wörter, die sagen, was für eine Frage es ist: «wann», «wie viel», «bekomme ich» (asking_words() in suchindex.py). Füllwörter in Mundart zählen auch hier nicht.
 export function askingWordsOf(text, rules) {
-  return allWords(text).filter((word) => rules.stop.includes(word));
+  return allWords(text).filter((word) => rules.stop.includes(word) && !rules.dialect.includes(word));
 }
 
 // Die Jahre, nach denen eine Frage fragt und für die es Zahlen gibt: «AHV Defizit 2035» -> [2035].
