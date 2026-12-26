@@ -1,6 +1,6 @@
 ---
 title: Eigene Grafiken
-description: Eigene Grafiken aus geprüften Zahlen zur AHV zusammenstellen, mit fester Quelle und ohne Tricks an der Achse.
+description: Eigene Grafiken aus unseren Zahlen zur AHV zusammenstellen, mit fester Quelle und ohne Tricks an der Achse.
 stufe: 3
 script: grafiken/eigene
 style: arbeitsplatz einreichen grafiken werkstatt

@@ -14,7 +14,7 @@ datei_pp.holen: "Datei speichern"
 datei_pp.laeuft: "Die Datei entsteht. Das dauert einen Moment."
 
 # --- Listen ---
-meine_grafiken.vorspann: "Stellen Sie aus unseren geprüften Zahlen eine eigene Grafik zusammen. Quelle, Jahre und Achse schreibt die Seite dazu. Nur Sie sehen Ihre Grafiken, bis Sie es ändern."
+meine_grafiken.vorspann: "Stellen Sie aus unseren Zahlen eine eigene Grafik zusammen. Quelle, Jahre und Achse schreibt die Seite dazu. Nur Sie sehen Ihre Grafiken, bis Sie es ändern."
 meine_grafiken.neu: "Neue Grafik"
 meine_grafiken.erster: "Erste Grafik beginnen"
 meine_grafiken.willkommen: "Ihre erste Grafik"
