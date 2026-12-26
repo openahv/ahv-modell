@@ -4580,10 +4580,10 @@ answers:
       - Der Link für das neue Passwort geht nicht
     text: >-
       Wählen Sie auf der Seite «Anmelden» den Punkt «Passwort vergessen». Wir schicken Ihnen einen Link, der
-      zehn Minuten und nur einmal gilt. Damit wählen Sie ein neues Passwort. Den Code aus der App brauchen Sie
-      weiterhin. Geht nach zu vielen falschen Versuchen nichts mehr, kommen Sie mit einem Code aus der Mail
-      weiter. Kennen Sie das alte Passwort noch, ändern Sie es unter «Konto und Sicherheit» mit «Passwort
-      ändern».
+      zehn Minuten und nur einmal gilt. Damit wählen Sie ein neues Passwort mit mindestens acht Zeichen. Gut
+      sind vier Wörter, die nicht zusammenpassen. Den Code aus der App brauchen Sie weiterhin. Geht nach zu
+      vielen falschen Versuchen nichts mehr, kommen Sie mit einem Code aus der Mail weiter. Kennen Sie das alte
+      Passwort noch, ändern Sie es unter «Konto und Sicherheit» mit «Passwort ändern».
     stage: 2
     page: anmelden
     read: [anmelden]
@@ -4605,6 +4605,23 @@ answers:
     page: konto
     anchor: zugang
     read: [konto]
+
+  konto_app:
+    question: Der Code aus der App stimmt nicht. Was tun?
+    also:
+      - Welche App brauche ich für den Code?
+      - Ich kann das Bild mit der App nicht scannen
+      - Der sechsstellige Code wird abgelehnt
+      - Authenticator App einrichten
+    text: >-
+      Der Code wechselt alle dreissig Sekunden. Tippen Sie den ein, den die App gerade zeigt, und schauen Sie,
+      ob die Uhr Ihres Handys richtig geht. Es geht jede App für Anmeldecodes, zum Beispiel Google
+      Authenticator, Microsoft Authenticator oder die App Passwörter auf dem iPhone. Lässt sich das Bild beim
+      Einrichten nicht scannen, tippen Sie den Schlüssel darunter ein. Kommen Sie gar nicht hinein, wählen Sie
+      auf der Seite «Anmelden» den Punkt «Ich komme nicht mehr hinein».
+    stage: 2
+    page: anmelden
+    read: [anmelden]
 
   konto_geraet_verloren:
     question: Ich habe mein Gerät verloren. Wie komme ich wieder in mein Konto?
@@ -4655,6 +4672,22 @@ answers:
     stage: 2
     page: konto
     anchor: zugang
+    read: [konto]
+
+  konto_nachrichten:
+    question: Welche Mails bekomme ich, und wo antworte ich dem Team?
+    also:
+      - Kann ich die Mails abstellen?
+      - Bekomme ich Bescheid, wenn das Team entschieden hat?
+      - Das Team hat mir eine Frage gestellt. Wo antworte ich?
+      - Benachrichtigungen
+    text: >-
+      Wir schreiben nur, wenn es für Ihr Konto oder Ihre Vorschläge wichtig ist, zum Beispiel wenn das Team
+      entschieden hat oder wenn sich an Ihrem Zugang etwas ändert. Werbung schicken wir keine. Haben Sie uns
+      geschrieben, lesen Sie die Antwort oben rechts unter «Hilfe» bei «Meine Meldungen» und schreiben dort
+      zurück. Diese Mails lassen sich nicht einzeln abstellen.
+    stage: 2
+    page: konto
     read: [konto]
 
   konto_name:
@@ -4900,7 +4933,8 @@ answers:
       Mit einem geheimen Link. Öffnen Sie den Vorschlag im Arbeitsplatz, klicken Sie auf «Wer kann das lesen?»
       und dann auf «Geheimen Link erstellen». Zuerst muss das Team Ihre Person bestätigt haben. Wer den Link
       hat, sieht immer den neusten Stand mit Ihrem Namen und kann ihn weitergeben. Ihre Notizen sind nie dabei.
-      Mit «Link abschalten» ist Schluss damit.
+      Mit «Link abschalten» gilt er nicht mehr. Steht bei jemandem, dass der Link nicht mehr gilt, ist er
+      abgeschaltet oder der Vorschlag zurückgezogen.
     stage: 2
     page: arbeitsplatz
     read: [arbeitsplatz]
@@ -4929,11 +4963,13 @@ answers:
     text: >-
       Auf der Seite «Vorschläge von Fachleuten». Jeder Vorschlag gehört der Person, die ihn schreibt, und steht
       unter ihrem bestätigten Namen. Sie sehen, was sie ändern möchte, warum und was es im Modell bewirkt.
-      OpenAHV rechnet alle gleich und empfiehlt keinen.
+      OpenAHV rechnet alle gleich und empfiehlt keinen. Mit «Drucken» passt einer für eine Sitzung auf zwei
+      Seiten.
     text_2: >-
       Auf der Seite «Vorschläge von Fachleuten». Zurzeit lesen sie nur Leute mit einem Konto. Jeder Vorschlag
       gehört der Person, die ihn schreibt, und steht unter ihrem bestätigten Namen. Sie sehen, was sie ändern
-      möchte, warum und was es im Modell bewirkt. OpenAHV rechnet alle gleich und empfiehlt keinen.
+      möchte, warum und was es im Modell bewirkt. OpenAHV rechnet alle gleich und empfiehlt keinen. Mit
+      «Drucken» passt einer für eine Sitzung auf zwei Seiten.
     stage: 2
     page: vorschlaege
     read: [vorschlaege]

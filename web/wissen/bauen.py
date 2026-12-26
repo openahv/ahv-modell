@@ -927,6 +927,7 @@ def situations(work: Workshop, known: Iterable[str]) -> dict[str, Any]:
     }
     used = {answer for rule in rules for answer in rule["answers"]} | {*named, *own, *claims}
     used |= {answer for answers in near.values() for answer in answers}
+    used.add(f"antwort.{site['help']}")
     groups |= {
         *site["named"],
         *near,
@@ -956,6 +957,7 @@ def situations(work: Workshop, known: Iterable[str]) -> dict[str, Any]:
             "near": site["account"],
             "sure": site["sure"],
             "office": site["office"],
+            "help": f"antwort.{site['help']}",
         },
         "near": [{"group": group, "answers": answers} for group, answers in near.items()],
     }

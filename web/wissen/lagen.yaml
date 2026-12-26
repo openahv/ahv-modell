@@ -16,7 +16,7 @@
 words:
   # ---- Tod
   tod: [
-    tod, tode, todes, todesfall, todesfalls, todesmonat*, todesmeldung*, sterbemonat*, nicht mehr lebt, numm labt, numme labt, nimm labt, nimme labt, todesursache, tot, tote, toter, todlich*, todkrank*, todgeweiht*, gestorb*, gstorb*, gestrob*,
+    tod, tode, todes, todesschi*, todesschein*, todesfall, todesfalls, todesmonat*, todesmeldung*, sterbemonat*, nicht mehr lebt, numm labt, numme labt, nimm labt, nimme labt, todesursache, tot, tote, toter, todlich*, todkrank*, todgeweiht*, gestorb*, gstorb*, gestrob*,
     verstorb*, versterb*, sterb*, stirb*, starb, starben, umgekommen*, verblichen*, entschlafen*, eingeschlafen, erlegen, beerdig*,
     beerdigung*, begrab*, begrabnis*, bestattung*, bestatten, bestattet, bestatter*, abdankung*, kremat*, kremier*, trauer*, nachlass, suizid*, selbstmord*, uberlebt nicht,
     nicht uberlebt, ums leben, lebt nicht mehr, lebt numm*, nicht mehr am leben, nicht mehr lange leben,
@@ -42,6 +42,11 @@ words:
     rente stoppen, rente abstellen, stelle ich das, noch rente, ubermittelt, meldung, meldepflicht*, mitteilen, mitzuteilen, informieren, informiere, informiert, bescheid, abmeld*, abmald*,
     abgemeldet, abgmaldet, der ahv sagen, de ahv sage, dr ahv sage, der ahv schreiben, der kasse sagen, der ausgleichskasse sagen, de usglichskasse sage, dr usglichskasse sage, seit das,
     mitteile, mitteilt, bscheid, todesmeldung*, zustandig fur die meldung, weiss die ahv, weiss d ahv, erfahrt das, von selbst, vo salber, erfahrt die ahv, erfahrt d ahv, merkt die ahv, merkt d ahv
+  ]
+  # Wer fragt, wem man «das» sagt, meint den Todesfall, auch wenn er «anmelden» schreibt
+  das_melden: [
+    das bi de ahv, das bei der ahv, das der ahv, das de ahv, das dr ahv, das d ahv, das der kasse, das de kasse, das dr kasse, wem muess i das, wam mues i das, wam muess ich das, wem muss ich das,
+    wer sagt das, wer seit das, war seit das, war sait das
   ]
   mich_melden: [
     mich melden, mich malde, mi malde, mi mald, mich mald, mir melden, uns melden, us malde, ois malde, eus malde, anmeld*, aamald*, amald*, aamelde*
@@ -208,7 +213,6 @@ words:
   ]
   # Wer so etwas schreibt, steckt selbst darin, auch ohne «ich»: «Schulden, Betreibung, AHV pfänden»
   anliegen: [
-    namen, name andern, nachname, nachnamen, neue adresse,
     pfand*, betreibung*, ausgesteuert*, aussteuerung*, uberbruckung*, alimente*, einsprache*, verfugung*, beistand*, vormund*, vollmacht*, kinderrent*, kinderzulag*, sozialhilf*, sozialamt*,
     stempel*, freizugig*, nicht gekommen, nicht bekommen, nicht erhalten, nicht ausbezahlt, zu wenig, vergessen, beantragen, anmelden, anmeldung, aamelde*, abmelden, nachzahlen, zuruckzahlen,
     stelle verloren, stell verlore, job verlore, job verloren, arbeit verloren, arbeitsplatz verloren, arbeitslos, entlassen, gekundigt, zuruckfordern, fehlt, fehlen, reicht nicht, nicht bezahlbar, hilfe, wer hilft, wo melden, wer zahlt mir, ausweis f, ausweis b, fluchtling, asyl
@@ -257,13 +261,20 @@ words:
     passwort*, pasword*, kennwort*, login*, einlogg*, eingeloggt, auslogg*, ausgeloggt, uslogge, usgloggt, iilogge, iiloggt, igloggt, account, benutzername*,
     benutzerkonto*, benutzerprofil*, registrier*, registrir*, ersatzcode*, authenticator, authentikator, zwei faktor, zweifaktor*, zweiter faktor, zweiten faktor,
     bestatigungsmail*, bestatigungscode*, mailadresse*, emailadresse*, mail adresse*, mailadrass*, einladungslink*, papierkorb, papierchorb, konto loschen, konto losche,
-    konto erstellen, konto erstelle, konto eroffnen, konto eroffne, konto machen, konto mache, konto anlegen, konto gesperrt, konto auflosen, konto schliessen, konto
-    sicherheit, konto kundigen, mein profil, meinem profil, meinen zugang, mein zugang, zugang verloren, person bestatigen, person bestatigt, bestatigung vo de person,
-    bestatigung der person, identitat, mein vorschlag, meinen vorschlag, meine vorschlage, meinem vorschlag, meinen vorschlagen, vorschlag, vorschlage, reformvorschlag*,
-    mi vorschlag, min vorschlag, mim vorschlag, mine vorschlag, mini vorschlag, meine idee, meine ideen, mini idee, eigene idee*, eigeti idee, entwurf, entwurfe,
-    entwurfs, geheimer link, geheimen link, notiz*, notize, weglegen, weggelegt, einwilligung*, einreich*, eingereicht*, reiche ich, reich ich, iireich*, eingeschickt,
-    veroffentlich*, publizier*, freigeschaltet, freischalt*, aufgeschaltet, meinen text, mein text, meinem text, min text, mim text, text verschwunden, text weg, text ist
-    weg
+    konto erstellen, konto erstelle, konto eroffnen, konto eroffne, konto machen, konto mache, konto anlegen, konto gesperrt, konto auflosen, konto schliessen,
+    konto sicherheit, konto kundigen, mein profil, meinem profil, meinen zugang, mein zugang, zugang verloren, person bestatigen, person bestatigt,
+    bestatigung vo de person, bestatigung der person, identitat, mein vorschlag, meinen vorschlag, meine vorschlage, meinem vorschlag, meinen vorschlagen,
+    vorschlag schreiben, vorschlag schreibe, vorschlag machen, vorschlag starten, vorschlag anfangen, vorschlag beginnen, vorschlag bearbeiten, vorschlag andern,
+    vorschlag andere, vorschlag loschen, vorschlag losche, vorschlag zuruckziehen, vorschlag zuruckziehe, vorschlag speichern, vorschlag teilen, vorschlag kopieren,
+    vorschlag hochladen, vorschlag weg, vorschlag finden, eigenen vorschlag, vorschlag von mir, reformvorschlag*, mi vorschlag, min vorschlag, mim vorschlag,
+    mine vorschlag, mini vorschlag, meine idee, meine ideen, mini idee, eigene idee*, eigeti idee, entwurf, entwurfe, entwurfs, geheimer link, geheimen link, notiz*,
+    notize, weglegen, weggelegt, einwilligung*, einreich*, eingereicht*, reiche ich, reich ich, iireich*, eingeschickt, veroffentlich*, publizier*, freigeschaltet,
+    freischalt*, aufgeschaltet, meinen text, mein text, meinem text, min text, mim text, text verschwunden, text weg, text ist weg, passkey*, sonderzeichen, fehlversuch*,
+    usgschperrt, usgsperrt, ausgesperrt, sechsstellig*, sechs ziffern, kontowiederherstellung*, wiederherstellungscode*, reservecode*, notfallcode*, aktivierungscode*,
+    aktivierigscode*, benachrichtigung*, abbestell*, pseudonym*, klarname*, anmeldeversuch*, identitatsprufung*, eigene reform, eigenen plan, eigene plan, eigenes konzept,
+    selber vorschlagen, idee fur, idee wag, idee zum, idee zur, ich idee, e idee, eine idee, versionsverlauf*, reformidee*, konto hier, konto auf dieser seite,
+    konto bei euch, gastzugang, einladung, mitautor*, gemeinsam bearbeiten, zweitprufung*, pflichtfeld*, ins profil, team entscheid, entscheid des teams,
+    entscheid vom team, eures teams, euer team
   ]
   # Wörter, ohne die eine Frage kaum das Konto auf dieser Seite oder einen eigenen Vorschlag meint. Viele davon heissen auch etwas anderes
   zum_konto: [
@@ -271,41 +282,52 @@ words:
     einmalcode*, fingerabdruck*, gesicht, authenticator, faktor, login, logge*, einlogg*, eingeloggt, iilogg*, ilogg*, iglogg*, igloggt, auslogg*, ausgeloggt, anmelden,
     anmeldung, angemeldet, aamalde, amalde, aagmaldet, agmaldet, melde ich mich an, abmelden, abgemeldet, abmalde, registrier*, zugang, zugriff, hinein, rein, ine,
     sitzung*, gerat, gerate, gerats, handy, natel, telefon, smartphone, mail, mails, email, mailadresse*, emailadresse*, adresse*, postfach, name, namen, anzeigename*,
-    nachname*, vorname*, tatigkeit*, berufsbezeichnung*, interessenbindung*, person bestatigen, bestatigen, bestatigt, bestatigung, bestatige, bestatig, identitat*, einen
-    ausweis, videogesprach*, verifizier*, nachweis, nachweise, meine daten, mini date, uber mich, datei, einwillig*, gesperrt, gsperrt, sperre, sperrung, blockiert,
+    nachname*, vorname*, tatigkeit*, berufsbezeichnung*, interessenbindung*, person bestatigen, bestatigen, bestatigt, bestatigung, bestatige, bestatig, identitat*,
+    einen ausweis, videogesprach*, verifizier*, nachweis, nachweise, meine daten, mini date, uber mich, datei, einwillig*, gesperrt, gsperrt, sperre, sperrung, blockiert,
     vorschlag, vorschlage, vorschlagen, vorschlags, vorschlagstext*, reformvorschlag*, reformidee*, entwurf*, entwurfe*, idee, ideen, notiz*, notize, mein arbeitsplatz,
     meinen arbeitsplatz, meinem arbeitsplatz, min arbeitsplatz, mim arbeitsplatz, arbeitsplatz offnen, papierkorb*, weglegen, weggelegt, verlauf, version, versionen,
     fassung*, fruheren stand, alten stand, alter stand, speicher*, gespeichert*, spichere, gspicheret, veroffentlich*, publizier*, publikation, einreich*, eingereicht*,
     iireich*, freigabe*, aufgeschaltet, zuruckzieh*, zuruckgezogen, ruckzug, link, geheim*, einspruch*, iispruch*, rekurs*, widerspruch*, anfechten, abgelehnt, verborgen,
     beitrag, team, mitmachen, mitmache, benutzerkonto, benutzer, kontoloschung, mitgliedschaft, mitglied, einladung*, eingeladen, zweifaktor*, notfall*, sicherung,
-    sicherungen, datenexport, bedingungen, entsperr*, sperri, erkennt, mein text, meinen text, meinem text, min text, mim text, mis dokument, mein dokument, mein
-    geschreibsel, meine arbeit, mein werk, unveroffentlicht*, gegenlesen, vermerk*, merkzettel*, gedankenstutz*, zwischenstand*, meine alten stande, mail adresse,
+    sicherungen, datenexport, bedingungen, entsperr*, sperri, erkennt, mein text, meinen text, meinem text, min text, mim text, mis dokument, mein dokument,
+    mein geschreibsel, meine arbeit, mein werk, unveroffentlicht*, gegenlesen, vermerk*, merkzettel*, gedankenstutz*, zwischenstand*, meine alten stande, mail adresse,
     anschrift, bereich, wer kann das lesen, wer ich bin, ich bin ich, ausweisen, frei gegeben, eingeschrieben, ischribe, einschreiben, einzulogg*, einzuwahl*, abzumelden,
     abzmalde, anzumelden, aazmalde, melde ich mich auf, malde mi, malde mich a, malde mich ab, mald i mi, aamaldig, iiwillig*, gspeicheret, datenkopie, computer, tablet,
     laptop, ersatzcodes, ersazcode*, pasword*, passwor, videoanruf*, video, verifikation, authentikator, gesichtserkennung, reformentwurf*, arbeitsplaz, papierchorb*,
-    weglegga, notitz*, entwurf, verison, verlaf, diesen stand, stand benennen, stand mit namen, uberschriebe, uberschribe, uberschrieben, variante ubernehmen, rechner
-    ubernehmen, abgschickt, abgeschickt, absenden, abschicken, bei euch, bi oich, bi eu, bi euch, eurer seite, eure seite, eurer webseite, eurer homepage, eurer
-    internetseite, dieser seite, der webseite, dere siite, dere site, oire siite, das team, eures teams, grafik*, diagramm*, schaubild*, abbildung*, kurve*, zahlenreihe*,
-    text, texte, texts, eingeschickt, online, freigeschaltet, freischalt*, freigeschalten, sonst niemand*, sonst niemerem, schreiben, schreibe, schriibe, gschribe,
-    geschrieben, benutzername*, bestatigungsmail*, registrir*, login*, uslogge, usgloggt, iilogge, iiloggt, account, benutzerkonto*, benutzerprofil*, zwei faktor, zweiter
-    faktor, zweiten faktor, mail adresse*, mailadrass*, einladungslink*, papierkorb, papierchorb, konto loschen, konto losche, konto erstellen, konto erstelle, konto
-    eroffnen, konto eroffne, konto machen, konto mache, konto anlegen, konto gesperrt, konto auflosen, konto schliessen, konto sicherheit, konto kundigen, mein profil,
-    meinem profil, meinen zugang, mein zugang, zugang verloren, person bestatigt, bestatigung vo de person, bestatigung der person, identitat, mein vorschlag, meinen
-    vorschlag, meine vorschlage, meinem vorschlag, meinen vorschlagen, mi vorschlag, min vorschlag, mim vorschlag, mine vorschlag, mini vorschlag, meine idee, meine
-    ideen, mini idee, eigene idee*, eigeti idee, entwurfe, entwurfs, geheimer link, geheimen link, einwilligung*, reiche ich, reich ich, text verschwunden, text weg, text
-    ist weg
+    weglegga, notitz*, entwurf, verison, verlaf, diesen stand, stand benennen, stand mit namen, uberschriebe, uberschribe, uberschrieben, variante ubernehmen,
+    rechner ubernehmen, abgschickt, abgeschickt, absenden, abschicken, bei euch, bi oich, bi eu, bi euch, eurer seite, eure seite, eurer webseite, eurer homepage,
+    eurer internetseite, dieser seite, der webseite, dere siite, dere site, oire siite, das team, eures teams, grafik*, diagramm*, schaubild*, abbildung*, kurve*,
+    zahlenreihe*, text, texte, texts, eingeschickt, online, freigeschaltet, freischalt*, freigeschalten, sonst niemand*, sonst niemerem, schreiben, schreibe, schriibe,
+    gschribe, geschrieben, benutzername*, bestatigungsmail*, registrir*, login*, uslogge, usgloggt, iilogge, iiloggt, account, benutzerkonto*, benutzerprofil*,
+    zwei faktor, zweiter faktor, zweiten faktor, mail adresse*, mailadrass*, einladungslink*, papierkorb, papierchorb, konto loschen, konto losche, konto erstellen,
+    konto erstelle, konto eroffnen, konto eroffne, konto machen, konto mache, konto anlegen, konto gesperrt, konto auflosen, konto schliessen, konto sicherheit,
+    konto kundigen, mein profil, meinem profil, meinen zugang, mein zugang, zugang verloren, person bestatigt, bestatigung vo de person, bestatigung der person, identitat,
+    mein vorschlag, meinen vorschlag, meine vorschlage, meinem vorschlag, meinen vorschlagen, mi vorschlag, min vorschlag, mim vorschlag, mine vorschlag, mini vorschlag,
+    meine idee, meine ideen, mini idee, eigene idee*, eigeti idee, entwurfe, entwurfs, geheimer link, geheimen link, einwilligung*, reiche ich, reich ich,
+    text verschwunden, text weg, text ist weg, passkey*, sensor, sonderzeichen, fehlversuch*, viele versuche, falsche versuche, vertippt, danebentipp*, ausgesperrt,
+    usgschperrt, usgsperrt, app, qr, sechsstellig*, sechs ziffern, iphone, wiederherstellung*, kontowiederherstellung*, reservecode*, gmail, emails, benachrichtig*,
+    abbestell*, abstellen, bescheid, bscheid, pseudonym*, anonym, klarname*, googeln, steckbrief, foto, anmeldeversuch*, identitatsprufung*, personenprufung*, ausweis,
+    uswis*, eigene reform, eigenen plan, eigene plan, eigenes konzept, abgesturzt, halbfertig*, geschriebenes, verfasst, letzte anderungen, letzten anderungen,
+    versionsverlauf*, eintrage, eintragen, als gast, zurucksetzen, ruckgangig, aktivierungscode*, aktivierigscode*, gerat verloren, neues gerat, fehlerseite,
+    hilfe von person, eingabe*, abgabe, senden, begutacht*, prufung*, uberprufung, absage, gutgeheissen, mitautor*, reinschreiben, mitschreiben, gemeinsam bearbeiten,
+    zusammen schreiben, korrigieren, korrigiere, uberarbeit*, uberschreiben, stornier*, verstoss, hetze, beleidig*, zum anschauen, vorschau, empfanger, anhang, aahang,
+    nicht gefunden, memo, kommentar*, nochelifere, nachliefer*, entziehen, entziehe, zweitprufung*, pflichtfeld*, meine sachen, mini sache, was ich geschrieben habe,
+    reglerstellig*, nachweis*, die person bin
   ]
   # Damit geht es um die AHV, um ein Amt oder um die Politik und nicht um das Konto auf dieser Seite, auch wenn ein Wort dafür dasteht: «Name ändern nach der Heirat»
   nicht_konto: [
     ahv, iv, el, sva, suva, ahv*, rente, renten*, rentner*, rante*, ranta*, rentenentscheid*, pension*, kasse, usglichskasse*, ausgleichskasse*, amt, amter, amts*,
     behorde*, gemeinde*, gmeind, geld, gald, bank, bankkonto, lohn*, lohne, beitrage, beitragsjahr*, beitragsluck*, einzahl*, einbezahl*, einzuzahl*, iizahl*, uberwies*,
     ausbezahl*, heirat*, geheiratet, verheiratet, hurat*, ghurat*, ehe, scheidung*, geschieden, gscheide, scheide, zuglet, zugle, umgezogen, umzug*, umziehen, gezugelt,
-    wohnort*, verfugung*, vorbescheid*, einsprache*, gesuch*, versichert*, versicherung*, sozialversicherung*, ausweis, uswis*, arbeitgeber*, chef, steuer*,
-    krankenkasse*, unfall*, invalid*, behinder*, kanton*, bundesrat*, bund, parlament*, nationalrat*, standerat*, abstimm*, abstimmig*, initiative*, 13, dreizehnte*,
-    franken, stutz, milliarden, millionen, fonds, mehrwertsteuer*, witwe*, witwer*, waise*, ausland, usland, pflege*, arbeitslos*, spital, arzt, vati, mami, mutter,
-    vater, muetter, sohn, tochter, grenzganger*
+    wohnort*, verfugung*, vorbescheid*, einsprache*, gesuch*, versichert*, versicherung*, sozialversicherung*, arbeitgeber*, steuer*, krankenkasse*, unfall*, invalid*,
+    behinder*, kanton*, bundesrat*, bund, parlament*, nationalrat*, standerat*, abstimm*, abstimmig*, initiative*, 13, dreizehnte*, franken, stutz, milliarden, millionen,
+    fonds, mehrwertsteuer*, witwe*, witwer*, waise*, ausland, usland, pflege*, arbeitslos*, spital, arzt, vati, mami, mutter, vater, muetter, sohn, tochter, grenzganger*,
+    putzfrau*, putzhilfe*, haushaltshilfe*, hausangestellt*, nanny, babysitter*, angestellt*, mitarbeiter*, lehrling*, firma, selbstandig*, selbststandig*, verein, kind,
+    kinder, chind, baby, ahv ausweis, ahv uswis, versicherungsausweis*, versichertenausweis*, auslanderausweis*
   ]
   # Einspruch heisst es bei uns. Bei der AHV und der IV heisst es Einsprache, aber viele sagen Einspruch
+  # Ein zweites Anliegen: Nach der Scheidung oder einem Todesfall geht es um den Namen oder die Adresse, nicht um eine Rente
+  name_adresse: [namen, name andern, name andere, nachname, nachnamen, ledigen namen, neue adresse, adresse andern]
   einspruch_wort: [einspruch*, rekurs*, beschwerde*]
   amt_wort: [iv, ausgleichskasse*, usglichskasse*, kasse, verfugung*, rentenentscheid*, el, erganz*, ahv entscheid, vorbescheid*, sva]
   # Wer Menschen zählt, fragt nicht für sich, auch wenn eine Witwe oder ein Ehemann vorkommt
@@ -351,6 +373,7 @@ rules:
   - {lage: tod, all: [tod, ich_sterbe], none: [statistik], answers: [vorher_sterben, todesfall]}
   # Der Zuschlag zur eigenen Altersrente
   - {lage: tod, all: [verwitwet], answers: [verwitwet, todesfall]}
+  - {lage: tod, all: [tod, das_melden], none: [waisen, witwenrente, witwen, statistik, geld_des_staates, modell], answers: [todesfall_melden, todesfall]}
   - {lage: tod, all: [tod, todmeldung], none: [mich_melden, waisen, witwenrente, witwen, statistik, geld_des_staates, modell], answers: [todesfall_melden, todesfall]}
   - {lage: tod, weak: true, all: [tod, zurueckzahlen], none: [erganzung, statistik, geld_des_staates, modell], answers: [todesfall_melden, todesfall]}
   - {lage: tod, all: [tod, ehepartner, pensioniert], none: [war_pensioniert, statistik, modell], answers: [verwitwet, todesfall, witwenrente_wer]}
@@ -412,7 +435,7 @@ guide:
   count: menge
   need: [hilfe, anliegen]
   many: wir
-  aside: [neben, wiederheirat]
+  aside: [neben, wiederheirat, name_adresse]
   hard: [tod, krank, scheidung, hilflos, hilfsmittel, waisen, witwen, witwe_sein, wiederheirat, verungluckt]
   other: [anderes]
   general: [allgemein]
@@ -446,13 +469,14 @@ site:
   account: zum_konto # dazu jene unten, die bei dieser Wortgruppe stehen: Antworten zum Konto auf dieser Seite und zu eigenen Vorschlägen
   sure: konto
   office: nicht_konto
+  help: kontakt # wenn es sicher um das Konto geht und keine Antwort passt
 
 # Antworten, die nur kommen, wenn die Frage ein Wort aus der Gruppe nennt, bei der sie stehen, oder genau so bei ihnen steht. So nehmen sie keiner anderen Frage
 # den Platz weg: «AHV-Karte verloren, neue Nummer?» meint nicht das Konto auf dieser Seite.
 near:
   tod: [todesfall_melden]
   zum_konto: [
-    konto_wozu, konto_eroeffnen, konto_anmelden, konto_passwort, konto_zugang, konto_geraet_verloren, konto_ersatzcodes, konto_mail, konto_name,
+    konto_wozu, konto_eroeffnen, konto_anmelden, konto_passwort, konto_zugang, konto_app, konto_geraet_verloren, konto_ersatzcodes, konto_mail, konto_nachrichten, konto_name,
     konto_person, konto_geraete, konto_daten, konto_loeschen, konto_gesperrt, vorschlag_anfangen, vorschlag_finden, vorschlag_stand,
     vorschlag_loeschen, vorschlag_notizen, vorschlag_einreichen, vorschlag_aendern, vorschlag_zurueckziehen, vorschlaege_lesen, vorschlag_melden, vorschlag_link, vorschlag_privat, einspruch, eigene_grafik
   ]

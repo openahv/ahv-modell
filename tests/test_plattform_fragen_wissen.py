@@ -1110,7 +1110,7 @@ def test_the_rules_for_hard_situations_lead_to_answers_that_exist(
         "own": ["trost"],
         "claims": ["anspruch"],
         "site": {"named": ["seite"], "answers": [], "account": "nah"}
-        | {"sure": "nah", "office": "nah"},
+        | {"sure": "nah", "office": "nah", "help": "hilfe"},
         "near": {"nah": ["fern"]},
     }
     bauen.situations(broken, known)
@@ -1124,6 +1124,7 @@ def test_the_rules_for_hard_situations_lead_to_answers_that_exist(
         "lagen.yaml: «wir» gibt es nicht",
         "lagen.yaml: «antwort.anspruch» gibt es nicht",
         "lagen.yaml: «antwort.fern» gibt es nicht",
+        "lagen.yaml: «antwort.hilfe» gibt es nicht",
         "lagen.yaml: «antwort.rat» gibt es nicht",
         "lagen.yaml: «antwort.trost» gibt es nicht",
     ]

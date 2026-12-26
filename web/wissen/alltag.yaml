@@ -2168,6 +2168,8 @@ places:
     words: [Tabellenkalkulation, Import, Formatierung, Datenexport]
   antwort.datenschutz:
     questions:
+      - "Wer gseht eigentlich mini Date?"
+      - "Datenschutz persönliche Angaben"
       - Werden meine Angaben irgendwo an euch geschickt?
       - Trackt ihr die Besucher der Webseite?
       - "Muss ich Angst haben, dass mein Lohn oder Alter gesammelt wird?"
@@ -2776,6 +2778,12 @@ places:
     words: [Budget, Umsatz, Kosten, Milliarden, Verlust, Jahresrechnung, Ertrag]
   antwort.einspruch:
     questions:
+      - "Meine Überprüfung wurde nicht akzeptiert und ich verstehe nicht weshalb."
+      - "Ihr habt meinen Vorschlag einfach zurückgewiesen, ohne ein Wort dazu."
+      - "Das ist unfair, ich will, dass jemand anders den Entscheid nochmals prüft."
+      - "Chan i mi gäge de Entscheid wehre?"
+      - "Gibt es eine Rekursmöglichkeit oder war das endgültig?"
+      - "Beschwerde gegen Ablehnung"
       - "Das Team hat meinen Vorschlag auf eurer Seite nicht angenommen, wie wehre ich mich?"
       - "Ich finde, mein Beitrag wurde zu Unrecht ausgeblendet, was kann ich tun?"
       - "Kostet es mich etwas, einen Entscheid eures Teams anzufechten?"
@@ -4606,6 +4614,15 @@ places:
     words: [Ansprechpartner, Medienanfrage, Adresse]
   antwort.konto_anmelden:
     questions:
+      - "Login funktioniert nicht"
+      - "Einloggen geht nimmer, keine Ahnung wieso"
+      - "Zugang klemmt"
+      - "Dr Fingerabdruck wird plötzlich nümm erkennt."
+      - "Passkey funktioniert nicht"
+      - "Der Sensor reagiert, aber die Seite sagt nur abgebrochen."
+      - "am anderen computer kein fingerabdruck möglich, wie dann rein"
+      - "Am Büro-PC hets kei Sensor, wie chum i jetz ine?"
+      - "Wie chan i mi uslogge?"
       - "Wo auf der Webseite finde ich den Knopf, um mich einzuloggen?"
       - "Ich habe schon ein Konto bei euch, wie komme ich hinein?"
       - "Wie melde ich mich auf dieser Seite wieder ab, wenn ich fertig bin?"
@@ -4633,8 +4650,21 @@ places:
       - "Ich benutze eure Seite meistens am Familiencomputer. Nun möchte ich wissen, wie ich mich dort einlogge und ob die Sitzung von allein endet, wenn ich den Browser zumache."
       - "Jedes Mal fliegt mich eure Seite raus, wie bleibe ich endlich angemeldet?"
     words: [anmelden, Login, einloggen, abmelden, Sitzung, angemeldet bleiben, Fingerabdruck]
+  antwort.konto_app:
+    questions:
+      - "Welche App brauche ich für die sechsstellige Nummer?"
+      - "Ich kann den QR-Code nicht fotografieren, gibt es auch eine Buchstabenfolge zum Abtippen?"
+      - "De Code us de App wird immer abglehnt."
+      - "Einmalcode wird abgelehnt"
+      - "Die Zahlen aus dem Programm sollen falsch sein, ich tippe sie aber genau ab."
+      - "code immer falsch!! uhr auf handy vielleicht"
+      - "sechs Ziffern ungültig"
+    words: [App, Authenticator, Code, QR, Schlüssel, Uhr]
   antwort.konto_daten:
     questions:
+      - "Ich will wissen was ihr über mich speichert und zwar alles."
+      - "Ich möchte meine Texte und Daten als Datei herunterladen."
+      - "Sicherungskopie auf Laptop"
       - "Wie bekomme ich eine Kopie von allem, was ihr über mich gespeichert habt?"
       - Kann ich meine ganzen Kontoinhalte als Datei auf meinen Computer holen?
       - "Wo sehe ich, welchen Bedingungen ich zugestimmt habe?"
@@ -4664,6 +4694,19 @@ places:
     words: [herunterladen, Export, Daten, Auskunft, Einwilligung, Kopie, sichern]
   antwort.konto_eroeffnen:
     questions:
+      - "Wie mach ich mir do es Konto uf?"
+      - "neu registrieren"
+      - "Ich möchte mich gerne anmelden, habe aber noch gar keinen Zugang."
+      - "wo kann man sich einschreiben das ich eigene ideen speichern kann"
+      - "Chan i au mitmache, und wenn jo, wo fang i a?"
+      - "Bestätigungsmail kommt nicht"
+      - "Ich han kei Mail übercho, scho sit ere halbe Stund nöd."
+      - "Seit gestern warte ich auf den Aktivierungslink und mein Postfach bleibt leer."
+      - "ich nix bekommen email für bestätigen"
+      - "Ich habe auf den Knopf in der Nachricht geklickt und es kommt nur eine Fehlerseite."
+      - "nöie Aktivierigscode schicke"
+      - "Ich habe mich bei der Mailadresse vertippt und komme jetzt nicht weiter."
+      - "I ha bim Iischribe es Buechstäbli vergässe i minere E-Mail, was jetz?"
       - Wie lege ich mir auf dieser Webseite einen Zugang an?
       - "Ich bin neu auf eurer Seite, wo registriere ich mich?"
       - Kann ich mich hier selber anmelden oder brauche ich eine Einladung?
@@ -4693,6 +4736,15 @@ places:
     words: [registrieren, eröffnen, erstellen, Einladung, neu, beitreten, Zugang]
   antwort.konto_ersatzcodes:
     questions:
+      - "Wo finde ich die Notfallnummern, die ich aufschreiben sollte?"
+      - "Ha die Reservecodes nie abgschribe, chan i die nomol aluege?"
+      - "Kann ich die Liste für den Notfall ausdrucken?"
+      - "Backup Codes speichern"
+      - "Mini Ersatzcodes sind alli bruucht."
+      - "neue Wiederherstellungscodes"
+      - "Der Zettel mit den Rettungscodes liegt irgendwo, ich will die alten sperren und frische erzeugen."
+      - "nur noch ein code übrig, wie bekomme mehr"
+      - "Notfallcodes erneuern"
       - "Ich habe die zehn Codes nicht aufgeschrieben, kann ich sie nochmals sehen?"
       - Wo bewahre ich meine Notfallcodes am besten auf?
       - Wozu habe ich beim Registrieren zehn Codes erhalten?
@@ -4722,6 +4774,17 @@ places:
     words: [Ersatzcodes, Notfallcodes, Backup, neu erstellen, anzeigen, aufbewahren, ausdrucken]
   antwort.konto_geraet_verloren:
     questions:
+      - "Ich komm eifach nöd ine, obwohl alles stimmt!"
+      - "Mis Natel isch mer in See gheit, jetz chan i nümm iiloggä."
+      - "Handy verloren"
+      - "Mein Telefon wurde gestohlen und damit ist auch die Code-App weg."
+      - "smartphone kaputt, kein zugang mehr"
+      - "S iPhone isch furt, wie chum ich wieder a mis Züg?"
+      - "Ich han alles verlore, Handy, Passwort und d Zettel. Git's no en Weg?"
+      - "komplett ausgesperrt"
+      - "Weder Gerät noch Codes vorhanden, kann mich ein Mensch wieder reinlassen?"
+      - "nichts mehr geht, ich brauche hilfe von person"
+      - "Kontowiederherstellung ohne alles"
       - "Mein Handy wurde gestohlen, wie logge ich mich jetzt noch ein?"
       - "Ich habe die Code App aus Versehen gelöscht und komme nicht mehr rein, was tun?"
       - "Mein Laptop mit dem Fingerabdruck ist kaputt, wie rette ich meinen Zugang?"
@@ -4751,6 +4814,15 @@ places:
     words: [verloren, ausgesperrt, gestohlen, defekt, wiederherstellen, nicht hinein, Zugang]
   antwort.konto_geraete:
     questions:
+      - "Am Computer in der Bibliothek habe ich vergessen, mich abzumelden."
+      - "überall abmelden"
+      - "Können Sie alle offenen Sitzungen auf fremden Geräten beenden?"
+      - "Sitzung beenden fremdes Gerät"
+      - "Ich glaube öpper isch i mim Konto gsi!"
+      - "Konto gehackt"
+      - "Ich habe eine Meldung über einen Anmeldeversuch erhalten, der nicht von mir stammt."
+      - "da sind texte die ich nie geschrieben, jemand fremd benutzt"
+      - "unbekannter Zugriff melden"
       - "Ich habe mich in der Bibliothek nicht ausgeloggt, wie beende ich das von zu Hause?"
       - "Wo sehe ich, auf welchen Geräten mein Konto gerade offen ist?"
       - "Ich glaube, jemand anderes benutzt mein Konto, was mache ich?"
@@ -4780,6 +4852,10 @@ places:
     words: [Sitzungen, Geräte, überall abmelden, gehackt, fremder Zugriff, Protokoll, angemeldet]
   antwort.konto_gesperrt:
     questions:
+      - "Mis Konto isch gsperrt, was han i gmacht?"
+      - "Plötzlich heisst es, mein Zugang sei deaktiviert worden, und niemand erklärt mir den Grund."
+      - "ihr habt blockiert mich, ich will entsperren sofort"
+      - "Sperre aufheben lassen"
       - "Ich sehe die Meldung, dass mein Konto blockiert ist, was nun?"
       - Weshalb wurde ich gesperrt?
       - Kann ich trotz Sperre meine Daten noch herunterladen?
@@ -4809,6 +4885,10 @@ places:
     words: [gesperrt, Sperre, blockiert, entsperren, Grund, Kontosperre, nichts ändern]
   antwort.konto_loeschen:
     questions:
+      - "Ich will mein Konto samt allem für immer loswerden."
+      - "Wie chan i mi do ganz abmälde und alles lösche?"
+      - "Verschwinden nach dem Schliessen auch die bereits publizierten Beiträge?"
+      - "Mitgliedschaft kündigen"
       - "Ich will nicht mehr mitmachen, wie entferne ich mein ganzes Konto?"
       - "Bleiben meine öffentlichen Beiträge stehen, wenn ich mein Konto lösche?"
       - "Kann ich mein Konto wieder aktivieren, nachdem ich es gelöscht habe?"
@@ -4838,6 +4918,16 @@ places:
     words: [Konto löschen, auflösen, Account, entfernen, endgültig, kündigen, unwiderruflich]
   antwort.konto_mail:
     questions:
+      - "Spamordner leer Link"
+      - "falsche Adresse angegeben"
+      - "Da steht gmial statt gmail, kann das jemand korrigieren?"
+      - "Tippfehler im Postfach"
+      - "Ich wechsle den Arbeitgeber und will künftig meine private Adresse hinterlegen."
+      - "Mailadresse wechseln"
+      - "Cha mer d Email umstelle? Die alt gits bald nümm."
+      - "Wie tausche ich die hinterlegte Anschrift für Benachrichtigungen aus?"
+      - "ich habe neue email wie ändern"
+      - "Wird meine Adresse an Dritte weitergegeben?"
       - "Ich habe den Anbieter gewechselt, wie trage ich meine neue E-Mail ein?"
       - Kann jemand auf der Seite meine Mailadresse sehen?
       - "Ich warte auf den Code, aber in meinem Postfach kommt nichts an, warum?"
@@ -4865,8 +4955,37 @@ places:
       - "Seit meiner Heirat benutze ich eine andere E-Mail und das alte Postfach werde ich nächsten Monat schliessen. Ich möchte im Konto rechtzeitig umstellen, damit ich die Codes weiterhin erhalte."
       - "Zum dritten Mal angefordert und wieder kein Mail von euch, was soll das?"
     words: [E-Mail, Mailadresse, ändern, Code, Spam, Postfach, sichtbar]
+  antwort.konto_nachrichten:
+    questions:
+      - "Bechum i Bscheid, wenn öpper reagiert?"
+      - "Benachrichtigung bei Antwort"
+      - "Ich möchte keine dauernden Mails mehr von euch erhalten."
+      - "wie abstellen die emails, zu viel"
+      - "Meldungen abbestellen"
+      - "Es hat eine Rückfrage zu meinem Entwurf gegeben, wo antworte ich darauf?"
+      - "Rückmeldung vom Team beantworten"
+      - "Die wönd no Aagabe vo mir, wo schrib i zrugg?"
+    words: [Mails, Benachrichtigung, Antwort, Rückfrage, abbestellen]
   antwort.konto_name:
     questions:
+      - "Ich habe geheiratet und heisse nun anders."
+      - "Nachname ändern"
+      - "Min Name isch falsch gschribe, es fehlt es Ö."
+      - "Wie korrigiere ich meinen Vornamen, der seit der Bestätigung gesperrt scheint?"
+      - "Heirat neuer Name"
+      - "Muess mis Profil mit ächtem Name aazeigt wärde?"
+      - "anonym mit Pseudonym"
+      - "Ich möchte nicht, dass mein Chef mich hier im Netz findet."
+      - "kann ich spitzname nehmen statt richtig name"
+      - "Klarname verbergen"
+      - "Ich will auf meiner öffentlichen Seite etwas über meinen Beruf schreiben."
+      - "Profil bearbeiten"
+      - "Wo passe ich die Kurzbeschreibung über mich an?"
+      - "Bild und Steckbrief"
+      - "Wie gseht mis Profil für anderi us?"
+      - "Profil Sichtbarkeit"
+      - "Ich will meine Seite verstecken, niemand soll mich googeln können!"
+      - "Bini im Google findbar, wenn i es Profil ha?"
       - Wie korrigiere ich den Tippfehler in meinem Namen auf eurer Seite?
       - "Ich habe geheiratet, wie ändere ich meinen Namen in meinem Profil hier?"
       - Wo trage ich auf der Webseite meine Mandate und Interessenbindungen ein?
@@ -4896,6 +5015,28 @@ places:
     words: [Profil, Name, Tätigkeit, Interessenbindungen, bearbeiten, öffentlich, Schreibweise]
   antwort.konto_passwort:
     questions:
+      - "Dr Link i dr Mail funktioniert nid, es heisst abgloffe."
+      - "Link ungültig"
+      - "der linck ist verfallen, bitte nochmal schiken"
+      - "Ha mis Passwort vergässe."
+      - "Mir fällt mein Kennwort beim besten Willen nicht mehr ein."
+      - "passwort weg was tun"
+      - "Ich weiss das geheime Wort nümme, wo ich denn iigä ha."
+      - "Ich möchte aus Vorsicht ein neues Kennwort setzen, obwohl ich das alte noch kenne."
+      - "Kennwort ändern"
+      - "Wo tue ich s Passwort wächsle?"
+      - "Mein Passwort ist zu simpel, wie ersetze ich es?"
+      - "neues Geheimwort festlegen"
+      - "Das nimmt mis Passwort nid a, was für Regle hets?"
+      - "Passwort zu kurz"
+      - "Wie viele Zeichen muss das Kennwort mindestens haben?"
+      - "Ständig heisst es unsicher, dabei hat es Zahlen und Sonderzeichen, nervt!"
+      - "Anforderungen Kennwort"
+      - "Zu viele Versuche, jetzt muss ich warten. Wie lange denn?"
+      - "zu viele Fehlversuche"
+      - "Nach dreimal danebentippen ist alles dicht, das ist doch lächerlich."
+      - "Bin usgschperrt wil i mi vertippt ha, wenn goht's wieder?"
+      - "Wartezeit nach Fehleingabe"
       - "Ich weiss mein Kennwort nicht mehr, wie bekomme ich ein neues?"
       - Wie kann ich mein Passwort wechseln?
       - "Mein Link zum Zurücksetzen ist abgelaufen, was jetzt?"
@@ -4925,6 +5066,14 @@ places:
     words: [Passwort, Kennwort, vergessen, zurücksetzen, ändern, Reset, Link]
   antwort.konto_person:
     questions:
+      - "Warum muss ich beweisen, wer ich bin, bevor ich etwas einreiche?"
+      - "Wie verifizier ich mich, dass i würklich en Mensch bi?"
+      - "Muss ich eine Kopie vom Ausweis hochladen?"
+      - "Personenprüfung Ablauf"
+      - "D Verifizierig isch jetz scho ewig hängig."
+      - "Verifikation ausstehend"
+      - "noch kein haken bei mein name, wie lange"
+      - "Ausweis abgelehnt nochmal"
       - "Wie weise ich nach, dass ich wirklich die Person bin, die ich angebe?"
       - Muss ich euch meine Identitätskarte schicken?
       - "Ich arbeite bei keiner Organisation, wie kann ich mich trotzdem verifizieren?"
@@ -4954,6 +5103,12 @@ places:
     words: [Identität, verifizieren, bestätigen, Ausweis, Nachweis, Videogespräch, echt]
   antwort.konto_wozu:
     questions:
+      - "Brauche ich wirklich ein Login, nur um an den Zahlen zu schrauben?"
+      - "ohne Konto nutzen"
+      - "Was bringt mir das, wenn ich mich hier eintrage?"
+      - "Muess me sich registriere oder goht's au so?"
+      - "Vorteile Benutzerkonto"
+      - "Chan i mini Reglerstellige abspeichere?"
       - "Muss ich mich registrieren, nur um etwas nachzulesen?"
       - "Was habe ich davon, wenn ich hier ein Konto anlege?"
       - "Kann ich den Rechner benutzen, ohne meine Mail anzugeben?"
@@ -4983,6 +5138,18 @@ places:
     words: [brauchen, wozu, Vorteile, freiwillig, Gast, ohne Registrierung, Nutzen, Konto]
   antwort.konto_zugang:
     questions:
+      - "Ich will mich mit dem Finger anmelden statt jedes Mal zu tippen."
+      - "Cha i das au mit mim Duume mache?"
+      - "Unterstützt ihr Passkeys, oder wie nennt sich das am Handy?"
+      - "Gesichtserkennung statt Passwort"
+      - "Authenticator einrichten"
+      - "Wie scanni das Quadrat mit de Pünktli ii?"
+      - "Zweifaktor App koppeln"
+      - "Ich habe ein neues Gerät gekauft und will die Anmeldung umziehen."
+      - "neues Handy übertragen"
+      - "I ha es neus Natel, muess i alles nomol iirichte?"
+      - "Bevor ich das alte Phone verkaufe, wie nehme ich den Zugang mit?"
+      - "Gerätewechsel Anmeldung"
       - Wie füge ich meinem Konto noch mein Tablet hinzu?
       - "Ich habe ein neues Telefon und das alte noch, wie verbinde ich die Code App neu?"
       - Weshalb reicht mein Passwort allein nicht zum Einloggen?
@@ -9133,8 +9300,35 @@ places:
       - Unterschied zum Sparkonto im Todesfall
       - "Sichert die erste Säule meine Familie ab, wenn ich frühzeitig gehe?"
     words: [Nachlass, Erben, Tod, verfallen, Waisenrente, Guthaben]
+  antwort.vorschlaege_lesen:
+    questions:
+      - "Wie drucke ich meinen Vorschlag sauber für eine Sitzung aus?"
+    words: [Fachleute, andere, Liste, vergleichen, drucken]
+  antwort.vorschlag_aendern:
+    questions:
+      - "Ich wott vo mim Vorschlag e Kopie mache und dra umebaschtle."
+      - "Vorschlag duplizieren"
+      - "Wie lege ich eine zweite Variante an, ohne das Original zu verlieren?"
+      - "Abzweigung erstellen Reform"
+      - "Chömer z zweit am gliiche Text schaffe?"
+      - "gemeinsam bearbeiten"
+      - "Wir sind eine Lerngruppe und möchten zusammen ein Papier verfassen."
+      - "Darf die andere Person auch reinschreiben oder nur gucken?"
+      - "Mitautor hinzufügen"
+      - "I ha no en Fähler entdeckt, aber es isch scho abgschickt."
+      - "nachträglich korrigieren"
+      - "Darf ich nach dem Absenden noch etwas an den Werten drehen?"
+      - "schon geschickt aber tippfehler drin, hilfe"
+      - "Cha mer no öppis nochelifere?"
+      - "Ich soll nachbessern, aber wie reiche ich die überarbeitete Fassung nach?"
+      - "Überarbeitung verlangt"
+    words: [bearbeiten, korrigieren, Tippfehler, Fassung, Kopie]
   antwort.vorschlag_anfangen:
     questions:
+      - "Wie fange ich einen eigenen Vorschlag zur Rettung der Renten an?"
+      - "Ich han e Idee wäg em Rentealter, wo schrib i die ine?"
+      - "ich will machen eigene plan für AHV, wo klicken"
+      - "Was muss alles drinstehen, damit ihr den Beitrag überhaupt anschaut?"
       - Wie starte ich einen neuen Reformentwurf?
       - "Ich möchte selber vorschlagen, wie man die AHV finanzieren soll, wo beginne ich?"
       - Kann ich meine Einstellungen aus dem Rechner in einen Vorschlag umwandeln?
@@ -9164,6 +9358,35 @@ places:
     words: [neuer Vorschlag, anfangen, Reformidee, Entwurf, verfassen, übernehmen, ausarbeiten]
   antwort.vorschlag_einreichen:
     questions:
+      - "Mein Vorschlag ist fertig, wie schicke ich ihn euch?"
+      - "Reform einreichen"
+      - "So, i bi parat, wo drucki zum Abgä?"
+      - "wie senden mein plan zu team für prüfen"
+      - "zur Begutachtung schicken"
+      - "De Chnopf zum Iireiche isch grau, i cha nöd drufdrucke."
+      - "Absenden nicht möglich"
+      - "Beim Abschicken erscheint eine rote Meldung, dass etwas fehlt, aber was?"
+      - "ich klick senden und passiert garnix!!!"
+      - "Pflichtfelder unvollständig"
+      - "Kriterien für Eingaben"
+      - "Gibt es Regeln, was erlaubt ist und was zurückgeschickt wird?"
+      - "Wie lange dauert es, bis jemand meinen Beitrag liest?"
+      - "Dauer der Prüfung"
+      - "Ich warte seit drei Wochen und höre nichts, schläft bei euch jemand?"
+      - "Wenn chunnt ändlich e Antwort?"
+      - "Status meiner Eingabe"
+      - "Wer luegt sich das eigentlich aa?"
+      - "wer prüft Vorschläge"
+      - "Sitzen da echte Fachleute oder entscheidet ein Computer?"
+      - "Nach welchen Massstäben wird mein Text beurteilt?"
+      - "Mini Idee isch abglehnt worde, werum?"
+      - "abgelehnt Begründung"
+      - "warum nein zu mein plan? verstehe nicht"
+      - "Absage Erklärung"
+      - "Wie stelle ich meinen angenommenen Plan für alle sichtbar online?"
+      - "Jetz söll's d Wält gseh, wie gohn i vor?"
+      - "Er wurde gutgeheissen, erscheint er nun von selbst in der Liste?"
+      - "publizieren nach Freigabe"
       - "Ich bin mit meinem Entwurf fertig, wie stelle ich ihn online für alle?"
       - Weshalb erscheint mein eingereichter Vorschlag noch nicht?
       - "Wer liest meinen Vorschlag, bevor er öffentlich wird?"
@@ -9193,6 +9416,19 @@ places:
     words: [veröffentlichen, einreichen, Freigabe, Prüfung, publizieren, öffentlich, Wartezeit]
   antwort.vorschlag_finden:
     questions:
+      - "Entwurf speichern"
+      - "Ich muss gleich weg, bleibt meine halbfertige Arbeit erhalten?"
+      - "Speichert das automatisch oder muss ich selber sichern?"
+      - "Mein ganzer Text ist verschwunden, eine Stunde Arbeit für nichts!"
+      - "Text weg wiederherstellen"
+      - "Ha gschribe und gschribe, denn isch de Akku läär gsi. Isch alles furt?"
+      - "browser abgestürzt, geschriebenes nicht mehr da"
+      - "Alles isch leer, wo sind mini Sätz ane?"
+      - "Ich finde meinen angefangenen Vorschlag von letzter Woche nirgends."
+      - "meine Entwürfe"
+      - "Wo sind mini eigene Sache abgleit?"
+      - "Gibt es eine Übersicht über alles, was ich bisher verfasst habe?"
+      - "Ablage eigene Ideen"
       - "Wo sind die Entwürfe hin, an denen ich letzte Woche geschrieben habe?"
       - "Ich sehe meinen Vorschlag nicht mehr, wo muss ich suchen?"
       - Muss ich meinen Entwurf selber speichern oder geht das automatisch?
@@ -9222,6 +9458,21 @@ places:
     words: [Arbeitsplatz, gespeichert, wiederfinden, Entwürfe, Liste, verschwunden, speichern]
   antwort.vorschlag_link:
     questions:
+      - "Ich würd das gern minere Schwöschter zeige, bevor's alli gsehnd."
+      - "Entwurf teilen Link"
+      - "Wie kann ein Kollege meinen unfertigen Vorschlag lesen, ohne sich zu registrieren?"
+      - "will schicken freund zum anschauen, noch nicht öffentlich"
+      - "Vorschau für Bekannte"
+      - "Der Link, den ich verschickt habe, soll ab sofort nicht mehr funktionieren."
+      - "Freigabe widerrufen"
+      - "I ha de Link am Falsche gschickt, chan i de sperre?"
+      - "Wie entziehe ich jemandem wieder die Einsicht?"
+      - "Teilen rückgängig machen"
+      - "Mein Freund sagt, beim Öffnen kommt nur nicht gefunden."
+      - "geteilter Link leer"
+      - "De Götti cha de Aahang nid ufmache."
+      - "Die Person sieht eine alte Version statt meiner aktuellen, warum?"
+      - "Empfänger kann nicht öffnen"
       - Wie schicke ich meinem Kollegen meinen unfertigen Entwurf zum Gegenlesen?
       - Kann ich meine Reformidee nur meiner Familie zeigen?
       - Wo erstelle ich einen geheimen Link für meinen Vorschlag?
@@ -9251,6 +9502,11 @@ places:
     words: [teilen, geheimer Link, zeigen, gegenlesen, Link abschalten, weitergeben, Kollegin]
   antwort.vorschlag_loeschen:
     questions:
+      - "Ich wott nur de eint Entwurf furtrüehre."
+      - "Entwurf löschen"
+      - "Wie entsorge ich die alten Versuche, die meine Liste verstopfen?"
+      - "habe aus versehen gelöscht, gibt papierkorb?"
+      - "Vorschlag endgültig entfernen"
       - Wie werfe ich einen meiner Entwürfe weg?
       - "Ich habe einen Vorschlag versehentlich weggelegt, wie hole ich ihn aus dem Papierkorb?"
       - Wie lange bleibt mein weggelegter Vorschlag noch rettbar?
@@ -9278,8 +9534,26 @@ places:
       - "Beim Ausprobieren habe ich fünf halbfertige Vorschläge angelegt, die alle gleich heissen. Vier davon brauche ich nicht mehr. Wie bekomme ich sie aus der Liste?"
       - "Dieser blöde Entwurf steht mir immer im Weg, wie vernichte ich den?"
     words: [löschen, Papierkorb, weglegen, entfernen, Entwurf, zurückholen, leeren]
+  antwort.vorschlag_melden:
+    questions:
+      - "Ein anderer hat meinen Vorschlag abgekupfert und als seinen ausgegeben."
+      - "Beitrag melden"
+      - "Do het eine öppis Beleidigends ufgschaltet, wem säg i das?"
+      - "Wie melde ich einen Eintrag, der offensichtlich Unsinn oder Hetze ist?"
+      - "Verstoss anzeigen"
+    words: [Beleidigung, Drohung, Plagiat, melden, Verstoss]
   antwort.vorschlag_notizen:
     questions:
+      - "Ich wott zu eim Punkt nur für mi es Memo mache."
+      - "private Notiz hinzufügen"
+      - "Kann ich mir Bemerkungen an den Rand schreiben, die sonst keiner liest?"
+      - "wie kommentar für mich selber schreiben"
+      - "Merkzettel zur Berechnung"
+      - "Sehen andere meine Anmerkungen, wenn ich den Entwurf weitergebe?"
+      - "Notizen sichtbar für andere"
+      - "Sind mini Notize öffentlich? Do stoht Züg drin, wo niemer lese söll."
+      - "Wird das Gekritzel mit veröffentlicht oder bleibt es bei mir?"
+      - "Kommentare vertraulich"
       - Wo kann ich mir zu meinem Entwurf private Gedanken notieren?
       - "Sieht jemand meine Randbemerkungen, wenn ich den Vorschlag veröffentliche?"
       - Wie sehe ich alle meine Notizen auf einmal?
@@ -9308,6 +9582,7 @@ places:
     words: [Notizen, Notiz, Vermerk, privat, Merkzettel, Gedanken, aufschreiben]
   antwort.vorschlag_privat:
     questions:
+      - "Können Fremde sehen, was ich alles eingereicht habe?"
       - Kann irgendwer meinen unveröffentlichten Text einsehen?
       - "Liest jemand von euch mit, während ich an meinem Entwurf schreibe?"
       - Ist mein Vorschlag standardmässig nur für mich sichtbar?
@@ -9337,6 +9612,12 @@ places:
     words: [privat, sichtbar, lesen, Zugriff, vertraulich, Einsicht, Betreiber]
   antwort.vorschlag_stand:
     questions:
+      - "Zwischenstand sichern"
+      - "Wie bring ich e alti Version wieder zrugg?"
+      - "frühere Fassung wiederherstellen"
+      - "Ich habe etwas überschrieben und will den Stand von gestern."
+      - "kann man rückgängig machen die letzte änderungen"
+      - "Versionsverlauf"
       - "Ich habe einen Absatz überschrieben, wie bekomme ich die alte Fassung zurück?"
       - "Wo sehe ich, wie mein Vorschlag vor einer Stunde aussah?"
       - "Kann ich eine Version meines Entwurfs benennen, damit sie bleibt?"
@@ -9366,6 +9647,16 @@ places:
     words: [Verlauf, Version, Stand, wiederherstellen, rückgängig, frühere, überschrieben]
   antwort.vorschlag_zurueckziehen:
     questions:
+      - "Ich wott min Vorschlag wieder zruggnäh."
+      - "Eingabe zurückziehen"
+      - "Ich habe es mir anders überlegt, bitte schaut meinen Beitrag nicht mehr an."
+      - "stopp senden rückgängig, war noch nicht fertig"
+      - "Abgabe stornieren"
+      - "Nämmed das bitte wieder us em Netz!"
+      - "Veröffentlichung aufheben"
+      - "Mein publizierter Beitrag soll offline, ich stehe nicht mehr dahinter."
+      - "kann man verstecken was schon online ist"
+      - "öffentlichen Text depublizieren"
       - "Ich habe meine Meinung geändert, wie nehme ich meinen publizierten Vorschlag zurück?"
       - "Kann ich eine eingereichte Fassung stoppen, bevor das Team sie anschaut?"
       - Bleibt mein Text nach dem Rückzug noch für Zitate lesbar?

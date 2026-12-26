@@ -321,6 +321,7 @@ const SAME_SOUND = [
 ];
 const SHORT_WORD = 4;
 const sounds = new Map();
+const phrases = new Map();
 function soundOf(word, isStart = false) {
   if (word.length <= SHORT_WORD) return word;
   const key = `${word}${isStart ? "*" : ""}`;
@@ -330,11 +331,17 @@ function soundOf(word, isStart = false) {
   }
   return sounds.get(key);
 }
-const phraseSound = (entry) =>
-  entry
-    .split(" ")
-    .map((word) => soundOf(word))
-    .join(" ");
+function phraseSound(entry) {
+  if (!phrases.has(entry))
+    phrases.set(
+      entry,
+      entry
+        .split(" ")
+        .map((word) => soundOf(word))
+        .join(" "),
+    );
+  return phrases.get(entry);
+}
 
 // Ob eine Frage eines dieser Wörter enthält. «waise*» trifft jedes Wort, das so beginnt, «*unfall» jedes, das so endet. odd: die Wörter der Frage, die auf der
 // Seite nirgends stehen. Nur sie können Tippfehler sein: «behandelt» ist kein falsch geschriebenes «behindert».
@@ -392,7 +399,10 @@ function readerOf({ situations, rules, terms }, text) {
     isAccount, // meint sicher das Konto auf dieser Seite oder einen Vorschlag
     isNearAccount: has(site.near), // könnte es meinen
     isOffice, // handelt von der AHV, einem Amt oder der Politik
-    unasked: situations.near.filter(({ group }) => !has(group)).flatMap(({ answers }) => answers), // Antworten, zu denen die Frage nichts nennt
+    // Antworten, zu denen die Frage nichts nennt. «Der Ständerat hat einen neuen Vorschlag zur AHV» meint keinen Vorschlag auf dieser Seite.
+    unasked: situations.near
+      .filter(({ group }) => !has(group) || (group === site.near && isOffice && !says(site.sure)))
+      .flatMap(({ answers }) => answers),
     fits: ({ all, none }) => all.every(has) && !none.some(says),
     isPersonal: isHard ? isSelf || !names : isSelf && !names, // fragt für sich oder eine nahe Person
     isMe,
@@ -418,7 +428,8 @@ function guideRank({ claims, own, site }, reads, { top, isNamed, share, about, i
   // «die Schrift auf dem Handy» fragt nach der Seite, nicht nach der Rente. Nennt niemand die Seite, muss die Antwort deutlich passen: «Vom Gerüst gefallen, was bekommt er?»
   const isSite = site.answers.includes(top.id);
   // «Neue Adresse melden»: Meint jemand die Mail-Adresse hier oder die Wohnadresse bei der AHV? Dann stehen beide Wege da.
-  if (isSite && isNearAccount && !isAccount && (!namesSite || site.account.includes(top.id))) return isPersonal && isOffice ? 1 : 2;
+  if (isSite && isNearAccount && !isAccount && (!namesSite || site.account.includes(top.id)))
+    return (isPersonal && isOffice) || share < UNSURE ? 1 : 2;
   // Weder ein «ich» noch ein Zeichen für etwas Allgemeines: «Stelle verloren mit 61, AHV Beiträge weiter?». Dann steht die Auskunft wenigstens an zweiter Stelle.
   if (!isPersonal && !isSite && !isOther && !isBroad && !isPlain && !isTitle()) return isOwn ? 1 : 2;
   if (isPersonal && isSite && !namesSite && share < CLEAR) return 1;
@@ -550,6 +561,9 @@ export function hitsFor(index, question, page = "", { count = 3, kinds = null, w
     found.splice(origin < 0 ? found.length : origin, 1, hitOf(place));
   }
   if (settled.length) return found;
+  // Geht es sicher um das Konto und passt keine Antwort, hilft das Team und nicht die Ausgleichskasse.
+  const help = !found.length && reads?.isAccount && index.places.find(({ id }) => id === situations.site.help);
+  if (help && isValid(help)) found.push(hitOf(help));
   const guide = reads && index.places.find(({ id }) => id === situations.guide.answer);
   if (guide && isValid(guide) && found[0]?.id !== guide.id) {
     const rank = guideRank(situations, reads, { top: found[0], ...first, about, isTitle: () => index.places.some(isExact) });

@@ -33,7 +33,13 @@ const index = {
     first,
     claims: idsOf(claims),
     own: idsOf(own),
-    site: { ...site, answers: idsOf([...site.answers, ...near[site.account]]), account: idsOf(near[site.account]), near: site.account },
+    site: {
+      ...site,
+      answers: idsOf([...site.answers, ...near[site.account]]),
+      account: idsOf(near[site.account]),
+      near: site.account,
+      help: `antwort.${site.help}`,
+    },
     near: Object.entries(near).map(([group, keys]) => ({ group, answers: idsOf(keys) })),
   },
 };
