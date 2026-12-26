@@ -37,10 +37,10 @@ export function proposalSlide(t, wanted, offers) {
 /**
  * Fragt, in welchen Vortrag die Vorschläge sollen.
  * @param {HTMLElement} place
- * @param {{ t: Function, wanted: string[], mayWrite: boolean }} setup
+ * @param {{ t: Function, wanted: string[] }} setup
  * @returns {Promise<string>} die Kennung des Vortrags oder «neu». Wählt niemand etwas, kommt nie eine Antwort
  */
-export function chooseDeck(place, { t, wanted, mayWrite }) {
+export function chooseDeck(place, { t, wanted }) {
   const load = async () => {
     // Verborgen oder gelöscht seit dem Vergleich: Das soll jemand hier erfahren und nicht erst auf einer leeren Folie
     const read = (one) => {
@@ -73,24 +73,22 @@ export function chooseDeck(place, { t, wanted, mayWrite }) {
             ),
           ),
         ),
-        !mayWrite
-          ? el("p", { class: "hinweis" }, t("uebernehmen.gesperrt"))
-          : isThere
-            ? [
-                el("p", {}, t("uebernehmen.text")),
-                el("p", {}, button(t("meine_vortraege.neu"), "neu", true)),
-                decks.length
-                  ? [
-                      el("h3", {}, t("uebernehmen.vorhandener")),
-                      el(
-                        "div",
-                        { class: "p-buttons" },
-                        decks.map(({ id, title }) => button(title || t("titel.ohne"), id)),
-                      ),
-                    ]
-                  : null,
-              ]
-            : el("p", {}, el("a", { class: "knopf-leise", href: "/vorschlaege" }, t("uebernehmen.andere"))),
+        isThere
+          ? [
+              el("p", {}, t("uebernehmen.text")),
+              el("p", {}, button(t("meine_vortraege.neu"), "neu", true)),
+              decks.length
+                ? [
+                    el("h3", {}, t("uebernehmen.vorhandener")),
+                    el(
+                      "div",
+                      { class: "p-buttons" },
+                      decks.map(({ id, title }) => button(title || t("titel.ohne"), id)),
+                    ),
+                  ]
+                : null,
+            ]
+          : el("p", {}, el("a", { class: "knopf-leise", href: "/vorschlaege" }, t("uebernehmen.andere"))),
       ];
     });
   });
