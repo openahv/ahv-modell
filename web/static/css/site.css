@@ -521,6 +521,9 @@ blockquote > :last-child { margin-bottom: 0; }
 .katalog-teil ul { list-style: none; margin: 0; padding: 0; font-size: 0.95rem; }
 .katalog-teil li { margin: 0 0 0.3rem; line-height: 1.35; }
 a.entscheid { white-space: normal; }
+/* Kurze Kennungen wie «D-2.1» stehen oft nebeneinander: jede bekommt 24 mal 24 Pixel zum Antippen. */
+a.entscheid.kurz { display: inline-block; min-width: 1.5rem; min-height: 1.5rem; line-height: 1.5rem; text-align: center; white-space: nowrap; }
+.entscheid-kennung { white-space: nowrap; }
 
 /* Methodenbericht: Gleichungen mit Nummer, Begriffe, Liste der Kapitel */
 .gleichung { display: flex; align-items: center; gap: 1rem; scroll-margin-top: 1rem; }
