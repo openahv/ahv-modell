@@ -447,6 +447,7 @@ function guideRank({ claims, own, site }, reads, { top, isNamed, isTopic, share,
   // «Rente nicht gekommen diesen Monat».
   const isOwn = own.includes(top.id);
   if (isNamed || isTopic) return isPersonal || (isTopic && ((isMe && isPension) || isOwn)) ? 2 : 0;
+  if (isBare) return 1;
   // «die Schrift auf dem Handy» fragt nach der Seite, nicht nach der Rente. Nennt niemand die Seite, muss die Antwort deutlich passen: «Vom Gerüst gefallen, was bekommt er?»
   const isSite = site.answers.includes(top.id);
   // «Neue Adresse melden»: Meint jemand die Mail-Adresse hier oder die Wohnadresse bei der AHV? Dann stehen beide Wege da.
