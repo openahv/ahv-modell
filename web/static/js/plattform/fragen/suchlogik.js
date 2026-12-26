@@ -413,6 +413,7 @@ function readerOf({ situations, rules, terms }, text) {
     isOther: names && !isHard, // handelt klar von etwas anderem
     isGeneral: names || isBroad || !(isHard || isInNeed || isMe), // klingt eher allgemein, auch wenn «mein» darin steht
     isBroad,
+    isCount, // zählt Menschen und fragt nicht für sich
     isPlain: !isSelf && isFactual, // niemand spricht von sich, und die Frage ist sachlich
   };
 }
@@ -420,7 +421,8 @@ function readerOf({ situations, rules, terms }, text) {
 // An welcher Stelle der Weg zur Auskunft steht, wenn keine Regel gilt: 1, 2 oder 0 für gar nicht. top: der erste Treffer, isNamed: die Frage steht genau so bei ihm,
 // share: sein Anteil der möglichen Punkte, about: die Frage hat ein Wort zum Thema, isTitle: die Frage ist der Titel irgendeiner Stelle.
 function guideRank({ claims, own, site }, reads, { top, isNamed, share, about, isTitle }) {
-  const { isPersonal, isMe, isInNeed, isDialect, isOther, isGeneral, isBroad, isPlain, namesSite, isAccount, isNearAccount, isOffice } = reads;
+  const { isPersonal, isMe, isInNeed, isDialect, isOther, isGeneral, isBroad, isCount, isPlain, namesSite, isAccount, isNearAccount, isOffice } =
+    reads;
   // «ausgesteuert mit 61, wie weiter»: besser die Auskunft als ein leeres Feld
   if (!top) return isMe || (isPersonal && !isPlain) || (about && !isOther && !isBroad) ? 1 : 0;
   if (isNamed) return isPersonal ? 2 : 0;
@@ -440,7 +442,10 @@ function guideRank({ claims, own, site }, reads, { top, isNamed, share, about, i
   if (isPersonal && !isPlain && (isGuessed || claims.includes(top.id))) return 1;
   // Das letzte Netz: Passt die beste Antwort kaum, hat die Suche die Frage nicht verstanden. «IV Revision Brief bekommen Angst» klingt nach Politik und meint sich selbst.
   const isLost = !isSite && !isAccount && share < LOST;
-  return isPersonal || (isMe && isOwn) || isLost ? 2 : 0; // «13. Rente, bekomm ich die auch mit IV?» handelt von beidem
+  // Eine Antwort zur eigenen Rente steht nie ohne den Weg zur Auskunft da, auch wenn niemand «ich» schreibt: «Erbschaft bekommen, EL weg?». Passt sie nicht deutlich,
+  // steht er zuoberst.
+  if (isOwn && !isPersonal && !isCount && share < UNSURE) return 1;
+  return isPersonal || isOwn || isLost ? 2 : 0; // «13. Rente, bekomm ich die auch mit IV?» handelt von beidem
 }
 
 // Stellt den Weg zur Auskunft unter die ersten zwei. Ist die erste Antwort falsch, bleibt so niemand ohne Hilfe.

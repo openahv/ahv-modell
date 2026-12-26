@@ -53,6 +53,7 @@ export const QUESTIONS = [
     "const odd = typed.filter((word) => !rules.stop.includes(word) && ",
     "const odd = typed.filter((word) => ",
   ),
+  settled("eine Antwort zur eigenen Rente steht ohne Auskunft da", "isPersonal || isOwn || isLost ? 2 : 0", "isPersonal || isLost ? 2 : 0"),
   settled("eine Frage, die niemand versteht, bleibt ohne Auskunft", " || isLost ? 2 : 0", " ? 2 : 0"),
   settled("Sache und Absicht entscheiden beim Konto nicht", "    found.push(hitOf(answer));\n", ""),
   settled("in Mundart steht bei der eigenen Lage irgendetwas zuoberst", " || (isMe && isDialect)", ""),
@@ -75,7 +76,7 @@ export const QUESTIONS = [
     "(isGuessed || claims.includes(top.id))",
     "claims.includes(top.id)",
   ),
-  settled("wer für sich fragt, bekommt keinen Weg zur Auskunft", "return isPersonal || (isMe && isOwn) || isLost ? 2 : 0;", "return 0;"),
+  settled("wer für sich fragt, bekommt keinen Weg zur Auskunft", "return isPersonal || isOwn || isLost ? 2 : 0;", "return 0;"),
   settled(
     "eine Antwort zu einem Anspruch steht zuoberst, nur weil ihre Wörter passen",
     "(isGuessed || claims.includes(top.id))",

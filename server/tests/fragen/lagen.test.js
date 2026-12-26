@@ -425,6 +425,26 @@ test("knappe Eingaben ohne «ich» führen zuerst zur Auskunft", () => {
     assert.equal(found(text)[0], GUIDE, `${text}: ${found(text)}`);
 });
 
+test("keine Antwort zur eigenen Rente steht ohne den Weg zur Auskunft da", () => {
+  // Niemand schreibt hier «ich», und die Fragen klingen sachlich. Beide stehen da.
+  for (const text of [
+    "Renten Steuern Kanton wieviel versteuern",
+    "Plafonierung Ehepaar Rente tiefer als Konkubinat",
+    "Anmeldung Altersrente, wie früh, welches Formular",
+    "aufschieben, wieviel mehr",
+  ]) {
+    const hits = found(text);
+    assert.ok(hits.slice(0, 2).includes(GUIDE), `${text}: ${hits}`);
+  }
+  for (const text of [
+    "Anmeldung EL abgelehnt, Vermögen zu hoch",
+    "Erbschaft bekommen, EL weg?",
+    "Brief mit Rückforderung bekommen",
+    "nie was bekommen trotz Gesuch",
+  ])
+    assert.equal(found(text)[0], GUIDE, `${text}: ${found(text)}`);
+});
+
 test("in Mundart steht bei der eigenen Lage zuerst die Auskunft", () => {
   assert.equal(found("I wett mit 62 höre, wieviel wird mer abzoge?")[0], GUIDE);
 });
