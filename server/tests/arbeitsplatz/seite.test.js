@@ -47,8 +47,8 @@ function type(place, text) {
 const isSaved = () => until(() => saved() === T["stand.gespeichert"], "Es wird nicht gespeichert");
 const inAccount = async (id) => (await call("GET", `/documents/${id}`)).draft;
 /** Was ein Fenster hinterlässt, das ohne Leitung zuging. `isKnown`: Der Vorschlag stand schon im Konto. @returns der Speicher des Geräts */
-async function leave(id, title, summary, { isKnown }) {
-  const device = await openDevice("beispiel-g", { own: true, preview: true });
+async function leave(id, title, summary, { isKnown, who = "beispiel-g" }) {
+  const device = await openDevice(who, { own: true, preview: true });
   const known = isKnown ? await call("GET", `/documents/${id}`) : null;
   const base = known && { revision: known.revision, updated_at: known.updated_at, state: { title: known.title, draft: known.draft } };
   const mine = { title, draft: { ...(known?.draft ?? emptyProposal(MODEL)), summary } };
@@ -492,22 +492,27 @@ test("wer noch nicht bestätigt ist, findet «Wer kann das lesen?» und «Veröf
   }
 });
 
-test("ein gesperrtes Konto liest alles und ändert nichts", async (t) => {
-  const { HANDLERS } = await import(`${modules}attrappe.js`);
-  const real = HANDLERS.getSession;
-  t.mock.method(HANDLERS, "getSession", (request) => {
-    const answer = real(request);
-    return { ...answer, member: { ...answer.member, can: [] } };
-  });
-  await open();
+const BLOCKED = "beispiel-j";
+test("ein gesperrtes Konto erfährt, dass es hier nichts mehr liest und wo es seine Arbeit herunterlädt", async () => {
+  preview.be(BLOCKED);
+  await assert.rejects(call("GET", "/documents?kind=proposal"), { code: "blocked" });
+  await open("", { who: BLOCKED });
   await page.see(T["liste.gesperrt"]);
-  await page.see("Rentenalter 66");
-  await until(() => document.querySelector(".a-news:not([hidden])"), "Der Hinweis auf das neue Modell fehlt");
-  assert.equal(document.querySelectorAll(".a-list button").length, 0);
-  await page.press("Rentenalter 66");
+  assert.equal(document.querySelector('main .hinweis a[href="/konto"]').textContent, T["liste.gesperrt_link"]);
+  await new Promise((resolve) => setTimeout(resolve, 80));
+  for (const word of ["liste.neu", "liste.vorspann", "liste.willkommen"]) assert.ok(!main().textContent.includes(T[word]), word);
+  assert.deepEqual([rows().length, main().querySelectorAll("[role=alert]").length, main().querySelectorAll("button").length], [0, 0, 0]);
+});
+
+test("was ein gesperrtes Konto nur auf diesem Gerät hat, steht weiter in der Liste und lässt sich lesen und kopieren", async () => {
+  await leave("a".repeat(26), "Nur hier", "Noch nie im Konto.", { isKnown: false, who: BLOCKED });
+  await open("", { who: BLOCKED, keep: true });
+  await until(() => rows().length === 1, "Was nur hier liegt, ist weg");
+  await page.press("Nur hier");
   await opened();
+  assert.ok(main().textContent.includes("Noch nie im Konto."));
   assert.ok(document.querySelector("[contenteditable]") === null);
-  assert.deepEqual([head().querySelector(".a-share").disabled, head().querySelector(".a-publish") === null], [true, true]);
+  await page.see(T["lage.kopie"]);
 });
 
 test("ein neuer Vorschlag beginnt leer und mit dem Modell von heute", async () => {
