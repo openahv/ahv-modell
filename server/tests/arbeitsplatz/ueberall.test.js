@@ -198,18 +198,11 @@ test("eine Notiz aus einem Vorschlag steht auch bei ihrer Quelle, auf jeder Seit
   await until(() => mine("Aus dem Vorschlag"), "Sie kommt nie an");
 });
 
-test("ein gesperrtes Konto liest seine Notizen, aber es gibt kein Feld zum Schreiben", async () => {
-  closePanel();
-  here = await start({ ...(await session()), can: [] });
-  await until(() => here.notebook.isLoaded, "Die Liste lädt nicht");
-  here.open();
-  press(N["notizen.alle"].slice(0, 4));
-  assert.equal(panel().querySelectorAll(".n-paper").length, 3);
-  assert.equal(panel().querySelectorAll("[contenteditable], [data-do^=remove]").length, 0);
-  closePanel();
-  document.body.innerHTML = `${MENU}<main>${PAGE}</main>`; // ohne die Seite der Person, die schreiben darf
-  here = await start({ ...(await session()), can: [] });
-  assert.ok((await select("Das Geld ist 2045 aufgebraucht.")) === null, "neben dem Satz erscheint kein Knopf");
+test("ein gesperrtes Konto bekommt keine Notizen heraus, darum bietet ihm das Menü auch keine leere Liste an", async () => {
+  await openPage("/annahmen", { who: "beispiel-j" });
+  assert.ok(here === null);
+  await assert.rejects(call("GET", "/notes"), { code: "blocked" });
+  assert.ok(!document.querySelector("#p-account").textContent.includes(N["seite.menue"]));
 });
 
 test("was von hier hinausgeht, trägt die Kennung der Person, bis sie sich abmeldet, und Liegengebliebenes geht mit", async () => {

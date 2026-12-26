@@ -82,7 +82,7 @@ export const NOTES = [
     "if (false) counts.set(",
     "aus einem Vorschlag",
   ),
-  everywhere("ein gesperrtes Konto bekommt den Knopf zum Schreiben", "const bubble = mayWrite\n", "const bubble = true\n", "gesperrtes Konto"),
+  everywhere("ein gesperrtes Konto liest, es habe keine Notizen", 'if (!member.can.includes("save")) return null;', "", "gesperrtes Konto"),
   marking(
     "der Knopf erscheint auch neben Markiertem ausserhalb des Textes",
     "return root()?.contains(node) && !isField ? range : null;",

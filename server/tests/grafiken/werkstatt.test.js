@@ -431,11 +431,15 @@ test("Übernimmt ein anderes Fenster, während dieses noch lädt, schreibt hier 
   leave();
 });
 
-test("Ein gesperrtes Konto kann ansehen, aber nichts ändern", async () => {
+test("Ein gesperrtes Konto beginnt nichts Neues, auch nicht aus einem Vorschlag", async () => {
   await openPage("grafik", { who: WHO, files: FILES, hash: "#neu" });
   const page = await openPage("grafik", { who: "beispiel-j", files: FILES });
   await page.see("Dieses Konto ist gesperrt.");
   page.hides("Neue Grafik");
+  const talks = await openPage("folien", { who: "beispiel-j", files: FILES, hash: "#vorschlaege=K7M2QX/2" });
+  await talks.see("Dieses Konto ist gesperrt.");
+  talks.hides("In einen Vortrag übernehmen");
+  talks.hides("Neuer Vortrag");
   await pause(0);
   assert.ok(preview.who !== WHO);
 });

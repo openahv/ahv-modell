@@ -172,6 +172,19 @@ export const SAVING = [
   },
   everywhere("auf anderen Seiten steht nicht dabei, von wem es kommt", "  standFor(member.id);\n", "", "die Kennung der Person"),
   everywhere("läuft die Sitzung ab, gehört Wartendes niemandem mehr", "if (now || elsewhere) standFor", "standFor", "die Kennung der Person"),
+  list(
+    "ein gesperrtes Konto liest nur eine Fehlermeldung",
+    "if (!mayWrite) return { items: joined([], waiting), gone: [] };",
+    "",
+    "gesperrtes Konto erfährt",
+  ),
+  list("ein gesperrtes Konto erfährt nicht, wo seine Arbeit ist", 'href: "/konto"', 'href: "/"', "gesperrtes Konto erfährt"),
+  list(
+    "was nur auf dem Gerät eines gesperrten Kontos liegt, verschwindet",
+    "items: joined([], waiting), gone: [] };",
+    "items: [], gone: [] };",
+    "gesperrtes Konto nur",
+  ),
   list("ohne Leitung gilt jeder Vorschlag als neu", "changedAt, isNew: base === null }", "changedAt, isNew: true }", "ohne Verbindung weglegen"),
   list("weglegen nimmt Ungesendetes mit", "      await entry?.draft.send();\n", "", "ohne Verbindung weglegen|geht zuerst hinein"),
   list(

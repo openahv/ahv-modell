@@ -8,6 +8,7 @@ import { fold } from "./suchlogik.js";
 import {
   artBadge,
   clear,
+  decisionCode,
   decisionLink,
   decisionList,
   el,
@@ -52,7 +53,7 @@ function entryRow(id, head, value, line2, buildBody) {
 
 function parameterRow(id) {
   const entry = annahmen.parameters[id];
-  const line2 = [artBadge(entry.kind), originText(entry, annahmen), ...entry.decisions.map((code) => decisionLink(code, annahmen, true))];
+  const line2 = [artBadge(entry.kind), originText(entry, annahmen), ...entry.decisions.map((code) => decisionCode(code, annahmen))];
   const offered = Boolean(entry.slider?.offered); // die Webseite bietet den Regler an (Entscheid Q-2.10)
   if (offered) line2.push(t("annahme.mit_regler"));
   const sheetRow = blatt.all.find((item) => item.id === id);
@@ -142,7 +143,7 @@ function buildParameters(host) {
 
 function buildTables(host) {
   const rows = Object.entries(annahmen.tables).map(([id, table]) =>
-    entryRow(`t-${id}`, table.label, t("annahme.tabelle_horizont", { jahr: table.horizon }), [artBadge(table.kind), publishers(table).join(", "), ...table.decisions.map((code) => decisionLink(code, annahmen, true))], () => [
+    entryRow(`t-${id}`, table.label, t("annahme.tabelle_horizont", { jahr: table.horizon }), [artBadge(table.kind), publishers(table).join(", "), ...table.decisions.map((code) => decisionCode(code, annahmen))], () => [
       el("p", {}, table.description),
       el("p", { class: "klein" }, `${t("annahme.einheit")}: ${table.unit}`),
       el("p", {}, t("annahme.tabelle_datei"), " ", repoFile(config, table.file)),

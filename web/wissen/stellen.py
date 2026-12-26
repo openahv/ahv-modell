@@ -165,6 +165,7 @@ class PageReader(HTMLParser):
         self.figures: set[str] = set()
         self.unlisted = False
         self.description = ""
+        self.stage = 0  # how much of the platform the page was built for, 0 without it
         self._in_main = False
         self._skipped = ""
         self._depth = 0
@@ -190,6 +191,8 @@ class PageReader(HTMLParser):
             self.figures.add(attributes["data-abbildung"])
         if tag == "main":
             self._in_main = True
+        if "data-stufe" in attributes:
+            self.stage = int(attributes["data-stufe"])
         if tag == "meta" and attributes.get("name") == "robots":
             self.unlisted = "noindex" in attributes.get("content", "")
         if tag == "meta" and attributes.get("name") == "description":

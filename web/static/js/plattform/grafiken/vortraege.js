@@ -16,10 +16,11 @@ const page = await startPage("grafiken", { needs: published ? null : "member" })
 async function showOwn(place, { t, more: offers }, wanted) {
   const { member } = page;
   let waiting = null; // die Folie, die noch in den gewählten Vortrag kommt
-  if (wanted.length) {
+  // Einem gesperrten Konto gibt der Server keinen Vortrag heraus. Dann sagt es die Liste
+  if (wanted.length && member.can.includes("save")) {
     const host = el("div", {});
     place.append(host);
-    const target = await chooseDeck(host, { t, wanted, mayWrite: member.can.includes("save") });
+    const target = await chooseDeck(host, { t, wanted });
     waiting = { target, slide: proposalSlide(t, wanted, offers) };
     history.replaceState(null, "", `#${target}`); // Wer neu lädt oder zurückgeht, soll die Folie nicht ein zweites Mal bekommen
   }
